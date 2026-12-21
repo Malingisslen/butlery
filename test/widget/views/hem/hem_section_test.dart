@@ -59,6 +59,22 @@ Recipe _recipe() {
   return r;
 }
 
+Recipe _other() =>
+    (RecipeBuilder()
+          ..id = 'r2'
+          ..title = 'Snabb pasta'
+          ..timeMinutes = 20
+          ..portions = 4)
+        .build();
+
+/// The swaps Hem asked to save; the fake save always succeeds.
+final _savedSwaps = <HemDishSwap>[];
+
+Future<HemDishWrite> _saveSwap(HemDishSwap swap) async {
+  _savedSwaps.add(swap);
+  return HemDishWrite.saved;
+}
+
 WeeklyMenuPlan _plan(List<WeeklyMenuPlanEntry> entries) =>
     WeeklyMenuPlan.empty(userId: 'u1', date: _now).copyWith(entries: entries);
 
@@ -87,6 +103,9 @@ Future<HemViewModel> _vm(
     recipeById: (id) => id == 'r1' ? _recipe() : null,
     pantryIngredientIds: () async => {'svamp', 'pasta', 'salt'},
     isOnline: () => online,
+    library: () => [_recipe(), _other()],
+    householdPrefs: () async => UserAllergenPreferences.none,
+    replaceDish: _saveSwap,
   );
   if (status != HemPlanStatus.loading) {
     await withClock(Clock.fixed(_now), vm.load);
@@ -229,8 +248,9 @@ void main() {
       });
     }
 
-    testWidgets('Börja laga cooks the planned recipe; Byt rätt opens the '
-        'menu', (tester) async {
+    testWidgets('Börja laga cooks the planned recipe; Byt rätt swaps the '
+        'dish in place and Ångra puts it back', (tester) async {
+      _savedSwaps.clear();
       final vm = await _vm(HemPlanStatus.ready);
       final calls = _Calls();
       await tester.pumpWidget(_app(_section(vm, calls)));
@@ -238,8 +258,20 @@ void main() {
 
       await tester.tap(find.byKey(HemTonightCard.startCookingKey));
       expect(calls.cooked.single.id, 'r1');
-      await tester.tap(find.byKey(HemTonightCard.swapKey));
-      expect(calls.openedMenu, 1);
+      await withClock(Clock.fixed(_now), () async {
+        await tester.tap(find.byKey(HemTonightCard.swapKey));
+        await tester.pumpAndSettle();
+      });
+      expect(calls.openedMenu, 0);
+      expect(_savedSwaps.single.from.recipeId, 'r1');
+      expect(_savedSwaps.single.to.recipeId, 'r2');
+      expect(find.textContaining('bytt mot'), findsOneWidget);
+
+      await withClock(Clock.fixed(_now), () async {
+        await tester.tap(find.text('Ångra'));
+        await tester.pumpAndSettle();
+      });
+      expect(_savedSwaps.last.to.recipeId, 'r1');
       vm.dispose();
     });
 
@@ -300,6 +332,9 @@ void main() {
             recipeById: (id) => id == 'r1' ? withThumb() : null,
             pantryIngredientIds: () async => {'svamp', 'pasta', 'salt'},
             isOnline: () => true,
+            library: () => [withThumb(), _other()],
+            householdPrefs: () async => UserAllergenPreferences.none,
+            replaceDish: _saveSwap,
           );
           await withClock(Clock.fixed(_now), vm.load);
           return vm;

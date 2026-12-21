@@ -183,11 +183,11 @@ void main() {
     await tester.pumpAndSettle();
 
     final step = find.bySemanticsLabel(
-      RegExp('Långtryck för att starta timer'),
+      RegExp('Långtryck för att ändra tiden på timern'),
     );
     expect(step, findsWidgets);
     expect(announcedLines(tester, step.first), [
-      'Långtryck för att starta timer',
+      'Långtryck för att ändra tiden på timern',
     ]);
     expectNothingAnnouncedTwice(tester, step.first);
 
@@ -214,6 +214,51 @@ void main() {
             title: 'Köttbullar',
             ingredients: ['500 g blandfärs'],
             instructions: ['Stek bollarna i 10 min.', 'Servera.'],
+            portions: 4,
+          ),
+          effects: _NoEffects(),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    // The step has a duration phrase, so its chip carries the clock and the
+    // separate countdown line is not drawn.
+    final card = find.byType(CookingStepCard);
+    expect(
+      find.descendant(of: card, matching: find.text('7:00')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.text('9:00')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: card, matching: find.text('07:00')),
+      findsNothing,
+    );
+
+    timers.resetTimer('step-0');
+    timers.resetTimer('step-1');
+    await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+  });
+
+  testWidgets('a step without a time phrase shows its running timer as a '
+      'countdown line, never another step\'s', (tester) async {
+    timers.startTimer(id: 'step-0', duration: const Duration(minutes: 7));
+    timers.startTimer(id: 'step-1', duration: const Duration(minutes: 9));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        locale: const Locale('sv'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: CookingModeView(
+          recipe: RecipeFactory.build(
+            id: 'r1',
+            title: 'Köttbullar',
+            ingredients: ['500 g blandfärs'],
+            instructions: ['Rör om.', 'Servera.'],
             portions: 4,
           ),
           effects: _NoEffects(),

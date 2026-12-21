@@ -58,9 +58,7 @@ void main() {
   });
 
   Future<void> pickYear(WidgetTester tester, int year) async {
-    await tester.tap(find.byKey(GuestStartView.birthYearKey));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('$year').last);
+    await tester.enterText(find.byKey(GuestStartView.birthYearKey), '$year');
     await tester.pumpAndSettle();
   }
 

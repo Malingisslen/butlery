@@ -1414,7 +1414,7 @@
         },
         {
           "file": "test/widget/common/layout/status_indicators_simplified_test.dart",
-          "name": "${brightness.name}: surface.tint.warning without a border, text.warning glyph, text.primary title"
+          "name": "${brightness.name}: a dark primary row without a border, on-primary glyph and title"
         }
       ],
       "ticket": null,

@@ -39,18 +39,10 @@ class SeasonalHeroHeader extends StatelessWidget {
         padding: AppDimensions.responsiveContentPadding(context),
         child: Container(
           padding: const EdgeInsets.fromLTRB(
-            AppDimensions.space16,
+            0,
             AppDimensions.space8,
             AppDimensions.space8,
             AppDimensions.space8,
-          ),
-          decoration: BoxDecoration(
-            border: Border(
-              left: BorderSide(
-                color: cs.outlineVariant,
-                width: AppDimensions.borderWidthAccentEdge,
-              ),
-            ),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,

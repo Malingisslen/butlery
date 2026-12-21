@@ -39,9 +39,16 @@ class VeckomenyViewModeToggle extends StatelessWidget {
     required this.onSelect,
   });
 
+  /// The room the page leaves above and below the tabs. The tabs are drawn
+  /// 42 dp tall; the page gives them this much touch reach on each side in a
+  /// [ButleryExpandedHitArea] placed directly in the padding that holds the
+  /// room.
+  static const double tabReach = AppDimensions.space4;
+
   @override
   Widget build(BuildContext context) {
     return UnderlineTabs<VeckomenyViewMode>(
+      tight: true,
       values: VeckomenyViewMode.values,
       labelOf: (value) => switch (value) {
         VeckomenyViewMode.lista => context.l10n.weeklyMenuToggleList,

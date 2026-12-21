@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/nutrition/portion_size.dart';
 import 'package:butlery/services/nutrition/nutrition_calculator.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_expansion_chevron.dart';
+import 'package:butlery/widgets/common/list/butlery_list.dart';
+import 'package:butlery/widgets/settings/portion_size_tile.dart';
 
 /// Ingredients that could not be counted, each with the reason in words and,
 /// when no food matched, a way to pick one.
@@ -276,6 +281,57 @@ class _ChangeButton extends StatelessWidget {
         onPressed: onPressed,
         label: context.l10n.nutritionChange,
       ),
+    );
+  }
+}
+
+/// Shown when a counted line follows the user's portion size: the size chosen
+/// and a way to change it, through the same sheet as Appinställningar.
+/// [onChanged] gets the size that was saved.
+class NutritionPortionSizeSection extends StatefulWidget {
+  const NutritionPortionSizeSection({super.key, required this.onChanged});
+
+  final void Function(PortionSize size) onChanged;
+
+  @override
+  State<NutritionPortionSizeSection> createState() =>
+      _NutritionPortionSizeSectionState();
+}
+
+class _NutritionPortionSizeSectionState
+    extends State<NutritionPortionSizeSection> {
+  late final OwnProfileReader _profile;
+  late final OwnProfileEditor _editor;
+
+  @override
+  void initState() {
+    super.initState();
+    _profile = ServiceLocator.get<OwnProfileReader>();
+    _editor = ServiceLocator.get<OwnProfileEditor>();
+  }
+
+  PortionSize get _current =>
+      _profile.currentUserProfile?.portionSize ?? PortionSize.normal;
+
+  Future<void> _change() async {
+    final saved = await pickPortionSize(
+      context,
+      current: _current,
+      editor: _editor,
+    );
+    if (saved == null || !mounted) return;
+    setState(() {});
+    widget.onChanged(saved);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return ButleryListSection(
+      title: l10n.nutritionPortionSizeChosen(portionSizeLabel(l10n, _current)),
+      rows: [
+        ButleryListRow(label: l10n.nutritionChangePortionSize, onTap: _change),
+      ],
     );
   }
 }

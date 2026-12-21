@@ -10,6 +10,7 @@ import 'package:butlery/core/utils/serialization_utils.dart' as utils;
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/models/menu/menu_wish.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
+import 'package:butlery/models/nutrition/portion_size.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 
 /// Cooking skill level for user profile.
@@ -95,6 +96,10 @@ class UserProfile with JsonSerializableMixin {
   /// BUT-643: show the kcal / protein / carbs / fat strip under a recipe's
   /// title. Defaults FALSE; private, so it lives only in the settings sub-doc.
   final bool showNutritionStrip;
+
+  /// How large a standard serving the nutrition values assume for a recipe
+  /// line without a weight (Malin 2026-12-20). Private, settings sub-doc only.
+  final PortionSize portionSize;
 
   /// Private preference for whether a newly created recipe starts on the
   /// profile. Only applies to recipes saved after it is changed.
@@ -217,6 +222,7 @@ class UserProfile with JsonSerializableMixin {
     this.useHouseholdAllergens = true,
     this.useMealAllergenScope = false,
     this.showNutritionStrip = false,
+    this.portionSize = PortionSize.normal,
     this.newRecipesShowOnProfile = false,
     this.pantryAutoAddPrompted = false,
     this.recurringDayRules = const [],
@@ -294,6 +300,7 @@ class UserProfile with JsonSerializableMixin {
     bool? useHouseholdAllergens,
     bool? useMealAllergenScope,
     bool? showNutritionStrip,
+    PortionSize? portionSize,
     bool? newRecipesShowOnProfile,
     bool? pantryAutoAddPrompted,
     List<RecurringDayRule>? recurringDayRules,
@@ -348,6 +355,7 @@ class UserProfile with JsonSerializableMixin {
           useHouseholdAllergens ?? this.useHouseholdAllergens,
       useMealAllergenScope: useMealAllergenScope ?? this.useMealAllergenScope,
       showNutritionStrip: showNutritionStrip ?? this.showNutritionStrip,
+      portionSize: portionSize ?? this.portionSize,
       newRecipesShowOnProfile:
           newRecipesShowOnProfile ?? this.newRecipesShowOnProfile,
       pantryAutoAddPrompted:
@@ -538,6 +546,7 @@ class UserProfile with JsonSerializableMixin {
       'useHouseholdAllergens': useHouseholdAllergens,
       'useMealAllergenScope': useMealAllergenScope,
       'showNutritionStrip': showNutritionStrip,
+      'portionSize': portionSize.storageValue,
       'pantryAutoAddPrompted': pantryAutoAddPrompted,
       // BUT-1322: portion-scaling default — private preference, so it lives
       // here (settings sub-doc), never on the public profile doc.
@@ -571,6 +580,7 @@ class UserProfile with JsonSerializableMixin {
       'useHouseholdAllergens': useHouseholdAllergens,
       'useMealAllergenScope': useMealAllergenScope,
       'showNutritionStrip': showNutritionStrip,
+      'portionSize': portionSize.storageValue,
       'newRecipesShowOnProfile': newRecipesShowOnProfile,
       'pantryAutoAddPrompted': pantryAutoAddPrompted,
       RecurringDayRules.field: RecurringDayRules.toFirestoreMap(
@@ -672,6 +682,7 @@ class UserProfile with JsonSerializableMixin {
         data,
         'showNutritionStrip',
       ),
+      portionSize: PortionSize.parse(data['portionSize']),
       newRecipesShowOnProfile: utils.SerializationUtils.safeBool(
         data,
         'newRecipesShowOnProfile',
@@ -797,6 +808,7 @@ class UserProfile with JsonSerializableMixin {
         json,
         'showNutritionStrip',
       ),
+      portionSize: PortionSize.parse(json['portionSize']),
       newRecipesShowOnProfile: utils.SerializationUtils.safeBool(
         json,
         'newRecipesShowOnProfile',

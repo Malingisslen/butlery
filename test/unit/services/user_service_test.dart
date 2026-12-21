@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:butlery/models/menu/menu_wish.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/nutrition/portion_size.dart';
 import 'package:butlery/models/profile_field.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -2634,6 +2637,162 @@ void main() {
           () => mockUserRepository.setShowNutritionStrip(any(), any()),
         );
       });
+    });
+
+    group('setPortionSize (portionsstorlek)', () {
+      setUp(() {
+        registerFallbackValue(PortionSize.normal);
+        mockAuthRepository.setAuthState(
+          isAuthenticated: true,
+          user: mockUser,
+          userId: 'test_user_123',
+        );
+        when(
+          () => mockAuthRepository.authStateChanges(),
+        ).thenAnswer((_) => Stream.value(mockUser));
+        when(
+          () => mockUserRepository.fetchProfile('test_user_123'),
+        ).thenAnswer((_) async => testProfile);
+      });
+
+      test('writes a changed size, updates the profile and notifies', () async {
+        await userService.initialize();
+        expect(userService.currentUserProfile!.portionSize, PortionSize.normal);
+        when(
+          () => mockUserRepository.setPortionSize(any(), any()),
+        ).thenAnswer((_) async {});
+        await pumpEventQueue();
+        var notifications = 0;
+        userService.addListener(() => notifications++);
+
+        await userService.setPortionSize(PortionSize.large);
+
+        verify(
+          () => mockUserRepository.setPortionSize(
+            'test_user_123',
+            PortionSize.large,
+          ),
+        ).called(1);
+        expect(userService.currentUserProfile!.portionSize, PortionSize.large);
+        expect(notifications, 1);
+      });
+
+      test('the size it already has writes nothing (BUT-2513)', () async {
+        await userService.initialize();
+        await pumpEventQueue();
+        var notifications = 0;
+        userService.addListener(() => notifications++);
+
+        await userService.setPortionSize(PortionSize.normal);
+
+        verifyNever(() => mockUserRepository.setPortionSize(any(), any()));
+        expect(notifications, 0);
+      });
+
+      test('a refused write rethrows and keeps the old size', () async {
+        await userService.initialize();
+        when(
+          () => mockUserRepository.setPortionSize(any(), any()),
+        ).thenThrow(Exception('permission-denied'));
+
+        await expectLater(
+          userService.setPortionSize(PortionSize.small),
+          throwsA(isA<Exception>()),
+        );
+
+        expect(userService.currentUserProfile!.portionSize, PortionSize.normal);
+      });
+
+      test('another account signed in while the write was out keeps its own '
+          'profile', () async {
+        await userService.initialize();
+        await pumpEventQueue();
+        final write = Completer<void>();
+        when(
+          () => mockUserRepository.setPortionSize(any(), any()),
+        ).thenAnswer((_) => write.future);
+
+        final pending = userService.setPortionSize(PortionSize.large);
+
+        // Sign-out, then another account signs in before the write answers.
+        userService.resetForLogout();
+        final otherUser = MockFactory.createMockUser(
+          uid: 'other_user',
+          email: 'other@example.com',
+          displayName: 'Other User',
+        );
+        mockAuthRepository.setAuthState(
+          isAuthenticated: true,
+          user: otherUser,
+          userId: 'other_user',
+        );
+        when(() => mockUserRepository.fetchProfile('other_user')).thenAnswer(
+          (_) async => MockFactory.createUserProfile(
+            userId: 'other_user',
+            displayName: 'Other User',
+            email: 'other@example.com',
+          ),
+        );
+        await userService.initialize();
+        await pumpEventQueue();
+        expect(userService.currentUserProfile!.uid, 'other_user');
+
+        write.complete();
+        await pending;
+
+        final profile = userService.currentUserProfile!;
+        expect(profile.uid, 'other_user');
+        expect(profile.portionSize, PortionSize.normal);
+        verify(
+          () => mockUserRepository.setPortionSize(
+            'test_user_123',
+            PortionSize.large,
+          ),
+        ).called(1);
+      });
+
+      test('a sign-out while the write was out leaves no profile', () async {
+        await userService.initialize();
+        await pumpEventQueue();
+        final write = Completer<void>();
+        when(
+          () => mockUserRepository.setPortionSize(any(), any()),
+        ).thenAnswer((_) => write.future);
+
+        final pending = userService.setPortionSize(PortionSize.large);
+        userService.resetForLogout();
+        write.complete();
+        await pending;
+
+        expect(userService.currentUserProfile, isNull);
+      });
+
+      test(
+        'a nutrition-strip change made while the write was out is kept',
+        () async {
+          await userService.initialize();
+          await pumpEventQueue();
+          expect(userService.currentUserProfile!.showNutritionStrip, isFalse);
+          final write = Completer<void>();
+          when(
+            () => mockUserRepository.setPortionSize(any(), any()),
+          ).thenAnswer((_) => write.future);
+          when(
+            () => mockUserRepository.setShowNutritionStrip(any(), any()),
+          ).thenAnswer((_) async {});
+
+          final pending = userService.setPortionSize(PortionSize.large);
+          await userService.setShowNutritionStrip(true);
+          expect(userService.currentUserProfile!.showNutritionStrip, isTrue);
+
+          write.complete();
+          await pending;
+
+          final profile = userService.currentUserProfile!;
+          expect(profile.portionSize, PortionSize.large);
+          expect(profile.showNutritionStrip, isTrue);
+        },
+      );
     });
 
     group('Cache Management', () {

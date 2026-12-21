@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/butlery_expanded_hit_area.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_notices.dart';
 import 'package:provider/provider.dart';
 
@@ -250,27 +251,39 @@ class VeckomenyBody extends StatelessWidget {
                   // nothing.
                   if (realtimeMenuId == null)
                     Padding(
-                      padding: AppDimensions.responsiveContentPadding(
-                        context,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        spacing: AppDimensions.space12,
-                        children: [
-                          VeckomenyViewModeToggle(
-                            mode: viewMode,
-                            onSelect: (mode) => unawaited(onSetViewMode(mode)),
+                      padding:
+                          AppDimensions.responsiveContentPadding(
+                            context,
+                          ).copyWith(
+                            top: VeckomenyViewModeToggle.tabReach,
+                            bottom: VeckomenyViewModeToggle.tabReach,
                           ),
-                          if (_showsWishes &&
-                              weekState == WeekFillState.empty) ...[
-                            ButleryListRow(
-                              label: context.l10n.menuSavedWeeksRow,
-                              leading: ButleryIcons.folder,
-                              onTap: onOpenSavedWeeks,
+                      // Straight under the padding: a box between them would
+                      // cut the reach off at its own edge.
+                      child: ButleryExpandedHitArea(
+                        reach: const EdgeInsets.symmetric(
+                          vertical: VeckomenyViewModeToggle.tabReach,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: AppDimensions.space12,
+                          children: [
+                            VeckomenyViewModeToggle(
+                              mode: viewMode,
+                              onSelect: (mode) =>
+                                  unawaited(onSetViewMode(mode)),
                             ),
-                            const RecurringRulesEntryBand(),
+                            if (_showsWishes &&
+                                weekState == WeekFillState.empty) ...[
+                              ButleryListRow(
+                                label: context.l10n.menuSavedWeeksRow,
+                                leading: ButleryIcons.folder,
+                                onTap: onOpenSavedWeeks,
+                              ),
+                              const RecurringRulesEntryBand(),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
                   if (realtimeMenuId case final id?)

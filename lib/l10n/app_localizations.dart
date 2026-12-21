@@ -350,6 +350,30 @@ abstract class AppLocalizations {
   /// **'Tolv eller fler tecken, eller tre ord du minns. Kravet står här – inte som ett fel efter att du skrivit.'**
   String get passwordRuleHint;
 
+  /// No description provided for @passwordRuleMet.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kravet är uppfyllt'**
+  String get passwordRuleMet;
+
+  /// No description provided for @authNewHere.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ny här?'**
+  String get authNewHere;
+
+  /// No description provided for @authHaveAccount.
+  ///
+  /// In sv, this message translates to:
+  /// **'Har du redan ett konto?'**
+  String get authHaveAccount;
+
+  /// No description provided for @authUseEmailInstead.
+  ///
+  /// In sv, this message translates to:
+  /// **'Använd e-post i stället'**
+  String get authUseEmailInstead;
+
   /// No description provided for @guestUpgradeNameHint.
   ///
   /// In sv, this message translates to:
@@ -8081,7 +8105,7 @@ abstract class AppLocalizations {
   /// No description provided for @cookingStepHintText.
   ///
   /// In sv, this message translates to:
-  /// **'Tips: håll inne ett steg för att starta en timer'**
+  /// **'Tryck på tiden: starta. Håll inne steget: ändra tiden.'**
   String get cookingStepHintText;
 
   /// No description provided for @shoppingClaimHintText.
@@ -12074,12 +12098,6 @@ abstract class AppLocalizations {
   /// **'Blötdjur'**
   String get onboardingAllergenMollusc;
 
-  /// No description provided for @onboardingShowFewerAllergens.
-  ///
-  /// In sv, this message translates to:
-  /// **'Visa färre'**
-  String get onboardingShowFewerAllergens;
-
   /// No description provided for @filterVegetarian.
   ///
   /// In sv, this message translates to:
@@ -12914,6 +12932,48 @@ abstract class AppLocalizations {
   /// **'Födelseår'**
   String get onboardingAgeGateBirthYearLabel;
 
+  /// No description provided for @onboardingAgeGateBirthYearPlaceholder.
+  ///
+  /// In sv, this message translates to:
+  /// **'ÅÅÅÅ'**
+  String get onboardingAgeGateBirthYearPlaceholder;
+
+  /// No description provided for @onboardingAgeGateBirthYearHelper.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skriv fyra siffror'**
+  String get onboardingAgeGateBirthYearHelper;
+
+  /// No description provided for @onboardingAllergenSelectedCount.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 vald} other{{count} valda}}'**
+  String onboardingAllergenSelectedCount(int count);
+
+  /// No description provided for @onboardingImportLinkCardTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Från en länk'**
+  String get onboardingImportLinkCardTitle;
+
+  /// No description provided for @onboardingImportPhotoCardTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Från en bild'**
+  String get onboardingImportPhotoCardTitle;
+
+  /// No description provided for @onboardingImportArchiveCardTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ur Butlerys arkiv'**
+  String get onboardingImportArchiveCardTitle;
+
+  /// No description provided for @onboardingImportArchiveDescription.
+  ///
+  /// In sv, this message translates to:
+  /// **'Börja med Butlerys egna recept, redo att laga.'**
+  String get onboardingImportArchiveDescription;
+
   /// No description provided for @onboardingAgeGateBirthYearHint.
   ///
   /// In sv, this message translates to:
@@ -13094,12 +13154,6 @@ abstract class AppLocalizations {
   /// **'Länk till receptet'**
   String get onboardingImportUrlTitle;
 
-  /// No description provided for @onboardingImportPhotoTitle.
-  ///
-  /// In sv, this message translates to:
-  /// **'Fotografera en sida'**
-  String get onboardingImportPhotoTitle;
-
   /// No description provided for @onboardingImportPhotoDescription.
   ///
   /// In sv, this message translates to:
@@ -13159,12 +13213,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Det här gäller dig. Allergier för fler i hushållet lägger du till senare. Har du valt något planeras recept med okänt allergeninnehåll aldrig automatiskt.'**
   String get onboardingAllergenNote;
-
-  /// No description provided for @onboardingShowAllAllergens.
-  ///
-  /// In sv, this message translates to:
-  /// **'{kind, select, nine{Visa alla nio till} other{Visa alla {count} till}}'**
-  String onboardingShowAllAllergens(String kind, int count);
 
   /// No description provided for @onboardingImportFromClipboard.
   ///
@@ -20369,12 +20417,6 @@ abstract class AppLocalizations {
   /// **'Allergeninformation baseras på automatisk analys och är endast vägledande. Kontrollera alltid originalreceptet och produktförpackningar. Ersätter inte medicinsk rådgivning.'**
   String get allergenDisclaimer;
 
-  /// No description provided for @allergenToggleSemantics.
-  ///
-  /// In sv, this message translates to:
-  /// **'Växla spårning av {allergen}'**
-  String allergenToggleSemantics(String allergen);
-
   /// No description provided for @emailVerificationTitle.
   ///
   /// In sv, this message translates to:
@@ -21574,6 +21616,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Visa recept'**
   String get pantryShowRecipes;
+
+  /// No description provided for @pantryRecipesPromptExpiring.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vill du ha förslag på recept som använder dem?'**
+  String get pantryRecipesPromptExpiring;
 
   /// No description provided for @pantryRecipesTitle.
   ///
@@ -22879,7 +22927,7 @@ abstract class AppLocalizations {
   /// Semantics label for the cooking-mode instruction text where long-press opens a step timer.
   ///
   /// In sv, this message translates to:
-  /// **'Långtryck för att starta timer'**
+  /// **'Långtryck för att ändra tiden på timern'**
   String get a11yCookingStepLongPressTimer;
 
   /// Semantics label for the inline timer chip rendered on a duration phrase inside an instruction line (BUT-604).
@@ -28480,6 +28528,12 @@ abstract class AppLocalizations {
   /// **'Personer i hushållet'**
   String get familyPeopleSection;
 
+  /// Summary on the folded 'People in the household' row of Familj & hushåll: how many people the household holds.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 person} other{{count} personer}}'**
+  String familyPeopleCount(int count);
+
   /// Subtitle of the household allergy row: how many of the allergy switches are on.
   ///
   /// In sv, this message translates to:
@@ -28515,6 +28569,18 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Dina recept'**
   String get familyRecipeShareSection;
+
+  /// Summary on the folded 'Your recipes' row of Familj & hushåll when sharing with the household is on.
+  ///
+  /// In sv, this message translates to:
+  /// **'På'**
+  String get familyRecipeShareSummaryOn;
+
+  /// Summary on the folded 'Your recipes' row of Familj & hushåll when sharing with the household is off.
+  ///
+  /// In sv, this message translates to:
+  /// **'Av'**
+  String get familyRecipeShareSummaryOff;
 
   /// BUT-2561 del 3b: switch title
   ///
@@ -29828,6 +29894,60 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Visar kalorier, protein, kolhydrater och fett under receptets namn. Hela tabellen finns alltid under Näringsvärden.'**
   String get settingsNutritionStripSubtitle;
+
+  /// Portion size for nutrition values (Malin 2026-12-20).
+  ///
+  /// In sv, this message translates to:
+  /// **'Portionsstorlek'**
+  String get settingsPortionSizeTitle;
+
+  /// Portion size for nutrition values (Malin 2026-12-20).
+  ///
+  /// In sv, this message translates to:
+  /// **'Styr bara näringsvärdena: hur stor portion appen räknar med för pasta, ris och bröd när receptet saknar mängd'**
+  String get settingsPortionSizeSubtitle;
+
+  /// Portion size for nutrition values (Malin 2026-12-20).
+  ///
+  /// In sv, this message translates to:
+  /// **'Portionsstorlek ändrad till {size}'**
+  String settingsPortionSizeChangedTo(String size);
+
+  /// Portion size for nutrition values (Malin 2026-12-20).
+  ///
+  /// In sv, this message translates to:
+  /// **'Liten'**
+  String get portionSizeSmall;
+
+  /// Portion size for nutrition values (Malin 2026-12-20).
+  ///
+  /// In sv, this message translates to:
+  /// **'Vanlig'**
+  String get portionSizeNormal;
+
+  /// Portion size for nutrition values (Malin 2026-12-20).
+  ///
+  /// In sv, this message translates to:
+  /// **'Stor'**
+  String get portionSizeLarge;
+
+  /// Portion size for nutrition values (Malin 2026-12-20). grams is the pasta serving at this size.
+  ///
+  /// In sv, this message translates to:
+  /// **'Till exempel {grams} g torr pasta per person'**
+  String portionSizeExample(int grams);
+
+  /// Portion size for nutrition values (Malin 2026-12-20). Overline above the change row in the nutrition table.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du har valt {size}'**
+  String nutritionPortionSizeChosen(String size);
+
+  /// Portion size for nutrition values (Malin 2026-12-20).
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändra portionsstorlek'**
+  String get nutritionChangePortionSize;
 
   /// BUT-643 nutrition values.
   ///
@@ -32055,29 +32175,29 @@ abstract class AppLocalizations {
   /// **'recept'**
   String get cookbookStatRecipes;
 
-  /// Skiss spår 9 (v71): label under the sort order in a cookbook's key figures
+  /// Cookbook page meta line: the cookbook is sorted alphabetically
   ///
   /// In sv, this message translates to:
-  /// **'sortering'**
-  String get cookbookStatSort;
+  /// **'Sorterad A–Ö'**
+  String get cookbookMetaSortedAlphabetical;
 
-  /// Skiss spår 9 (v71): the cookbook is sorted alphabetically
+  /// Cookbook page meta line: the cookbook has the user's own order
   ///
   /// In sv, this message translates to:
-  /// **'A–Ö'**
-  String get cookbookStatSortAlphabetical;
+  /// **'Egen ordning'**
+  String get cookbookMetaSortedCustom;
 
-  /// Skiss spår 9 (v71): the cookbook has the user's own order
+  /// Primary button at the bottom of the library filter sheet; closes it and shows the matching recipes
   ///
   /// In sv, this message translates to:
-  /// **'Egen'**
-  String get cookbookStatSortCustom;
+  /// **'{count, plural, =1{Visa 1 recept} other{Visa {count} recept}}'**
+  String filterShowResults(int count);
 
-  /// Skiss spår 9 (v71): label under the date the cookbook last changed
+  /// Cookbook page meta line under the cover, one line instead of three figures
   ///
   /// In sv, this message translates to:
-  /// **'senast ändrad'**
-  String get cookbookStatUpdated;
+  /// **'{sort} · senast ändrad {date}'**
+  String cookbookMetaLine(String sort, String date);
 
   /// Skiss spår 9 (v108): link at the end of the rules heading on a tag page
   ///
@@ -36190,6 +36310,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Vilka äter?'**
   String get weeklyMealActionsWhoEats;
+
+  /// Meal actions sheet: put back the dish Byt rätt replaced
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt tillbaka till {title}'**
+  String weeklyMealActionsSwapBack(String title);
 
   /// Meal actions sheet: weeklyMealActionsMove
   ///

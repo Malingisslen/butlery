@@ -855,7 +855,7 @@
       "id": "v-onboarding",
       "label": "Onboarding-guiden (ålder, allergener, import, dukat)",
       "context": "view",
-      "path": "lib/views/onboarding/onboarding_view.dart, lib/views/onboarding/onboarding_age_gate_page.dart, lib/views/onboarding/onboarding_allergen_page.dart, lib/views/onboarding/onboarding_import_page.dart, lib/views/onboarding/onboarding_setup_page.dart"
+      "path": "lib/views/onboarding/onboarding_view.dart, lib/views/onboarding/onboarding_age_gate_page.dart, lib/widgets/auth/birth_year_field.dart, lib/views/onboarding/onboarding_allergen_page.dart, lib/views/onboarding/onboarding_import_page.dart, lib/views/onboarding/onboarding_setup_page.dart"
     },
     {
       "id": "vm-onboarding",
@@ -2365,7 +2365,7 @@
     },
     {
       "id": "svc-fcm",
-      "label": "FCMService — push-mottagning",
+      "label": "FCMService — push-mottagning (endast mobilappen)",
       "context": "service",
       "path": "lib/services/notifications/fcm_service.dart"
     },
@@ -2851,9 +2851,9 @@
     },
     {
       "id": "v-cooking-step-memory",
-      "label": "Stegminne (senaste steg per recept, bara under appsessionen)",
-      "context": "view",
-      "path": "lib/views/cooking_mode/cooking_step_memory.dart"
+      "label": "Stegminne (senaste steg per recept)",
+      "context": "service",
+      "path": "lib/services/cooking/cooking_step_memory.dart"
     },
     {
       "id": "vm-meal-boxes",
@@ -4116,7 +4116,7 @@
     {
       "id": "flow-auth-1",
       "label": "skapa konto",
-      "description": "Registrering med e-post och lösenord, en mjuk e-postverifieringsspärr, och den serverautoritativa åldersgrinden (15 år) som körs när användaren lämnar ålderssidan i onboarding-guiden.",
+      "description": "Registrering med e-post och lösenord i samma vy som inloggningen (e-postformuläret ligger bakom \"Använd e-post i stället\" när Google eller Apple erbjuds), en mjuk e-postverifieringsspärr, och den serverautoritativa åldersgrinden (15 år) som körs när användaren lämnar ålderssidan i onboarding-guiden.",
       "features": [
         "AUTH-02",
         "AUTH-05",
@@ -4175,7 +4175,7 @@
         {
           "from": "v-onboarding",
           "to": "vm-onboarding",
-          "payload": "verifyAgeGate(birthYear) när Nästa trycks på ålderssidan",
+          "payload": "verifyAgeGate() när Nästa trycks på ålderssidan; födelseåret skrivs som fyra siffror i BirthYearField och Nästa är avstängd tills ett giltigt år finns",
           "transport": "method call",
           "verified": true
         },
@@ -4206,7 +4206,7 @@
     {
       "id": "flow-auth-2",
       "label": "logga in & ut",
-      "description": "Inloggning med e-post och lösenord samt utloggning — manuellt från profilmenyn, eller när sessionstokenet blir ogiltigt.",
+      "description": "Inloggning med e-post och lösenord i samma vy som skapa konto (växlas med raden \"Ny här? Skapa konto\" / \"Har du redan ett konto? Logga in\"), tvåstegskoden verifieras automatiskt vid sjätte siffran, samt utloggning — manuellt från profilmenyn, eller när sessionstokenet blir ogiltigt.",
       "features": [
         "AUTH-01",
         "AUTH-04"
@@ -4322,7 +4322,7 @@
         {
           "from": "v-onboarding",
           "to": "vm-onboarding",
-          "payload": "toggleAllergen() på allergensidan",
+          "payload": "toggleAllergen(key) när en allergenchip trycks på allergensidan (ett stateless chipnät, alla allergener alltid synliga)",
           "transport": "method call",
           "verified": true
         },
@@ -4359,6 +4359,13 @@
           "to": "ds-users",
           "payload": "skriver users/{uid}/onboarding/progress för återupptagning",
           "transport": "Firestore write",
+          "verified": true
+        },
+        {
+          "from": "v-onboarding",
+          "to": "v-importera-fran-arkiv",
+          "payload": "kortet \"Ur Butlerys arkiv\" på importsidan öppnar Routes.importFromArchive",
+          "transport": "navigation",
           "verified": true
         },
         {
@@ -7201,7 +7208,7 @@
     {
       "id": "flow-soc-5",
       "label": "aktivitetsflöde",
-      "description": "Flödesfliken visar vänners cook-snaps och receptdelningar, paginerat och filtrerbart. Läser samma activity_events-samling som cook-snap-flödet skriver till.",
+      "description": "Flödesfliken visar vänners cook-snaps och receptdelningar, paginerat och filtrerbart. Läser samma activity_events-samling som cook-snap-flödet skriver till. Ett flödeskort visar receptbilden (activity_event.recipeImageUrl, som recipe_sharing_manager skriver vid delning) när inget foto finns.",
       "features": [
         "SOC-17"
       ],
@@ -8015,8 +8022,8 @@
         {
           "from": "v-cooking-mode",
           "to": "v-cooking-step-memory",
-          "payload": "recall(recipeId) vid öppning (återvänder till senaste steget), remember(recipeId, steg) vid stegbyte, clear vid Klart; bara i minnet — en omstart börjar på steg ett",
-          "transport": "in-memory",
+          "payload": "recall(recipeId) vid öppning (återvänder till senaste steget), remember(recipeId, steg) vid stegbyte, clear vid Klart",
+          "transport": "SharedPreferences",
           "verified": true,
           "status": "live"
         },
@@ -8430,6 +8437,27 @@
           "payload": "allRecipes (redan cachad receptlista)",
           "transport": "method call",
           "verified": true
+        },
+        {
+          "from": "v-settings",
+          "to": "svc-user",
+          "payload": "Appinställningar → Recept → Portionsstorlek (PortionSizeTile, lib/widgets/settings/portion_size_tile.dart) öppnar valarket Liten/Vanlig/Stor; ett ändrat val → setPortionSize(size) via OwnProfileEditor → UserSettingsWriter, som inte skriver när värdet redan är valt. Samma ark öppnas från näringstabellen (Ändra portionsstorlek)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-user",
+          "to": "repo-user",
+          "payload": "setPortionSize(userId, size) — validateSelfOperation (bara den egna användaren) + audit-logg set_portion_size",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "repo-user",
+          "to": "ds-users",
+          "payload": "users/{uid}/settings/preferences: fältet portionSize (small|normal|large; set med merge, köas offline via awaitOrLeaveQueued); saknat eller okänt läses som normal. NutritionService läser värdet ur den inlästa profilen vid varje uträkning, ingen egen läsning",
+          "transport": "Firestore write",
+          "verified": true
         }
       ],
       "area": "inställningar & motor"
@@ -8437,7 +8465,7 @@
     {
       "id": "flow-set-2",
       "label": "Notiser",
-      "description": "Notisinkorg, deep-link-routing, klientinitierad social push via en delad sändningsspärr (Remote Config + tysta timmar + dagstak), samt schemalagd winback och veckodigest. BUT-1664 (2026-07-25): batch-utskick (sendNotificationBatch) debiteras nu ur en EGEN hink, en token per notis i stället för en platt token per anrop, vilket stänger ett läge där ett fåtal batch-anrop kunde skicka långt fler pushar per minut än enkelutskicken tillät. BUT-1692 (2026-07-30): batch-nekandet går nu genom enforceRateLimit i stället för checkRateLimit + ett lokalt kast, så en spärrad batch också lämnar en rate_limit_violation-rad i system_events för övervakning; enkelutskicket (sendNotification) kastar fortfarande lokalt och skriver ingen sådan rad. Batch-taket (100 notiser) och batch-hinkens maxTokens är samma beslut och låses till samma tal av ett test.",
+      "description": "Notisinkorg, deep-link-routing (push levereras bara till mobilappen: på webben registreras ingen FCM-token och inget tillstånd begärs, och servern hoppar över tokens med platform 'web'), klientinitierad social push via en delad sändningsspärr (Remote Config + tysta timmar + dagstak), samt schemalagd winback och veckodigest. BUT-1664 (2026-07-25): batch-utskick (sendNotificationBatch) debiteras nu ur en EGEN hink, en token per notis i stället för en platt token per anrop, vilket stänger ett läge där ett fåtal batch-anrop kunde skicka långt fler pushar per minut än enkelutskicken tillät. BUT-1692 (2026-07-30): batch-nekandet går nu genom enforceRateLimit i stället för checkRateLimit + ett lokalt kast, så en spärrad batch också lämnar en rate_limit_violation-rad i system_events för övervakning; enkelutskicket (sendNotification) kastar fortfarande lokalt och skriver ingen sådan rad. Batch-taket (100 notiser) och batch-hinkens maxTokens är samma beslut och låses till samma tal av ett test.",
       "features": [
         "SET-07",
         "SET-08",

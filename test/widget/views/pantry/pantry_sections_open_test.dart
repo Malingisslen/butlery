@@ -156,4 +156,33 @@ void main() {
     expect(find.text('Ärtsoppa'), findsOneWidget);
     expect(find.text('Pannkakor'), findsNothing);
   });
+  testWidgets('something expiring: the recipes card sits under the expiring '
+      'band, and the old top row is gone', (tester) async {
+    stock([milk, peas], expiring: [milk]);
+    final recipes = _MockRecipes();
+    when(() => recipes.recipes).thenReturn([
+      RecipeFactory.build(
+        id: 'pudding',
+        title: 'Mjölkpudding',
+        ingredients: ['1 st mjölk'],
+      ),
+    ]);
+    TestServiceLocator.registerMock<UnifiedRecipeService>(recipes);
+    await tester.pumpWidget(createLocalizedTestApp(child: const PantryView()));
+    await tester.pumpAndSettle();
+
+    final band = find.byKey(const ValueKey('pantry-section-expiring'));
+    final card = find.byKey(const ValueKey('pantry-show-recipes-card'));
+    expect(card, findsOneWidget);
+    expect(
+      tester.getTopLeft(card).dy,
+      greaterThan(tester.getTopLeft(band).dy),
+    );
+    expect(find.byKey(const ValueKey('pantry-show-recipes')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('pantry-show-recipes')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Recept med det du har'), findsOneWidget);
+  });
 }

@@ -65,6 +65,10 @@
   "authEnterPassword": "Enter your password",
   "authPasswordChoose": "Choose a strong password",
   "passwordRuleHint": "At least twelve characters, or three words you remember. The rule stands here, not as an error after you have typed.",
+  "passwordRuleMet": "Requirement met",
+  "authNewHere": "New here?",
+  "authHaveAccount": "Already have an account?",
+  "authUseEmailInstead": "Use email instead",
   "guestUpgradeNameHint": "What should we call you?",
   "authResetPasswordInstructions": "Enter your email address and we'll send you instructions to reset your password.",
   "imageAddImage": "Add image",
@@ -3421,7 +3425,7 @@
   "sourceTextDeleteFailed": "Could not remove the text from the page",
   "sourceTextDeleteFailedPreserved": "The text is still saved.",
   "recipeSwipeHintText": "Tip: swipe right to edit, left to delete",
-  "cookingStepHintText": "Tip: long-press a step to start a timer",
+  "cookingStepHintText": "Tap the time: start. Long-press the step: change it.",
   "shoppingClaimHintText": "Tip: swipe an item to mark that you'll buy it",
   "recipeTagsUpdated": "Tags updated",
   "recipeTimeMinutes": "Time (min)",
@@ -5263,7 +5267,6 @@
   "onboardingAllergenTreeNut": "Tree nuts",
   "onboardingAllergenCrustacean": "Crustaceans",
   "onboardingAllergenMollusc": "Molluscs",
-  "onboardingShowFewerAllergens": "Show fewer",
   "filterVegetarian": "Vegetarian",
   "filterVegan": "Vegan",
   "filterPescetarian": "Pescetarian",
@@ -5581,6 +5584,20 @@
   "onboardingAgeGateTitle": "What year were you born?",
   "onboardingAgeGateSubtitle": "Butlery is for people aged 15 and over. We only ask for the year, not the date.",
   "onboardingAgeGateBirthYearLabel": "Birth year",
+  "onboardingAgeGateBirthYearPlaceholder": "YYYY",
+  "onboardingAgeGateBirthYearHelper": "Type four digits",
+  "onboardingAllergenSelectedCount": "{count, plural, =1{1 selected} other{{count} selected}}",
+  "@onboardingAllergenSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingImportLinkCardTitle": "From a link",
+  "onboardingImportPhotoCardTitle": "From a photo",
+  "onboardingImportArchiveCardTitle": "From Butlery's archive",
+  "onboardingImportArchiveDescription": "Start with Butlery's own recipes, ready to cook.",
   "onboardingAgeGateBirthYearHint": "Choose a year",
   "onboardingAgeGatePrivacyNote": "The year is saved on your account. It is used for the age limit and is not visible to anyone else.",
   "onboardingAgeGateTooYoungTitle": "Butlery is for ages 15 and up",
@@ -5611,7 +5628,6 @@
   "onboardingImportTitle": "Bring a recipe you already cook",
   "onboardingImportDescription": "Paste a link. We will read it and you review it before anything is saved.",
   "onboardingImportUrlTitle": "Link to the recipe",
-  "onboardingImportPhotoTitle": "Photograph a page",
   "onboardingImportPhotoDescription": "From a cookbook or a handwritten note",
   "onboardingResumeTitle": "Finish your profile",
   "onboardingResumeBody": "30 seconds left",
@@ -5622,17 +5638,6 @@
   "onboardingWelcomeQuestionAllergens": "What the household can't eat",
   "onboardingWelcomeQuestionRecipe": "A recipe you already cook",
   "onboardingAllergenNote": "This applies to you. You can add allergies for others in the household later. If you choose any, recipes with unknown allergen content are never planned automatically.",
-  "onboardingShowAllAllergens": "{kind, select, other{Show {count} more}}",
-  "@onboardingShowAllAllergens": {
-    "placeholders": {
-      "kind": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "onboardingImportFromClipboard": "Taken from your clipboard. Change it if it was the wrong link.",
   "onboardingImportSkipNote": "{kind, select, one{If you skip, you get one starter recipe and a ready-made example week. You never start in an empty app.} other{If you skip, you get {count} starter recipes and a ready-made example week. You never start in an empty app.}}",
   "@onboardingImportSkipNote": {
@@ -8858,14 +8863,6 @@
   "taggingDegradedWarning": "Allergen and dietary data may be unreliable",
   "recipeEditTags": "Edit tags",
   "allergenDisclaimer": "Allergen information is based on automated analysis and is for guidance only. Always check the original recipe and product packaging. Does not replace medical advice.",
-  "allergenToggleSemantics": "Toggle {allergen} allergen tracking",
-  "@allergenToggleSemantics": {
-    "placeholders": {
-      "allergen": {
-        "type": "String"
-      }
-    }
-  },
   "emailVerificationTitle": "Confirm your email",
   "emailVerificationMessage": "We've sent a link to {email}. The screen moves on by itself once you've clicked it.",
   "@emailVerificationMessage": {
@@ -9401,6 +9398,7 @@
   "a11yWeeklyMenuSelectEntry": "Select to move",
   "pantrySectionExpiring": "Expiring soon",
   "pantryShowRecipes": "Show recipes",
+  "pantryRecipesPromptExpiring": "Want recipe ideas that use them?",
   "pantryRecipesTitle": "Recipes with what you have",
   "pantryRecipesEmpty": "None of your recipes use anything you have at home yet.",
   "pantryRecipeHaveAll": "Everything is at home",
@@ -10357,7 +10355,7 @@
   "@a11yRemoveOwnRating": {
     "description": "Semantics label for the close icon next to the user's own recipe rating."
   },
-  "a11yCookingStepLongPressTimer": "Long-press to start timer",
+  "a11yCookingStepLongPressTimer": "Long-press to change the timer time",
   "@a11yCookingStepLongPressTimer": {
     "description": "Semantics label for the cooking-mode instruction text where long-press opens a step timer."
   },
@@ -13769,6 +13767,15 @@
     "description": "Mer, omtänkt del 2 (2026-10-11): subtitle part on the signed-in user's own account row"
   },
   "familyPeopleSection": "People in the household",
+  "familyPeopleCount": "{count, plural, =1{1 person} other{{count} people}}",
+  "@familyPeopleCount": {
+    "description": "Summary on the folded 'People in the household' row of Familj & hushåll: how many people the household holds.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "familyAllergiesCount": "{on} of {total} on",
   "@familyAllergiesCount": {
     "description": "Subtitle of the household allergy row: how many of the allergy switches are on.",
@@ -13803,6 +13810,14 @@
   "familyRecipeShareSection": "Your recipes",
   "@familyRecipeShareSection": {
     "description": "BUT-2561 del 3b: section on Familj & hushåll for sharing own recipes with the household"
+  },
+  "familyRecipeShareSummaryOn": "On",
+  "@familyRecipeShareSummaryOn": {
+    "description": "Summary on the folded 'Your recipes' row of Familj & hushåll when sharing with the household is on."
+  },
+  "familyRecipeShareSummaryOff": "Off",
+  "@familyRecipeShareSummaryOff": {
+    "description": "Summary on the folded 'Your recipes' row of Familj & hushåll when sharing with the household is off."
   },
   "familyRecipeShareTitle": "Share my recipes with the household",
   "@familyRecipeShareTitle": {
@@ -14908,6 +14923,57 @@
   "settingsNutritionStripSubtitle": "Shows calories, protein, carbohydrates and fat under the recipe's name. The full table is always under Nutrition values.",
   "@settingsNutritionStripSubtitle": {
     "description": "BUT-643 nutrition values."
+  },
+  "settingsPortionSizeTitle": "Portion size",
+  "@settingsPortionSizeTitle": {
+    "description": "Portion size for nutrition values (Malin 2026-12-20)."
+  },
+  "settingsPortionSizeSubtitle": "Only affects nutrition values: how big a portion the app assumes for pasta, rice and bread when the recipe gives no amount",
+  "@settingsPortionSizeSubtitle": {
+    "description": "Portion size for nutrition values (Malin 2026-12-20)."
+  },
+  "settingsPortionSizeChangedTo": "Portion size changed to {size}",
+  "@settingsPortionSizeChangedTo": {
+    "description": "Portion size for nutrition values (Malin 2026-12-20).",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "portionSizeSmall": "Small",
+  "@portionSizeSmall": {
+    "description": "Portion size for nutrition values (Malin 2026-12-20)."
+  },
+  "portionSizeNormal": "Regular",
+  "@portionSizeNormal": {
+    "description": "Portion size for nutrition values (Malin 2026-12-20)."
+  },
+  "portionSizeLarge": "Large",
+  "@portionSizeLarge": {
+    "description": "Portion size for nutrition values (Malin 2026-12-20)."
+  },
+  "portionSizeExample": "For example {grams} g dry pasta per person",
+  "@portionSizeExample": {
+    "description": "Portion size for nutrition values (Malin 2026-12-20). grams is the pasta serving at this size.",
+    "placeholders": {
+      "grams": {
+        "type": "int"
+      }
+    }
+  },
+  "nutritionPortionSizeChosen": "You have chosen {size}",
+  "@nutritionPortionSizeChosen": {
+    "description": "Portion size for nutrition values (Malin 2026-12-20). Overline above the change row in the nutrition table.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "nutritionChangePortionSize": "Change portion size",
+  "@nutritionChangePortionSize": {
+    "description": "Portion size for nutrition values (Malin 2026-12-20)."
   },
   "licensesLivsmedelsverketHeading": "The Swedish Food Agency's food database",
   "@licensesLivsmedelsverketHeading": {
@@ -16809,21 +16875,28 @@
   "@cookbookStatRecipes": {
     "description": "Skiss spår 9 (v71): label under the recipe count in a cookbook's key figures"
   },
-  "cookbookStatSort": "order",
-  "@cookbookStatSort": {
-    "description": "Skiss spår 9 (v71): label under the sort order in a cookbook's key figures"
+  "cookbookMetaSortedAlphabetical": "Sorted A–Z",
+  "@cookbookMetaSortedAlphabetical": {
+    "description": "Cookbook page meta line: the cookbook is sorted alphabetically"
   },
-  "cookbookStatSortAlphabetical": "A–Z",
-  "@cookbookStatSortAlphabetical": {
-    "description": "Skiss spår 9 (v71): the cookbook is sorted alphabetically"
+  "cookbookMetaSortedCustom": "Own order",
+  "@cookbookMetaSortedCustom": {
+    "description": "Cookbook page meta line: the cookbook has the user's own order"
   },
-  "cookbookStatSortCustom": "Own",
-  "@cookbookStatSortCustom": {
-    "description": "Skiss spår 9 (v71): the cookbook has the user's own order"
+  "filterShowResults": "{count, plural, =1{Show 1 recipe} other{Show {count} recipes}}",
+  "@filterShowResults": {
+    "description": "Primary button at the bottom of the library filter sheet; closes it and shows the matching recipes",
+    "placeholders": {
+      "count": {"type": "int", "example": "12"}
+    }
   },
-  "cookbookStatUpdated": "last changed",
-  "@cookbookStatUpdated": {
-    "description": "Skiss spår 9 (v71): label under the date the cookbook last changed"
+  "cookbookMetaLine": "{sort} · last changed {date}",
+  "@cookbookMetaLine": {
+    "description": "Cookbook page meta line under the cover, one line instead of three figures",
+    "placeholders": {
+      "sort": {"type": "String", "example": "Sorted A–Z"},
+      "date": {"type": "String", "example": "3 dec"}
+    }
   },
   "tagDetailNewRule": "+ New rule",
   "@tagDetailNewRule": {
@@ -19848,6 +19921,11 @@
   "@weeklyMealActionsOpenRecipe": {"description": "Meal actions sheet: weeklyMealActionsOpenRecipe"},
   "weeklyMealActionsWhoEats": "Who is eating?",
   "@weeklyMealActionsWhoEats": {"description": "Meal actions sheet: weeklyMealActionsWhoEats"},
+  "weeklyMealActionsSwapBack": "Swap back to {title}",
+  "@weeklyMealActionsSwapBack": {
+    "description": "Meal actions sheet: put back the dish the swap replaced",
+    "placeholders": {"title": {"type": "String"}}
+  },
   "weeklyMealActionsMove": "Move",
   "@weeklyMealActionsMove": {"description": "Meal actions sheet: weeklyMealActionsMove"},
   "weeklyMealMoveTitle": "Move {dish}",

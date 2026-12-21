@@ -14,7 +14,7 @@
  */
 
 import { logger } from "firebase-functions/logger";
-import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { FieldValue, Firestore, getFirestore } from "firebase-admin/firestore";
 import { BatchResponse, MulticastMessage, getMessaging } from "firebase-admin/messaging";
 
 export interface TokenQueryResult {
@@ -29,9 +29,10 @@ export interface TokenQueryResult {
  * to document IDs so stale tokens can be deactivated individually.
  */
 export async function getActiveTokensForUser(
-  targetUserId: string
+  targetUserId: string,
+  db: Firestore = getFirestore()
 ): Promise<TokenQueryResult> {
-  const tokensSnapshot = await getFirestore()
+  const tokensSnapshot = await db
     .collection("user_fcm_tokens")
     .where("userId", "==", targetUserId)
     .where("isActive", "==", true)
@@ -41,7 +42,12 @@ export async function getActiveTokensForUser(
   const tokenDocIds = new Map<string, string>();
 
   for (const doc of tokensSnapshot.docs) {
-    const token = doc.data().token as string | undefined;
+    const data = doc.data();
+    // Server push is for the mobile app only (S-91, Malin 2026-12-20). Web
+    // rows stored before the app stopped registering stay in the collection,
+    // so they are skipped here.
+    if (data.platform === "web") continue;
+    const token = data.token as string | undefined;
     if (token) {
       tokens.push(token);
       tokenDocIds.set(token, doc.id);

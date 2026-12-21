@@ -9,6 +9,7 @@ import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
@@ -168,9 +169,9 @@ class _Cell extends StatelessWidget {
         ),
       );
     }
-    final frame = CalendarCellFrame(child: content);
     final tap = onTap;
-    if (tap == null) return frame;
+    if (tap == null) return CalendarCellFrame(child: content);
+    final frame = CalendarCellFrame(platedByPress: true, child: content);
     final dayName = l.recurringRuleDayLong(day.name).toLowerCase();
     final mealName = l.fixedDaysMeal(meal.name).toLowerCase();
     return Semantics(
@@ -179,7 +180,8 @@ class _Cell extends StatelessWidget {
           ? l.a11yFixedDayCellAdd(dayName, mealName)
           : l.a11yFixedDayCellEdit(dayName, mealName),
       child: Material(
-        type: MaterialType.transparency,
+        color: context.modeColors.surfaceCard,
+        borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
         child: PressFill(
           surface: PressSurface.base,
           child: InkWell(

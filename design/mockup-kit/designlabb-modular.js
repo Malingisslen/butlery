@@ -36,6 +36,7 @@ const COMPONENT_MAP = {
   'b-stepper-toggle': ['PortionScaler', 'lib/widgets/common/input/portion_scaler.dart'],
   'b-own-weeks': ['OwnWeeksSection', 'lib/widgets/common/menu_persistence/own_weeks_section.dart'],
   'b-saved-menus-head': ['SavedMenusSheetHeader', 'lib/widgets/common/menu_persistence/saved_menus_sheet_header.dart'],
+  'b-dim-while-selecting': ['DimWhileSelecting', 'lib/widgets/common/layout/dim_while_selecting.dart'],
 };
 // END GENERATED COMPONENT_MAP
 function moduleOf(sel) {

@@ -275,11 +275,24 @@ class RecipeSharingManager {
 
       // Emit activity event (fire-and-forget)
       try {
+        // The feed shows the dish for a share, which has no cook-snap photo.
+        // A re-shared collaborative recipe may belong to someone else, and
+        // the event reaches every friend of the sharer, so only the sharer's
+        // own photo goes out.
+        final List<String> shareImages = isAlreadyCollaborative
+            ? const []
+            : recipeToShare.imageUrls;
+        final firstImage = shareImages
+            .where((u) => u.trim().isNotEmpty)
+            .firstOrNull;
         _activityFeedService.emitEvent(
           ActivityEventType.shared,
           finalRecipeId,
           recipeToShare.title,
-          extraData: {'memberCount': memberIds.length},
+          extraData: {
+            'memberCount': memberIds.length,
+            'recipeImageUrl': ?firstImage,
+          },
         );
       } catch (_) {}
 

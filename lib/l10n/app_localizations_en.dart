@@ -145,6 +145,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'At least twelve characters, or three words you remember. The rule stands here, not as an error after you have typed.';
 
   @override
+  String get passwordRuleMet => 'Requirement met';
+
+  @override
+  String get authNewHere => 'New here?';
+
+  @override
+  String get authHaveAccount => 'Already have an account?';
+
+  @override
+  String get authUseEmailInstead => 'Use email instead';
+
+  @override
   String get guestUpgradeNameHint => 'What should we call you?';
 
   @override
@@ -5251,7 +5263,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeSwipeHintText => 'Tip: swipe right to edit, left to delete';
 
   @override
-  String get cookingStepHintText => 'Tip: long-press a step to start a timer';
+  String get cookingStepHintText =>
+      'Tap the time: start. Long-press the step: change it.';
 
   @override
   String get shoppingClaimHintText =>
@@ -7865,9 +7878,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingAllergenMollusc => 'Molluscs';
 
   @override
-  String get onboardingShowFewerAllergens => 'Show fewer';
-
-  @override
   String get filterVegetarian => 'Vegetarian';
 
   @override
@@ -8365,6 +8375,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingAgeGateBirthYearLabel => 'Birth year';
 
   @override
+  String get onboardingAgeGateBirthYearPlaceholder => 'YYYY';
+
+  @override
+  String get onboardingAgeGateBirthYearHelper => 'Type four digits';
+
+  @override
+  String onboardingAllergenSelectedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count selected',
+      one: '1 selected',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get onboardingImportLinkCardTitle => 'From a link';
+
+  @override
+  String get onboardingImportPhotoCardTitle => 'From a photo';
+
+  @override
+  String get onboardingImportArchiveCardTitle => 'From Butlery\'s archive';
+
+  @override
+  String get onboardingImportArchiveDescription =>
+      'Start with Butlery\'s own recipes, ready to cook.';
+
+  @override
   String get onboardingAgeGateBirthYearHint => 'Choose a year';
 
   @override
@@ -8464,9 +8504,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingImportUrlTitle => 'Link to the recipe';
 
   @override
-  String get onboardingImportPhotoTitle => 'Photograph a page';
-
-  @override
   String get onboardingImportPhotoDescription =>
       'From a cookbook or a handwritten note';
 
@@ -8500,17 +8537,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get onboardingAllergenNote =>
       'This applies to you. You can add allergies for others in the household later. If you choose any, recipes with unknown allergen content are never planned automatically.';
-
-  @override
-  String onboardingShowAllAllergens(String kind, int count) {
-    String _temp0 = intl.Intl.selectLogic(
-      kind,
-      {
-        'other': 'Show $count more',
-      },
-    );
-    return '$_temp0';
-  }
 
   @override
   String get onboardingImportFromClipboard =>
@@ -13319,11 +13345,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Allergen information is based on automated analysis and is for guidance only. Always check the original recipe and product packaging. Does not replace medical advice.';
 
   @override
-  String allergenToggleSemantics(String allergen) {
-    return 'Toggle $allergen allergen tracking';
-  }
-
-  @override
   String get emailVerificationTitle => 'Confirm your email';
 
   @override
@@ -14103,6 +14124,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pantryShowRecipes => 'Show recipes';
+
+  @override
+  String get pantryRecipesPromptExpiring => 'Want recipe ideas that use them?';
 
   @override
   String get pantryRecipesTitle => 'Recipes with what you have';
@@ -14899,7 +14923,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get a11yRemoveOwnRating => 'Remove my rating';
 
   @override
-  String get a11yCookingStepLongPressTimer => 'Long-press to start timer';
+  String get a11yCookingStepLongPressTimer =>
+      'Long-press to change the timer time';
 
   @override
   String get a11yStartTimerForPhrase => 'Start timer';
@@ -18655,6 +18680,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get familyPeopleSection => 'People in the household';
 
   @override
+  String familyPeopleCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String familyAllergiesCount(int on, int total) {
     return '$on of $total on';
   }
@@ -18673,6 +18709,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get familyRecipeShareSection => 'Your recipes';
+
+  @override
+  String get familyRecipeShareSummaryOn => 'On';
+
+  @override
+  String get familyRecipeShareSummaryOff => 'Off';
 
   @override
   String get familyRecipeShareTitle => 'Share my recipes with the household';
@@ -19535,6 +19577,40 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsNutritionStripSubtitle =>
       'Shows calories, protein, carbohydrates and fat under the recipe\'s name. The full table is always under Nutrition values.';
+
+  @override
+  String get settingsPortionSizeTitle => 'Portion size';
+
+  @override
+  String get settingsPortionSizeSubtitle =>
+      'Only affects nutrition values: how big a portion the app assumes for pasta, rice and bread when the recipe gives no amount';
+
+  @override
+  String settingsPortionSizeChangedTo(String size) {
+    return 'Portion size changed to $size';
+  }
+
+  @override
+  String get portionSizeSmall => 'Small';
+
+  @override
+  String get portionSizeNormal => 'Regular';
+
+  @override
+  String get portionSizeLarge => 'Large';
+
+  @override
+  String portionSizeExample(int grams) {
+    return 'For example $grams g dry pasta per person';
+  }
+
+  @override
+  String nutritionPortionSizeChosen(String size) {
+    return 'You have chosen $size';
+  }
+
+  @override
+  String get nutritionChangePortionSize => 'Change portion size';
 
   @override
   String get licensesLivsmedelsverketHeading =>
@@ -21048,16 +21124,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cookbookStatRecipes => 'recipes';
 
   @override
-  String get cookbookStatSort => 'order';
+  String get cookbookMetaSortedAlphabetical => 'Sorted A–Z';
 
   @override
-  String get cookbookStatSortAlphabetical => 'A–Z';
+  String get cookbookMetaSortedCustom => 'Own order';
 
   @override
-  String get cookbookStatSortCustom => 'Own';
+  String filterShowResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show $count recipes',
+      one: 'Show 1 recipe',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get cookbookStatUpdated => 'last changed';
+  String cookbookMetaLine(String sort, String date) {
+    return '$sort · last changed $date';
+  }
 
   @override
   String get tagDetailNewRule => '+ New rule';
@@ -23975,6 +24061,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get weeklyMealActionsWhoEats => 'Who is eating?';
+
+  @override
+  String weeklyMealActionsSwapBack(String title) {
+    return 'Swap back to $title';
+  }
 
   @override
   String get weeklyMealActionsMove => 'Move';

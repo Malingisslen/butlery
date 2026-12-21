@@ -7,6 +7,7 @@ import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_motion.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/cooking/step_timer_widget.dart';
+import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 /// BUT-406: Widget-level tests. We drive a real [StepTimerService] and
 /// pump the widget through its state matrix (running / paused / expired /
@@ -20,6 +21,7 @@ void main() {
     String timerId = StepTimerService.defaultTimerId,
     String? sourcePhrase,
     VoidCallback? onExpired,
+    bool autoStart = true,
   }) {
     return MaterialApp(
       locale: const Locale('sv'),
@@ -32,6 +34,7 @@ void main() {
           initialDuration: initialDuration,
           sourcePhrase: sourcePhrase,
           onExpired: onExpired,
+          autoStart: autoStart,
         ),
       ),
     );
@@ -466,4 +469,36 @@ void main() {
     service.reset();
     await service.dispose();
   });
+
+  testWidgets(
+    'opened for changing the time, it starts nothing until Starta is pressed '
+    'and starts on the time picked with plus',
+    (tester) async {
+      final service = StepTimerService();
+      await tester.pumpWidget(
+        harness(
+          service,
+          initialDuration: const Duration(minutes: 3),
+          timerId: 'step-1',
+          autoStart: false,
+        ),
+      );
+      await tester.pump();
+      expect(service.isRunningFor('step-1'), isFalse);
+      expect(find.text('03:00'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('timer-plus-minute')));
+      await tester.pump();
+      expect(find.text('04:00'), findsOneWidget);
+      expect(service.isRunningFor('step-1'), isFalse);
+
+      await tester.tap(find.byIcon(ButleryIcons.playOutline));
+      await tester.pump();
+      expect(service.isRunningFor('step-1'), isTrue);
+      expect(service.currentRemainingFor('step-1').inMinutes, 4);
+
+      service.resetTimer('step-1');
+      await service.dispose();
+    },
+  );
 }

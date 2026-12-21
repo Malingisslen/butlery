@@ -12,7 +12,7 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/app/auth/auth_wrapper.dart';
 import 'package:butlery/widgets/auth/auth_surface.dart';
-import 'package:butlery/widgets/auth/birth_year_dropdown.dart';
+import 'package:butlery/widgets/auth/birth_year_field.dart';
 import 'package:butlery/widgets/auth/terms_consent_row.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
@@ -149,8 +149,8 @@ class _GuestStartViewState extends State<GuestStartView> {
           style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurfaceVariant),
         ),
         const SizedBox(height: AppDimensions.space24),
-        BirthYearDropdown(
-          dropdownKey: GuestStartView.birthYearKey,
+        BirthYearField(
+          fieldKey: GuestStartView.birthYearKey,
           selected: _birthYear,
           onChanged: _busy ? null : (year) => setState(() => _birthYear = year),
         ),

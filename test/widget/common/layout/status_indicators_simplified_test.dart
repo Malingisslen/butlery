@@ -109,11 +109,9 @@ void main() {
       await BaseWidgetTest.teardownWidget();
     });
 
-    // R8-2 = A: one step darker than the warning tint while pressed or
-    // hovered: raised in light mode, the step on raised in dark mode.
-    for (final (brightness, step) in const [
-      (Brightness.light, Color(0xFFE6EAD9)),
-      (Brightness.dark, Color(0xFF17251D)),
+    for (final (brightness, step) in [
+      (Brightness.light, ModeColors.of(Brightness.light).pressedOnInk),
+      (Brightness.dark, ModeColors.of(Brightness.dark).pressedOnInk),
     ]) {
       testWidgets('a pressed or hovered offline banner is one step darker '
           '(${brightness.name})', (tester) async {
@@ -204,8 +202,8 @@ void main() {
     group('OfflineIndicator anatomy', () {
       for (final brightness in Brightness.values) {
         testWidgets(
-          '${brightness.name}: surface.tint.warning without a border, '
-          'text.warning glyph, text.primary title',
+          '${brightness.name}: a dark primary row without a border, '
+          'on-primary glyph and title',
           (tester) async {
             mockOffline.setOnline(false);
             await tester.pumpWidget(
@@ -217,8 +215,6 @@ void main() {
               tester.element(find.byKey(_offlineKey)),
             ).colorScheme;
             final warning = AppModeColors.textWarning(brightness);
-            // text.warning (tokens.json); surface.base;
-            // text.primary.
             expect(
               warning,
               brightness == Brightness.dark
@@ -238,21 +234,16 @@ void main() {
                   : const Color(0xFF24382C),
             );
 
+            // Malin 2026-12-20: a dark row, the theme's primary surface.
             final deco = _bannerDecoration(tester, _offlineKey);
-            expect(
-              deco.color,
-              brightness == Brightness.dark
-                  ? const Color(0xFF2F4437)
-                  : const Color(0xFFF0EEE2),
-            );
-            expect(deco.color, ModeColors.of(brightness).surfaceTintWarning);
+            expect(deco.color, cs.primary);
             expect(deco.border, isNull);
 
             final icon = tester.widget<Icon>(find.byIcon(ButleryIcons.wifiOff));
-            expect(icon.color, warning);
+            expect(icon.color, cs.onPrimary);
 
             final title = tester.widget<Text>(find.text('Ingen anslutning'));
-            expect(title.style!.color, cs.onSurface);
+            expect(title.style!.color, cs.onPrimary);
             expect(title.style!.fontSize, 12.5);
             expect(title.style!.fontWeight, FontWeight.w700);
           },
@@ -355,7 +346,9 @@ void main() {
         expect(find.byIcon(ButleryIcons.chevronRight), findsOneWidget);
         expect(
           tester.widget<Icon>(find.byIcon(ButleryIcons.chevronRight)).color,
-          AppModeColors.textWarning(Brightness.light),
+          Theme.of(
+            tester.element(find.byIcon(ButleryIcons.chevronRight)),
+          ).colorScheme.onPrimary,
         );
         final node = tester.getSemantics(
           find.bySemanticsLabel('Ingen anslutning'),

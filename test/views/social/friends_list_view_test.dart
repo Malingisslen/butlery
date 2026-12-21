@@ -302,6 +302,15 @@ void main() {
       expect(find.text(_requestsHeader(2)), findsOneWidget);
       expect(find.text('Acceptera'), findsNWidgets(2));
       expect(find.text('Avböj'), findsNWidgets(2));
+      // Malin 2026-12-20: requests first, the invite row under them.
+      expect(
+        tester.getTopLeft(find.text(_requestsHeader(2))).dy,
+        lessThan(
+          tester
+              .getTopLeft(find.widgetWithText(ButleryListRow, _inviteFriends))
+              .dy,
+        ),
+      );
     });
 
     testWidgets('the Vänner tab always offers Bjud in vänner, and the search '

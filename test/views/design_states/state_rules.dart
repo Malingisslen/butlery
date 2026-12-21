@@ -18,9 +18,8 @@
 /// - EMPTY: a text says what is empty, without error styling
 ///   (content-style-guide.md:87-97 keeps the error
 ///   form for errors).
-/// - OFFLINE: the banner says "Ingen anslutning" (PQ-03 = A), is filled with the mode's
-///   surface.tint.warning or not at all (B83-2a,
-///   which supersedes PQ-20a) and does not lock the content under it
+/// - OFFLINE: the banner says "Ingen anslutning" (PQ-03 = A) and does not lock
+///   the content under it
 /// - CONFLICT: the own recipe offers both versions;
 ///   the shopping list takes the union and the notice says what the
 ///   other member did (PQ-20b = A).
@@ -32,7 +31,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/state/delayed_skeleton.dart';
 
@@ -473,9 +471,9 @@ bool isOfflineTitle(String text) =>
     text == sv.indicatorOfflineMode ||
     text.startsWith('${sv.indicatorOfflineMode} · ');
 
-/// OFFLINE: the PQ-03 banner, filled with the mode's surface.tint.warning or
-/// not at all, over content that can still be read and used. Any other fill
-/// is BANNER_FILL.
+/// OFFLINE: the PQ-03 banner, filled with the theme's primary (the dark row,
+/// Malin 2026-12-20) or not at all, over content that can still be read and
+/// used. Any other fill is BANNER_FILL.
 List<Violation> offlineRule(WidgetTester tester, Brightness mode) {
   final out = <Violation>[];
   final texts = paintedTexts();
@@ -486,12 +484,12 @@ List<Violation> offlineRule(WidgetTester tester, Brightness mode) {
     );
   } else {
     final page = themeFor(mode).colorScheme.surface.toARGB32();
-    final tint = ModeColors.of(mode).surfaceTintWarning.toARGB32();
+    final primary = themeFor(mode).colorScheme.primary.toARGB32();
     final fill = _nearestFill(banner.first.box);
     if (fill != null &&
         (fill.toARGB32() >> 24) != 0 &&
         fill.toARGB32() != page &&
-        fill.toARGB32() != tint) {
+        fill.toARGB32() != primary) {
       out.add(Violation('BANNER_FILL', 'banner fill ${hex(fill)}'));
     }
   }

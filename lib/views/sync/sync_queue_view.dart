@@ -28,9 +28,14 @@ import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/layout/status_indicators.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 
 class SyncQueueView extends StatefulWidget {
-  const SyncQueueView({this.backTo, super.key});
+  const SyncQueueView({this.backTo, this.asSheet = false, super.key});
+
+  /// Drawn as the content of a bottom sheet (see [showSyncQueueSheet]) instead
+  /// of a page.
+  final bool asSheet;
 
   /// The name of the view Back returns to, when it is known ("Tillbaka till
   /// Mer", #synkko).
@@ -288,127 +293,165 @@ class _SyncQueueViewState extends State<SyncQueueView> {
     final queue = _visibleQueue;
     final side = ButleryPageBody.margin(context).start;
 
-    return ButleryPage.undersida(
-      title: l10n.syncQueueTitle,
-      backTo: widget.backTo,
-      // The count as drawn, read as words (#synkko: "7").
-      trailing: queue.isEmpty
-          ? null
-          : Semantics(
-              label: l10n.offlineBannerPending(queue.total),
-              excludeSemantics: true,
-              child: Text(
-                '${queue.total}',
-                key: SyncQueueView.countKey,
-                style: AppTextStyles.captionBold.copyWith(
-                  color: cs.onSurfaceVariant,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
+    // The count as drawn, read as words (#synkko: "7").
+    final count = queue.isEmpty
+        ? null
+        : Semantics(
+            label: l10n.offlineBannerPending(queue.total),
+            excludeSemantics: true,
+            child: Text(
+              '${queue.total}',
+              key: SyncQueueView.countKey,
+              style: AppTextStyles.captionBold.copyWith(
+                color: cs.onSurfaceVariant,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // The offline line as a status: here it has nowhere to lead.
-          StatusIndicators.offlineIndicator(),
-          Expanded(
-            child: queue.isEmpty && _loadFailed
-                ? StateWidget.error(
-                    message: l10n.syncQueueLoadFailed,
-                    actionLabel: l10n.commonRetry,
-                    onAction: _listen,
-                  )
-                : queue.isEmpty
-                ? StateWidget.empty(
-                    key: SyncQueueView.emptyKey,
-                    variant: EmptyStateVariant.nothingQueued,
-                  )
-                : ListView(
-                    padding: EdgeInsetsDirectional.fromSTEB(
-                      side,
-                      AppDimensions.space16,
-                      side,
-                      AppDimensions.space16,
-                    ),
-                    children: [
-                      if (queue.needsUser.isNotEmpty) ...[
-                        SectionHeading(
-                          l10n.syncQueueNeedsYouHeader(
-                            queue.needsUser.length,
-                          ),
-                          // text.danger, as drawn (#synkko).
-                          tone: SectionHeadingTone.attention,
-                        ),
-                        const SizedBox(height: AppDimensions.space4),
-                        Text(
-                          l10n.syncQueueNeedsYouHint,
-                          style: AppTextStyles.captionBase.copyWith(
-                            color: cs.onSurfaceVariant,
-                          ),
-                        ),
-                        for (final change in queue.needsUser)
-                          SyncQueueNeedsYouCard(
-                            key: ValueKey(
-                              'sync-card-${change.kind.name}-${change.id}',
-                            ),
-                            change: change,
-                            busy: _busy.contains(_busyKey(change)),
-                            onRetry: () => _retry(change),
-                            onDiscard: () => unawaited(_discard(change)),
-                            onSaveAsCopy: () => _saveAsCopy(change),
-                            onTrySmaller: () => _trySmaller(change),
-                          ),
-                        const SizedBox(height: AppDimensions.space12),
-                      ],
-                      if (queue.draining.isNotEmpty) ...[
-                        ButleryListSection(
-                          title: l10n.syncQueueQueuedHeader(
-                            queue.draining.length,
-                          ),
-                          rows: [
-                            for (final change in queue.draining)
-                              SyncQueueRow(change: change),
-                          ],
-                        ),
-                        const SizedBox(height: AppDimensions.space4),
-                        Text(
-                          l10n.syncQueueOrderNote,
-                          style: AppTextStyles.captionBase.copyWith(
-                            color: cs.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ],
+          );
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // The offline line as a status: here it has nowhere to lead.
+        StatusIndicators.offlineIndicator(),
+        Expanded(
+          child: queue.isEmpty && _loadFailed
+              ? StateWidget.error(
+                  message: l10n.syncQueueLoadFailed,
+                  actionLabel: l10n.commonRetry,
+                  onAction: _listen,
+                )
+              : queue.isEmpty
+              ? StateWidget.empty(
+                  key: SyncQueueView.emptyKey,
+                  variant: EmptyStateVariant.nothingQueued,
+                )
+              : ListView(
+                  padding: EdgeInsetsDirectional.fromSTEB(
+                    side,
+                    AppDimensions.space16,
+                    side,
+                    AppDimensions.space16,
                   ),
-          ),
-          if (!queue.isEmpty)
-            DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: cs.outlineVariant)),
+                  children: [
+                    if (queue.needsUser.isNotEmpty) ...[
+                      SectionHeading(
+                        l10n.syncQueueNeedsYouHeader(
+                          queue.needsUser.length,
+                        ),
+                        // text.danger, as drawn (#synkko).
+                        tone: SectionHeadingTone.attention,
+                      ),
+                      const SizedBox(height: AppDimensions.space4),
+                      Text(
+                        l10n.syncQueueNeedsYouHint,
+                        style: AppTextStyles.captionBase.copyWith(
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                      for (final change in queue.needsUser)
+                        SyncQueueNeedsYouCard(
+                          key: ValueKey(
+                            'sync-card-${change.kind.name}-${change.id}',
+                          ),
+                          change: change,
+                          busy: _busy.contains(_busyKey(change)),
+                          onRetry: () => _retry(change),
+                          onDiscard: () => unawaited(_discard(change)),
+                          onSaveAsCopy: () => _saveAsCopy(change),
+                          onTrySmaller: () => _trySmaller(change),
+                        ),
+                      const SizedBox(height: AppDimensions.space12),
+                    ],
+                    if (queue.draining.isNotEmpty) ...[
+                      ButleryListSection(
+                        title: l10n.syncQueueQueuedHeader(
+                          queue.draining.length,
+                        ),
+                        rows: [
+                          for (final change in queue.draining)
+                            SyncQueueRow(change: change),
+                        ],
+                      ),
+                      const SizedBox(height: AppDimensions.space4),
+                      Text(
+                        l10n.syncQueueOrderNote,
+                        style: AppTextStyles.captionBase.copyWith(
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+        ),
+        if (!queue.isEmpty)
+          DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: cs.outlineVariant)),
+            ),
+            child: Padding(
+              padding: EdgeInsetsDirectional.fromSTEB(
+                side,
+                AppDimensions.space12,
+                side,
+                AppDimensions.space16,
               ),
-              child: Padding(
-                padding: EdgeInsetsDirectional.fromSTEB(
-                  side,
-                  AppDimensions.space12,
-                  side,
-                  AppDimensions.space16,
-                ),
-                child: ActionButtons.outlinedButton(
-                  context,
-                  key: SyncQueueView.syncNowKey,
-                  // Offline the queue cannot be sent; the banner above says
-                  // why.
-                  onPressed: _syncing || !_source.isOnline ? null : _syncNow,
-                  icon: ButleryIcons.refreshCw,
-                  label: _syncing
-                      ? l10n.syncQueueSyncing
-                      : l10n.syncQueueSyncNow,
-                  isExpanded: true,
-                ),
+              child: ActionButtons.outlinedButton(
+                context,
+                key: SyncQueueView.syncNowKey,
+                // Offline the queue cannot be sent; the banner above says
+                // why.
+                onPressed: _syncing || !_source.isOnline ? null : _syncNow,
+                icon: ButleryIcons.refreshCw,
+                label: _syncing ? l10n.syncQueueSyncing : l10n.syncQueueSyncNow,
+                isExpanded: true,
               ),
             ),
+          ),
+      ],
+    );
+    if (!widget.asSheet) {
+      return ButleryPage.undersida(
+        title: l10n.syncQueueTitle,
+        backTo: widget.backTo,
+        trailing: count,
+        body: body,
+      );
+    }
+    return SizedBox(
+      height: MediaQuery.sizeOf(context).height * 0.85,
+      child: Column(
+        children: [
+          Padding(
+            padding: EdgeInsetsDirectional.fromSTEB(
+              side,
+              AppDimensions.space8,
+              side,
+              AppDimensions.space8,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.syncQueueTitle,
+                    style: AppTextStyles.headlineSmall,
+                  ),
+                ),
+                ?count,
+              ],
+            ),
+          ),
+          Expanded(child: body),
         ],
       ),
     );
   }
+}
+
+/// "Väntar på synk" as a sheet from the bottom, as the offline row on Hem
+/// opens it.
+Future<void> showSyncQueueSheet(BuildContext context) {
+  return showButlerySheet<void>(
+    context: context,
+    builder: (_) => const SyncQueueView(asSheet: true),
+  );
 }

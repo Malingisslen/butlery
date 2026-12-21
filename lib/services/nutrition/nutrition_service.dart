@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:butlery/core/base/base_service.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/nutrition/nutrition_amount_choice.dart';
+import 'package:butlery/models/nutrition/portion_size.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/services/nutrition/nutrition_calculator.dart';
@@ -17,9 +18,11 @@ class NutritionService extends BaseService {
   NutritionService({
     required HouseholdRepository householdRepository,
     required String? Function() currentUserId,
+    PortionSize Function()? portionSize,
     AssetBundle? bundle,
   }) : _households = householdRepository,
        _currentUserId = currentUserId,
+       _portionSize = portionSize ?? (() => PortionSize.normal),
        _bundle = bundle ?? rootBundle;
 
   static const String foodsAsset = 'assets/data/livsmedel_naring.json';
@@ -30,6 +33,10 @@ class NutritionService extends BaseService {
   // The auth handle: the household repository refuses any caller that is not
   // the named user.
   final String? Function() _currentUserId;
+
+  // The signed-in user's setting, read from their profile at each summary,
+  // so a change counts on the next one without a read of its own.
+  final PortionSize Function() _portionSize;
   final AssetBundle _bundle;
 
   Future<NutritionTable>? _table;
@@ -64,6 +71,7 @@ class NutritionService extends BaseService {
       table: loaded,
       householdChoices: choices,
       amountChoices: _amounts ?? const {},
+      portionSize: _portionSize(),
     ).calculate(
       ingredients: recipe.structuredIngredients,
       portions: recipe.portions,

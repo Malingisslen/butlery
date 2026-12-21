@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/models/nutrition/portion_size.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -36,11 +37,14 @@ class RecipeNutritionSection extends StatefulWidget {
 class _RecipeNutritionSectionState extends State<RecipeNutritionSection> {
   late final NutritionViewModel _vm;
   late final OwnProfileReader _userService;
+  late PortionSize _portionSize;
 
   @override
   void initState() {
     super.initState();
     _userService = ServiceLocator.get<OwnProfileReader>();
+    _portionSize = _currentPortionSize;
+    _userService.addListener(_onProfileChanged);
     _vm =
         widget.viewModel ??
         NutritionViewModel(
@@ -63,8 +67,21 @@ class _RecipeNutritionSectionState extends State<RecipeNutritionSection> {
     if (changed) _vm.updateRecipe(after);
   }
 
+  PortionSize get _currentPortionSize =>
+      _userService.currentUserProfile?.portionSize ?? PortionSize.normal;
+
+  // The summary reads the portion size when it is computed, so a change made
+  // in settings or in the open sheet recomputes it.
+  void _onProfileChanged() {
+    final now = _currentPortionSize;
+    if (now == _portionSize) return;
+    _portionSize = now;
+    _vm.refresh();
+  }
+
   @override
   void dispose() {
+    _userService.removeListener(_onProfileChanged);
     if (widget.viewModel == null) _vm.dispose();
     super.dispose();
   }

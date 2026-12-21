@@ -62,4 +62,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(vmOf(tester).currentPage, 0);
   });
+
+  testWidgets('step text is written out and Tillbaka stands top left with '
+      'one Nästa below', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        wrapInScaffold: false,
+        child: const OnboardingView(initialPage: 1),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Steg 2 av 4'), findsOneWidget);
+    final back = find.byKey(const ValueKey('onboarding.back'));
+    expect(back, findsOneWidget);
+    expect(find.text('Tillbaka'), findsOneWidget);
+    expect(
+      tester.getTopLeft(back).dy,
+      lessThan(tester.getTopLeft(find.text('Steg 2 av 4')).dy),
+    );
+    expect(find.byKey(const ValueKey('onboarding.next')), findsOneWidget);
+
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    expect(vmOf(tester).currentPage, 0);
+    expect(find.byKey(const ValueKey('onboarding.back')), findsNothing);
+  });
 }

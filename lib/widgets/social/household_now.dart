@@ -125,9 +125,9 @@ class HemHouseholdRow extends StatelessWidget {
     final faces = online.take(_kMaxFaces).toList(growable: false);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppDimensions.space24,
+        AppDimensions.layoutMargin,
         AppDimensions.space8,
-        AppDimensions.space24,
+        AppDimensions.layoutMargin,
         0,
       ),
       child: Semantics(

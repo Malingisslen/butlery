@@ -65,6 +65,10 @@
   "authEnterPassword": "Ange ditt lösenord",
   "authPasswordChoose": "Välj ett starkt lösenord",
   "passwordRuleHint": "Tolv eller fler tecken, eller tre ord du minns. Kravet står här – inte som ett fel efter att du skrivit.",
+  "passwordRuleMet": "Kravet är uppfyllt",
+  "authNewHere": "Ny här?",
+  "authHaveAccount": "Har du redan ett konto?",
+  "authUseEmailInstead": "Använd e-post i stället",
   "guestUpgradeNameHint": "Vad ska vi kalla dig?",
   "authResetPasswordInstructions": "Ange din e-postadress så skickar vi instruktioner för att återställa ditt lösenord.",
   "imageAddImage": "Lägg till bild",
@@ -3427,7 +3431,7 @@
   "sourceTextDeleteFailed": "Kunde inte ta bort texten från sidan",
   "sourceTextDeleteFailedPreserved": "Texten finns kvar.",
   "recipeSwipeHintText": "Tips: svep åt höger för att redigera, åt vänster för att radera",
-  "cookingStepHintText": "Tips: håll inne ett steg för att starta en timer",
+  "cookingStepHintText": "Tryck på tiden: starta. Håll inne steget: ändra tiden.",
   "shoppingClaimHintText": "Tips: svep en vara för att markera att du köper den",
   "recipeTagsUpdated": "Taggar uppdaterade",
   "recipeTimeMinutes": "Tid (min)",
@@ -5297,7 +5301,6 @@
   "onboardingAllergenTreeNut": "Trädnötter",
   "onboardingAllergenCrustacean": "Kräftdjur",
   "onboardingAllergenMollusc": "Blötdjur",
-  "onboardingShowFewerAllergens": "Visa färre",
   "filterVegetarian": "Vegetarisk",
   "filterVegan": "Vegansk",
   "filterPescetarian": "Pescetarian",
@@ -5615,6 +5618,20 @@
   "onboardingAgeGateTitle": "Vilket år är du född?",
   "onboardingAgeGateSubtitle": "Butlery är för dig som är 15 år eller äldre. Vi frågar bara efter året, inte datum.",
   "onboardingAgeGateBirthYearLabel": "Födelseår",
+  "onboardingAgeGateBirthYearPlaceholder": "ÅÅÅÅ",
+  "onboardingAgeGateBirthYearHelper": "Skriv fyra siffror",
+  "onboardingAllergenSelectedCount": "{count, plural, =1{1 vald} other{{count} valda}}",
+  "@onboardingAllergenSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingImportLinkCardTitle": "Från en länk",
+  "onboardingImportPhotoCardTitle": "Från en bild",
+  "onboardingImportArchiveCardTitle": "Ur Butlerys arkiv",
+  "onboardingImportArchiveDescription": "Börja med Butlerys egna recept, redo att laga.",
   "onboardingAgeGateBirthYearHint": "Välj ett år",
   "onboardingAgeGatePrivacyNote": "Året sparas på ditt konto. Det används för åldersgränsen och syns inte för någon annan.",
   "onboardingAgeGateTooYoungTitle": "Butlery är för 15 år och uppåt",
@@ -5645,7 +5662,6 @@
   "onboardingImportTitle": "Ta med ett recept du redan lagar",
   "onboardingImportDescription": "Klistra in en länk. Vi läser den och du får granska innan något sparas.",
   "onboardingImportUrlTitle": "Länk till receptet",
-  "onboardingImportPhotoTitle": "Fotografera en sida",
   "onboardingImportPhotoDescription": "Ur en kokbok eller en handskriven lapp",
   "onboardingResumeTitle": "Avsluta din profil",
   "onboardingResumeBody": "30 sekunder kvar",
@@ -5656,17 +5672,6 @@
   "onboardingWelcomeQuestionAllergens": "Vad hushållet inte tål",
   "onboardingWelcomeQuestionRecipe": "Ett recept du redan lagar",
   "onboardingAllergenNote": "Det här gäller dig. Allergier för fler i hushållet lägger du till senare. Har du valt något planeras recept med okänt allergeninnehåll aldrig automatiskt.",
-  "onboardingShowAllAllergens": "{kind, select, nine{Visa alla nio till} other{Visa alla {count} till}}",
-  "@onboardingShowAllAllergens": {
-    "placeholders": {
-      "kind": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "onboardingImportFromClipboard": "Hämtad ur ditt urklipp. Byt om det var fel länk.",
   "onboardingImportSkipNote": "{kind, select, one{Hoppar du över får du ett startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} two{Hoppar du över får du två startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} three{Hoppar du över får du tre startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} four{Hoppar du över får du fyra startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} five{Hoppar du över får du fem startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} six{Hoppar du över får du sex startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} seven{Hoppar du över får du sju startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} eight{Hoppar du över får du åtta startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} nine{Hoppar du över får du nio startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} ten{Hoppar du över får du tio startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} other{Hoppar du över får du {count} startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.}}",
   "@onboardingImportSkipNote": {
@@ -8932,14 +8937,6 @@
   "taggingDegradedWarning": "Allergen- och kostdata kan vara opålitlig",
   "recipeEditTags": "Redigera taggar",
   "allergenDisclaimer": "Allergeninformation baseras på automatisk analys och är endast vägledande. Kontrollera alltid originalreceptet och produktförpackningar. Ersätter inte medicinsk rådgivning.",
-  "allergenToggleSemantics": "Växla spårning av {allergen}",
-  "@allergenToggleSemantics": {
-    "placeholders": {
-      "allergen": {
-        "type": "String"
-      }
-    }
-  },
   "emailVerificationTitle": "Bekräfta din e-post",
   "emailVerificationMessage": "Vi har skickat en länk till {email}. Skärmen går vidare av sig själv när du klickat.",
   "@emailVerificationMessage": {
@@ -9485,6 +9482,7 @@
   "a11yWeeklyMenuSelectEntry": "Välj för att flytta",
   "pantrySectionExpiring": "Går ut snart",
   "pantryShowRecipes": "Visa recept",
+  "pantryRecipesPromptExpiring": "Vill du ha förslag på recept som använder dem?",
   "pantryRecipesTitle": "Recept med det du har",
   "pantryRecipesEmpty": "Inga av dina recept använder något du har hemma ännu.",
   "pantryRecipeHaveAll": "Allt finns hemma",
@@ -10473,7 +10471,7 @@
   "@a11yRemoveOwnRating": {
     "description": "Semantics label for the close icon next to the user's own recipe rating."
   },
-  "a11yCookingStepLongPressTimer": "Långtryck för att starta timer",
+  "a11yCookingStepLongPressTimer": "Långtryck för att ändra tiden på timern",
   "@a11yCookingStepLongPressTimer": {
     "description": "Semantics label for the cooking-mode instruction text where long-press opens a step timer."
   },
@@ -14335,6 +14333,15 @@
     "description": "Mer, omtänkt del 2 (2026-10-11): subtitle part on the signed-in user's own account row"
   },
   "familyPeopleSection": "Personer i hushållet",
+  "familyPeopleCount": "{count, plural, =1{1 person} other{{count} personer}}",
+  "@familyPeopleCount": {
+    "description": "Summary on the folded 'People in the household' row of Familj & hushåll: how many people the household holds.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "familyAllergiesCount": "{on} av {total} på",
   "@familyAllergiesCount": {
     "description": "Subtitle of the household allergy row: how many of the allergy switches are on.",
@@ -14369,6 +14376,14 @@
   "familyRecipeShareSection": "Dina recept",
   "@familyRecipeShareSection": {
     "description": "BUT-2561 del 3b: section on Familj & hushåll for sharing own recipes with the household"
+  },
+  "familyRecipeShareSummaryOn": "På",
+  "@familyRecipeShareSummaryOn": {
+    "description": "Summary on the folded 'Your recipes' row of Familj & hushåll when sharing with the household is on."
+  },
+  "familyRecipeShareSummaryOff": "Av",
+  "@familyRecipeShareSummaryOff": {
+    "description": "Summary on the folded 'Your recipes' row of Familj & hushåll when sharing with the household is off."
   },
   "familyRecipeShareTitle": "Dela mina recept med hushållet",
   "@familyRecipeShareTitle": {
@@ -15474,6 +15489,57 @@
   "settingsNutritionStripSubtitle": "Visar kalorier, protein, kolhydrater och fett under receptets namn. Hela tabellen finns alltid under Näringsvärden.",
   "@settingsNutritionStripSubtitle": {
     "description": "BUT-643 nutrition values."
+  },
+  "settingsPortionSizeTitle": "Portionsstorlek",
+  "@settingsPortionSizeTitle": {
+    "description": "Portion size for nutrition values (Malin 2026-12-20)."
+  },
+  "settingsPortionSizeSubtitle": "Styr bara näringsvärdena: hur stor portion appen räknar med för pasta, ris och bröd när receptet saknar mängd",
+  "@settingsPortionSizeSubtitle": {
+    "description": "Portion size for nutrition values (Malin 2026-12-20)."
+  },
+  "settingsPortionSizeChangedTo": "Portionsstorlek ändrad till {size}",
+  "@settingsPortionSizeChangedTo": {
+    "description": "Portion size for nutrition values (Malin 2026-12-20).",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "portionSizeSmall": "Liten",
+  "@portionSizeSmall": {
+    "description": "Portion size for nutrition values (Malin 2026-12-20)."
+  },
+  "portionSizeNormal": "Vanlig",
+  "@portionSizeNormal": {
+    "description": "Portion size for nutrition values (Malin 2026-12-20)."
+  },
+  "portionSizeLarge": "Stor",
+  "@portionSizeLarge": {
+    "description": "Portion size for nutrition values (Malin 2026-12-20)."
+  },
+  "portionSizeExample": "Till exempel {grams} g torr pasta per person",
+  "@portionSizeExample": {
+    "description": "Portion size for nutrition values (Malin 2026-12-20). grams is the pasta serving at this size.",
+    "placeholders": {
+      "grams": {
+        "type": "int"
+      }
+    }
+  },
+  "nutritionPortionSizeChosen": "Du har valt {size}",
+  "@nutritionPortionSizeChosen": {
+    "description": "Portion size for nutrition values (Malin 2026-12-20). Overline above the change row in the nutrition table.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "nutritionChangePortionSize": "Ändra portionsstorlek",
+  "@nutritionChangePortionSize": {
+    "description": "Portion size for nutrition values (Malin 2026-12-20)."
   },
   "licensesLivsmedelsverketHeading": "Livsmedelsverkets livsmedelsdatabas",
   "@licensesLivsmedelsverketHeading": {
@@ -17376,21 +17442,28 @@
   "@cookbookStatRecipes": {
     "description": "Skiss spår 9 (v71): label under the recipe count in a cookbook's key figures"
   },
-  "cookbookStatSort": "sortering",
-  "@cookbookStatSort": {
-    "description": "Skiss spår 9 (v71): label under the sort order in a cookbook's key figures"
+  "cookbookMetaSortedAlphabetical": "Sorterad A–Ö",
+  "@cookbookMetaSortedAlphabetical": {
+    "description": "Cookbook page meta line: the cookbook is sorted alphabetically"
   },
-  "cookbookStatSortAlphabetical": "A–Ö",
-  "@cookbookStatSortAlphabetical": {
-    "description": "Skiss spår 9 (v71): the cookbook is sorted alphabetically"
+  "cookbookMetaSortedCustom": "Egen ordning",
+  "@cookbookMetaSortedCustom": {
+    "description": "Cookbook page meta line: the cookbook has the user's own order"
   },
-  "cookbookStatSortCustom": "Egen",
-  "@cookbookStatSortCustom": {
-    "description": "Skiss spår 9 (v71): the cookbook has the user's own order"
+  "filterShowResults": "{count, plural, =1{Visa 1 recept} other{Visa {count} recept}}",
+  "@filterShowResults": {
+    "description": "Primary button at the bottom of the library filter sheet; closes it and shows the matching recipes",
+    "placeholders": {
+      "count": {"type": "int", "example": "12"}
+    }
   },
-  "cookbookStatUpdated": "senast ändrad",
-  "@cookbookStatUpdated": {
-    "description": "Skiss spår 9 (v71): label under the date the cookbook last changed"
+  "cookbookMetaLine": "{sort} · senast ändrad {date}",
+  "@cookbookMetaLine": {
+    "description": "Cookbook page meta line under the cover, one line instead of three figures",
+    "placeholders": {
+      "sort": {"type": "String", "example": "Sorterad A–Ö"},
+      "date": {"type": "String", "example": "3 dec"}
+    }
   },
   "tagDetailNewRule": "+ Ny regel",
   "@tagDetailNewRule": {
@@ -19862,6 +19935,11 @@
   "@weeklyMealActionsOpenRecipe": {"description": "Meal actions sheet: weeklyMealActionsOpenRecipe"},
   "weeklyMealActionsWhoEats": "Vilka äter?",
   "@weeklyMealActionsWhoEats": {"description": "Meal actions sheet: weeklyMealActionsWhoEats"},
+  "weeklyMealActionsSwapBack": "Byt tillbaka till {title}",
+  "@weeklyMealActionsSwapBack": {
+    "description": "Meal actions sheet: put back the dish Byt rätt replaced",
+    "placeholders": {"title": {"type": "String"}}
+  },
   "weeklyMealActionsMove": "Flytta",
   "@weeklyMealActionsMove": {"description": "Meal actions sheet: weeklyMealActionsMove"},
   "weeklyMealMoveTitle": "Flytta {dish}",

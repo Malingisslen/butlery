@@ -57,6 +57,7 @@ class ButleryTextButton extends StatelessWidget {
     this.dense = false,
     this.iconAtEnd = false,
     this.expanded = false,
+    this.underlined = false,
     super.key,
   });
 
@@ -87,6 +88,9 @@ class ButleryTextButton extends StatelessWidget {
   /// Fills the width it is given, as the last choice under a sheet's buttons.
   final bool expanded;
 
+  /// Underlines the words, as a link that stays in place.
+  final bool underlined;
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -115,6 +119,7 @@ class ButleryTextButton extends StatelessWidget {
       loadingText: busyLabel,
       iconAtEnd: iconAtEnd,
       isExpanded: expanded,
+      underlined: underlined,
       style: colour == null && !dense
           ? null
           : TextButton.styleFrom(

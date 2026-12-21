@@ -145,6 +145,18 @@ class AppLocalizationsSv extends AppLocalizations {
       'Tolv eller fler tecken, eller tre ord du minns. Kravet står här – inte som ett fel efter att du skrivit.';
 
   @override
+  String get passwordRuleMet => 'Kravet är uppfyllt';
+
+  @override
+  String get authNewHere => 'Ny här?';
+
+  @override
+  String get authHaveAccount => 'Har du redan ett konto?';
+
+  @override
+  String get authUseEmailInstead => 'Använd e-post i stället';
+
+  @override
   String get guestUpgradeNameHint => 'Vad ska vi kalla dig?';
 
   @override
@@ -5174,7 +5186,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get cookingStepHintText =>
-      'Tips: håll inne ett steg för att starta en timer';
+      'Tryck på tiden: starta. Håll inne steget: ändra tiden.';
 
   @override
   String get shoppingClaimHintText =>
@@ -7780,9 +7792,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get onboardingAllergenMollusc => 'Blötdjur';
 
   @override
-  String get onboardingShowFewerAllergens => 'Visa färre';
-
-  @override
   String get filterVegetarian => 'Vegetarisk';
 
   @override
@@ -8271,6 +8280,36 @@ class AppLocalizationsSv extends AppLocalizations {
   String get onboardingAgeGateBirthYearLabel => 'Födelseår';
 
   @override
+  String get onboardingAgeGateBirthYearPlaceholder => 'ÅÅÅÅ';
+
+  @override
+  String get onboardingAgeGateBirthYearHelper => 'Skriv fyra siffror';
+
+  @override
+  String onboardingAllergenSelectedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count valda',
+      one: '1 vald',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get onboardingImportLinkCardTitle => 'Från en länk';
+
+  @override
+  String get onboardingImportPhotoCardTitle => 'Från en bild';
+
+  @override
+  String get onboardingImportArchiveCardTitle => 'Ur Butlerys arkiv';
+
+  @override
+  String get onboardingImportArchiveDescription =>
+      'Börja med Butlerys egna recept, redo att laga.';
+
+  @override
   String get onboardingAgeGateBirthYearHint => 'Välj ett år';
 
   @override
@@ -8371,9 +8410,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get onboardingImportUrlTitle => 'Länk till receptet';
 
   @override
-  String get onboardingImportPhotoTitle => 'Fotografera en sida';
-
-  @override
   String get onboardingImportPhotoDescription =>
       'Ur en kokbok eller en handskriven lapp';
 
@@ -8406,18 +8442,6 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get onboardingAllergenNote =>
       'Det här gäller dig. Allergier för fler i hushållet lägger du till senare. Har du valt något planeras recept med okänt allergeninnehåll aldrig automatiskt.';
-
-  @override
-  String onboardingShowAllAllergens(String kind, int count) {
-    String _temp0 = intl.Intl.selectLogic(
-      kind,
-      {
-        'nine': 'Visa alla nio till',
-        'other': 'Visa alla $count till',
-      },
-    );
-    return '$_temp0';
-  }
 
   @override
   String get onboardingImportFromClipboard =>
@@ -13219,11 +13243,6 @@ class AppLocalizationsSv extends AppLocalizations {
       'Allergeninformation baseras på automatisk analys och är endast vägledande. Kontrollera alltid originalreceptet och produktförpackningar. Ersätter inte medicinsk rådgivning.';
 
   @override
-  String allergenToggleSemantics(String allergen) {
-    return 'Växla spårning av $allergen';
-  }
-
-  @override
   String get emailVerificationTitle => 'Bekräfta din e-post';
 
   @override
@@ -13990,6 +14009,10 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get pantryShowRecipes => 'Visa recept';
+
+  @override
+  String get pantryRecipesPromptExpiring =>
+      'Vill du ha förslag på recept som använder dem?';
 
   @override
   String get pantryRecipesTitle => 'Recept med det du har';
@@ -14788,7 +14811,8 @@ class AppLocalizationsSv extends AppLocalizations {
   String get a11yRemoveOwnRating => 'Ta bort mitt betyg';
 
   @override
-  String get a11yCookingStepLongPressTimer => 'Långtryck för att starta timer';
+  String get a11yCookingStepLongPressTimer =>
+      'Långtryck för att ändra tiden på timern';
 
   @override
   String get a11yStartTimerForPhrase => 'Starta timer';
@@ -18501,6 +18525,17 @@ class AppLocalizationsSv extends AppLocalizations {
   String get familyPeopleSection => 'Personer i hushållet';
 
   @override
+  String familyPeopleCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personer',
+      one: '1 person',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String familyAllergiesCount(int on, int total) {
     return '$on av $total på';
   }
@@ -18519,6 +18554,12 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get familyRecipeShareSection => 'Dina recept';
+
+  @override
+  String get familyRecipeShareSummaryOn => 'På';
+
+  @override
+  String get familyRecipeShareSummaryOff => 'Av';
 
   @override
   String get familyRecipeShareTitle => 'Dela mina recept med hushållet';
@@ -19373,6 +19414,40 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get settingsNutritionStripSubtitle =>
       'Visar kalorier, protein, kolhydrater och fett under receptets namn. Hela tabellen finns alltid under Näringsvärden.';
+
+  @override
+  String get settingsPortionSizeTitle => 'Portionsstorlek';
+
+  @override
+  String get settingsPortionSizeSubtitle =>
+      'Styr bara näringsvärdena: hur stor portion appen räknar med för pasta, ris och bröd när receptet saknar mängd';
+
+  @override
+  String settingsPortionSizeChangedTo(String size) {
+    return 'Portionsstorlek ändrad till $size';
+  }
+
+  @override
+  String get portionSizeSmall => 'Liten';
+
+  @override
+  String get portionSizeNormal => 'Vanlig';
+
+  @override
+  String get portionSizeLarge => 'Stor';
+
+  @override
+  String portionSizeExample(int grams) {
+    return 'Till exempel $grams g torr pasta per person';
+  }
+
+  @override
+  String nutritionPortionSizeChosen(String size) {
+    return 'Du har valt $size';
+  }
+
+  @override
+  String get nutritionChangePortionSize => 'Ändra portionsstorlek';
 
   @override
   String get licensesLivsmedelsverketHeading =>
@@ -20874,16 +20949,26 @@ class AppLocalizationsSv extends AppLocalizations {
   String get cookbookStatRecipes => 'recept';
 
   @override
-  String get cookbookStatSort => 'sortering';
+  String get cookbookMetaSortedAlphabetical => 'Sorterad A–Ö';
 
   @override
-  String get cookbookStatSortAlphabetical => 'A–Ö';
+  String get cookbookMetaSortedCustom => 'Egen ordning';
 
   @override
-  String get cookbookStatSortCustom => 'Egen';
+  String filterShowResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Visa $count recept',
+      one: 'Visa 1 recept',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get cookbookStatUpdated => 'senast ändrad';
+  String cookbookMetaLine(String sort, String date) {
+    return '$sort · senast ändrad $date';
+  }
 
   @override
   String get tagDetailNewRule => '+ Ny regel';
@@ -23772,6 +23857,11 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get weeklyMealActionsWhoEats => 'Vilka äter?';
+
+  @override
+  String weeklyMealActionsSwapBack(String title) {
+    return 'Byt tillbaka till $title';
+  }
 
   @override
   String get weeklyMealActionsMove => 'Flytta';

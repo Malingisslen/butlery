@@ -88,6 +88,21 @@ class NutritionViewModel extends BaseViewModel {
     _summary = summary;
   }
 
+  /// Recomputes after a setting the summary reads changed (the portion size),
+  /// without the loading state so an open sheet keeps its place.
+  Future<void> refresh() async {
+    if (isDisposed) return;
+    if (_summary == null) return load();
+    try {
+      final summary = await _service.summarize(_recipe);
+      if (isDisposed) return;
+      _summary = summary;
+      notifyListeners();
+    } catch (e) {
+      AppLogger.warning('Nutrition could not be recomputed: $e');
+    }
+  }
+
   void setBasis(NutritionBasis value) {
     if (_basis == value) return;
     _basis = value;

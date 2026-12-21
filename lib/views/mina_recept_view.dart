@@ -44,6 +44,7 @@ import 'package:butlery/views/mina_recept/library_switch.dart';
 import 'package:butlery/widgets/common/state/hem_empty_state.dart';
 import 'package:butlery/views/hem/hem_library_scroll.dart';
 import 'package:butlery/views/hem/hem_section.dart';
+import 'package:butlery/widgets/common/layout/dim_while_selecting.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/layout_scaffolds.dart'
     show LayoutScaffolds;
@@ -69,7 +70,7 @@ import 'package:butlery/widgets/common/state/butlery_section_state.dart';
 import 'package:butlery/widgets/common/layout_components.dart';
 import 'package:butlery/widgets/common/content_sized_grid.dart';
 import 'package:butlery/widgets/common/responsive/sliver_responsive_list_grid.dart';
-import 'package:butlery/views/mina_recept/library_filter_panel.dart';
+import 'package:butlery/views/mina_recept/library_filter_sheet.dart';
 import 'package:butlery/widgets/common/search_filter_widget.dart';
 import 'package:butlery/widgets/common/swipe_hint_banner.dart';
 import 'package:butlery/widgets/common/search_filter/quick_filter_chips.dart';
@@ -187,13 +188,9 @@ class _MinaReceptViewContent extends StatefulWidget {
   State<_MinaReceptViewContent> createState() => _MinaReceptViewContentState();
 }
 
-/// State class managing filter visibility and social data loading.
 class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
   DetailPaneController? _offeredTo;
   String? _offeredId;
-
-  /// Filter panel visibility state.
-  bool _showFilters = false;
 
   /// BUT-1325: the library shows the cookbook shelf instead of the recipes.
   bool _showCookbooks = false;
@@ -458,19 +455,20 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
                 child: HemLibraryScroll(
                   nestedKey: _nestedScrollKey,
                   onLibraryScrolled: _onLibraryScrolled,
-                  header: viewModel.isSelectionMode
-                      ? null
-                      : HemSection(
-                          viewModel: context.read<HemViewModel>(),
-                          now: clock.now(),
-                          firstName: firstName,
-                          libraryEmpty: libraryEmpty,
-                          isOnline: isOnline,
-                          onStartCooking: (recipe) =>
-                              _startCooking(context, recipe),
-                          onOpenMenu: () => mainTabSwitchRequest.value =
-                              LayoutScaffolds.menuTab,
-                        ),
+                  header: DimWhileSelecting(
+                    selecting: viewModel.isSelectionMode,
+                    child: HemSection(
+                      viewModel: context.read<HemViewModel>(),
+                      now: clock.now(),
+                      firstName: firstName,
+                      libraryEmpty: libraryEmpty,
+                      isOnline: isOnline,
+                      onStartCooking: (recipe) =>
+                          _startCooking(context, recipe),
+                      onOpenMenu: () =>
+                          mainTabSwitchRequest.value = LayoutScaffolds.menuTab,
+                    ),
+                  ),
                   pinned: _buildLibrary(
                     context,
                     viewModel: viewModel,
@@ -563,12 +561,12 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
             searchHistory: viewModel.searchHistory,
             onHistoryTap: (query) => viewModel.updateSearch(query),
             onHistoryRemove: viewModel.removeFromSearchHistory,
-            showFilters: _showFilters,
+            showFilters: false,
             hasActiveFilters: viewModel.hasActiveFilters,
             onClearAllFilters: viewModel.clearAllFilters,
             resultCount: viewModel.matchingCount,
             showStats: false,
-            // Drawn in the list by _libraryExtras, so it scrolls with the cards.
+            // The filters open as a sheet from the Filter chip.
             showFilterPanel: false,
           ),
         ],
@@ -582,9 +580,6 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
   List<Widget> _libraryExtras(RecipeListViewModel viewModel) {
     if (viewModel.isSelectionMode) return const [];
     return [
-      SliverToBoxAdapter(
-        child: MinaReceptFilterPanel(viewModel: viewModel, show: _showFilters),
-      ),
       SliverToBoxAdapter(
         child: Selector<UserService, Set<String>>(
           selector: (_, svc) => svc.allergenPreferences.trackedAllergens,
@@ -604,8 +599,8 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
               children: [
                 MinaReceptFilterChip(
                   count: minaReceptPanelFilterCount(viewModel),
-                  open: _showFilters,
-                  onTap: () => setState(() => _showFilters = !_showFilters),
+                  onTap: () =>
+                      unawaited(showMinaReceptFilterSheet(context, viewModel)),
                 ),
                 const SizedBox(width: AppDimensions.space8),
                 MinaReceptSortChip(viewModel: viewModel),

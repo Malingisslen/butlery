@@ -1,8 +1,10 @@
+import 'dart:async';
+
+import 'package:butlery/views/sync/sync_queue_view.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:flutter/material.dart';
-import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/widgets/common/sync/sync_queue_indicator.dart';
 import 'package:butlery/models/menu/week_template_entry.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
@@ -31,7 +33,7 @@ class LayoutComponents {
     return QueueCountsBuilder(
       builder: (context, counts) => StatusIndicators.offlineIndicator(
         pendingCount: pendingCount ?? counts.waiting,
-        onTap: onTap ?? () => Navigator.of(context).pushNamed(Routes.syncQueue),
+        onTap: onTap ?? () => unawaited(showSyncQueueSheet(context)),
       ),
     );
   }

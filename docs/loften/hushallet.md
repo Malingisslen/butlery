@@ -1,6 +1,6 @@
 # Löftesliggare: Hushållets vecka
 
-> Löftesliggare, inventerad 2026-12-19 (CLAUDE.md regel 12). Uppdatera status i samma PR som ändrar något här; lägg till en rad för varje nytt beslut. Räkna status med `grep -c "| EJ BYGGT |" docs/loften/hushallet.md`. EJ BEVISAT = inventeringen hittade inget bevis, inte att det saknas: verifiera innan du bygger om. Inventeringen gjordes med kodsökning, inte körning.
+> Löftesliggare, inventerad 2026-12-19 (CLAUDE.md regel 12). Uppdatera status i samma PR som ändrar något här; lägg till en rad för varje nytt beslut. Räkna status med `node tools/check_loften.mjs --count`. EJ BEVISAT = inventeringen hittade inget bevis, inte att det saknas: verifiera innan du bygger om. Inventeringen gjordes med kodsökning, inte körning.
 
 
 Kontrollerad mot origin/main 6f09655dd (git grep, inte arbetskopian). Källor: plan.md, del1-plan.md, del2-plan.md, del3-plan.md, del4-plan.md, matlador-plan.md, crit13-plan.md, del1-panel.md (alla i /mnt/project-files/hushallet/). Status: BYGGT, DELVIS, EJ BYGGT, EJ BEVISAT, SKIPPAD. Sökvägar under lib/, functions/src/, firestore.rules, assets/legal. <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->

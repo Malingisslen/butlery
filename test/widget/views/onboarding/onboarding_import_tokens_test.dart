@@ -5,6 +5,7 @@
 // and asserts fills, borders and glyph colours.
 
 import 'package:flutter/material.dart';
+import 'package:butlery/core/constants/routes.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,7 +26,11 @@ import '../../../infrastructure/factories/recipe_factory.dart';
 
 class _MockImportManager extends Mock implements ImportManager {}
 
-Future<void> _pump(WidgetTester tester, ThemeData theme) async {
+Future<void> _pump(
+  WidgetTester tester,
+  ThemeData theme, {
+  List<String?>? routes,
+}) async {
   tester.view.physicalSize = const Size(420, 4000);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(() {
@@ -66,8 +71,10 @@ Future<void> _pump(WidgetTester tester, ThemeData theme) async {
         GlobalCupertinoLocalizations.delegate,
       ],
       // A success pushes the recipe editor; an empty page stands in for it.
-      onGenerateRoute: (_) =>
-          MaterialPageRoute<void>(builder: (_) => const SizedBox()),
+      onGenerateRoute: (settings) {
+        routes?.add(settings.name);
+        return MaterialPageRoute<void>(builder: (_) => const SizedBox());
+      },
       home: const Scaffold(body: OnboardingImportPage()),
     ),
   );
@@ -160,26 +167,71 @@ void main() {
       );
 
       testWidgets(
-        'the photo-import option is a ruled row with an ink glyph, no tile',
+        'link, photo and archive are three cards, the photo card with an ink glyph',
         (tester) async {
           await _pump(tester, theme);
+          final l10n = AppLocalizations.of(
+            tester.element(find.byType(OnboardingImportPage)),
+          );
 
+          expect(find.text(l10n.onboardingImportLinkCardTitle), findsOneWidget);
+          expect(
+            find.text(l10n.onboardingImportPhotoCardTitle),
+            findsOneWidget,
+          );
+          expect(
+            find.text(l10n.onboardingImportArchiveCardTitle),
+            findsOneWidget,
+          );
           final glyph = find.byIcon(ButleryIcons.camera);
           expect(glyph, findsOneWidget);
           expect(_glyphColor(tester, ButleryIcons.camera), cs.onSurface);
-          expect(
-            find.ancestor(
-              of: glyph,
-              matching: find.byWidgetPredicate(
-                (w) =>
-                    w is Container &&
-                    w.decoration is BoxDecoration &&
-                    (w.decoration! as BoxDecoration).color != null,
-                skipOffstage: false,
-              ),
-            ),
-            findsNothing,
+          expect(find.byIcon(ButleryIcons.archive), findsOneWidget);
+        },
+      );
+
+      testWidgets('the photo and archive cards open their own routes', (
+        tester,
+      ) async {
+        final routes = <String?>[];
+        await _pump(tester, theme, routes: routes);
+        final l10n = AppLocalizations.of(
+          tester.element(find.byType(OnboardingImportPage)),
+        );
+
+        await tester.tap(find.text(l10n.onboardingImportArchiveCardTitle));
+        await tester.pump();
+        expect(routes, [Routes.importFromArchive]);
+
+        await tester.pumpAndSettle();
+        tester.state<NavigatorState>(find.byType(Navigator)).pop();
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(l10n.onboardingImportPhotoCardTitle));
+        await tester.pump();
+        expect(routes, [Routes.importFromArchive, Routes.photoImport]);
+      });
+
+      testWidgets(
+        'Importera shows only while there is a link in the field',
+        (tester) async {
+          await _pump(tester, theme);
+          final l10n = AppLocalizations.of(
+            tester.element(find.byType(OnboardingImportPage)),
           );
+          final importButton = find.text(l10n.importRecipeTitle);
+
+          expect(importButton, findsNothing);
+
+          await tester.enterText(
+            find.byType(TextField),
+            'https://example.com/kottbullar',
+          );
+          await tester.pump();
+          expect(importButton, findsOneWidget);
+
+          await tester.enterText(find.byType(TextField), '');
+          await tester.pump();
+          expect(importButton, findsNothing);
         },
       );
     });
