@@ -1867,6 +1867,46 @@ class AppLocalizationsEn extends AppLocalizations {
       'We could not read everyone in the household just now, so the list of allergies may be incomplete.';
 
   @override
+  String get ownAllergenConsentTitle => 'May we save your allergies and diet?';
+
+  @override
+  String get ownAllergenConsentBody =>
+      'Allergies and dietary choices can say something about your health. If you say yes, Butlery saves your choices to adapt recipes, the weekly menu and the shopping list. Only you see them, unless you choose to share them with your household.\n\nIf you say no, nothing is saved and you can still use the app. You can take back your yes at any time under Consents.';
+
+  @override
+  String get ownAllergenConsentAgree => 'I consent';
+
+  @override
+  String get ownAllergenConsentNotNow => 'Not now';
+
+  @override
+  String get ownAllergenRemoveRow => 'Remove all my choices';
+
+  @override
+  String get ownAllergenRemoveTitle => 'Remove your allergies and diet?';
+
+  @override
+  String get ownAllergenRemoveBody =>
+      'Your choices and your consent are removed, and your household no longer sees them. Recipes, the weekly menu and the shopping list are no longer adapted to them. Dishes already in a week are not changed.';
+
+  @override
+  String get ownAllergenRemoved => 'Your allergies and diet have been removed';
+
+  @override
+  String get ownAllergenRowTitle => 'My allergies and diet';
+
+  @override
+  String get ownAllergenRowStored => 'Saved. Tap to remove them.';
+
+  @override
+  String get ownAllergenRowNone =>
+      'Nothing saved. You choose them under Allergens & diet.';
+
+  @override
+  String get ownAllergenUnread =>
+      'Your allergies and diet could not be loaded.';
+
+  @override
   String get householdAllergenShareTitle =>
       'Share my allergies with the household';
 
@@ -25716,42 +25756,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not undo. The item is still in the pantry.';
 
   @override
-  String get ownAllergenConsentTitle => 'May we save your allergies and diet?';
+  String get cookingModeSubstitutionNotYours =>
+      'You can\'t edit this recipe, so the swap can\'t be saved.';
 
   @override
-  String get ownAllergenConsentBody =>
-      'Allergies and dietary choices can say something about your health. If you say yes, Butlery saves your choices to adapt recipes, the weekly menu and the shopping list. Only you see them, unless you choose to share them with your household.\n\nIf you say no, nothing is saved and you can still use the app. You can take back your yes at any time under Consents.';
+  String get ingredientSwapUndoFailed => 'The swap could not be undone';
 
   @override
-  String get ownAllergenConsentAgree => 'I consent';
-
-  @override
-  String get ownAllergenConsentNotNow => 'Not now';
-
-  @override
-  String get ownAllergenRemoveRow => 'Remove all my choices';
-
-  @override
-  String get ownAllergenRemoveTitle => 'Remove your allergies and diet?';
-
-  @override
-  String get ownAllergenRemoveBody =>
-      'Your choices and your consent are removed, and your household no longer sees them. Recipes, the weekly menu and the shopping list are no longer adapted to them. Dishes already in a week are not changed.';
-
-  @override
-  String get ownAllergenRemoved => 'Your allergies and diet have been removed';
-
-  @override
-  String get ownAllergenRowTitle => 'My allergies and diet';
-
-  @override
-  String get ownAllergenRowStored => 'Saved. Tap to remove them.';
-
-  @override
-  String get ownAllergenRowNone =>
-      'Nothing saved. You choose them under Allergens & diet.';
-
-  @override
-  String get ownAllergenUnread =>
-      'Your allergies and diet could not be loaded.';
+  String get cookingModeSubstitutionUnreadable =>
+      'This line can\'t be swapped automatically. Edit it in the recipe.';
 }

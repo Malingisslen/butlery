@@ -2900,6 +2900,78 @@ abstract class AppLocalizations {
   /// **'Vi kunde inte läsa alla i hushållet just nu, så listan över allergier kan vara ofullständig.'**
   String get householdAllergenRosterIncomplete;
 
+  /// Question before the user's first own allergy or diet is stored (BUT-2569)
+  ///
+  /// In sv, this message translates to:
+  /// **'Får vi spara dina allergier och kostval?'**
+  String get ownAllergenConsentTitle;
+
+  /// The explicit consent text (GDPR Art. 9(2)(a)); a wording that asks for more raises UserAllergenPreferences.currentConsentVersion
+  ///
+  /// In sv, this message translates to:
+  /// **'Allergier och kostval kan säga något om din hälsa. Säger du ja sparar Butlery dina val för att anpassa recept, veckomeny och inköpslista. Bara du ser dem, om du inte väljer att dela dem med ditt hushåll.\n\nSäger du nej sparas inget, och du kan använda appen ändå. Du kan ta tillbaka ditt ja när som helst under Samtycken.'**
+  String get ownAllergenConsentBody;
+
+  /// Gives the consent to storing own allergies
+  ///
+  /// In sv, this message translates to:
+  /// **'Jag samtycker'**
+  String get ownAllergenConsentAgree;
+
+  /// Declines or puts off the own-allergy question
+  ///
+  /// In sv, this message translates to:
+  /// **'Inte nu'**
+  String get ownAllergenConsentNotNow;
+
+  /// Row on Allergener & kost that empties the list
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort alla mina val'**
+  String get ownAllergenRemoveRow;
+
+  /// Title of the confirmation before the list and the consent are removed
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort dina allergier och kostval?'**
+  String get ownAllergenRemoveTitle;
+
+  /// Body of the confirmation before the list and the consent are removed
+  ///
+  /// In sv, this message translates to:
+  /// **'Dina val och ditt samtycke tas bort, och hushållet ser dem inte längre. Recept, veckomeny och inköpslista anpassas inte efter dem mer. Rätter som redan ligger i en vecka ändras inte.'**
+  String get ownAllergenRemoveBody;
+
+  /// Confirmation after the removal
+  ///
+  /// In sv, this message translates to:
+  /// **'Dina allergier och kostval är borttagna'**
+  String get ownAllergenRemoved;
+
+  /// Row on Samtycken for the own list
+  ///
+  /// In sv, this message translates to:
+  /// **'Mina allergier och kostval'**
+  String get ownAllergenRowTitle;
+
+  /// Samtycken row subtitle when a list is saved
+  ///
+  /// In sv, this message translates to:
+  /// **'Sparade. Tryck för att ta bort dem.'**
+  String get ownAllergenRowStored;
+
+  /// Samtycken row subtitle when nothing is saved
+  ///
+  /// In sv, this message translates to:
+  /// **'Inget sparat. Du väljer dem under Allergener & kost.'**
+  String get ownAllergenRowNone;
+
+  /// The stored list could not be read, so nothing is shown or changed
+  ///
+  /// In sv, this message translates to:
+  /// **'Dina allergier och kostval kunde inte hämtas.'**
+  String get ownAllergenUnread;
+
   /// BUT-1693: settings toggle that shares the member's own allergen list with their household (GDPR Art. 9 consent)
   ///
   /// In sv, this message translates to:
@@ -38639,77 +38711,23 @@ abstract class AppLocalizations {
   /// **'Kunde inte ångra. Varan ligger kvar i skafferiet.'**
   String get shoppingPantryUndoFailed;
 
-  /// Question before the user's first own allergy or diet is stored (BUT-2569)
+  /// Substitution sheet in cooking mode, on a recipe the user cannot save
   ///
   /// In sv, this message translates to:
-  /// **'Får vi spara dina allergier och kostval?'**
-  String get ownAllergenConsentTitle;
+  /// **'Du kan inte ändra det här receptet, så bytet kan inte sparas.'**
+  String get cookingModeSubstitutionNotYours;
 
-  /// The explicit consent text (GDPR Art. 9(2)(a)); a wording that asks for more raises UserAllergenPreferences.currentConsentVersion
+  /// Undo after an ingredient swap could not restore the line
   ///
   /// In sv, this message translates to:
-  /// **'Allergier och kostval kan säga något om din hälsa. Säger du ja sparar Butlery dina val för att anpassa recept, veckomeny och inköpslista. Bara du ser dem, om du inte väljer att dela dem med ditt hushåll.\n\nSäger du nej sparas inget, och du kan använda appen ändå. Du kan ta tillbaka ditt ja när som helst under Samtycken.'**
-  String get ownAllergenConsentBody;
+  /// **'Bytet kunde inte ångras'**
+  String get ingredientSwapUndoFailed;
 
-  /// Gives the consent to storing own allergies
+  /// Substitution sheet: the ingredient line has a shape a swap would garble
   ///
   /// In sv, this message translates to:
-  /// **'Jag samtycker'**
-  String get ownAllergenConsentAgree;
-
-  /// Declines or puts off the own-allergy question
-  ///
-  /// In sv, this message translates to:
-  /// **'Inte nu'**
-  String get ownAllergenConsentNotNow;
-
-  /// Row on Allergener & kost that empties the list
-  ///
-  /// In sv, this message translates to:
-  /// **'Ta bort alla mina val'**
-  String get ownAllergenRemoveRow;
-
-  /// Title of the confirmation before the list and the consent are removed
-  ///
-  /// In sv, this message translates to:
-  /// **'Ta bort dina allergier och kostval?'**
-  String get ownAllergenRemoveTitle;
-
-  /// Body of the confirmation before the list and the consent are removed
-  ///
-  /// In sv, this message translates to:
-  /// **'Dina val och ditt samtycke tas bort, och hushållet ser dem inte längre. Recept, veckomeny och inköpslista anpassas inte efter dem mer. Rätter som redan ligger i en vecka ändras inte.'**
-  String get ownAllergenRemoveBody;
-
-  /// Confirmation after the removal
-  ///
-  /// In sv, this message translates to:
-  /// **'Dina allergier och kostval är borttagna'**
-  String get ownAllergenRemoved;
-
-  /// Row on Samtycken for the own list
-  ///
-  /// In sv, this message translates to:
-  /// **'Mina allergier och kostval'**
-  String get ownAllergenRowTitle;
-
-  /// Samtycken row subtitle when a list is saved
-  ///
-  /// In sv, this message translates to:
-  /// **'Sparade. Tryck för att ta bort dem.'**
-  String get ownAllergenRowStored;
-
-  /// Samtycken row subtitle when nothing is saved
-  ///
-  /// In sv, this message translates to:
-  /// **'Inget sparat. Du väljer dem under Allergener & kost.'**
-  String get ownAllergenRowNone;
-
-  /// The stored list could not be read, so nothing is shown or changed
-  ///
-  /// In sv, this message translates to:
-  /// **'Dina allergier och kostval kunde inte hämtas.'**
-  String get ownAllergenUnread;
+  /// **'Den här raden kan inte bytas automatiskt. Ändra den i receptet.'**
+  String get cookingModeSubstitutionUnreadable;
 }
 
 class _AppLocalizationsDelegate

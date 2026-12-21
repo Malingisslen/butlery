@@ -1831,6 +1831,47 @@ class AppLocalizationsSv extends AppLocalizations {
       'Vi kunde inte läsa alla i hushållet just nu, så listan över allergier kan vara ofullständig.';
 
   @override
+  String get ownAllergenConsentTitle =>
+      'Får vi spara dina allergier och kostval?';
+
+  @override
+  String get ownAllergenConsentBody =>
+      'Allergier och kostval kan säga något om din hälsa. Säger du ja sparar Butlery dina val för att anpassa recept, veckomeny och inköpslista. Bara du ser dem, om du inte väljer att dela dem med ditt hushåll.\n\nSäger du nej sparas inget, och du kan använda appen ändå. Du kan ta tillbaka ditt ja när som helst under Samtycken.';
+
+  @override
+  String get ownAllergenConsentAgree => 'Jag samtycker';
+
+  @override
+  String get ownAllergenConsentNotNow => 'Inte nu';
+
+  @override
+  String get ownAllergenRemoveRow => 'Ta bort alla mina val';
+
+  @override
+  String get ownAllergenRemoveTitle => 'Ta bort dina allergier och kostval?';
+
+  @override
+  String get ownAllergenRemoveBody =>
+      'Dina val och ditt samtycke tas bort, och hushållet ser dem inte längre. Recept, veckomeny och inköpslista anpassas inte efter dem mer. Rätter som redan ligger i en vecka ändras inte.';
+
+  @override
+  String get ownAllergenRemoved => 'Dina allergier och kostval är borttagna';
+
+  @override
+  String get ownAllergenRowTitle => 'Mina allergier och kostval';
+
+  @override
+  String get ownAllergenRowStored => 'Sparade. Tryck för att ta bort dem.';
+
+  @override
+  String get ownAllergenRowNone =>
+      'Inget sparat. Du väljer dem under Allergener & kost.';
+
+  @override
+  String get ownAllergenUnread =>
+      'Dina allergier och kostval kunde inte hämtas.';
+
+  @override
   String get householdAllergenShareTitle => 'Dela mina allergier med hushållet';
 
   @override
@@ -25502,43 +25543,13 @@ class AppLocalizationsSv extends AppLocalizations {
       'Kunde inte ångra. Varan ligger kvar i skafferiet.';
 
   @override
-  String get ownAllergenConsentTitle =>
-      'Får vi spara dina allergier och kostval?';
+  String get cookingModeSubstitutionNotYours =>
+      'Du kan inte ändra det här receptet, så bytet kan inte sparas.';
 
   @override
-  String get ownAllergenConsentBody =>
-      'Allergier och kostval kan säga något om din hälsa. Säger du ja sparar Butlery dina val för att anpassa recept, veckomeny och inköpslista. Bara du ser dem, om du inte väljer att dela dem med ditt hushåll.\n\nSäger du nej sparas inget, och du kan använda appen ändå. Du kan ta tillbaka ditt ja när som helst under Samtycken.';
+  String get ingredientSwapUndoFailed => 'Bytet kunde inte ångras';
 
   @override
-  String get ownAllergenConsentAgree => 'Jag samtycker';
-
-  @override
-  String get ownAllergenConsentNotNow => 'Inte nu';
-
-  @override
-  String get ownAllergenRemoveRow => 'Ta bort alla mina val';
-
-  @override
-  String get ownAllergenRemoveTitle => 'Ta bort dina allergier och kostval?';
-
-  @override
-  String get ownAllergenRemoveBody =>
-      'Dina val och ditt samtycke tas bort, och hushållet ser dem inte längre. Recept, veckomeny och inköpslista anpassas inte efter dem mer. Rätter som redan ligger i en vecka ändras inte.';
-
-  @override
-  String get ownAllergenRemoved => 'Dina allergier och kostval är borttagna';
-
-  @override
-  String get ownAllergenRowTitle => 'Mina allergier och kostval';
-
-  @override
-  String get ownAllergenRowStored => 'Sparade. Tryck för att ta bort dem.';
-
-  @override
-  String get ownAllergenRowNone =>
-      'Inget sparat. Du väljer dem under Allergener & kost.';
-
-  @override
-  String get ownAllergenUnread =>
-      'Dina allergier och kostval kunde inte hämtas.';
+  String get cookingModeSubstitutionUnreadable =>
+      'Den här raden kan inte bytas automatiskt. Ändra den i receptet.';
 }

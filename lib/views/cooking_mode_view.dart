@@ -3,6 +3,9 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:butlery/services/permission_service.dart';
+import 'package:butlery/services/recipe/ingredient_swap_action.dart';
+import 'package:butlery/utils/text/ingredient_swap.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/core/utils/captured_snackbars.dart';
@@ -1083,6 +1086,19 @@ class _IngredientsPanel extends StatelessWidget {
     );
   }
 
+  /// Why this line gets no "Byt i receptet", or null when it does.
+  String? _whyNotReplace(BuildContext context, Recipe recipe, int index) {
+    final userId = ServiceLocator.tryGet<PermissionService>()?.currentUserId;
+    if (!canSaveSwap(recipe, userId)) {
+      return context.l10n.cookingModeSubstitutionNotYours;
+    }
+    const probe = IngredientSubstitution(name: 'x', ratio: 1);
+    if (swappedIngredientLine(recipe.ingredients[index], probe) == null) {
+      return context.l10n.cookingModeSubstitutionUnreadable;
+    }
+    return null;
+  }
+
   /// BUT-202: Fetches substitution suggestions and opens the bottom sheet.
   /// If the user selects a substitute, route the replace through
   /// [UnifiedRecipeService.updateIngredient] — reuses the existing edit
@@ -1117,6 +1133,7 @@ class _IngredientsPanel extends StatelessWidget {
       ingredientName: ingredientLine,
       suggestions: suggestions,
       isOffline: isOffline,
+      cannotReplaceReason: _whyNotReplace(context, vm.recipe, index),
     );
 
     if (chosen == null) return;
@@ -1132,9 +1149,10 @@ class _IngredientsPanel extends StatelessWidget {
     await persistCookingSubstitution(
       context,
       recipeService,
-      recipeId: vm.recipe.id,
+      recipe: vm.recipe,
       index: index,
-      name: chosen.name,
+      swap: chosen,
+      onRecipeChanged: vm.replaceRecipe,
     );
   }
 
@@ -1489,27 +1507,34 @@ Color _cookingBase(ColorScheme cs) =>
 /// 3:1 disabled floor (tokens.json contrastPolicy).
 final Color _disabledOnInk = AppModeColors.textDisabledOnInk();
 
-/// Persisting the swap can fail (offline / Firestore error). Without
-/// feedback the user believes the substitution was applied mid-cook when it
-/// wasn't, so confirm success and surface failure for a retry.
+/// Saves the swap and offers Ångra; a swap writes to the recipe for good, so
+/// the way back is on the confirmation itself.
 ///
 /// P5-U09: the failure is the three-part failure snackbar
 /// (content-style-guide.md:87-97): the swap was not saved, the recipe is
 /// unchanged, and Försök igen saves the same swap again. The service reports
 /// most failures by returning false rather than throwing
-/// (personal_recipe_module.dart), so
-/// false is a failure too.
+/// (personal_recipe_module.dart), so false is a failure too.
 @visibleForTesting
 Future<void> persistCookingSubstitution(
   BuildContext context,
   UnifiedRecipeService recipeService, {
-  required String recipeId,
+  required Recipe recipe,
   required int index,
-  required String name,
+  required IngredientSubstitution swap,
+  ValueChanged<Recipe>? onRecipeChanged,
 }) async {
-  var saved = false;
+  IngredientSwapUndo? undo;
+  var stale = false;
   try {
-    saved = await recipeService.updateIngredient(recipeId, index, name);
+    undo = await applyIngredientSwap(
+      recipeService,
+      recipe: recipe,
+      index: index,
+      swap: swap,
+    );
+  } on IngredientLineChanged {
+    stale = true;
   } catch (e) {
     AppLogger.error('Cooking-mode ingredient substitution failed', e);
   }
@@ -1517,25 +1542,60 @@ Future<void> persistCookingSubstitution(
   // A failure stays until tapped; the new outcome replaces it rather than
   // queueing behind it, so a later success is not hidden by a stale error.
   ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
-  if (saved) {
-    SnackBarUtils.showSuccess(
+  void publish() {
+    final saved = recipeService.getRecipeById(recipe.id);
+    if (saved != null) onRecipeChanged?.call(saved);
+  }
+
+  final restore = undo;
+  if (restore != null) {
+    publish();
+    SnackBarUtils.showUndo(
       context,
       context.l10n.cookingModeSubstitutionApplied,
+      onUndo: () => _undoCookingSubstitution(context, restore, publish),
     );
     return;
   }
+  // The line changed elsewhere: show what the recipe holds now, no retry.
+  if (stale) publish();
   SnackBarUtils.showFailure(
     context,
     what: context.l10n.cookingModeSubstitutionFailed,
     preserved: context.l10n.cookingModeRecipeUnchanged,
-    action: FailureAction.retry(
-      () => persistCookingSubstitution(
-        context,
-        recipeService,
-        recipeId: recipeId,
-        index: index,
-        name: name,
-      ),
-    ),
+    action: stale
+        ? null
+        : FailureAction.retry(
+            () => persistCookingSubstitution(
+              context,
+              recipeService,
+              recipe: recipe,
+              index: index,
+              swap: swap,
+              onRecipeChanged: onRecipeChanged,
+            ),
+          ),
+  );
+}
+
+Future<void> _undoCookingSubstitution(
+  BuildContext context,
+  IngredientSwapUndo restore,
+  VoidCallback publish,
+) async {
+  var restored = false;
+  try {
+    restored = await restore();
+  } catch (e) {
+    AppLogger.error('Undoing the ingredient substitution failed', e);
+  }
+  if (!context.mounted) return;
+  if (restored) {
+    publish();
+    return;
+  }
+  SnackBarUtils.showFailure(
+    context,
+    what: context.l10n.ingredientSwapUndoFailed,
   );
 }

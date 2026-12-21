@@ -47,6 +47,7 @@
   instant the clock never produces. Same shape wherever two uid sources collapse in a fixture:
   assert the premise that they DIFFER before asserting which one a path uses (rate-limit stamp
   tests, 2026-09-14).
+- Owner gates: the locator account (`test-user-123`) is not `RecipeFactory`'s creator (`test_user`); register `PermissionService`.
 - `MockUnifiedRecipeService.setRecipeState()` defaults `isInitialized: false` — pass it.
 - Debounced VM: `fakeAsync` + `async.elapse(300ms)`; `executeDebounced` fires 3 notifications.
   `test/views/` is journey-test territory (owned by `e2e-test-specialist`).
