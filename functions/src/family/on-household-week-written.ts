@@ -30,6 +30,45 @@ export function writerUid(
   return typeof auth.authId === "string" && auth.authId.length > 0 ? auth.authId : null;
 }
 
+/**
+ * Top-level keys "Hur gick veckan" (del 8) writes on its own: the week's
+ * review, the cooked marks and the revision stamps. None of them bears on a
+ * dish's recipe grant.
+ */
+const REVIEW_ONLY_KEYS: ReadonlySet<string> = new Set(
+  ["review", "cooked", "revId", "baseRevId", "updatedAt"],
+);
+
+function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return false;
+  const eq = (a as { isEqual?: (o: unknown) => boolean }).isEqual;
+  if (typeof eq === "function") return eq.call(a, b);
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a as object);
+  const kb = Object.keys(b as object);
+  if (ka.length !== kb.length) return false;
+  return ka.every((k) => sameValue(
+    (a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
+}
+
+/**
+ * True when the write changed nothing but [REVIEW_ONLY_KEYS]; such a write
+ * skips the grant transaction (two reads plus one per dish).
+ */
+export function onlyReviewKeysChanged(
+  before: DocumentData | undefined,
+  after: DocumentData | undefined,
+): boolean {
+  if (before === undefined || after === undefined) return false;
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+  for (const k of keys) {
+    if (REVIEW_ONLY_KEYS.has(k)) continue;
+    if (!sameValue(before[k], after[k])) return false;
+  }
+  return true;
+}
+
 /** Dependency-injected core, exposed for tests. */
 export async function handleHouseholdWeekWritten(
   db: Firestore,
@@ -40,6 +79,7 @@ export async function handleHouseholdWeekWritten(
   now: Date,
 ): Promise<void> {
   if (weekMondayMs(params.weekKey) === null) return;
+  if (onlyReviewKeysChanged(before, after)) return;
   const personUid = writerUid(auth);
   const { pairs, written } = await syncWeekGrants(db, {
     householdId: params.householdId,

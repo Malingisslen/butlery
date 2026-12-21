@@ -12,6 +12,7 @@ import 'package:butlery/services/offline/deleted_source_texts_store.dart';
 import 'package:butlery/services/offline/recipe_comment_seen_store.dart';
 import 'package:butlery/services/notifications/reminder_settings_store.dart';
 import 'package:butlery/services/menu/seen_changes_store.dart';
+import 'package:butlery/services/menu/week_review/week_review_store.dart';
 import 'package:butlery/services/persistence/auto_save_manager.dart';
 import 'package:butlery/services/shopping/dismissed_dietary_hints_store.dart';
 import 'package:butlery/services/shopping/store_order_learner.dart';
@@ -204,6 +205,27 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(
         prefs.getKeys().where((k) => k.startsWith(OwnTripStore.keyPrefix)),
+        isEmpty,
+      );
+      expect(prefs.containsKey('unrelated_setting'), isTrue);
+    });
+  }
+
+  // What last week's settling took is kept for Ångra on this phone; it goes
+  // on every sign-out (hushållet del 8).
+  for (final reason in DeviceCleanupReason.values) {
+    test('a $reason clears every account\'s week review state', () async {
+      SharedPreferences.setMockInitialValues({
+        ..._everyDraft(),
+        '${WeekReviewStore.keyPrefix}done_alice': ['2026-W51'],
+        '${WeekReviewStore.keyPrefix}hidden_bob': ['2026-W51'],
+      });
+
+      await LocalUserDataRegistry.clearDrafts(userId: 'alice', reason: reason);
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(
+        prefs.getKeys().where((k) => k.startsWith(WeekReviewStore.keyPrefix)),
         isEmpty,
       );
       expect(prefs.containsKey('unrelated_setting'), isTrue);

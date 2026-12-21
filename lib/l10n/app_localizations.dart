@@ -38440,6 +38440,96 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Din egen vecka medan du är bortrest. Varorna går till din egen lista.'**
   String get weeklyMenuTripBand;
+
+  /// Hem: title of the card that asks whether last week's dinners were cooked (hushållet del 8)
+  ///
+  /// In sv, this message translates to:
+  /// **'Hur gick veckan?'**
+  String get hemWeekReviewTitle;
+
+  /// Hem: the week review card's line; count is the dinners not yet marked cooked
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =0{Alla middagar är redan markerade som lagade.} =1{Vi räknar med att ni lagade middagen.} other{Vi räknar med att ni lagade alla {count} middagar.}}'**
+  String hemWeekReviewLine(int count);
+
+  /// Hem: week review card, confirms that all dinners were cooked
+  ///
+  /// In sv, this message translates to:
+  /// **'Stämmer'**
+  String get hemWeekReviewConfirm;
+
+  /// Hem: week review card, opens the sheet to untick dinners
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändra'**
+  String get hemWeekReviewChange;
+
+  /// Hem: week review card, line shown when the server refused an earlier answer
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att spara förra gången. Försök igen.'**
+  String get hemWeekReviewRefused;
+
+  /// Hem: week review card, line shown when saving the answer failed
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att spara. Försök igen.'**
+  String get hemWeekReviewSaveFailed;
+
+  /// Semantics label of the week review card's close button: it only hides the card on this phone
+  ///
+  /// In sv, this message translates to:
+  /// **'Dölj kortet. Varorna dras av på torsdag ändå.'**
+  String get a11yWeekReviewHide;
+
+  /// Hem: title of the week review sheet
+  ///
+  /// In sv, this message translates to:
+  /// **'Förra veckans middagar'**
+  String get hemWeekReviewSheetTitle;
+
+  /// Hem: week review sheet, note on a dinner already marked cooked; day is the weekday name in lower case
+  ///
+  /// In sv, this message translates to:
+  /// **'Lagad {day}'**
+  String hemWeekReviewCookedOn(String day);
+
+  /// Semantics label of a dish name in the week review sheet, which opens the family rating
+  ///
+  /// In sv, this message translates to:
+  /// **'Öppna betyget'**
+  String get a11yWeekReviewOpenRating;
+
+  /// Hem: band after the week review settled the pantry
+  ///
+  /// In sv, this message translates to:
+  /// **'Förra veckans varor drogs av'**
+  String get hemWeekReviewBand;
+
+  /// Hem: band after Ångra put the groceries back
+  ///
+  /// In sv, this message translates to:
+  /// **'Avdraget är ångrat'**
+  String get hemWeekReviewUndone;
+
+  /// Hem: band, line shown when Ångra failed
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att ångra. Försök igen.'**
+  String get hemWeekReviewUndoFailed;
+
+  /// Hem: band, line shown when Ångra came before the settling reached the server
+  ///
+  /// In sv, this message translates to:
+  /// **'Försök igen om en stund.'**
+  String get hemWeekReviewUndoLater;
+
+  /// Hem: week review band, takes back what the settling deducted from the pantry
+  ///
+  /// In sv, this message translates to:
+  /// **'Ångra'**
+  String get hemWeekReviewUndo;
 }
 
 class _AppLocalizationsDelegate

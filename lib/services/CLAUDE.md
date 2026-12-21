@@ -53,6 +53,15 @@ These services intentionally don't extend `BaseService` because they're pure-com
   fixed-days field's free text into days, meal and a text per cell; no async, no Firebase)
 - `lib/services/menu/household_week_merge.dart` (pure function — lays one household week
   save on top of another from the revision both were built on; no async, no Firebase)
+- `lib/services/menu/week_review/week_review_window.dart` and
+  `lib/services/menu/week_review/week_review_plan.dart` (pure functions — when "Hur gick veckan"
+  shows the card or settles silently, and which dinners, pantry takes and cook events a settling
+  writes; no async, no Firebase)
+- `lib/services/menu/week_review/week_review_store.dart` (device-local SharedPreferences store for
+  whether this phone answered, hid or can undo a week's review; no Firebase)
+- `lib/services/menu/week_review/week_review_service.dart` (its callers need the outcome TYPE:
+  Ångra before the settling reached the server throws `StateError`, which Hem shows as "try again
+  later"; same reason as `password_reset_service.dart`)
 - `lib/services/menu/cook_quick_pool.dart` (pure function — narrows a household dish's swap
   suggestions to quick recipes when a child cooks; no async, no Firebase)
 - `lib/services/import/page_reference_cleaner.dart` (pure function — takes cookbook page

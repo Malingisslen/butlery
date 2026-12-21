@@ -11,6 +11,7 @@ import 'package:butlery/services/menu/lunchbox_days_store.dart';
 import 'package:butlery/services/cooking/cooking_step_memory.dart';
 import 'package:butlery/services/menu/seen_changes_store.dart';
 import 'package:butlery/services/menu/weekly_menu_draft_store.dart';
+import 'package:butlery/services/menu/week_review/week_review_store.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/notifications/reminder_settings_store.dart';
 import 'package:butlery/services/persistence/auto_save_manager.dart';
@@ -85,6 +86,9 @@ class LocalUserDataRegistry {
     // Where the person is away is about their whereabouts: it goes on every
     // sign-out too (hushållet del 5b).
     await OwnTripStore.clearAll();
+    // What last week's settling took from the pantry, kept for Ångra: it goes
+    // on every sign-out (hushållet del 8, K11).
+    await WeekReviewStore.clearAll();
     if (reason == DeviceCleanupReason.automaticSignOut) {
       await _clearLegacyPrefs();
       await FirestoreCacheWipe.cancel();

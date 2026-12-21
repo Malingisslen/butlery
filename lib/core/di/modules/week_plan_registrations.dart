@@ -10,6 +10,7 @@ import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_household_dish_wish_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_household_trip_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_household_week_plan_repository.dart';
+import 'package:butlery/repositories/firebase/firebase_week_review_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_weekly_menu_plan_repository.dart';
 import 'package:butlery/repositories/household_pantry_scope.dart';
 import 'package:butlery/repositories/household_week_owner_resolver.dart';
@@ -25,7 +26,10 @@ import 'package:butlery/services/family/household_trip_service.dart';
 import 'package:butlery/services/family/own_trip_store.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/menu/household_week_live_service.dart';
+import 'package:butlery/services/menu/week_review/week_review_service.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
+import 'package:butlery/services/pantry/pantry_service.dart';
+import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 
@@ -135,6 +139,37 @@ abstract final class WeekPlanRegistrations {
       householdWatcher: container<FirebaseHouseholdWeekPlanRepository>().live,
     );
     container.registerLazySingleton<WeeklyMenuPlanRepository>(routerOf);
+    // Hushållet del 8 "Hur gick veckan": the week the router would show, the
+    // pantry "Lagat idag" takes from, and the recipes Hem has loaded.
+    container.registerLazySingleton<WeekReviewRepository>(
+      () => FirebaseWeekReviewRepository(
+        authRepository: container<AuthRepository>(),
+        auditRepository: container<FirebaseAuditRepository>(),
+      ),
+    );
+    container.registerLazySingleton<WeekReviewService>(
+      () => WeekReviewService(
+        repository: container<WeekReviewRepository>(),
+        enabled: () => container<FeatureFlagService>().isEnabled(
+          FeatureFlags.enableWeekReview,
+        ),
+        currentUserId: () => container.isRegistered<PermissionService>()
+            ? container<PermissionService>().currentUserId
+            : null,
+        weekHouseholdIdFor: (userId) =>
+            container<HouseholdWeekScope>().householdIdFor(userId),
+        pantryHouseholdIdFor: (userId) async =>
+            container.isRegistered<HouseholdPantryScope>()
+            ? container<HouseholdPantryScope>().householdIdFor(userId)
+            : null,
+        readPantry: (userId) => container<PantryService>().getAll(userId),
+        ownRecipe: (recipeId) =>
+            container<UnifiedRecipeService>().getRecipeById(recipeId),
+        otherRecipe: (ownerId, recipeId) => container<UnifiedRecipeService>()
+            .fetchFriendRecipe(ownerId: ownerId, recipeId: recipeId),
+      ),
+      dispose: (service) => service.dispose(),
+    );
     container.registerLazySingleton<HouseholdWeekLiveService>(
       () => HouseholdWeekLiveService(
         watcher: routerOf(),

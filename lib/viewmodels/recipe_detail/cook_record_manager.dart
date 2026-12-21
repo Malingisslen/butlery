@@ -1,5 +1,9 @@
+import 'dart:async';
+
+import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/cook_event_repository.dart';
+import 'package:butlery/services/menu/week_review/week_review_service.dart';
 import 'package:butlery/services/recipe/recipe_cooking_service.dart';
 
 /// The cook record behind Klart and its Ångra, for [RecipeDetailViewModel].
@@ -9,9 +13,15 @@ import 'package:butlery/services/recipe/recipe_cooking_service.dart';
 /// while it was awaited: applying on top of the echo would count the cook
 /// (or its undo) twice.
 class CookRecordManager {
-  CookRecordManager(this._cookingService);
+  CookRecordManager(this._cookingService, {WeekReviewService? weekReview})
+    : _weekReview = weekReview ?? ServiceLocator.tryGet<WeekReviewService>();
 
   final RecipeCookingService _cookingService;
+
+  /// Hushållet del 8, card P4: marks the dish cooked in the household's
+  /// week. Null where the service is not registered.
+  final WeekReviewService? _weekReview;
+  Future<WeekCookedMarkRef?>? _mark;
 
   CookUndoToken? _undoToken;
 
@@ -32,6 +42,8 @@ class CookRecordManager {
     );
     if (token == null) return null;
     _undoToken = token;
+    // Not awaited: the cook stands whether or not the mark is written.
+    _mark = _weekReview?.markCooked(before.id);
 
     final now = current();
     if (now.core.cookCount != before.core.cookCount) return now;
@@ -52,6 +64,15 @@ class CookRecordManager {
     final outcome = await _cookingService.undoCooked(token);
     if (!outcome.isUndone) return null;
     _undoToken = null;
+    final mark = _mark;
+    _mark = null;
+    if (mark != null) {
+      unawaited(
+        mark.then((m) async {
+          if (m != null) await _weekReview?.unmarkCooked(m);
+        }),
+      );
+    }
 
     final now = current();
     final count = now.core.cookCount;

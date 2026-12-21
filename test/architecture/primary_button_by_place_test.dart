@@ -11,6 +11,9 @@ import 'package:flutter_test/flutter_test.dart';
 const _flowStarts = <String>{
   'lib/widgets/common/state/hem_empty_state.dart',
   'lib/views/hem/hem_section.dart',
+  // "Stämmer" on Hem's week review card: Hem is a flow start (Malin's approved
+  // startskärmen mockup, 7 Dec).
+  'lib/views/hem/week_review_card.dart',
   'lib/views/auth_view.dart',
   'lib/views/auth/guest_start_view.dart',
   'lib/views/auth/mfa_challenge_view.dart',

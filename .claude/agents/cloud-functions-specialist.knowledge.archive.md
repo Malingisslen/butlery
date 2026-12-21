@@ -21721,3 +21721,24 @@ Found by running every suite importing the helper's callers. Verdict: fail (1 bl
 Other fixes verified: uid_prefix + errName/errCode on both fcm log lines, `feed` required in
 CleanupDeps/TrashCleanupDeps, `.where("type","==","shared")` in clearOrThrow; producer
 (`recipe_sharing_manager.dart` emitEvent shared, `type.name`, `actorId` rules-pinned) matches.
+
+### 2026-12-21 — onlyReviewKeysChanged skip in onHouseholdWeekWritten (BUT-2561 del 8) [review]
+Commit-gate review of `on-household-week-written.ts` + `household-recipe-access.integration.test.ts`.
+Skip is grant-safe: dishPairsOf reads only recipeOwnerId/recipeId strings, so any pair change makes
+sameValue false; arrays vs maps distinguished; Timestamp/GeoPoint/DocumentReference have isEqual,
+Buffer (Bytes) falls to index-key compare and works; a plain {_seconds,_nanoseconds} map compares
+equal to a Timestamp (one-directional) but cannot hide a pair change. A retry carries its own
+before/after, and a later review-only event could never have healed an earlier event's pair change
+(the removed pair is in none of its maps). Residual: a no-op pass could stamp a `wish`/inherited
+basis on a pre-existing week dish (wish suite pins "the week's next save while the wish lasts
+gives it the basis"); a review/cooked write no longer counts as that save. Blocking: the new test
+asserts the predicate only; deleting `if (onlyReviewKeysChanged(before, after)) return;` stays
+green. Ran: tsc clean; test:integration:household-recipe-access All passed;
+test:integration:household-recipe-access-wish All passed. Verdict: fail (1 blocking).
+
+### 2026-12-21 — re-review: onlyReviewKeysChanged wiring now pinned (BUT-2561 del 8) [review]
+`reviewOnlyWriteRunsNoPass` added: teen joins via a direct household set, review-only event leaves
+the grant's updateTime unchanged and TEEN not a reader; presenceBySlot control makes TEEN a reader.
+Emulator log showed no "week written" line for the review-only call and one for the control.
+Coordinator's revert probe of the early return: 1 FAILED on that assertion. tsc clean, suite All
+passed, index == tree for both files. Verdict: pass (0 blocking).

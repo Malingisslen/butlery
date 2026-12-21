@@ -6509,3 +6509,29 @@ New suite `functions/src/__tests__/export-queries-rules.test.ts` (32/32 under `f
 - DENIED for the legitimate requester (inverted to `assertFails`, named "MEASUREMENT (BUT-2581 gap):"): `feedback where userId == uid limit 1000` (read limb `isAdmin()` only); `users/{uid}/menus limit 1000` (no rules block; no lib/ writer either, queried empty); `messages where conversationId == G and senderId == uid` in a group conversation (`MessageDeletionModule._eraseOneConversation`) — group read limb needs `sentAt >= memberSince`, the DM twin is allowed.
 - ALLOWED: conversations `participantIds array-contains`; DM export `conversationId ==, orderBy sentAt, limit 501`; group export with `sentAt >= memberSince[uid]` (value read from the conversation doc as the Dart does) — without it DENIED; group_weekly_menu_plans and unified_shared_shopping_lists `memberPermissions.<uid> != null` (limits 1000/500/20/200); household list items / pantry / meal boxes / weeks `orderBy(documentId()) limit 2` then `startAfter(lastDoc)`; diner_profiles and family_ratings `householdId ==` (and `+ recipeId ==, limit 50`); household weeks `documentId() >= '2026-W51' limit 60`.
 - Core card hit its cap adding the map row: the `get()`-then-`.data.get()` exists-guard bullet moved verbatim to the domain-facts chapter.
+
+## 2026-12-21 — week-review-rules.test.ts gate review (BUT-2561 del 8)
+Suite 26/26 on staged rules. Mutants (scratch copy, sed-derived probe file, all count==1):
+- drop `after.get('undone', null) == true` (weekReviewUndone): 26/26; per-case: `undone:false`/`"yes"` from fresh review ALLOW under mutant, DENY real.
+- drop `after.keys().hasOnly(['at','auto','undone'])`: 26/26; `review.by` added while undoing ALLOW under mutant.
+- drop `after.get('at') == before.get('at')`: 26/26; `review.at` re-timed while undoing ALLOW under mutant.
+- drop teen-limb `revId != resource.revId`: 26/26; teen write with revId==base==stored ALLOW under mutant. Test "member branch still needs a new revId" never sends revId equal to stored.
+- drop own-week create `!('review' in ...)`: 25/26 (own-week test). Good.
+- drop `!('undone' in before)`: 26/26, logically redundant given equality + `== true` + hasOnly. drop `d.cooked is map`: 26/26 (`.diff` on a non-map errors).
+Real-rules facts: household create does NOT call householdWeekCookedOk (30-key and string `cooked` ALLOWED on create); teen limb leaves `updatedAt` unbound (2099 ALLOWED); own week delete+recreate drops `review` (owner only).
+check-test-registration: 2 problems — suite missing from both `paths:` blocks of firestore-rules.yml.
+
+## 2026-12-21 — BUT-2561 del 8 round 2 (week-review-rules.test.ts, 33 tests)
+
+Rebuilt every mutant on the round-2 rules bytes (each splice asserted to match exactly once; rules md5 checked after). Baseline 33/33; household-weeks 52/52; household-week-dart-payload 5/5; check-test-registration OK.
+- m1 drop `undone == true`: 31/33, killed by the `undone: false` and `undone` string loop cases.
+- m2 drop Undone `hasOnly`: 32/33, killed by undo + `by`.
+- m3 drop Undone `at` equality: 32/33, killed by undo + re-timed `at`.
+- m4 drop member-limb `revId != stored`: 32/33, killed by "K2: the member branch refuses a revId equal to the stored one".
+- m5 drop own-week create `!('review' in …)`: 32/33, still killed.
+- m6 `!('undone' in before)` and m7 `cooked is map`: 33/33, survived (redundant, as in round 1).
+- m8 drop member-limb `updatedAt == request.time`: 32/33, killed by the K2 updatedAt test.
+- m9 drop household create `!('cooked' in …)`: 32/33, killed by the cooked-create test.
+- m10 drop household create `!('review' in …)`: 32/33, killed by the review-create test.
+The emulator printed "maximum of 1000 expressions" for L2016 (member limb) on most denies, beside "false" for the same line. Each conjunct mutant still flipped its own deny, so those denies are decided by the conjunct and not by the budget (probing chapter, BUT-2115 principle).
+Writer check: the teen write (`firebase_week_review_repository.dart` `_revision`) sends `updatedAt: FieldValue.serverTimestamp()`. `weeklyMenuPlanToFirestore` writes `review`/`cooked` only when the plan carries them, and `copyWith`/`nextRevision` keep `weekStartDate`, so a copy to another week does not carry them into a create.

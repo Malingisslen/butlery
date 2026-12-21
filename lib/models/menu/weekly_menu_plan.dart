@@ -6,6 +6,7 @@ import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/core/utils/serialization_utils.dart';
 import 'package:butlery/models/menu/change_stamp.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
+import 'package:butlery/models/menu/week_review.dart';
 import 'package:butlery/models/menu/weekly_menu_plan_entry.dart';
 import 'package:butlery/models/menu/weekly_menu_plan_serialization.dart';
 import 'package:uuid/uuid.dart';
@@ -155,6 +156,15 @@ class WeeklyMenuPlan {
   /// of the household week (BUT-2561).
   final ChangeStamp? lastChanged;
 
+  /// Hushållet del 8: set once the week's dinners were settled ("Hur gick
+  /// veckan"). Every way of rebuilding the week carries it, since a save
+  /// that drops it is refused (`weekReviewLocked`).
+  final WeekReview? review;
+
+  /// Hushållet del 8, household week only: dishes marked cooked with "Lagat
+  /// idag". Carried like [review].
+  final WeekCookedMarks cooked;
+
   const WeeklyMenuPlan({
     required this.id,
     required this.userId,
@@ -172,6 +182,8 @@ class WeeklyMenuPlan {
     this.householdId,
     this.contributorUserIds = const [],
     this.lastChanged,
+    this.review,
+    this.cooked = WeekCookedMarks.empty,
   });
 
   /// Creates an empty plan for the ISO week containing [date].
@@ -380,6 +392,8 @@ class WeeklyMenuPlan {
       householdId: householdId,
       contributorUserIds: contributorUserIds ?? this.contributorUserIds,
       lastChanged: lastChanged ?? this.lastChanged,
+      review: review,
+      cooked: cooked,
     );
   }
 
@@ -402,6 +416,8 @@ class WeeklyMenuPlan {
     householdId: householdId,
     contributorUserIds: contributorUserIds,
     lastChanged: lastChanged,
+    review: review,
+    cooked: cooked,
   );
 
   Map<String, dynamic> toFirestore() => weeklyMenuPlanToFirestore(this);
