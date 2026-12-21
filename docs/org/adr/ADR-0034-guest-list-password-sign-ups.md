@@ -43,3 +43,12 @@ Panel conditions, carried in the plan:
 - the privacy policy live before the first invite;
 - an anonymous-off read-back;
 - the region checked in the compiled manifest.
+
+## Amendment 2026-12-21 (BUT-2590)
+Malin: "Släpp igenom den som redan är inloggad" and "Ja, tillåt ångra i 7 dagar". Retires "keeps
+at most the one sign-up session" above for two cases, both with the right password:
+- a password re-check from a live session: `issueSignInPass` writes a pass for the account, valid
+  60 seconds and single use;
+- an account with the `deletionScheduledFor` claim, for as long as the claim stands.
+The pass names the account, not the session, so a squatter with a live session can admit another
+device. The owner still ends it with a password reset.

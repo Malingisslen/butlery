@@ -7,7 +7,9 @@
  * Password sign-ups (ADR-0034, Malin 2026-10-24): a password does not prove
  * the address, so the invite survives creation and is consumed only once the
  * address is verified. `beforeSignInAllowlist` refuses an unverified sign-in
- * once the sign-up session's window has passed.
+ * once the sign-up session's window has passed, with two exceptions
+ * (BUT-2590): a password re-check that brings a pass from a live session, and
+ * an account waiting for deletion, whose owner may sign in to undo it.
  *
  * The sign-up session is recognised on the account's own timestamps, never on
  * `additionalUserInfo.isNewUser`: firebase-functions sets that only for a
@@ -29,6 +31,8 @@ import type { AuthBlockingEvent } from "firebase-functions/v2/identity";
 import { logger } from "firebase-functions/logger";
 import { Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { hashUid } from "../shared/hash-uid";
+import { DELETION_CLAIM } from "./account-deletion-schedule";
+import { consumeSignInPass } from "./sign-in-pass";
 
 export const INVITE_COLLECTION = "signup_allowlist";
 
@@ -43,12 +47,18 @@ export interface AllowlistDeps {
   gateEnabled(): Promise<boolean>;
   /** Reads the invite and, when `consume` and valid, deletes it atomically. */
   checkInvite(email: string, consume: boolean): Promise<InviteState>;
+  /** Spends the account's sign-in pass; true when it was still valid. */
+  consumePass(uid: string): Promise<boolean>;
 }
 
 export interface GateUser {
   uid: string;
   email?: string;
   emailVerified: boolean;
+  /** The sign-in presented a password (sign-in only). */
+  passwordSignIn?: boolean;
+  /** The account is in its deletion grace period. */
+  deletionPending?: boolean;
 }
 
 export function normalizeEmail(email: string | undefined | null): string {
@@ -144,8 +154,7 @@ export async function runSignupAllowlistWithDeps(
 
 /**
  * How long after creation an unverified sign-in still counts as the sign-up
- * session. The sign-up's own sign-in arrives within seconds; the window is the
- * whole of what an unverified squatter gets beyond it.
+ * session. The sign-up's own sign-in arrives within seconds.
  */
 export const SIGN_UP_SESSION_WINDOW_MS = 2 * 60 * 1000;
 
@@ -185,6 +194,24 @@ export async function runSignInAllowlistWithDeps(
       });
     }
     if (!enabled) return;
+    if (user.passwordSignIn) {
+      if (user.deletionPending) {
+        logOutcome(fn, "allowed_deletion_pending", user.uid);
+        return;
+      }
+      let pass = false;
+      try {
+        pass = await deps.consumePass(user.uid);
+      } catch (err) {
+        logger.warn("signup_gate_read_error", {
+          fn, stage: "pass", uidHash: hashUid(user.uid), ...errFields(err),
+        });
+      }
+      if (pass) {
+        logOutcome(fn, "allowed_pass", user.uid);
+        return;
+      }
+    }
     logOutcome(fn, "refused_unverified", user.uid);
     refuse(SIGNUP_EMAIL_UNVERIFIED, "Bekräfta din e-post via länken vi skickade.");
   }
@@ -217,14 +244,17 @@ export function firestoreAllowlistDeps(db: Firestore): AllowlistDeps {
         return state;
       });
     },
+    consumePass: (uid) => consumeSignInPass(db, uid, Date.now()),
   };
 }
 
-function gateUser(event: AuthBlockingEvent): GateUser {
+export function gateUser(event: AuthBlockingEvent): GateUser {
   return {
     uid: event.data?.uid ?? "",
     email: event.data?.email,
     emailVerified: event.data?.emailVerified === true,
+    passwordSignIn: event.additionalUserInfo?.providerId === "password",
+    deletionPending: event.data?.customClaims?.[DELETION_CLAIM] !== undefined,
   };
 }
 

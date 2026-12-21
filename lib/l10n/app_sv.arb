@@ -405,6 +405,7 @@
       }
     }
   },
+  "errorPasswordRecheckRefused": "Det gick inte att kontrollera lösenordet just nu. Försök igen senare.",
   "errorSignupClosed": "Det går inte att skapa nya konton just nu.",
   "errorSignupNotInvited": "Butlery är bara öppet för inbjudna just nu.",
   "errorSignupGateUnavailable": "Det gick inte att skapa kontot just nu. Försök igen om en stund.",

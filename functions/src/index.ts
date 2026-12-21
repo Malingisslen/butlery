@@ -202,6 +202,9 @@ export {
 // BUT-2481: sign out every other device of a Google/Apple account.
 export { revokeOtherSessions } from "./account/revoke-other-sessions";
 
+// BUT-2590: lets a signed-in, unverified account confirm its password.
+export { issueSignInPass } from "./account/sign-in-pass";
+
 // Social - Profile propagation
 export { onProfileUpdated } from "./social/on-profile-updated";
 // Steg 10E: the profile copy of a recipe its owner chose to show.
