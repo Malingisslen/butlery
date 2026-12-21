@@ -1687,6 +1687,39 @@ service cloud.firestore {
         && r.get('reasonKey', '').matches('^(gluten|mjölk|ägg|fisk|kräftdjur|blötdjur|trädnötter|jordnötter|soja|sesam|selleri|senap|lupin|sulfiter|laktos|alkohol|kött|fläsk|nötkött|skaldjur|nötter|vegetarisk|vegansk|pescetarian|graviditetssäker|barnvänlig|halalanpassad|kosheranpassad|nötkötsfri|aip-vänlig)$')
     }
 
+    // Hushållet del 8 "Hur gick veckan": `review` records that last week's
+    // dinners were settled (pantry taken, cook events written), so the card
+    // never deducts twice. It carries no person (Malin's card P1). It is set
+    // once as exactly {at: server time, auto: bool}, may then gain
+    // `undone: true` once with `at` and `auto` unchanged, and is never removed
+    // or changed otherwise: a save that drops it is refused, and an app from
+    // before del 8 meets the "Behåll min" conflict. A create carries none. No
+    // `get()`: the Ångra batch has only a few document accesses to spare.
+    function weekReviewLocked() {
+      let after = request.resource.data.get('review', null);
+      let before = resource == null ? null : resource.data.get('review', null);
+      return (before == null && (after == null || weekReviewFresh(after)))
+        || (before != null && after == before)
+        || (before != null && weekReviewUndone(before, after));
+    }
+
+    function weekReviewFresh(r) {
+      return r is map
+        && r.keys().hasOnly(['at', 'auto'])
+        && r.keys().hasAll(['at', 'auto'])
+        && r.at == request.time
+        && r.auto is bool;
+    }
+
+    function weekReviewUndone(before, after) {
+      return after is map
+        && !('undone' in before)
+        && after.keys().hasOnly(['at', 'auto', 'undone'])
+        && after.get('at', null) == before.get('at', null)
+        && after.get('auto', null) == before.get('auto', null)
+        && after.get('undone', null) == true;
+    }
+
     match /weekly_menu_plans/{planId} {
       // `get` stays on the id so a week with no document yet can be read; any
       // `resource.data` term would deny it. A list query cannot prove an id
@@ -1701,6 +1734,7 @@ service cloud.firestore {
       allow create: if isAuthenticated()
         && planId.matches('^' + request.auth.uid + '_.*')
         && request.auth.uid == request.resource.data.userId
+        && !('review' in request.resource.data)
         && weekLunchboxesBounded()
         && weekVariantsBounded();
 
@@ -1714,6 +1748,7 @@ service cloud.firestore {
         && request.auth.uid == request.resource.data.userId
         && cannotModify(['userId', 'createdAt'])
         && weekSaveBuiltOnStored()
+        && weekReviewLocked()
         && weekLunchboxesBounded()
         && weekVariantsBounded();
 
@@ -1957,7 +1992,11 @@ service cloud.firestore {
 
         allow read: if isHouseholdMember(householdId);
 
-        allow create: if householdWeekWriteValid();
+        // A new week carries neither: both are set on an existing week only,
+        // where householdWeekCookedOk() bounds `cooked`.
+        allow create: if householdWeekWriteValid()
+          && !('review' in request.resource.data)
+          && !('cooked' in request.resource.data);
 
         allow update: if householdWeekWriteValid()
           && cannotModify(['userId', 'householdId', 'createdAt'])
@@ -1965,7 +2004,42 @@ service cloud.firestore {
           && request.resource.data.get('baseRevId', null)
                == resource.data.get('revId', null)
           && request.resource.data.contributorUserIds
-               .hasAll(resource.data.get('contributorUserIds', []));
+               .hasAll(resource.data.get('contributorUserIds', []))
+          && weekReviewLocked()
+          && householdWeekCookedOk();
+
+        // Hushållet del 8: every member, a teen included, may settle the week
+        // ("Hur gick veckan", `review`) and mark a dish cooked (`cooked`, from
+        // "Lagat idag", Malin's card P4), and nothing else. This is a teen's
+        // only write on the week. Not `householdWeekWriteValid()`: the writer
+        // need not be in `contributorUserIds` and need not be adult.
+        allow update: if isAuthenticated() && !isGuest() && isAgeCompliant()
+          && weekKey.matches('^20[2-9][0-9]-W(0[1-9]|[1-4][0-9]|5[0-3])$')
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['review', 'cooked', 'revId', 'baseRevId', 'updatedAt'])
+          // The household's dormancy reads the newest week's updatedAt.
+          && request.resource.data.get('updatedAt', null) == request.time
+          && request.resource.data.get('revId', null) is string
+          && request.resource.data.revId != resource.data.get('revId', null)
+          && request.resource.data.get('baseRevId', null)
+               == resource.data.get('revId', null)
+          && weekReviewLocked()
+          && householdWeekCookedOk()
+          && isHouseholdMember(householdId);
+
+        // `cooked` maps a dish's entry id to when it was marked cooked. At
+        // most 21 keys, and a stored mark is never changed, only added or
+        // removed (Ångra). Keys and new values are not checked: rules cannot
+        // loop over a map, so a member's hand-rolled client can add or remove
+        // marks (an accepted risk; nothing reads them for safety).
+        function householdWeekCookedOk() {
+          let d = request.resource.data;
+          return !('cooked' in d)
+            || (d.cooked is map
+                && d.cooked.size() <= 21
+                && d.cooked.diff(resource.data.get('cooked', {}))
+                     .changedKeys().size() == 0);
+        }
 
         allow delete: if false;
       }
