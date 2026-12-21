@@ -4208,7 +4208,6 @@
   },
   "stateAddRecipes": "Lägg till recept",
   "stateCreateWeeklyMenu": "Skapa veckomeny",
-  "stateGenerateMenu": "Generera meny",
   "groupInvitationsCount": "Gruppinbjudningar ({count})",
   "@groupInvitationsCount": {
     "placeholders": {

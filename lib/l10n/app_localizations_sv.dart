@@ -6293,9 +6293,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get stateCreateWeeklyMenu => 'Skapa veckomeny';
 
   @override
-  String get stateGenerateMenu => 'Generera meny';
-
-  @override
   String groupInvitationsCount(int count) {
     return 'Gruppinbjudningar ($count)';
   }

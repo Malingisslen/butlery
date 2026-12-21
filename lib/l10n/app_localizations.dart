@@ -9848,12 +9848,6 @@ abstract class AppLocalizations {
   /// **'Skapa veckomeny'**
   String get stateCreateWeeklyMenu;
 
-  /// No description provided for @stateGenerateMenu.
-  ///
-  /// In sv, this message translates to:
-  /// **'Generera meny'**
-  String get stateGenerateMenu;
-
   /// No description provided for @groupInvitationsCount.
   ///
   /// In sv, this message translates to:
