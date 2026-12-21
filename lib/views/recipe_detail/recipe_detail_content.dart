@@ -545,11 +545,10 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
     }
     final restore = undo;
     final undoFailed = context.l10n.ingredientSwapUndoFailed;
-    SnackBarUtils.showSuccessWithAction(
+    SnackBarUtils.showUndo(
       context,
       context.l10n.cookingModeSubstitutionApplied,
-      actionLabel: context.l10n.commonUndo,
-      onAction: () async {
+      onUndo: () async {
         var restored = false;
         try {
           restored = await restore();

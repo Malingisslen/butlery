@@ -1550,11 +1550,10 @@ Future<void> persistCookingSubstitution(
   final restore = undo;
   if (restore != null) {
     publish();
-    SnackBarUtils.showSuccessWithAction(
+    SnackBarUtils.showUndo(
       context,
       context.l10n.cookingModeSubstitutionApplied,
-      actionLabel: context.l10n.commonUndo,
-      onAction: () => _undoCookingSubstitution(context, restore, publish),
+      onUndo: () => _undoCookingSubstitution(context, restore, publish),
     );
     return;
   }
