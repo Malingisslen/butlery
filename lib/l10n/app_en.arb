@@ -10355,7 +10355,7 @@
   "@a11yRemoveOwnRating": {
     "description": "Semantics label for the close icon next to the user's own recipe rating."
   },
-  "a11yCookingStepLongPressTimer": "Long-press to start timer",
+  "a11yCookingStepLongPressTimer": "Long-press to change the timer time",
   "@a11yCookingStepLongPressTimer": {
     "description": "Semantics label for the cooking-mode instruction text where long-press opens a step timer."
   },

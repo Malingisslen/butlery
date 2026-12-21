@@ -134,8 +134,6 @@ class CookingStepCard extends StatelessWidget {
               // BUT-948 exception: long-press activates the step timer
               // (feature affordance), not multi-select.
               onLongPress: onLongPress,
-              // BUT-604: the duration phrase is an inline tappable chip, the
-              // visible affordance for the same sheet.
               child: InlineTimerText(
                 text: instruction,
                 // BUT-1601: amounts after the ingredient words, following

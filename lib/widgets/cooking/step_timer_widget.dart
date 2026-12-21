@@ -49,9 +49,7 @@ class StepTimerWidget extends StatefulWidget {
   /// active-timers overview and the expiry notification body.
   final String? sourcePhrase;
 
-  /// Fired once when a running timer reaches zero. The sheet uses this to
-  /// trigger haptics + snackbar; the widget itself only handles the visual
-  /// pulse.
+  /// Fired once when a running timer reaches zero.
   final VoidCallback? onExpired;
 
   /// Awaited before a new timer starts.

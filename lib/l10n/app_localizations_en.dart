@@ -14909,7 +14909,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get a11yRemoveOwnRating => 'Remove my rating';
 
   @override
-  String get a11yCookingStepLongPressTimer => 'Long-press to start timer';
+  String get a11yCookingStepLongPressTimer =>
+      'Long-press to change the timer time';
 
   @override
   String get a11yStartTimerForPhrase => 'Start timer';
