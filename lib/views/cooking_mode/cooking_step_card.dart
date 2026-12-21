@@ -144,7 +144,6 @@ class CookingStepCard extends StatelessWidget {
                 chipFill: saffron,
                 chipForeground: AppModeColors.onActionPrimary(brightness),
                 timerChip: timerChip,
-                pillChip: true,
                 style: stepStyle,
               ),
             ),

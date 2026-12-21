@@ -1,9 +1,12 @@
 /// Spår B 3c: under the recipe page's fact row, a red line names the
-/// viewer's contained allergens, and nothing else stands there (Malin
-/// 2026-12-11): "Ej kontrollerat" and the assessment sit in the collapsed
-/// "Om receptet".
+/// viewer's contained allergens (Malin 2026-12-11) and a neutral line names
+/// the tracked allergens whose verdict is not known, so an unchecked allergen
+/// is never found only behind "Om receptet" (Malin's standing safety rule,
+/// restated 2026-12-21). Both lines open the "Om receptet" sheet (Malin
+/// 2026-12-20), which holds the rest of the assessment.
 library;
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/recipe_unified.dart';
@@ -12,12 +15,15 @@ import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/recipe/recipe_allergen_row.dart';
 import 'package:butlery/widgets/tagging/allergen_status_badge.dart';
 import 'package:butlery/widgets/tagging/tag_result_display.dart';
 
 import 'recipe_about_harness.dart';
 
 void main() {
+  final allFree = {'gluten': TriState.free, 'mjölk': TriState.free};
+
   group('the contains row', () {
     testWidgets('names the tracked allergens the recipe contains, with an '
         'icon', (tester) async {
@@ -49,15 +55,18 @@ void main() {
       expect(rowTexts, findsNWidgets(2));
     });
 
+    // Every tracked allergen is settled in these, so the head says nothing.
     final hidden = <String, (Recipe, UserAllergenPreferences)>{
-      'a tracked allergen is free': (
-        aboutRecipe(tagResult: tagsOf({'gluten': TriState.free})),
+      'every tracked allergen is free': (
+        aboutRecipe(tagResult: tagsOf(allFree)),
         tracking,
       ),
-      'the recipe was never tagged': (aboutRecipe(), tracking),
       'the user marked the found allergen as ok': (
         aboutRecipe(
-          tagResult: tagsOf({'gluten': TriState.contains}),
+          tagResult: tagsOf({
+            'gluten': TriState.contains,
+            'mjölk': TriState.free,
+          }),
           overrides: const TagOverrides(
             allergenOverrides: {'gluten': TriState.free},
           ),
@@ -65,7 +74,7 @@ void main() {
         tracking,
       ),
       'the contained allergen is not tracked': (
-        aboutRecipe(tagResult: tagsOf({'ägg': TriState.contains})),
+        aboutRecipe(tagResult: tagsOf({...allFree, 'ägg': TriState.contains})),
         tracking,
       ),
     };
@@ -75,6 +84,7 @@ void main() {
       ) async {
         await pumpAbout(tester, recipe, prefs: prefs);
         expect(find.byKey(containsRowKey), findsNothing);
+        expect(find.byKey(uncheckedRowKey), findsNothing);
         expect(rowTexts, findsNothing);
       });
     }
@@ -107,7 +117,12 @@ void main() {
       ) async {
         await pumpAbout(
           tester,
-          aboutRecipe(tagResult: tagsOf({'gluten': TriState.contains})),
+          aboutRecipe(
+            tagResult: tagsOf({
+              'gluten': TriState.contains,
+              'mjölk': TriState.free,
+            }),
+          ),
           theme: theme,
         );
 
@@ -123,82 +138,124 @@ void main() {
     }
   });
 
-  group('"Ej kontrollerat" is in Om receptet, not at the head', () {
-    testWidgets('a tracked allergen the tagger has not settled', (
-      tester,
-    ) async {
-      // gluten has no answer at all; mjölk is settled.
-      await pumpAbout(
-        tester,
+  group('the unchecked row', () {
+    /// Each way a tracked allergen's verdict ends up not known, with the
+    /// names the row must give. gluten and mjölk are tracked, in that order.
+    final unchecked = <String, (Recipe, bool, String)>{
+      'the recipe was never tagged': (aboutRecipe(), false, 'gluten, mjölk'),
+      'the tagger gave a tracked allergen no answer': (
         aboutRecipe(tagResult: tagsOf({'mjölk': TriState.free})),
-      );
-
-      expect(rowTexts, findsNothing);
-      expect(find.text(sv.allergenUncheckedLabel), findsNothing);
-
-      await openAbout(tester);
-      expect(inAbout(find.byType(AllergenUncheckedMark)), findsOneWidget);
-      expect(inAbout(find.text(sv.allergenUncheckedDetail)), findsOneWidget);
-    });
-
-    testWidgets('follows the shared verdict: a FREE on a partly read recipe '
-        'is unchecked', (tester) async {
-      await pumpAbout(
-        tester,
+        false,
+        'gluten',
+      ),
+      'the tagger answered UNKNOWN for a tracked allergen': (
         aboutRecipe(
           tagResult: tagsOf({
             'gluten': TriState.free,
-            'mjölk': TriState.free,
-          }, coverage: 0.5),
+            'mjölk': TriState.unknown,
+          }),
         ),
-      );
+        false,
+        'mjölk',
+      ),
+      'a FREE on a partly read recipe': (
+        aboutRecipe(tagResult: tagsOf(allFree, coverage: 0.5)),
+        false,
+        'gluten, mjölk',
+      ),
+      'a FREE from an outdated tag generator': (
+        aboutRecipe(tagResult: tagsOf(allFree, generatorVersion: '0.0.1')),
+        false,
+        'gluten, mjölk',
+      ),
+      'a FREE under a baked-in part that is still missing': (
+        aboutRecipe(tagResult: tagsOf(allFree), missingPart: true),
+        false,
+        'gluten, mjölk',
+      ),
+      'a degraded tagger and a recipe never tagged': (
+        aboutRecipe(),
+        true,
+        'gluten, mjölk',
+      ),
+      'unverified ingredient data with a tracked allergen not settled': (
+        aboutRecipe(
+          tagResult: tagsOf({
+            'gluten': TriState.unknown,
+            'mjölk': TriState.free,
+          }, hasDraftIngredients: true),
+        ),
+        false,
+        'gluten',
+      ),
+    };
 
-      expect(rowTexts, findsNothing);
-      await openAbout(tester);
-      expect(inAbout(find.byType(AllergenUncheckedMark)), findsOneWidget);
-      expect(
-        tester
-            .widgetList<AllergenStatusBadge>(find.byType(AllergenStatusBadge))
-            .map((b) => b.status),
-        isNot(contains(TriState.free)),
-      );
-    });
+    for (final MapEntry(key: name, value: (recipe, degraded, names))
+        in unchecked.entries) {
+      testWidgets('shows on the page when $name, names "$names", opens the '
+          'sheet that says "Ej kontrollerat"; the disclaimer once on the '
+          'page and once in the sheet', (tester) async {
+        await pumpAbout(tester, recipe, degraded: degraded);
 
-    testWidgets('a recipe that was never tagged', (tester) async {
-      await pumpAbout(tester, aboutRecipe());
+        expect(find.byKey(containsRowKey), findsNothing);
+        expect(find.byKey(uncheckedRowKey), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(uncheckedRowKey),
+            matching: find.text(uncheckedText(names)),
+          ),
+          findsOneWidget,
+        );
+        expect(iconIn(uncheckedRowKey, ButleryIcons.info), findsOneWidget);
+        expect(disclaimerOnPage, findsOneWidget);
+        expect(disclaimerAtHead, findsOneWidget);
+        // The disclaimer sits under the row.
+        expect(
+          tester.getRect(disclaimerAtHead).top,
+          greaterThanOrEqualTo(
+            tester.getRect(find.byKey(uncheckedRowKey)).bottom,
+          ),
+        );
 
-      expect(rowTexts, findsNothing);
-      expect(find.text(sv.allergenUncheckedLabel), findsNothing);
+        await openFromUnchecked(tester);
+        expect(sheet, findsOneWidget);
+        expect(inAbout(find.byType(AllergenUncheckedMark)), findsOneWidget);
+        expect(disclaimerInAbout, findsOneWidget);
+        expect(disclaimerOnPage, findsOneWidget);
+      });
+    }
 
-      await openAbout(tester);
-      expect(inAbout(find.byType(AllergenUncheckedMark)), findsOneWidget);
-      expect(inAbout(find.text(sv.allergenUncheckedDetail)), findsOneWidget);
-    });
-
-    testWidgets('contains and unchecked together: only the red line at the '
-        'head, which opens the section holding "Ej kontrollerat"', (
-      tester,
-    ) async {
+    testWidgets('with a contained allergen: the red row stays, and the neutral '
+        'row sits under it; one disclaimer under both; each opens the '
+        'sheet', (tester) async {
       await pumpAbout(
         tester,
         aboutRecipe(tagResult: tagsOf({'gluten': TriState.contains})),
       );
 
       expect(find.text(sv.recipeAllergenRowContains('gluten')), findsOne);
-      expect(rowTexts, findsNWidgets(2));
-      expect(find.text(sv.allergenUncheckedLabel), findsNothing);
+      expect(find.text(uncheckedText('mjölk')), findsOne);
+      final red = tester.getRect(find.byKey(containsRowKey));
+      final neutral = tester.getRect(find.byKey(uncheckedRowKey));
+      expect(neutral.top, greaterThanOrEqualTo(red.bottom));
+      expect(disclaimerOnPage, findsOneWidget);
+      expect(
+        tester.getRect(disclaimerAtHead).top,
+        greaterThanOrEqualTo(neutral.bottom),
+      );
+      // The two lines and the disclaimer.
+      expect(rowTexts, findsNWidgets(3));
 
-      await tester.tap(find.byKey(containsRowKey));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(TagResultDisplay), findsOneWidget);
+      await openFromHead(tester);
       expect(inAbout(find.byType(AllergenUncheckedMark)), findsOneWidget);
-      expect(disclaimer, findsOneWidget);
-      expect(disclaimerAtHead, findsOneWidget);
+      await closeSheet(tester);
+      await openFromUnchecked(tester);
+      expect(inAbout(find.byType(TagResultDisplay)), findsOneWidget);
+      expect(inAbout(find.byType(AllergenUncheckedMark)), findsOneWidget);
     });
 
-    testWidgets('a manual "contains" on an untagged recipe: the red line at '
-        'the head, "Ej kontrollerat" in the section', (tester) async {
+    testWidgets('a manual "contains" on an untagged recipe: the red line for '
+        'it, the neutral line for the rest', (tester) async {
       await pumpAbout(
         tester,
         aboutRecipe(
@@ -209,26 +266,132 @@ void main() {
       );
 
       expect(find.text(sv.recipeAllergenRowContains('mjölk')), findsOne);
-      expect(rowTexts, findsNWidgets(2));
-
-      await openAbout(tester);
-      expect(inAbout(find.byType(AllergenUncheckedMark)), findsOne);
+      expect(find.text(uncheckedText('gluten')), findsOne);
+      expect(rowTexts, findsNWidgets(3));
     });
 
-    testWidgets('nothing at the head is a button for a screen reader', (
-      tester,
-    ) async {
+    testWidgets('names the allergens by their localized names, in tracking '
+        'order', (tester) async {
+      await pumpAbout(
+        tester,
+        aboutRecipe(),
+        prefs: const UserAllergenPreferences(
+          trackedDietary: {},
+          trackedAllergens: {'jordnötter', 'gluten'},
+        ),
+      );
+
+      expect(find.text(uncheckedText('jordnötter, gluten')), findsOne);
+    });
+
+    testWidgets('is one button for a screen reader that names the action, at '
+        'least 48 dp tall', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpAbout(tester, aboutRecipe());
 
-      expect(
-        find.bySemanticsLabel(
-          RegExp(RegExp.escape(sv.a11yRecipeAllergenRowOpen)),
-        ),
-        findsNothing,
-      );
+      expectOneButton(tester, uncheckedText('gluten, mjölk'), uncheckedRowKey);
       handle.dispose();
     });
+
+    for (final (mode, theme) in themes) {
+      testWidgets('$mode: the neutral pair from the theme with its edge, '
+          'readable', (tester) async {
+        await pumpAbout(tester, aboutRecipe(), theme: theme);
+
+        final cs = theme.colorScheme;
+        expectPair(
+          tester,
+          uncheckedRowKey,
+          uncheckedText('gluten, mjölk'),
+          fill: cs.surfaceContainerHighest,
+          ink: cs.onSurfaceVariant,
+        );
+        final box = tester.widget<DecoratedBox>(
+          find
+              .descendant(
+                of: find.byKey(uncheckedRowKey),
+                matching: find.byType(DecoratedBox),
+              )
+              .first,
+        );
+        final border = (box.decoration as BoxDecoration).border! as Border;
+        expect(border.top.color, cs.outlineVariant);
+      });
+    }
+
+    final absent = <String, (Recipe, UserAllergenPreferences)>{
+      'allergens are hidden on recipe pages': (
+        aboutRecipe(),
+        tracking.copyWith(showOnDetail: false),
+      ),
+      'nothing is tracked': (
+        aboutRecipe(),
+        const UserAllergenPreferences(
+          trackedDietary: {},
+          trackedAllergens: {},
+        ),
+      ),
+      'every tracked allergen is contained': (
+        aboutRecipe(
+          tagResult: tagsOf({
+            'gluten': TriState.contains,
+            'mjölk': TriState.contains,
+          }),
+        ),
+        tracking,
+      ),
+    };
+    for (final MapEntry(key: name, value: (recipe, prefs)) in absent.entries) {
+      testWidgets('is absent when $name', (tester) async {
+        await pumpAbout(tester, recipe, prefs: prefs);
+        expect(find.byKey(uncheckedRowKey), findsNothing);
+        expect(find.text(sv.allergenUncheckedLabel), findsNothing);
+      });
+    }
+
+    /// The row follows the sheet: it shows exactly when the sheet the row
+    /// opens says "Ej kontrollerat". Unverified ingredient data and a
+    /// degraded tagger do not make a settled verdict unchecked in the sheet
+    /// (draft data keeps its FREE, accepted deviation 2026-07-01), so they do
+    /// not on the page either; the sheet says them in their own lines.
+    final parity = <String, (Recipe, bool)>{
+      'all free': (aboutRecipe(tagResult: tagsOf(allFree)), false),
+      'all free, unverified ingredient data': (
+        aboutRecipe(tagResult: tagsOf(allFree, hasDraftIngredients: true)),
+        false,
+      ),
+      'all free, degraded tagger': (
+        aboutRecipe(tagResult: tagsOf(allFree)),
+        true,
+      ),
+      'never tagged': (aboutRecipe(), false),
+      'partly read': (
+        aboutRecipe(tagResult: tagsOf(allFree, coverage: 0.99)),
+        false,
+      ),
+      'missing part': (
+        aboutRecipe(tagResult: tagsOf(allFree), missingPart: true),
+        false,
+      ),
+    };
+    for (final MapEntry(key: name, value: (recipe, degraded))
+        in parity.entries) {
+      testWidgets('$name: on the page exactly when the sheet says "Ej '
+          'kontrollerat"', (tester) async {
+        await pumpAbout(tester, recipe, degraded: degraded);
+        final onPage = find.byKey(uncheckedRowKey).evaluate().length;
+
+        await openAbout(tester);
+        final inSheet = inAbout(
+          find.byType(AllergenUncheckedMark),
+        ).evaluate().length;
+        expect(onPage, inSheet);
+        expect(
+          uncheckedTrackedAllergens(recipe, tracking.trackedAllergens).length,
+          inSheet == 0 ? 0 : greaterThan(0),
+        );
+      });
+    }
   });
 
   testWidgets('allergens hidden on recipe pages: no row', (tester) async {

@@ -4,39 +4,58 @@ import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:butlery/core/extensions/default_value_extensions.dart';
+import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/reduced_motion.dart';
+import 'package:butlery/core/utils/snackbar_utils.dart';
+import 'package:butlery/core/utils/stored_display_name.dart';
+import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/realtime/realtime_resource.dart';
 import 'package:butlery/models/recipe_suggestion.dart';
+import 'package:butlery/models/social_request.dart';
 import 'package:butlery/services/offline/recipe_comment_seen_store.dart';
 import 'package:butlery/services/permission_service.dart';
+import 'package:butlery/services/realtime/realtime_types.dart';
+import 'package:butlery/services/realtime_sync_service.dart';
 import 'package:butlery/services/recipe_suggestion_service.dart';
+import 'package:butlery/services/social/modules/recipe_share_request_module.dart';
+import 'package:butlery/services/unified/friends/friends_service_roles.dart';
 import 'package:butlery/theme/app_motion.dart';
 import 'package:butlery/viewmodels/social_recipe_viewmodel.dart';
 import 'package:butlery/views/realtime/recipe_suggestion_view.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/guest/guest_account_sheet.dart';
+import 'package:butlery/widgets/guest/guest_gate.dart';
+import 'package:butlery/widgets/realtime/conflict_opener.dart';
 import 'package:butlery/widgets/recipe/recipe_waiting_count.dart';
 import 'package:butlery/widgets/recipe/recipe_waiting_row.dart';
+import 'package:butlery/widgets/recipe/recipe_waiting_sheet.dart';
 
-/// Feeds [RecipeWaitingRow] for the owner of a recipe: the pending suggestions,
-/// the open share request and the comments written since the owner last had
-/// the comments open.
+/// Feeds [RecipeWaitingRow] and its sheet: a version conflict on the recipe
+/// and, for the recipe's owner, the pending suggestions, the open share request
+/// and the comments written since the owner last had the comments open.
 class RecipeWaitingRowHost extends StatefulWidget {
   const RecipeWaitingRowHost({
     super.key,
     required this.recipeId,
-    required this.shareRequestPending,
-    required this.shareRequestKey,
     required this.commentsKey,
+    this.isOwner = true,
+    this.shareRequest,
   });
 
   final String recipeId;
 
-  /// Whether the share-request banner is up and unanswered.
-  final bool shareRequestPending;
-
-  /// Where the existing banner and comments section sit, scrolled to on tap.
-  final GlobalKey shareRequestKey;
+  /// Where the comments section sits, scrolled to from the sheet.
   final GlobalKey commentsKey;
+
+  /// Suggestions, the share request and comments wait for the owner only; a
+  /// member who is not the owner can still have a conflict to open.
+  final bool isOwner;
+
+  /// The share request the owner arrived through, while it is unanswered.
+  final SocialRequest? shareRequest;
 
   @override
   State<RecipeWaitingRowHost> createState() => _RecipeWaitingRowHostState();
@@ -46,19 +65,29 @@ class _RecipeWaitingRowHostState extends State<RecipeWaitingRowHost> {
   static const _store = RecipeCommentSeenStore();
 
   StreamSubscription<List<RecipeSuggestion>>? _sub;
+  StreamSubscription<ConflictEvent>? _conflictSub;
   List<RecipeSuggestion> _suggestions = const [];
+  ConflictEvent? _conflict;
+  bool _shareOpen = true;
   DateTime? _lastSeen;
   String? _uid;
+
+  // Rebuilds an open sheet when the state behind it changes.
+  final _changes = ValueNotifier<int>(0);
 
   @override
   void initState() {
     super.initState();
     _uid = ServiceLocator.get<PermissionService>().currentUserId;
+    _listenToConflicts();
+    if (!widget.isOwner) return;
     _sub = ServiceLocator.tryGet<RecipeSuggestionService>()
         ?.watchPendingToMe(widget.recipeId)
         .listen(
           (rows) {
-            if (mounted) setState(() => _suggestions = rows);
+            if (!mounted) return;
+            setState(() => _suggestions = rows);
+            _changes.value++;
           },
           onError: (Object e) =>
               AppLogger.error('Could not read suggestions', e),
@@ -71,7 +100,28 @@ class _RecipeWaitingRowHostState extends State<RecipeWaitingRowHost> {
   void dispose() {
     RecipeCommentSeenStore.changes.removeListener(_loadLastSeen);
     unawaited(_sub?.cancel());
+    unawaited(_conflictSub?.cancel());
+    _changes.dispose();
     super.dispose();
+  }
+
+  void _listenToConflicts() {
+    final svc = ServiceLocator.tryGet<RealtimeSyncService>();
+    if (svc == null) return;
+    // BUT-2213: a queue notice released while this recipe was not on screen
+    // waits in the service until the user chooses or closes it.
+    _conflict = svc.pendingQueuedConflict(widget.recipeId);
+    _conflictSub = svc.conflictStream.listen((event) {
+      if (!mounted || event.docId != widget.recipeId) return;
+      setState(() => _conflict = event);
+      _changes.value++;
+    });
+  }
+
+  void _changed(VoidCallback update) {
+    if (!mounted) return;
+    setState(update);
+    _changes.value++;
   }
 
   Future<void> _firstVisit() async {
@@ -89,23 +139,176 @@ class _RecipeWaitingRowHostState extends State<RecipeWaitingRowHost> {
     final uid = _uid;
     if (uid == null) return;
     final seen = await _store.lastSeen(uid, widget.recipeId);
-    if (mounted) setState(() => _lastSeen = seen);
+    if (mounted) _changed(() => _lastSeen = seen);
   }
 
-  Future<void> _open() async {
-    final stillPending = RecipeSuggestionService.stillKept(_suggestions);
-    if (stillPending.isNotEmpty) {
-      await RecipeSuggestionView.show(
-        context,
-        stillPending.first,
-        asOwner: true,
+  bool get _sharePending =>
+      widget.isOwner && _shareOpen && widget.shareRequest != null;
+
+  int _unreadComments(SocialRecipeViewModel? social) {
+    if (social == null) return 0;
+    return RecipeWaitingCount.unreadComments(
+      social.topLevelComments
+          .where((c) => c.recipeId == widget.recipeId)
+          .toList(),
+      ownUserId: _uid,
+      lastSeen: _lastSeen,
+    );
+  }
+
+  List<RecipeSuggestion> get _kept => widget.isOwner
+      ? RecipeSuggestionService.stillKept(_suggestions)
+      : const [];
+
+  List<RecipeWaitingPerson> _people() {
+    final friends = ServiceLocator.tryGet<FriendsReader>()?.friendsList;
+    final people = <RecipeWaitingPerson>[];
+    final seen = <String>{};
+    for (final s in _kept) {
+      if (!seen.add(s.suggesterId)) continue;
+      final friend = friends?.where((f) => f.uid == s.suggesterId).firstOrNull;
+      people.add(
+        RecipeWaitingPerson(
+          name: (friend?.displayName).orEmpty().trim(),
+          imageUrl: friend?.avatarUrl,
+        ),
       );
-      return;
     }
-    final key = widget.shareRequestPending
-        ? widget.shareRequestKey
-        : widget.commentsKey;
-    await _scrollTo(key);
+    final request = _sharePending ? widget.shareRequest : null;
+    if (request != null) {
+      people.add(RecipeWaitingPerson(name: request.fromUserName.orEmpty()));
+    }
+    return people;
+  }
+
+  Future<void> _openSheet() async {
+    final social = widget.isOwner
+        ? context.read<SocialRecipeViewModel>()
+        : null;
+    await showButlerySheet<void>(
+      context: context,
+      builder: (sheetContext) => ValueListenableBuilder<int>(
+        valueListenable: _changes,
+        builder: (_, _, _) {
+          final items = _items(sheetContext.l10n, social, sheetContext);
+          if (items.isEmpty) {
+            // Everything was dealt with while the sheet was open.
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!sheetContext.mounted) return;
+              // A page pushed over the sheet must not be the one popped.
+              if (ModalRoute.of(sheetContext)?.isCurrent != true) return;
+              Navigator.of(sheetContext).maybePop();
+            });
+          }
+          return RecipeWaitingSheet(items: items);
+        },
+      ),
+    );
+  }
+
+  List<RecipeWaitingItem> _items(
+    AppLocalizations l,
+    SocialRecipeViewModel? social,
+    BuildContext sheetContext,
+  ) {
+    final friends = ServiceLocator.tryGet<FriendsReader>();
+    final conflict = _conflict;
+    final unread = _unreadComments(social);
+    final request = _sharePending ? widget.shareRequest : null;
+    return [
+      if (conflict != null)
+        RecipeWaitingItem(
+          key: 'recipeWaiting.conflict',
+          text: _conflictText(l, conflict),
+          actionLabel: conflict.entity == ConflictEntity.recipeShared
+              ? l.recipeSuggestionSeeMine
+              : l.recipeWaitingSee,
+          onAction: () => ConflictOpener.open(
+            context,
+            conflict,
+            onResolved: () => _changed(() => _conflict = null),
+          ),
+        ),
+      for (final s in _kept)
+        () {
+          final name = RecipeSuggestionService.suggesterNameOf(s, friends);
+          return RecipeWaitingItem(
+            key: 'recipeWaiting.suggestion.${s.id}',
+            text: name.isEmpty
+                ? l.recipeWaitingSuggestionUnnamed
+                : l.recipeWaitingSuggestion(name),
+            actionLabel: l.recipeWaitingSee,
+            // The sheet may have emptied under the page; rebuild it on return.
+            onAction: () => unawaited(
+              Future<void>.sync(
+                () => RecipeSuggestionView.show(context, s, asOwner: true),
+              ).whenComplete(() => _changed(() {})),
+            ),
+          );
+        }(),
+      if (request != null)
+        () {
+          final name = request.fromUserName.orEmpty();
+          return RecipeWaitingItem(
+            key: 'recipeWaiting.share',
+            text: l.recipeShareRequestBanner(name),
+            actionLabel: l.recipeShareRequestShareAction(name),
+            // The sheet's scrim would cover the snackbar that confirms or
+            // offers "Försök igen", so the sheet closes first.
+            onAction: () {
+              Navigator.of(sheetContext).maybePop();
+              unawaited(_onShare(request, name));
+            },
+            onDismiss: () => _changed(() => _shareOpen = false),
+          );
+        }(),
+      if (unread > 0)
+        RecipeWaitingItem(
+          key: 'recipeWaiting.comments',
+          text: l.recipeWaitingComments(unread),
+          actionLabel: l.commonView,
+          onAction: () {
+            Navigator.of(sheetContext).maybePop();
+            unawaited(_scrollTo(widget.commentsKey));
+          },
+        ),
+    ];
+  }
+
+  String _conflictText(AppLocalizations l, ConflictEvent event) {
+    if (event.entity == ConflictEntity.recipeShared) {
+      return l.conflictBannerTitleSuggestion;
+    }
+    if (event.origin == ConflictOrigin.queue) {
+      return l.recipeWaitingConflictOtherDevice;
+    }
+    final name = knownStoredName(
+      event.remoteValue.lastEditedByDisplayName,
+    ).orEmpty();
+    return name.isEmpty
+        ? l.recipeWaitingConflictUnnamed
+        : l.recipeWaitingConflict(name);
+  }
+
+  Future<void> _onShare(SocialRequest request, String name) async {
+    if (offerAccountIfGuest(context, GuestAccountReason.share)) return;
+    final ok = await ServiceLocator.get<RecipeShareRequestModule>()
+        .acceptRecipeShareRequest(request);
+    if (!mounted) return;
+    if (ok) {
+      // Q4-01: a confirmation carries Stäng.
+      SnackBarUtils.showSuccess(
+        context,
+        context.l10n.recipeShareRequestShared(name),
+      );
+      _changed(() => _shareOpen = false);
+    } else {
+      SnackBarUtils.showFailure(
+        context,
+        what: context.l10n.recipeShareRequestShareFailed(name),
+        action: FailureAction.retry(() => _onShare(request, name)),
+      );
+    }
   }
 
   Future<void> _scrollTo(GlobalKey key) async {
@@ -128,18 +331,25 @@ class _RecipeWaitingRowHostState extends State<RecipeWaitingRowHost> {
 
   @override
   Widget build(BuildContext context) {
-    final comments = context
-        .watch<SocialRecipeViewModel>()
-        .topLevelComments
-        .where((c) => c.recipeId == widget.recipeId)
-        .toList();
+    final social = widget.isOwner
+        ? context.watch<SocialRecipeViewModel>()
+        : null;
     final count = RecipeWaitingCount.of(
-      suggestions: RecipeSuggestionService.stillKept(_suggestions).length,
-      shareRequestPending: widget.shareRequestPending,
-      comments: comments,
+      suggestions: _kept.length,
+      shareRequestPending: _sharePending,
+      comments: social == null
+          ? const []
+          : social.topLevelComments
+                .where((c) => c.recipeId == widget.recipeId)
+                .toList(),
       ownUserId: _uid,
       lastSeen: _lastSeen,
+      conflict: _conflict != null,
     );
-    return RecipeWaitingRow(count: count, onTap: _open);
+    return RecipeWaitingRow(
+      count: count,
+      onTap: _openSheet,
+      people: _people(),
+    );
   }
 }

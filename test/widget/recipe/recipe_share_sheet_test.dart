@@ -10,6 +10,7 @@ void main() {
     WidgetTester tester, {
     required VoidCallback? onFriends,
     required VoidCallback onExternal,
+    VoidCallback? onCopyLink,
   }) async {
     await tester.pumpWidget(
       createLocalizedTestApp(
@@ -19,6 +20,7 @@ void main() {
               context,
               onFriends: onFriends,
               onExternal: onExternal,
+              onCopyLink: onCopyLink ?? () {},
             ),
             child: const Text('open'),
           ),
@@ -35,8 +37,8 @@ void main() {
     var external = 0;
     await open(tester, onFriends: null, onExternal: () => external++);
 
-    expect(find.byType(OutlinedButton), findsOneWidget);
-    await tester.tap(find.byType(OutlinedButton));
+    expect(find.byType(OutlinedButton), findsNWidgets(2));
+    await tester.tap(find.byType(OutlinedButton).first);
     await tester.pumpAndSettle();
     expect(external, 1);
     expect(find.byType(OutlinedButton), findsNothing);
@@ -53,7 +55,7 @@ void main() {
       onExternal: () => external++,
     );
 
-    expect(find.byType(OutlinedButton), findsNWidgets(2));
+    expect(find.byType(OutlinedButton), findsNWidgets(3));
     await tester.tap(find.byType(OutlinedButton).first);
     await tester.pumpAndSettle();
     expect((friends, external), (1, 0));

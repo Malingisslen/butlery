@@ -197,6 +197,31 @@ class RecipeManagementHandler {
     }
   }
 
+  /// "Kopiera länk" in the share sheet.
+  static Future<void> copyRecipeLink(BuildContext context) async {
+    if (!context.mounted) return;
+    final viewModel = context.read<RecipeDetailViewModel>();
+    final shareService = ServiceLocator.get<ShareService>();
+    try {
+      final copied = await shareService.copyRecipeLink(viewModel.recipe);
+      if (!context.mounted) return;
+      if (copied) {
+        SnackBarUtils.showSuccess(context, context.l10n.recipeLinkCopied);
+      } else {
+        SnackBarUtils.showFailure(
+          context,
+          what: context.l10n.recipeCouldNotShare,
+        );
+      }
+    } catch (e) {
+      if (!context.mounted) return;
+      SnackBarUtils.showFailure(
+        context,
+        what: context.l10n.recipeCouldNotShare,
+      );
+    }
+  }
+
   /// Toggle collaborative editing on a recipe.
   /// Shows enable dialog (friend picker) or disable confirmation based on current state.
   static Future<void> toggleCollaboration(BuildContext context) async {

@@ -24,7 +24,7 @@ import 'package:butlery/viewmodels/social_recipe_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_hero_buttons.dart';
 import 'package:butlery/views/recipe_detail_view.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/recipe/recipe_image_states.dart';
+import 'package:butlery/widgets/recipe/recipe_add_photo_row.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
@@ -161,7 +161,7 @@ void main() {
     expect(heroCamera, findsNothing);
   });
 
-  testWidgets('with no photo the owner\'s camera next to the nutrition button '
+  testWidgets('with no photo the owner\'s add-photo row '
       'opens the photo source sheet, not the editor', (tester) async {
     final recipe = RecipeFactory.build(
       id: 'recipe-camera-2',
@@ -173,7 +173,7 @@ void main() {
     );
     final l10n = await pumpView(tester, recipe);
 
-    final camera = find.byType(RecipeAddPhotoIconButton);
+    final camera = find.byType(RecipeAddPhotoRow);
     expect(camera, findsOneWidget);
     await tester.ensureVisible(camera);
     await tester.tap(camera);

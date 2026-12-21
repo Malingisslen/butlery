@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/buttons/butlery_cart_fab.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
 
@@ -17,6 +19,8 @@ class RecipeActionBar extends StatelessWidget {
     this.allAtHome = false,
     this.hasSteps = true,
     this.onWriteSteps,
+    this.resumeStep,
+    this.onResume,
   });
 
   final bool isOthersRecipe;
@@ -27,8 +31,8 @@ class RecipeActionBar extends StatelessWidget {
   /// name a screen reader hears for the cart button.
   final String addToShoppingListLabel;
 
-  /// Q6-09 = C: the pantry covers every ingredient, so the cart button is
-  /// drawn inert and named "Allt finns hemma".
+  /// Q6-09: the pantry covers every ingredient, so the cart button is drawn
+  /// inert and "Allt finns hemma" is written beside "Börja laga".
   final bool allAtHome;
 
   /// A recipe of your own without steps has nothing to cook yet, so the
@@ -36,7 +40,16 @@ class RecipeActionBar extends StatelessWidget {
   final bool hasSteps;
   final VoidCallback? onWriteSteps;
 
+  /// The step the cook stopped at (1-based). With [onResume] the bar offers
+  /// to pick up there; the cooking-mode memory that fills these is wired in
+  /// by the flow that stores the step.
+  final int? resumeStep;
+  final VoidCallback? onResume;
+
   static const allAtHomeKey = ValueKey('test-recipe-detail-all-at-home');
+  static const allAtHomeTextKey = ValueKey(
+    'test-recipe-detail-all-at-home-text',
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -83,11 +96,59 @@ class RecipeActionBar extends StatelessWidget {
           horizontal: AppDimensions.space12,
           vertical: AppDimensions.space8,
         ),
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Expanded(child: startCooking),
-            const SizedBox(width: AppDimensions.space8),
-            cart,
+            if (resumeStep != null && onResume != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppDimensions.space8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.recipeResumeStep(resumeStep!),
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: cs.onSurface,
+                        ),
+                      ),
+                    ),
+                    ButleryTextButton(
+                      key: const ValueKey('test-recipe-detail-resume'),
+                      onPressed: onResume,
+                      label: l10n.recipeResumeAction,
+                    ),
+                  ],
+                ),
+              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // The text takes a share of the row, not what is left over, so
+                // a large text scale wraps the words instead of squeezing the
+                // button's own label.
+                Expanded(flex: allAtHome ? 5 : 1, child: startCooking),
+                if (allAtHome) ...[
+                  const SizedBox(width: AppDimensions.space8),
+                  Expanded(
+                    flex: 4,
+                    // The cart button already carries this name for a screen
+                    // reader; reading the text too would say it twice.
+                    child: ExcludeSemantics(
+                      child: Text(
+                        l10n.recipeAllAtHome,
+                        key: allAtHomeTextKey,
+                        textAlign: TextAlign.end,
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(width: AppDimensions.space8),
+                cart,
+              ],
+            ),
           ],
         ),
       ),

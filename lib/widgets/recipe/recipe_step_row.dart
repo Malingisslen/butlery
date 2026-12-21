@@ -65,7 +65,7 @@ class RecipeStepRow extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ButleryCheckboxMark(checked: isDone),
+                    ButleryCheckboxMark(checked: isDone, round: true),
                     const SizedBox(width: AppDimensions.space12),
                     Expanded(
                       child: InlineTimerText(

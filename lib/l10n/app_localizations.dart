@@ -1850,18 +1850,6 @@ abstract class AppLocalizations {
   /// **'Taggar'**
   String get recipeTags;
 
-  /// No description provided for @recipeImagesTitle.
-  ///
-  /// In sv, this message translates to:
-  /// **'Bilder'**
-  String get recipeImagesTitle;
-
-  /// No description provided for @recipeImageCount.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 bild} other{{count} bilder}}'**
-  String recipeImageCount(int count);
-
   /// No description provided for @recipePersonalTags.
   ///
   /// In sv, this message translates to:
@@ -2701,6 +2689,18 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Dela externt'**
   String get recipeShareExternal;
+
+  /// No description provided for @recipeCopyLink.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kopiera länk'**
+  String get recipeCopyLink;
+
+  /// No description provided for @recipeLinkCopied.
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken kopierades'**
+  String get recipeLinkCopied;
 
   /// No description provided for @recipeSourceFrom.
   ///
@@ -23044,6 +23044,12 @@ abstract class AppLocalizations {
   /// **'Används i'**
   String get recipeUsedInSectionTitle;
 
+  /// No description provided for @recipeUsedInSummary.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, one{1 recept} other{{count} recept}}'**
+  String recipeUsedInSummary(int count);
+
   /// BUT-1057: button label that opens the related-recipe picker in the edit form.
   ///
   /// In sv, this message translates to:
@@ -24430,7 +24436,7 @@ abstract class AppLocalizations {
   /// **'Den här delen kunde inte visas.'**
   String get errorPartNotShown;
 
-  /// BUT-2311: chip in the recipe page's chip row for a recipe without a photo, shown to whoever can edit it. Opens the recipe editor, where the photo is added.
+  /// The full-width row where the image would sit on a recipe page without a photo, shown to whoever can add one; also the name of the camera button on a recipe's photo. Opens the photo source sheet.
   ///
   /// In sv, this message translates to:
   /// **'Lägg till foto'**
@@ -26403,6 +26409,18 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Allt finns hemma'**
   String get recipeAllAtHome;
+
+  /// No description provided for @recipeResumeStep.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du var på steg {step}'**
+  String recipeResumeStep(int step);
+
+  /// No description provided for @recipeResumeAction.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fortsätt laga'**
+  String get recipeResumeAction;
 
   /// Q4-03: ingredients added with the difference only, because some is at home.
   ///
@@ -36887,7 +36905,7 @@ abstract class AppLocalizations {
   /// **'{names} + {count} till'**
   String shoppingRowDishesMore(String names, int count);
 
-  /// Spår B 3c: heading of the collapsible recipe-page section holding the description and the full allergen assessment.
+  /// Spår B 3c: the recipe-page row, and the title of the sheet it opens, holding the full allergen assessment, the description and the tags.
   ///
   /// In sv, this message translates to:
   /// **'Om receptet'**
@@ -36898,6 +36916,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Innehåller {allergens}'**
   String recipeAllergenRowContains(String allergens);
+
+  /// Spår B 3c: the neutral row under the recipe page's fact row (and under the red row when both show), naming the viewer's tracked allergens whose verdict is not known, comma-separated, lower case. Opens Om receptet. Unknown allergen status is never worded as safe.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ej kontrollerat: {allergens}'**
+  String recipeAllergenRowUnchecked(String allergens);
 
   /// Spår B 3c: screen-reader action on the allergen row. Opens Om receptet.
   ///
@@ -36910,6 +36934,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Visa eller dölj'**
   String get a11yRecipeAboutToggle;
+
+  /// Screen-reader action on the Om receptet row of the recipe page, which opens the sheet with the allergen assessment, the description and the tags; the visible heading names it.
+  ///
+  /// In sv, this message translates to:
+  /// **'Öppna'**
+  String get a11yRecipeAboutOpen;
 
   /// Dish sheet subtitle: day and meal
   ///
@@ -38284,6 +38314,54 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'En vuxen i hushållet planerar veckan. Du kan önska en rätt.'**
   String get weeklyMenuEmptyHintTeen;
+
+  /// Title of the sheet that lists what waits on a recipe.
+  ///
+  /// In sv, this message translates to:
+  /// **'Väntar på dig'**
+  String get recipeWaitingSheetTitle;
+
+  /// Action on a row in the waiting sheet that opens the thing waiting.
+  ///
+  /// In sv, this message translates to:
+  /// **'Se'**
+  String get recipeWaitingSee;
+
+  /// Waiting sheet row: a version conflict; name = who made the other change.
+  ///
+  /// In sv, this message translates to:
+  /// **'Två versioner av receptet. {name} ändrade samtidigt.'**
+  String recipeWaitingConflict(String name);
+
+  /// Waiting sheet row: a version conflict when the other editor has no known name.
+  ///
+  /// In sv, this message translates to:
+  /// **'Två versioner av receptet. Någon ändrade samtidigt.'**
+  String get recipeWaitingConflictUnnamed;
+
+  /// Waiting sheet row: a version conflict with the user's own save from another device.
+  ///
+  /// In sv, this message translates to:
+  /// **'Två versioner av receptet. Du sparade från en annan enhet.'**
+  String get recipeWaitingConflictOtherDevice;
+
+  /// Waiting sheet row: a pending suggestion; name = who suggested it.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} föreslog en ändring'**
+  String recipeWaitingSuggestion(String name);
+
+  /// Waiting sheet row: a pending suggestion whose author has no known name.
+  ///
+  /// In sv, this message translates to:
+  /// **'Någon föreslog en ändring'**
+  String get recipeWaitingSuggestionUnnamed;
+
+  /// Waiting sheet row: comments written since the owner last had the comments open.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 ny kommentar} other{{count} nya kommentarer}}'**
+  String recipeWaitingComments(int count);
 
   /// Veckomenyns ⋮-menu row that opens the trip sheet (household week)
   ///

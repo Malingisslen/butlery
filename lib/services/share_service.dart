@@ -490,6 +490,17 @@ class ShareService extends BaseService {
     }
   }
 
+  /// Puts only the recipe's share link on the clipboard. False when no link
+  /// can be made (signed out), so the caller can say so.
+  Future<bool> copyRecipeLink(Recipe recipe) async {
+    final withLink = await _appendDeepLink('', recipe.id);
+    final url = withLink.trim();
+    if (url.isEmpty) return false;
+    await copyToClipboard(url);
+    await _trackShareAnalytics(recipeId: recipe.id, method: 'link_copy');
+    return true;
+  }
+
   Future<void> shareShoppingList(List<UnifiedShoppingItem> items) async {
     await executeServiceOperation(
       () async {

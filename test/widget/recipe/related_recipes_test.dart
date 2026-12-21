@@ -238,7 +238,13 @@ void main() {
       );
       await tester.pump();
 
+      // Folded by default, with the count as its summary.
       expect(find.text('Används i'), findsOneWidget);
+      expect(find.text('1 recept'), findsOneWidget);
+      expect(find.text('Grundrecept'), findsNothing);
+
+      await tester.tap(find.text('Används i'));
+      await tester.pumpAndSettle();
       expect(find.text('Grundrecept'), findsOneWidget);
     });
   });

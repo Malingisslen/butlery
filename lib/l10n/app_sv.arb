@@ -829,15 +829,6 @@
   },
   "recipeNoInstructions": "Inga instruktioner angivna.",
   "recipeTags": "Taggar",
-  "recipeImagesTitle": "Bilder",
-  "recipeImageCount": "{count, plural, =1{1 bild} other{{count} bilder}}",
-  "@recipeImageCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "recipePersonalTags": "Egna taggar",
   "recipeSearchHint": "Sök bland recepten …",
   "recipeShowMore": "Visa fler recept",
@@ -1186,6 +1177,8 @@
   "recipeSourceStaleBanner": "Källan sparades för länge sedan – en ny extrahering kan skilja sig från originalet.",
   "recipeShareWithFriends": "Dela med vänner",
   "recipeShareExternal": "Dela externt",
+  "recipeCopyLink": "Kopiera länk",
+  "recipeLinkCopied": "Länken kopierades",
   "recipeSourceFrom": "Från {host}",
   "@recipeSourceFrom": {
     "placeholders": {
@@ -10578,6 +10571,14 @@
     "description": "BUT-1057: heading for the related-recipes section in recipe detail and edit form."
   },
   "recipeUsedInSectionTitle": "Används i",
+  "recipeUsedInSummary": "{count, plural, one{1 recept} other{{count} recept}}",
+  "@recipeUsedInSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "@recipeUsedInSectionTitle": {
     "description": "BUT-1057: heading for the reverse-link section showing recipes that link to this one."
   },
@@ -11413,7 +11414,7 @@
   },
   "recipeAddPhoto": "Lägg till foto",
   "@recipeAddPhoto": {
-    "description": "BUT-2311: chip in the recipe page's chip row for a recipe without a photo, shown to whoever can edit it. Opens the recipe editor, where the photo is added."
+    "description": "The full-width row where the image would sit on a recipe page without a photo, shown to whoever can add one; also the name of the camera button on a recipe's photo. Opens the photo source sheet."
   },
   "imageRetriesWhenOnline": "Försöker igen när nätet är tillbaka",
   "@imageRetriesWhenOnline": {
@@ -12588,6 +12589,15 @@
     }
   },
   "recipeAllAtHome": "Allt finns hemma",
+  "recipeResumeStep": "Du var på steg {step}",
+  "@recipeResumeStep": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeResumeAction": "Fortsätt laga",
   "@recipeAllAtHome": {
     "description": "Q6-09 = C (produktbeslut 2026-09-27b): shown in place of the recipe's add-to-shopping-list button when the pantry covers every ingredient; text, not a button. Also the name of the photo's shopping button on someone else's recipe then."
   },
@@ -20488,11 +20498,20 @@
   },
   "recipeAboutTitle": "Om receptet",
   "@recipeAboutTitle": {
-    "description": "Spår B 3c: heading of the collapsible recipe-page section holding the description and the full allergen assessment."
+    "description": "Spår B 3c: the recipe-page row, and the title of the sheet it opens, holding the full allergen assessment, the description and the tags."
   },
   "recipeAllergenRowContains": "Innehåller {allergens}",
   "@recipeAllergenRowContains": {
     "description": "Spår B 3c: the red row under the recipe page's fact row, naming the viewer's tracked allergens the recipe contains, comma-separated.",
+    "placeholders": {
+      "allergens": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeAllergenRowUnchecked": "Ej kontrollerat: {allergens}",
+  "@recipeAllergenRowUnchecked": {
+    "description": "Spår B 3c: the neutral row under the recipe page's fact row (and under the red row when both show), naming the viewer's tracked allergens whose verdict is not known, comma-separated, lower case. Opens Om receptet. Unknown allergen status is never worded as safe.",
     "placeholders": {
       "allergens": {
         "type": "String"
@@ -20506,6 +20525,10 @@
   "a11yRecipeAboutToggle": "Visa eller dölj",
   "@a11yRecipeAboutToggle": {
     "description": "Spår B 3c: screen-reader action on the Om receptet heading; the visible heading names the section and Semantics(expanded:) announces the state."
+  },
+  "a11yRecipeAboutOpen": "Öppna",
+  "@a11yRecipeAboutOpen": {
+    "description": "Screen-reader action on the Om receptet row of the recipe page, which opens the sheet with the allergen assessment, the description and the tags; the visible heading names it."
   },
   "weeklyMealSheetSubtitle": "{day} · {meal}",
   "@weeklyMealSheetSubtitle": {"description": "Dish sheet subtitle: day and meal", "placeholders": {"day": {"type": "String"}, "meal": {"type": "String"}}},
@@ -21298,6 +21321,22 @@
   "@dishWishesComingAlong": {"description": "Line on the household week after a suggestion: how many dish wishes were placed", "placeholders": {"count": {"type": "int"}}},
   "weeklyMenuEmptyHintTeen": "En vuxen i hushållet planerar veckan. Du kan önska en rätt.",
   "@weeklyMenuEmptyHintTeen": {"description": "Empty-week card hint for a household member who cannot edit the week (a teen); the prompt the usual hint points to is not theirs (hushållet del 6b)."},
+  "recipeWaitingSheetTitle": "Väntar på dig",
+  "@recipeWaitingSheetTitle": {"description": "Title of the sheet that lists what waits on a recipe."},
+  "recipeWaitingSee": "Se",
+  "@recipeWaitingSee": {"description": "Action on a row in the waiting sheet that opens the thing waiting."},
+  "recipeWaitingConflict": "Två versioner av receptet. {name} ändrade samtidigt.",
+  "@recipeWaitingConflict": {"description": "Waiting sheet row: a version conflict; name = who made the other change.", "placeholders": {"name": {"type": "String"}}},
+  "recipeWaitingConflictUnnamed": "Två versioner av receptet. Någon ändrade samtidigt.",
+  "@recipeWaitingConflictUnnamed": {"description": "Waiting sheet row: a version conflict when the other editor has no known name."},
+  "recipeWaitingConflictOtherDevice": "Två versioner av receptet. Du sparade från en annan enhet.",
+  "@recipeWaitingConflictOtherDevice": {"description": "Waiting sheet row: a version conflict with the user's own save from another device."},
+  "recipeWaitingSuggestion": "{name} föreslog en ändring",
+  "@recipeWaitingSuggestion": {"description": "Waiting sheet row: a pending suggestion; name = who suggested it.", "placeholders": {"name": {"type": "String"}}},
+  "recipeWaitingSuggestionUnnamed": "Någon föreslog en ändring",
+  "@recipeWaitingSuggestionUnnamed": {"description": "Waiting sheet row: a pending suggestion whose author has no known name."},
+  "recipeWaitingComments": "{count, plural, =1{1 ny kommentar} other{{count} nya kommentarer}}",
+  "@recipeWaitingComments": {"description": "Waiting sheet row: comments written since the owner last had the comments open.", "placeholders": {"count": {"type": "int"}}},
   "tripMenuRow": "Jag är bortrest",
   "@tripMenuRow": {"description": "Veckomenyns ⋮-menu row that opens the trip sheet (household week)"},
   "tripMenuRowSubtitle": "Egen vecka med egen lista de dagarna",

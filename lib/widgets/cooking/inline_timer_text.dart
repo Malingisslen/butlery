@@ -57,16 +57,12 @@ class InlineTimerText extends StatelessWidget {
   /// dropped.
   final List<StepQuantityMark> quantityMarks;
 
-  /// Chip fill; defaults to the theme's raised surface. Pass the on-ink raised
+  /// Chip fill; defaults to the light green success tint. Pass another
   /// surface when the line sits on the ink base.
   final Color? chipFill;
 
   /// Text and icon colour inside the chip; defaults to [chipColor].
   final Color? chipForeground;
-
-  /// A filled pill with no outline, as drawn in the cooking-mode step
-  /// False keeps the square outlined chip.
-  final bool pillChip;
 
   /// A started timer: the chip then shows this instead of the phrase.
   final TimerChipView? timerChip;
@@ -79,7 +75,6 @@ class InlineTimerText extends StatelessWidget {
     this.chipColor,
     this.chipFill,
     this.chipForeground,
-    this.pillChip = false,
     this.timerChip,
     this.quantityMarks = const [],
   });
@@ -139,7 +134,9 @@ class InlineTimerText extends StatelessWidget {
         ? AppModeColors.onActionPrimary(cs.brightness)
         : (chipForeground ?? accent);
     final phrase = view?.label ?? text.substring(match.start, match.end);
-    final fill = finished ? saffron : (chipFill ?? cs.surfaceContainerHighest);
+    final fill = finished
+        ? saffron
+        : (chipFill ?? context.modeColors.surfaceTintSuccess);
     final progressColor = view?.mode == TimerChipMode.paused
         ? cs.surfaceContainerHigh
         : context.modeColors.surfaceTintWarning;
@@ -186,10 +183,7 @@ class InlineTimerText extends StatelessWidget {
             onTap: () => onTimerTap(match),
             child: ButleryOutlinedBox(
               color: fill,
-              border: pillChip ? null : Border.all(color: accent),
-              borderRadius: pillChip
-                  ? BorderRadius.circular(AppDimensions.radiusPill)
-                  : BorderRadius.zero,
+              borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
               clipBehavior: Clip.antiAlias,
               child: view == null || finished
                   ? content

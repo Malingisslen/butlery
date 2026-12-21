@@ -86,6 +86,28 @@ void main() {
     });
   });
 
+  group('ButleryCheckboxMark shape', () {
+    // The shape the box is painted with: the theme the Checkbox itself reads.
+    OutlinedBorder? paintedShape(WidgetTester tester) =>
+        Theme.of(tester.element(find.byType(Checkbox))).checkboxTheme.shape;
+
+    testWidgets('round draws a circle', (tester) async {
+      await _pump(
+        tester,
+        const ButleryCheckboxMark(checked: true, round: true),
+      );
+
+      expect(paintedShape(tester), isA<CircleBorder>());
+    });
+
+    testWidgets('not round keeps the rounded square', (tester) async {
+      await _pump(tester, const ButleryCheckboxMark(checked: true));
+
+      expect(paintedShape(tester), isA<RoundedRectangleBorder>());
+      expect(paintedShape(tester), isNot(isA<CircleBorder>()));
+    });
+  });
+
   group('ButleryCheckboxTile', () {
     testWidgets('a tap on the row toggles once and reads as one checked stop', (
       tester,

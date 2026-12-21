@@ -71,20 +71,6 @@ class BorrowedImageFrame extends StatelessWidget {
 class BorrowedImageCredit extends StatelessWidget {
   const BorrowedImageCredit({super.key, required this.site});
 
-  /// The credit for a gallery of [imageUrls], or null when none of them is
-  /// borrowed from [sourceUrl].
-  static BorrowedImageCredit? forGallery({
-    required List<String> imageUrls,
-    required String? sourceUrl,
-  }) {
-    final borrowed = imageUrls.any(
-      (url) => isBorrowedImage(imageUrl: url, sourceUrl: sourceUrl),
-    );
-    return borrowed
-        ? BorrowedImageCredit(site: sourceSiteName(sourceUrl)!)
-        : null;
-  }
-
   final String site;
 
   @override

@@ -82,7 +82,6 @@ void main() {
                 scaledIngredients: recipe.ingredients,
                 currentPortions: 4,
                 onPortionChanged: (_, _) {},
-                onImageTap: (_, _) {},
               ),
             ),
           ),

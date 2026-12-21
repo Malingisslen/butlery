@@ -1,7 +1,7 @@
 // A conflict on your own recipe, in recipe detail (P5-U27).
 //
-// Mounted as edit_recipe_view.dart does: ConflictBanner scoped by
-// the recipe's id. PQ-02 = A: a shared recipe gets the same view.
+// The waiting row and its sheet carry the conflict, scoped by the recipe's
+// id. PQ-02 = A: a shared recipe gets the same view.
 //
 // Harness copied from test/widget/views/recipe_detail_read_only_test.dart.
 
@@ -33,12 +33,10 @@ import 'package:butlery/models/realtime/realtime_resource.dart';
 import 'package:butlery/services/realtime/realtime_types.dart';
 import 'package:butlery/services/realtime_sync_service.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/realtime/conflict_banner.dart';
 import 'package:butlery/models/realtime/overwritten_version.dart';
 import 'package:butlery/services/realtime/overwritten_version_service.dart';
 import 'package:butlery/models/recipe_suggestion.dart';
 import 'package:butlery/services/recipe_suggestion_service.dart';
-import 'package:butlery/widgets/realtime/recipe_suggestion_notice.dart';
 import 'package:butlery/widgets/recipe/recipe_waiting_row.dart';
 
 import 'package:butlery/core/di/di_container.dart';
@@ -315,8 +313,14 @@ void main() {
     });
   });
 
+  Future<void> openWaitingSheet(WidgetTester tester) async {
+    await tester.tap(find.byKey(RecipeWaitingRow.rowKey));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+  }
+
   group('RecipeDetailView — conflict (P5-U27)', () {
-    testWidgets('a conflict on this recipe shows the conflict banner', (
+    testWidgets('a conflict on this recipe is a row in the waiting sheet', (
       tester,
     ) async {
       // Created on the test's clock so its events are delivered by pump.
@@ -327,20 +331,17 @@ void main() {
       final l10n = AppLocalizations.of(
         tester.element(find.byType(RecipeDetailView)),
       );
-      // Idle, the banner is mounted but takes no space.
-      expect(
-        find.byType(ConflictBanner, skipOffstage: false),
-        findsOneWidget,
-      );
-      expect(find.text(l10n.conflictBannerTitleRecipe), findsNothing);
+      expect(find.byKey(RecipeWaitingRow.rowKey), findsNothing);
 
       conflicts.add(_event(ownedRecipe.id));
       await tester.pump();
       await tester.pump();
 
-      expect(find.text(l10n.conflictBannerTitleRecipe), findsOneWidget);
-      expect(find.text(l10n.conflictBannerBody('Per')), findsOneWidget);
-      expect(find.text(l10n.commonView), findsOneWidget);
+      expect(find.text(l10n.recipeWaitingRow(1)), findsOneWidget);
+      await openWaitingSheet(tester);
+      expect(find.text(l10n.recipeWaitingSheetTitle), findsOneWidget);
+      expect(find.text(l10n.recipeWaitingConflict('Per')), findsOneWidget);
+      expect(find.text(l10n.recipeWaitingSee), findsOneWidget);
     });
 
     testWidgets('a conflict on another recipe leaves this page alone', (
@@ -350,18 +351,15 @@ void main() {
       conflicts = StreamController<ConflictEvent>.broadcast();
       addTearDown(conflicts.close);
       await pumpView(tester, RecipeDetailView(recipe: ownedRecipe));
-      final l10n = AppLocalizations.of(
-        tester.element(find.byType(RecipeDetailView)),
-      );
 
       conflicts.add(_event(friendRecipe.id));
       await tester.pump();
       await tester.pump();
 
-      expect(find.text(l10n.conflictBannerTitleRecipe), findsNothing);
+      expect(find.byKey(RecipeWaitingRow.rowKey), findsNothing);
     });
 
-    testWidgets('a shared recipe of someone else gets the same banner '
+    testWidgets('a shared recipe of someone else gets the same row '
         '(PQ-02 = A)', (tester) async {
       conflicts = StreamController<ConflictEvent>.broadcast();
       addTearDown(conflicts.close);
@@ -377,7 +375,8 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.text(l10n.conflictBannerTitleRecipe), findsOneWidget);
+      await openWaitingSheet(tester);
+      expect(find.text(l10n.recipeWaitingConflict('Per')), findsOneWidget);
     });
   });
 
@@ -411,44 +410,47 @@ void main() {
       TestServiceLocator.registerMock<RecipeSuggestionService>(suggestions);
     });
 
-    testWidgets('a kept suggestion turns the banner into "Se ditt förslag"', (
-      tester,
-    ) async {
-      conflicts = StreamController<ConflictEvent>.broadcast();
-      addTearDown(conflicts.close);
-      await pumpView(
+    testWidgets(
+      'a kept suggestion turns the conflict row into "Se ditt förslag"',
+      (
         tester,
-        RecipeDetailView(recipe: friendRecipe, readOnly: true),
-      );
-      final l10n = AppLocalizations.of(
-        tester.element(find.byType(RecipeDetailView)),
-      );
+      ) async {
+        conflicts = StreamController<ConflictEvent>.broadcast();
+        addTearDown(conflicts.close);
+        await pumpView(
+          tester,
+          RecipeDetailView(recipe: friendRecipe, readOnly: true),
+        );
+        final l10n = AppLocalizations.of(
+          tester.element(find.byType(RecipeDetailView)),
+        );
 
-      conflicts.add(
-        ConflictEvent(
-          collectionPath: 'recipes',
-          docId: friendRecipe.id,
-          localValue: _FakeResource('Mia'),
-          remoteValue: _FakeResource('Per'),
-          chosenStrategy: ConflictResolutionStrategy.remoteWon,
-          entity: ConflictEntity.recipeShared,
-          occurredAt: DateTime(2026, 9, 26),
-          suggestionId: 'suggestion-1',
-        ),
-      );
-      await tester.pump();
-      await tester.pump();
+        conflicts.add(
+          ConflictEvent(
+            collectionPath: 'recipes',
+            docId: friendRecipe.id,
+            localValue: _FakeResource('Mia'),
+            remoteValue: _FakeResource('Per'),
+            chosenStrategy: ConflictResolutionStrategy.remoteWon,
+            entity: ConflictEntity.recipeShared,
+            occurredAt: DateTime(2026, 9, 26),
+            suggestionId: 'suggestion-1',
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
 
-      expect(find.text(l10n.conflictBannerTitleSuggestion), findsOneWidget);
-      expect(
-        find.text(l10n.conflictBannerBodySuggestion('Per')),
-        findsOneWidget,
-      );
-      expect(find.text(l10n.recipeSuggestionSeeMine), findsOneWidget);
-      expect(find.text(l10n.conflictBannerTitleRecipe), findsNothing);
-    });
+        await openWaitingSheet(tester);
+        expect(find.text(l10n.conflictBannerTitleSuggestion), findsOneWidget);
+        expect(find.text(l10n.recipeSuggestionSeeMine), findsOneWidget);
+        expect(
+          find.textContaining(l10n.conflictBannerTitleRecipe),
+          findsNothing,
+        );
+      },
+    );
 
-    testWidgets('the owner sees a waiting suggestion with "Se förslaget"', (
+    testWidgets('the owner sees a waiting suggestion with "Se"', (
       tester,
     ) async {
       conflicts = StreamController<ConflictEvent>.broadcast();
@@ -478,14 +480,14 @@ void main() {
         tester.element(find.byType(RecipeDetailView)),
       );
 
-      expect(find.byKey(RecipeSuggestionNotice.noticeKey), findsOneWidget);
-      expect(find.text(l10n.recipeSuggestionFromOne('Mia')), findsOneWidget);
-      expect(find.text(l10n.recipeSuggestionSee), findsOneWidget);
+      await openWaitingSheet(tester);
+      expect(find.text(l10n.recipeWaitingSuggestion('Mia')), findsOneWidget);
+      expect(find.text(l10n.recipeWaitingSee), findsOneWidget);
       verifyNever(() => suggestions.watchMine(any()));
     });
 
-    testWidgets('the suggester sees their own suggestion on the owner recipe '
-        'recipe with "Se ditt förslag"', (tester) async {
+    testWidgets('the suggester gets no row for their own suggestion, it does '
+        'not wait on them', (tester) async {
       conflicts = StreamController<ConflictEvent>.broadcast();
       addTearDown(conflicts.close);
       mine = [
@@ -500,12 +502,8 @@ void main() {
         RecipeDetailView(recipe: friendRecipe, readOnly: true),
       );
       await tester.pump();
-      final l10n = AppLocalizations.of(
-        tester.element(find.byType(RecipeDetailView)),
-      );
 
-      expect(find.byKey(RecipeSuggestionNotice.noticeKey), findsOneWidget);
-      expect(find.text(l10n.recipeSuggestionSeeMine), findsOneWidget);
+      expect(find.byKey(RecipeWaitingRow.rowKey), findsNothing);
       verifyNever(() => suggestions.watchPendingToMe(any()));
     });
 
@@ -530,7 +528,7 @@ void main() {
       await pumpView(tester, RecipeDetailView(recipe: emptyOwner));
       await tester.pump();
 
-      expect(find.byKey(RecipeSuggestionNotice.noticeKey), findsOneWidget);
+      expect(find.byKey(RecipeWaitingRow.rowKey), findsOneWidget);
       verifyNever(() => suggestions.watchMine(any()));
     });
 
@@ -556,7 +554,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.byKey(RecipeSuggestionNotice.noticeKey), findsOneWidget);
+      expect(find.byKey(RecipeWaitingRow.rowKey), findsNothing);
       verifyNever(() => suggestions.watchPendingToMe(any()));
     });
 
@@ -622,7 +620,7 @@ void main() {
       await pumpView(tester, RecipeDetailView(recipe: ownedRecipe));
       await tester.pump();
 
-      expect(find.byKey(RecipeSuggestionNotice.noticeKey), findsNothing);
+      expect(find.byKey(RecipeWaitingRow.rowKey), findsNothing);
     });
   });
 }

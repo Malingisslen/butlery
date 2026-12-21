@@ -1,0 +1,114 @@
+/// "Kopiera länk" in the share sheet tells the user what happened: a copied
+/// link, or that nothing could be shared (no link, or the service threw).
+library;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:provider/provider.dart';
+
+import 'package:butlery/core/di/di_container.dart';
+import 'package:butlery/core/providers/application_provider.dart' as production;
+import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/share_service.dart';
+import 'package:butlery/theme/app_theme.dart';
+import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
+import 'package:butlery/views/recipe_detail/handlers/recipe_management_handler.dart';
+
+import '../../../infrastructure/di/test_service_locator.dart';
+import '../../../infrastructure/factories/recipe_factory.dart';
+import '../../../infrastructure/mocks/production_mocks.dart';
+
+class _MockShareService extends Mock implements ShareService {}
+
+void main() {
+  setUpAll(() {
+    production.ServiceLocator.initialize(DIContainer());
+    registerFallbackValue(RecipeFactory.build());
+  });
+
+  late _MockShareService share;
+  late Recipe recipe;
+
+  setUp(() async {
+    await TestServiceLocator.initialize();
+    share = _MockShareService();
+    TestServiceLocator.registerMock<ShareService>(share);
+    recipe = RecipeFactory.build(id: 'r-link', title: 'Pannkakor');
+  });
+  tearDown(() async => TestServiceLocator.reset());
+
+  Future<AppLocalizations> copyLink(WidgetTester tester) async {
+    final recipeService = MockUnifiedRecipeService();
+    recipeService.setRecipeState(recipes: [recipe], isInitialized: true);
+    final vm = RecipeDetailViewModel(
+      recipe: recipe,
+      recipeService: recipeService,
+      analyticsService: MockAnalyticsService(),
+      cookingService: MockRecipeCookingService(),
+    );
+    addTearDown(vm.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('sv', 'SE'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        theme: AppTheme.lightTheme,
+        home: ChangeNotifierProvider<RecipeDetailViewModel>.value(
+          value: vm,
+          child: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () =>
+                    RecipeManagementHandler.copyRecipeLink(context),
+                child: const Text('copy'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('copy'));
+    await tester.pumpAndSettle();
+    return AppLocalizations.of(tester.element(find.text('copy')));
+  }
+
+  testWidgets('a copied link says the link was copied', (tester) async {
+    when(() => share.copyRecipeLink(any())).thenAnswer((_) async => true);
+
+    final l10n = await copyLink(tester);
+
+    verify(() => share.copyRecipeLink(any(that: isA<Recipe>()))).called(1);
+    expect(find.textContaining(l10n.recipeLinkCopied), findsOneWidget);
+    expect(find.textContaining(l10n.recipeCouldNotShare), findsNothing);
+  });
+
+  testWidgets('no link to copy says the recipe could not be shared', (
+    tester,
+  ) async {
+    when(() => share.copyRecipeLink(any())).thenAnswer((_) async => false);
+
+    final l10n = await copyLink(tester);
+
+    expect(find.textContaining(l10n.recipeCouldNotShare), findsOneWidget);
+    expect(find.textContaining(l10n.recipeLinkCopied), findsNothing);
+  });
+
+  testWidgets('a failing share service says the recipe could not be shared', (
+    tester,
+  ) async {
+    when(() => share.copyRecipeLink(any())).thenThrow(StateError('boom'));
+
+    final l10n = await copyLink(tester);
+
+    expect(find.textContaining(l10n.recipeCouldNotShare), findsOneWidget);
+    expect(find.textContaining(l10n.recipeLinkCopied), findsNothing);
+  });
+}

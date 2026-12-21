@@ -73,7 +73,7 @@ Future<TriState> _shownVegetarian(
       ),
     ),
   );
-  // Spår B 3c: the diet badges sit in the collapsed Om receptet section.
+  // Spår B 3c: the diet badges sit in the sheet the Om receptet row opens.
   final about = find.text(AppLocalizationsSv().recipeAboutTitle);
   await Scrollable.ensureVisible(tester.element(about), alignment: 0.3);
   await tester.pump();
