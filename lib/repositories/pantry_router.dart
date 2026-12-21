@@ -104,8 +104,18 @@ class PantryRouter implements PantryRepository {
   ) => _guard(userId, (r) => r.adjustQuantity(userId, itemId, delta));
 
   @override
-  Future<void> remove(String userId, String itemId) async =>
-      _guard(userId, (r) => r.remove(userId, itemId));
+  Future<void> remove(
+    String userId,
+    String itemId, {
+    bool requireOwnLastChange = false,
+  }) async => _guard(
+    userId,
+    (r) => r.remove(
+      userId,
+      itemId,
+      requireOwnLastChange: requireOwnLastChange,
+    ),
+  );
 
   @override
   Future<List<PantryItem>> getAll(String userId) async =>

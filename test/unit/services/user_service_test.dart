@@ -1224,6 +1224,108 @@ void main() {
       });
     });
 
+    group('setAutoAddToPantry (H-39)', () {
+      Future<void> loadProfile({required bool prompted}) async {
+        when(() => mockUserRepository.fetchProfile('test_user_123')).thenAnswer(
+          (_) async => testProfile.copyWith(
+            autoAddBoughtToPantry: false,
+            pantryAutoAddPrompted: prompted,
+          ),
+        );
+        await userService.createOrUpdateProfile(displayName: 'Test User');
+      }
+
+      setUp(() {
+        mockAuthRepository.setAuthState(
+          isAuthenticated: true,
+          user: mockUser,
+          userId: 'test_user_123',
+        );
+        when(
+          () => mockUserRepository.saveProfile(
+            any(),
+            fields: any(named: 'fields'),
+          ),
+        ).thenAnswer((_) async {});
+        when(
+          () => mockUserRepository.setAutoAddBoughtToPantry(any(), any()),
+        ).thenAnswer((_) async {});
+        when(
+          () => mockUserRepository.markPantryAutoAddPrompted(any()),
+        ).thenAnswer((_) async {});
+      });
+
+      test('switching off records the person\'s own answer before the '
+          'setting, so it stays off', () async {
+        await loadProfile(prompted: false);
+        expect(userService.currentUserProfile?.addsBoughtToPantry, isTrue);
+
+        await userService.setAutoAddToPantry(false);
+
+        verifyInOrder([
+          () => mockUserRepository.markPantryAutoAddPrompted('test_user_123'),
+          () => mockUserRepository.setAutoAddBoughtToPantry(
+            'test_user_123',
+            false,
+          ),
+        ]);
+        expect(userService.currentUserProfile?.addsBoughtToPantry, isFalse);
+      });
+
+      test('when the answer cannot be recorded the switch fails and the '
+          'setting is not written', () async {
+        await loadProfile(prompted: false);
+        when(
+          () => mockUserRepository.markPantryAutoAddPrompted(any()),
+        ).thenAnswer((_) async => throw StateError('refused'));
+
+        await expectLater(
+          userService.setAutoAddToPantry(false),
+          throwsStateError,
+        );
+
+        verifyNever(
+          () => mockUserRepository.setAutoAddBoughtToPantry(any(), any()),
+        );
+        expect(userService.currentUserProfile?.pantryAutoAddPrompted, isFalse);
+        expect(userService.currentUserProfile?.addsBoughtToPantry, isTrue);
+      });
+
+      test('a failed setting write leaves the profile in memory as it '
+          'was', () async {
+        await loadProfile(prompted: false);
+        when(
+          () => mockUserRepository.setAutoAddBoughtToPantry(any(), any()),
+        ).thenAnswer((_) async => throw StateError('refused'));
+
+        await expectLater(
+          userService.setAutoAddToPantry(false),
+          throwsStateError,
+        );
+
+        expect(userService.currentUserProfile?.pantryAutoAddPrompted, isFalse);
+        expect(userService.currentUserProfile?.addsBoughtToPantry, isTrue);
+      });
+
+      test('a person who already answered gets only the setting '
+          'written', () async {
+        await loadProfile(prompted: true);
+
+        await userService.setAutoAddToPantry(true);
+
+        verifyNever(
+          () => mockUserRepository.markPantryAutoAddPrompted(any()),
+        );
+        verify(
+          () => mockUserRepository.setAutoAddBoughtToPantry(
+            'test_user_123',
+            true,
+          ),
+        ).called(1);
+        expect(userService.currentUserProfile?.addsBoughtToPantry, isTrue);
+      });
+    });
+
     group('User Search', () {
       test('should search users successfully', () async {
         // Arrange

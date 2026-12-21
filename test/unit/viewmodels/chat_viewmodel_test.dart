@@ -999,6 +999,20 @@ void main() {
         },
       );
 
+      // H-23: a teen's close ends the poll; an adult adds the winner.
+      test('closePoll says an adult adds the winner when a teen closed '
+          'it', () async {
+        when(
+          () => mockMessagingService.closePoll(
+            messageId: any(named: 'messageId'),
+          ),
+        ).thenThrow(const PollWinnerLeftForAdultException());
+
+        final message = await viewModel.closePoll('p1');
+
+        expect(message, AppLocale.current.pollWinnerLeftForAdult);
+      });
+
       test('a plain failure still says the CLOSE failed', () async {
         // The discriminator for the test above: without it, a viewmodel that
         // returned the closed-without-plan sentence for every error would pass.

@@ -351,6 +351,12 @@ class _ChatMessageStreamState extends State<ChatMessageStream> {
     if (!confirmed || !mounted) return;
     final problem = await viewModel.closePoll(messageId);
     if (!mounted || problem == null) return;
+    // A teen's close did what it should (H-23): the poll ended and an adult
+    // adds the winner, so it is told as information, not as a failure.
+    if (problem == context.l10n.pollWinnerLeftForAdult) {
+      SnackBarUtils.showInfo(context, problem);
+      return;
+    }
     SnackBarUtils.showFailure(context, what: problem);
   }
 

@@ -3,9 +3,9 @@
 
 // lib/views/unified_shopping_view.dart
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
-import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:provider/provider.dart';
 
 // ViewModel integration for shopping state management
@@ -21,6 +21,7 @@ import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/common/navigation/underline_tabs.dart';
 import 'package:butlery/widgets/common/layout_components.dart';
+import 'package:butlery/core/utils/captured_snackbars.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 
 // Core services and dependency injection
@@ -405,13 +406,6 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
   }
 
   Future<void> _onItemTap(UnifiedShoppingItem item) async {
-    // A fresh check-off is a false→true transition. Capture intent BEFORE the
-    // toggle so the one-time prompt only fires on a genuine check-off, not on
-    // un-checking (BUT-1306).
-    final isFreshCheckoff = !item.bought;
-    final shouldPrompt =
-        isFreshCheckoff && _viewModel.shouldShowFirstCheckoffPrompt;
-
     final success = await _viewModel.toggleItemBought(item.id);
 
     if (!success) {
@@ -428,40 +422,6 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
         reason ?? context.l10n.shoppingCouldNotUpdateItem(item.name),
       );
       return;
-    }
-
-    if (shouldPrompt && mounted) {
-      await _maybeShowFirstCheckoffPrompt(item.id);
-    }
-  }
-
-  /// BUT-1306: one-time dialog offered on the user's first shopping check-off
-  /// when the auto-add preference is still unset. Marking it prompted (whatever
-  /// the answer) ensures it never re-nags across sessions/devices. [itemId] is
-  /// the row whose tick opened it, which "Ja" also puts in the pantry.
-  Future<void> _maybeShowFirstCheckoffPrompt(String itemId) async {
-    final enable = await showButleryDialog<bool>(
-      context: context,
-      builder: (ctx) => ButleryDialog(
-        title: ctx.l10n.pantryAutoAddPromptTitle,
-        message: ctx.l10n.pantryAutoAddPromptBody,
-        actions: [
-          DialogCancelButton(
-            label: ctx.l10n.pantryAutoAddPromptDecline,
-            onPressed: () => Navigator.of(ctx).pop(false),
-          ),
-          ButleryDialogPrimary(
-            label: ctx.l10n.pantryAutoAddPromptEnable,
-            onPressed: () => Navigator.of(ctx).pop(true),
-          ),
-        ],
-      ),
-    );
-
-    // Record that the prompt was shown regardless of the choice.
-    await _viewModel.markPantryAutoAddPrompted();
-    if (enable == true) {
-      await _viewModel.acceptPantryAutoAdd(itemId);
     }
   }
 
@@ -795,9 +755,39 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
   }
 
   void _onViewModelChanged() {
+    if (!mounted) return;
+    final added = _viewModel.consumePantryAdded();
+    if (added != null) _showPantryAdded(added);
     final name = _viewModel.consumePantryAddError();
-    if (name == null || !mounted) return;
+    if (name == null) return;
     _showErrorSnackBar(context.l10n.shoppingPantryAddFailed(name));
+  }
+
+  /// "Lagt i (hushållets) skafferi" with Ångra after a check-off (H-39, the
+  /// approved household mockup); a refused Ångra says someone else changed
+  /// the pantry (H-42).
+  void _showPantryAdded(PantryAdded added) {
+    final l10n = context.l10n;
+    final notices = CapturedSnackBars.capture(context);
+    final refused = l10n.pantryRestoreChangedByOther;
+    final failed = l10n.shoppingPantryUndoFailed;
+    UndoSnackBar.capture(context).show(
+      added.household
+          ? l10n.shoppingAddedToHouseholdPantry
+          : l10n.shoppingAddedToPantry,
+      onUndo: () => unawaited(
+        _viewModel.undoPantryAdd(added).then((outcome) {
+          switch (outcome) {
+            case PantryUndoOutcome.done:
+              break;
+            case PantryUndoOutcome.changedByOther:
+              notices.show(refused);
+            case PantryUndoOutcome.failed:
+              notices.show(failed);
+          }
+        }),
+      ),
+    );
   }
 
   /// Comprehensive resource disposal with proper lifecycle management and cleanup coordination.

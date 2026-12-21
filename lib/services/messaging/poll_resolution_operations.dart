@@ -186,6 +186,7 @@ class PollResolutionOperations {
       // close writes NOTHING: the repository refuses when
       // `pollMap['creatorId'] != closerId`.
       PlanCommit? commitPlan;
+      var leftForAdult = false;
       if (resolvablePoll.creatorId == currentUserId) {
         final winner = resolvablePoll.leader;
         if (winner?.recipeId != null) {
@@ -205,6 +206,7 @@ class PollResolutionOperations {
               : notHouseholdWeek;
           if (household.applies) {
             commitPlan = household.commit;
+            leftForAdult = household.leftForAdult;
           } else if (isGroup && conversation != null) {
             commitPlan = await _prepareWinnerForGroupPlan(
               winnerRecipeId: winner!.recipeId!,
@@ -259,10 +261,13 @@ class PollResolutionOperations {
           throw PollClosedWithoutPlanException(e);
         }
       }
+      if (leftForAdult) throw const PollWinnerLeftForAdultException();
     } on PollCloseRefusedException {
       // BUT-1926: already logged, at the warning level the refusal deserves.
       // Re-logging it as an error made every deliberate guard look like a
       // crash in the log, twice over.
+      rethrow;
+    } on PollWinnerLeftForAdultException {
       rethrow;
     } on PollClosedWithoutPlanException {
       // Logged where it was raised, with the underlying cause. The generic

@@ -17,6 +17,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/messaging/conversation.dart';
 import 'package:butlery/models/messaging/message.dart';
 import 'package:butlery/models/messaging/poll.dart';
+import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/household_week_scope.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
@@ -28,6 +29,7 @@ import 'package:butlery/services/messaging/message_reactions_service.dart';
 import 'package:butlery/services/messaging_service.dart';
 import 'package:butlery/services/social/blocking/blocked_user_filter.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
+import 'package:butlery/services/user_service.dart';
 
 class _MockHouseholds extends Mock implements HouseholdRepository {}
 
@@ -44,6 +46,17 @@ class _MockPlanService extends Mock implements WeeklyMenuPlanService {}
 class _MockRecipeService extends Mock implements UnifiedRecipeService {}
 
 class _MockBlockFilter extends Mock implements BlockedUserFilter {}
+
+class _MockUsers extends Mock implements UserService {}
+
+UserProfile _closerProfile({required int age}) => UserProfile(
+  uid: _creator,
+  displayName: 'Creator',
+  email: 'c@example.com',
+  joinedAt: DateTime.utc(2026),
+  lastActiveAt: DateTime.utc(2026),
+  birthYear: clock.now().year - age,
+);
 
 const _creator = 'user-creator';
 const _convId = 'conv-household-1';
@@ -169,6 +182,8 @@ void main() {
 
     Future<MessagingService> registeredService({
       required bool withHouseholdStore,
+      UserProfile? closer,
+      bool withUserService = true,
     }) async {
       messagingRepo = _MockMessagingRepo();
       planService = _MockPlanService();
@@ -263,6 +278,11 @@ void main() {
       if (withHouseholdStore) {
         appScope.registerSingleton<HouseholdRepository>(households);
       }
+      if (withUserService) {
+        final users = _MockUsers();
+        when(() => users.currentUserProfile).thenReturn(closer);
+        appScope.registerSingleton<UserService>(users);
+      }
 
       final userScope = GetIt.asNewInstance();
       addTearDown(userScope.reset);
@@ -294,7 +314,10 @@ void main() {
 
     test('plans a household chat\'s poll winner in the household\'s week '
         'through the target the module builds', () async {
-      final service = await registeredService(withHouseholdStore: true);
+      final service = await registeredService(
+        withHouseholdStore: true,
+        closer: _closerProfile(age: 30),
+      );
 
       await service.closePoll(messageId: _messageId);
 
@@ -305,6 +328,34 @@ void main() {
       expect(saved.entries.single.proposedBy, _creator);
       expect(scopeAsked, [_creator]);
     });
+
+    for (final (who, profile, withUserService) in [
+      ('a teen', _closerProfile(age: 16), true),
+      ('a closer whose profile is not loaded', null, true),
+      ('a closer with no UserService registered', null, false),
+    ]) {
+      test('$who closes the poll but writes nothing to the household\'s '
+          'week', () async {
+        final service = await registeredService(
+          withHouseholdStore: true,
+          closer: profile,
+          withUserService: withUserService,
+        );
+
+        await expectLater(
+          service.closePoll(messageId: _messageId),
+          throwsA(isA<PollWinnerLeftForAdultException>()),
+        );
+
+        verify(
+          () => messagingRepo.closePoll(
+            messageId: _messageId,
+            closerId: _creator,
+          ),
+        ).called(1);
+        verifyNever(() => planService.save(any()));
+      });
+    }
 
     test('with no household store registered the same close is not planned '
         'in the household\'s week (the target is absent)', () async {

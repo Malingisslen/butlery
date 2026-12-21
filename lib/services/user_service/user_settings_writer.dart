@@ -222,8 +222,17 @@ class UserSettingsWriter {
     }
 
     try {
+      // A choice made in settings is the person's own: switching off must
+      // stay off, which the default-on reading tells apart by this flag
+      // (H-39). It is written first and its failure fails the switch, so an
+      // "off" can never land without it.
+      var updated = profile;
+      if (!profile.pantryAutoAddPrompted) {
+        await _repository.markPantryAutoAddPrompted(userId);
+        updated = updated.copyWith(pantryAutoAddPrompted: true);
+      }
       await _repository.setAutoAddBoughtToPantry(userId, enabled);
-      _port.profile = profile.copyWith(autoAddBoughtToPantry: enabled);
+      _port.profile = updated.copyWith(autoAddBoughtToPantry: enabled);
       _port.cacheProfile(userId, _port.profile!);
       _port.notifyListeners();
     } catch (e) {

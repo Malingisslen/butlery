@@ -355,6 +355,13 @@ class PollClosedWithoutPlanException implements Exception {
   String toString() => 'PollClosedWithoutPlanException($cause)';
 }
 
+/// A teen closed a menu poll in their household's chat: the vote ended and
+/// nothing was written, because only adults change the household's week
+/// (H-23, Malin 2026-12-21 "Nej, en vuxen lägger in den").
+class PollWinnerLeftForAdultException implements Exception {
+  const PollWinnerLeftForAdultException();
+}
+
 /// [metadata] with every id in [blockedIds] removed from each poll option's
 /// `voterIds`, or the SAME instance when nothing changed.
 ///

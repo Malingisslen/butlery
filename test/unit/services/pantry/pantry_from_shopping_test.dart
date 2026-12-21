@@ -5,6 +5,7 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/models/pantry/pantry_checkoff_receipt.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/models/user_profile.dart';
@@ -17,14 +18,22 @@ class MockPantryService extends Mock implements PantryService {}
 
 class MockUserService extends Mock implements UserService {}
 
-UserProfile _profile({required bool autoAdd}) => UserProfile(
-  uid: 'u1',
-  displayName: 'Test',
-  email: 't@example.com',
-  joinedAt: DateTime(2024, 1, 1),
-  lastActiveAt: DateTime(2024, 1, 1),
-  autoAddBoughtToPantry: autoAdd,
-);
+UserProfile _profile({required bool autoAdd, bool prompted = false}) =>
+    UserProfile(
+      uid: 'u1',
+      displayName: 'Test',
+      email: 't@example.com',
+      joinedAt: DateTime(2024, 1, 1),
+      lastActiveAt: DateTime(2024, 1, 1),
+      autoAddBoughtToPantry: autoAdd,
+      pantryAutoAddPrompted: prompted,
+    );
+
+Matcher _receipt(PantryCheckoffKind kind, String itemId, double amount) =>
+    isA<PantryCheckoffReceipt>()
+        .having((r) => r.kind, 'kind', kind)
+        .having((r) => r.itemId, 'itemId', itemId)
+        .having((r) => r.amount, 'amount', amount);
 
 PantryItem _pantryItem({
   required String name,
@@ -72,6 +81,13 @@ void main() {
   setUpAll(() {
     registerFallbackValue(_pantryItem(name: 'fallback', qty: 1));
     registerFallbackValue(_shoppingItem(name: 'fallback'));
+    registerFallbackValue(
+      const PantryCheckoffReceipt(
+        itemId: 'fallback',
+        kind: PantryCheckoffKind.created,
+        amount: 1,
+      ),
+    );
   });
 
   setUp(() {
@@ -174,20 +190,72 @@ void main() {
       verifyNever(() => pantry.adjustQuantity(any(), any(), any()));
     });
 
-    test('does nothing when the auto-add preference is OFF', () async {
-      when(() => users.currentUserProfile).thenReturn(_profile(autoAdd: false));
+    test('does nothing once the person has said no', () async {
+      when(
+        () => users.currentUserProfile,
+      ).thenReturn(_profile(autoAdd: false, prompted: true));
 
-      await service.onItemCheckedOff(
+      final receipt = await service.onItemCheckedOff(
         'u1',
         _shoppingItem(name: 'Bröd'),
         wasBought: false,
       );
 
+      expect(receipt, isNull);
       // Gated off before any pantry I/O — proves the toggle actually gates.
       verifyNever(() => pantry.watchAllWithSource(any()));
       verifyNever(() => pantry.addFromShoppingItem(any(), any()));
       verifyNever(() => pantry.updateItem(any(), any()));
       verifyNever(() => pantry.adjustQuantity(any(), any(), any()));
+    });
+
+    test('a person who was never asked gets the item in the pantry '
+        '(on from the start)', () async {
+      when(
+        () => users.currentUserProfile,
+      ).thenReturn(_profile(autoAdd: false, prompted: false));
+      serve([]);
+      final item = _shoppingItem(name: 'Bröd', amount: 2);
+
+      final receipt = await service.onItemCheckedOff(
+        'u1',
+        item,
+        wasBought: false,
+      );
+
+      verify(() => pantry.addFromShoppingItem('u1', item)).called(1);
+      expect(receipt, _receipt(PantryCheckoffKind.created, 'p_added', 2));
+    });
+
+    test('growing a row returns a receipt for the bought amount on that '
+        'row', () async {
+      when(() => users.currentUserProfile).thenReturn(_profile(autoAdd: true));
+      serve([_pantryItem(name: 'Mjölk', qty: 2, unit: 'l')]);
+
+      final receipt = await service.onItemCheckedOff(
+        'u1',
+        _shoppingItem(name: 'Mjölk', amount: 3, unit: 'l'),
+        wasBought: false,
+      );
+
+      expect(receipt, _receipt(PantryCheckoffKind.added, 'p_Mjölk', 3));
+    });
+
+    test('a refused quantity write returns no receipt, so Ångra is not '
+        'offered for something that was never added', () async {
+      when(() => users.currentUserProfile).thenReturn(_profile(autoAdd: true));
+      when(
+        () => pantry.adjustQuantity(any(), any(), any()),
+      ).thenAnswer((_) async => false);
+      serve([_pantryItem(name: 'Mjölk', qty: 2, unit: 'l')]);
+
+      final receipt = await service.onItemCheckedOff(
+        'u1',
+        _shoppingItem(name: 'Mjölk', unit: 'l'),
+        wasBought: false,
+      );
+
+      expect(receipt, isNull);
     });
 
     test(
@@ -290,6 +358,33 @@ void main() {
       ).thenAnswer((_) async => true);
     });
 
+    test('filling the row returns a receipt for that row', () async {
+      serve([atHome()]);
+
+      final receipt = await service.onItemCheckedOff(
+        'u1',
+        _shoppingItem(name: 'ägg', amount: 12),
+        wasBought: false,
+      );
+
+      expect(receipt, _receipt(PantryCheckoffKind.filled, 'p_agg', 12));
+    });
+
+    test('a refused fill returns no receipt', () async {
+      when(
+        () => pantry.fillUnknownQuantity(any(), any(), any(), any()),
+      ).thenAnswer((_) async => false);
+      serve([atHome()]);
+
+      final receipt = await service.onItemCheckedOff(
+        'u1',
+        _shoppingItem(name: 'ägg', amount: 12),
+        wasBought: false,
+      );
+
+      expect(receipt, isNull);
+    });
+
     // Sent relatively: two purchases landing on one
     // "har hemma" row at once add up, none overwrites the other.
     test('takes the bought amount', () async {
@@ -329,12 +424,13 @@ void main() {
       () async {
         serve([atHome()]);
 
-        await service.onItemCheckedOff(
+        final receipt = await service.onItemCheckedOff(
           'u1',
           _shoppingItem(name: 'Ägg', amount: 0),
           wasBought: false,
         );
 
+        expect(receipt, isNull);
         verifyNever(
           () =>
               pantry.updateItem(any(), any(), previous: any(named: 'previous')),
@@ -665,6 +761,65 @@ void main() {
 
       verify(() => pantry.watchAllWithSource('u1')).called(2);
       verify(() => pantry.addFromShoppingItem(any(), any())).called(2);
+    });
+  });
+
+  group('takeBack (Ångra, H-39)', () {
+    const receipt = PantryCheckoffReceipt(
+      itemId: 'p_added',
+      kind: PantryCheckoffKind.created,
+      amount: 1,
+    );
+
+    setUp(() {
+      when(() => users.currentUserProfile).thenReturn(_profile(autoAdd: true));
+      when(
+        () => pantry.takeBackCheckoff(any(), any()),
+      ).thenAnswer((_) async {});
+    });
+
+    test('waits for a check-off still in the queue, takes back the receipt '
+        'and drops the kept pantry copy', () async {
+      final c = serve([]);
+      final added = Completer<PantryItem>();
+      when(
+        () => pantry.addFromShoppingItem(any(), any()),
+      ).thenAnswer((_) => added.future);
+
+      final checkOff = service.onItemCheckedOff(
+        'u1',
+        _shoppingItem(name: 'Bröd'),
+        wasBought: false,
+      );
+      final undo = service.takeBack('u1', receipt);
+      await pumpEventQueue();
+      verifyNever(() => pantry.takeBackCheckoff(any(), any()));
+
+      added.complete(_pantryItem(name: 'added', qty: 1));
+      await Future.wait([checkOff, undo]);
+
+      verify(() => pantry.takeBackCheckoff('u1', receipt)).called(1);
+      expect(c.hasListener, isFalse);
+    });
+
+    test('a refused take-back reaches the caller and the queue still runs the '
+        'next check-off', () async {
+      when(
+        () => pantry.takeBackCheckoff(any(), any()),
+      ).thenAnswer((_) async => throw const PantryRowChangedByOtherException());
+
+      await expectLater(
+        service.takeBack('u1', receipt),
+        throwsA(isA<PantryRowChangedByOtherException>()),
+      );
+
+      serve([]);
+      await service.onItemCheckedOff(
+        'u1',
+        _shoppingItem(name: 'Ost'),
+        wasBought: false,
+      );
+      verify(() => pantry.addFromShoppingItem('u1', any())).called(1);
     });
   });
 }

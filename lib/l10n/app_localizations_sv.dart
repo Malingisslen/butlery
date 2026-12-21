@@ -2266,19 +2266,6 @@ class AppLocalizationsSv extends AppLocalizations {
       'När du bockar av en vara läggs den automatiskt i ditt skafferi';
 
   @override
-  String get pantryAutoAddPromptTitle => 'Lägg till i skafferiet automatiskt?';
-
-  @override
-  String get pantryAutoAddPromptBody =>
-      'Vill du att köpta varor läggs till i skafferiet automatiskt när du bockar av dem? Du kan ändra detta senare under Appinställningar.';
-
-  @override
-  String get pantryAutoAddPromptEnable => 'Ja, lägg till automatiskt';
-
-  @override
-  String get pantryAutoAddPromptDecline => 'Inte nu';
-
-  @override
   String get allergenDisplayTitle => 'Visa på';
 
   @override
@@ -24713,8 +24700,18 @@ class AppLocalizationsSv extends AppLocalizations {
   String get pantryMergeFailed => 'Skafferiet kunde inte läggas ihop';
 
   @override
+  String get pollWinnerLeftForAdult =>
+      'Omröstningen är stängd. En vuxen lägger in vinnaren i veckan.';
+
+  @override
+  String get shoppingAddedToPantry => 'Lagt i skafferiet';
+
+  @override
+  String get shoppingAddedToHouseholdPantry => 'Lagt i hushållets skafferi';
+
+  @override
   String get pantryRestoreChangedByOther =>
-      'Någon i hushållet har redan ändrat varan.';
+      'Någon har redan ändrat skafferiet.';
 
   @override
   String get householdJoinOwnWeeksSentence =>
@@ -25485,4 +25482,8 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get hemWeekReviewUndo => 'Ångra';
+
+  @override
+  String get shoppingPantryUndoFailed =>
+      'Kunde inte ångra. Varan ligger kvar i skafferiet.';
 }

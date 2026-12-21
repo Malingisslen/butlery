@@ -1,6 +1,7 @@
-/// BUT-2561: "Fråga vad vi ska äta" is hidden for a teen in a household
-/// group while the household week is on, because the poll's winner would land
-/// in a week only adults change.
+/// "Fråga vad vi ska äta" is offered to every member, a teen in a household
+/// group included (H-23, Malin 2026-12-21: teens are limited only where law or
+/// the app stores require it). A teen's closed poll leaves the winner for an
+/// adult to add to the week.
 library;
 
 import 'package:flutter/material.dart';
@@ -140,11 +141,11 @@ void main() {
 
   final whatToEat = find.byKey(const ValueKey('groupDetail.whatToEat'));
 
-  testWidgets('a teen in a household group is not offered the meal vote '
+  testWidgets('a teen in a household group is offered the meal vote '
       'while the household week is on', (tester) async {
     await pumpGroup(tester, weekFlag: true, me: profile(isMinor: true));
 
-    expect(whatToEat, findsNothing);
+    expect(whatToEat, findsOneWidget);
   });
 
   testWidgets('an adult in a household group is offered it', (tester) async {
@@ -174,11 +175,11 @@ void main() {
     expect(whatToEat, findsOneWidget);
   });
 
-  testWidgets('with the flag on and no profile loaded, it stays hidden', (
+  testWidgets('with the flag on and no profile loaded, it is offered', (
     tester,
   ) async {
     await pumpGroup(tester, weekFlag: true);
 
-    expect(whatToEat, findsNothing);
+    expect(whatToEat, findsOneWidget);
   });
 }

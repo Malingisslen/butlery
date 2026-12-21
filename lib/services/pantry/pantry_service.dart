@@ -1,6 +1,7 @@
 import 'package:clock/clock.dart';
 import 'package:butlery/core/base/base_service.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
+import 'package:butlery/models/pantry/pantry_checkoff_receipt.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/pantry/pantry_previous_version.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -331,6 +332,30 @@ class PantryService extends BaseService {
   /// screen while it stays stored. A delete left queued offline returns.
   Future<void> removeItem(String userId, String itemId) =>
       _pantryRepository.remove(userId, itemId);
+
+  /// Ångra after a check-off (H-39): takes back exactly what [receipt] put
+  /// in the pantry. In a household's pantry it is refused with
+  /// [PantryRowChangedByOtherException] when someone else changed the row
+  /// since, and their change stands.
+  Future<void> takeBackCheckoff(
+    String userId,
+    PantryCheckoffReceipt receipt,
+  ) async {
+    if (receipt.kind == PantryCheckoffKind.created) {
+      await _pantryRepository.remove(
+        userId,
+        receipt.itemId,
+        requireOwnLastChange: true,
+      );
+      return;
+    }
+    await _pantryRepository.updateFields(
+      userId,
+      receipt.itemId,
+      receipt.takeBackChanges,
+      requireOwnLastChange: true,
+    );
+  }
 
   /// BUT-954: re-persists a just-removed item for the snackbar-undo flow.
   /// Returns the restored item.

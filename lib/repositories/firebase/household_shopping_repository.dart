@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:clock/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
@@ -65,8 +66,20 @@ class FirebaseHouseholdShoppingRepository
       '${FirestoreCollections.households}/$householdId/'
       '${FirestoreCollections.householdListItems}';
 
+  /// The two queries [watch] listens to: the rows not ticked, and the rows
+  /// ticked since [now] minus [boughtWindow]. One field each, so no
+  /// composite index. Opening the list reads the documents these return.
+  @visibleForTesting
+  ({Query<Map<String, dynamic>> open, Query<Map<String, dynamic>> recent})
+  listQueries(DateTime now) => (
+    open: _rows.where('bought', isEqualTo: false),
+    recent: _rows.where(
+      'purchasedAt',
+      isGreaterThanOrEqualTo: Timestamp.fromDate(now.subtract(boughtWindow)),
+    ),
+  );
+
   /// The rows not ticked, and the rows ticked in the last [boughtWindow].
-  /// Two queries on one field each, so no composite index.
   Stream<List<UnifiedShoppingItem>> watch() {
     late final StreamController<List<UnifiedShoppingItem>> controller;
     final open = <String, UnifiedShoppingItem>{};
@@ -96,10 +109,10 @@ class FirebaseHouseholdShoppingRepository
 
     controller = StreamController<List<UnifiedShoppingItem>>(
       onListen: () {
-        final cutoff = Timestamp.fromDate(clock.now().subtract(boughtWindow));
+        final queries = listQueries(clock.now());
         subs
           ..add(
-            _rows.where('bought', isEqualTo: false).snapshots().listen((snap) {
+            queries.open.snapshots().listen((snap) {
               open
                 ..clear()
                 ..addAll(read(snap));
@@ -108,19 +121,16 @@ class FirebaseHouseholdShoppingRepository
             }, onError: controller.addError),
           )
           ..add(
-            _rows
-                .where('purchasedAt', isGreaterThanOrEqualTo: cutoff)
-                .snapshots()
-                .listen((snap) {
-                  recent
-                    ..clear()
-                    ..addAll({
-                      for (final e in read(snap).entries)
-                        if (e.value.bought) e.key: e.value,
-                    });
-                  heardRecent = true;
-                  emit();
-                }, onError: controller.addError),
+            queries.recent.snapshots().listen((snap) {
+              recent
+                ..clear()
+                ..addAll({
+                  for (final e in read(snap).entries)
+                    if (e.value.bought) e.key: e.value,
+                });
+              heardRecent = true;
+              emit();
+            }, onError: controller.addError),
           );
       },
       onCancel: () async {
