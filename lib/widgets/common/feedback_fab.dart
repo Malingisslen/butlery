@@ -234,7 +234,7 @@ class _FeedbackFABState extends State<FeedbackFAB>
           duration: isReducedMotion(context) || dragLeft != null
               ? Duration.zero
               : AppMotion.pulse,
-          curve: Curves.easeOut,
+          curve: AppMotion.curve,
           bottom: _shownBottom,
           left: dragLeft ?? (_onRight ? null : _edgeGap),
           right: dragLeft == null && _onRight ? _edgeGap : null,
