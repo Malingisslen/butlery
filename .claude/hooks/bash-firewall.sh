@@ -30,22 +30,22 @@ fi
 BLOCKED=""
 
 # git clean with force flag
-if echo "$COMMAND" | grep -qE 'git\s+clean\s+.*-[a-zA-Z]*f'; then
+if echo "$COMMAND" | grep -qE 'git(\s+-[cC]\s+[^[:space:]]+)*\s+clean\s+.*-[a-zA-Z]*f'; then
   BLOCKED="git clean -f deletes untracked files permanently"
 fi
 
 # git checkout . or git checkout -- . (discard all changes)
-if echo "$COMMAND" | grep -qE 'git\s+checkout\s+(--\s+)?\.'; then
+if echo "$COMMAND" | grep -qE 'git(\s+-[cC]\s+[^[:space:]]+)*\s+checkout\s+(--\s+)?\.'; then
   BLOCKED="git checkout . discards all unstaged changes"
 fi
 
 # git restore . (discard all changes)
-if echo "$COMMAND" | grep -qE 'git\s+restore\s+\.'; then
+if echo "$COMMAND" | grep -qE 'git(\s+-[cC]\s+[^[:space:]]+)*\s+restore\s+\.'; then
   BLOCKED="git restore . discards all unstaged changes"
 fi
 
 # git reset --hard (destroys uncommitted work)
-if echo "$COMMAND" | grep -qE 'git\s+reset\s+--hard'; then
+if echo "$COMMAND" | grep -qE 'git(\s+-[cC]\s+[^[:space:]]+)*\s+reset\s+--hard'; then
   BLOCKED="git reset --hard destroys all uncommitted work"
 fi
 
@@ -56,7 +56,7 @@ fi
 
 # Force push to any branch (not just main/master which deny list catches).
 # --force-with-lease refuses when the remote moved, so it is not caught here.
-if echo "$COMMAND" | grep -qE 'git\s+push\s+(.*\s)?(-f|--force)([^[:alnum:]_-]|$)'; then
+if echo "$COMMAND" | grep -qE 'git(\s+-[cC]\s+[^[:space:]]+)*\s+push\s+(.*\s)?(-f|--force)([^[:alnum:]_-]|$)'; then
   BLOCKED="git push --force can overwrite remote history"
 fi
 

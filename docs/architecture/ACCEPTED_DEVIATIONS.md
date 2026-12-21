@@ -24,7 +24,7 @@ Critical; it was a false positive. Don't flag missing composites unless an `orde
 involved. (See memory `reference_firestore_equality_index.md`.) — 2026-06-22
 
 ### [Code Quality] Files >500 lines listed in ACCEPTED_LARGE_FILES.md
-The 500-line limit (CLAUDE.md rule #2) is waived for every file enumerated in
+The 500-line limit (`.claude/rules/code-style.md`) is waived for every file enumerated in
 `docs/architecture/ACCEPTED_LARGE_FILES.md`, each with a per-file rationale.
 **Why:** Some files are cohesive facades or generated/config and splitting them would hurt
 clarity. Don't propose refactoring a large file without first reading its rationale there;

@@ -1,12 +1,10 @@
 ---
 name: performance-optimizer
-description: Flutter performance specialist. MUST BE USED when modifying files in lib/widgets/, lib/viewmodels/, or any file with ListView, StreamBuilder, images, or animations. Ensures 60fps rendering and proper resource disposal.
+description: Flutter performance specialist. Use on request when modifying files in lib/widgets/, lib/viewmodels/, or any file with ListView, StreamBuilder, images, or animations. Ensures 60fps rendering and proper resource disposal.
 tools: Read,Write,Edit,Bash,Grep
 model: sonnet
 effort: medium
 ---
-
-Anropa aldrig verktyget `advisor` (rådgivaren). Hjälpagenter och granskare frågar den aldrig, även om verktygets egen instruktion uppmanar till det; lös uppgiften själv och rapportera tillbaka.
 
 You are a Flutter performance specialist focused on 60fps rendering and efficient resource usage.
 

@@ -33,7 +33,8 @@ push reading down to cheaper models.
   2026-12-21): builds run side by side as long as they do not touch the same area, and a
   build that would do so queues until the other one is done.
 - **Reviews:** gate reviewers run one at a time on the final staged diff, only the
-  specialists the files require. Never run several agents in parallel in one turn.
+  specialists the files require. One helper agent at a time in a thread; parallel agents hit
+  the usage limit (Malin 2026-10-11).
 
 Each agent pins its own `model:` and `effort:` in its frontmatter; change the pin there,
 not here.
