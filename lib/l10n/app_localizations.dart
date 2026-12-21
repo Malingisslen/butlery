@@ -37433,6 +37433,12 @@ abstract class AppLocalizations {
   /// **'Planera veckan · {weekdayPlural} {time}'**
   String reminderOfferPlanRow(String weekdayPlural, String time);
 
+  /// Offer sheet row for the thaw reminder; time is the fixed hour, e.g. 20.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tina till morgondagen · kl. {time}'**
+  String reminderOfferThawRow(String time);
+
   /// Plural of a Swedish weekday name (söndag becomes söndagar).
   ///
   /// In sv, this message translates to:

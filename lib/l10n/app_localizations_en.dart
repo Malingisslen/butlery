@@ -24871,6 +24871,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String reminderOfferThawRow(String time) {
+    return 'Thaw for tomorrow · at $time';
+  }
+
+  @override
   String reminderWeekdayPlural(String weekday) {
     return '${weekday}s';
   }

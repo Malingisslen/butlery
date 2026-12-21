@@ -122,14 +122,33 @@ class ReminderSettingsViewModel extends BaseViewModel {
   bool get offerDue => available && _loaded && !_settings.offerShown;
 
   /// "Slå på" in the offer: [offered] holds the weekday and hour the sheet
-  /// showed. Either answer closes the offer for good.
-  Future<bool> acceptOffer(ReminderSettings offered) async {
+  /// showed. Either answer closes the offer for good. The phone is asked once
+  /// for both reminders; [thaw] also turns the thaw reminder on and plans it
+  /// at once, like [setThawEnabled].
+  Future<bool> acceptOffer(
+    ReminderSettings offered, {
+    bool planWeek = true,
+    bool thaw = false,
+  }) async {
+    if (!planWeek && !thaw) {
+      await declineOffer();
+      return false;
+    }
     final granted = await _service.requestPermission();
     if (isDisposed) return false;
     _permissionRefused = !granted;
+    final thawOn = thaw && granted;
     await _save(
-      offered.copyWith(planningEnabled: granted, offerShown: true),
+      offered.copyWith(
+        planningEnabled: planWeek && granted,
+        thawEnabled: thawOn ? true : _settings.thawEnabled,
+        offerShown: true,
+      ),
     );
+    final uid = _userId();
+    if (thawOn && uid != null && !isDisposed) {
+      await _thawSync?.sync(uid, force: true);
+    }
     return granted;
   }
 

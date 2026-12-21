@@ -24667,6 +24667,11 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String reminderOfferThawRow(String time) {
+    return 'Tina till morgondagen · kl. $time';
+  }
+
+  @override
   String reminderWeekdayPlural(String weekday) {
     return '${weekday}ar';
   }
