@@ -479,6 +479,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get errorPasswordRecheckRefused =>
+      'Your password couldn\'t be checked right now. Please try again later.';
+
+  @override
   String get errorSignupClosed => 'New accounts can\'t be created right now.';
 
   @override

@@ -18,6 +18,8 @@ if (!getApps().length) {
 const { logger } = require("firebase-functions/logger");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const gate = require("../account/signup-allowlist");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { DELETION_CLAIM } = require("../account/account-deletion-schedule");
 type InviteState = "valid" | "missing" | "expired";
 
 const logged: unknown[] = [];
@@ -33,6 +35,8 @@ interface FakeState {
   inviteError?: Error;
   consumed: string[];
   checked: string[];
+  passes?: Set<string>;
+  passError?: Error;
 }
 
 function fakeDeps(state: FakeState) {
@@ -50,6 +54,10 @@ function fakeDeps(state: FakeState) {
         state.consumed.push(email);
       }
       return s;
+    },
+    async consumePass(uid: string) {
+      if (state.passError) throw state.passError;
+      return state.passes?.delete(uid) ?? false;
     },
   };
 }
@@ -170,6 +178,47 @@ test("create: switch off lets an uninvited address through", async () => {
 test("sign-in: unverified, not new → refused EMAIL_UNVERIFIED", async () => {
   const msg = await refusalOf(gate.runSignInAllowlistWithDeps(fakeDeps(freshState()), password, false));
   assert.ok(msg.startsWith(gate.SIGNUP_EMAIL_UNVERIFIED), msg);
+});
+
+// BUT-2590: a password re-check reaches the gate as an ordinary sign-in.
+const recheck = { ...password, passwordSignIn: true };
+
+test("sign-in: a pass lets one unverified password sign-in through, once", async () => {
+  const deps = fakeDeps(freshState({ passes: new Set([password.uid, "someone-else"]) }));
+  await gate.runSignInAllowlistWithDeps(deps, recheck, false);
+  const msg = await refusalOf(gate.runSignInAllowlistWithDeps(deps, recheck, false));
+  assert.ok(msg.startsWith(gate.SIGNUP_EMAIL_UNVERIFIED), msg);
+});
+
+test("sign-in: a pass is not spent by another kind of sign-in", async () => {
+  const s = freshState({ passes: new Set([password.uid]) });
+  await refusalOf(gate.runSignInAllowlistWithDeps(
+    fakeDeps(s), { ...password, passwordSignIn: false }, false));
+  assert.ok(s.passes?.has(password.uid));
+});
+
+test("sign-in: a failed pass read refuses", async () => {
+  const s = freshState({ passError: new Error("unavailable") });
+  const msg = await refusalOf(gate.runSignInAllowlistWithDeps(fakeDeps(s), recheck, false));
+  assert.ok(msg.startsWith(gate.SIGNUP_EMAIL_UNVERIFIED), msg);
+});
+
+test("sign-in: an unverified account waiting for deletion can sign in to undo it", async () => {
+  await gate.runSignInAllowlistWithDeps(
+    fakeDeps(freshState()), { ...recheck, deletionPending: true }, false);
+});
+
+test("gateUser: reads the password provider and the deletion claim from the event", async () => {
+  const event = (providerId: string, customClaims?: Record<string, unknown>) => ({
+    data: { uid: "u2", email: "anna@example.com", emailVerified: false, customClaims },
+    additionalUserInfo: { providerId, isNewUser: false },
+  }) as unknown as AuthBlockingEvent;
+  const plain = gate.gateUser(event("password", { ageCompliant: true }));
+  assert.strictEqual(plain.passwordSignIn, true);
+  assert.strictEqual(plain.deletionPending, false);
+  const pending = gate.gateUser(event("google.com", { [DELETION_CLAIM]: 1 }));
+  assert.strictEqual(pending.passwordSignIn, false);
+  assert.strictEqual(pending.deletionPending, true);
 });
 
 test("sign-in: unverified, sign-up session → allowed", async () => {

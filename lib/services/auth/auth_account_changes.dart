@@ -21,9 +21,14 @@ mixin AuthAccountChanges on ChangeNotifier, StateNotifierMixin {
   void handleAccountAuthError(
     FirebaseAuthException e, {
     bool passwordSignIn = false,
+    bool passwordRecheck = false,
   }) {
     AppLogger.error('Firebase Auth Error Code: ${e.code}');
-    final mapped = mapAuthErrorToMessage(e, passwordSignIn: passwordSignIn);
+    final mapped = mapAuthErrorToMessage(
+      e,
+      passwordSignIn: passwordSignIn,
+      passwordRecheck: passwordRecheck,
+    );
     final l = AppLocale.current;
     setError(
       mapped == l.errorAuthentication
@@ -44,9 +49,7 @@ mixin AuthAccountChanges on ChangeNotifier, StateNotifierMixin {
       holdMfaChallenge(MfaResolverInfo(resolver: e.resolver));
       return false;
     } on FirebaseAuthException catch (e) {
-      // A re-check of the password counts as a sign-in for the guest list,
-      // which refuses an unverified address (BUT-2452).
-      handleAccountAuthError(e, passwordSignIn: true);
+      handleAccountAuthError(e, passwordRecheck: true);
       return false;
     } catch (e) {
       setError(AppLocale.current.errorUnexpected);

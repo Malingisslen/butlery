@@ -146,6 +146,75 @@ async function journeyRevokeOtherSessions({ db, auth, uid, email, revoke, fetchF
   return { name, ok: problems.length === 0, detail: problems.join("; ") || `second session ends with "${bAfter}", new session works, notice written` };
 }
 
+/**
+ * BUT-2590, against the DEPLOYED sign-in gate: an old unverified account is
+ * refused, a pass admits one password re-check, that session can move the
+ * address, and an account waiting for deletion can sign in to undo it.
+ */
+async function journeyUnverifiedReauth({ db, auth, uid, email, runId, writePass, deletionClaim, fetchFn, pauseMs, apiKey }) {
+  const name = "unverified-reauth";
+  const problems = [];
+  const gate = ((await db.collection("system").doc("config").get()).data() || {}).signupAllowlistEnabled;
+  if (gate === false) return { name, ok: false, detail: "the guest list is off in staging, so nothing was measured" };
+  // Past the gate's two-minute sign-up window, without waiting for it.
+  const old = new Date(Date.now() - 60 * 60 * 1000).toUTCString();
+  await auth.deleteUser(uid);
+  const imported = await auth.importUsers([{ uid, email, emailVerified: false, metadata: { creationTime: old, lastSignInTime: old } }]);
+  if (imported.failureCount) throw new Error(`import failed: ${imported.errors[0].error.code}`);
+  const credentials = { email, password: `Pw-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}!` };
+  await auth.updateUser(uid, { password: credentials.password });
+  const attempt = (c = credentials) => restSession(fetchFn, c, apiKey).then((s) => ({ s }), (e) => ({ error: e.message }));
+  const refused = (r) => Boolean(r.error && /BLOCKING_FUNCTION|SIGNUP_EMAIL_UNVERIFIED/.test(r.error));
+
+  const before = await attempt();
+  if (!refused(before)) problems.push(`without a pass: ${before.error || "signed in"}`);
+  await writePass(db, uid, Date.now());
+  const wrong = await attempt({ email, password: "wrong-password-1!" });
+  if (!wrong.error || refused(wrong)) problems.push(`wrong password with a pass: ${wrong.error || "signed in"}`);
+  const withPass = await attempt();
+  if (!withPass.s) problems.push(`with a pass: ${withPass.error}`);
+  const again = await attempt();
+  if (!refused(again)) problems.push(`second use of the pass: ${again.error || "signed in"}`);
+
+  const newEmail = syntheticEmail(`${runId}-unverified-new`);
+  if (withPass.s) {
+    const post = async (method, body) => {
+      const res = await fetchFn(`https://identitytoolkit.googleapis.com/v1/accounts:${method}?key=${apiKey}`,
+        { method: "POST", headers: { "content-type": "application/json", referer: STAGING_REFERER }, body: JSON.stringify(body) });
+      const json = await res.json();
+      return { json, error: res.ok ? null : (json.error && json.error.message) || `http ${res.status}` };
+    };
+    // A password change revokes the older sessions; the one that made it must
+    // still count as live, or the next re-check gets no pass.
+    // Token validity is counted in whole seconds, hence the pause.
+    await sleep(pauseMs);
+    credentials.password += "2";
+    const changed = await post("update", { idToken: withPass.s.idToken, password: credentials.password, returnSecureToken: true });
+    if (changed.error) problems.push(`changing the password: ${changed.error}`);
+    const live = await auth.verifyIdToken(changed.json.idToken || "", true).then(() => null, (e) => e.code);
+    if (live) problems.push(`the session that changed the password reads as ${live}`);
+    const { error: asked } = await post("sendOobCode", { requestType: "VERIFY_AND_CHANGE_EMAIL", idToken: changed.json.idToken, newEmail });
+    if (asked) problems.push(`asking for the change: ${asked}`);
+    const link = new URL(await auth.generateVerifyAndChangeEmailLink(email, newEmail));
+    const { error: applied } = await post("update", { oobCode: link.searchParams.get("oobCode") });
+    if (applied) problems.push(`opening the link: ${applied}`);
+    const user = await auth.getUser(uid);
+    if (user.email !== newEmail || !user.emailVerified) problems.push("the address did not change to a verified one");
+    const moved = await attempt({ ...credentials, email: newEmail });
+    if (!moved.s) problems.push(`sign-in with the new address: ${moved.error}`);
+  }
+
+  await auth.updateUser(uid, { emailVerified: false });
+  const current = { ...credentials, email: (await auth.getUser(uid)).email };
+  await auth.setCustomUserClaims(uid, { [deletionClaim]: Date.now() });
+  const undo = await attempt(current);
+  if (!undo.s) problems.push(`waiting for deletion: ${undo.error}`);
+  await auth.setCustomUserClaims(uid, {});
+  const after = await attempt(current);
+  if (!refused(after)) problems.push(`after the undo: ${after.error || "signed in"}`);
+  return { name, ok: problems.length === 0, detail: problems.join("; ") || "refused without a pass, one re-check with it, address changed, undo possible" };
+}
+
 /** A plain JS value as a Firestore REST `Value`. */
 function restValue(v) {
   if (v === null || v === undefined) return { nullValue: null };
@@ -436,6 +505,7 @@ async function withSyntheticAccount({ auth, db, runId, suffix }, body) {
     await auth.deleteUser(user.uid).catch(() => {});
     await db.recursiveDelete(db.collection("users").doc(user.uid)).catch(() => {});
     await db.collection("account_deletion_requests").doc(user.uid).delete().catch(() => {});
+    await db.collection("system_rate_limits").doc(`${user.uid}_signInPass`).delete().catch(() => {});
   }
 }
 
@@ -466,6 +536,11 @@ async function runJourneys({ db, auth, storage, runId, injectFailure, deletion, 
     await run("revoke-other-sessions", (uid, email) =>
       journeyRevokeOtherSessions({ db, auth, uid, email, revoke: sessions.revoke, fetchFn: sessions.fetchFn, pauseMs: sessions.pauseMs, apiKey: sessions.apiKey }),
     );
+    if (sessions.writePass) {
+      await run("unverified-reauth", (uid, email) =>
+        journeyUnverifiedReauth({ db, auth, uid, email, runId, writePass: sessions.writePass, deletionClaim: deletion.claim, fetchFn: sessions.fetchFn, pauseMs: sessions.pauseMs, apiKey: sessions.apiKey }),
+      );
+    }
   }
   if (sessions) {
     try {
@@ -538,6 +613,7 @@ async function main() {
     erasure: { erase: del.runAccountDeletionWithDeps },
     sessions: {
       revoke: require("../lib/account/revoke-other-sessions").runRevokeOtherSessions,
+      writePass: require("../lib/account/sign-in-pass").writeSignInPass,
       fetchFn: fetch,
       apiKey: stagingWebApiKey(),
       pauseMs: 1500,
@@ -559,4 +635,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { runJourneys, journeyDeletionGrace, journeyErasure, journeyRevokeOtherSessions, journeyHouseholdRecipeGrant, journeyReportCloseModerator, journeyMenuForgedCreator, isoWeekKey, restValue, syntheticEmail, parseArgs };
+module.exports = { runJourneys, journeyDeletionGrace, journeyErasure, journeyRevokeOtherSessions, journeyUnverifiedReauth, journeyHouseholdRecipeGrant, journeyReportCloseModerator, journeyMenuForgedCreator, isoWeekKey, restValue, syntheticEmail, parseArgs };
