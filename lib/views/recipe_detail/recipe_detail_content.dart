@@ -7,6 +7,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/core/utils/snackbar_utils.dart';
+import 'package:butlery/services/permission_service.dart';
+import 'package:butlery/utils/text/ingredient_swap.dart';
+import 'package:butlery/services/recipe/ingredient_swap_action.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/captured_snackbars.dart';
 import 'package:butlery/models/recipe/ingredient_display_row.dart';
@@ -492,7 +497,7 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
             ),
           ),
         ),
-        if (_canSuggestSwap)
+        if (_canSuggestSwap && _lineCanBeSwapped(ingredientIndex))
           IngredientSuggestionRow(
             ingredientName: parsed.name,
             allergenKeys: userAllergenPrefs!,
@@ -504,21 +509,56 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
 
   /// A swap writes to the recipe, so only the owner's own recipe offers one.
   bool get _canSuggestSwap =>
-      viewModel.recipe.isPersonal && (userAllergenPrefs?.isNotEmpty ?? false);
+      (userAllergenPrefs?.isNotEmpty ?? false) &&
+      canSaveSwap(
+        viewModel.recipe,
+        ServiceLocator.tryGet<PermissionService>()?.currentUserId,
+      );
+
+  /// False for a line a swap would garble; see [swappedIngredientLine].
+  bool _lineCanBeSwapped(int index) {
+    final lines = viewModel.recipe.ingredients;
+    const probe = IngredientSubstitution(name: 'x', ratio: 1);
+    return index >= 0 &&
+        index < lines.length &&
+        swappedIngredientLine(lines[index], probe) != null;
+  }
 
   Future<void> _applySwap(int index, IngredientSubstitution swap) async {
-    final recipe = viewModel.recipe;
-    if (index < 0 || index >= recipe.ingredients.length) return;
     final snackBars = CapturedSnackBars.capture(context);
     final failed = context.l10n.ingredientSwapFailed;
-    final ok = await viewModel.recipeService.updateIngredient(
-      recipe.id,
-      index,
-      swappedIngredientLine(recipe.ingredients[index], swap),
-    );
-    if (!ok && mounted) {
-      snackBars.showFailure(what: failed);
+    IngredientSwapUndo? undo;
+    try {
+      undo = await applyIngredientSwap(
+        viewModel.recipeService,
+        recipe: viewModel.recipe,
+        index: index,
+        swap: swap,
+      );
+    } catch (e) {
+      AppLogger.error('Ingredient swap failed', e);
     }
+    if (!mounted) return;
+    if (undo == null) {
+      snackBars.showFailure(what: failed);
+      return;
+    }
+    final restore = undo;
+    final undoFailed = context.l10n.ingredientSwapUndoFailed;
+    SnackBarUtils.showSuccessWithAction(
+      context,
+      context.l10n.cookingModeSubstitutionApplied,
+      actionLabel: context.l10n.commonUndo,
+      onAction: () async {
+        var restored = false;
+        try {
+          restored = await restore();
+        } catch (e) {
+          AppLogger.error('Undoing the ingredient swap failed', e);
+        }
+        if (!restored) snackBars.showFailure(what: undoFailed);
+      },
+    );
   }
 
   /// Instructions tab with checkable steps.

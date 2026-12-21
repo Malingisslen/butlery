@@ -21464,5 +21464,17 @@
   "shoppingPantryUndoFailed": "Kunde inte ångra. Varan ligger kvar i skafferiet.",
   "@shoppingPantryUndoFailed": {
     "description": "Shown when Ångra after a shopping check-off could not take the item back out of the pantry (H-39)."
+  },
+  "cookingModeSubstitutionNotYours": "Du kan inte ändra det här receptet, så bytet kan inte sparas.",
+  "@cookingModeSubstitutionNotYours": {
+    "description": "Substitution sheet in cooking mode, on a recipe the user cannot save"
+  },
+  "ingredientSwapUndoFailed": "Bytet kunde inte ångras",
+  "@ingredientSwapUndoFailed": {
+    "description": "Undo after an ingredient swap could not restore the line"
+  },
+  "cookingModeSubstitutionUnreadable": "Den här raden kan inte bytas automatiskt. Ändra den i receptet.",
+  "@cookingModeSubstitutionUnreadable": {
+    "description": "Substitution sheet: the ingredient line has a shape a swap would garble"
   }
 }

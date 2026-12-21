@@ -17,7 +17,8 @@ import 'package:butlery/core/providers/application_provider.dart';
 
 /// ViewModel for cooking mode — manages portion scaling, step tracking, and font scale.
 class CookingModeViewModel extends ChangeNotifier {
-  final Recipe recipe;
+  Recipe _recipe;
+  Recipe get recipe => _recipe;
 
   late int _currentPortions;
   late List<String> _scaledIngredients;
@@ -60,10 +61,10 @@ class CookingModeViewModel extends ChangeNotifier {
   bool _presenceSourced = false;
 
   CookingModeViewModel({
-    required this.recipe,
+    required Recipe recipe,
     this.presentServings,
     int initialStepIndex = 0,
-  }) {
+  }) : _recipe = recipe {
     if (initialStepIndex > 0 && initialStepIndex < totalSteps) {
       _currentStepIndex = initialStepIndex;
       _maxVisitedIndex = initialStepIndex;
@@ -110,6 +111,23 @@ class CookingModeViewModel extends ChangeNotifier {
       _userService = ServiceLocator.tryGet<OwnProfileReader>();
       _userService?.addListener(_onUserServiceChanged);
     } catch (_) {}
+  }
+
+  /// Takes over the saved recipe after an ingredient was swapped or restored
+  /// while cooking, at the portion count already chosen.
+  void replaceRecipe(Recipe updated) {
+    _recipe = updated;
+    final base = updated.portions;
+    _scaledIngredients = base != null && base > 0 && base != _currentPortions
+        ? PortionScalerLogic.scaleEntries(
+            updated.structuredIngredients,
+            base,
+            _currentPortions,
+            false,
+          )
+        : List.from(updated.ingredients);
+    _rebuildIngredientRows();
+    notifyListeners();
   }
 
   /// BUT-1515: re-apply the household-size default after the user profile

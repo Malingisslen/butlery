@@ -38626,6 +38626,24 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Kunde inte ångra. Varan ligger kvar i skafferiet.'**
   String get shoppingPantryUndoFailed;
+
+  /// Substitution sheet in cooking mode, on a recipe the user cannot save
+  ///
+  /// In sv, this message translates to:
+  /// **'Du kan inte ändra det här receptet, så bytet kan inte sparas.'**
+  String get cookingModeSubstitutionNotYours;
+
+  /// Undo after an ingredient swap could not restore the line
+  ///
+  /// In sv, this message translates to:
+  /// **'Bytet kunde inte ångras'**
+  String get ingredientSwapUndoFailed;
+
+  /// Substitution sheet: the ingredient line has a shape a swap would garble
+  ///
+  /// In sv, this message translates to:
+  /// **'Den här raden kan inte bytas automatiskt. Ändra den i receptet.'**
+  String get cookingModeSubstitutionUnreadable;
 }
 
 class _AppLocalizationsDelegate

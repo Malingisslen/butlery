@@ -15,10 +15,12 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/error_text_style.dart';
-import 'package:butlery/utils/text/ingredient_parser.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
+
+export 'package:butlery/utils/text/ingredient_swap.dart'
+    show swappedIngredientLine;
 
 /// What the row shows once the lookups are done.
 @immutable
@@ -60,17 +62,6 @@ Future<IngredientSuggestion?> findIngredientSuggestion({
     allergens: reading.keys.toList(),
     swap: safe.first,
   );
-}
-
-/// The recipe line with the ingredient name replaced and the amount and unit
-/// kept as written. Falls back to the substitute's name alone when the parsed
-/// name cannot be found in the line.
-String swappedIngredientLine(String rawLine, IngredientSubstitution swap) {
-  final name = IngredientParser.parseIngredient(rawLine).name;
-  if (name.isEmpty) return swap.name;
-  final at = rawLine.toLowerCase().indexOf(name.toLowerCase());
-  if (at < 0) return swap.name;
-  return rawLine.replaceRange(at, at + name.length, swap.name);
 }
 
 class IngredientSuggestionRow extends StatefulWidget {
