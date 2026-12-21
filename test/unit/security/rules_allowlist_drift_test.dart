@@ -158,6 +158,11 @@ const _knowinglyUncovered = <_Uncovered>[
     'match /user_moderation/{userId}',
   ),
   _Uncovered('recipe_comments/{id}/likes', 'match /likes/{userId}'),
+  // A week's `review` map (hushållet del 8): written inline by
+  // FirebaseWeekReviewRepository, with no toFirestore to compare against;
+  // the repository's own test reads the map it writes.
+  _Uncovered('week review — set', 'function weekReviewFresh(r)'),
+  _Uncovered('week review — undone', 'function weekReviewUndone('),
   _Uncovered(
     'households/{hid}/lists/main head — no app writer yet',
     'function householdListHeadValid()',
@@ -692,9 +697,12 @@ void main() {
     // the update's affectedKeys().hasOnly, a diff restriction.
     // Hushållet del 5b added one: the keys().hasOnly of a member's trip,
     // guarded in allowlists.
+    // Hushållet del 8 added three: the keys().hasOnly of a week's `review`
+    // when set and when undone (both in _knowinglyUncovered), and the member
+    // update's affectedKeys().hasOnly, a diff restriction.
     expect(
       'hasOnly('.allMatches(rules).length,
-      88,
+      91,
       reason:
           'the `hasOnly(` population changed. Reclassify the new call before '
           'touching this number — it counts `keys().hasOnly`, '
