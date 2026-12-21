@@ -4,22 +4,17 @@ library;
 import 'dart:typed_data';
 
 import 'package:mocktail/mocktail.dart';
-import 'package:permission_handler/permission_handler.dart';
 
-import 'package:butlery/core/utils/os_permission_helper.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/user_service.dart';
-import 'package:butlery/services/voice/voice_capture_service.dart';
 import 'package:butlery/viewmodels/archive_import_viewmodel.dart';
-import 'package:butlery/viewmodels/import/voice_import_viewmodel.dart';
 import 'package:butlery/viewmodels/photo_import_viewmodel.dart';
 import 'package:butlery/viewmodels/text_import_viewmodel.dart';
 import 'package:butlery/views/file_import_view.dart';
 import 'package:butlery/views/fran_sociala_medier_view.dart';
 import 'package:butlery/views/importera_fran_arkiv_view.dart';
 import 'package:butlery/views/photo_import_view.dart';
-import 'package:butlery/views/voice_import_view.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
@@ -30,27 +25,6 @@ import '../state_host.dart';
 class _MockText extends Mock implements TextImportViewModel {}
 
 class _MockUser extends Mock implements UserService {}
-
-class _FakeVoiceCapture extends Fake implements VoiceCaptureService {
-  @override
-  Future<bool> prepareModel() async => true;
-
-  @override
-  Future<void> cancelRecording() async {}
-}
-
-class _GrantedGateway implements PermissionGateway {
-  @override
-  Future<PermissionStatus> checkStatus(Permission permission) async =>
-      PermissionStatus.granted;
-
-  @override
-  Future<PermissionStatus> request(Permission permission) async =>
-      PermissionStatus.granted;
-
-  @override
-  Future<bool> openSettings() async => true;
-}
 
 final reviewImportHosts = <String, StateHost>{
   'FileImportView': StateHost(
@@ -121,18 +95,6 @@ final reviewImportHosts = <String, StateHost>{
       ).thenReturn(UserAllergenPreferences.defaults);
       TestServiceLocator.registerMock<UserService>(user);
       return const PhotoImportView();
-    },
-  ),
-  'VoiceImportView': StateHost(
-    build: (ctx) async {
-      final manager = MockImportManager();
-      TestServiceLocator.registerFactory<VoiceImportViewModel>(
-        () => VoiceImportViewModel(
-          importManager: manager,
-          voiceCapture: _FakeVoiceCapture(),
-        ),
-      );
-      return VoiceImportView(permissionGateway: _GrantedGateway());
     },
   ),
 };

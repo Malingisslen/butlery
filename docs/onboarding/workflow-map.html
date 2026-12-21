@@ -216,12 +216,6 @@
       "path": "lib/widgets/menu/calendar/lunchbox_sheet.dart, lib/widgets/menu/calendar/lunchbox_flow.dart, lib/widgets/menu/calendar/lunchbox_stock_section.dart"
     },
     {
-      "id": "v-voice-import",
-      "label": "Tala in recept (guidad diktering)",
-      "context": "view",
-      "path": "lib/views/voice_import_view.dart"
-    },
-    {
       "id": "svc-voice-capture",
       "label": "Röstinmatning (KB-Whisper på enheten)",
       "context": "service",
@@ -3098,31 +3092,24 @@
     },
     {
       "id": "flow-voice-import",
-      "label": "tala in recept (röstimport)",
-      "description": "IMP-12 (kb-whisper-planen, riktning B beslutad 2026-07-13): tre guidade sektioner (namn → ingredienser → gör så här) dikteras i valfri ordning i voice_import_view; varje sektion transkriberas PÅ ENHETEN av KB-Whisper via VoiceCaptureService (ljudet raderas på alla utfallsvägar), texten är alltid redigerbar. voice_transcript_assembler bygger kanonisk svensk recepttext (Ingredienser:/Gör så här:-rubriker, ingrediensuppräkning splittras per rad) så den deterministiska textparsern klarar jobbet utan LLM. ImportManager.importVoiceTranscript är ingången: rate-limit + en parse_events-rad med kanalen 'voice' (aldrig 'text' — mätbarhetsvillkor från integrationsgranskningen), VoiceImportStrategy stämplar SourceArtefactType.voiceDictation. Lyckad parse → SkrivSjalvReceptView-granskning; svag parse → assisted-import-dialogen.",
+      "label": "tala in recept (mikrofon i formuläret)",
+      "description": "IMP-12 (Malin 2026-12-20, kort \"Öppna formuläret\"; mikrofon i fälten): Tala in i plusarket öppnar det EN receptformuläret i Tala in-läget (Routes.voiceImport bygger RecipeFormView med RecipeFormEntry.voice), rubriken är Tala in recept och en rad under toppen säger att man trycker på mikrofonen vid varje del. Titelfältet, Ingredienser och Gör så här har var sin mikrofon (VoicePromptButton). Ingen mikrofon startar av sig själv: mikrofonfrågan kommer först vid tryck. Varje del transkriberas PÅ ENHETEN av KB-Whisper via VoiceCaptureService (ljudet raderas på alla utfallsvägar) och landar redigerbart i sitt fält: titeln ersätts, ingredienser och steg delas i rader (splitSpokenIngredients, splitSpokenSteps i voice_transcript_assembler) och läggs efter det som redan står, med Ångra. Det går ingen import genom ImportManager, så ingen parse_events-rad och ingen användningsräkning skrivs för röstkanalen, och receptet får ingen voiceDictation-artefakt; sparandet är formulärets vanliga.",
       "features": [
         "IMP-12"
       ],
       "steps": [
         {
-          "from": "v-voice-import",
-          "to": "svc-voice-capture",
-          "payload": "per sektion: push-to-talk (3 min-tak, auto-stopp) → 16 kHz WAV → KB-Whisper på enheten (120 s transkriberings-deadline) → redigerbart transkript i sektionskortet",
-          "transport": "method call",
-          "verified": true
-        },
-        {
-          "from": "v-voice-import",
-          "to": "svc-import-manager",
-          "payload": "importVoiceTranscript(assemblerad kanonisk recepttext) — rate-limit basic('auto') + en parse_events-rad med channel='voice', skriven av ImportManager efter importen (BUT-2238)",
-          "transport": "method call",
-          "verified": true
-        },
-        {
-          "from": "svc-import-manager",
+          "from": "v-add-recipe-hub",
           "to": "v-recipe-form",
-          "payload": "lyckad parse → Recipe med SourceArtefactType.voiceDictation → granska + spara (samma väg som alla importer, och även här skickas tillbehörs-/variantnamnen med som relatedNames till formuläret); svag parse → assisted-import-dialogen",
+          "payload": "Tala in-kortet i plusarket pushar Routes.voiceImport, som öppnar formuläret i Tala in-läget (ManualEntryRoute.voicePage)",
           "transport": "navigation",
+          "verified": true
+        },
+        {
+          "from": "v-recipe-form",
+          "to": "svc-voice-capture",
+          "payload": "per fält (titel, ingredienser, gör så här): push-to-talk (3 min-tak, auto-stopp) → 16 kHz WAV → KB-Whisper på enheten (120 s transkriberings-deadline) → text i fältet, redigerbar, med Ångra",
+          "transport": "method call",
           "verified": true
         }
       ],

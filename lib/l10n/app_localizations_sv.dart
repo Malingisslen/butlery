@@ -1255,6 +1255,16 @@ class AppLocalizationsSv extends AppLocalizations {
       'Listan är full, så allt du sa fick inte plats';
 
   @override
+  String get recipeDictateTitle => 'Tala in titel';
+
+  @override
+  String get recipeDictationTitleSet => 'Titeln är ändrad';
+
+  @override
+  String get recipeFormVoiceHint =>
+      'Tryck på mikrofonen vid varje del och säg vad som ska stå där';
+
+  @override
   String get voiceMicRationaleBody =>
       'Butlery använder mikrofonen för att du ska kunna tala i stället för att skriva. Ljudet tolkas direkt i telefonen och skickas aldrig vidare.';
 
@@ -1278,52 +1288,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get voicePromptOpenSettings => 'Öppna inställningar';
-
-  @override
-  String get voiceImportTitle => 'Tala in recept';
-
-  @override
-  String get voiceImportIntro =>
-      'Tala in receptet i tre delar, i valfri ordning. Texten går alltid att ändra innan receptet importeras';
-
-  @override
-  String get voiceImportSectionTitle => 'Rättens namn';
-
-  @override
-  String get voiceImportSectionIngredients => 'Ingredienser';
-
-  @override
-  String get voiceImportSectionSteps => 'Gör så här';
-
-  @override
-  String get voiceImportPromptTitle => 'Vad heter rätten?';
-
-  @override
-  String get voiceImportPromptIngredients =>
-      'Läs upp ingredienserna, en i taget';
-
-  @override
-  String get voiceImportPromptSteps => 'Berätta hur du gör';
-
-  @override
-  String get voiceImportTypeHint => 'Eller skriv här';
-
-  @override
-  String get voiceImportSubmit => 'Importera receptet';
-
-  @override
-  String get voiceImportImporting => 'Importerar …';
-
-  @override
-  String get voiceImportSubmitHint =>
-      'Knappen låses upp när alla tre delar har text';
-
-  @override
-  String get voiceImportFailed =>
-      'Receptet kunde inte tolkas den här gången. Texten går att justera och prova igen';
-
-  @override
-  String get voiceImportMicRationaleTitle => 'Mikrofon för receptinläsning';
 
   @override
   String get recipeVoiceImport => 'Tala in recept';
@@ -21136,9 +21100,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get importPreviewReadyHeading => 'Klara att spara';
-
-  @override
-  String get voiceListeningWord => 'hör dig …';
 
   @override
   String get importPhotoCameraButton => 'Fota nu';

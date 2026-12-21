@@ -221,6 +221,13 @@ class AppRouter {
             Routes.getAnimationType(routeName),
           );
 
+        case Routes.voiceImport:
+          return _buildRoute(
+            ManualEntryRoute.voicePage(),
+            settings,
+            Routes.getAnimationType(routeName),
+          );
+
         case Routes.fromSocialMedia:
           return _buildRoute(
             FranSocialaMedierView.fromRouteArguments(settings.arguments),
