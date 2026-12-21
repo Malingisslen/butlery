@@ -18510,6 +18510,17 @@ class AppLocalizationsSv extends AppLocalizations {
   String get familyPeopleSection => 'Personer i hushållet';
 
   @override
+  String familyPeopleCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personer',
+      one: '1 person',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String familyAllergiesCount(int on, int total) {
     return '$on av $total på';
   }
@@ -18528,6 +18539,12 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get familyRecipeShareSection => 'Dina recept';
+
+  @override
+  String get familyRecipeShareSummaryOn => 'På';
+
+  @override
+  String get familyRecipeShareSummaryOff => 'Av';
 
   @override
   String get familyRecipeShareTitle => 'Dela mina recept med hushållet';

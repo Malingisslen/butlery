@@ -2365,7 +2365,7 @@
     },
     {
       "id": "svc-fcm",
-      "label": "FCMService — push-mottagning",
+      "label": "FCMService — push-mottagning (endast mobilappen)",
       "context": "service",
       "path": "lib/services/notifications/fcm_service.dart"
     },
@@ -7208,7 +7208,7 @@
     {
       "id": "flow-soc-5",
       "label": "aktivitetsflöde",
-      "description": "Flödesfliken visar vänners cook-snaps och receptdelningar, paginerat och filtrerbart. Läser samma activity_events-samling som cook-snap-flödet skriver till.",
+      "description": "Flödesfliken visar vänners cook-snaps och receptdelningar, paginerat och filtrerbart. Läser samma activity_events-samling som cook-snap-flödet skriver till. Ett flödeskort visar receptbilden (activity_event.recipeImageUrl, som recipe_sharing_manager skriver vid delning) när inget foto finns.",
       "features": [
         "SOC-17"
       ],
@@ -8465,7 +8465,7 @@
     {
       "id": "flow-set-2",
       "label": "Notiser",
-      "description": "Notisinkorg, deep-link-routing, klientinitierad social push via en delad sändningsspärr (Remote Config + tysta timmar + dagstak), samt schemalagd winback och veckodigest. BUT-1664 (2026-07-25): batch-utskick (sendNotificationBatch) debiteras nu ur en EGEN hink, en token per notis i stället för en platt token per anrop, vilket stänger ett läge där ett fåtal batch-anrop kunde skicka långt fler pushar per minut än enkelutskicken tillät. BUT-1692 (2026-07-30): batch-nekandet går nu genom enforceRateLimit i stället för checkRateLimit + ett lokalt kast, så en spärrad batch också lämnar en rate_limit_violation-rad i system_events för övervakning; enkelutskicket (sendNotification) kastar fortfarande lokalt och skriver ingen sådan rad. Batch-taket (100 notiser) och batch-hinkens maxTokens är samma beslut och låses till samma tal av ett test.",
+      "description": "Notisinkorg, deep-link-routing (push levereras bara till mobilappen: på webben registreras ingen FCM-token och inget tillstånd begärs, och servern hoppar över tokens med platform 'web'), klientinitierad social push via en delad sändningsspärr (Remote Config + tysta timmar + dagstak), samt schemalagd winback och veckodigest. BUT-1664 (2026-07-25): batch-utskick (sendNotificationBatch) debiteras nu ur en EGEN hink, en token per notis i stället för en platt token per anrop, vilket stänger ett läge där ett fåtal batch-anrop kunde skicka långt fler pushar per minut än enkelutskicken tillät. BUT-1692 (2026-07-30): batch-nekandet går nu genom enforceRateLimit i stället för checkRateLimit + ett lokalt kast, så en spärrad batch också lämnar en rate_limit_violation-rad i system_events för övervakning; enkelutskicket (sendNotification) kastar fortfarande lokalt och skriver ingen sådan rad. Batch-taket (100 notiser) och batch-hinkens maxTokens är samma beslut och låses till samma tal av ett test.",
       "features": [
         "SET-07",
         "SET-08",

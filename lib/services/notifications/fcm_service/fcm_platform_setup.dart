@@ -11,6 +11,10 @@ import 'package:butlery/core/utils/logger.dart';
 class FcmPlatformSetup {
   FcmPlatformSetup._();
 
+  /// Server push is for the mobile app only (S-91, Malin 2026-12-20): the web
+  /// build asks for no notification permission and mints or stores no token.
+  static const bool serverPushSupported = !kIsWeb;
+
   static const String _generalChannelId = 'butlery_general';
   static const String _socialChannelId = 'butlery_social';
   static const String _messagingChannelId = 'butlery_messaging';

@@ -18666,6 +18666,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get familyPeopleSection => 'People in the household';
 
   @override
+  String familyPeopleCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String familyAllergiesCount(int on, int total) {
     return '$on of $total on';
   }
@@ -18684,6 +18695,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get familyRecipeShareSection => 'Your recipes';
+
+  @override
+  String get familyRecipeShareSummaryOn => 'On';
+
+  @override
+  String get familyRecipeShareSummaryOff => 'Off';
 
   @override
   String get familyRecipeShareTitle => 'Share my recipes with the household';

@@ -28504,6 +28504,12 @@ abstract class AppLocalizations {
   /// **'Personer i hushållet'**
   String get familyPeopleSection;
 
+  /// Summary on the folded 'People in the household' row of Familj & hushåll: how many people the household holds.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 person} other{{count} personer}}'**
+  String familyPeopleCount(int count);
+
   /// Subtitle of the household allergy row: how many of the allergy switches are on.
   ///
   /// In sv, this message translates to:
@@ -28539,6 +28545,18 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Dina recept'**
   String get familyRecipeShareSection;
+
+  /// Summary on the folded 'Your recipes' row of Familj & hushåll when sharing with the household is on.
+  ///
+  /// In sv, this message translates to:
+  /// **'På'**
+  String get familyRecipeShareSummaryOn;
+
+  /// Summary on the folded 'Your recipes' row of Familj & hushåll when sharing with the household is off.
+  ///
+  /// In sv, this message translates to:
+  /// **'Av'**
+  String get familyRecipeShareSummaryOff;
 
   /// BUT-2561 del 3b: switch title
   ///

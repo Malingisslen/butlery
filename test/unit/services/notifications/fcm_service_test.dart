@@ -31,6 +31,7 @@ import 'package:butlery/models/account/user_consent.dart';
 import 'package:butlery/services/account/consent_service.dart';
 import 'package:butlery/services/notifications/fcm_service.dart';
 import 'package:butlery/services/user_service.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/widgets/common/feedback_fab.dart' show appNavigatorKey;
 
 import '../../../test_support/base_unit_test.dart';
@@ -167,13 +168,18 @@ class _MockUserService extends Mock implements UserService {}
 /// The lookups are inert here: this file tests FCMService's own behaviour.
 /// Which service each lookup reaches is pinned by
 /// messaging_module_fcm_wiring_test.dart.
-FCMService _newFcm(FirebaseMessaging messaging) => FCMService(
+FCMService _newFcm(
+  FirebaseMessaging messaging, {
+  bool? serverPushSupported,
+  OwnProfileEditor? Function()? getUserService,
+}) => FCMService(
   messaging: messaging,
-  getUserService: () => null,
+  getUserService: getUserService ?? () => null,
   getRecipeRepository: () => throw StateError('not wired in this test'),
   getSharedMenuRepository: () => throw StateError('not wired in this test'),
   getRecipeService: () => throw StateError('not wired in this test'),
   getPermissionService: () => throw StateError('not wired in this test'),
+  serverPushSupported: serverPushSupported,
 );
 
 void main() {
@@ -532,6 +538,74 @@ void main() {
 
         expect(recording.requestPermissionCalls, 0);
         expect(recording.getTokenCalls, 0);
+      });
+
+      // S-91: server push is mobile only. The consented control above
+      // the web case is what shows the counters can see these calls.
+      test('with push consent on mobile it asks and fetches a token', () async {
+        final recording = _RecordingMessaging();
+        service = _newFcm(recording, serverPushSupported: true);
+        final consent = _RecordingConsent()..setConsent(true);
+
+        await service.initialize(consentService: consent);
+
+        expect(recording.requestPermissionCalls, 1);
+        expect(recording.getTokenCalls, 1);
+      });
+
+      test('on web it asks for no permission even with consent', () async {
+        final recording = _RecordingMessaging();
+        service = _newFcm(recording, serverPushSupported: false);
+        final consent = _RecordingConsent()..setConsent(true);
+
+        await service.initialize(consentService: consent);
+
+        expect(recording.requestPermissionCalls, 0);
+        expect(recording.getTokenCalls, 0);
+      });
+    });
+
+    group('Web build (serverPushSupported: false)', () {
+      late _RecordingMessaging recording;
+      late _MockUserService userService;
+
+      setUp(() {
+        recording = _RecordingMessaging()
+          ..setFirebaseMessagingState(token: 'web-token');
+        userService = _MockUserService();
+        when(() => userService.updateFCMToken(any())).thenAnswer((_) async {});
+        service = _newFcm(
+          recording,
+          serverPushSupported: false,
+          getUserService: () => userService,
+        );
+      });
+
+      test('a consent grant mid-session asks for nothing', () async {
+        final consent = _RecordingConsent()..setConsent(false);
+        await service.bindUserContext(consentService: consent);
+
+        consent.setConsent(true);
+        await consent.fire();
+
+        expect(recording.requestPermissionCalls, 0);
+        expect(recording.getTokenCalls, 0);
+        verifyNever(() => userService.updateFCMToken(any()));
+      });
+
+      test('getToken returns null without calling the SDK', () async {
+        expect(await service.getToken(), isNull);
+        expect(recording.getTokenCalls, 0);
+      });
+
+      test('a refreshed token is not saved even with consent', () async {
+        await service.bindUserContext(
+          consentService: _RecordingConsent()..setConsent(true),
+        );
+
+        await service.handleTokenRefreshForTest('rotated-token');
+
+        verifyNever(() => userService.updateFCMToken(any()));
       });
     });
 
