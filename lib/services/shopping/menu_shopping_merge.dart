@@ -64,10 +64,15 @@ class MenuShoppingSource {
     this.lunchboxPortions = 0,
     this.slots,
     this.choices,
+    this.ownWeek = false,
   });
 
   /// A day in the week whose generated list receives the rows.
   final DateTime week;
+
+  /// Read from the person's own week on "Min resa" (hushållet del 5b): its
+  /// rows go to their own week list, never the household's.
+  final bool ownWeek;
 
   /// Which of the week's two sources this is. Each keeps only its own rows
   /// on the list in step.

@@ -17,6 +17,7 @@ import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/slot_count_map.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/family/household_trip_service.dart';
 import 'package:butlery/services/menu/meal_dislikes.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
@@ -32,6 +33,8 @@ import 'package:butlery/viewmodels/menu/household_choice_sources.dart';
 import 'package:butlery/viewmodels/menu/week_entry_choices.dart';
 import 'package:butlery/viewmodels/menu/stock_lunch_fill.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
+import 'package:butlery/viewmodels/menu/week_trip_overlay_manager.dart';
+import 'package:butlery/viewmodels/menu/week_trip_view.dart';
 import 'package:butlery/viewmodels/menu/fixed_day_allergen_marks.dart';
 import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/viewmodels/menu/weekly_lunchboxes.dart';
@@ -43,6 +46,7 @@ import 'package:butlery/viewmodels/menu/household_put_back.dart';
 import 'package:butlery/viewmodels/menu/week_conflict_manager.dart';
 export 'package:butlery/viewmodels/menu/week_conflict_manager.dart'
     show WeekConflict, HouseholdMerge, HouseholdWeekChange;
+export 'package:butlery/viewmodels/menu/week_trip_view.dart' show WeekPlanView;
 
 part 'weekly_menu_plan_tray_dishes.dart';
 part 'weekly_menu_plan_place_self.dart';
@@ -85,6 +89,8 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     Future<Lexicon> Function()? fixedDayLexicon,
     HouseholdWeekLiveService? householdLive,
     HouseholdChoiceSources? householdChoices,
+    HouseholdTripService? householdTrips,
+    Future<List<String>?> Function()? tripRoster,
   }) : _service = service,
        _householdChoices = householdChoices ?? HouseholdChoiceSources(),
        _stockLunchFill = stockLunchFill,
@@ -97,6 +103,18 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
            MealDislikesResolver(householdLinksFromLocator()).readDislikes,
        _allergenScope = allergenScope,
        _allergenScopeOn = allergenScopeOn ?? _never {
+    _trips = WeekTripOverlayManager(
+      trips: householdTrips,
+      loadRoster: tripRoster ?? () async => null,
+      onChanged: notifyListeners,
+    );
+    _tripView = WeekTripView(
+      trips: householdTrips,
+      shownWeek: () => currentWeekStart,
+      onTripGone: () {
+        if (!isDisposed) unawaited(_load(currentWeekStart));
+      },
+    );
     _weekWritesSub = _service.weekWrites.listen(_onWeekWritten);
     _conflicts = WeekConflictManager(
       service: service,
@@ -121,6 +139,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         recipeFor: _recipeService.getRecipeById,
         onChanged: notifyListeners,
         scopeOn: _allergenScopeOn,
+        tripKeyFor: _trips.tripKeyFor,
       );
     }
     if (fixedDayRules != null && fixedDayLexicon != null) {
@@ -150,6 +169,51 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
 
   WeeklyAllergenMarks? _allergenMarks;
   FixedDayAllergenMarks? _fixedDayMarks;
+
+  /// Hushållet del 5b: only who-eats readers see the trips, never `_plan`.
+  late final WeekTripOverlayManager _trips;
+  WeekTripOverlayManager get tripOverlay => _trips;
+
+  /// Reads the week's trips afresh: the trip sheet, Få förslag, "Vilka äter?".
+  Future<void> refreshTrips() => _trips.refresh(_plan);
+
+  /// "Hushållets vecka" / "Min resa" (hushållet del 5b, Vägval B).
+  late final WeekTripView _tripView;
+  WeekPlanView get weekView => _tripView.view;
+  bool get onTrip => _tripView.onTrip;
+  String? get tripHouseholdId => _tripView.householdIdFor(_plan);
+
+  /// The signed-in person's own trip days in the shown week: the tabs show
+  /// only while there are some.
+  Set<DayOfWeek> get tripDays => _tripView.tripDaysIn(_plan, currentWeekStart);
+
+  /// The days the calendar draws; null means every day.
+  Set<DayOfWeek>? get shownDays => _tripView.shownDays(currentWeekStart);
+
+  /// [days] cut to the days "Min resa" fills; [days] itself otherwise.
+  Set<DayOfWeek> fillDaysOf(Set<DayOfWeek> days) {
+    final shown = shownDays;
+    return shown == null ? days : days.intersection(shown);
+  }
+
+  /// Copy to next week and multi-select read and write the week the scope
+  /// names, so "Min resa" does not offer them.
+  bool get wholeWeekToolsOn => !_tripView.onTrip;
+
+  /// Shows [view] and reads the shown week again in it. "Min resa" opens
+  /// only while the own trip touches the shown household week.
+  Future<void> showWeekView(WeekPlanView view) async {
+    if (view == _tripView.view) return;
+    final weekStart = currentWeekStart;
+    if (view == WeekPlanView.trip) {
+      if (!_tripView.enter(_plan, weekStart)) return;
+    } else {
+      _tripView.leave();
+    }
+    notifyListeners();
+    await _load(weekStart);
+  }
+
   StreamSubscription<Object?>? _recipesForMarksSub;
 
   final HouseholdChoiceSources _householdChoices;
@@ -209,7 +273,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
 
   @override
   void notifyListeners() {
-    _allergenMarks?.refresh(_plan);
+    _allergenMarks?.refresh(_trips.overlaid(_plan));
     super.notifyListeners();
   }
 
@@ -224,7 +288,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     final resolve = _allergenScope;
     if (resolve == null || !_allergenScopeOn()) return null;
     final week = plan ?? WeeklyMenuPlan.empty(userId: '', date: weekStart);
-    return (await resolve(week)).safeAt;
+    return (await resolve(_trips.overlaid(week)!)).safeAt;
   }
 
   /// BUT-2362: of [removed] — dishes the household allergen filter took out
@@ -237,7 +301,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     if (resolve == null || plan == null || !_allergenScopeOn()) {
       return const {};
     }
-    final scope = await resolve(plan);
+    final scope = await resolve(_trips.overlaid(plan)!);
     if (!scope.isScoped) return const {};
     final now = clock.now();
     final fromDay = IsoWeekUtils.weekStartOf(now) == currentWeekStart
@@ -275,7 +339,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     Map<String, Set<String>> byMember,
   ) => byMember.isEmpty
       ? null
-      : MealDislikes(dislikesByMember: byMember, plan: plan);
+      : MealDislikes(dislikesByMember: byMember, plan: _trips.overlaid(plan));
 
   /// BUT-1625: ids in [pool] that no meal of their kind in the week on
   /// screen could take without someone at home disliking them, from today
@@ -465,9 +529,11 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// A kept tray can outlive its week (P5-U24 keeps it 30 days): once the
   /// week it offers lies before the current week, the choice is not
   /// offered, so a past week is never filled.
+  /// Not on "Min resa": the next week is read where the scope names.
   bool get canPlaceOverflowInNextWeek {
     final reason = _tray.reason;
-    return _overflow.isNotEmpty &&
+    return !_tripView.onTrip &&
+        _overflow.isNotEmpty &&
         reason != null &&
         reason.nextWeekOffered &&
         _nextWeekNotPassed(reason, clock.now());
@@ -492,7 +558,15 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       IsoWeekUtils.weekStartOf(clock.now());
 
   bool get hasOverflow => _overflow.isNotEmpty;
-  bool get hasEntries => _plan?.isNotEmpty ?? false;
+
+  /// On "Min resa" only the dishes on the trip's days count.
+  bool get hasEntries {
+    final shown = shownDays;
+    final entries = _plan?.entries ?? const <WeeklyMenuPlanEntry>[];
+    return shown == null
+        ? entries.isNotEmpty
+        : entries.any((e) => shown.contains(e.day));
+  }
 
   WeeklyMenuPlanEntry? get dishToOffer => _plan?.firstDish(clock.now());
 
@@ -805,7 +879,9 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// Quiet: no spinner and no error. A failed read leaves [shown] as it was,
   /// and an edit made meanwhile is newer than this read, so it wins.
   Future<void> _refreshShown(WeeklyMenuPlan shown) async {
-    final read = await _service.readWeek(shown.weekStartDate);
+    final read = _tripView.onTrip
+        ? await _service.readOwnWeek(shown.weekStartDate)
+        : await _service.readWeek(shown.weekStartDate);
     if (isDisposed || read.readFailed || !identical(_plan, shown)) return;
     _plan = read.plan;
     notifyListeners();
@@ -813,13 +889,22 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
 
   Future<void> loadWeek(DateTime date) async {
     final targetWeekStart = IsoWeekUtils.weekStartOf(date);
-    if (_plan != null && _plan!.weekStartDate == targetWeekStart) return;
+    final shown = _plan;
+    if (shown != null &&
+        shown.weekStartDate == targetWeekStart &&
+        _tripView.shows(shown)) {
+      return;
+    }
     // The calendar and the screen's own start both ask for the opening week;
     // they share one read instead of paying for two.
     final inFlight = _weekLoad;
     if (inFlight != null && _weekLoadStart == targetWeekStart) {
       return inFlight;
     }
+    return _load(targetWeekStart);
+  }
+
+  Future<void> _load(DateTime targetWeekStart) async {
     final load = _fetchWeek(targetWeekStart);
     _weekLoad = load;
     _weekLoadStart = targetWeekStart;
@@ -859,8 +944,13 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
 
   Future<void> _fetchWeek(DateTime weekStart) async {
     _requestedWeekStart = weekStart;
+    final own = _tripView.holdsFor(weekStart);
     // First, so a household week's read is answered by its listener.
-    _conflicts.showWeek(weekStart);
+    if (own) {
+      _conflicts.showOwnWeek();
+    } else {
+      _conflicts.showWeek(weekStart);
+    }
     // Someone's allergens may have changed since the scope was last read.
     _allergenMarks?.invalidate();
     // P5-U24: the first read of a week in this session also brings back the
@@ -872,19 +962,26 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     await executeAsyncVoid(
       () async {
         final WeeklyMenuPlanRead read;
+        bool superseded() =>
+            isDisposed ||
+            weekStart != _requestedWeekStart ||
+            own != _tripView.onTrip;
         try {
-          read = await _service.readWeek(weekStart);
+          read = own
+              ? await _service.readOwnWeek(weekStart)
+              : await _service.readWeek(weekStart);
         } catch (e) {
           // A superseded read that throws must not put its error over the
           // week the user moved on to.
-          if (isDisposed || weekStart != _requestedWeekStart) {
+          if (superseded()) {
             AppLogger.warning('Stale week read failed: $e');
             return;
           }
           rethrow;
         }
-        // BUT-2275: a read of a week the user has already left must not land.
-        if (isDisposed || weekStart != _requestedWeekStart) return;
+        // BUT-2275: a read of a week the user has already left must not land,
+        // nor one of the tab the user has left.
+        if (superseded()) return;
         if (read.readFailed) {
           // BUT-1939. `getWeek` spells a failed read as an EMPTY plan, which is
           // indistinguishable from a week with nothing saved.
@@ -980,6 +1077,8 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     }
     if (_applyInFlight) return null;
     _applyInFlight = true;
+    // Min resa: the boxes go on the trip's days only, as the dishes do.
+    lunchboxDays = fillDaysOf(lunchboxDays);
     _lastApplyLeftWeekUnchanged = true;
     _lastStockLunchCount = 0;
     _lastStockLunchReadFailed = false;
@@ -1034,8 +1133,11 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     final ok = await _executeWrite(
       () async {
         final current = _withWishCounts(_plan, parsedRequest);
-        final emptied = replaceExisting
-            ? current?.withoutEntriesFromToday(now ?? clock.now())
+        final emptied = replaceExisting && current != null
+            ? _tripView.keepHiddenDays(
+                current,
+                current.withoutEntriesFromToday(now ?? clock.now()),
+              )
             : current;
         final base = emptied == null || stock.boxes.isEmpty
             ? emptied
@@ -1057,6 +1159,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
           now: now,
           dayPins: parsedRequest?.dayPins ?? const [],
           dinnerDays: parsedRequest?.dinnerDays,
+          fillDays: shownDays,
         );
         if (isDisposed) return;
         // Assigned only once the distribution has actually produced a result:
@@ -1412,9 +1515,13 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     final previousOverflow = _tray;
     return _executeWrite(
       () async {
-        final clearedPlan = _service.clearWeek(current);
+        final clearedPlan = _tripView.keepHiddenDays(
+          current,
+          _service.clearWeek(current),
+        );
         if (isDisposed) return;
-        final cleared = identical(clearedPlan, current)
+        // A clear only removes, so the same count is the same week.
+        final cleared = clearedPlan.entries.length == current.entries.length
             ? current
             : clearedPlan.nextRevision();
         // Snapshots read the PRE-clear values, so they are taken from `current`
@@ -1578,9 +1685,18 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// P6-U02: the visible week's placements for the merge sheet, or null
   /// when the week could not be read (a failure, never "nothing to
   /// generate").
+  ///
+  /// On the household week the trips are read once more here (hushållet del
+  /// 5b), so the amounts leave out a traveller's lunch and middag.
   Future<MenuShoppingSource?> shoppingSource() async {
     if (_readFailed) return null;
-    return _shoppingListGenerator.sourceForWeek(currentWeekStart);
+    final ownWeek = _tripView.onTrip;
+    if (!ownWeek) await _trips.refresh(_plan);
+    return _shoppingListGenerator.sourceForWeek(
+      currentWeekStart,
+      ownWeek: ownWeek,
+      overlay: ownWeek ? null : (plan) => _trips.overlaid(plan) ?? plan,
+    );
   }
 
   /// P6-U02: the pantry for the merge sheet.
@@ -1590,15 +1706,21 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// Kärnflöde 8B: whether confirming the sheet updates rows [source] wrote
   /// earlier ([MenuShoppingListGenerator.weekListHasRowsFrom]).
   bool shoppingListHasRowsFrom(MenuShoppingSource source) =>
-      _shoppingListGenerator.weekListHasRowsFrom(source.week, source.origin);
+      _shoppingListGenerator.weekListHasRowsFrom(
+        source.week,
+        source.origin,
+        ownWeek: source.ownWeek,
+      );
 
   /// Meny till lista B: the lists the sheet offers for [source]'s rows.
   MenuShoppingListTargets shoppingListTargets(MenuShoppingSource source) =>
-      _shoppingListGenerator.listTargets(source.week);
+      _shoppingListGenerator.listTargets(source.week, ownWeek: source.ownWeek);
 
   /// Whether the visible week has been sent to a shopping list.
-  bool get weekIsOnShoppingList =>
-      _shoppingListGenerator.weekHasList(currentWeekStart);
+  bool get weekIsOnShoppingList => _shoppingListGenerator.weekHasList(
+    currentWeekStart,
+    ownWeek: _tripView.onTrip,
+  );
 
   bool _mergeInFlight = false;
 
@@ -1721,7 +1843,10 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     DateTime? now,
   }) async {
     final reason = _tray.reason;
-    if (_overflow.isEmpty || reason == null || !reason.nextWeekOffered) {
+    if (_tripView.onTrip ||
+        _overflow.isEmpty ||
+        reason == null ||
+        !reason.nextWeekOffered) {
       return null;
     }
     if (recipeId != null && !_overflow.any((r) => r.id == recipeId)) {
@@ -1970,6 +2095,8 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
 
   @override
   void dispose() {
+    _trips.dispose();
+    _tripView.dispose();
     _allergenMarks?.dispose();
     _fixedDayMarks?.dispose();
     unawaited(_recipesForMarksSub?.cancel());
@@ -2038,7 +2165,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// Does NOT navigate to next week; the user stays on the current week so
   /// the copy is a non-disruptive background action.
   Future<int?> copyWeekToNext() async {
-    if (_readFailed) return null;
+    if (_readFailed || !wholeWeekToolsOn) return null;
     final from = currentWeekStart;
     final to = from.add(const Duration(days: 7));
     int? copied;
@@ -2093,7 +2220,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     required DayOfWeek toDay,
     required MealSlot toSlot,
   }) async {
-    if (_readFailed) return null;
+    if (_readFailed || !wholeWeekToolsOn) return null;
     if (_selectedEntryIds.isEmpty) return 0;
     final ids = _selectedEntryIds.toList(growable: false);
     final weekStart = currentWeekStart;

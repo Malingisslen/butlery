@@ -83,6 +83,23 @@ class HouseholdWeekLiveService extends BaseService with WidgetsBindingObserver {
 
   int _holders = 0;
 
+  /// Min resa (hushållet del 5b): the week menu shows the person's own week,
+  /// so the household week's listener closes after its grace and the app
+  /// coming back does not open it again until [wake].
+  void rest() {
+    _resting = true;
+    _watcher.pauseWatching();
+  }
+
+  /// The household week is on screen again after [rest].
+  void wake() {
+    if (!_resting) return;
+    _resting = false;
+    _watcher.resumeWatching();
+  }
+
+  bool _resting = false;
+
   /// Revision [revId] of week [weekId] as the server held it or this device
   /// sent it, or null.
   WeeklyMenuPlan? knownRevision(String weekId, String revId) =>
@@ -108,7 +125,7 @@ class HouseholdWeekLiveService extends BaseService with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     switch (state) {
       case AppLifecycleState.resumed:
-        _watcher.resumeWatching();
+        if (!_resting) _watcher.resumeWatching();
       case AppLifecycleState.paused:
       case AppLifecycleState.hidden:
         _watcher.pauseWatching();

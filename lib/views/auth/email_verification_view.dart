@@ -270,6 +270,11 @@ class _EmailVerificationViewState extends State<EmailVerificationView>
                               widget.onDismiss?.call();
                             },
                           ),
+                          ButleryTextButton(
+                            key: const ValueKey('emailVerification.signOut'),
+                            label: l.profileLogout,
+                            onPressed: _authService.signOut,
+                          ),
                         ],
                       ),
                     ),

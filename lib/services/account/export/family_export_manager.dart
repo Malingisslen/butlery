@@ -251,6 +251,31 @@ class FamilyExportManager {
         (max) => _households.exportMealBoxes(householdId, maxDocuments: max),
       ),
       ...await _dishWishes(householdId),
+      ...await _ownAway(householdId),
+    };
+  }
+
+  /// Hushållet del 5b: the requester's own trip in the household, `from` and
+  /// `to` only. Other members' trips are their data, not the requester's,
+  /// and are never read here.
+  Future<Map<String, dynamic>> _ownAway(String householdId) async {
+    const type = 'household_away';
+    final Map<String, dynamic>? trip;
+    try {
+      trip = await _households.exportOwnAway(householdId);
+    } catch (e) {
+      app_logger.AppLogger.error('[$_logTag] Failed to export $type', e);
+      return {
+        '${type}_error': 'This part could not be exported.',
+        '${type}_error_code': 'household-away-export-failed',
+      };
+    }
+    return {
+      type: [
+        if (trip != null)
+          sanitizeForJson({'from': trip['from'], 'to': trip['to']})
+              as Map<String, dynamic>,
+      ],
     };
   }
 
@@ -323,7 +348,8 @@ class FamilyExportManager {
       section.containsKey('household_list_items_error_code') ||
       section.containsKey('household_pantry_error_code') ||
       section.containsKey('household_meal_boxes_error_code') ||
-      section.containsKey('dish_wishes_error_code');
+      section.containsKey('dish_wishes_error_code') ||
+      section.containsKey('household_away_error_code');
 
   static const String householdListNote =
       'household_list_items, household_pantry and household_meal_boxes are '
@@ -381,5 +407,6 @@ class FamilyExportManager {
     'household_pantry': const [],
     'household_meal_boxes': const [],
     'dish_wishes': const [],
+    'household_away': const [],
   };
 }

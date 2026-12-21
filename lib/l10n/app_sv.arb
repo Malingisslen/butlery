@@ -9334,6 +9334,15 @@
       }
     }
   },
+  "weeklyMenuCellEatersTraveller": "{count, plural, =0{ingen äter, du är bortrest} other{{count} äter, du är bortrest}}",
+  "@weeklyMenuCellEatersTraveller": {
+    "description": "Calendar cell on the household week, for the signed-in member whose own trip covers this meal: how many of the others eat.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "weeklyMenuCellEatersAndBoxes": "{eaters} + {boxes, plural, =1{1 låda} other{{boxes} lådor}}",
   "@weeklyMenuCellEatersAndBoxes": {
     "description": "Calendar cell of a middag that also makes lunchboxes.",
@@ -10712,6 +10721,10 @@
         "type": "int"
       }
     }
+  },
+  "menuEatersTraveller": "Bortrest",
+  "@menuEatersTraveller": {
+    "description": "Who's eating sheet: shown on the chip of a member away on a trip at this meal; the chip cannot be ticked."
   },
   "menuEatersFewerPortions": "färre portioner än personer",
   "menuEatersHousehold": "Hushållet",
@@ -12106,6 +12119,7 @@
     }
   },
   "profileDeleteNoRecallWindow": "Kontot raderas efter 7 dagar. Loggar du in innan dess kan du ångra raderingen.",
+  "profileDeleteFetchData": "Hämta mina uppgifter först",
   "profileDeleteReasonLabel": "Varför raderar du kontot?",
   "profileDeleteReasonHint": "Till exempel: använder appen inte längre",
   "profileDeleteReasonHelp": "Skälet följer med till revisionsraden. Det är det enda spåret som finns efteråt, därför frågar vi före.",
@@ -21284,5 +21298,55 @@
   "dishWishesComingAlong": "{count, plural, =1{1 önskning kommer med} other{{count} önskningar kommer med}}",
   "@dishWishesComingAlong": {"description": "Line on the household week after a suggestion: how many dish wishes were placed", "placeholders": {"count": {"type": "int"}}},
   "weeklyMenuEmptyHintTeen": "En vuxen i hushållet planerar veckan. Du kan önska en rätt.",
-  "@weeklyMenuEmptyHintTeen": {"description": "Empty-week card hint for a household member who cannot edit the week (a teen); the prompt the usual hint points to is not theirs (hushållet del 6b)."}
+  "@weeklyMenuEmptyHintTeen": {"description": "Empty-week card hint for a household member who cannot edit the week (a teen); the prompt the usual hint points to is not theirs (hushållet del 6b)."},
+  "tripMenuRow": "Jag är bortrest",
+  "@tripMenuRow": {"description": "Veckomenyns ⋮-menu row that opens the trip sheet (household week)"},
+  "tripMenuRowSubtitle": "Egen vecka med egen lista de dagarna",
+  "@tripMenuRowSubtitle": {"description": "Subtitle of the trip row in the week menu's overflow menu"},
+  "tripSheetTitle": "Jag är bortrest",
+  "@tripSheetTitle": {"description": "Title of the trip sheet"},
+  "tripSheetIntro": "Välj dagarna. Du får en egen vecka med egen lista de dagarna, och hemma räknas du som borta.",
+  "@tripSheetIntro": {"description": "Intro text in the trip sheet"},
+  "tripSheetWeekHeading": "Vecka {week}",
+  "@tripSheetWeekHeading": {"description": "Heading above the day chips: the shown week's number", "placeholders": {"week": {"type": "int"}}},
+  "tripSheetPrevWeek": "Förra veckan",
+  "@tripSheetPrevWeek": {"description": "Screen-reader label of the previous-week arrow in the trip sheet"},
+  "tripSheetNextWeek": "Nästa vecka",
+  "@tripSheetNextWeek": {"description": "Screen-reader label of the next-week arrow in the trip sheet"},
+  "tripDayFirst": "Första dag",
+  "@tripDayFirst": {"description": "Screen-reader value of the chip that starts the trip"},
+  "tripDayLast": "Sista dag",
+  "@tripDayLast": {"description": "Screen-reader value of the chip that ends the trip"},
+  "tripDayOnly": "Första och sista dag",
+  "@tripDayOnly": {"description": "Screen-reader value of the chip when the trip is one day"},
+  "tripSheetSummary": "{count, plural, =1{1 dag} other{{count} dagar}}: {from} – {to}",
+  "@tripSheetSummary": {"description": "Line under the chips summing up the chosen trip", "placeholders": {"count": {"type": "int"}, "from": {"type": "String"}, "to": {"type": "String"}}},
+  "tripSheetLimit": "{days, plural, =1{En resa kan vara högst 1 dag.} other{En resa kan vara högst {days} dagar.}}",
+  "@tripSheetLimit": {"description": "Shown when the chosen trip has reached the longest allowed length", "placeholders": {"days": {"type": "int"}}},
+  "tripSheetCreate": "Skapa min resvecka",
+  "@tripSheetCreate": {"description": "Primary button of the trip sheet when no trip exists"},
+  "tripSheetSave": "Spara",
+  "@tripSheetSave": {"description": "Primary button of the trip sheet when a trip exists"},
+  "tripSheetDelete": "Ta bort resan",
+  "@tripSheetDelete": {"description": "Secondary button that removes the trip, and the confirm button"},
+  "tripSheetDeleteTitle": "Ta bort resan?",
+  "@tripSheetDeleteTitle": {"description": "Title of the confirm dialog for removing the trip"},
+  "tripSheetDeleteBody": "Du räknas som hemma igen. Din resevecka finns kvar som en vanlig egen vecka.",
+  "@tripSheetDeleteBody": {"description": "Body of the confirm dialog for removing the trip"},
+  "tripSheetOffline": "Ingen anslutning. Resan sparades inte.",
+  "@tripSheetOffline": {"description": "Error in the trip sheet when saving or removing is attempted offline"},
+  "tripSheetRefused": "Det gick inte att spara resan.",
+  "@tripSheetRefused": {"description": "Error in the trip sheet when the server refuses the trip"},
+  "weeklyMenuCellEatersBoxesTraveller": "{eaters, plural, =0{ingen äter} other{{eaters} äter}} + {boxes, plural, =1{1 låda} other{{boxes} lådor}}, du är bortrest",
+  "@weeklyMenuCellEatersBoxesTraveller": {"description": "Calendar cell of a middag that makes lunchboxes, for the member whose own trip covers it", "placeholders": {"eaters": {"type": "int"}, "boxes": {"type": "int"}}},
+  "weeklyMenuTripTabHousehold": "Hushållets vecka",
+  "@weeklyMenuTripTabHousehold": {"description": "Tab over the week menu calendar that shows the household week, while the person's own trip touches the shown week"},
+  "weeklyMenuTripTabTrip": "Min resa",
+  "@weeklyMenuTripTabTrip": {"description": "Tab over the week menu calendar that shows the person's own week for their trip days"},
+  "weeklyMenuTripLine": "Min resa · {days}",
+  "@weeklyMenuTripLine": {"description": "Line under the tabs on Min resa: the trip's days in the shown week, e.g. \"tis–tor\"", "placeholders": {"days": {"type": "String"}}},
+  "weeklyMenuTripDays": "{from}–{to}",
+  "@weeklyMenuTripDays": {"description": "The trip's first and last day in the shown week, as weekday abbreviations", "placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
+  "weeklyMenuTripBand": "Din egen vecka medan du är bortrest. Varorna går till din egen lista.",
+  "@weeklyMenuTripBand": {"description": "Band on Min resa explaining whose week and which shopping list it is"}
 }

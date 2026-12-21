@@ -111,7 +111,15 @@ class WeekConflictManager {
   /// The week menu shows the week of [weekStart].
   void showWeek(DateTime weekStart) {
     _refusedEntries.clear();
+    _live?.wake();
     _live?.show(weekStart);
+  }
+
+  /// The week menu shows the person's own week in place of the household's
+  /// ("Min resa"): the household week's listener rests.
+  void showOwnWeek() {
+    _refusedEntries.clear();
+    _live?.rest();
   }
 
   /// Saves [plan], the revision on screen, as [WeeklyMenuPlanService

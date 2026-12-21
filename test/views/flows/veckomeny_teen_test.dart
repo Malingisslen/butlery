@@ -93,6 +93,21 @@ void main() {
     expect(find.text('Spara veckan'), findsNothing);
   });
 
+  testWidgets('a teen\'s root menu still offers "Jag är bortrest"', (
+    tester,
+  ) async {
+    await open(tester, adult: false);
+    await openRootMenu(tester);
+    expect(find.text('Jag är bortrest'), findsOneWidget);
+  });
+
+  testWidgets('an adult\'s root menu offers "Jag är bortrest" on a household '
+      'week', (tester) async {
+    await open(tester, adult: true);
+    await openRootMenu(tester);
+    expect(find.text('Jag är bortrest'), findsOneWidget);
+  });
+
   testWidgets('an adult\'s root menu offers "Fasta dagar" and "Spara '
       'veckan"', (tester) async {
     await open(tester, adult: true);

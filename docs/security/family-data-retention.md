@@ -155,6 +155,24 @@ and `contributorUserIds`; a household they left is not exported
 | `contributorUserIds` | Everyone who wrote the wish; finds it for that person's erasure | Art. 6(1)(b) | No (uids) |
 | `createdAt`, `updatedAt` | Lifecycle; `createdAt` decides the 28-day purge; not a dormancy signal | Art. 6(1)(b) | N/A (housekeeping) |
 
+## Per-field record (Art. 30) — a member's own trip (BUT-2561 del 5b)
+
+`households/{hid}/household_away/{uid}`, one trip per person and household ("Jag är bortrest"),
+at most 28 days. Written and deleted only by the person, teens included, when signed in, not a
+guest, age-compliant and a member (`firestore.rules`); read by every member. Retention: deleted
+by `purgeEndedHouseholdAway` in the weekly family sweep once its `to` is before yesterday by the
+Stockholm calendar, and with the household; the dormant-household purge does not read or delete
+it. A member who leaves (`onHouseholdWritten`) and account erasure (step `household_away`, a
+collection-group query on `uid`) delete the person's trip. Art. 15: the requester's own trip
+(`from`, `to`) in the family section for the households they are a current member of; other
+members' trips are not exported.
+
+| Field | Purpose | Lawful basis | Special category? |
+|---|---|---|---|
+| `uid` | Whose trip it is, equal to the document id; finds it for that person's erasure | Art. 6(1)(b) — contract | No (a uid) |
+| `from`, `to` | The first and last day the person is away, so the household's week counts them out | Art. 6(1)(b) | No |
+| `updatedAt` | Lifecycle; not a dormancy signal | Art. 6(1)(b) | N/A (housekeeping) |
+
 ## Disclosure / portability note
 
 Per Art. 15/20, the data export (`FamilyExportManager`, Phase 5 item 14) gives a
@@ -176,7 +194,8 @@ never purged the instant it becomes eligible:
    than the line), and its newest list row's, pantry row's and meal box's
    `updatedAt` (read only when the household otherwise looks dormant). Each household
    visited also loses its weeks older than two years (`purgeOldHouseholdWeeks`,
-   below) and its dish wishes older than 28 days (`purgeOldHouseholdDishWishes`,
+   below), its dish wishes older than 28 days (`purgeOldHouseholdDishWishes`,
+   above) and its trips that ended before yesterday (`purgeEndedHouseholdAway`,
    above).
 2. **Warn pass** — a household crossing the 24-month line gets an in-app
    notification to each member and a `familyDataPurgeScheduledAt = now + 30d`
