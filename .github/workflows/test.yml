@@ -357,6 +357,103 @@ jobs:
             echo "::warning::${JOB_LABEL} duration ${DURATION_MIN}m ${DURATION_REM}s exceeded budget ${BUDGET_MIN}m"
           fi
 
+  # A bug fix must bring a test that goes red without it.
+  fix-has-red-test:
+    if: github.event_name == 'pull_request' && github.event.pull_request.draft != true
+    name: fix has a red test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # The base branch as fetched now: base.sha can lag a main the branch merged.
+      BASE_REF: origin/${{ github.base_ref }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      PR_TITLE: ${{ github.event.pull_request.title }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - name: Self-test
+        run: bash tools/check_fix_has_red_test.sh --self-test
+
+      - name: Does it apply?
+        id: plan
+        run: bash tools/check_fix_has_red_test.sh --plan --range "$BASE_REF" "$HEAD_SHA" --title "$PR_TITLE"
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0 — BUT-790 SHA-pin
+        if: steps.plan.outputs.flutter == 'true'
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: 'stable'
+          cache: true
+
+      - uses: actions/setup-node@v4
+        if: steps.plan.outputs.node == 'true'
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: functions/package-lock.json
+
+      - name: A changed test fails without the fix
+        run: bash tools/check_fix_has_red_test.sh --range "$BASE_REF" "$HEAD_SHA" --title "$PR_TITLE"
+
+  # Faults planted on the changed lines of sensitive code must be caught.
+  planted-faults:
+    if: github.event_name == 'pull_request' && github.event.pull_request.draft != true
+    name: planted faults
+    runs-on: ubuntu-latest
+    # 15 minutes of probing (--budget), one test run that may overshoot it, and setup.
+    timeout-minutes: 40
+    env:
+      # The base branch as fetched now: base.sha can lag a main the branch merged.
+      BASE_REF: origin/${{ github.base_ref }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - name: Self-test
+        run: bash tools/mutation_probe.sh --self-test
+
+      - name: Anything to probe?
+        id: plan
+        run: bash tools/mutation_probe.sh --plan --range "$BASE_REF" "$HEAD_SHA"
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0 — BUT-790 SHA-pin
+        if: steps.plan.outputs.flutter == 'true'
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: 'stable'
+          cache: true
+
+      - uses: actions/setup-node@v4
+        if: steps.plan.outputs.node == 'true'
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: functions/package-lock.json
+
+      - name: Install Flutter packages
+        if: steps.plan.outputs.flutter == 'true'
+        run: flutter pub get
+
+      - name: Install function packages
+        if: steps.plan.outputs.node == 'true'
+        working-directory: functions
+        run: npm ci
+
+      - name: Plant faults
+        if: steps.plan.outputs.applies == 'true'
+        run: |
+          rc=0
+          bash tools/mutation_probe.sh --range "$BASE_REF" "$HEAD_SHA" \
+            --fail-on-survivor --report probe.md || rc=$?
+          [ -f probe.md ] && tee -a "$GITHUB_STEP_SUMMARY" < probe.md
+          exit $rc
+
   # ── Required check names ────────────────────────────────────────────────
   # The `main: CI must be green` ruleset requires these exact names. Except for
   # all-suites-gate, each job starts only when the job behind it failed or was
@@ -401,7 +498,7 @@ jobs:
   # auto-merge on, the pull request could then merge before any test ran. The
   # matrix stops that: a skipped matrix job never reports `widget (ubuntu)`.
   all-suites-gate:
-    needs: [scope, unit-tests, widget-tests, views, small-suites]
+    needs: [scope, unit-tests, widget-tests, views, small-suites, fix-has-red-test, planted-faults]
     if: ${{ !cancelled() && github.event.pull_request.draft != true }}
     name: widget (${{ matrix.os }})
     strategy:
@@ -413,9 +510,9 @@ jobs:
       - name: Every suite passed or was skipped on purpose
         env:
           SCOPE: ${{ needs.scope.result }}
-          RESULTS: ${{ needs.unit-tests.result }} ${{ needs.widget-tests.result }} ${{ needs.views.result }} ${{ needs.small-suites.result }}
+          RESULTS: ${{ needs.unit-tests.result }} ${{ needs.widget-tests.result }} ${{ needs.views.result }} ${{ needs.small-suites.result }} ${{ needs.fix-has-red-test.result }} ${{ needs.planted-faults.result }}
         run: |
-          echo "scope: $SCOPE, unit widget views small: $RESULTS"
+          echo "scope: $SCOPE, unit widget views small red-test faults: $RESULTS"
           [ "$SCOPE" = "success" ]
           for r in $RESULTS; do
             case "$r" in success|skipped) ;; *) exit 1 ;; esac
