@@ -38,7 +38,7 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | ID | Löfte | Källa | Status | Bevis/Saknas |
 |---|---|---|---|---|
 | V-17 | Feedbackknappen ligger 154 px upp, ovanför vagnen | VMD §3, VM Del 1 | EJ BYGGT | app_dimensions.dart feedbackFabBottomOffset = 208.0 oförändrat | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-18 | Feedbackknappen glider upp när snackbar visas | VMD §3 | DELVIS | feedback_fab.dart:175-193 DÖLJER knappen medan en snackbar visas (test feedback_fab_test.dart:454-504); den glider inte upp. Löftet säger glider upp, koden gör något annat. Malins beslut | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
+| V-18 | Feedbackknappen glider upp när snackbar visas | VMD §3 | BYGGT | Malin 2026-12-21 valde att knappen glider upp: feedback_fab.dart mäter snackbarens egen ruta (SnackBar-elementet, frame för frame tills den står still) och lägger knappen 8 dp över dess ovankant; innan den är mätt gäller AppDimensions.feedbackFabSnackBarClearance. En knapp som redan står högre rör sig inte, ingen glidning under drag. Test feedback_fab_test.dart "lifts above a snackbar" och veckomeny_feedback_fab_clearance_test.dart (lång snackbar över Veckomenys footer, knappen på vilohöjd och nedragen täcker den inte). Ej provat på telefon | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 | V-19 | Snackbar 8 px ovanför knappraden; lång snackbar på 320 px testad | VMD §3, VM Del 1 | BYGGT | VeckomenySnackBarInset (lib/widgets/menu/veckomeny_snackbar_inset.dart) sätter 8 px (AppDimensions.space8) under snackbaren; test/views/flows/veckomeny_snackbar_clearance_test.dart mäter 8 px över footern och ingen överlappning med lång snackbar på 320 px (2026-12-20) <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 
 ## 4. Fyll i resten och Börja planera om (2530)
@@ -226,8 +226,8 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 ## Summering
 
 - Antal rader: 141 (V-01 till V-141) <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-- BYGGT: 121 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
-- DELVIS: 8 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
+- BYGGT: 122 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
+- DELVIS: 7 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 - EJ BYGGT: 10 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 - EJ BEVISAT: 0 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 - SKIPPAD: 2 (V-16, Malin 2026-12-20; V-35, Malin 2026-12-20) <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->

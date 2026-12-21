@@ -358,6 +358,7 @@ const _allowedList = <String>[
   'underlineTabHeight',
   'fieldTapPad',
   'feedbackFabBottomOffset',
+  'feedbackFabSnackBarClearance',
   'borderWidthThick',
   'heightXLarge',
   'gridAspectRatio',

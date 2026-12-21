@@ -34,9 +34,7 @@ final GlobalKey feedbackRepaintBoundaryKey = GlobalKey();
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
 /// The app's snackbar messenger. It counts the snackbars it holds, shown or
-/// queued, so the "!" can step aside while one is up: the button "viker för
-/// snackbaren". Otherwise a floating snackbar's
-/// action, such as "Stäng", lands under it at the bottom right.
+/// queued, so the "!" can glide up above it.
 class FeedbackAwareScaffoldMessenger extends ScaffoldMessenger {
   const FeedbackAwareScaffoldMessenger({super.key, required super.child});
 
@@ -88,8 +86,8 @@ class _FeedbackAwareScaffoldMessengerState extends ScaffoldMessengerState {
 
 /// Square "!" button, bottom-right by default and draggable to either side
 /// edge, that opens a feedback form.
-/// Only visible when the user is authenticated, and hidden while a snackbar,
-/// dialog or sheet is up and in cooking mode.
+/// Only visible when the user is authenticated, and hidden while a dialog or
+/// sheet is up and in cooking mode; it lifts above a snackbar.
 class FeedbackFAB extends StatefulWidget {
   const FeedbackFAB({super.key, this.routeObserver});
 
@@ -108,9 +106,20 @@ class _FeedbackFABState extends State<FeedbackFAB>
   // the user moves it off the content instead. Only the side and the height
   // are kept, so a narrower window or a rotation cannot strand it off screen.
   static const double _edgeGap = 16;
+  static const double _snackBarGap = 8;
   bool _onRight = true;
   double _bottom = AppDimensions.feedbackFabBottomOffset;
+  // Where the button is drawn, so a drag that starts while a snackbar holds it
+  // lifted continues from there instead of dropping to the resting height.
+  double _shownBottom = AppDimensions.feedbackFabBottomOffset;
   double? _dragLeft;
+
+  // How far up the button must sit to clear the snackbar on screen, measured
+  // from the snackbar's own box: its height and the footer under it differ
+  // per page, so a constant cannot say. Null until measured.
+  double? _snackBarLift;
+  int _stableFrames = 0;
+  bool _measuring = false;
 
   // One-off wiggle that tells the person the button can be moved, played the
   // first time it lies over text. Polling stops for good once it has played
@@ -188,9 +197,6 @@ class _FeedbackFABState extends State<FeedbackFAB>
           return const SizedBox.shrink();
         }
         _startHintWatch();
-        if ((openSnackBars?.value ?? 0) > 0) {
-          return const SizedBox.shrink();
-        }
         if ((widget.routeObserver ?? appFeedbackRouteObserver)
             .suppressed
             .value) {
@@ -204,8 +210,32 @@ class _FeedbackFABState extends State<FeedbackFAB>
         final dragLeft = _dragLeft;
         final maxBottom =
             MediaQuery.sizeOf(context).height - AppDimensions.minTouchTarget;
-        return Positioned(
-          bottom: _bottom.clamp(0.0, maxBottom < 0 ? 0.0 : maxBottom),
+        final snackBarUp = (openSnackBars?.value ?? 0) > 0;
+        final restingBottom = _bottom.clamp(
+          0.0,
+          maxBottom < 0 ? 0.0 : maxBottom,
+        );
+        if (snackBarUp) {
+          _watchSnackBar();
+        } else {
+          _snackBarLift = null;
+        }
+        _shownBottom = snackBarUp && dragLeft == null
+            ? math.min(
+                math.max(
+                  restingBottom,
+                  _snackBarLift ?? AppDimensions.feedbackFabSnackBarClearance,
+                ),
+                math.max(maxBottom, 0.0),
+              )
+            : restingBottom;
+        return AnimatedPositioned(
+          // No glide while the finger moves it, or the button lags the drag.
+          duration: isReducedMotion(context) || dragLeft != null
+              ? Duration.zero
+              : AppMotion.pulse,
+          curve: AppMotion.curve,
+          bottom: _shownBottom,
           left: dragLeft ?? (_onRight ? null : _edgeGap),
           right: dragLeft == null && _onRight ? _edgeGap : null,
           child: GestureDetector(
@@ -279,6 +309,63 @@ class _FeedbackFABState extends State<FeedbackFAB>
     );
   }
 
+  // The snackbar slides in over several frames, so it is measured each frame
+  // until its box has stopped moving.
+  void _watchSnackBar() {
+    if (_measuring) return;
+    _measuring = true;
+    _stableFrames = 0;
+    _measureNextFrame();
+  }
+
+  void _measureNextFrame() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        _measuring = false;
+        return;
+      }
+      final lift = _liftAboveSnackBar();
+      if (lift == null || lift == _snackBarLift) {
+        _stableFrames++;
+      } else {
+        _stableFrames = 0;
+        setState(() => _snackBarLift = lift);
+      }
+      final stillUp =
+          (FeedbackAwareScaffoldMessenger.openSnackBarsOf(context)?.value ??
+              0) >
+          0;
+      if (stillUp && _stableFrames < 3) {
+        _measureNextFrame();
+        WidgetsBinding.instance.ensureVisualUpdate();
+      } else {
+        _measuring = false;
+      }
+    });
+  }
+
+  double? _liftAboveSnackBar() {
+    final stack = context.findAncestorRenderObjectOfType<RenderStack>();
+    if (stack == null || !stack.hasSize) return null;
+    RenderBox? bar;
+    void visit(Element element) {
+      if (bar != null) return;
+      if (element.widget is SnackBar) {
+        final box = element.renderObject;
+        if (box is RenderBox && box.hasSize) bar = box;
+        return;
+      }
+      element.visitChildren(visit);
+    }
+
+    WidgetsBinding.instance.rootElement?.visitChildren(visit);
+    final found = bar;
+    if (found == null) return null;
+    final barTop = found.localToGlobal(Offset.zero).dy;
+    final stackBottom = stack.localToGlobal(Offset.zero).dy + stack.size.height;
+    return stackBottom - barTop + _snackBarGap;
+  }
+
   Size _stackSize() {
     final stack = context.findAncestorRenderObjectOfType<RenderStack>();
     return stack?.size ?? MediaQuery.sizeOf(context);
@@ -292,6 +379,7 @@ class _FeedbackFABState extends State<FeedbackFAB>
         _dragLeft ?? (_onRight ? size.width - _edgeGap - box : _edgeGap);
     final top = MediaQuery.paddingOf(context).top;
     setState(() {
+      if (_dragLeft == null) _bottom = _shownBottom;
       _dragLeft = (left + details.delta.dx).clamp(0.0, size.width - box);
       _bottom = (_bottom - details.delta.dy).clamp(
         0.0,
