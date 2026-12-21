@@ -21709,3 +21709,15 @@ Caller reproduced with `gcloud scheduler jobs create http --oidc-service-account
 (set in discovery env by loadFirebaseEnvs; every deploy in deploy-firebase.yml passes
 `--project`). New test re-requires the module with GCLOUD_PROJECT=demo-project and checks
 `__endpoint.serviceAccountEmail`; caller mutation-probed (short form -> 18/19). Reviewed: pass.
+
+### 2026-12-21 — injectable db default param reddens send-notification suite [ci-wiring]
+S-91 re-review (fcm-tokens web-row retirement + clear-shared-event-images). The fix round
+gave `deactivateStaleTokens` a 4th param `db: Firestore = getFirestore()`. HEAD called
+`getFirestore()` after `if (invalidTokens.length === 0) return;`; the default param runs
+at entry, so `dispatchSilent` -> `deactivateStaleTokens([], ...)` in
+`send-notification.test.ts` (no initializeApp) threw `app/no-app` after 5 PASS lines.
+The helper's own suite (fcm-tokens.test.ts) always injects a fake db, so it stayed 18/18.
+Found by running every suite importing the helper's callers. Verdict: fail (1 blocking).
+Other fixes verified: uid_prefix + errName/errCode on both fcm log lines, `feed` required in
+CleanupDeps/TrashCleanupDeps, `.where("type","==","shared")` in clearOrThrow; producer
+(`recipe_sharing_manager.dart` emitEvent shared, `type.name`, `actorId` rules-pinned) matches.
