@@ -1096,22 +1096,6 @@
   },
   "commonSort": "Sortera",
   "commonHide": "Dölj",
-  "commonShowAllCount": "Visa alla ({count})",
-  "@commonShowAllCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "commonMoreCount": "+{count} till",
-  "@commonMoreCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "commonDismiss": "Avfärda",
   "errorUnexpected": "Ett oväntat fel uppstod",
   "searchClearSearch": "Rensa sökning",
@@ -5250,7 +5234,6 @@
     }
   },
   "a11yShowImage": "Visa bild",
-  "a11yShowMore": "Visa fler",
   "a11yShoppingItemMoreOptions": "Fler val för {name}",
   "@a11yShoppingItemMoreOptions": {
     "placeholders": {

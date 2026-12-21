@@ -1548,16 +1548,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get commonHide => 'Dölj';
 
   @override
-  String commonShowAllCount(int count) {
-    return 'Visa alla ($count)';
-  }
-
-  @override
-  String commonMoreCount(int count) {
-    return '+$count till';
-  }
-
-  @override
   String get commonDismiss => 'Avfärda';
 
   @override
@@ -7652,9 +7642,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get a11yShowImage => 'Visa bild';
-
-  @override
-  String get a11yShowMore => 'Visa fler';
 
   @override
   String a11yShoppingItemMoreOptions(String name) {

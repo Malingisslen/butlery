@@ -1584,16 +1584,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonHide => 'Hide';
 
   @override
-  String commonShowAllCount(int count) {
-    return 'Show all ($count)';
-  }
-
-  @override
-  String commonMoreCount(int count) {
-    return '+$count more';
-  }
-
-  @override
   String get commonDismiss => 'Dismiss';
 
   @override
@@ -7738,9 +7728,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get a11yShowImage => 'Show image';
-
-  @override
-  String get a11yShowMore => 'Show more';
 
   @override
   String a11yShoppingItemMoreOptions(String name) {
