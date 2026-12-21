@@ -31,7 +31,7 @@ push reading down to cheaper models.
 - **Context:** past about 200k tokens, wrap up and hand over in a fresh thread, with
   what must survive written to memory. No fixed number of parallel threads (Malin
   2026-12-21): builds run side by side as long as they do not touch the same area, and a
-  build that would queues until the other one is done.
+  build that would do so queues until the other one is done.
 - **Reviews:** gate reviewers run one at a time on the final staged diff, only the
   specialists the files require. Never run several agents in parallel in one turn.
 
