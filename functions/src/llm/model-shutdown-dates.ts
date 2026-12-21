@@ -20,9 +20,9 @@ export interface ModelShutdown {
 export const MODEL_SHUTDOWN_DATES: Readonly<Record<string, ModelShutdown>> = {
   "gemini-2.5-flash-lite": {
     shutdownOn: "2026-10-20",
-    snoozedUntil: "2027-01-18",
+    snoozedUntil: "2027-02-05",
     snoozeReason:
-      "Still answered on 2026-12-21; the replacement waits for a Claude Haiku test (BUT-2596).",
+      "Malin keeps it until Google closes it (BUT-2596); the text call then falls back.",
   },
   "gemini-3.1-flash-lite": { shutdownOn: "2027-05-07" },
 };
