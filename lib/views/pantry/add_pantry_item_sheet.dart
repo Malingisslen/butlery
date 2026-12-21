@@ -131,8 +131,7 @@ class _AddPantryItemSheetState extends State<AddPantryItemSheet> {
       // `lib/views/unified_shopping/widgets/dialogs/shopping_item_dialogs.dart`
       // (plural; the singular `common/input/shopping_item_dialog.dart` was
       // deleted by BUT-1849) or from parsed recipe units ('förp', 'påse',
-      // 'krm', ''). It sits behind the `autoAddBoughtToPantry` opt-in, off by
-      // default but shipped.
+      // 'krm', '').
       //
       // That flow also dedups on name + unit, which is why the old clamp cost
       // more than the label: a 'förp' row rewritten to 'st' stopped matching

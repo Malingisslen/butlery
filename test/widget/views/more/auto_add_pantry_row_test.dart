@@ -1,9 +1,8 @@
 // BUT-1306: the "Add bought items to pantry" switch under Appinställningar.
 //
-// The row reflects the user's `autoAddBoughtToPantry` opt-in, persists a flip
-// via UserService.setAutoAddToPantry, and rebuilds when UserService notifies
-// (so the one-time first-checkoff prompt enabling it elsewhere is mirrored
-// here without a re-enter).
+// The row is on from the start and off once the person said no (H-39),
+// persists a flip via UserService.setAutoAddToPantry, and rebuilds when
+// UserService notifies.
 
 import 'dart:ui' show Tristate;
 
@@ -24,14 +23,16 @@ import '../../../infrastructure/helpers/widget_test_app.dart';
 
 class _MockUserService extends Mock implements UserService {}
 
-UserProfile _profile({required bool autoAdd}) => UserProfile(
-  uid: 'u1',
-  displayName: 'Test',
-  email: 't@example.com',
-  joinedAt: DateTime(2024, 1, 1),
-  lastActiveAt: DateTime(2024, 1, 1),
-  autoAddBoughtToPantry: autoAdd,
-);
+UserProfile _profile({required bool autoAdd, bool prompted = true}) =>
+    UserProfile(
+      uid: 'u1',
+      displayName: 'Test',
+      email: 't@example.com',
+      joinedAt: DateTime(2024, 1, 1),
+      lastActiveAt: DateTime(2024, 1, 1),
+      autoAddBoughtToPantry: autoAdd,
+      pantryAutoAddPrompted: prompted,
+    );
 
 void main() {
   final sv = AppLocalizationsSv();
@@ -86,6 +87,23 @@ void main() {
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
     expect(toggled(tester), Tristate.isTrue);
     handle.dispose();
+  });
+
+  testWidgets('is on for a person who was never asked, and a tap switches it '
+      'off', (tester) async {
+    when(
+      () => userService.currentUserProfile,
+    ).thenReturn(_profile(autoAdd: false, prompted: false));
+    await tester.pumpWidget(
+      createLocalizedTestApp(child: const AutoAddPantryRow()),
+    );
+    await tester.pump();
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+
+    await tester.tap(find.text(sv.settingsAutoAddPantrySubtitle));
+    await tester.pump();
+
+    verify(() => userService.setAutoAddToPantry(false)).called(1);
   });
 
   testWidgets('tapping the row persists the flip through UserService', (

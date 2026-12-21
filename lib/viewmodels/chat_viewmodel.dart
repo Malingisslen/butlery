@@ -544,6 +544,8 @@ class ChatViewModel extends ChangeNotifier
       // the close failed — a sentence the user can check and find false.
       AppLogger.error('Poll closed but the winner never reached the plan', e);
       return l.pollClosedWithoutPlan;
+    } on PollWinnerLeftForAdultException {
+      return l.pollWinnerLeftForAdult;
     } on PollCloseRefusedException catch (e) {
       // Deliberately not logged as an error: a refusal is the guard working.
       AppLogger.debug('Poll close refused (${e.reason.name})');

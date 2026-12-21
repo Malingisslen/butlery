@@ -1618,22 +1618,6 @@
   "@settingsAutoAddPantrySubtitle": {
     "description": "BUT-1306: subtitle explaining the auto-add-to-pantry Settings switch."
   },
-  "pantryAutoAddPromptTitle": "Lägg till i skafferiet automatiskt?",
-  "@pantryAutoAddPromptTitle": {
-    "description": "BUT-1306: title of the one-time dialog offered on the user's first shopping checkoff."
-  },
-  "pantryAutoAddPromptBody": "Vill du att köpta varor läggs till i skafferiet automatiskt när du bockar av dem? Du kan ändra detta senare under Appinställningar.",
-  "@pantryAutoAddPromptBody": {
-    "description": "BUT-1306: body of the one-time first-checkoff prompt offering to enable auto-add-to-pantry."
-  },
-  "pantryAutoAddPromptEnable": "Ja, lägg till automatiskt",
-  "@pantryAutoAddPromptEnable": {
-    "description": "BUT-1306: confirm button on the first-checkoff prompt that enables auto-add-to-pantry."
-  },
-  "pantryAutoAddPromptDecline": "Inte nu",
-  "@pantryAutoAddPromptDecline": {
-    "description": "BUT-1306: decline button on the first-checkoff prompt."
-  },
   "allergenDisplayTitle": "Visa på",
   "allergenDisplayOnDetailTitle": "Receptdetaljer",
   "allergenDisplayOnDetailSubtitle": "Visa fullständig allergenstatus på receptsidan",
@@ -20975,7 +20959,19 @@
   "@pantryMergeFailed": {
     "description": "What-happened part of the failure snackbar when the pantry merge fails."
   },
-  "pantryRestoreChangedByOther": "Någon i hushållet har redan ändrat varan.",
+  "pollWinnerLeftForAdult": "Omröstningen är stängd. En vuxen lägger in vinnaren i veckan.",
+  "@pollWinnerLeftForAdult": {
+    "description": "Shown when a teen closes a menu poll in the household chat: only adults change the household week."
+  },
+  "shoppingAddedToPantry": "Lagt i skafferiet",
+  "@shoppingAddedToPantry": {
+    "description": "Snackbar with Ångra after a check-off put the item in the own pantry."
+  },
+  "shoppingAddedToHouseholdPantry": "Lagt i hushållets skafferi",
+  "@shoppingAddedToHouseholdPantry": {
+    "description": "Snackbar with Ångra after a check-off on the household list put the item in the household pantry."
+  },
+  "pantryRestoreChangedByOther": "Någon har redan ändrat skafferiet.",
   "@pantryRestoreChangedByOther": {
     "description": "Shown in the pantry edit sheet when \u00c5terst\u00e4ll is refused because another household member changed the row last."
   },
@@ -21464,5 +21460,9 @@
   "hemWeekReviewUndoLater": "Försök igen om en stund.",
   "@hemWeekReviewUndoLater": {"description": "Hem: band, line shown when Ångra came before the settling reached the server"},
   "hemWeekReviewUndo": "Ångra",
-  "@hemWeekReviewUndo": {"description": "Hem: week review band, takes back what the settling deducted from the pantry"}
+  "@hemWeekReviewUndo": {"description": "Hem: week review band, takes back what the settling deducted from the pantry"},
+  "shoppingPantryUndoFailed": "Kunde inte ångra. Varan ligger kvar i skafferiet.",
+  "@shoppingPantryUndoFailed": {
+    "description": "Shown when Ångra after a shopping check-off could not take the item back out of the pantry (H-39)."
+  }
 }

@@ -147,7 +147,10 @@ void main() {
           ),
           'auto-add bought items to pantry': (
             (w, b) => w.setAutoAddToPantry(!b.autoAddBoughtToPantry),
-            (a, b) => expect(a.autoAddBoughtToPantry, !b.autoAddBoughtToPantry),
+            (a, b) {
+              expect(a.autoAddBoughtToPantry, !b.autoAddBoughtToPantry);
+              expect(a.pantryAutoAddPrompted, isTrue);
+            },
           ),
           'household allergens': (
             (w, b) => w.setUseHouseholdAllergens(!b.useHouseholdAllergens),

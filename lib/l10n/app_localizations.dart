@@ -3536,30 +3536,6 @@ abstract class AppLocalizations {
   /// **'När du bockar av en vara läggs den automatiskt i ditt skafferi'**
   String get settingsAutoAddPantrySubtitle;
 
-  /// BUT-1306: title of the one-time dialog offered on the user's first shopping checkoff.
-  ///
-  /// In sv, this message translates to:
-  /// **'Lägg till i skafferiet automatiskt?'**
-  String get pantryAutoAddPromptTitle;
-
-  /// BUT-1306: body of the one-time first-checkoff prompt offering to enable auto-add-to-pantry.
-  ///
-  /// In sv, this message translates to:
-  /// **'Vill du att köpta varor läggs till i skafferiet automatiskt när du bockar av dem? Du kan ändra detta senare under Appinställningar.'**
-  String get pantryAutoAddPromptBody;
-
-  /// BUT-1306: confirm button on the first-checkoff prompt that enables auto-add-to-pantry.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ja, lägg till automatiskt'**
-  String get pantryAutoAddPromptEnable;
-
-  /// BUT-1306: decline button on the first-checkoff prompt.
-  ///
-  /// In sv, this message translates to:
-  /// **'Inte nu'**
-  String get pantryAutoAddPromptDecline;
-
   /// No description provided for @allergenDisplayTitle.
   ///
   /// In sv, this message translates to:
@@ -37499,10 +37475,28 @@ abstract class AppLocalizations {
   /// **'Skafferiet kunde inte läggas ihop'**
   String get pantryMergeFailed;
 
+  /// Shown when a teen closes a menu poll in the household chat: only adults change the household week.
+  ///
+  /// In sv, this message translates to:
+  /// **'Omröstningen är stängd. En vuxen lägger in vinnaren i veckan.'**
+  String get pollWinnerLeftForAdult;
+
+  /// Snackbar with Ångra after a check-off put the item in the own pantry.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lagt i skafferiet'**
+  String get shoppingAddedToPantry;
+
+  /// Snackbar with Ångra after a check-off on the household list put the item in the household pantry.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lagt i hushållets skafferi'**
+  String get shoppingAddedToHouseholdPantry;
+
   /// Shown in the pantry edit sheet when Återställ is refused because another household member changed the row last.
   ///
   /// In sv, this message translates to:
-  /// **'Någon i hushållet har redan ändrat varan.'**
+  /// **'Någon har redan ändrat skafferiet.'**
   String get pantryRestoreChangedByOther;
 
   /// Hushållet del 5a-ii: in the join confirmation, before the pantry sentence, when the household week is on; names the sheet 'Mallar och sparade menyer' (weekTemplatesAndSavedMenus)
@@ -38626,6 +38620,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Ångra'**
   String get hemWeekReviewUndo;
+
+  /// Shown when Ångra after a shopping check-off could not take the item back out of the pantry (H-39).
+  ///
+  /// In sv, this message translates to:
+  /// **'Kunde inte ångra. Varan ligger kvar i skafferiet.'**
+  String get shoppingPantryUndoFailed;
 }
 
 class _AppLocalizationsDelegate

@@ -2308,19 +2308,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'When you check off a shopping item, it\'s added to your pantry automatically';
 
   @override
-  String get pantryAutoAddPromptTitle => 'Add to pantry automatically?';
-
-  @override
-  String get pantryAutoAddPromptBody =>
-      'Want bought items added to your pantry automatically when you check them off? You can change this later in App settings.';
-
-  @override
-  String get pantryAutoAddPromptEnable => 'Yes, add automatically';
-
-  @override
-  String get pantryAutoAddPromptDecline => 'Not now';
-
-  @override
   String get allergenDisplayTitle => 'Display on';
 
   @override
@@ -24923,8 +24910,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pantryMergeFailed => 'Couldn\'t combine the pantry';
 
   @override
+  String get pollWinnerLeftForAdult =>
+      'The poll is closed. An adult adds the winner to the week.';
+
+  @override
+  String get shoppingAddedToPantry => 'Added to the pantry';
+
+  @override
+  String get shoppingAddedToHouseholdPantry =>
+      'Added to the household\'s pantry';
+
+  @override
   String get pantryRestoreChangedByOther =>
-      'Someone in the household has already changed this item.';
+      'Someone has already changed the pantry.';
 
   @override
   String get householdJoinOwnWeeksSentence =>
@@ -25703,4 +25701,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hemWeekReviewUndo => 'Undo';
+
+  @override
+  String get shoppingPantryUndoFailed =>
+      'Could not undo. The item is still in the pantry.';
 }

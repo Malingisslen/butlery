@@ -1610,6 +1610,24 @@ void main() {
       });
     });
 
+    group('addsBoughtToPantry (H-39)', () {
+      for (final (autoAdd, prompted, adds) in [
+        (false, false, true),
+        (false, true, false),
+        (true, false, true),
+        (true, true, true),
+      ]) {
+        test('autoAdd $autoAdd, answered $prompted -> $adds', () {
+          final profile = testProfile.copyWith(
+            autoAddBoughtToPantry: autoAdd,
+            pantryAutoAddPrompted: prompted,
+          );
+
+          expect(profile.addsBoughtToPantry, adds);
+        });
+      }
+    });
+
     group('isAccountAdult (BUT-2561)', () {
       UserProfile profile({int? birthYear, bool isMinor = false}) =>
           UserProfile(

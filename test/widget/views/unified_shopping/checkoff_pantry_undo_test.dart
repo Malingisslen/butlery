@@ -1,16 +1,18 @@
-// BUT-2257: the tick that opens "Lägg till i skafferiet automatiskt?" must
-// itself reach the pantry on "Ja". These tests drive the real
-// UnifiedShoppingView over the real view model, so the dialog's answer is
-// followed all the way to the pantry seam.
+// H-39: a check-off that puts something in the pantry says so, with Ångra.
+// These tests drive the real UnifiedShoppingView over the real view model;
+// the pantry seam is mocked.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/l10n/app_localizations_sv.dart';
+import 'package:butlery/models/pantry/pantry_checkoff_receipt.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
+import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/repositories/interfaces/category_preferences_repository.dart';
+import 'package:butlery/repositories/interfaces/pantry_repository.dart';
 import 'package:butlery/services/shopping/shopping_checkoff_pantry_service.dart';
 import 'package:butlery/services/unified/modules/shopping_category_preferences_module.dart';
 import 'package:butlery/services/unified/unified_shopping_service.dart';
@@ -35,6 +37,11 @@ final _sv = AppLocalizationsSv();
 
 const _listId = 'list-vecka';
 const _ownerId = 'test-user-123';
+const _receipt = PantryCheckoffReceipt(
+  itemId: 'p1',
+  kind: PantryCheckoffKind.created,
+  amount: 1,
+);
 
 UserProfile _profile() => UserProfile(
   uid: _ownerId,
@@ -42,17 +49,21 @@ UserProfile _profile() => UserProfile(
   email: 't@example.com',
   joinedAt: DateTime(2024, 1, 1),
   lastActiveAt: DateTime(2024, 1, 1),
-  autoAddBoughtToPantry: false,
-  pantryAutoAddPrompted: false,
 );
 
-void _seed(MockUnifiedShoppingService service, {required bool bought}) {
+void _seed(
+  MockUnifiedShoppingService service, {
+  required bool bought,
+  bool household = false,
+}) {
+  final id = household ? UnifiedShoppingList.householdListId : _listId;
   service.setShoppingState(
     lists: [
       ShoppingListFactory.build(
-        id: _listId,
+        id: id,
         name: 'Veckans inköp',
         ownerId: _ownerId,
+        type: household ? ListType.household : ListType.personal,
         items: [
           ShoppingListFactory.buildItem(
             id: 'i1',
@@ -63,7 +74,8 @@ void _seed(MockUnifiedShoppingService service, {required bool bought}) {
         ],
       ),
     ],
-    activeListId: _listId,
+    activeListId: id,
+    currentUserId: _ownerId,
   );
 }
 
@@ -72,22 +84,29 @@ void main() {
   late MockUnifiedShoppingService service;
   late _MockUserService userService;
   late _MockCheckoffPantryService checkoff;
+  late bool household;
+  late bool bought;
 
   setUpAll(() {
     registerFallbackValue(ShoppingListFactory.buildItem());
+    registerFallbackValue(_receipt);
   });
 
   setUp(() async {
     environment = await StateEnvironment.setUp(online: true);
 
     service = MockUnifiedShoppingService();
+    household = false;
+    bought = false;
     _seed(service, bought: false);
     when(service.loadLists).thenAnswer((_) async {});
     when(service.initialize).thenAnswer((_) async {});
+    when(() => service.householdTickCounted(any())).thenReturn(true);
     // The tick lands in the service's state, as the real one does, so the
-    // view model sees the row as bought once the dialog answers.
+    // view model sees the row as bought when Ångra comes.
     when(() => service.toggleItemBought(any())).thenAnswer((_) async {
-      _seed(service, bought: true);
+      bought = !bought;
+      _seed(service, bought: bought, household: household);
       return true;
     });
     final repository = _MockCategoryPreferences();
@@ -98,8 +117,6 @@ void main() {
 
     userService = _MockUserService();
     when(() => userService.currentUserProfile).thenReturn(_profile());
-    when(() => userService.setAutoAddToPantry(any())).thenAnswer((_) async {});
-    when(userService.markPantryAutoAddPrompted).thenAnswer((_) async {});
 
     checkoff = _MockCheckoffPantryService();
     when(
@@ -108,7 +125,11 @@ void main() {
         any(),
         wasBought: any(named: 'wasBought'),
       ),
-    ).thenAnswer((_) async {});
+    ).thenAnswer(
+      // As the real service: un-ticking (wasBought) puts nothing in.
+      (inv) async => inv.namedArguments[#wasBought] == true ? null : _receipt,
+    );
+    when(() => checkoff.takeBack(any(), any())).thenAnswer((_) async {});
 
     TestServiceLocator.registerMock<UnifiedShoppingService>(service);
     TestServiceLocator.registerMock<UserService>(userService);
@@ -122,7 +143,8 @@ void main() {
     await environment.tearDown();
   });
 
-  Future<void> tickAndAnswer(WidgetTester tester, String answer) async {
+  Future<void> tick(WidgetTester tester) async {
+    _seed(service, bought: false, household: household);
     setStateSurface(tester);
     await tester.pumpWidget(
       stateApp(mode: Brightness.light, home: const UnifiedShoppingView()),
@@ -132,44 +154,94 @@ void main() {
 
     await tester.tap(find.textContaining('Gul lök'));
     await tester.pumpAndSettle();
-    expect(find.text(_sv.pantryAutoAddPromptTitle), findsOneWidget);
+  }
 
-    await tester.tap(find.text(answer));
+  Future<void> tapUndo(WidgetTester tester) async {
+    await tester.tap(find.text(_sv.commonUndo));
     await tester.pumpAndSettle();
   }
 
-  testWidgets('"Ja" puts the row whose tick opened the prompt in the pantry', (
+  testWidgets('a check-off that put something in the pantry says so', (
     tester,
   ) async {
-    await tickAndAnswer(tester, _sv.pantryAutoAddPromptEnable);
+    await tick(tester);
 
-    verify(() => userService.setAutoAddToPantry(true)).called(1);
-    // The tick itself ran the pantry step once with the preference still
-    // off; "Ja" runs it once more, now for real, for the same row.
-    verify(
-      () => checkoff.onItemCheckedOff(
-        any(),
-        any(
-          that: isA<UnifiedShoppingItem>().having((i) => i.id, 'id', 'i1'),
-        ),
-        wasBought: false,
-      ),
-    ).called(2);
+    expect(find.text(_sv.shoppingAddedToPantry), findsOneWidget);
+    expect(find.text(_sv.shoppingAddedToHouseholdPantry), findsNothing);
+    expect(find.text(_sv.commonUndo), findsOneWidget);
   });
 
-  testWidgets('"Inte nu" records the prompt and adds nothing more', (
+  testWidgets("on the household list it names the household's pantry", (
     tester,
   ) async {
-    await tickAndAnswer(tester, _sv.pantryAutoAddPromptDecline);
+    household = true;
 
-    verify(userService.markPantryAutoAddPrompted).called(1);
-    verifyNever(() => userService.setAutoAddToPantry(any()));
-    verify(
+    await tick(tester);
+
+    expect(find.text(_sv.shoppingAddedToHouseholdPantry), findsOneWidget);
+    expect(find.text(_sv.shoppingAddedToPantry), findsNothing);
+  });
+
+  testWidgets('a check-off that added nothing shows no notice', (tester) async {
+    when(
       () => checkoff.onItemCheckedOff(
         any(),
         any(),
         wasBought: any(named: 'wasBought'),
       ),
+    ).thenAnswer((_) async => null);
+
+    await tick(tester);
+
+    verify(
+      () => checkoff.onItemCheckedOff(
+        any(),
+        any(that: isA<UnifiedShoppingItem>()),
+        wasBought: false,
+      ),
     ).called(1);
+    expect(find.text(_sv.shoppingAddedToPantry), findsNothing);
+    expect(find.text(_sv.commonUndo), findsNothing);
+  });
+
+  testWidgets('Ångra takes the item back out and un-ticks the row', (
+    tester,
+  ) async {
+    await tick(tester);
+
+    await tapUndo(tester);
+
+    verify(() => checkoff.takeBack(_ownerId, _receipt)).called(1);
+    expect(bought, isFalse);
+    expect(find.text(_sv.pantryRestoreChangedByOther), findsNothing);
+    expect(find.text(_sv.shoppingPantryUndoFailed), findsNothing);
+  });
+
+  testWidgets('a refused Ångra says someone else has changed the pantry and '
+      'keeps the tick', (tester) async {
+    when(() => checkoff.takeBack(any(), any())).thenAnswer(
+      (_) async => throw const PantryRowChangedByOtherException(),
+    );
+    await tick(tester);
+
+    await tapUndo(tester);
+
+    expect(find.text(_sv.pantryRestoreChangedByOther), findsOneWidget);
+    expect(find.text(_sv.shoppingPantryUndoFailed), findsNothing);
+    expect(bought, isTrue);
+  });
+
+  testWidgets('a failed Ångra says the item is still in the pantry and keeps '
+      'the tick', (tester) async {
+    when(
+      () => checkoff.takeBack(any(), any()),
+    ).thenAnswer((_) async => throw StateError('offline'));
+    await tick(tester);
+
+    await tapUndo(tester);
+
+    expect(find.text(_sv.shoppingPantryUndoFailed), findsOneWidget);
+    expect(find.text(_sv.pantryRestoreChangedByOther), findsNothing);
+    expect(bought, isTrue);
   });
 }

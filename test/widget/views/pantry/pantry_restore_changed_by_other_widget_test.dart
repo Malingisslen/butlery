@@ -1,6 +1,6 @@
 /// BUT-2561 del 4: Återställ on a household pantry row that another member
 /// changed last is a refusal that no retry can fix, shown apart from a plain
-/// failure, and Ångra meeting the same refusal ends quietly.
+/// failure, and Ångra meeting the same refusal says so (H-42).
 library;
 
 import 'package:clock/clock.dart';
@@ -99,7 +99,7 @@ void main() {
 
       expect(find.byType(AddPantryItemSheet), findsOneWidget);
       expect(
-        find.text('Någon i hushållet har redan ändrat varan.'),
+        find.text('Någon har redan ändrat skafferiet.'),
         findsOneWidget,
       );
       expect(find.text('Försök igen'), findsNothing);
@@ -107,7 +107,9 @@ void main() {
     });
   });
 
-  testWidgets('Ångra meeting a changed row ends quietly', (tester) async {
+  testWidgets('Ångra meeting a changed row says someone changed the pantry', (
+    tester,
+  ) async {
     await withClock(Clock.fixed(now), () async {
       var calls = 0;
       when(() => vm.restorePrevious(any())).thenAnswer((inv) {
@@ -132,6 +134,8 @@ void main() {
 
       expect(calls, 2);
       expect(tester.takeException(), isNull);
+      // H-42: the refusal is shown, not swallowed.
+      expect(find.text('Någon har redan ändrat skafferiet.'), findsOneWidget);
     });
   });
 }

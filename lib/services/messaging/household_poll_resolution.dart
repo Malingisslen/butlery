@@ -13,20 +13,35 @@ class HouseholdPollTarget {
   const HouseholdPollTarget({
     required this.householdIdFor,
     required this.membersOf,
+    required this.closerIsAdult,
   });
 
   final Future<String?> Function(String userId) householdIdFor;
 
   /// The member uids of a household, or null when it cannot be found.
   final Future<Set<String>?> Function(String householdId) membersOf;
+
+  /// Whether the signed-in closer is an adult: only adults write the
+  /// household's week, so a teen's poll closes with the winner left for an
+  /// adult to put in (H-23, Malin 2026-12-21).
+  final bool Function() closerIsAdult;
 }
 
 /// Whether a poll's winner goes to the household's week, and the write when it
 /// does. [applies] false means the chat is not a household week's chat for
-/// this closer, and the group week takes the winner as before.
-typedef HouseholdPollPlan = ({bool applies, Future<void> Function()? commit});
+/// this closer, and the group week takes the winner as before. [leftForAdult]
+/// means it is, and the closer is a teen: the poll closes and writes nothing.
+typedef HouseholdPollPlan = ({
+  bool applies,
+  Future<void> Function()? commit,
+  bool leftForAdult,
+});
 
-const HouseholdPollPlan notHouseholdWeek = (applies: false, commit: null);
+const HouseholdPollPlan notHouseholdWeek = (
+  applies: false,
+  commit: null,
+  leftForAdult: false,
+);
 
 /// Reads what the household-week append needs and returns the write, without
 /// performing it: like the other `_prepareWinnerFor…` paths it runs before the
@@ -64,6 +79,9 @@ Future<HouseholdPollPlan> prepareWinnerForHouseholdWeek({
       'household $householdId',
     );
     return notHouseholdWeek;
+  }
+  if (!target.closerIsAdult()) {
+    return (applies: true, commit: null, leftForAdult: true);
   }
 
   final now = clock.now();
@@ -103,9 +121,13 @@ Future<HouseholdPollPlan> prepareWinnerForHouseholdWeek({
   // A box at the picked place: the dish is not put over it, so the poll
   // closes with nothing planned, as the personal path does.
   if (entries.every((e) => before.contains(e.id))) {
-    return (applies: true, commit: null);
+    return (applies: true, commit: null, leftForAdult: false);
   }
 
   final updated = added.copyWith(entries: entries);
-  return (applies: true, commit: () => planService.save(updated));
+  return (
+    applies: true,
+    commit: () => planService.save(updated),
+    leftForAdult: false,
+  );
 }
