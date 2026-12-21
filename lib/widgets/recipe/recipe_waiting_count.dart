@@ -1,7 +1,7 @@
 import 'package:butlery/models/recipe_comment.dart';
 
-/// How many things wait for the recipe's owner: suggestions, an open share
-/// request and comments by others written after the owner last had the
+/// How many things wait on a recipe: a version conflict, suggestions, an open
+/// share request and comments by others written after the owner last had the
 /// comments open.
 class RecipeWaitingCount {
   const RecipeWaitingCount._();
@@ -14,8 +14,10 @@ class RecipeWaitingCount {
     required List<RecipeComment> comments,
     required String? ownUserId,
     required DateTime? lastSeen,
+    bool conflict = false,
   }) {
-    return suggestions +
+    return (conflict ? 1 : 0) +
+        suggestions +
         (shareRequestPending ? 1 : 0) +
         unreadComments(comments, ownUserId: ownUserId, lastSeen: lastSeen);
   }

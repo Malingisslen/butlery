@@ -75,7 +75,6 @@ Future<double> _gapBelowHeaders(
             scaledIngredients: _ingredients,
             currentPortions: 4,
             onPortionChanged: (_, _) {},
-            onImageTap: (_, _) {},
           ),
         ),
       ),

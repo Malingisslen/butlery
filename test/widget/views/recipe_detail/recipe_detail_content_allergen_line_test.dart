@@ -84,7 +84,6 @@ Future<void> _pump(
             scaledIngredients: _ingredients,
             currentPortions: 4,
             onPortionChanged: (_, _) {},
-            onImageTap: (_, _) {},
             userAllergenPrefs: userPrefs,
           ),
         ),

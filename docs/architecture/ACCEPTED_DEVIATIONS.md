@@ -8491,3 +8491,42 @@ owner's own write added it" in its verdict line. Policy 1.55; Malin "Ja, hela de
   hearts. A cancelled run puts back the earlier suggestion with that suggestion's own placement;
   another member's recipe the cancelled run read stays marked handed out, so a later saved or
   sent menu leaves that dish out.
+
+## SUPERSEDES the collapsed "Om receptet" on the recipe page (Malin 2026-12-20)
+
+- Retires, in the recipe-page head entry (Malin 2026-12-11), "the assessment are in the collapsed
+  "Om receptet"" and "otherwise inside "Om receptet"", and, in the BUT-2483 D4 entry (2026-12-14),
+  "the disclaimer moves there only when neither the red row nor a choice row shows".
+- "Om receptet" is a row that opens a sheet (`RecipeAboutSheet`, `showButlerySheet`), and the red
+  row at the head opens the same sheet (`RecipeAboutScope.reveal`), on the wide layout too.
+- The sheet shows the assessment first, with "Ej kontrollerat", the degraded tagger, outdated
+  tags and unverified ingredient data at its top, then the description and the tags. With
+  allergens hidden on recipe pages it shows only the description and the tags.
+- The sheet always carries the disclaimer; the page carries it only under the head rows. With no
+  head row and the sheet closed, neither the disclaimer nor "Ej kontrollerat" is visible on the
+  page. The disclaimer's place is a default taken.
+
+## SUPERSEDES "the recipe page no longer names the unchecked allergens" on the recipe page head (2026-12-21)
+
+- Retires, in the recipe-page head entry (Malin 2026-12-11), "The recipe page no longer names the
+  unchecked allergens" and "With no red row and the section closed, neither it nor "Ej
+  kontrollerat" is visible", and, in the "Om receptet" sheet entry (Malin 2026-12-20), "With no
+  head row and the sheet closed, neither the disclaimer nor "Ej kontrollerat" is visible on the
+  page".
+- Source: Malin's decision 4 of 2026-12-20 ("Ej kontrollerat" may never be hidden), relayed by the
+  coordinator 2026-12-21.
+- `RecipeAllergenRow` also draws a neutral row, "Ej kontrollerat: {allergener}"
+  (`RecipeAllergenRow.uncheckedKey`), under the fact row: below the red row and any choice row,
+  never in place of them. It names, by `allergenLabel`, each tracked allergen whose
+  `AllergenVerdict.forAllergen(...).effective` is UNKNOWN (`uncheckedTrackedAllergens`), through
+  the same test the sheet's "Ej kontrollerat" uses (`uncheckedAllergenKeys`, called by
+  `hasUncheckedAllergens`), with the same status source (`recipeAllergenStatusOf`). It opens the
+  same sheet (`RecipeAboutScope.reveal`).
+- Nothing is drawn with allergens hidden on recipe pages (`showOnDetail` false) or with no tracked
+  allergen.
+- A degraded tagger or unverified ingredient data over a known verdict draws no row, as the sheet
+  then shows no "Ej kontrollerat"; the sheet says them in their own lines. A recipe without a tag
+  result whose every tracked allergen has a manual answer draws no row, while the sheet still says
+  "Ej kontrollerat".
+- The page carries the disclaimer once, under whichever head rows show; the sheet always carries
+  it.

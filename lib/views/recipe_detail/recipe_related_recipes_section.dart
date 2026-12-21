@@ -14,6 +14,7 @@ import 'package:butlery/widgets/recipe/recipe_initial_plate.dart';
 import 'package:butlery/widgets/image/image_config.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
+import 'package:butlery/widgets/recipe/recipe_fold_section.dart';
 
 /// Renders the "Relaterade recept" block in the recipe detail view.
 ///
@@ -51,16 +52,21 @@ class UsedInSection extends StatelessWidget {
   Widget build(BuildContext context) {
     if (usedIn.isEmpty) return const SizedBox.shrink();
 
-    return _RelatedSection(
+    return RecipeFoldSection(
       title: context.l10n.recipeUsedInSectionTitle,
-      recipes: usedIn,
+      summary: context.l10n.recipeUsedInSummary(usedIn.length),
+      rowPadding: const EdgeInsets.symmetric(
+        horizontal: AppDimensions.space16,
+      ),
+      child: _RelatedSection(title: null, recipes: usedIn),
     );
   }
 }
 
 /// Shared layout: section header + horizontal scrolling thumbnails.
 class _RelatedSection extends StatelessWidget {
-  final String title;
+  /// Null when a fold row above already names the section.
+  final String? title;
   final List<Recipe> recipes;
 
   const _RelatedSection({required this.title, required this.recipes});
@@ -84,20 +90,22 @@ class _RelatedSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Divider + header
-        const ButleryDivider(),
-        Padding(
-          padding: const EdgeInsetsDirectional.only(
-            start: AppDimensions.space16,
-          ),
-          child: Semantics(
-            header: true,
-            child: Text(
-              title,
-              style: AppTextStyles.titleBold.copyWith(color: cs.onSurface),
+        if (title != null) ...[
+          const ButleryDivider(),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(
+              start: AppDimensions.space16,
+            ),
+            child: Semantics(
+              header: true,
+              child: Text(
+                title!,
+                style: AppTextStyles.titleBold.copyWith(color: cs.onSurface),
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: AppDimensions.space4),
+          const SizedBox(height: AppDimensions.space4),
+        ],
         SizedBox(
           height: rowHeight + AppDimensions.space4,
           child: ListView.separated(

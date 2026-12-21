@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:butlery/widgets/common/butlery_tap_target.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -41,39 +40,6 @@ class RecipeImageFailedPlate extends StatelessWidget {
                   ),
                 ),
               ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The camera as a round outlined button beside a wider button; the drawn
-/// circle is smaller than its touch target.
-class RecipeAddPhotoIconButton extends StatelessWidget {
-  const RecipeAddPhotoIconButton({required this.onPressed, super.key});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return ButleryTapTarget(
-      semanticLabel: context.l10n.recipeAddPhoto,
-      onTap: onPressed,
-      borderRadius: BorderRadius.circular(AppDimensions.minTouchTarget / 2),
-      child: SizedBox.square(
-        dimension: AppDimensions.minTouchTarget,
-        child: DecoratedBox(
-          decoration: ShapeDecoration(
-            shape: CircleBorder(side: BorderSide(color: cs.outlineVariant)),
-          ),
-          child: Center(
-            child: ButleryIcon(
-              ButleryIcons.camera,
-              size: AppDimensions.iconSizeM,
-              color: cs.onSurface,
             ),
           ),
         ),

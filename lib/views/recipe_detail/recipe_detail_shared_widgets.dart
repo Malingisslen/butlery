@@ -4,6 +4,7 @@
 // Eliminates ~170 lines of duplication between recipe_detail_view.dart and
 // recipe_detail_tablet_content.dart.
 
+import 'package:butlery/widgets/recipe/recipe_add_photo_row.dart';
 import 'package:butlery/widgets/recipe/recipe_hero_photo_flow.dart';
 import 'package:butlery/widgets/common/butlery_expanded_hit_area.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
@@ -100,7 +101,8 @@ abstract final class RecipeDetailSharedWidgets {
     vertical: AppDimensions.space8,
   );
 
-  /// Title section: title, source URL, metadata row and the allergen row.
+  /// Title section: title, source URL, metadata row, the waiting row when there
+  /// is one, and the allergen row.
   /// Wrapped in a decorated container with green bottom border.
   static Widget buildTitleSection({
     required BuildContext context,
@@ -109,6 +111,7 @@ abstract final class RecipeDetailSharedWidgets {
     required RecipeDetailActions actions,
     bool canAddPhoto = false,
     bool publicCopy = false,
+    Widget? waitingRow,
   }) {
     final cs = Theme.of(context).colorScheme;
     // Without a photo the head is a typographic composition on paper, not a
@@ -134,6 +137,13 @@ abstract final class RecipeDetailSharedWidgets {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Where the hero image would otherwise sit.
+          if (!hasPhoto && canAddPhoto) ...[
+            RecipeAddPhotoRow(
+              onPressed: () => RecipeHeroPhotoFlow.run(context),
+            ),
+            const SizedBox(height: AppDimensions.space16),
+          ],
           if (!hasPhoto) ..._typographicHeadLead(context, recipe),
           // text.primary so
           // it reads on surface.raised in dark mode too; primary is ink in
@@ -175,6 +185,7 @@ abstract final class RecipeDetailSharedWidgets {
               isScaled: actions.currentPortions != (recipe.portions ?? 1),
             ),
           ),
+          ?waitingRow,
           Selector<UserService, UserAllergenPreferences>(
             selector: (_, svc) => svc.allergenPreferences,
             builder: (context, allergenPrefs, _) {
@@ -193,9 +204,6 @@ abstract final class RecipeDetailSharedWidgets {
           RecipeNutritionSection(
             recipe: recipe,
             portions: actions.currentPortions,
-            onAddPhoto: !hasPhoto && canAddPhoto
-                ? () => RecipeHeroPhotoFlow.run(context)
-                : null,
           ),
           if (!publicCopy) FamilyRatingBreakdown(recipe: recipe),
           if (canAddPhoto && recipe.hasMissingParts)
@@ -221,8 +229,10 @@ abstract final class RecipeDetailSharedWidgets {
           diets: prefs.trackedDietary,
         );
 
-  /// "Om receptet": the description and the full allergen assessment, below
-  /// the lists. Both layouts place it inside the page's [RecipeAboutScope].
+  /// The "Om receptet" row below the lists, which opens the sheet with the
+  /// allergen assessment, the description and the tags. Both layouts place
+  /// it inside the page's [RecipeAboutScope], so the allergen row opens the
+  /// same sheet.
   static Widget buildAboutSection({
     required Recipe recipe,
     required RecipeDetailViewModel viewModel,
@@ -265,8 +275,6 @@ abstract final class RecipeDetailSharedWidgets {
               actions.onPortionChanged(portions, ingredients);
               onChanged();
             },
-            onImageTap: (imageUrls, index) =>
-                showFullscreenImage(context, imageUrls, index),
             userAllergenPrefs: allergenPrefs.showOnDetail
                 ? allergenPrefs.trackedAllergens
                 : null,

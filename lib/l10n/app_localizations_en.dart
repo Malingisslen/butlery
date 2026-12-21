@@ -1165,20 +1165,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeTags => 'Tags';
 
   @override
-  String get recipeImagesTitle => 'Images';
-
-  @override
-  String recipeImageCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count images',
-      one: '1 image',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get recipePersonalTags => 'Personal tags';
 
   @override
@@ -1738,6 +1724,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeShareExternal => 'Share externally';
+
+  @override
+  String get recipeCopyLink => 'Copy link';
+
+  @override
+  String get recipeLinkCopied => 'Link copied';
 
   @override
   String recipeSourceFrom(String host) {
@@ -14971,6 +14963,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeUsedInSectionTitle => 'Used in';
 
   @override
+  String recipeUsedInSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recipes',
+      one: '1 recipe',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get recipeRelatedLinkButton => '+ Link related recipe';
 
   @override
@@ -17268,6 +17271,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeAllAtHome => 'Everything is at home';
+
+  @override
+  String recipeResumeStep(int step) {
+    return 'You were on step $step';
+  }
+
+  @override
+  String get recipeResumeAction => 'Continue cooking';
 
   @override
   String recipePantryLessened(String names) {
@@ -24371,10 +24382,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String recipeAllergenRowUnchecked(String allergens) {
+    return 'Not checked: $allergens';
+  }
+
+  @override
   String get a11yRecipeAllergenRowOpen => 'Show the allergen assessment';
 
   @override
   String get a11yRecipeAboutToggle => 'Show or hide';
+
+  @override
+  String get a11yRecipeAboutOpen => 'Open';
 
   @override
   String weeklyMealSheetSubtitle(String day, String meal) {
@@ -25366,4 +25385,42 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get weeklyMenuEmptyHintTeen =>
       'An adult in the household plans the week. You can wish for a dish.';
+
+  @override
+  String get recipeWaitingSheetTitle => 'Waiting for you';
+
+  @override
+  String get recipeWaitingSee => 'See';
+
+  @override
+  String recipeWaitingConflict(String name) {
+    return 'Two versions of the recipe. $name changed it at the same time.';
+  }
+
+  @override
+  String get recipeWaitingConflictUnnamed =>
+      'Two versions of the recipe. Someone changed it at the same time.';
+
+  @override
+  String get recipeWaitingConflictOtherDevice =>
+      'Two versions of the recipe. You saved from another device.';
+
+  @override
+  String recipeWaitingSuggestion(String name) {
+    return '$name suggested a change';
+  }
+
+  @override
+  String get recipeWaitingSuggestionUnnamed => 'Someone suggested a change';
+
+  @override
+  String recipeWaitingComments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new comments',
+      one: '1 new comment',
+    );
+    return '$_temp0';
+  }
 }

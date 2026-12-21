@@ -175,6 +175,11 @@ class RecipeDetailActions {
     await RecipeManagementHandler.shareRecipe(context);
   }
 
+  Future<void> copyRecipeLink(BuildContext context) async {
+    if (offerAccountIfGuest(context, GuestAccountReason.share)) return;
+    await RecipeManagementHandler.copyRecipeLink(context);
+  }
+
   /// Edit recipe
   Future<void> editRecipe(BuildContext context) async {
     await RecipeManagementHandler.editRecipe(

@@ -155,7 +155,6 @@ void main() {
 
       final chip = tester.widget<InlineTimerText>(find.byType(InlineTimerText));
       expect(chip.chipFill, AppModeColors.actionPrimary(theme.brightness));
-      expect(chip.pillChip, isTrue);
     });
   }
 

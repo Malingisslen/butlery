@@ -227,30 +227,6 @@ void main() {
       expect(find.byType(BorrowedImageCredit), findsNothing);
     });
 
-    test('a gallery is credited when any photo in it is borrowed', () {
-      expect(
-        BorrowedImageCredit.forGallery(
-          imageUrls: [_ownPhoto, 'https://matbloggen.se/bilder/lax.jpg'],
-          sourceUrl: _source,
-        )?.site,
-        'matbloggen.se',
-      );
-      expect(
-        BorrowedImageCredit.forGallery(
-          imageUrls: [_ownPhoto],
-          sourceUrl: _source,
-        ),
-        isNull,
-      );
-      expect(
-        BorrowedImageCredit.forGallery(
-          imageUrls: ['https://matbloggen.se/bilder/lax.jpg'],
-          sourceUrl: 'Butlerys receptsamling',
-        ),
-        isNull,
-      );
-    });
-
     testWidgets('the credit fits at 1.4x text', (tester) async {
       await _pump(
         tester,

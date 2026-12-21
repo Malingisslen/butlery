@@ -52,10 +52,15 @@ class ButleryCheckbox extends StatelessWidget {
 
 /// The token-sized box, scaled up from Material's 18 dp one.
 class _TokenBox extends StatelessWidget {
-  const _TokenBox({required this.value, required this.onChanged});
+  const _TokenBox({
+    required this.value,
+    required this.onChanged,
+    this.round = false,
+  });
 
   final bool value;
   final ValueChanged<bool>? onChanged;
+  final bool round;
 
   // Material has no size setting for its checkbox and draws it at this size,
   // so the token's box is scaled up from it.
@@ -73,7 +78,7 @@ class _TokenBox extends StatelessWidget {
         child: SizedBox.square(
           dimension: _materialBox,
           child: Theme(
-            data: theme.copyWith(checkboxTheme: _preScaled(theme)),
+            data: theme.copyWith(checkboxTheme: _preScaled(theme, round)),
             child: Checkbox(
               value: value,
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -89,13 +94,15 @@ class _TokenBox extends StatelessWidget {
 
   // The theme holds the edge and corner at the token's size; the scale
   // below would enlarge both, so they are drawn smaller to land on the token.
-  static CheckboxThemeData _preScaled(ThemeData theme) {
+  static CheckboxThemeData _preScaled(ThemeData theme, bool round) {
     final base = theme.checkboxTheme;
     final side = base.side;
     final shape = base.shape;
     return base.copyWith(
       side: side?.copyWith(width: side.width / _scale),
-      shape: shape is RoundedRectangleBorder
+      shape: round
+          ? const CircleBorder()
+          : shape is RoundedRectangleBorder
           ? RoundedRectangleBorder(
               borderRadius:
                   shape.borderRadius.resolve(TextDirection.ltr) * (1 / _scale),
@@ -108,16 +115,23 @@ class _TokenBox extends StatelessWidget {
 /// The box alone, for a row that owns the tap, the focus and the screen-reader
 /// stop (a pick-many row built by hand): it draws the state and takes nothing.
 class ButleryCheckboxMark extends StatelessWidget {
-  const ButleryCheckboxMark({required this.checked, super.key});
+  const ButleryCheckboxMark({
+    required this.checked,
+    this.round = false,
+    super.key,
+  });
 
   final bool checked;
+
+  /// A circle instead of the rounded square: the recipe page's ticks.
+  final bool round;
 
   @override
   Widget build(BuildContext context) {
     return ExcludeSemantics(
       child: ExcludeFocus(
         child: IgnorePointer(
-          child: _TokenBox(value: checked, onChanged: (_) {}),
+          child: _TokenBox(value: checked, onChanged: (_) {}, round: round),
         ),
       ),
     );

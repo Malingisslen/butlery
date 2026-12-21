@@ -4,9 +4,9 @@
 // "Markera som lagat" as a link under it and the last-cooked line below that.
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/utils/contextual_time_formatter.dart';
 import 'package:butlery/core/utils/time_format_utils.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
@@ -139,13 +139,19 @@ class RecipeFactRow extends StatelessWidget {
                 tight: true,
                 semanticLabel: l10n.cookHistoryRecipeSummary(
                   cookCount,
-                  DateFormat.MMMd(l10n.localeName).format(lastCooked),
+                  ContextualTimeFormatter.shortDate(
+                    lastCooked,
+                    localeName: l10n.localeName,
+                  ),
                 ),
                 onTap: () =>
                     Navigator.of(context).pushNamed(Routes.cookHistory),
                 child: Text(
                   l10n.recipeLastCookedMeta(
-                    DateFormat.MMMd(l10n.localeName).format(lastCooked),
+                    ContextualTimeFormatter.shortDate(
+                      lastCooked,
+                      localeName: l10n.localeName,
+                    ),
                   ),
                   style: metaStyle,
                 ),

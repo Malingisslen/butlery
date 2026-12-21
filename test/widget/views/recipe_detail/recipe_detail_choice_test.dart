@@ -231,7 +231,6 @@ Future<void> _pumpIngredients(
         scaledIngredients: recipe.core.ingredients,
         currentPortions: 4,
         onPortionChanged: (_, _) {},
-        onImageTap: (_, _) {},
         userAllergenPrefs: _milk,
         userDietaryPrefs: const {},
       ),

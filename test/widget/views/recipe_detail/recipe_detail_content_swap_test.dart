@@ -3,6 +3,7 @@
 // to that ingredient's index.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -18,6 +19,8 @@ import 'package:butlery/services/cooking/substitution_suggestion_service.dart';
 import 'package:butlery/services/recipe/recipe_cooking_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/theme/app_theme.dart';
+import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/recipe/ingredient_substitution_sheet.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_content.dart';
 
@@ -103,7 +106,6 @@ Future<void> _pump(
             scaledIngredients: recipe.ingredients,
             currentPortions: 4,
             onPortionChanged: (_, _) {},
-            onImageTap: (_, _) {},
             userAllergenPrefs: allergens,
           ),
         ),
@@ -225,5 +227,44 @@ void main() {
 
     expect(find.text('Ingrediensen gick inte att byta'), findsWidgets);
     expect(find.textContaining('Byt till'), findsNWidgets(2));
+  });
+
+  group('changing an ingredient is a long-press on its row', () {
+    final sheet = find.byType(IngredientSubstitutionSheet);
+
+    testWidgets('long-press opens the substitution sheet, a tap only ticks', (
+      tester,
+    ) async {
+      // No allergen rows, so a swap icon here would be the removed
+      // per-row glyph.
+      await _pump(tester, recipe: own(), allergens: const {});
+      expect(find.byIcon(ButleryIcons.swapHorizontal), findsNothing);
+
+      await tester.tap(find.text('köttfärs'));
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+
+      await tester.longPress(find.text('köttfärs'));
+      await tester.pumpAndSettle();
+      expect(sheet, findsOneWidget);
+    });
+
+    testWidgets('screen readers reach the same flow as a custom action', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _pump(tester, recipe: own());
+
+      final row = tester.getSemantics(
+        find.bySemanticsLabel(RegExp('^Bocka av')).first,
+      );
+      final actions = row.getSemanticsData().customSemanticsActionIds;
+      expect(actions, isNotNull);
+      expect(
+        actions!.map(CustomSemanticsAction.getAction).map((a) => a?.label),
+        contains('Visa substitut'),
+      );
+      handle.dispose();
+    });
   });
 }

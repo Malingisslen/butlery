@@ -71,7 +71,6 @@ Future<void> _pump(
             scaledIngredients: recipe.ingredients,
             currentPortions: 4,
             onPortionChanged: (_, _) {},
-            onImageTap: (_, _) {},
             tabbed: tabbed,
           ),
         ),
