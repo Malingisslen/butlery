@@ -253,7 +253,12 @@ class _RecipeWaitingRowHostState extends State<RecipeWaitingRowHost> {
             key: 'recipeWaiting.share',
             text: l.recipeShareRequestBanner(name),
             actionLabel: l.recipeShareRequestShareAction(name),
-            onAction: () => unawaited(_onShare(request, name)),
+            // The sheet's scrim would cover the snackbar that confirms or
+            // offers "Försök igen", so the sheet closes first.
+            onAction: () {
+              Navigator.of(sheetContext).maybePop();
+              unawaited(_onShare(request, name));
+            },
             onDismiss: () => _changed(() => _shareOpen = false),
           );
         }(),
