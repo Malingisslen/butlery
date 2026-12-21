@@ -5961,6 +5961,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeSaving => 'Sparar recept …';
 
   @override
+  String get recipeFormMoreDetails => 'Fler uppgifter';
+
+  @override
   String searchFiltersActive(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

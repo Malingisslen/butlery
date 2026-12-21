@@ -255,7 +255,7 @@ void main() {
         'Testrecept 2',
       );
       await tester.pumpAndSettle();
-      final save = find.byKey(const ValueKey('edit-recipe-save'));
+      final save = find.byKey(const ValueKey('recipe-form-save'));
       await tester.ensureVisible(save);
       await tester.tap(save);
       await tester.pumpAndSettle();
@@ -311,7 +311,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final save = find.byKey(const ValueKey('edit-recipe-save'));
+      final save = find.byKey(const ValueKey('recipe-form-save'));
       final vm = Provider.of<RecipeFormViewModel>(
         tester.element(save),
         listen: false,

@@ -3992,6 +3992,7 @@
   "recipeWriteNew": "Skriv nytt recept",
   "recipeSave": "Spara recept",
   "recipeSaving": "Sparar recept …",
+  "recipeFormMoreDetails": "Fler uppgifter",
   "searchFiltersActive": "{count, plural, =1{1 filter aktivt} other{{count} filter aktiva}}",
   "@searchFiltersActive": {
     "placeholders": {

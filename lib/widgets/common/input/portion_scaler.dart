@@ -57,6 +57,7 @@ class _PortionScalerState extends State<PortionScaler>
   late List<String> _scaledIngredients;
   late AnimationController _animationController;
   late Animation<double> _scaleAnimation;
+  late final CurvedAnimation _scaleCurve;
   bool _convertToSwedish = false;
   bool _hasAmericanUnits = false;
   bool _reduceMotion = false;
@@ -74,9 +75,11 @@ class _PortionScalerState extends State<PortionScaler>
       duration: AppMotion.micro,
       vsync: this,
     );
-    _scaleAnimation = Tween<double>(begin: 1.0, end: 1.1).animate(
-      CurvedAnimation(parent: _animationController, curve: AppMotion.curve),
+    _scaleCurve = CurvedAnimation(
+      parent: _animationController,
+      curve: AppMotion.curve,
     );
+    _scaleAnimation = Tween<double>(begin: 1.0, end: 1.1).animate(_scaleCurve);
   }
 
   @override
@@ -127,6 +130,7 @@ class _PortionScalerState extends State<PortionScaler>
 
   @override
   void dispose() {
+    _scaleCurve.dispose();
     _animationController.dispose();
     super.dispose();
   }

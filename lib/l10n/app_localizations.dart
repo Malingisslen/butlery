@@ -9398,6 +9398,12 @@ abstract class AppLocalizations {
   /// **'Sparar recept …'**
   String get recipeSaving;
 
+  /// No description provided for @recipeFormMoreDetails.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fler uppgifter'**
+  String get recipeFormMoreDetails;
+
   /// No description provided for @searchFiltersActive.
   ///
   /// In sv, this message translates to:

@@ -3970,6 +3970,7 @@
   "recipeWriteNew": "Write new recipe",
   "recipeSave": "Save recipe",
   "recipeSaving": "Saving recipe …",
+  "recipeFormMoreDetails": "More details",
   "searchFiltersActive": "{count, plural, =1{1 filter active} other{{count} filters active}}",
   "@searchFiltersActive": {
     "placeholders": {
