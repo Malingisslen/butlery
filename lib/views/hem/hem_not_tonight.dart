@@ -30,7 +30,6 @@ void _report(BuildContext context, HemMoveResult result) {
   final l10n = context.l10n;
   switch (result.status) {
     case HemMoveStatus.noDay:
-      SnackBarUtils.showFailure(context, what: l10n.hemNotTonightNoDay);
     case HemMoveStatus.readFailed:
       SnackBarUtils.showFailure(context, what: l10n.weeklyPlanReadFailed);
     case HemMoveStatus.saveFailed:
@@ -48,8 +47,58 @@ Future<void> moveTonightDinner(
   HemDinnerMover mover,
 ) async {
   final result = await mover.moveTonight();
+  if (!context.mounted) return;
+  if (result.status == HemMoveStatus.noDay) {
+    await _pickByHand(context, mover);
+    return;
+  }
+  _report(context, result);
+}
+
+/// The app found no evening that fits: the person picks a later day, or
+/// strikes the dinner.
+Future<void> _pickByHand(BuildContext context, HemDinnerMover mover) async {
+  final days = mover.pickableDays;
+  final picked = await showButlerySheet<Object>(
+    context: context,
+    builder: (sheet) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppDimensions.space8),
+            child: ButlerySheetHeader(title: sheet.l10n.hemNotTonightNoDay),
+          ),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                for (final d in days)
+                  ButleryItemRow(
+                    key: ValueKey('hem-not-tonight-day-${d.name}'),
+                    title: hemDayName(sheet, d),
+                    onTap: () => Navigator.of(sheet).pop(d),
+                  ),
+                ButleryItemRow(
+                  key: HemDinnerMovedBand.strikeKey,
+                  title: sheet.l10n.hemNotTonightStrike,
+                  onTap: () => Navigator.of(sheet).pop(_strike),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (picked == null || !context.mounted) return;
+  final result = picked is DayOfWeek
+      ? await mover.moveTonight(day: picked)
+      : await mover.strikeTonight();
   if (context.mounted) _report(context, result);
 }
+
+const Object _strike = 'strike';
 
 class HemDinnerMovedBand extends StatelessWidget {
   const HemDinnerMovedBand({required this.mover, super.key});
@@ -59,11 +108,13 @@ class HemDinnerMovedBand extends StatelessWidget {
   static const Key bandKey = ValueKey('hem-not-tonight-band');
   static const Key undoKey = ValueKey('hem-not-tonight-undo');
   static const Key changeKey = ValueKey('hem-not-tonight-change');
+  static const Key strikeKey = ValueKey('hem-not-tonight-strike');
 
   @override
   Widget build(BuildContext context) {
     final move = mover.moved;
-    if (move == null) return const SizedBox.shrink();
+    final struck = mover.struck;
+    if (move == null && struck == null) return const SizedBox.shrink();
     final l10n = context.l10n;
     final cs = Theme.of(context).colorScheme;
     return Padding(
@@ -83,18 +134,21 @@ class HemDinnerMovedBand extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                l10n.hemNotTonightMoved(
-                  move.title,
-                  hemDayName(context, move.to),
-                ),
+                move != null
+                    ? l10n.hemNotTonightMoved(
+                        move.title,
+                        hemDayName(context, move.to),
+                      )
+                    : l10n.hemNotTonightStruck(struck!.entry.recipeTitle),
                 style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurface),
               ),
             ),
-            ButleryTextButton(
-              key: changeKey,
-              label: l10n.hemNotTonightChange,
-              onPressed: () => _change(context),
-            ),
+            if (move != null)
+              ButleryTextButton(
+                key: changeKey,
+                label: l10n.hemNotTonightChange,
+                onPressed: () => _change(context),
+              ),
             ButleryTextButton(
               key: undoKey,
               label: l10n.hemNotTonightUndo,

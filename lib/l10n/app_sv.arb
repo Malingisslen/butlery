@@ -13120,9 +13120,20 @@
   "@hemNotTonightPickDay": {
     "description": "HEM: title of the day sheet."
   },
-  "hemNotTonightNoDay": "Hittade ingen dag i veckan att flytta till",
+  "hemNotTonightNoDay": "Ingen kväll passar av sig själv. Välj en dag",
   "@hemNotTonightNoDay": {
     "description": "HEM: nothing to move to."
+  },
+  "hemNotTonightStruck": "{dish} struken från veckan",
+  "@hemNotTonightStruck": {
+    "description": "HEM: band after the dinner was struck from the week.",
+    "placeholders": {
+      "dish": {"type": "String"}
+    }
+  },
+  "hemNotTonightStrike": "Stryk middagen",
+  "@hemNotTonightStrike": {
+    "description": "HEM: sheet row that removes tonight's dinner from the week."
   },
   "hemSwapDish": "Byt rätt",
   "@hemSwapDish": {

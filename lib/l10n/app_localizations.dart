@@ -26941,8 +26941,20 @@ abstract class AppLocalizations {
   /// HEM: nothing to move to.
   ///
   /// In sv, this message translates to:
-  /// **'Hittade ingen dag i veckan att flytta till'**
+  /// **'Ingen kväll passar av sig själv. Välj en dag'**
   String get hemNotTonightNoDay;
+
+  /// HEM: band after the dinner was struck from the week.
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} struken från veckan'**
+  String hemNotTonightStruck(String dish);
+
+  /// HEM: sheet row that removes tonight's dinner from the week.
+  ///
+  /// In sv, this message translates to:
+  /// **'Stryk middagen'**
+  String get hemNotTonightStrike;
 
   /// HEM-HERO: Hem. Opens the week menu to change the planned dish.
   ///

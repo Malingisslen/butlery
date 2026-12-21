@@ -267,9 +267,8 @@ class FeatureFlagService {
     // code, but nobody gets one until they switch it on in Inställningar.
     'enable_thaw_reminder': true,
 
-    // "Inte i kväll" on Hem moves tonight's dinner to another day. Off until
-    // Malin has tried it on her phone.
-    'enable_not_tonight': false,
+    // "Inte i kväll" on Hem moves tonight's dinner to another day.
+    'enable_not_tonight': true,
 
     // Gradual Rollout Flags
     'new_search_rollout_percentage': 0,

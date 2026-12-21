@@ -17662,7 +17662,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hemNotTonightPickDay => 'Move to';
 
   @override
-  String get hemNotTonightNoDay => 'No day left this week to move it to';
+  String get hemNotTonightNoDay => 'No evening fits on its own. Pick a day';
+
+  @override
+  String hemNotTonightStruck(String dish) {
+    return '$dish removed from the week';
+  }
+
+  @override
+  String get hemNotTonightStrike => 'Remove the dinner';
 
   @override
   String get hemSwapDish => 'Change dish';

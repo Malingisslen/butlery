@@ -17529,7 +17529,16 @@ class AppLocalizationsSv extends AppLocalizations {
   String get hemNotTonightPickDay => 'Flytta till';
 
   @override
-  String get hemNotTonightNoDay => 'Hittade ingen dag i veckan att flytta till';
+  String get hemNotTonightNoDay =>
+      'Ingen kväll passar av sig själv. Välj en dag';
+
+  @override
+  String hemNotTonightStruck(String dish) {
+    return '$dish struken från veckan';
+  }
+
+  @override
+  String get hemNotTonightStrike => 'Stryk middagen';
 
   @override
   String get hemSwapDish => 'Byt rätt';
