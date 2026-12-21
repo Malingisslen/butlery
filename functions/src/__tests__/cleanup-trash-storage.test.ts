@@ -27,6 +27,20 @@ const ID = "recipe-1";
 const T1 = Date.UTC(2026, 9, 9, 12, 0, 0);
 const T2 = T1 + 60_000;
 
+// The share-event step is under test in clear-shared-event-images.test.ts;
+// here it reads no events and writes nothing.
+const NO_FEED = {
+  collection: () => {
+    const q = {
+      where: () => q,
+      limit: () => q,
+      get: async () => ({ docs: [] }),
+    };
+    return q;
+  },
+  batch: () => ({ update: () => undefined, commit: async () => undefined }),
+};
+
 let failed = 0;
 let passed = 0;
 function check(name: string, ok: boolean, detail = ""): void {
@@ -107,14 +121,14 @@ async function main(): Promise<void> {
     const db = new FakeDb();
     db.docs.set(`users/${UID}/recipes/${ID}`, { core: {} });
     const bucket = new FakeBucket([PHOTO, THUMB]);
-    const out = await handleTrashItemDeleted({ db, bucket }, UID, ID, copy(T1));
+    const out = await handleTrashItemDeleted({ db, bucket, feed: NO_FEED }, UID, ID, copy(T1));
     check("a restored recipe keeps its photos", out === "restored" && bucket.deleted.length === 0,
       `outcome=${out} deleted=${bucket.deleted}`);
   }
   {
     const db = new FakeDb();
     const bucket = new FakeBucket([PHOTO, THUMB]);
-    const out = await handleTrashItemDeleted({ db, bucket }, UID, ID, copy(T1));
+    const out = await handleTrashItemDeleted({ db, bucket, feed: NO_FEED }, UID, ID, copy(T1));
     check("no recipe and no copy: photo and thumbnail deleted", out === "deleted" &&
       bucket.deleted.includes(PHOTO) && bucket.deleted.includes(THUMB),
       `outcome=${out} deleted=${bucket.deleted}`);
@@ -124,7 +138,7 @@ async function main(): Promise<void> {
     const db = new FakeDb();
     db.docs.set(`users/${UID}/trash/${ID}`, copy(T2));
     const bucket = new FakeBucket([PHOTO, THUMB]);
-    const out = await handleTrashItemDeleted({ db, bucket }, UID, ID, copy(T1));
+    const out = await handleTrashItemDeleted({ db, bucket, feed: NO_FEED }, UID, ID, copy(T1));
     check("delete, restore, delete, then a late first trigger deletes nothing",
       out === "superseded" && bucket.deleted.length === 0,
       `outcome=${out} deleted=${bucket.deleted}`);
@@ -136,7 +150,7 @@ async function main(): Promise<void> {
     const bucket = new FakeBucket([ownThumb]);
     const data = copy(T1, []);
     data.thumbnailUrl = url(ownThumb);
-    await handleTrashItemDeleted({ db, bucket }, UID, ID, data);
+    await handleTrashItemDeleted({ db, bucket, feed: NO_FEED }, UID, ID, data);
     check("the copy's own thumbnailUrl is deleted", bucket.deleted.includes(ownThumb),
       `deleted=${bucket.deleted}`);
   }
@@ -172,7 +186,7 @@ async function main(): Promise<void> {
       url(`users/${UID}/recipes/../../${OTHER}/recipes/a.jpg`),
     ]);
     data.thumbnailUrl = url(`users/${UID}/avatars/me.jpg`);
-    await handleTrashItemDeleted({ db, bucket }, UID, ID, data);
+    await handleTrashItemDeleted({ db, bucket, feed: NO_FEED }, UID, ID, data);
     check("traversal, other-uid, avatar and export paths are refused",
       bucket.deleted.length === 0, `deleted=${bucket.deleted}`);
   }
@@ -182,7 +196,7 @@ async function main(): Promise<void> {
   {
     const db = new FakeDb();
     db.docs.set(TEXT, { text: "Sidtext" });
-    const out = await handleTrashItemDeleted({ db, bucket: new FakeBucket([PHOTO]) }, UID, ID, copy(T1));
+    const out = await handleTrashItemDeleted({ db, bucket: new FakeBucket([PHOTO]), feed: NO_FEED }, UID, ID, copy(T1));
     check("deleted: the page text goes", out === "deleted" && !db.docs.has(TEXT),
       `outcome=${out} text=${db.docs.has(TEXT)}`);
   }
@@ -191,7 +205,7 @@ async function main(): Promise<void> {
     db.docs.set(TEXT, { text: "Sidtext" });
     const data = { ...copy(T1), sourceId: "recipe-9" };
     db.docs.set(`users/${UID}/recipe_source_texts/recipe-9`, { text: "Annan" });
-    const out = await handleTrashItemDeleted({ db, bucket: new FakeBucket([]) }, UID, ID, data);
+    const out = await handleTrashItemDeleted({ db, bucket: new FakeBucket([]), feed: NO_FEED }, UID, ID, data);
     check("deleted: the text of the copy's sourceId goes, not the item id's",
       out === "deleted" && !db.docs.has(`users/${UID}/recipe_source_texts/recipe-9`) &&
         db.docs.has(TEXT), `outcome=${out}`);
@@ -200,7 +214,7 @@ async function main(): Promise<void> {
     const db = new FakeDb();
     db.docs.set(TEXT, { text: "Sidtext" });
     db.docs.set(`users/${UID}/recipes/${ID}`, { core: {} });
-    const out = await handleTrashItemDeleted({ db, bucket: new FakeBucket([PHOTO]) }, UID, ID, copy(T1));
+    const out = await handleTrashItemDeleted({ db, bucket: new FakeBucket([PHOTO]), feed: NO_FEED }, UID, ID, copy(T1));
     check("restored: the page text stays", out === "restored" && db.docs.has(TEXT),
       `outcome=${out}`);
   }
@@ -208,7 +222,7 @@ async function main(): Promise<void> {
     const db = new FakeDb();
     db.docs.set(TEXT, { text: "Sidtext" });
     db.docs.set(`users/${UID}/trash/${ID}`, copy(T2));
-    const out = await handleTrashItemDeleted({ db, bucket: new FakeBucket([PHOTO]) }, UID, ID, copy(T1));
+    const out = await handleTrashItemDeleted({ db, bucket: new FakeBucket([PHOTO]), feed: NO_FEED }, UID, ID, copy(T1));
     check("superseded: the page text stays", out === "superseded" && db.docs.has(TEXT),
       `outcome=${out}`);
   }
@@ -226,7 +240,7 @@ async function main(): Promise<void> {
     let threw = false;
     let out = "";
     try {
-      out = await handleTrashItemDeleted({ db, bucket }, UID, ID, copy(T1));
+      out = await handleTrashItemDeleted({ db, bucket, feed: NO_FEED }, UID, ID, copy(T1));
     } catch {
       threw = true;
     }

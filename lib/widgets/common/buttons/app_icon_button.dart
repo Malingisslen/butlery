@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
+import 'package:butlery/theme/component_themes.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 
@@ -26,6 +27,7 @@ class AppIconButton extends StatelessWidget {
     this.padding,
     this.filled = false,
     this.busy = false,
+    this.outlinedOnInk = false,
     super.key,
   });
 
@@ -56,10 +58,17 @@ class AppIconButton extends StatelessWidget {
   /// taps are ignored, while the button keeps its name.
   final bool busy;
 
+  /// A round paper-outlined button for a surface.ink band, the icon-only
+  /// twin of `ActionButtonStyle.outlinedOnInk`. Takes its colours from the
+  /// style, so [color] and [filled] do not apply.
+  final bool outlinedOnInk;
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final own = filled
+    final own = outlinedOnInk
+        ? ComponentThemes.outlinedOnInkIconButtonStyle(cs)
+        : filled
         ? IconButton.styleFrom(
             backgroundColor: AppModeColors.actionFill(cs.brightness),
             foregroundColor: AppModeColors.onActionFill(cs.brightness),
@@ -74,20 +83,29 @@ class AppIconButton extends StatelessWidget {
         : own;
     // The name sits inside the button node as its label; IconButton's own
     // tooltip would name it through the tooltip field instead.
-    return Tooltip(
-      message: semanticLabel,
-      excludeFromSemantics: true,
-      child: BusyButtonSemantics(
-        busy: busy,
-        name: semanticLabel,
-        child: IconButton(
-          icon: Semantics(
-            label: semanticLabel,
-            child: ButleryIcon(icon, color: color, size: iconSize),
+    //
+    // The container gives Tooltip's OverlayPortal wrapper a render object of
+    // its own to form its node. Without it the wrapper becomes a sibling-merge
+    // node of the ancestor, and Flutter does not drop such a node's children
+    // when they lie outside the viewport's semantics clip: off screen, below a
+    // tall header, the button kept a node with an inverted rect.
+    return Semantics(
+      container: true,
+      child: Tooltip(
+        message: semanticLabel,
+        excludeFromSemantics: true,
+        child: BusyButtonSemantics(
+          busy: busy,
+          name: semanticLabel,
+          child: IconButton(
+            icon: Semantics(
+              label: semanticLabel,
+              child: ButleryIcon(icon, color: color, size: iconSize),
+            ),
+            onPressed: busy ? PlateLineButton.ignore : onPressed,
+            style: style,
+            padding: padding ?? const EdgeInsets.all(AppDimensions.space8),
           ),
-          onPressed: busy ? PlateLineButton.ignore : onPressed,
-          style: style,
-          padding: padding ?? const EdgeInsets.all(AppDimensions.space8),
         ),
       ),
     );

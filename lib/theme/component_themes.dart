@@ -125,6 +125,8 @@ class ComponentThemes {
       ButtonThemes.onInkButtonStyle(cs);
   static ButtonStyle outlinedOnInkButtonStyle(ColorScheme cs) =>
       ButtonThemes.outlinedOnInkButtonStyle(cs);
+  static ButtonStyle outlinedOnInkIconButtonStyle(ColorScheme cs) =>
+      ButtonThemes.outlinedOnInkIconButtonStyle(cs);
   static ButtonStyle extendedFabStyle(ColorScheme cs) =>
       ButtonThemes.extendedFabStyle(cs);
 }

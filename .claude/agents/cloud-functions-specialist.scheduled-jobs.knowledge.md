@@ -70,3 +70,12 @@
   `on-household-week-written.ts`) and lets the uid equality do the work; log a
   uid-free match boolean (`ownerMatch`) so the next staging run shows whether `authId` is the
   uid for that type. Emulator tests cannot show the deployed `authType`; only a staging journey can.
+- **A "nothing relevant changed" early return in front of a RECONCILING transaction also drops
+  what a no-op pass could still write from state OUTSIDE the event** — `syncWeekGrants` re-reads
+  the live week, the household and the grants, so an entries-identical save can still stamp an
+  inherited/`share`/`wish` basis (the wish suite pins "the week's next save while the wish lasts
+  gives it the basis"). Before accepting such a skip (`onlyReviewKeysChanged`), enumerate every
+  input the pass reads besides the event and name the path that owns each. And pin the WIRING, not
+  only the predicate: drive the handler with a review-only event after changing an outside input
+  (household roster set directly) and assert the grant's `updateTime` is unchanged, with an
+  other-key control that DOES pick it up — a predicate-only test stays green with the `return` gone.

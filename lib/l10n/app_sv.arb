@@ -4208,7 +4208,6 @@
   },
   "stateAddRecipes": "Lägg till recept",
   "stateCreateWeeklyMenu": "Skapa veckomeny",
-  "stateGenerateMenu": "Generera meny",
   "groupInvitationsCount": "Gruppinbjudningar ({count})",
   "@groupInvitationsCount": {
     "placeholders": {
@@ -17736,6 +17735,43 @@
   "recipeSaveNeedsTitle": "Skriv en titel för att kunna spara.",
   "recipeSaveNeedsIngredient": "Lägg till minst en ingrediens för att kunna spara.",
   "recipeSaveNeedsInstruction": "Lägg till minst ett steg för att kunna spara.",
+  "saveBlockedStepTooLong": "Steg {n} är för långt",
+  "@saveBlockedStepTooLong": {
+    "description": "Above Spara: names the row that stops the save; n counts from 1 as the row hint does.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "saveBlockedIngredientTooLong": "Ingrediens {n} är för lång",
+  "@saveBlockedIngredientTooLong": {
+    "description": "Above Spara: names the row that stops the save; n counts from 1 as the row hint does.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "saveBlockedStepNotAllowed": "Steg {n} har ett ord som inte tillåts",
+  "@saveBlockedStepNotAllowed": {
+    "description": "Above Spara: names the row that stops the save; n counts from 1 as the row hint does.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "saveBlockedIngredientNotAllowed": "Ingrediens {n} har ett ord som inte tillåts",
+  "@saveBlockedIngredientNotAllowed": {
+    "description": "Above Spara: names the row that stops the save; n counts from 1 as the row hint does.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "saveBlockedInternal": "Formuläret kunde inte kontrolleras. Stäng och öppna receptet igen.",
   "friendsSocialDisabled": "Sociala funktioner är tillfälligt avstängda.",
   "@friendsSocialDisabled": {
     "description": "Replaces the hardcoded text in friends_list_view.dart when social features are disabled."
@@ -21122,8 +21158,6 @@
   "@homeHouseholdGone": {
     "description": "BUT-2561 del 5c-ii: error line when the server refused the choice because the household is gone or the person is not in it; the list is read again."
   },
-  "weekEditHint": "Vad vill du ändra? Till exempel: byt tisdag till pasta",
-  "@weekEditHint": {"description": "V-53 \"Vad vill du ändra?\" search field (veckomeny-andra mockup, approved 2026-12-19): placeholder; the reader only reads Swedish, so the English hint says so"},
   "weekEditExampleSwap": "Byt tisdag till pasta",
   "@weekEditExampleSwap": {"description": "V-53 \"Vad vill du ändra?\" search field (veckomeny-andra mockup, approved 2026-12-19): example chip; stays Swedish in every language because it is sent to the Swedish reader"},
   "weekEditExampleRemove": "Ta bort fredag",
@@ -21164,6 +21198,12 @@
   "@weekEditAvoidProgress": {"description": "V-53 \"Vad vill du ändra?\": not in the approved mockup, from the plan; the UX writer or Malin confirms the wording. place of the dish on the card among the \"utan X\" swaps", "placeholders": {"position": {"type": "int"}, "total": {"type": "int"}}},
   "weekEditSkip": "Hoppa över",
   "@weekEditSkip": {"description": "V-53 \"Vad vill du ändra?\": not in the approved mockup, from the plan; the UX writer or Malin confirms the wording. moves on to the next \"utan X\" swap without changing this dish"},
+  "weekEditReplanInstead": "Planera om hela veckan i stället",
+  "@weekEditReplanInstead": {"description": "V-136 (Malin 2026-12-21, A): under a change card on a full week, takes the typed text as a wish and plans the whole week again"},
+  "weekEditFillRestInstead": "Fyll i resten med texten i stället",
+  "@weekEditFillRestInstead": {"description": "V-136 (Malin 2026-12-21, A): under a change card on a partly filled week, takes the typed text as a wish for the open places"},
+  "weekEditSeeChange": "Se ändringen",
+  "@weekEditSeeChange": {"description": "V-136 (Malin 2026-12-21, A): the opened wish box's main button on a full week with text, which reads the text as a change first"},
   "weekEditOkay": "Okej",
   "@weekEditOkay": {"description": "V-53 \"Vad vill du ändra?\" search field (veckomeny-andra mockup, approved 2026-12-19): closes a card that changes nothing"},
   "weekEditAskTitle": "Menade du utan {allergen}?",
@@ -21252,6 +21292,12 @@
   "@recipeWaitingConflictOtherDevice": {"description": "Waiting sheet row: a version conflict with the user's own save from another device."},
   "recipeWaitingSuggestion": "{name} föreslog en ändring",
   "@recipeWaitingSuggestion": {"description": "Waiting sheet row: a pending suggestion; name = who suggested it.", "placeholders": {"name": {"type": "String"}}},
+  "recipeWaitingMinePending": "Ditt förslag väntar på ägaren. Det sparas till {date}.",
+  "@recipeWaitingMinePending": {"description": "Waiting sheet row for the suggester: what became of their suggestion; date = when the 7 days end.", "placeholders": {"date": {"type": "String"}}},
+  "recipeWaitingMineAccepted": "Ägaren tog in ditt förslag i receptet.",
+  "@recipeWaitingMineAccepted": {"description": "Waiting sheet row for the suggester: what became of their suggestion."},
+  "recipeWaitingMineDismissed": "Ägaren avvisade ditt förslag. Det sparas till {date}.",
+  "@recipeWaitingMineDismissed": {"description": "Waiting sheet row for the suggester: what became of their suggestion; date = when the 7 days end.", "placeholders": {"date": {"type": "String"}}},
   "recipeWaitingSuggestionUnnamed": "Någon föreslog en ändring",
   "@recipeWaitingSuggestionUnnamed": {"description": "Waiting sheet row: a pending suggestion whose author has no known name."},
   "recipeWaitingComments": "{count, plural, =1{1 ny kommentar} other{{count} nya kommentarer}}",
@@ -21305,5 +21351,35 @@
   "weeklyMenuTripDays": "{from}–{to}",
   "@weeklyMenuTripDays": {"description": "The trip's first and last day in the shown week, as weekday abbreviations", "placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
   "weeklyMenuTripBand": "Din egen vecka medan du är bortrest. Varorna går till din egen lista.",
-  "@weeklyMenuTripBand": {"description": "Band on Min resa explaining whose week and which shopping list it is"}
+  "@weeklyMenuTripBand": {"description": "Band on Min resa explaining whose week and which shopping list it is"},
+  "hemWeekReviewTitle": "Hur gick veckan?",
+  "@hemWeekReviewTitle": {"description": "Hem: title of the card that asks whether last week's dinners were cooked (hushållet del 8)"},
+  "hemWeekReviewLine": "{count, plural, =0{Alla middagar är redan markerade som lagade.} =1{Vi räknar med att ni lagade middagen.} other{Vi räknar med att ni lagade alla {count} middagar.}}",
+  "@hemWeekReviewLine": {"description": "Hem: the week review card's line; count is the dinners not yet marked cooked", "placeholders": {"count": {"type": "int"}}},
+  "hemWeekReviewConfirm": "Stämmer",
+  "@hemWeekReviewConfirm": {"description": "Hem: week review card, confirms that all dinners were cooked"},
+  "hemWeekReviewChange": "Ändra",
+  "@hemWeekReviewChange": {"description": "Hem: week review card, opens the sheet to untick dinners"},
+  "hemWeekReviewRefused": "Det gick inte att spara förra gången. Försök igen.",
+  "@hemWeekReviewRefused": {"description": "Hem: week review card, line shown when the server refused an earlier answer"},
+  "hemWeekReviewSaveFailed": "Det gick inte att spara. Försök igen.",
+  "@hemWeekReviewSaveFailed": {"description": "Hem: week review card, line shown when saving the answer failed"},
+  "a11yWeekReviewHide": "Dölj kortet. Varorna dras av på torsdag ändå.",
+  "@a11yWeekReviewHide": {"description": "Semantics label of the week review card's close button: it only hides the card on this phone"},
+  "hemWeekReviewSheetTitle": "Förra veckans middagar",
+  "@hemWeekReviewSheetTitle": {"description": "Hem: title of the week review sheet"},
+  "hemWeekReviewCookedOn": "Lagad {day}",
+  "@hemWeekReviewCookedOn": {"description": "Hem: week review sheet, note on a dinner already marked cooked; day is the weekday name in lower case", "placeholders": {"day": {"type": "String"}}},
+  "a11yWeekReviewOpenRating": "Öppna betyget",
+  "@a11yWeekReviewOpenRating": {"description": "Semantics label of a dish name in the week review sheet, which opens the family rating"},
+  "hemWeekReviewBand": "Förra veckans varor drogs av",
+  "@hemWeekReviewBand": {"description": "Hem: band after the week review settled the pantry"},
+  "hemWeekReviewUndone": "Avdraget är ångrat",
+  "@hemWeekReviewUndone": {"description": "Hem: band after Ångra put the groceries back"},
+  "hemWeekReviewUndoFailed": "Det gick inte att ångra. Försök igen.",
+  "@hemWeekReviewUndoFailed": {"description": "Hem: band, line shown when Ångra failed"},
+  "hemWeekReviewUndoLater": "Försök igen om en stund.",
+  "@hemWeekReviewUndoLater": {"description": "Hem: band, line shown when Ångra came before the settling reached the server"},
+  "hemWeekReviewUndo": "Ångra",
+  "@hemWeekReviewUndo": {"description": "Hem: week review band, takes back what the settling deducted from the pantry"}
 }

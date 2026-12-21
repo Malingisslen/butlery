@@ -414,7 +414,6 @@
       "lib/services/import/photo_llm_vision.dart",
       "lib/services/import/text_import_strategy.dart",
       "lib/services/import/url_import_strategy.dart",
-      "lib/services/import/voice_import_strategy.dart",
       "lib/services/import/voice_transcript_assembler.dart",
       "lib/services/llm/**",
       "lib/services/llm/llm_service.dart",

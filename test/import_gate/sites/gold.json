@@ -474,5 +474,323 @@
       }
     ],
     "headings": []
+  },
+  "mikrodata-linsbiffar": {
+    "url": "https://mikrodatablogg.example/recept/platshallarratt-sex",
+    "source": "file:mikrodata-linsbiffar.html",
+    "defect": "microdata itemprop=\"ingredients\" with <br> between lines, no Recipe in JSON-LD: imported with 0 ingredients",
+    "capture": {
+      "structureFrom": "https://www.landleyskok.se/recept/veganska-linsbiffar-med-jalapeno-och-ramslok",
+      "pageRead": "2026-12-20 (helhetstest omgång 1), not stored in the repo",
+      "termsChecked": "2026-12-21",
+      "robotsTxt": "User-agent: ClaudeBot and anthropic-ai: Disallow: / (also GPTBot, Google-Extended, Applebot-Extended)",
+      "terms": "no terms page found (/villkor/ 404); blocks AI agents in robots.txt",
+      "decision": "blocked: fabricated HTML after the page's structure (ADR-0012 condition 2); title, description, steps and ingredient lines are made up and checked against the read page for shared text"
+    },
+    "title": "Platshållarrätt sex",
+    "steps": 2,
+    "portions": 4,
+    "timeMinutes": null,
+    "ingredients": [
+      {
+        "key": "vita bönor"
+      },
+      {
+        "key": "havregryn"
+      },
+      {
+        "key": "palsternackor"
+      },
+      {
+        "key": "röd chili"
+      },
+      {
+        "key": "rapsolja"
+      },
+      {
+        "key": "paprikapulver"
+      },
+      {
+        "key": "bulgur"
+      },
+      {
+        "key": "gurka"
+      },
+      {
+        "key": "lime"
+      },
+      {
+        "key": "turkisk yoghurt",
+        "allergen": "mjölk"
+      },
+      {
+        "key": "sumak"
+      }
+    ],
+    "headings": [
+      "Sallad",
+      "Tillbehör"
+    ]
+  },
+  "wprm-fan-i-steg": {
+    "url": "https://wprm-blogg.example/platshallarratt-sju/",
+    "source": "file:wprm-fan-i-steg.html",
+    "defect": "a step holds the word the content filter flags (\"fan\"): Spara refused with no row named",
+    "capture": {
+      "structureFrom": "https://www.recipetineats.com/shepherds-pie/",
+      "pageRead": "2026-12-20 (helhetstest omgång 1), not stored in the repo",
+      "termsChecked": "2026-12-21",
+      "robotsTxt": "User-agent: anthropic-ai and Claude-Web: Disallow: /",
+      "terms": "no terms page found (/terms-and-conditions/ 404); blocks Anthropic agents in robots.txt",
+      "decision": "blocked: fabricated HTML after the page's structure (ADR-0012 condition 2); title, description, steps and ingredient lines are made up and checked against the read page for shared text"
+    },
+    "title": "Platshållarrätt sju",
+    "steps": 5,
+    "portions": 6,
+    "timeMinutes": 60,
+    "ingredients": [
+      {
+        "key": "rapsolja"
+      },
+      {
+        "key": "purjolök"
+      },
+      {
+        "key": "morötter"
+      },
+      {
+        "key": "torskfilé",
+        "allergen": "fisk"
+      },
+      {
+        "key": "vetemjöl",
+        "allergen": "gluten"
+      },
+      {
+        "key": "fiskbuljong"
+      },
+      {
+        "key": "vispgrädde",
+        "allergen": "mjölk"
+      },
+      {
+        "key": "potatis"
+      },
+      {
+        "key": "smör",
+        "allergen": "mjölk"
+      },
+      {
+        "key": "mjölk",
+        "allergen": "mjölk"
+      },
+      {
+        "key": "riven ost",
+        "allergen": "mjölk"
+      }
+    ],
+    "headings": [],
+    "saveBlockers": [
+      "RecipeSaveBlocker.stepNotAllowed(2)"
+    ]
+  },
+  "langa-steg-falafel": {
+    "url": "https://koksblogg.example/platshallarratt-atta/",
+    "source": "file:langa-steg-falafel.html",
+    "defect": "three steps over 500 characters (split into two each) and one ingredient line over 200 (left whole, named as the save blocker)",
+    "capture": {
+      "structureFrom": "https://smittenkitchen.com/2018/12/falafel/",
+      "pageRead": "2026-12-20 (helhetstest omgång 1), not stored in the repo",
+      "termsChecked": "2026-12-21",
+      "robotsTxt": "User-agent: *: Disallow /wp-admin/ and replytocom only; no AI-agent rules",
+      "terms": "no terms of use; /about/faq/: 'You are welcome to run the ingredient list as-is, but you should put the directions in your own language'; automated access not addressed",
+      "decision": "silent on automated access, so unclear: fabricated HTML after the page's structure (ADR-0012 condition 2); title, description, steps and ingredient lines are made up and checked against the read page for shared text (real ingredient lines would be allowed by the FAQ; not used without Malin's finding)"
+    },
+    "title": "Platshållarrätt åtta",
+    "steps": 8,
+    "lastStepKey": "Platshållarsteg fem mening 4",
+    "portions": 4,
+    "timeMinutes": 60,
+    "ingredients": [
+      {
+        "key": "bondbönor"
+      },
+      {
+        "key": "schalottenlök"
+      },
+      {
+        "key": "vitlöksklyftor"
+      },
+      {
+        "key": "dill"
+      },
+      {
+        "key": "koriander"
+      },
+      {
+        "key": "salt"
+      },
+      {
+        "key": "olja"
+      },
+      {
+        "key": "tunnbröd"
+      }
+    ],
+    "headings": [],
+    "saveBlockers": [
+      "RecipeSaveBlocker.ingredientTooLong(7)"
+    ]
+  },
+  "langt-steg-entitet": {
+    "url": "https://bakblogg.example/platshallarratt-nio/",
+    "source": "file:langt-steg-entitet.html",
+    "defect": "a step over 500 characters carrying an undecoded &amp; from JSON-LD",
+    "capture": {
+      "structureFrom": "https://sallysbakingaddiction.com/my-favorite-carrot-cake-recipe/",
+      "pageRead": "2026-12-20 (helhetstest omgång 1), not stored in the repo",
+      "termsChecked": "2026-12-21",
+      "robotsTxt": "User-agent: *: Disallow /cdn-cgi/, /wp-admin/; no AI-agent rules",
+      "terms": "/disclosure-policy/ (Terms and Conditions of Use): 'You must not reproduce, distribute, modify, create derivative works of, publicly display, publicly perform, republish, download, store, or transmit any of the material on our Website'; 'Use any robot, spider, or other automatic device, process, or means to access the Website for any purpose, including monitoring or copying any of the material'",
+      "decision": "restrictive: fabricated HTML after the page's structure (ADR-0012 condition 2); title, description, steps and ingredient lines are made up and checked against the read page for shared text"
+    },
+    "title": "Platshållarrätt nio",
+    "steps": 5,
+    "lastStepKey": "Platshållarsteg fyra",
+    "portions": 12,
+    "timeMinutes": 80,
+    "ingredients": [
+      {
+        "key": "dinkelmjöl"
+      },
+      {
+        "key": "bikarbonat"
+      },
+      {
+        "key": "kardemumma"
+      },
+      {
+        "key": "ägg",
+        "allergen": "ägg"
+      },
+      {
+        "key": "farinsocker"
+      },
+      {
+        "key": "smält smör",
+        "allergen": "mjölk"
+      },
+      {
+        "key": "äpplen"
+      },
+      {
+        "key": "kvarg",
+        "allergen": "mjölk"
+      }
+    ],
+    "headings": []
+  },
+  "html-steg-paella": {
+    "url": "https://varumarke.example/recept/platshallarratt-tio/",
+    "source": "file:html-steg-paella.html",
+    "defect": "JSON-LD has no recipeInstructions; the steps are only in the page's instruction list: imported with 0 steps",
+    "capture": {
+      "structureFrom": "https://www.zeta.nu/recept/paella-med-musslor-och-rakor/",
+      "pageRead": "2026-12-20 (helhetstest omgång 1), not stored in the repo",
+      "termsChecked": "2026-12-21",
+      "robotsTxt": "User-agent: *: Disallow /wp-admin/ only; no AI-agent rules",
+      "terms": "no terms of use found; the footer links only a personuppgiftspolicy (/villkor/ 404)",
+      "decision": "silent: fabricated HTML after the page's structure (ADR-0012 condition 2); title, description, steps and ingredient lines are made up and checked against the read page for shared text"
+    },
+    "title": "Platshållarrätt tio",
+    "steps": 5,
+    "lastStepKey": "Platshållarsteg fem",
+    "portions": 4,
+    "timeMinutes": 30,
+    "ingredients": [
+      {
+        "key": "fläskfilé"
+      },
+      {
+        "key": "smör",
+        "allergen": "mjölk"
+      },
+      {
+        "key": "salt"
+      },
+      {
+        "key": "rödlök"
+      },
+      {
+        "key": "curry"
+      },
+      {
+        "key": "jasminris"
+      },
+      {
+        "key": "vatten"
+      },
+      {
+        "key": "räkor",
+        "allergen": "skaldjur"
+      },
+      {
+        "key": "majs"
+      },
+      {
+        "key": "lime"
+      }
+    ],
+    "headings": []
+  },
+  "ensam-sektion-sellerisoppa": {
+    "url": "https://kostsajt.example/se/recept/platshallarratt-elva",
+    "source": "file:ensam-sektion-sellerisoppa.html",
+    "defect": "recipeInstructions is one HowToSection object, each step's text in one HowToDirection object: imported with 0 steps",
+    "capture": {
+      "structureFrom": "https://www.dietdoctor.com/se/recept/lchf-kramig-sellerisoppa",
+      "pageRead": "2026-12-20 (helhetstest omgång 1), not stored in the repo",
+      "termsChecked": "2026-12-21",
+      "robotsTxt": "User-agent: *: rules for recipe serving pages and search; no AI-agent rules",
+      "terms": "/se/anvandarpolicy#copyright: 'Du får inte använda våra recept eller innehåll från medlemssidor, om du inte har fått vårt tillstånd.'",
+      "decision": "restrictive: fabricated HTML after the page's structure (ADR-0012 condition 2); title, description, steps and ingredient lines are made up and checked against the read page for shared text"
+    },
+    "title": "Platshållarrätt elva",
+    "steps": 5,
+    "lastStepKey": "Platshållarsteg fem",
+    "portions": 4,
+    "timeMinutes": 40,
+    "ingredients": [
+      {
+        "key": "olivolja"
+      },
+      {
+        "key": "gul lök"
+      },
+      {
+        "key": "morot"
+      },
+      {
+        "key": "krossade tomater"
+      },
+      {
+        "key": "grönsaksbuljong"
+      },
+      {
+        "key": "timjan"
+      },
+      {
+        "key": "matlagningsgrädde",
+        "allergen": "mjölk"
+      },
+      {
+        "key": "fetaost",
+        "allergen": "mjölk"
+      },
+      {
+        "key": "salt och peppar"
+      }
+    ],
+    "headings": []
   }
 }

@@ -6027,7 +6027,7 @@
         {
           "from": "ds-household-weeks",
           "to": "cf-household-week-written",
-          "payload": "onHouseholdWeekWritten: ger hushållets andra medlemmar läsrätt till receptet; veckor långt fram öppnas av måndagsfunktionen activateHouseholdRecipeAccess (måndagar 03:00 Stockholm: öppnar veckor långt fram, rensar avslutade veckor och kontrollerar läsarna mot hushållets medlemmar); ändras hushållets medlemmar (onHouseholdWritten) synkas läsarna också",
+          "payload": "onHouseholdWeekWritten: ger hushållets andra medlemmar läsrätt till receptet; veckor långt fram öppnas av måndagsfunktionen activateHouseholdRecipeAccess (måndagar 03:00 Stockholm: öppnar veckor långt fram, rensar avslutade veckor och kontrollerar läsarna mot hushållets medlemmar); ändras hushållets medlemmar (onHouseholdWritten) synkas läsarna också; en skrivning som bara ändrar review, cooked och revisionen (Hur gick veckan, del 8) hoppas över utan läsning",
           "transport": "Firestore trigger",
           "verified": true
         },
@@ -9167,6 +9167,13 @@
           "verified": true
         },
         {
+          "from": "cf-cleanup-recipe-storage",
+          "to": "ds-activity-events",
+          "payload": "tar bort extraData.recipeImageUrl från ägarens delningshändelser (type shared) som pekar på de raderade bilderna, när receptet raderas eller rapporteras, aldrig när det ligger kvar i papperskorgen",
+          "transport": "Firestore update",
+          "verified": true
+        },
+        {
           "from": "ext-browser-beforeinstallprompt",
           "to": "svc-pwa-install",
           "payload": "beforeinstallprompt fångas i web/index.html, sparas som window.deferredPwaPrompt",
@@ -9304,7 +9311,7 @@
         {
           "from": "vm-cook-record",
           "to": "svc-recipe-cooking",
-          "payload": "markAsCooked(recipeId, attendeeMemberIds, previousLastCookedAt) → CookUndoToken (dagsvakt mot dubbeltryck)",
+          "payload": "markAsCooked(recipeId, attendeeMemberIds, previousLastCookedAt) → CookUndoToken (dagsvakt mot dubbeltryck); rätten i hushållets vecka får också en lagad-markering (cooked, del 8) som Ångra tar bort",
           "transport": "method call",
           "verified": true
         },

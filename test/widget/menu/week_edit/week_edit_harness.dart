@@ -133,6 +133,7 @@ Future<WeekEditRig> pumpWeekEdit(
   bool asList = false,
   bool liveMenu = false,
   bool hidden = false,
+  VoidCallback? onReplan,
   bool adult = true,
   bool onShoppingList = false,
   double textScale = 1,
@@ -172,6 +173,8 @@ Future<WeekEditRig> pumpWeekEdit(
   addTearDown(household.dispose);
   await household.show(week.plan);
   final fields = <WeekEditViewModel>[];
+  final wishText = TextEditingController();
+  addTearDown(wishText.dispose);
   tester.view.physicalSize = const Size(360 * 3, 900 * 3);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -196,22 +199,31 @@ Future<WeekEditRig> pumpWeekEdit(
         ],
         child: Scaffold(
           body: SingleChildScrollView(
-            child: WeekEditComposer(
-              asList: asList,
-              liveMenu: liveMenu,
-              hidden: hidden,
-              findingsFor: findingsFor,
-              createField: (w) {
-                final field = WeekEditViewModel(
-                  week: w,
-                  loadLexicon:
-                      loadLexicon ?? () => const CodeLexiconProvider().load(),
-                  recipes: () => library,
-                  scope: () => scope,
-                );
-                fields.add(field);
-                return field;
-              },
+            child: Column(
+              children: [
+                // Stands in for the wish field in the week's top.
+                TextField(controller: wishText),
+                WeekEditComposer(
+                  controller: wishText,
+                  onReplan: onReplan,
+                  asList: asList,
+                  liveMenu: liveMenu,
+                  hidden: hidden,
+                  findingsFor: findingsFor,
+                  createField: (w) {
+                    final field = WeekEditViewModel(
+                      week: w,
+                      loadLexicon:
+                          loadLexicon ??
+                          () => const CodeLexiconProvider().load(),
+                      recipes: () => library,
+                      scope: () => scope,
+                    );
+                    fields.add(field);
+                    return field;
+                  },
+                ),
+              ],
             ),
           ),
         ),
@@ -228,10 +240,16 @@ Future<WeekEditRig> pumpWeekEdit(
   );
 }
 
-/// Types [text] in the field and presses the send button.
+/// Types [text] in the wish field and asks for it to be read as a change, as
+/// the opened box's main button does on a full week.
 Future<void> weSend(WidgetTester tester, String text) async {
   await tester.enterText(find.byType(TextField), text);
   await tester.pump();
-  await tester.tap(find.byTooltip('Skicka'));
+  final composer = tester.state<WeekEditComposerState>(
+    find.byType(WeekEditComposer),
+  );
+  await tester.runAsync(
+    () => composer.readChange(text, keepWhenNotUnderstood: true),
+  );
   await tester.pumpAndSettle();
 }

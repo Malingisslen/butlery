@@ -113,7 +113,9 @@ class SchemaOrgRecipeExtractor {
 
     if (instructions == null) return [];
 
-    if (instructions is List) return recipeInstructionTexts(instructions);
+    if (instructions is List || instructions is Map) {
+      return recipeInstructionTexts(instructions);
+    }
 
     if (instructions is String && instructions.trim().isNotEmpty) {
       final steps = instructions
@@ -134,7 +136,9 @@ class SchemaOrgRecipeExtractor {
 
   /// Strips price annotations like "($0.18)", "$7.95*" from ingredient text.
   static String _cleanIngredient(String raw) {
-    var cleaned = raw.replaceAll(RegExp(r'\s*\$[\d.,]+\*{0,2}'), '');
+    var cleaned = decodeHtmlEntities(
+      raw,
+    ).replaceAll(RegExp(r'\s*\$[\d.,]+\*{0,2}'), '');
     cleaned = cleaned.replaceAll(RegExp(r'\s*\(\s*\)'), '');
     cleaned = cleaned.replaceAll(RegExp(r',\s*\)'), ')');
     return cleaned.trim();

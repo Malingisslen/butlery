@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/core/utils/content_time_labels.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/reduced_motion.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
@@ -66,7 +67,9 @@ class _RecipeWaitingRowHostState extends State<RecipeWaitingRowHost> {
 
   StreamSubscription<List<RecipeSuggestion>>? _sub;
   StreamSubscription<ConflictEvent>? _conflictSub;
+  StreamSubscription<List<RecipeSuggestion>>? _mineSub;
   List<RecipeSuggestion> _suggestions = const [];
+  List<RecipeSuggestion> _mine = const [];
   ConflictEvent? _conflict;
   bool _shareOpen = true;
   DateTime? _lastSeen;
@@ -80,7 +83,10 @@ class _RecipeWaitingRowHostState extends State<RecipeWaitingRowHost> {
     super.initState();
     _uid = ServiceLocator.get<PermissionService>().currentUserId;
     _listenToConflicts();
-    if (!widget.isOwner) return;
+    if (!widget.isOwner) {
+      _listenToOwnSuggestions();
+      return;
+    }
     _sub = ServiceLocator.tryGet<RecipeSuggestionService>()
         ?.watchPendingToMe(widget.recipeId)
         .listen(
@@ -101,6 +107,7 @@ class _RecipeWaitingRowHostState extends State<RecipeWaitingRowHost> {
     RecipeCommentSeenStore.changes.removeListener(_loadLastSeen);
     unawaited(_sub?.cancel());
     unawaited(_conflictSub?.cancel());
+    unawaited(_mineSub?.cancel());
     _changes.dispose();
     super.dispose();
   }
@@ -117,6 +124,28 @@ class _RecipeWaitingRowHostState extends State<RecipeWaitingRowHost> {
       _changes.value++;
     });
   }
+
+  // Someone who is not the owner sees what became of their own suggestion.
+  void _listenToOwnSuggestions() {
+    _mineSub = ServiceLocator.tryGet<RecipeSuggestionService>()
+        ?.watchMine(widget.recipeId)
+        .listen(
+          (rows) {
+            if (!mounted) return;
+            setState(() => _mine = rows);
+            _changes.value++;
+          },
+          onError: (Object e) =>
+              AppLogger.error('Could not read your suggestions', e),
+        );
+  }
+
+  // A suggestion kept from a conflict already has its own "Se ditt förslag"
+  // row, so it is not listed twice.
+  RecipeSuggestion? get _newestMine =>
+      _conflict?.entity == ConflictEntity.recipeShared
+      ? null
+      : RecipeSuggestionService.stillKept(_mine).firstOrNull;
 
   void _changed(VoidCallback update) {
     if (!mounted) return;
@@ -214,6 +243,7 @@ class _RecipeWaitingRowHostState extends State<RecipeWaitingRowHost> {
     final friends = ServiceLocator.tryGet<FriendsReader>();
     final conflict = _conflict;
     final unread = _unreadComments(social);
+    final mine = _newestMine;
     final request = _sharePending ? widget.shareRequest : null;
     return [
       if (conflict != null)
@@ -227,6 +257,25 @@ class _RecipeWaitingRowHostState extends State<RecipeWaitingRowHost> {
             context,
             conflict,
             onResolved: () => _changed(() => _conflict = null),
+          ),
+          // Closing the notice also lets go of the one the service holds, so
+          // it does not come back when the recipe is opened again.
+          onDismiss: () {
+            ServiceLocator.tryGet<RealtimeSyncService>()?.clearQueuedConflict(
+              widget.recipeId,
+            );
+            _changed(() => _conflict = null);
+          },
+        ),
+      if (mine != null)
+        RecipeWaitingItem(
+          key: 'recipeWaiting.mine.${mine.id}',
+          text: _mineText(l, mine),
+          actionLabel: l.recipeSuggestionSeeMine,
+          onAction: () => unawaited(
+            Future<void>.sync(
+              () => RecipeSuggestionView.show(context, mine, asOwner: false),
+            ).whenComplete(() => _changed(() {})),
           ),
         ),
       for (final s in _kept)
@@ -273,6 +322,15 @@ class _RecipeWaitingRowHostState extends State<RecipeWaitingRowHost> {
           },
         ),
     ];
+  }
+
+  String _mineText(AppLocalizations l, RecipeSuggestion s) {
+    final until = ContentTimeLabels.dateLabel(l, s.expiresAt, clock.now());
+    return switch (s.status) {
+      RecipeSuggestionStatus.pending => l.recipeWaitingMinePending(until),
+      RecipeSuggestionStatus.accepted => l.recipeWaitingMineAccepted,
+      RecipeSuggestionStatus.dismissed => l.recipeWaitingMineDismissed(until),
+    };
   }
 
   String _conflictText(AppLocalizations l, ConflictEvent event) {
@@ -335,7 +393,7 @@ class _RecipeWaitingRowHostState extends State<RecipeWaitingRowHost> {
         ? context.watch<SocialRecipeViewModel>()
         : null;
     final count = RecipeWaitingCount.of(
-      suggestions: _kept.length,
+      suggestions: _kept.length + (_newestMine == null ? 0 : 1),
       shareRequestPending: _sharePending,
       comments: social == null
           ? const []

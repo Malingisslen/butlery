@@ -27,6 +27,8 @@ import 'package:butlery/utils/text/structured_ingredient_deriver.dart';
 import 'package:butlery/viewmodels/recipe_form/ingredient_section_state.dart';
 import 'package:butlery/viewmodels/recipe_form/embedded_part_form_state.dart';
 import 'package:butlery/viewmodels/recipe_form/recipe_save_blocker.dart';
+import 'package:butlery/viewmodels/recipe_form/recipe_save_blockers.dart';
+import 'package:butlery/models/recipe/recipe_line_limits.dart';
 import 'package:butlery/utils/text/import_fractions.dart';
 
 /// Where dictated lines were written, what was written, and how many did
@@ -39,6 +41,8 @@ class RecipeFormState extends ChangeNotifier {
   late final FormFieldsManager _ingredientsManager;
   late final FormFieldsManager _instructionsManager;
   late final FormFieldsManager _tagsManager;
+  late final FormFieldValidator<String> _ingredientCleanCheck;
+  late final FormFieldValidator<String> _instructionCleanCheck;
 
   // Ingredient section headings (PR #211). Sidecar to the line manager: it
   // tracks heading positions/labels; the line VALUES stay in
@@ -191,8 +195,8 @@ class RecipeFormState extends ChangeNotifier {
   void _initializeFormFields() {
     // BUT-517 validators built once so the ContentFilterService lookup
     // doesn't repeat per keystroke.
-    final ingredientCleanCheck = FormValidators.contentFilter('ingredient');
-    final instructionCleanCheck = FormValidators.contentFilter('instruction');
+    _ingredientCleanCheck = FormValidators.contentFilter('ingredient');
+    _instructionCleanCheck = FormValidators.contentFilter('instruction');
 
     // CRITICAL FIX: Initialize managers with enhanced validation consistency
     _ingredientsManager = FormFieldsManager(
@@ -202,10 +206,16 @@ class RecipeFormState extends ChangeNotifier {
         if (ingredient == null || ingredient.trim().isEmpty) {
           return AppLocale.current.formValidationIngredientRequired;
         }
-        if (ingredient.length > 200) {
-          return AppLocale.current.formValidationIngredientTooLong;
-        }
-        return ingredientCleanCheck(ingredient);
+        return switch (recipeRowProblem(
+          ingredient,
+          maxLength: RecipeLineLimits.ingredient,
+          cleanCheck: _ingredientCleanCheck,
+        )) {
+          RecipeRowProblem.tooLong =>
+            AppLocale.current.formValidationIngredientTooLong,
+          RecipeRowProblem.notAllowed => _ingredientCleanCheck(ingredient),
+          null => null,
+        };
       },
       onValueChanged: (index, value) {
         // CRITICAL FIX: Validation-aware change handling
@@ -224,10 +234,16 @@ class RecipeFormState extends ChangeNotifier {
         if (instruction == null || instruction.trim().isEmpty) {
           return AppLocale.current.formValidationInstructionRequired;
         }
-        if (instruction.length > 500) {
-          return AppLocale.current.formValidationInstructionTooLong;
-        }
-        return instructionCleanCheck(instruction);
+        return switch (recipeRowProblem(
+          instruction,
+          maxLength: RecipeLineLimits.step,
+          cleanCheck: _instructionCleanCheck,
+        )) {
+          RecipeRowProblem.tooLong =>
+            AppLocale.current.formValidationInstructionTooLong,
+          RecipeRowProblem.notAllowed => _instructionCleanCheck(instruction),
+          null => null,
+        };
       },
       onValueChanged: (index, value) {
         // CRITICAL FIX: Validation-aware change handling
@@ -424,112 +440,46 @@ class RecipeFormState extends ChangeNotifier {
   int get remainingInstructionSlots =>
       maxInstructions - _instructionsManager.values.length;
 
-  // CRITICAL FIX: Enhanced validation with consistent state sources and manager validation integration
-  bool get isValid => _isFormValidWithConsistentSources();
+  /// Whether Spara may save: exactly when [saveBlockers] is empty.
+  bool get isValid => saveBlockers.isEmpty;
 
-  /// The first missing piece, for the words beside a disabled Spara. Null
-  /// when nothing the user can fill in is missing.
+  /// The first thing that stops a save, for the words beside Spara. Null
+  /// when the recipe can be saved.
   RecipeSaveBlocker? get saveBlocker => saveBlockers.firstOrNull;
 
-  /// Everything missing at once, in the order the form shows it.
-  List<RecipeSaveBlocker> get saveBlockers => [
-    if (_title.trim().isEmpty) RecipeSaveBlocker.title,
-    if (!_ingredientsManager.values.any((i) => i.trim().isNotEmpty))
-      RecipeSaveBlocker.ingredients,
-    if (!_instructionsManager.values.any((i) => i.trim().isNotEmpty))
-      RecipeSaveBlocker.instructions,
-  ];
+  /// Everything that stops a save, in the order the form shows it.
+  List<RecipeSaveBlocker> get saveBlockers => recipeSaveBlockers(
+    title: _title,
+    ingredients: _ingredientsManager.values,
+    steps: _instructionsManager.values,
+    ingredientCleanCheck: _ingredientCleanCheck,
+    stepCleanCheck: _instructionCleanCheck,
+    bookkeepingConsistent: _bookkeepingConsistent,
+  );
 
-  /// Comprehensive validation using consistent state sources and manager validators
-  bool _isFormValidWithConsistentSources() {
-    // Basic field validation using same sources as serialization
-    if (_title.trim().isEmpty) {
-      return false;
-    }
-
-    // CRITICAL FIX: Use FormFieldsManager validation consistently
-    // Check ingredients using manager validator and values (same as serialization)
+  /// The managers agree with their own values and with what would be saved.
+  bool _bookkeepingConsistent() {
     final ingredientValues = _ingredientsManager.values;
-    if (!ingredientValues.any((ingredient) => ingredient.trim().isNotEmpty)) {
-      return false;
-    }
-
-    // Validate ingredients using FormFieldsManager validator if available
-    if (_ingredientsManager.validator != null) {
-      for (int i = 0; i < ingredientValues.length; i++) {
-        final ingredient = ingredientValues[i];
-        if (ingredient.trim().isNotEmpty) {
-          // Only validate non-empty ingredients
-          final validationError = _ingredientsManager.validator!(ingredient);
-          if (validationError != null) {
-            return false; // Validation failed
-          }
-        }
-      }
-    }
-
-    // Check instructions using manager validator and values (same as serialization)
     final instructionValues = _instructionsManager.values;
-    if (!instructionValues.any(
-      (instruction) => instruction.trim().isNotEmpty,
-    )) {
-      return false;
-    }
-
-    // Validate instructions using FormFieldsManager validator if available
-    if (_instructionsManager.validator != null) {
-      for (int i = 0; i < instructionValues.length; i++) {
-        final instruction = instructionValues[i];
-        if (instruction.trim().isNotEmpty) {
-          // Only validate non-empty instructions
-          final validationError = _instructionsManager.validator!(instruction);
-          if (validationError != null) {
-            return false; // Validation failed
-          }
-        }
-      }
-    }
-
-    // CRITICAL FIX: Validate FormFieldsManager synchronization consistency
-    // Ensure managers are not in an updating state that could affect validation
     try {
-      // Access manager state to ensure it's synchronized
-      // If managers are updating, validation state may be inconsistent
-      final ingredientsLength = _ingredientsManager.length;
-      final instructionsLength = _instructionsManager.length;
-      final tagsLength = _tagsManager.length;
-
-      // Basic sanity check - lengths should match values
-      if (ingredientsLength != ingredientValues.length ||
-          instructionsLength != instructionValues.length ||
-          tagsLength != _tagsManager.values.length) {
-        // State inconsistency detected - managers not synchronized
+      if (_ingredientsManager.length != ingredientValues.length ||
+          _instructionsManager.length != instructionValues.length ||
+          _tagsManager.length != _tagsManager.values.length) {
         return false;
       }
     } catch (e) {
-      // Manager access failed - state may be inconsistent
       return false;
     }
 
-    // CRITICAL FIX: Validate that all required fields use consistent data sources
-    // Ensure validation uses same data that would be serialized
     final serializedData = _serializeFormData();
-
-    // Cross-validate that our validation sources match serialization sources
     final serializedIngredients = List<String>.from(
       (serializedData['ingredients'] as List?).orEmpty(),
     );
     final serializedInstructions = List<String>.from(
       (serializedData['instructions'] as List?).orEmpty(),
     );
-
-    if (!_listEquals(ingredientValues, serializedIngredients) ||
-        !_listEquals(instructionValues, serializedInstructions)) {
-      // Data source inconsistency - validation and serialization using different data
-      return false;
-    }
-
-    return true;
+    return _listEquals(ingredientValues, serializedIngredients) &&
+        _listEquals(instructionValues, serializedInstructions);
   }
 
   /// Helper method for safe list comparison to prevent null pointer crashes

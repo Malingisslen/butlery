@@ -32,6 +32,7 @@ import 'package:butlery/services/parsing/sanitizers/html_sanitizer.dart';
 import 'package:butlery/services/import/fetchers/http_content_fetcher.dart';
 import 'package:butlery/services/import/fallbacks/llm_extraction_fallback.dart';
 import 'package:butlery/services/import/source_text_capture.dart';
+import 'package:butlery/services/import/step_splitter.dart';
 
 /// Imports recipes from web URLs using multi-tier extraction (structured data, scraping, LLM fallback).
 class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
@@ -132,11 +133,14 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
     Map<String, dynamic>? options,
   }) async {
     final result = await _importFromPage(input, options);
-    final recipe = result.recipe;
+    final read = result.recipe;
+    if (read == null) return result;
+    final recipe = recipeWithStepsSplit(read);
     final pageText = result.metadata?['pageText'];
-    if (recipe == null || pageText is! String) return result;
-    final sourceText = captureSourceText(pageText);
-    if (sourceText == null) return result;
+    final sourceText = pageText is String ? captureSourceText(pageText) : null;
+    if (sourceText == null) {
+      return identical(recipe, read) ? result : result.withRecipe(recipe);
+    }
     return result.withRecipe(recipe.copyWith(sourceText: sourceText));
   }
 
@@ -389,7 +393,7 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
     );
     // BUT-1469: the inner TextImportStrategy already stored a correction
     // snapshot tagged ImportSource.text with no domain. Re-tag it url+domain
-    // (same recipe id, last write wins) — mirrors the photo/voice override — so
+    // (same recipe id, last write wins) — mirrors the photo override — so
     // corrections from a URL never pollute the pasted-text training bucket and
     // keep their domain attribution for URL alias-learning.
     ImportCorrectionSnapshot.capture(
@@ -643,7 +647,7 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
     ParseResult parseResult,
     String url,
   ) {
-    final parsed = parseResult.recipe!;
+    final parsed = parsedWithStepsSplit(parseResult.recipe!);
     final recipeId = _uuid.v4();
 
     // BUT-1469: key the correction-capture snapshot by recipe id (not sourceUrl)

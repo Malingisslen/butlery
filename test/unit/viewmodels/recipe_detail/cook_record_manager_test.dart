@@ -9,10 +9,13 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/cook_event_repository.dart';
+import 'package:butlery/services/menu/week_review/week_review_service.dart';
 import 'package:butlery/services/recipe/recipe_cooking_service.dart';
 import 'package:butlery/viewmodels/recipe_detail/cook_record_manager.dart';
 
 import '../../../infrastructure/mocks/production_mocks.dart';
+
+class _MockWeekReview extends Mock implements WeekReviewService {}
 
 void main() {
   final yesterday = DateTime(2026, 12, 8, 19);
@@ -199,6 +202,60 @@ void main() {
     test('without a recorded cook nothing is sent', () async {
       expect(await manager.undo(() => shown), isNull);
       verifyNever(() => service.undoCooked(any()));
+    });
+  });
+
+  group('household week mark (Lagat idag, P4)', () {
+    late _MockWeekReview weekReview;
+    const ref = WeekCookedMarkRef('hh1', '2026-W50', 'd1');
+
+    setUp(() {
+      weekReview = _MockWeekReview();
+      manager = CookRecordManager(service, weekReview: weekReview);
+      registerFallbackValue(ref);
+      when(() => weekReview.unmarkCooked(any())).thenAnswer((_) async {});
+    });
+
+    test('Klart marks the dish cooked and Ångra takes the mark off', () async {
+      when(() => weekReview.markCooked(any())).thenAnswer((_) async => ref);
+      final id = shown.id;
+      await cook();
+      verify(() => weekReview.markCooked(id)).called(1);
+
+      when(
+        () => service.undoCooked(any()),
+      ).thenAnswer((_) async => CookUndoOutcome.undone);
+      await manager.undo(() => shown);
+      await pumpEventQueue();
+      verify(() => weekReview.unmarkCooked(ref)).called(1);
+    });
+
+    test('a failed Ångra keeps the mark, as the cook stands', () async {
+      when(() => weekReview.markCooked(any())).thenAnswer((_) async => ref);
+      await cook();
+      when(
+        () => service.undoCooked(any()),
+      ).thenAnswer((_) async => CookUndoOutcome.failed);
+      expect(await manager.undo(() => shown), isNull);
+      await pumpEventQueue();
+      verifyNever(() => weekReview.unmarkCooked(any()));
+    });
+
+    test('a Klart that recorded nothing marks nothing', () async {
+      markAnswers(() async => null);
+      expect(await manager.markAsCooked(() => shown), isNull);
+      verifyNever(() => weekReview.markCooked(any()));
+    });
+
+    test('no mark written leaves nothing to take off', () async {
+      when(() => weekReview.markCooked(any())).thenAnswer((_) async => null);
+      await cook();
+      when(
+        () => service.undoCooked(any()),
+      ).thenAnswer((_) async => CookUndoOutcome.undone);
+      await manager.undo(() => shown);
+      await pumpEventQueue();
+      verifyNever(() => weekReview.unmarkCooked(any()));
     });
   });
 }

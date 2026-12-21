@@ -10,8 +10,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import 'package:butlery/widgets/menu/week_edit/week_edit_composer.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
+import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/services/unified/unified_shopping_service.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
@@ -125,6 +127,33 @@ void main() {
       expect(find.text(_sv.menuFillRestAdded(1)), findsOneWidget);
     });
 
+    testWidgetsOnMonday('finding fewer dishes than the open meals says how '
+        'many fit and that what stood stays', (tester) async {
+      h.seedWeek(3);
+      h.menu.parsed = const ParsedMenuRequest(
+        slotRequests: [
+          SlotRequest(
+            mealType: 'middag',
+            subRequests: [RecipeConstraint(count: 4)],
+          ),
+        ],
+        globalAllergenAvoid: {},
+        globalDietaryRequire: {},
+        dayPins: [],
+        trace: ExtractionTrace(),
+        rawPrompt: '4 middagar',
+      );
+      h.menu.next = {
+        'Middag': [flowDinner(1), flowDinner(2)],
+      };
+      await open(tester);
+
+      await tapMain(tester);
+
+      expect(find.text(_sv.menuFillRestShort(2)), findsOneWidget);
+      expect(find.text(_sv.menuFillRestAdded(2)), findsNothing);
+    });
+
     testWidgetsOnMonday('hands the open dinner days, the anchor day and the '
         'dishes already in the week to the generator, with the default wish '
         'for an empty field', (tester) async {
@@ -160,6 +189,48 @@ void main() {
       expect(h.menu.lastInput, '2 vegetariska');
     });
 
+    testWidgetsOnMonday('a typed change is read as a change, not sent as a '
+        'wish (V-136)', (tester) async {
+      h.seedWeek(3);
+      await open(tester);
+      await tester.enterText(find.byType(TextField).first, 'ta bort tisdag');
+      await tester.pumpAndSettle();
+
+      await tapMain(tester);
+
+      expect(find.textContaining('Tar bort Tisdag'), findsOneWidget);
+      expect(h.menu.lastInput, isNull, reason: 'nothing was generated');
+      expect(
+        find.byKey(const ValueKey('week-edit-replan-instead')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgetsOnMonday('"Fyll i resten med texten i stället" sends the typed '
+        'change as a wish (V-136)', (tester) async {
+      h.seedWeek(3);
+      await open(tester);
+      await tester.enterText(find.byType(TextField).first, 'ta bort tisdag');
+      await tester.pumpAndSettle();
+      await tapMain(tester);
+      expect(h.menu.generations, 0);
+
+      await tester.tap(find.text(_sv.weekEditFillRestInstead));
+      await tester.pumpAndSettle();
+
+      expect(h.menu.generations, 1);
+      expect(h.menu.lastInput, 'ta bort tisdag');
+      expect(
+        savedIds().intersection({
+          'saved-recipe-0',
+          'saved-recipe-1',
+          'saved-recipe-2',
+        }),
+        {'saved-recipe-0', 'saved-recipe-1', 'saved-recipe-2'},
+        reason: 'the rest is filled in, the dishes already there stay',
+      );
+    });
+
     testWidgetsOnMonday('the fast chip asks for the open dinners, not the '
         'days left', (tester) async {
       h.seedWeek(3);
@@ -173,6 +244,22 @@ void main() {
       expect(field.controller!.text, '4 middagar snabba');
     });
 
+    testWidgetsOnMonday('a ready-made wish is not read as a change (V-136)', (
+      tester,
+    ) async {
+      h.seedWeek(3);
+      await open(tester);
+      await h.openWish(tester);
+      await h.tapChip(tester, find.text('Snabb vecka'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(h.generateButton);
+      await tester.pumpAndSettle();
+
+      expect(h.menu.generations, 1);
+      expect(h.menu.lastInput, '4 middagar snabba');
+    });
+
     testWidgetsOnMonday('an empty week still gets Föreslå veckomeny', (
       tester,
     ) async {
@@ -184,6 +271,58 @@ void main() {
   });
 
   group('a full week', () {
+    testWidgetsOnMonday('the opened box reads typed text as a change, and a '
+        'sentence that is no change still gets its card (V-136)', (
+      tester,
+    ) async {
+      h.seedWeek(7);
+      await open(tester);
+      await h.openWish(tester);
+      await tester.enterText(
+        find.byType(TextField).first,
+        'gör det lite godare',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(_sv.weekEditSeeChange), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('test-veckomeny-wish-generate')),
+          matching: find.text(_sv.menuReplanButton),
+        ),
+        findsNothing,
+      );
+
+      await tester.tap(h.generateButton);
+      await tester.pumpAndSettle();
+
+      expect(find.text(_sv.weekEditNotUnderstood), findsOneWidget);
+      expect(h.menu.generations, 0, reason: 'the week is not planned again');
+      expect(savedIds(), {for (var i = 0; i < 7; i++) 'saved-recipe-$i'});
+    });
+
+    testWidgetsOnMonday('"Planera om hela veckan i stället" plans the week '
+        'again with the typed text as its wish (V-136)', (tester) async {
+      h.seedWeek(7);
+      await open(tester);
+      await h.openWish(tester);
+      await tester.enterText(find.byType(TextField).first, 'ta bort fredag');
+      await tester.pumpAndSettle();
+      await tester.tap(h.generateButton);
+      await tester.pumpAndSettle();
+      expect(h.menu.generations, 0);
+
+      await tester.tap(find.text(_sv.weekEditReplanInstead));
+      await tester.pumpAndSettle();
+
+      expect(h.menu.generations, 1);
+      expect(h.menu.lastInput, 'ta bort fredag');
+      expect(
+        savedIds().where((id) => id.startsWith('saved-')),
+        isEmpty,
+        reason: 'the whole week is planned again',
+      );
+    });
+
     testWidgetsOnMonday('has no main button but Börja planera om, with a '
         '48 dp target', (tester) async {
       h.seedWeek(7);
@@ -247,24 +386,36 @@ void main() {
     });
   });
 
-  group('"Vad vill du ändra?" field', () {
+  group('the change card under the wish field', () {
     testWidgetsOnMonday('is mounted over a partly filled Kalender week, and '
         'gone in Lista and while the wish box is open', (tester) async {
       h.seedWeek(3);
       await open(tester);
-      final hint = find.text(_sv.weekEditHint);
-      expect(hint, findsOneWidget, reason: 'Kalender, week partly filled');
+      final composer = find.byType(WeekEditComposer);
+      expect(composer, findsOneWidget, reason: 'Kalender, week partly filled');
 
       await tester.tap(find.text('Lista'));
       await tester.pumpAndSettle();
-      expect(hint, findsNothing, reason: 'Lista');
+      expect(
+        tester.widget<WeekEditComposer>(composer).asList,
+        isTrue,
+        reason: 'Lista',
+      );
 
       await tester.tap(find.text('Kalender'));
       await tester.pumpAndSettle();
-      expect(hint, findsOneWidget, reason: 'back in Kalender');
+      expect(
+        tester.widget<WeekEditComposer>(composer).asList,
+        isFalse,
+        reason: 'back in Kalender',
+      );
 
       await h.openWish(tester);
-      expect(hint, findsNothing, reason: 'the wish box is open');
+      expect(
+        tester.widget<WeekEditComposer>(composer).hidden,
+        isTrue,
+        reason: 'the wish box is open',
+      );
     });
   });
 

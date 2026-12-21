@@ -170,6 +170,9 @@ class MemoryPlanRepository implements WeeklyMenuPlanRepository {
 /// returns; [hold] keeps it running until the test completes it.
 class HeldMenuService extends Mock implements MenuService {
   Map<String, List<Recipe>> next = const {};
+
+  /// What the prompt reads as; null leaves the requested counts unknown.
+  ParsedMenuRequest? parsed;
   Completer<void>? hold;
   int generations = 0;
 
@@ -202,7 +205,7 @@ class HeldMenuService extends Mock implements MenuService {
   Future<ParsedMenuRequest?> parsePrompt(
     String input, {
     MenuWeekScope? scope,
-  }) async => null;
+  }) async => parsed;
 }
 
 class _Users extends Mock implements UserService {

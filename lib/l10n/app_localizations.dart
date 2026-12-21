@@ -9848,12 +9848,6 @@ abstract class AppLocalizations {
   /// **'Skapa veckomeny'**
   String get stateCreateWeeklyMenu;
 
-  /// No description provided for @stateGenerateMenu.
-  ///
-  /// In sv, this message translates to:
-  /// **'Generera meny'**
-  String get stateGenerateMenu;
-
   /// No description provided for @groupInvitationsCount.
   ///
   /// In sv, this message translates to:
@@ -32517,6 +32511,36 @@ abstract class AppLocalizations {
   /// **'Lägg till minst ett steg för att kunna spara.'**
   String get recipeSaveNeedsInstruction;
 
+  /// Above Spara: names the row that stops the save; n counts from 1 as the row hint does.
+  ///
+  /// In sv, this message translates to:
+  /// **'Steg {n} är för långt'**
+  String saveBlockedStepTooLong(int n);
+
+  /// Above Spara: names the row that stops the save; n counts from 1 as the row hint does.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ingrediens {n} är för lång'**
+  String saveBlockedIngredientTooLong(int n);
+
+  /// Above Spara: names the row that stops the save; n counts from 1 as the row hint does.
+  ///
+  /// In sv, this message translates to:
+  /// **'Steg {n} har ett ord som inte tillåts'**
+  String saveBlockedStepNotAllowed(int n);
+
+  /// Above Spara: names the row that stops the save; n counts from 1 as the row hint does.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ingrediens {n} har ett ord som inte tillåts'**
+  String saveBlockedIngredientNotAllowed(int n);
+
+  /// No description provided for @saveBlockedInternal.
+  ///
+  /// In sv, this message translates to:
+  /// **'Formuläret kunde inte kontrolleras. Stäng och öppna receptet igen.'**
+  String get saveBlockedInternal;
+
   /// Replaces the hardcoded text in friends_list_view.dart when social features are disabled.
   ///
   /// In sv, this message translates to:
@@ -37835,12 +37859,6 @@ abstract class AppLocalizations {
   /// **'Hushållet finns inte längre.'**
   String get homeHouseholdGone;
 
-  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): placeholder; the reader only reads Swedish, so the English hint says so
-  ///
-  /// In sv, this message translates to:
-  /// **'Vad vill du ändra? Till exempel: byt tisdag till pasta'**
-  String get weekEditHint;
-
   /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): example chip; stays Swedish in every language because it is sent to the Swedish reader
   ///
   /// In sv, this message translates to:
@@ -37960,6 +37978,24 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Hoppa över'**
   String get weekEditSkip;
+
+  /// V-136 (Malin 2026-12-21, A): under a change card on a full week, takes the typed text as a wish and plans the whole week again
+  ///
+  /// In sv, this message translates to:
+  /// **'Planera om hela veckan i stället'**
+  String get weekEditReplanInstead;
+
+  /// V-136 (Malin 2026-12-21, A): under a change card on a partly filled week, takes the typed text as a wish for the open places
+  ///
+  /// In sv, this message translates to:
+  /// **'Fyll i resten med texten i stället'**
+  String get weekEditFillRestInstead;
+
+  /// V-136 (Malin 2026-12-21, A): the opened wish box's main button on a full week with text, which reads the text as a change first
+  ///
+  /// In sv, this message translates to:
+  /// **'Se ändringen'**
+  String get weekEditSeeChange;
 
   /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): closes a card that changes nothing
   ///
@@ -38225,6 +38261,24 @@ abstract class AppLocalizations {
   /// **'{name} föreslog en ändring'**
   String recipeWaitingSuggestion(String name);
 
+  /// Waiting sheet row for the suggester: what became of their suggestion; date = when the 7 days end.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ditt förslag väntar på ägaren. Det sparas till {date}.'**
+  String recipeWaitingMinePending(String date);
+
+  /// Waiting sheet row for the suggester: what became of their suggestion.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ägaren tog in ditt förslag i receptet.'**
+  String get recipeWaitingMineAccepted;
+
+  /// Waiting sheet row for the suggester: what became of their suggestion; date = when the 7 days end.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ägaren avvisade ditt förslag. Det sparas till {date}.'**
+  String recipeWaitingMineDismissed(String date);
+
   /// Waiting sheet row: a pending suggestion whose author has no known name.
   ///
   /// In sv, this message translates to:
@@ -38386,6 +38440,96 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Din egen vecka medan du är bortrest. Varorna går till din egen lista.'**
   String get weeklyMenuTripBand;
+
+  /// Hem: title of the card that asks whether last week's dinners were cooked (hushållet del 8)
+  ///
+  /// In sv, this message translates to:
+  /// **'Hur gick veckan?'**
+  String get hemWeekReviewTitle;
+
+  /// Hem: the week review card's line; count is the dinners not yet marked cooked
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =0{Alla middagar är redan markerade som lagade.} =1{Vi räknar med att ni lagade middagen.} other{Vi räknar med att ni lagade alla {count} middagar.}}'**
+  String hemWeekReviewLine(int count);
+
+  /// Hem: week review card, confirms that all dinners were cooked
+  ///
+  /// In sv, this message translates to:
+  /// **'Stämmer'**
+  String get hemWeekReviewConfirm;
+
+  /// Hem: week review card, opens the sheet to untick dinners
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändra'**
+  String get hemWeekReviewChange;
+
+  /// Hem: week review card, line shown when the server refused an earlier answer
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att spara förra gången. Försök igen.'**
+  String get hemWeekReviewRefused;
+
+  /// Hem: week review card, line shown when saving the answer failed
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att spara. Försök igen.'**
+  String get hemWeekReviewSaveFailed;
+
+  /// Semantics label of the week review card's close button: it only hides the card on this phone
+  ///
+  /// In sv, this message translates to:
+  /// **'Dölj kortet. Varorna dras av på torsdag ändå.'**
+  String get a11yWeekReviewHide;
+
+  /// Hem: title of the week review sheet
+  ///
+  /// In sv, this message translates to:
+  /// **'Förra veckans middagar'**
+  String get hemWeekReviewSheetTitle;
+
+  /// Hem: week review sheet, note on a dinner already marked cooked; day is the weekday name in lower case
+  ///
+  /// In sv, this message translates to:
+  /// **'Lagad {day}'**
+  String hemWeekReviewCookedOn(String day);
+
+  /// Semantics label of a dish name in the week review sheet, which opens the family rating
+  ///
+  /// In sv, this message translates to:
+  /// **'Öppna betyget'**
+  String get a11yWeekReviewOpenRating;
+
+  /// Hem: band after the week review settled the pantry
+  ///
+  /// In sv, this message translates to:
+  /// **'Förra veckans varor drogs av'**
+  String get hemWeekReviewBand;
+
+  /// Hem: band after Ångra put the groceries back
+  ///
+  /// In sv, this message translates to:
+  /// **'Avdraget är ångrat'**
+  String get hemWeekReviewUndone;
+
+  /// Hem: band, line shown when Ångra failed
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att ångra. Försök igen.'**
+  String get hemWeekReviewUndoFailed;
+
+  /// Hem: band, line shown when Ångra came before the settling reached the server
+  ///
+  /// In sv, this message translates to:
+  /// **'Försök igen om en stund.'**
+  String get hemWeekReviewUndoLater;
+
+  /// Hem: week review band, takes back what the settling deducted from the pantry
+  ///
+  /// In sv, this message translates to:
+  /// **'Ångra'**
+  String get hemWeekReviewUndo;
 }
 
 class _AppLocalizationsDelegate

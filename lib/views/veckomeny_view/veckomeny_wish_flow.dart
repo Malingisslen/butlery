@@ -11,6 +11,7 @@ import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/menu/menu_wishes_sheet.dart';
 import 'package:butlery/widgets/menu/veckomeny_quick_picks.dart';
 import 'package:butlery/widgets/menu/veckomeny_wish_top.dart';
+import 'package:butlery/widgets/menu/week_edit/week_edit_composer.dart';
 
 /// BUT-2529: what the week menu does with wishes around a generation, and
 /// the "Mina önskemål" sheet.
@@ -26,6 +27,10 @@ mixin VeckomenyWishFlow<T extends StatefulWidget> on State<T> {
   void disposeWishFlow() => wishesVm.dispose();
 
   FocusNode get promptFocusNode;
+  TextEditingController get promptController;
+
+  /// The change card under the field (V-136).
+  final GlobalKey<WeekEditComposerState> weekEditKey = GlobalKey();
 
   Future<void> runWeekAction(WeekAction action, {bool? pantryFocus});
 
@@ -61,10 +66,13 @@ mixin VeckomenyWishFlow<T extends StatefulWidget> on State<T> {
   /// lifts it instead of covering it; null where no button runs for [state].
   Widget? wishButton(BuildContext context, WeekFillState state, bool busy) {
     final l10n = context.l10n;
+    // On a full week the text is a change first, so the button says it reads.
+    final hasText = promptController.text.trim().isNotEmpty;
     final label = switch (state) {
       WeekFillState.empty => l10n.menuGenerate,
       WeekFillState.partial => l10n.menuFillRestButton,
-      WeekFillState.full => l10n.menuReplanButton,
+      WeekFillState.full =>
+        hasText ? l10n.weekEditSeeChange : l10n.menuReplanButton,
       _ => null,
     };
     if (label == null) return null;
@@ -75,9 +83,25 @@ mixin VeckomenyWishFlow<T extends StatefulWidget> on State<T> {
     );
   }
 
-  /// The box's main button runs what the footer's button runs for this week.
-  Future<void> runWishAction(WeekFillState state) {
+  /// The box's main button and the footer's run this for the week on screen.
+  ///
+  /// V-136: text typed on a week that already has dishes is read as a change
+  /// first. A full week answers with the change card whatever the reader made
+  /// of it; a partly filled week does only when the reader understood it, and
+  /// otherwise takes the text as a wish for the open places.
+  Future<void> runWishAction(WeekFillState state) async {
     closeWish();
+    if (state == WeekFillState.partial || state == WeekFillState.full) {
+      final composer = weekEditKey.currentState;
+      if (composer != null &&
+          await composer.readChange(
+            promptController.text,
+            keepWhenNotUnderstood: state == WeekFillState.full,
+          )) {
+        return;
+      }
+      if (!mounted) return;
+    }
     return runWeekAction(switch (state) {
       WeekFillState.partial => WeekAction.fillRest,
       WeekFillState.full => WeekAction.replan,

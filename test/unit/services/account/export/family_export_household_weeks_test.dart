@@ -179,6 +179,30 @@ void main() {
     expect(week['weekStartDate'], '2026-12-07T00:00:00.000Z');
   });
 
+  test('the week\'s review and cooked marks are exported as stored, in UTC, '
+      'with contributorUserIds still withheld (del 8, K12)', () async {
+    await weeksOf(_hh).doc('2026-W50').set({
+      ..._week(_hh),
+      'review': {
+        'at': Timestamp.fromDate(DateTime.utc(2026, 12, 14, 19)),
+        'auto': false,
+        'undone': true,
+      },
+      'cooked': {'e1': Timestamp.fromDate(DateTime.utc(2026, 12, 8, 17))},
+    });
+
+    final out = await manager.exportFamily(_malin);
+
+    final week = (out['weeks'] as List).single as Map;
+    expect(week['review'], {
+      'at': '2026-12-14T19:00:00.000Z',
+      'auto': false,
+      'undone': true,
+    });
+    expect(week['cooked'], {'e1': '2026-12-08T17:00:00.000Z'});
+    expect(week.containsKey('contributorUserIds'), isFalse);
+  });
+
   test('who last changed a dish and the week is exported as stored, times '
       'in UTC and labelled as the phone\'s clock (BUT-2561)', () async {
     final stamped = _week(_hh);

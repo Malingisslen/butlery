@@ -191,7 +191,7 @@ class RecipeQualityScorer {
   static List<String> _extractInstructions(dynamic value) {
     if (value == null) return [];
 
-    if (value is List) return recipeInstructionTexts(value);
+    if (value is List || value is Map) return recipeInstructionTexts(value);
 
     if (value is String && value.trim().isNotEmpty) {
       return [value.trim()];

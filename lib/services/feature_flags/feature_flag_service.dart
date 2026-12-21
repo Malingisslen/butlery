@@ -103,6 +103,9 @@ class FeatureFlagService {
     // and writes. Off until the policy text, the DPIA screening and a try-out
     // with two accounts are done; the server side stands without it.
     'enable_household_week': false,
+    // Hushållet del 8 "Hur gick veckan": off until Malin has walked the
+    // promise ledgers (rule 12).
+    'enable_week_review': false,
     // The household's shared list and pantry (BUT-2561 del 4). Off until the
     // policy text is published; the merge callable has its own server switch.
     'enable_household_list': false,
@@ -517,6 +520,7 @@ abstract final class FeatureFlags {
   static const enableGroupRecurringRules = 'enable_group_recurring_rules';
   // The household's shared week (BUT-2561). Gates the app, not the rules.
   static const enableHouseholdWeek = 'enable_household_week';
+  static const enableWeekReview = 'enable_week_review';
   // The household's list and pantry (BUT-2561 del 4). Gates the app, not the
   // rules; needs enableHouseholdWeek on too.
   static const enableHouseholdList = 'enable_household_list';

@@ -6403,9 +6403,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stateCreateWeeklyMenu => 'Create weekly menu';
 
   @override
-  String get stateGenerateMenu => 'Generate menu';
-
-  @override
   String groupInvitationsCount(int count) {
     return 'Group invitations ($count)';
   }
@@ -21383,6 +21380,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeSaveNeedsInstruction => 'Add at least one step to save.';
 
   @override
+  String saveBlockedStepTooLong(int n) {
+    return 'Step $n is too long';
+  }
+
+  @override
+  String saveBlockedIngredientTooLong(int n) {
+    return 'Ingredient $n is too long';
+  }
+
+  @override
+  String saveBlockedStepNotAllowed(int n) {
+    return 'Step $n has a word that is not allowed';
+  }
+
+  @override
+  String saveBlockedIngredientNotAllowed(int n) {
+    return 'Ingredient $n has a word that is not allowed';
+  }
+
+  @override
+  String get saveBlockedInternal =>
+      'The form could not be checked. Close the recipe and open it again.';
+
+  @override
   String get friendsSocialDisabled =>
       'Social features are temporarily switched off.';
 
@@ -25145,10 +25166,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeHouseholdGone => 'The household no longer exists.';
 
   @override
-  String get weekEditHint =>
-      'What do you want to change? Write in Swedish, e.g. byt tisdag till pasta';
-
-  @override
   String get weekEditExampleSwap => 'Byt tisdag till pasta';
 
   @override
@@ -25237,6 +25254,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get weekEditSkip => 'Skip';
+
+  @override
+  String get weekEditReplanInstead => 'Plan the whole week again instead';
+
+  @override
+  String get weekEditFillRestInstead =>
+      'Fill in the rest with the text instead';
+
+  @override
+  String get weekEditSeeChange => 'See the change';
 
   @override
   String get weekEditOkay => 'OK';
@@ -25419,6 +25446,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String recipeWaitingMinePending(String date) {
+    return 'Your suggestion is waiting for the owner. It is kept until $date.';
+  }
+
+  @override
+  String get recipeWaitingMineAccepted =>
+      'The owner took your suggestion into the recipe.';
+
+  @override
+  String recipeWaitingMineDismissed(String date) {
+    return 'The owner dismissed your suggestion. It is kept until $date.';
+  }
+
+  @override
   String get recipeWaitingSuggestionUnnamed => 'Someone suggested a change';
 
   @override
@@ -25545,4 +25586,62 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get weeklyMenuTripBand =>
       'Your own week while you are away. The groceries go to your own list.';
+
+  @override
+  String get hemWeekReviewTitle => 'How did the week go?';
+
+  @override
+  String hemWeekReviewLine(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'We assume you cooked all $count dinners.',
+      one: 'We assume you cooked the dinner.',
+      zero: 'All dinners are already marked as cooked.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hemWeekReviewConfirm => 'Correct';
+
+  @override
+  String get hemWeekReviewChange => 'Change';
+
+  @override
+  String get hemWeekReviewRefused =>
+      'Last time it could not be saved. Try again.';
+
+  @override
+  String get hemWeekReviewSaveFailed => 'It could not be saved. Try again.';
+
+  @override
+  String get a11yWeekReviewHide =>
+      'Hide the card. The groceries are still deducted on Thursday.';
+
+  @override
+  String get hemWeekReviewSheetTitle => 'Last week\'s dinners';
+
+  @override
+  String hemWeekReviewCookedOn(String day) {
+    return 'Cooked $day';
+  }
+
+  @override
+  String get a11yWeekReviewOpenRating => 'Open the rating';
+
+  @override
+  String get hemWeekReviewBand => 'Last week\'s groceries were deducted';
+
+  @override
+  String get hemWeekReviewUndone => 'The deduction was undone';
+
+  @override
+  String get hemWeekReviewUndoFailed => 'It could not be undone. Try again.';
+
+  @override
+  String get hemWeekReviewUndoLater => 'Try again in a moment.';
+
+  @override
+  String get hemWeekReviewUndo => 'Undo';
 }

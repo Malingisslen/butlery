@@ -11,8 +11,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
-import 'package:butlery/widgets/common/butlery_search_box.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/menu/week_edit/week_edit_composer.dart';
 
 import '../../../test_support/base_unit_test.dart';
 import '../household_week_harness.dart';
@@ -59,82 +58,157 @@ void main() {
     });
   }
 
-  group('when the field shows', () {
+  Future<bool> reads(
+    WidgetTester tester,
+    String text, {
+    bool keepWhenNotUnderstood = true,
+  }) async {
+    final composer = tester.state<WeekEditComposerState>(
+      find.byType(WeekEditComposer),
+    );
+    final answered = await tester.runAsync(
+      () => composer.readChange(
+        text,
+        keepWhenNotUnderstood: keepWhenNotUnderstood,
+      ),
+    );
+    await tester.pumpAndSettle();
+    return answered!;
+  }
+
+  group('when the wish field text is read as a change', () {
     weTest('on a partly filled and a full week in Kalender', (tester) async {
-      await pumpWeekEdit(tester, week);
-      expect(find.byType(TextField), findsOneWidget);
-      expect(find.text('Byt tisdag till pasta'), findsOneWidget);
+      await pumpWeekEdit(tester, week, library: library);
+      expect(await reads(tester, 'ta bort fredag'), isTrue);
+      expect(find.text('Tar bort Fredag: Soppa'), findsOneWidget);
     });
 
     weTest('not on an empty week', (tester) async {
       await pumpWeekEdit(tester, hhWeek(const [], household: null));
-      expect(find.byType(TextField), findsNothing);
+      expect(await reads(tester, 'ta bort fredag'), isFalse);
+      expect(find.byType(Card), findsNothing);
+    });
+
+    weTest('not with nothing typed', (tester) async {
+      await pumpWeekEdit(tester, week, library: library);
+      expect(await reads(tester, '  '), isFalse);
+      expect(find.byType(Card), findsNothing);
     });
 
     weTest('not in Lista', (tester) async {
-      await pumpWeekEdit(tester, week, asList: true);
-      expect(find.byType(TextField), findsNothing);
+      await pumpWeekEdit(tester, week, asList: true, library: library);
+      expect(await reads(tester, 'ta bort fredag'), isFalse);
     });
 
     weTest('not on a live menu', (tester) async {
-      await pumpWeekEdit(tester, week, liveMenu: true);
-      expect(find.byType(TextField), findsNothing);
+      await pumpWeekEdit(tester, week, liveMenu: true, library: library);
+      expect(await reads(tester, 'ta bort fredag'), isFalse);
     });
 
-    weTest('not under the open wish box', (tester) async {
-      await pumpWeekEdit(tester, week, hidden: true);
-      expect(find.byType(TextField), findsNothing);
+    weTest('no card is drawn under the open wish box', (tester) async {
+      await pumpWeekEdit(tester, week, hidden: true, library: library);
+      await reads(tester, 'ta bort fredag');
+      expect(find.byType(Card), findsNothing);
     });
 
     weTest('not for a teen on the household week', (tester) async {
-      await pumpWeekEdit(tester, hhWeek(week.entries), adult: false);
-      expect(find.byType(TextField), findsNothing);
+      await pumpWeekEdit(
+        tester,
+        hhWeek(week.entries),
+        adult: false,
+        library: library,
+      );
+      expect(await reads(tester, 'ta bort fredag'), isFalse);
     });
 
     weTest('not on a week that has passed', (tester) async {
       await withClock(Clock.fixed(DateTime(2026, 12, 15)), () async {
-        await pumpWeekEdit(tester, week);
-        expect(find.byType(TextField), findsNothing);
+        await pumpWeekEdit(tester, week, library: library);
+        expect(await reads(tester, 'ta bort fredag'), isFalse);
       });
     });
   });
 
-  group('the input', () {
-    weTest('has a mic when empty and a send button with text', (
+  group('a sentence that is no change', () {
+    weTest('is dropped for a partly filled week, so it can be a wish', (
       tester,
     ) async {
-      await pumpWeekEdit(tester, week);
-      expect(find.byIcon(ButleryIcons.mic), findsOneWidget);
-      expect(find.byIcon(ButleryIcons.send), findsNothing);
-
-      await tester.enterText(find.byType(TextField), 'byt tisdag');
-      await tester.pump();
-
-      expect(find.byIcon(ButleryIcons.send), findsOneWidget);
-      expect(find.byIcon(ButleryIcons.mic), findsNothing);
+      await pumpWeekEdit(tester, week, library: library);
+      expect(
+        await reads(
+          tester,
+          'gör det lite godare',
+          keepWhenNotUnderstood: false,
+        ),
+        isFalse,
+      );
+      expect(find.byType(Card), findsNothing);
     });
 
-    weTest('is not rebuilt per keystroke', (tester) async {
-      await pumpWeekEdit(tester, week);
-      final input = tester.element(find.byType(TextField));
-      final searchBox = tester.widget(find.byType(ButlerySearchBox));
-
-      await tester.enterText(find.byType(TextField), 'b');
-      await tester.enterText(find.byType(TextField), 'by');
-      await tester.enterText(find.byType(TextField), 'byt');
-      await tester.pump();
-
-      expect(tester.element(find.byType(TextField)), same(input));
-      expect(tester.widget(find.byType(ButlerySearchBox)), same(searchBox));
+    weTest('gets its card on a full week', (tester) async {
+      await pumpWeekEdit(tester, week, library: library);
+      expect(await reads(tester, 'gör det lite godare'), isTrue);
+      expect(find.text('Jag förstod inte.'), findsOneWidget);
     });
+  });
 
-    weTest('Enter reads the sentence like the send button', (tester) async {
-      await pumpWeekEdit(tester, week, library: library, scope: milkScope);
-      await tester.enterText(find.byType(TextField), 'ta bort fredag');
-      await tester.testTextInput.receiveAction(TextInputAction.search);
+  group('the card around the wish field', () {
+    weTest('clearing the wish field takes the card away', (tester) async {
+      await pumpWeekEdit(tester, week, library: library);
+      await weSend(tester, 'gör det lite godare');
+      expect(find.byType(Card), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), '');
       await tester.pumpAndSettle();
 
-      expect(find.text('Tar bort Fredag: Soppa'), findsOneWidget);
+      expect(find.byType(Card), findsNothing);
+    });
+
+    weTest('Okej closes the card and clears the wish text', (tester) async {
+      await pumpWeekEdit(
+        tester,
+        hhWeek([weDish(DayOfWeek.fri, 'Soppa')], household: null),
+        library: library,
+      );
+      await weSend(tester, 'utan nötter');
+
+      await tester.tap(find.text('Okej'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(Card), findsNothing);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        '',
+      );
+    });
+
+    weTest('"Planera om hela veckan i stället" closes the card, keeps the '
+        'text as a wish and runs the replan', (tester) async {
+      var replans = 0;
+      await pumpWeekEdit(
+        tester,
+        week,
+        library: library,
+        onReplan: () => replans++,
+      );
+      await weSend(tester, 'byt tisdag till pasta');
+      expect(find.text('Planera om hela veckan i stället'), findsOneWidget);
+
+      await tester.tap(find.text('Planera om hela veckan i stället'));
+      await tester.pumpAndSettle();
+
+      expect(replans, 1);
+      expect(find.byType(Card), findsNothing);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        'byt tisdag till pasta',
+      );
+    });
+
+    weTest('no replan button without a replan to run', (tester) async {
+      await pumpWeekEdit(tester, week, library: library);
+      await weSend(tester, 'byt tisdag till pasta');
+      expect(find.text('Planera om hela veckan i stället'), findsNothing);
     });
   });
 
@@ -396,7 +470,6 @@ void main() {
         'buttons and the arrow as "från … till …"', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpWeekEdit(tester, week, library: library, scope: milkScope);
-      expect(find.bySemanticsLabel('Tala in veckomenyn'), findsOneWidget);
 
       await weSend(tester, 'byt tisdag till pasta');
 
@@ -404,9 +477,6 @@ void main() {
         find.bySemanticsLabel(RegExp('^Byter Tisdag från Lasagne till ')),
       );
       expect(heading.flagsCollection.isLiveRegion, isTrue);
-      await tester.enterText(find.byType(TextField), 'x');
-      await tester.pump();
-      expect(find.bySemanticsLabel('Skicka'), findsOneWidget);
       handle.dispose();
     });
   });

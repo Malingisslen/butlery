@@ -4186,7 +4186,6 @@
   },
   "stateAddRecipes": "Add recipes",
   "stateCreateWeeklyMenu": "Create weekly menu",
-  "stateGenerateMenu": "Generate menu",
   "groupInvitationsCount": "Group invitations ({count})",
   "@groupInvitationsCount": {
     "placeholders": {
@@ -17169,6 +17168,43 @@
   "recipeSaveNeedsTitle": "Add a title to save.",
   "recipeSaveNeedsIngredient": "Add at least one ingredient to save.",
   "recipeSaveNeedsInstruction": "Add at least one step to save.",
+  "saveBlockedStepTooLong": "Step {n} is too long",
+  "@saveBlockedStepTooLong": {
+    "description": "Above Spara: names the row that stops the save; n counts from 1 as the row hint does.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "saveBlockedIngredientTooLong": "Ingredient {n} is too long",
+  "@saveBlockedIngredientTooLong": {
+    "description": "Above Spara: names the row that stops the save; n counts from 1 as the row hint does.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "saveBlockedStepNotAllowed": "Step {n} has a word that is not allowed",
+  "@saveBlockedStepNotAllowed": {
+    "description": "Above Spara: names the row that stops the save; n counts from 1 as the row hint does.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "saveBlockedIngredientNotAllowed": "Ingredient {n} has a word that is not allowed",
+  "@saveBlockedIngredientNotAllowed": {
+    "description": "Above Spara: names the row that stops the save; n counts from 1 as the row hint does.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "saveBlockedInternal": "The form could not be checked. Close the recipe and open it again.",
   "friendsSocialDisabled": "Social features are temporarily switched off.",
   "@friendsSocialDisabled": {
     "description": "Replaces the hardcoded text in friends_list_view.dart when social features are disabled."
@@ -21110,8 +21146,6 @@
   "@homeHouseholdGone": {
     "description": "BUT-2561 del 5c-ii: error line when the server refused the choice because the household is gone or the person is not in it; the list is read again."
   },
-  "weekEditHint": "What do you want to change? Write in Swedish, e.g. byt tisdag till pasta",
-  "@weekEditHint": {"description": "V-53 \"Vad vill du ändra?\" search field (veckomeny-andra mockup, approved 2026-12-19): placeholder; the reader only reads Swedish, so the English hint says so"},
   "weekEditExampleSwap": "Byt tisdag till pasta",
   "@weekEditExampleSwap": {"description": "V-53 \"Vad vill du ändra?\" search field (veckomeny-andra mockup, approved 2026-12-19): example chip; stays Swedish in every language because it is sent to the Swedish reader"},
   "weekEditExampleRemove": "Ta bort fredag",
@@ -21152,6 +21186,12 @@
   "@weekEditAvoidProgress": {"description": "V-53 \"Vad vill du ändra?\": not in the approved mockup, from the plan; the UX writer or Malin confirms the wording. place of the dish on the card among the \"utan X\" swaps", "placeholders": {"position": {"type": "int"}, "total": {"type": "int"}}},
   "weekEditSkip": "Skip",
   "@weekEditSkip": {"description": "V-53 \"Vad vill du ändra?\": not in the approved mockup, from the plan; the UX writer or Malin confirms the wording. moves on to the next \"utan X\" swap without changing this dish"},
+  "weekEditReplanInstead": "Plan the whole week again instead",
+  "@weekEditReplanInstead": {"description": "V-136 (Malin 2026-12-21, A): under a change card on a full week, takes the typed text as a wish and plans the whole week again"},
+  "weekEditFillRestInstead": "Fill in the rest with the text instead",
+  "@weekEditFillRestInstead": {"description": "V-136 (Malin 2026-12-21, A): under a change card on a partly filled week, takes the typed text as a wish for the open places"},
+  "weekEditSeeChange": "See the change",
+  "@weekEditSeeChange": {"description": "V-136 (Malin 2026-12-21, A): the opened wish box's main button on a full week with text, which reads the text as a change first"},
   "weekEditOkay": "OK",
   "@weekEditOkay": {"description": "V-53 \"Vad vill du ändra?\" search field (veckomeny-andra mockup, approved 2026-12-19): closes a card that changes nothing"},
   "weekEditAskTitle": "Did you mean without {allergen}?",
@@ -21240,6 +21280,12 @@
   "@recipeWaitingConflictOtherDevice": {"description": "Waiting sheet row: a version conflict with the user's own save from another device."},
   "recipeWaitingSuggestion": "{name} suggested a change",
   "@recipeWaitingSuggestion": {"description": "Waiting sheet row: a pending suggestion; name = who suggested it.", "placeholders": {"name": {"type": "String"}}},
+  "recipeWaitingMinePending": "Your suggestion is waiting for the owner. It is kept until {date}.",
+  "@recipeWaitingMinePending": {"description": "Waiting sheet row for the suggester: what became of their suggestion; date = when the 7 days end.", "placeholders": {"date": {"type": "String"}}},
+  "recipeWaitingMineAccepted": "The owner took your suggestion into the recipe.",
+  "@recipeWaitingMineAccepted": {"description": "Waiting sheet row for the suggester: what became of their suggestion."},
+  "recipeWaitingMineDismissed": "The owner dismissed your suggestion. It is kept until {date}.",
+  "@recipeWaitingMineDismissed": {"description": "Waiting sheet row for the suggester: what became of their suggestion; date = when the 7 days end.", "placeholders": {"date": {"type": "String"}}},
   "recipeWaitingSuggestionUnnamed": "Someone suggested a change",
   "@recipeWaitingSuggestionUnnamed": {"description": "Waiting sheet row: a pending suggestion whose author has no known name."},
   "recipeWaitingComments": "{count, plural, =1{1 new comment} other{{count} new comments}}",
@@ -21293,5 +21339,35 @@
   "weeklyMenuTripDays": "{from}–{to}",
   "@weeklyMenuTripDays": {"description": "The trip's first and last day in the shown week, as weekday abbreviations", "placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
   "weeklyMenuTripBand": "Your own week while you are away. The groceries go to your own list.",
-  "@weeklyMenuTripBand": {"description": "Band on Min resa explaining whose week and which shopping list it is"}
+  "@weeklyMenuTripBand": {"description": "Band on Min resa explaining whose week and which shopping list it is"},
+  "hemWeekReviewTitle": "How did the week go?",
+  "@hemWeekReviewTitle": {"description": "Hem: title of the card that asks whether last week's dinners were cooked (hushållet del 8)"},
+  "hemWeekReviewLine": "{count, plural, =0{All dinners are already marked as cooked.} =1{We assume you cooked the dinner.} other{We assume you cooked all {count} dinners.}}",
+  "@hemWeekReviewLine": {"description": "Hem: the week review card's line; count is the dinners not yet marked cooked", "placeholders": {"count": {"type": "int"}}},
+  "hemWeekReviewConfirm": "Correct",
+  "@hemWeekReviewConfirm": {"description": "Hem: week review card, confirms that all dinners were cooked"},
+  "hemWeekReviewChange": "Change",
+  "@hemWeekReviewChange": {"description": "Hem: week review card, opens the sheet to untick dinners"},
+  "hemWeekReviewRefused": "Last time it could not be saved. Try again.",
+  "@hemWeekReviewRefused": {"description": "Hem: week review card, line shown when the server refused an earlier answer"},
+  "hemWeekReviewSaveFailed": "It could not be saved. Try again.",
+  "@hemWeekReviewSaveFailed": {"description": "Hem: week review card, line shown when saving the answer failed"},
+  "a11yWeekReviewHide": "Hide the card. The groceries are still deducted on Thursday.",
+  "@a11yWeekReviewHide": {"description": "Semantics label of the week review card's close button: it only hides the card on this phone"},
+  "hemWeekReviewSheetTitle": "Last week's dinners",
+  "@hemWeekReviewSheetTitle": {"description": "Hem: title of the week review sheet"},
+  "hemWeekReviewCookedOn": "Cooked {day}",
+  "@hemWeekReviewCookedOn": {"description": "Hem: week review sheet, note on a dinner already marked cooked; day is the weekday name in lower case", "placeholders": {"day": {"type": "String"}}},
+  "a11yWeekReviewOpenRating": "Open the rating",
+  "@a11yWeekReviewOpenRating": {"description": "Semantics label of a dish name in the week review sheet, which opens the family rating"},
+  "hemWeekReviewBand": "Last week's groceries were deducted",
+  "@hemWeekReviewBand": {"description": "Hem: band after the week review settled the pantry"},
+  "hemWeekReviewUndone": "The deduction was undone",
+  "@hemWeekReviewUndone": {"description": "Hem: band after Ångra put the groceries back"},
+  "hemWeekReviewUndoFailed": "It could not be undone. Try again.",
+  "@hemWeekReviewUndoFailed": {"description": "Hem: band, line shown when Ångra failed"},
+  "hemWeekReviewUndoLater": "Try again in a moment.",
+  "@hemWeekReviewUndoLater": {"description": "Hem: band, line shown when Ångra came before the settling reached the server"},
+  "hemWeekReviewUndo": "Undo",
+  "@hemWeekReviewUndo": {"description": "Hem: week review band, takes back what the settling deducted from the pantry"}
 }

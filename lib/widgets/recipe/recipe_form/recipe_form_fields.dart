@@ -58,6 +58,7 @@ class RecipeFormFields extends StatelessWidget {
     required this.ratingController,
     required this.sourceUrlController,
     required this.ingredientsKey,
+    required this.stepsKey,
     required this.moreDetailsKey,
     required this.showOriginal,
     required this.onShowOriginalChanged,
@@ -82,6 +83,7 @@ class RecipeFormFields extends StatelessWidget {
   final TextEditingController? ratingController;
   final TextEditingController? sourceUrlController;
   final GlobalKey ingredientsKey;
+  final GlobalKey stepsKey;
   final GlobalKey moreDetailsKey;
   final bool showOriginal;
   final ValueChanged<bool> onShowOriginalChanged;
@@ -233,7 +235,7 @@ class RecipeFormFields extends StatelessWidget {
           ],
           KeyedSubtree(key: ingredientsKey, child: _ingredients(context)),
           const SizedBox(height: AppDimensions.formBlockGap),
-          _steps(context),
+          KeyedSubtree(key: stepsKey, child: _steps(context)),
           const SizedBox(height: AppDimensions.formBlockGap),
           // BUT-1057: link/unlink other recipes; a stored recipe only.
           if (!suggests && viewModel.originalRecipe != null)

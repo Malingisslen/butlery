@@ -211,6 +211,10 @@
   ALLOWED under that mutant and DENIED under the real rules. When a gate has two pre-state
   conjuncts, ask which ones the caller can satisfy with an earlier allowed write. Seed the
   fixture in that state, or reach it with the real allowed write first.
+  **The mirror: a "gains X once" transition's VALUE conjuncts are graded only by denies sent
+  from the state BEFORE the transition.** Measured on `weekReviewUndone` (BUT-2561 del 8): the
+  `undone: false` deny was sent after `undone: true`, so the "not yet undone" guard answered it,
+  and deleting `== true`, the `hasOnly`, or the `at` equality each left 26/26 green.
 - **A LIST-query deny is graded by an OPEN-READ mutant; the error class is checked by the
   library.** `assertFails` in `@firebase/rules-unit-testing` 6.0.0 rejects any error that is
   not permission-denied, so a malformed query (invalid-argument) reddens instead of passing.

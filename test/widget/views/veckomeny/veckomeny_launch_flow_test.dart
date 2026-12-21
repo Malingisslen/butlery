@@ -38,6 +38,9 @@ class _HostState extends State<_Host>
   final FocusNode promptFocusNode = FocusNode();
 
   @override
+  final TextEditingController promptController = TextEditingController();
+
+  @override
   Future<void> runWeekAction(WeekAction action, {bool? pantryFocus}) async {}
 
   @override

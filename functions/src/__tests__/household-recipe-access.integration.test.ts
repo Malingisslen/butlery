@@ -20,7 +20,7 @@ if (!getApps().length) {
 const db = getFirestore();
 
 /* eslint-disable @typescript-eslint/no-require-imports */
-const { handleHouseholdWeekWritten, writerUid } = require("../family/on-household-week-written");
+const { handleHouseholdWeekWritten, onlyReviewKeysChanged, writerUid } = require("../family/on-household-week-written");
 const {
   activateDueGrants,
   eraseUidFromRecipeGrants,
@@ -171,6 +171,48 @@ async function copiedOnAndRemoved(): Promise<void> {
   await write(hid, NEXT, w2, [], ANNA_AUTH);
   g = await grant(ERIK, "r-c");
   assert(g === undefined, "a dish taken out of every week takes its grant with it");
+}
+
+async function reviewOnlyWriteIsSkipped(): Promise<void> {
+  const at = Timestamp.fromMillis(NOW.getTime());
+  const before = { entries: [dish("e1", "r-v", ERIK, { changedAt: at })], revId: "a" };
+  const same = { entries: [dish("e1", "r-v", ERIK, { changedAt: Timestamp.fromMillis(NOW.getTime()) })] };
+  assert(onlyReviewKeysChanged(before, {
+    ...same, revId: "b", baseRevId: "a", updatedAt: at,
+    review: { at, auto: false }, cooked: { e1: at },
+  }) === true, "Hur gick veckan's own keys alone skip the grant pass (an equal Timestamp is equal)");
+  assert(onlyReviewKeysChanged(before, { ...same, revId: "b", presenceBySlot: {} }) === false,
+    "any other key changed still runs the grant pass");
+  assert(onlyReviewKeysChanged(before, {
+    entries: [dish("e1", "r-other", ERIK)], revId: "b", review: { at, auto: true },
+  }) === false, "a changed dish beside the review still runs the grant pass");
+  assert(onlyReviewKeysChanged(undefined, before) === false, "a create runs the grant pass");
+  assert(onlyReviewKeysChanged(before, undefined) === false, "a delete runs the grant pass");
+}
+
+async function reviewOnlyWriteRunsNoPass(): Promise<void> {
+  const hid = uid("h-review");
+  await household(hid, [ERIK, ANNA]);
+  const before = await write(hid, WEEK, undefined, [dish("e1", "r-rev", ERIK)], PERSON);
+  const first = await grantRef(db, ERIK, "r-rev").get();
+  // The teen joins without onHouseholdWritten: only a grant pass would make them a reader.
+  await household(hid, [ERIK, ANNA, TEEN]);
+  const at = Timestamp.fromMillis(NOW.getTime());
+  const reviewed = {
+    ...before, revId: "b", baseRevId: before.revId, updatedAt: at, review: { at, auto: false },
+  };
+  await db.doc(`households/${hid}/weeks/${WEEK}`).set(reviewed);
+  await handleHouseholdWeekWritten(db, { householdId: hid, weekKey: WEEK }, before, reviewed,
+    { authType: "api_key", authId: TEEN }, NOW);
+  const second = await grantRef(db, ERIK, "r-rev").get();
+  assert(first.updateTime?.isEqual(second.updateTime!) === true && until(second.data(), TEEN) === null,
+    "a review-only write runs no grant pass");
+  const other = { ...reviewed, presenceBySlot: {} };
+  await db.doc(`households/${hid}/weeks/${WEEK}`).set(other);
+  await handleHouseholdWeekWritten(db, { householdId: hid, weekKey: WEEK }, reviewed, other,
+    { authType: "api_key", authId: TEEN }, NOW);
+  assert(until(await grant(ERIK, "r-rev"), TEEN) !== null,
+    "control: another key runs the pass, which picks up the joiner");
 }
 
 async function rerunWritesNothing(): Promise<void> {
@@ -359,6 +401,8 @@ async function main(): Promise<void> {
   writerUidReadsTheType();
   await copiedOnAndRemoved();
   await rerunWritesNothing();
+  await reviewOnlyWriteIsSkipped();
+  await reviewOnlyWriteRunsNoPass();
   await farWeekWaitsForWindow();
   await leaverAndJoiner();
   await householdWrittenSyncsJoiners();

@@ -36,6 +36,9 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:html/parser.dart' as html_parser;
 import 'package:html/dom.dart';
+import 'package:html_unescape/html_unescape.dart';
+
+import 'package:butlery/utils/recipe_html_steps.dart';
 
 /// Result of recipe extraction, distinguishing "no structured data found"
 /// from "structured data found but no recipe in it".
@@ -63,7 +66,7 @@ RecipeExtractionResult extractRecipeFromDocument(Document document) {
   final jsonLdResult = _extractJsonLd(document);
   if (jsonLdResult.data != null) {
     return RecipeExtractionResult(
-      data: jsonLdResult.data,
+      data: _withStepsFromHtml(jsonLdResult.data!, document),
       hadStructuredData: true,
     );
   }
@@ -76,7 +79,7 @@ RecipeExtractionResult extractRecipeFromDocument(Document document) {
   if (recipeElements.isNotEmpty) {
     final recipeElem = recipeElements.first;
     return RecipeExtractionResult(
-      data: _parseRecipeMicrodata(recipeElem),
+      data: _withStepsFromHtml(_parseRecipeMicrodata(recipeElem), document),
       hadStructuredData: true,
     );
   }
@@ -85,6 +88,21 @@ RecipeExtractionResult extractRecipeFromDocument(Document document) {
   return RecipeExtractionResult(
     hadStructuredData: jsonLdResult.hadJsonLdBlocks,
   );
+}
+
+/// [data] with steps from the page's HTML when its own steps read as none,
+/// so every reader of the structured data gets them without a further fetch
+/// or tier.
+Map<String, dynamic> _withStepsFromHtml(
+  Map<String, dynamic> data,
+  Document document,
+) {
+  final own = data['recipeInstructions'];
+  if (own is String && own.trim().isNotEmpty) return data;
+  if (recipeInstructionTexts(own).isNotEmpty) return data;
+  final steps = recipeStepsFromHtml(document);
+  if (steps.isEmpty) return data;
+  return {...data, 'recipeInstructions': steps};
 }
 
 /// Internal result from JSON-LD extraction.
@@ -233,6 +251,13 @@ Map<String, dynamic> _parseRecipeMicrodata(Element root) {
       ingredients.add(txt);
     }
   }
+  // The older schema.org name, which Landleyskok uses: one element holds a
+  // whole group of lines separated by <br>, and `text` would glue them.
+  if (ingredients.isEmpty) {
+    for (final el in root.querySelectorAll('[itemprop="ingredients"]')) {
+      ingredients.addAll(_linesSplitAtBreaks(el));
+    }
+  }
   result['recipeIngredient'] = ingredients;
 
   // 3) Instruktioner: alla itemprop="recipeInstructions"
@@ -287,6 +312,33 @@ Map<String, dynamic> _parseRecipeMicrodata(Element root) {
   return result;
 }
 
+/// The text of [element] as lines, one per stretch between `<br>`s.
+List<String> _linesSplitAtBreaks(Element element) {
+  final lines = <String>[];
+  final current = StringBuffer();
+  void flush() {
+    final line = current.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (line.isNotEmpty) lines.add(line);
+    current.clear();
+  }
+
+  void walk(Node node) {
+    for (final child in node.nodes) {
+      if (child is Element && child.localName == 'br') {
+        flush();
+      } else if (child is Element) {
+        walk(child);
+      } else {
+        current.write(child.text);
+      }
+    }
+  }
+
+  walk(element);
+  flush();
+  return lines;
+}
+
 /// Flattens a schema.org `recipeInstructions` value into the step maps a
 /// caller can read a `text` off.
 ///
@@ -299,18 +351,26 @@ Map<String, dynamic> _parseRecipeMicrodata(Element root) {
 /// section carries a non-empty `itemListElement`. A section with an empty or
 /// absent one is kept whole, because there is nothing to lift out and its own
 /// `text` would otherwise be lost.
+///
+/// Any level may also be a lone object instead of a list: Dietdoctor serves
+/// `recipeInstructions` as one `HowToSection`, and each of its `HowToStep`s
+/// carries its text in one nested `HowToDirection`.
 List<dynamic> flattenRecipeInstructions(dynamic value) {
-  if (value is! List) return const [];
+  final entries = switch (value) {
+    List() => value,
+    Map() => [value],
+    _ => const [],
+  };
 
   final flattened = <dynamic>[];
-  for (final entry in value) {
+  for (final entry in entries) {
     if (entry is! Map) {
       flattened.add(entry);
       continue;
     }
 
     final nested = entry['itemListElement'];
-    if (nested is List && nested.isNotEmpty) {
+    if ((nested is List && nested.isNotEmpty) || nested is Map) {
       flattened.addAll(flattenRecipeInstructions(nested));
       continue;
     }
@@ -324,7 +384,10 @@ List<dynamic> flattenRecipeInstructions(dynamic value) {
 /// first, a string is a step, and a map is a step by its `text`. A step that
 /// carries only a `name` is read by that name, but a section's `name` is a
 /// heading and never a step.
-List<String> recipeInstructionTexts(List<dynamic> value) {
+///
+/// JSON-LD sits in a script block, where the HTML parser decodes no entities,
+/// so a step's `&amp;` arrives verbatim and is decoded here.
+List<String> recipeInstructionTexts(dynamic value) {
   final steps = <String>[];
   for (final entry in flattenRecipeInstructions(value)) {
     final text = switch (entry) {
@@ -333,7 +396,7 @@ List<String> recipeInstructionTexts(List<dynamic> value) {
       _ => null,
     };
     if (text == null) continue;
-    final trimmed = text.trim();
+    final trimmed = decodeHtmlEntities(text).trim();
     if (trimmed.isNotEmpty) steps.add(trimmed);
   }
   return steps;
@@ -346,3 +409,11 @@ String? _stepText(Map<dynamic, dynamic> entry) {
   final name = entry['name'];
   return name is String ? name : null;
 }
+
+final _entityDecoder = HtmlUnescape();
+
+/// Decodes HTML entities in text taken from JSON-LD, where the HTML parser
+/// left them alone. A non-breaking space becomes a plain one, so the
+/// ingredient reader sees "2 dl" whichever space the page used.
+String decodeHtmlEntities(String text) =>
+    _entityDecoder.convert(text).replaceAll('\u00A0', ' ');

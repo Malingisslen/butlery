@@ -24,6 +24,12 @@ const RECIPE = "recipe-1";
 const OTHER_RECIPE = "recipe-2";
 const NOW = Date.UTC(2026, 9, 9, 18, 0, 0);
 
+// The share-event step is under test in clear-shared-event-images.test.ts.
+const NO_FEED = {
+  collection: () => ({ where() { return this; }, limit() { return this; }, get: async () => ({ docs: [] }) }),
+  batch: () => ({ update: () => undefined, commit: async () => undefined }),
+};
+
 let failed = 0;
 let passed = 0;
 function check(name: string, ok: boolean, detail = ""): void {
@@ -383,7 +389,7 @@ async function main(): Promise<void> {
       file: () => ({ delete: async () => undefined }),
     };
     await onRecipeDeletedEvent(
-      { db, bucket, refs: db },
+      { db, bucket, feed: NO_FEED, refs: db },
       OWNER,
       RECIPE,
       undefined,
@@ -406,7 +412,7 @@ async function main(): Promise<void> {
       file: () => ({ delete: async () => undefined }),
     };
     await onRecipeDeletedEvent(
-      { db, bucket, refs: db },
+      { db, bucket, feed: NO_FEED, refs: db },
       OWNER,
       RECIPE,
       undefined,
@@ -459,7 +465,7 @@ async function main(): Promise<void> {
       },
     };
     await onRecipeDeletedEvent(
-      { db: throwingPhotos, bucket, refs: db },
+      { db: throwingPhotos, bucket, feed: NO_FEED, refs: db },
       OWNER,
       RECIPE,
       { imageUrls: [] },

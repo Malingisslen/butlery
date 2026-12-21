@@ -19,7 +19,6 @@ import 'package:butlery/services/import/archive_import_strategy.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/services/import/text_import_strategy.dart';
 import 'package:butlery/services/import/url_import_strategy.dart';
-import 'package:butlery/services/import/voice_import_strategy.dart';
 import 'package:butlery/services/import/import_rate_limiter.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
 import 'package:butlery/services/import/pipelines/instagram_pipeline.dart';
@@ -166,7 +165,7 @@ void main() {
   });
 
   test(
-    'the text, voice, archive, link and caption routes store their correction snapshots in the '
+    'the text, archive, link and caption routes store their correction snapshots in the '
     'container\'s parse cache',
     () async {
       final scope = GetIt.asNewInstance();
@@ -205,15 +204,6 @@ void main() {
       expect(
         cache.retrieve(textResult.recipe!.id)!.metadata.source,
         ImportSource.text,
-      );
-
-      final voice = manager.availableStrategies
-          .whereType<VoiceImportStrategy>()
-          .single;
-      final voiceResult = await voice.import(dictated);
-      expect(
-        cache.retrieve(voiceResult.recipe!.id)!.metadata.source,
-        ImportSource.voice,
       );
 
       final archive = manager.availableStrategies
