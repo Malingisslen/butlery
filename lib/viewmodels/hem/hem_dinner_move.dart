@@ -23,6 +23,7 @@ class HemDinnerMove {
     required this.title,
     required this.from,
     required this.to,
+    this.restore = const {},
   });
 
   final DateTime weekOf;
@@ -31,13 +32,21 @@ class HemDinnerMove {
   final DayOfWeek from;
   final DayOfWeek to;
 
+  /// Leftover boxes to put back once the dish is on [to] again: the ones the
+  /// move away gave another middag or took out.
+  final Map<BoxSlot, Lunchbox> restore;
+
   /// Ångra, or a second move: the same dish from [to] to [newTo].
-  HemDinnerMove movedTo(DayOfWeek newTo) => HemDinnerMove(
+  HemDinnerMove movedTo(
+    DayOfWeek newTo, {
+    Map<BoxSlot, Lunchbox> restore = const {},
+  }) => HemDinnerMove(
     weekOf: weekOf,
     entryId: entryId,
     title: title,
     from: to,
     to: newTo,
+    restore: restore,
   );
 
   HemDinnerMove get reversed => movedTo(from);
@@ -100,7 +109,7 @@ Future<HemDishWrite> hemMoveDinner(
   ).plan;
   await service.save(
     OwnWeekChoices.apply(
-      followed,
+      LunchboxFollow.restore(followed, fromDay: move.to, boxes: move.restore),
       previous: before,
       profile: profile(),
       recipeById: recipeById,

@@ -3,13 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
-import 'package:butlery/services/notifications/notification_permission_service.dart';
-import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/viewmodels/notifications/reminder_settings_viewmodel.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/list/butlery_list_sheet.dart';
+import 'package:butlery/widgets/notifications/reminder_blocked_rows.dart';
 import 'package:butlery/widgets/notifications/reminder_labels.dart';
 
 /// "Påminnelser" in notification settings: the planning reminder's switch,
@@ -58,13 +57,6 @@ class _ReminderSettingsSectionState extends State<ReminderSettingsSection> {
     if (mounted) setState(() {});
   }
 
-  Future<void> _openPhoneSettings() async {
-    try {
-      await ServiceLocator.get<NotificationPermissionService>()
-          .openSystemSettings();
-    } catch (_) {}
-  }
-
   Future<void> _pickWeekday() async {
     final vm = _vm!;
     final picked = await showButleryChoiceSheet<int>(
@@ -110,13 +102,9 @@ class _ReminderSettingsSectionState extends State<ReminderSettingsSection> {
     return ButleryListSection(
       title: l10n.reminderSectionTitle,
       rows: [
-        if (vm.available && refused) ...[
-          ButleryListRow.note(label: l10n.reminderSystemOffRow),
-          ButleryListRow(
-            label: l10n.permOpenSettings,
-            onTap: () => unawaited(_openPhoneSettings()),
-          ),
-        ] else if (vm.available)
+        if (vm.available && refused)
+          ...reminderBlockedRows(context)
+        else if (vm.available)
           ButleryListRow.toggle(
             label: l10n.reminderPlanWeekRow,
             subtitle: l10n.reminderPlanWeekSubtitle,

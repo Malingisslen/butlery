@@ -6,8 +6,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
+import 'package:timezone/data/latest_all.dart' as tz_data;
+import 'package:timezone/timezone.dart' as tz;
 
 import 'package:butlery/models/menu/weekly_menu_launch.dart';
+import 'package:butlery/services/notifications/local_notification_payload_parser.dart';
+import 'package:butlery/services/notifications/reminder_schedule.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_launch_flow.dart';
@@ -92,6 +96,23 @@ void main() {
   testWidgets('reads the opening week, then the asked-for week, then opens '
       'the wishes', (tester) async {
     await pump(tester, WeeklyMenuLaunch(weekStart: nextWeek, openWishes: true));
+    await tester.pump();
+
+    expect(log, ['load 20', 'load 21', 'wishes']);
+  });
+
+  testWidgets('the tapped planning reminder opens next week with the '
+      'wishes sheet', (tester) async {
+    tz_data.initializeTimeZones();
+    tz.setLocalLocation(tz.getLocation('Europe/Stockholm'));
+    final payload = PlanningReminderSchedule.times(
+      now: now,
+      weekday: DateTime.sunday,
+      hour: 20,
+      minute: 0,
+    ).first.payload;
+
+    await pump(tester, LocalNotificationPayloadParser.parse(payload));
     await tester.pump();
 
     expect(log, ['load 20', 'load 21', 'wishes']);

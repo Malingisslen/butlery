@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/services/notifications/local_notifications_init.dart';
 
 /// Platform-level FCM setup: Android channels, the OS permission prompt and
 /// debug logging of incoming messages.
@@ -20,9 +21,8 @@ class FcmPlatformSetup {
   static const String _messagingChannelId = 'butlery_messaging';
 
   static Future<void> initializeAndroidChannels(
-    FlutterLocalNotificationsPlugin localNotifications, {
-    required DidReceiveNotificationResponseCallback onTapped,
-  }) async {
+    FlutterLocalNotificationsPlugin localNotifications,
+  ) async {
     if (kIsWeb || !Platform.isAndroid) return;
 
     try {
@@ -63,17 +63,7 @@ class FcmPlatformSetup {
         AppLogger.success('✅ Android notification channels created');
       }
 
-      const initializationSettingsAndroid = AndroidInitializationSettings(
-        '@mipmap/ic_launcher',
-      );
-      const initializationSettings = InitializationSettings(
-        android: initializationSettingsAndroid,
-      );
-
-      await localNotifications.initialize(
-        settings: initializationSettings,
-        onDidReceiveNotificationResponse: onTapped,
-      );
+      await initializeLocalNotifications(localNotifications);
     } catch (e) {
       AppLogger.warning('⚠️ Failed to initialize notification channels: $e');
       // Non-critical — FCM still works with default channel

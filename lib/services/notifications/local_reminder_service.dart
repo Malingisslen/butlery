@@ -13,7 +13,7 @@ import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/notifications/reminder_settings.dart';
-import 'package:butlery/services/notifications/local_notification_tap_handler.dart';
+import 'package:butlery/services/notifications/local_notifications_init.dart';
 import 'package:butlery/services/notifications/reminder_schedule.dart';
 import 'package:butlery/services/notifications/reminder_settings_store.dart';
 import 'package:butlery/services/notifications/thaw_reminder_schedule.dart';
@@ -80,18 +80,7 @@ class LocalReminderService extends BaseService {
     if (!isSupported) return;
     await _setLocalTimezone();
     try {
-      await _plugin.initialize(
-        settings: const InitializationSettings(
-          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-          // Asked in context by [requestPermission], never at initialise.
-          iOS: DarwinInitializationSettings(
-            requestAlertPermission: false,
-            requestBadgePermission: false,
-            requestSoundPermission: false,
-          ),
-        ),
-        onDidReceiveNotificationResponse: handleLocalNotificationTap,
-      );
+      await initializeLocalNotifications(_plugin);
     } catch (e) {
       AppLogger.warning('LocalReminderService: plugin init failed: $e');
     }

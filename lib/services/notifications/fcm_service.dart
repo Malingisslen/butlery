@@ -30,7 +30,6 @@ import 'package:butlery/services/notifications/fcm_service/push_access_revoker.d
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_shared_menu_repository.dart';
 import 'package:butlery/widgets/common/feedback_fab.dart' show appNavigatorKey;
-import 'package:butlery/services/notifications/local_notification_tap_handler.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
 import 'package:butlery/services/account/consent_service.dart';
 import 'package:butlery/models/account/user_consent.dart';
@@ -129,10 +128,7 @@ class FCMService extends BaseService {
         // co-exist.
         _consentService?.addListener(_onConsentChanged);
 
-        await FcmPlatformSetup.initializeAndroidChannels(
-          _localNotifications,
-          onTapped: handleLocalNotificationTap,
-        );
+        await FcmPlatformSetup.initializeAndroidChannels(_localNotifications);
         await _setupMessageHandlers();
 
         if (!_serverPushSupported) {

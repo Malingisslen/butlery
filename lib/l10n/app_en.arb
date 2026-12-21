@@ -12758,6 +12758,27 @@
   "@hemSwapSuggestion": {
     "description": "HEM-HERO: changes the suggested recipe to the next safe one."
   },
+  "hemQuickTonight": "Something quick tonight?",
+  "@hemQuickTonight": {
+    "description": "Hem: eyebrow of the quick suggestion after tonight's dinner was moved or struck"
+  },
+  "hemCookIt": "Cook it",
+  "@hemCookIt": {
+    "description": "Hem: start cooking the suggestion that stands in for tonight"
+  },
+  "hemNotTonightLunchTomorrow": "Tomorrow's lunch was leftovers from it – change it in the week menu",
+  "@hemNotTonightLunchTomorrow": {
+    "description": "Hem: tomorrow's lunch was leftovers from the moved or struck dinner"
+  },
+  "hemNotTonightLunchDay": "Lunch on {day} was leftovers from it – change it in the week menu",
+  "@hemNotTonightLunchDay": {
+    "description": "Hem: that weekday's lunch was leftovers from the moved or struck dinner",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
   "hemNotTonight": "Not tonight",
   "@hemNotTonight": {
     "description": "HEM: moves tonight's dinner to another day."

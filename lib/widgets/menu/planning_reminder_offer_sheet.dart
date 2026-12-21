@@ -13,6 +13,7 @@ import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/buttons/button_row.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/notifications/reminder_blocked_rows.dart';
 import 'package:butlery/widgets/notifications/reminder_labels.dart';
 
 /// True while an offer is being prepared or shown, so two placements in a row
@@ -75,6 +76,7 @@ class _PlanningReminderOfferSheetState
   bool _planWeek = true;
   bool _thaw = true;
   bool _busy = false;
+  bool _refused = false;
 
   Future<void> _enable() async {
     setState(() => _busy = true);
@@ -84,7 +86,14 @@ class _PlanningReminderOfferSheetState
       planWeek: _planWeek,
       thaw: vm.thawAvailable && _thaw,
     );
-    if (mounted) Navigator.of(context).pop();
+    if (!mounted) return;
+    // A refused phone keeps the sheet, so the person learns why nothing will
+    // come and can go to the settings.
+    if (vm.permissionRefused) {
+      setState(() => _refused = true);
+      return;
+    }
+    Navigator.of(context).pop();
   }
 
   Future<void> _decline() async {
@@ -115,47 +124,59 @@ class _PlanningReminderOfferSheetState
               style: AppTextStyles.subpageTitle,
             ),
           ),
-          ButleryListSection(
-            rows: [
-              ButleryListRow.toggle(
-                label: l10n.reminderOfferPlanRow(
-                  ReminderLabels.weekdayPlural(context, offered.weekday),
-                  ReminderLabels.clock(context, offered.hour, offered.minute),
-                ),
-                checked: _planWeek,
-                enabled: !_busy,
-                onChanged: (value) => setState(() => _planWeek = value),
-              ),
-              if (widget.viewModel.thawAvailable)
+          if (_refused) ...[
+            ButleryListSection(rows: reminderBlockedRows(context)),
+            const SizedBox(height: AppDimensions.space16),
+            ActionButtons.outlinedButton(
+              context,
+              key: const ValueKey('reminder-offer-close'),
+              label: l10n.commonClose,
+              onPressed: () => Navigator.of(context).pop(),
+              isExpanded: true,
+            ),
+          ] else ...[
+            ButleryListSection(
+              rows: [
                 ButleryListRow.toggle(
-                  label: l10n.reminderOfferThawRow(
-                    ThawReminderSchedule.hour.toString(),
+                  label: l10n.reminderOfferPlanRow(
+                    ReminderLabels.weekdayPlural(context, offered.weekday),
+                    ReminderLabels.clock(context, offered.hour, offered.minute),
                   ),
-                  checked: _thaw,
+                  checked: _planWeek,
                   enabled: !_busy,
-                  onChanged: (value) => setState(() => _thaw = value),
+                  onChanged: (value) => setState(() => _planWeek = value),
                 ),
-            ],
-          ),
-          const SizedBox(height: AppDimensions.space16),
-          ButtonRow(
-            children: [
-              ActionButtons.primaryButton(
-                context,
-                key: const ValueKey('reminder-offer-enable'),
-                label: l10n.reminderOfferEnable,
-                onPressed: _busy ? null : () => unawaited(_enable()),
-                isExpanded: true,
-              ),
-              ActionButtons.outlinedButton(
-                context,
-                key: const ValueKey('reminder-offer-decline'),
-                label: l10n.permNotNow,
-                onPressed: _busy ? null : () => unawaited(_decline()),
-                isExpanded: true,
-              ),
-            ],
-          ),
+                if (widget.viewModel.thawAvailable)
+                  ButleryListRow.toggle(
+                    label: l10n.reminderOfferThawRow(
+                      ThawReminderSchedule.hour.toString(),
+                    ),
+                    checked: _thaw,
+                    enabled: !_busy,
+                    onChanged: (value) => setState(() => _thaw = value),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppDimensions.space16),
+            ButtonRow(
+              children: [
+                ActionButtons.primaryButton(
+                  context,
+                  key: const ValueKey('reminder-offer-enable'),
+                  label: l10n.reminderOfferEnable,
+                  onPressed: _busy ? null : () => unawaited(_enable()),
+                  isExpanded: true,
+                ),
+                ActionButtons.outlinedButton(
+                  context,
+                  key: const ValueKey('reminder-offer-decline'),
+                  label: l10n.permNotNow,
+                  onPressed: _busy ? null : () => unawaited(_decline()),
+                  isExpanded: true,
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );

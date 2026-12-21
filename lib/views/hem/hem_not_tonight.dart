@@ -4,6 +4,7 @@
 // went (with Ändra and Ångra), and the sheet Ändra opens.
 library;
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -101,14 +102,23 @@ Future<void> _pickByHand(BuildContext context, HemDinnerMover mover) async {
 const Object _strike = 'strike';
 
 class HemDinnerMovedBand extends StatelessWidget {
-  const HemDinnerMovedBand({required this.mover, super.key});
+  const HemDinnerMovedBand({
+    required this.mover,
+    required this.onOpenMenu,
+    super.key,
+  });
 
   final HemDinnerMover mover;
+
+  /// Opens the week menu, from the line about a lunch that was leftovers.
+  final VoidCallback onOpenMenu;
 
   static const Key bandKey = ValueKey('hem-not-tonight-band');
   static const Key undoKey = ValueKey('hem-not-tonight-undo');
   static const Key changeKey = ValueKey('hem-not-tonight-change');
   static const Key strikeKey = ValueKey('hem-not-tonight-strike');
+  static Key lunchKey(DayOfWeek day) =>
+      ValueKey('hem-not-tonight-lunch-${day.name}');
 
   @override
   Widget build(BuildContext context) {
@@ -130,42 +140,66 @@ class HemDinnerMovedBand extends StatelessWidget {
           start: AppDimensions.space16,
           end: AppDimensions.space4,
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Expanded(
-              child: Text(
-                move != null
-                    ? l10n.hemNotTonightMoved(
-                        move.title,
-                        hemDayName(context, move.to),
-                      )
-                    : l10n.hemNotTonightStruck(struck!.entry.recipeTitle),
-                style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurface),
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    move != null
+                        ? l10n.hemNotTonightMoved(
+                            move.title,
+                            hemDayName(context, move.to),
+                          )
+                        : l10n.hemNotTonightStruck(struck!.entry.recipeTitle),
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: cs.onSurface,
+                    ),
+                  ),
+                ),
+                if (move != null)
+                  ButleryTextButton(
+                    key: changeKey,
+                    label: l10n.hemNotTonightChange,
+                    onPressed: () => _change(context),
+                  ),
+                ButleryTextButton(
+                  key: undoKey,
+                  label: l10n.hemNotTonightUndo,
+                  onPressed: () async {
+                    final result = await mover.undo();
+                    if (context.mounted) _report(context, result);
+                  },
+                ),
+                ButleryCloseButton(
+                  semanticLabel: l10n.commonClose,
+                  onPressed: mover.dismiss,
+                  color: cs.onSurfaceVariant,
+                ),
+              ],
             ),
-            if (move != null)
+            for (final day in mover.lostLunchDays)
               ButleryTextButton(
-                key: changeKey,
-                label: l10n.hemNotTonightChange,
-                onPressed: () => _change(context),
+                key: lunchKey(day),
+                label: _lunchLine(context, day),
+                tone: ButleryTextButtonTone.neutral,
+                underlined: true,
+                dense: true,
+                onPressed: onOpenMenu,
               ),
-            ButleryTextButton(
-              key: undoKey,
-              label: l10n.hemNotTonightUndo,
-              onPressed: () async {
-                final result = await mover.undo();
-                if (context.mounted) _report(context, result);
-              },
-            ),
-            ButleryCloseButton(
-              semanticLabel: l10n.commonClose,
-              onPressed: mover.dismiss,
-              color: cs.onSurfaceVariant,
-            ),
           ],
         ),
       ),
     );
+  }
+
+  String _lunchLine(BuildContext context, DayOfWeek day) {
+    final tomorrow = day.index == clock.now().weekday;
+    return tomorrow
+        ? context.l10n.hemNotTonightLunchTomorrow
+        : context.l10n.hemNotTonightLunchDay(hemDayName(context, day));
   }
 
   Future<void> _change(BuildContext context) async {
