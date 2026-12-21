@@ -11,6 +11,7 @@ void main() {
   var started = 0;
   var listed = 0;
   var written = 0;
+  var copied = 0;
 
   const startKey = ValueKey('test-recipe-detail-start-cooking');
   const writeKey = ValueKey('test-recipe-detail-write-steps');
@@ -22,10 +23,11 @@ void main() {
     bool allAtHome = false,
     bool hasSteps = true,
     bool canWriteSteps = true,
+    bool canSaveCopy = true,
     double width = 400,
     double textScale = 1.0,
   }) async {
-    started = listed = written = 0;
+    started = listed = written = copied = 0;
     await tester.pumpWidget(
       createLocalizedTestApp(
         wrapInScaffold: false,
@@ -48,6 +50,7 @@ void main() {
                     allAtHome: allAtHome,
                     hasSteps: hasSteps,
                     onWriteSteps: canWriteSteps ? () => written++ : null,
+                    onSaveCopy: canSaveCopy ? () => copied++ : null,
                   ),
                 ),
               ),
@@ -120,10 +123,40 @@ void main() {
     expect(find.byKey(startKey), findsOneWidget);
   });
 
-  testWidgets('others recipe without steps keeps Börja laga', (tester) async {
+  testWidgets('LA-10: others recipe without steps offers Spara min kopia', (
+    tester,
+  ) async {
     await pump(tester, isOthersRecipe: true, hasSteps: false);
 
     expect(find.byKey(writeKey), findsNothing);
+    expect(find.byKey(startKey), findsNothing);
+    expect(find.text(l10n.cookingNoStepsSaveCopy), findsOneWidget);
+    await tester.tap(find.byKey(RecipeActionBar.saveCopyKey));
+    expect([started, written, copied], [0, 0, 1]);
+  });
+
+  testWidgets('others recipe with steps, or own without, has no copy button', (
+    tester,
+  ) async {
+    await pump(tester, isOthersRecipe: true);
+    expect(find.byKey(RecipeActionBar.saveCopyKey), findsNothing);
+    expect(find.byKey(startKey), findsOneWidget);
+
+    await pump(tester, isOthersRecipe: false, hasSteps: false);
+    expect(find.byKey(RecipeActionBar.saveCopyKey), findsNothing);
+  });
+
+  testWidgets('others recipe without steps and no copy path keeps Börja laga', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      isOthersRecipe: true,
+      hasSteps: false,
+      canSaveCopy: false,
+    );
+
+    expect(find.byKey(RecipeActionBar.saveCopyKey), findsNothing);
     expect(find.byKey(startKey), findsOneWidget);
   });
 
@@ -222,6 +255,7 @@ void main() {
               onAddToShoppingList: () {},
               addToShoppingListLabel: 'Lägg i inköpslistan',
               resumeStep: step,
+              resumeTotal: step == null ? null : 7,
               onResume: step == null ? null : () => resumed++,
             );
           },
@@ -236,7 +270,8 @@ void main() {
     );
 
     await bar(step: 3);
-    expect(find.text(l10n.recipeResumeStep(3)), findsOneWidget);
+    expect(find.text(l10n.recipeResumeStep(3, 7)), findsOneWidget);
+    expect(find.text('Du var på steg 3 av 7'), findsOneWidget);
     await tester.tap(find.text(l10n.recipeResumeAction));
     expect(resumed, 1);
   });

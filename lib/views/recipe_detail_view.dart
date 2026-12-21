@@ -31,6 +31,7 @@ import 'package:butlery/widgets/cookbooks/cookbook_note_banner.dart';
 import 'package:butlery/widgets/menu/household_recipe_notice.dart';
 import 'package:butlery/widgets/recipe/recipe_image_states.dart';
 import 'package:butlery/widgets/recipe/recipe_step_timer.dart';
+import 'package:butlery/services/cooking/cooking_step_memory.dart';
 import 'package:butlery/services/cooking/step_timer_service.dart';
 import 'package:butlery/widgets/recipe/recipe_hero_photo_flow.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_comments.dart';
@@ -327,6 +328,11 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
     // scaled by hand.
     _userService = ServiceLocator.get<UserService>();
     _userService!.addListener(_onUserServiceChanged);
+
+    // LA-08: a step left on before the app was closed arrives from the device.
+    CookingStepMemory.load(widget.recipe.id).then((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   /// Q4-03 = A (produktbeslut 2026-09-24; content-style-guide.md:76,
@@ -417,6 +423,8 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                 },
               );
           if (!context.mounted) return;
+          // The step cooking mode left on, or none after Klart.
+          setState(() {});
           switch (exit) {
             // "Klart": who ate, record the cook, pantry, then a snackbar with
             // Ångra. The per-day debounce stays in the flow.
@@ -460,6 +468,11 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
           }
         }
 
+        // Only a step that still exists in the recipe is offered.
+        final resumeIndex = CookingStepMemory.recall(recipe.id);
+        final resumeValid =
+            resumeIndex > 0 && resumeIndex < recipe.instructions.length;
+
         final navItems = ButleryAdaptiveNavigation.getNavigationItems(context);
         void openDestination(int index) => navItems[index].route == Routes.home
             ? AppActions.returnToHome(
@@ -496,6 +509,16 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                 onWriteSteps: widget.readOnly
                     ? null
                     : () => _actions.editRecipe(context),
+                onSaveCopy: () => _handleMenuAction(
+                  context,
+                  _MenuAction.fork,
+                  viewModel,
+                  recipe,
+                ),
+                // Cooking mode reopens on the remembered step by itself.
+                resumeStep: resumeValid ? resumeIndex + 1 : null,
+                resumeTotal: recipe.instructions.length,
+                onResume: startCooking,
               ),
               if (!railNavigation && !inPane)
                 ButleryBottomNavigation(

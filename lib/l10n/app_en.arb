@@ -12850,10 +12850,13 @@
     "description": "HEM-HERO: Hem. Empty state allergy link."
   },
   "recipeAllAtHome": "Everything is at home",
-  "recipeResumeStep": "You were on step {step}",
+  "recipeResumeStep": "You were on step {step} of {total}",
   "@recipeResumeStep": {
     "placeholders": {
       "step": {
+        "type": "int"
+      },
+      "total": {
         "type": "int"
       }
     }
