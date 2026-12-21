@@ -133,29 +133,6 @@ jobs:
 
       - run: flutter pub get
 
-      # Real-time guard (BUT-393). Static grep over test files — only needs to
-      # run once per pipeline, so gate it to shard 0.
-      # Called with NO arguments on purpose: lefthook scopes the same script to
-      # the staged files for speed, and this full-tree run is what makes that
-      # scoping safe. Do not narrow it here.
-      - name: Real-time regression guard
-        if: matrix.shard == 0
-        run: bash scripts/check_test_real_time.sh
-
-      # The guard's own fixtures (BUT-1894). It had none, and a rewrite that
-      # failed open on two inputs got as far as review before anyone built one.
-      - name: Real-time guard fixtures
-        if: matrix.shard == 0
-        run: bash scripts/__tests__/check_test_real_time_test.sh
-
-      - name: Release tag push fixture
-        if: matrix.shard == 0
-        run: bash scripts/__tests__/release_tag_pushed_test.sh
-
-      - name: Staging gate fixture
-        if: matrix.shard == 0
-        run: bash scripts/__tests__/staging_gate_test.sh
-
       - name: Run unit tests (shard ${{ matrix.shard }}/6, no coverage)
         run: |
           echo "Running test/unit shard ${{ matrix.shard }} of 6..."
@@ -302,6 +279,25 @@ jobs:
           cache: true
 
       - run: flutter pub get
+
+      # Real-time guard (BUT-393). Static grep over test files. In this job
+      # because it runs on pushes to main too, which the unit shards do not.
+      # Called with NO arguments on purpose: lefthook scopes the same script to
+      # the staged files for speed, and this full-tree run is what makes that
+      # scoping safe. Do not narrow it here.
+      - name: Real-time regression guard
+        run: bash scripts/check_test_real_time.sh
+
+      # The guard's own fixtures (BUT-1894). It had none, and a rewrite that
+      # failed open on two inputs got as far as review before anyone built one.
+      - name: Real-time guard fixtures
+        run: bash scripts/__tests__/check_test_real_time_test.sh
+
+      - name: Release tag push fixture
+        run: bash scripts/__tests__/release_tag_pushed_test.sh
+
+      - name: Staging gate fixture
+        run: bash scripts/__tests__/staging_gate_test.sh
 
       # Deterministic structure/JSON checks (service-level LLM mock, no network).
       - name: Golden

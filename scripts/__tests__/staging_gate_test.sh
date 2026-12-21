@@ -31,7 +31,7 @@ cat > "$dir/bin/gh" <<'G'
 S="$FAKE_STATE"; all="$*"
 if [ "$1 $2" = "run view" ]; then
   if [ "$3" = 7 ]; then echo "Staging must be green"; cat "$S/deploy_job"; exit 0; fi
-  [ ! -e "$S/view_fails" ] || exit 1
+  [ ! -e "$S/view_fails" ] || [ "$3" != 1 ] || exit 1
   cut -d' ' -f1 "$S/verdict"
   exit 0
 fi
@@ -41,6 +41,8 @@ if [[ "$all" == *"--limit 30"* ]]; then
   if [ "$(wc -l < "$S/reads")" -ge 3 ] && [ -d "$S/later" ]; then cp "$S"/later/* "$S/"; fi
   [ -s "$S/verdict" ] || exit 0
   printf '{"databaseId":1,"displayTitle":"Staging verify %s","url":"u"}\n' "$(cut -d' ' -f2 "$S/verdict")"
+  # An older green verdict, which the gate must not fall back to.
+  [ ! -e "$S/view_fails" ] || printf '{"databaseId":2,"displayTitle":"Staging verify %s","url":"u"}\n' "$(cut -d' ' -f2 "$S/verdict")"
   exit 0
 fi
 st=$(sed -E 's/.*--status ([^ ]+).*/\1/' <<< "$all")

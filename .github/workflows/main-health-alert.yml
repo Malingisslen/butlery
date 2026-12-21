@@ -188,10 +188,9 @@ jobs:
                 .filter((r) => CONCLUSIVE.has(r.conclusion) && recentMainShas.has(r.head_sha))
                 .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
               if (run) latest.push(run);
-              // A red nightly must not be hidden by a later green push run: the
-              // nightly runs legs (Windows, macOS) that a push never runs, so
-              // the push's green says nothing about them. It counts until a
-              // newer nightly is green or it is 36 h old. For the gates in
+              // A red scheduled run must not be hidden by a later green push
+              // run, which can lack the legs that failed. It counts until a
+              // newer scheduled run is green or it is 36 h old. For the gates in
               // LONG_SCHEDULE it counts for eight days: Run Tests has one such
               // run a week, and Build Validation's can be cancelled for days in
               // a row when GitHub has no Mac. Their pushes push the scheduled
