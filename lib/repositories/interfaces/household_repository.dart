@@ -182,6 +182,11 @@ abstract class HouseholdRepository extends Repository<Household> {
     required int maxDocuments,
   });
 
+  /// The caller's own trip in [householdId] (`household_away/{uid}`) as
+  /// written, for the Art. 15 export, or null when there is none. Only a
+  /// member may read it; for anyone else the answer is null.
+  Future<Map<String, dynamic>?> exportOwnAway(String householdId);
+
   /// Saves the household's nutrition food choice for one ingredient [key]
   /// (`NutritionKey.storageKey`), or clears it when [foodId] is null
   /// (BUT-643). Allowed for an admin or edit member.

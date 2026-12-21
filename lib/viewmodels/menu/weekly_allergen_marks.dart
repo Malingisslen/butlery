@@ -36,15 +36,20 @@ class WeeklyAllergenMarks {
     required Recipe? Function(String recipeId) recipeFor,
     required void Function() onChanged,
     required bool Function() scopeOn,
+    String Function(WeeklyMenuPlan plan)? tripKeyFor,
   }) : _resolve = resolve,
        _recipeFor = recipeFor,
        _onChanged = onChanged,
-       _scopeOn = scopeOn;
+       _scopeOn = scopeOn,
+       _tripKeyFor = tripKeyFor;
 
   final Future<MealAllergenScope> Function(WeeklyMenuPlan plan) _resolve;
   final Recipe? Function(String recipeId) _recipeFor;
   final void Function() _onChanged;
   final bool Function() _scopeOn;
+
+  /// The trips laid over the week (hushållet del 5b), as `tripKey`.
+  final String Function(WeeklyMenuPlan plan)? _tripKeyFor;
 
   MealAllergenScope? _scope;
   String? _scopeKey;
@@ -159,12 +164,16 @@ class WeeklyAllergenMarks {
 
   void dispose() => _disposed = true;
 
-  /// The week, who is away at each meal, each lunchbox and whether the
-  /// per-meal choice is on: everything the scope depends on that this side
-  /// can see.
+  /// The week, who is away at each meal, each lunchbox, whether the
+  /// per-meal choice is on and the trips laid over the week: everything the
+  /// scope depends on that this side can see.
   @visibleForTesting
-  static String keyFor(WeeklyMenuPlan plan, {required bool scopeOn}) {
-    final buffer = StringBuffer('${plan.id}|$scopeOn');
+  static String keyFor(
+    WeeklyMenuPlan plan, {
+    required bool scopeOn,
+    String tripKey = '',
+  }) {
+    final buffer = StringBuffer('${plan.id}|$scopeOn|trips:$tripKey');
     for (final day in DayOfWeek.values) {
       for (final slot in kPresenceSlots) {
         final away = plan.allergenAwayIdsFor(day, slot).toList()..sort();
@@ -184,5 +193,9 @@ class WeeklyAllergenMarks {
     return buffer.toString();
   }
 
-  String _keyFor(WeeklyMenuPlan plan) => keyFor(plan, scopeOn: _scopeOn());
+  String _keyFor(WeeklyMenuPlan plan) => keyFor(
+    plan,
+    scopeOn: _scopeOn(),
+    tripKey: (_tripKeyFor?.call(plan)).orEmpty(),
+  );
 }

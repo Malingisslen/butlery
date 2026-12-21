@@ -1,6 +1,7 @@
 // lib/services/shopping/menu_shopping_source_reader.dart
 
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/shopping/lunchbox_shopping_portions.dart';
 import 'package:butlery/services/shopping/menu_shopping_aggregator.dart';
@@ -8,6 +9,10 @@ import 'package:butlery/services/shopping/menu_shopping_links.dart';
 import 'package:butlery/services/shopping/menu_shopping_merge.dart';
 import 'package:butlery/services/shopping/menu_week_placements.dart';
 import 'package:butlery/services/shopping/week_list_reconciler.dart';
+
+/// Lays something over a week in memory before its amounts are computed;
+/// the result is read, never saved.
+typedef MenuWeekOverlay = WeeklyMenuPlan Function(WeeklyMenuPlan plan);
 
 /// The read half of `MenuShoppingListGenerator`: what the week menu asks to
 /// buy, and what the pantry already holds. Writes nothing.
@@ -23,25 +28,39 @@ class MenuShoppingSourceReader {
   static const Duration pantryReadTimeout = Duration(seconds: 10);
 
   /// The week's placements. Throws when the week could not be read; an empty
-  /// source means there is nothing to generate.
-  Future<MenuShoppingSource> readWeek(DateTime date) async {
+  /// source means there is nothing to generate. [ownWeek] reads the person's
+  /// own week whatever week they plan in otherwise ("Min resa").
+  ///
+  /// [overlay] lays the household members' trips over the week read
+  /// (hushållet del 5b): on a traveller's lunch and middag the amounts
+  /// follow the members home without them, as "Vilka äter?" counts them,
+  /// and a stored count stands. Not on [ownWeek]: on "Min resa" the person
+  /// shops for their own trip days.
+  Future<MenuShoppingSource> readWeek(
+    DateTime date, {
+    bool ownWeek = false,
+    MenuWeekOverlay? overlay,
+  }) async {
     final menuService = _links.menuPlans();
     final recipeService = _links.recipes();
 
     // BUT-1962: `getWeek` answers a failed read with an empty plan, which
     // would read as "your week has no meals" for a week we never read.
-    final read = await menuService.readWeek(date);
+    final read = ownWeek
+        ? await menuService.readOwnWeek(date)
+        : await menuService.readWeek(date);
     if (read.readFailed) {
       throw StateError(
         'Refusing to generate a shopping list: the week could not be read',
       );
     }
-    final plan = read.plan;
+    final plan = overlay == null || ownWeek ? read.plan : overlay(read.plan);
     if (plan.entries.isEmpty && plan.lunchboxes.isEmpty) {
       return MenuShoppingSource(
         week: date,
         placements: const [],
         recipeCount: 0,
+        ownWeek: ownWeek,
       );
     }
 
@@ -97,6 +116,7 @@ class MenuShoppingSourceReader {
       unresolvedRecipes: unresolved,
       scaledMeals: week.scaledMeals,
       lunchboxPortions: boxes.portions,
+      ownWeek: ownWeek,
     );
   }
 

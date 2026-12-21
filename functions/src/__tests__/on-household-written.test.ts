@@ -20,6 +20,7 @@
  *   household in one write planned from a fresh read; a retry, a rejoined
  *   member's stamp and a gone household are not written.
  * - A leaver comes off the household's dish wishes (del 6).
+ * - A leaver's own trip in the household is deleted, nobody else's (del 5b).
  *
  * The store double below is local: it models only the verbs this trigger
  * calls and counts reads. It has no isolation.
@@ -133,8 +134,16 @@ class WeeksStore {
         this.reads++;
         return this.snap(path);
       },
+      // As Firestore's: deleting a document that is not there succeeds.
+      delete: async () => {
+        this.docs.delete(path);
+        this.deletes.push(path);
+      },
     };
   }
+
+  /** Every path `delete()` was called on, in order. */
+  readonly deletes: string[] = [];
 
   collection(path: string): any { // eslint-disable-line @typescript-eslint/no-explicit-any
     const children = () =>
@@ -489,6 +498,38 @@ const cases: UnitCase[] = [
       assertEqual(json(stored.contributorUserIds), json([A]), "contributors");
       assertEqual(stored.proposedBy, null, "proposedBy");
       assertEqual(stored.updatedAt, "updated-stamp", "updatedAt as stored");
+    },
+  },
+  {
+    // Del 5b: the leaver's own trip in the household goes; the others' stay.
+    name: "trigger: a departed member's trip is deleted, the others' are kept",
+    fn: async () => {
+      const store = new WeeksStore();
+      const trip = (uid: string) => ({ uid, from: "2026-12-21", to: "2026-12-24", updatedAt: "stamp" });
+      store.seed(`households/${HID}/household_away/${B}`, trip(B));
+      store.seed(`households/${HID}/household_away/${C}`, trip(C));
+      store.seed(`households/other/household_away/${B}`, trip(B));
+
+      await handleHouseholdWritten(store.db, HID, household([A, B, C]), household([A, C]));
+
+      assertEqual(store.docs.has(`households/${HID}/household_away/${B}`), false, "leaver's trip");
+      assertEqual(store.docs.has(`households/${HID}/household_away/${C}`), true, "a remaining member's trip");
+      assertEqual(store.docs.has(`households/other/household_away/${B}`), true, "the leaver's trip in another household");
+
+      // A retry of the same event finds nothing to delete and does not throw.
+      await handleHouseholdWritten(store.db, HID, household([A, B, C]), household([A, C]));
+      assertEqual(store.docs.has(`households/${HID}/household_away/${C}`), true, "retry keeps the others'");
+    },
+  },
+  {
+    name: "trigger: a write that removes nobody deletes no trip",
+    fn: async () => {
+      const store = new WeeksStore();
+      store.seed(`households/${HID}/household_away/${B}`, { uid: B, from: "2026-12-21", to: "2026-12-24" });
+
+      await handleHouseholdWritten(store.db, HID, household([A, B]), household([A, B, C]));
+
+      assertEqual(json(store.deletes), json([]), "no delete");
     },
   },
   {

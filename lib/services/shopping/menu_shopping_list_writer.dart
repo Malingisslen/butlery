@@ -44,9 +44,11 @@ class MenuShoppingListWriter {
   final MenuShoppingLinks _links;
   final MenuShoppingOptionsMemory _optionsMemory;
 
-  UnifiedShoppingList? weekList(DateTime week) {
+  /// [ownWeek]: the person's own week on "Min resa", whose list is their own
+  /// week list even in a household.
+  UnifiedShoppingList? weekList(DateTime week, {bool ownWeek = false}) {
     final weekKey = IsoWeekUtils.weekKeyOf(week);
-    final household = _household();
+    final household = ownWeek ? null : _household();
     if (household != null) {
       final view = _householdWeek(household, weekKey);
       return view.menuItemIds!.isEmpty ? null : view;
@@ -59,10 +61,10 @@ class MenuShoppingListWriter {
   }
 
   /// Read from the lists in memory, so opening the sheet costs no read.
-  MenuShoppingListTargets targetsFor(DateTime week) {
-    final household = _household();
+  MenuShoppingListTargets targetsFor(DateTime week, {bool ownWeek = false}) {
+    final household = ownWeek ? null : _household();
     final current = household == null
-        ? weekList(week)
+        ? weekList(week, ownWeek: ownWeek)
         : _householdWeek(household, IsoWeekUtils.weekKeyOf(week));
     return MenuShoppingListTargets(
       weekList: current,
@@ -106,7 +108,7 @@ class MenuShoppingListWriter {
   }) async {
     final shoppingService = _links.shopping();
     final weekKey = IsoWeekUtils.weekKeyOf(merge.source.week);
-    final household = _household();
+    final household = merge.source.ownWeek ? null : _household();
     if (household != null &&
         (targetListId == null || targetListId == household.id)) {
       return _intoHousehold(household, merge, weekKey, activate: activate);

@@ -143,3 +143,37 @@ forged id shown to the household for up to four weeks plus a sweep. Controller d
 **Residual.** The owner chooses to open their recipe by wishing for it, and the policy says what
 follows; the remaining risk is an owner not expecting the wish to open the full recipe.
 Controller decision pending.
+
+## 8. Addendum (2026-12-20): trips, "Jag är bortrest" (BUT-2561 del 5b)
+
+Not yet reviewed or signed off by the controller. Drafted by engineering from the server part of
+5b; the app part is built after it.
+
+**Processing.** A household member can mark that they are away for a number of days
+(`households/{hid}/household_away/{uid}`: the member's uid, the first and last day, and when it
+was written). One trip per person and household, at most 28 days.
+
+### R10 — Absence dates are visible to the whole household
+- **Who writes it.** Only the person, about themselves, a teen included (Malin 20 Dec "Ja, som när
+  en vuxen kryssar ur"); no adult sets or removes another member's trip (`firestore.rules`).
+- **Who sees it.** Every member of the household reads every member's trip, teens included
+  (`isHouseholdMember`). When someone is away from home is personal data the household learns,
+  and it says when the home may be empty. The app is to read trips only when planning (the trip
+  sheet, Få förslag, "Vilka äter?"; Malin 20 Dec "När veckan planeras") and never to write them
+  into the household week.
+- **Allergen effect.** With the per-meal allergen choice on, the app is to treat a member on a
+  trip as away for lunch and middag on its days (accepted deviation, it supersedes the BUT-2362
+  entry for a trip). Nothing about the trip is stored in the week, so a dish placed while someone was away
+  is checked against them again once the trip is gone.
+- **How long.** Until the person deletes it, until they leave the household (`onHouseholdWritten`
+  deletes it), until their account is erased (step `household_away`, with a probe leg), or until
+  the weekly family sweep after the trip ended: a trip whose last day is before yesterday by the
+  Stockholm calendar is deleted (`purgeEndedHouseholdAway`), at the first sweep that reaches the
+  household after that; a sweep that spans several runs, or a failed purge, reaches it later. A
+  household's deletion takes its trips.
+- **Export.** The Art. 15 export of a current member carries their own trip (`from`, `to`) per
+  household. Other members' trips are theirs and are not in it.
+
+**Residual.** The dates of a trip of up to 28 days, readable by the household until the first
+weekly sweep after it ends. The household already sees who eats at home in "Vilka äter?". Controller
+decision pending; the privacy policy sentence goes to Malin before merge.

@@ -38,9 +38,14 @@ class CalendarWeekGrid extends StatelessWidget {
     this.footer,
     this.onTapDay,
     this.markedDays = const {},
+    this.days,
   });
 
   final DateTime weekStart;
+
+  /// The days drawn, in week order; null draws every day ("Min resa" draws
+  /// only the trip's days).
+  final Set<DayOfWeek>? days;
 
   /// -1 when the shown week is not the current one.
   final int todayIndex;
@@ -77,34 +82,35 @@ class CalendarWeekGrid extends StatelessWidget {
       children: [
         const _MealHeaderRow(),
         for (final day in DayOfWeek.values)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppDimensions.space4),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: AppDimensions.space4,
-                children: [
-                  SizedBox(
-                    width: dayColumn,
-                    child: _DayLabel(
-                      day: day,
-                      date: weekStart.add(Duration(days: day.index)),
-                      isToday: day.index == todayIndex,
-                      hasRule: markedDays.contains(day),
-                      onTap: onTapDay == null ? null : () => onTapDay!(day),
-                    ),
-                  ),
-                  for (final slot in MealSlot.values)
-                    Expanded(
-                      child: CalendarTodayScope(
+          if (days?.contains(day) ?? true)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppDimensions.space4),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppDimensions.space4,
+                  children: [
+                    SizedBox(
+                      width: dayColumn,
+                      child: _DayLabel(
+                        day: day,
+                        date: weekStart.add(Duration(days: day.index)),
                         isToday: day.index == todayIndex,
-                        child: cellBuilder(context, day, slot),
+                        hasRule: markedDays.contains(day),
+                        onTap: onTapDay == null ? null : () => onTapDay!(day),
                       ),
                     ),
-                ],
+                    for (final slot in MealSlot.values)
+                      Expanded(
+                        child: CalendarTodayScope(
+                          isToday: day.index == todayIndex,
+                          child: cellBuilder(context, day, slot),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
-          ),
         ?footer,
       ],
     );

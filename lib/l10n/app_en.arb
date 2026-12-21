@@ -9249,6 +9249,15 @@
       }
     }
   },
+  "weeklyMenuCellEatersTraveller": "{count, plural, =0{nobody eating, you're away} other{{count} eating, you're away}}",
+  "@weeklyMenuCellEatersTraveller": {
+    "description": "Calendar cell on the household week, for the signed-in member whose own trip covers this meal: how many of the others eat.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "weeklyMenuCellEatersAndBoxes": "{eaters} + {boxes, plural, =1{1 box} other{{boxes} boxes}}",
   "@weeklyMenuCellEatersAndBoxes": {
     "description": "Calendar cell of a middag that also makes lunchboxes.",
@@ -10595,6 +10604,10 @@
         "type": "int"
       }
     }
+  },
+  "menuEatersTraveller": "Away",
+  "@menuEatersTraveller": {
+    "description": "Who's eating sheet: shown on the chip of a member away on a trip at this meal; the chip cannot be ticked."
   },
   "menuEatersFewerPortions": "fewer portions than people",
   "menuEatersHousehold": "Household",
@@ -21272,5 +21285,55 @@
   "dishWishesComingAlong": "{count, plural, =1{1 wish comes along} other{{count} wishes come along}}",
   "@dishWishesComingAlong": {"description": "Line on the household week after a suggestion: how many dish wishes were placed", "placeholders": {"count": {"type": "int"}}},
   "weeklyMenuEmptyHintTeen": "An adult in the household plans the week. You can wish for a dish.",
-  "@weeklyMenuEmptyHintTeen": {"description": "Empty-week card hint for a household member who cannot edit the week (a teen); the prompt the usual hint points to is not theirs (hushållet del 6b)."}
+  "@weeklyMenuEmptyHintTeen": {"description": "Empty-week card hint for a household member who cannot edit the week (a teen); the prompt the usual hint points to is not theirs (hushållet del 6b)."},
+  "tripMenuRow": "I'm away",
+  "@tripMenuRow": {"description": "Veckomenyns ⋮-menu row that opens the trip sheet (household week)"},
+  "tripMenuRowSubtitle": "Your own week and list for those days",
+  "@tripMenuRowSubtitle": {"description": "Subtitle of the trip row in the week menu's overflow menu"},
+  "tripSheetTitle": "I'm away",
+  "@tripSheetTitle": {"description": "Title of the trip sheet"},
+  "tripSheetIntro": "Pick the days. You get your own week and list for those days, and at home you count as away.",
+  "@tripSheetIntro": {"description": "Intro text in the trip sheet"},
+  "tripSheetWeekHeading": "Week {week}",
+  "@tripSheetWeekHeading": {"description": "Heading above the day chips: the shown week's number", "placeholders": {"week": {"type": "int"}}},
+  "tripSheetPrevWeek": "Previous week",
+  "@tripSheetPrevWeek": {"description": "Screen-reader label of the previous-week arrow in the trip sheet"},
+  "tripSheetNextWeek": "Next week",
+  "@tripSheetNextWeek": {"description": "Screen-reader label of the next-week arrow in the trip sheet"},
+  "tripDayFirst": "First day",
+  "@tripDayFirst": {"description": "Screen-reader value of the chip that starts the trip"},
+  "tripDayLast": "Last day",
+  "@tripDayLast": {"description": "Screen-reader value of the chip that ends the trip"},
+  "tripDayOnly": "First and last day",
+  "@tripDayOnly": {"description": "Screen-reader value of the chip when the trip is one day"},
+  "tripSheetSummary": "{count, plural, =1{1 day} other{{count} days}}: {from} – {to}",
+  "@tripSheetSummary": {"description": "Line under the chips summing up the chosen trip", "placeholders": {"count": {"type": "int"}, "from": {"type": "String"}, "to": {"type": "String"}}},
+  "tripSheetLimit": "{days, plural, =1{A trip can be at most 1 day.} other{A trip can be at most {days} days.}}",
+  "@tripSheetLimit": {"description": "Shown when the chosen trip has reached the longest allowed length", "placeholders": {"days": {"type": "int"}}},
+  "tripSheetCreate": "Create my trip week",
+  "@tripSheetCreate": {"description": "Primary button of the trip sheet when no trip exists"},
+  "tripSheetSave": "Save",
+  "@tripSheetSave": {"description": "Primary button of the trip sheet when a trip exists"},
+  "tripSheetDelete": "Remove the trip",
+  "@tripSheetDelete": {"description": "Secondary button that removes the trip, and the confirm button"},
+  "tripSheetDeleteTitle": "Remove the trip?",
+  "@tripSheetDeleteTitle": {"description": "Title of the confirm dialog for removing the trip"},
+  "tripSheetDeleteBody": "You count as home again. Your trip week stays as an ordinary week of your own.",
+  "@tripSheetDeleteBody": {"description": "Body of the confirm dialog for removing the trip"},
+  "tripSheetOffline": "No connection. The trip was not saved.",
+  "@tripSheetOffline": {"description": "Error in the trip sheet when saving or removing is attempted offline"},
+  "tripSheetRefused": "The trip could not be saved.",
+  "@tripSheetRefused": {"description": "Error in the trip sheet when the server refuses the trip"},
+  "weeklyMenuCellEatersBoxesTraveller": "{eaters, plural, =0{nobody eats} other{{eaters} eat}} + {boxes, plural, =1{1 box} other{{boxes} boxes}}, you are away",
+  "@weeklyMenuCellEatersBoxesTraveller": {"description": "Calendar cell of a middag that makes lunchboxes, for the member whose own trip covers it", "placeholders": {"eaters": {"type": "int"}, "boxes": {"type": "int"}}},
+  "weeklyMenuTripTabHousehold": "Household week",
+  "@weeklyMenuTripTabHousehold": {"description": "Tab over the week menu calendar that shows the household week, while the person's own trip touches the shown week"},
+  "weeklyMenuTripTabTrip": "My trip",
+  "@weeklyMenuTripTabTrip": {"description": "Tab over the week menu calendar that shows the person's own week for their trip days"},
+  "weeklyMenuTripLine": "My trip · {days}",
+  "@weeklyMenuTripLine": {"description": "Line under the tabs on Min resa: the trip's days in the shown week, e.g. \"tis–tor\"", "placeholders": {"days": {"type": "String"}}},
+  "weeklyMenuTripDays": "{from}–{to}",
+  "@weeklyMenuTripDays": {"description": "The trip's first and last day in the shown week, as weekday abbreviations", "placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
+  "weeklyMenuTripBand": "Your own week while you are away. The groceries go to your own list.",
+  "@weeklyMenuTripBand": {"description": "Band on Min resa explaining whose week and which shopping list it is"}
 }

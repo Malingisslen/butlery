@@ -23,6 +23,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/firebase/queued_write.dart';
+import 'package:butlery/repositories/interfaces/own_week_reader.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/services/menu/day_pin_placement.dart';
 import 'package:butlery/services/menu/meal_dislikes.dart';
@@ -426,7 +427,15 @@ class WeeklyMenuPlanService extends BaseService {
   /// that maps an unreachable week to null rather than throwing is NOT covered:
   /// that route reports `readFailed: false` and is indistinguishable here from
   /// a week with nothing saved.
-  Future<WeeklyMenuPlanRead> readWeek(DateTime date) async {
+  Future<WeeklyMenuPlanRead> readWeek(DateTime date) => _read(date);
+
+  /// [readWeek] of the signed-in person's own week, whatever week they plan
+  /// in otherwise: "Min resa" (hushållet del 5b). A repository that does not
+  /// route between weeks holds only the person's own, so it is read as is.
+  Future<WeeklyMenuPlanRead> readOwnWeek(DateTime date) =>
+      _read(date, own: true);
+
+  Future<WeeklyMenuPlanRead> _read(DateTime date, {bool own = false}) async {
     final weekStart = IsoWeekUtils.weekStartOf(date);
     final read = await executeServiceOperation<WeeklyMenuPlanRead>(
       () async {
@@ -434,10 +443,16 @@ class WeeklyMenuPlanService extends BaseService {
         if (userId == null) {
           throw StateError('No authenticated user for readWeek');
         }
-        final saved = await _repository.fetchForWeek(
-          userId: userId,
-          weekStart: weekStart,
-        );
+        final saved = switch (_repository) {
+          final OwnWeekReader ownWeeks when own => await ownWeeks.fetchOwnWeek(
+            userId: userId,
+            weekStart: weekStart,
+          ),
+          final weeks => await weeks.fetchForWeek(
+            userId: userId,
+            weekStart: weekStart,
+          ),
+        };
         return WeeklyMenuPlanRead(
           plan: saved ?? WeeklyMenuPlan.empty(userId: userId, date: weekStart),
           readFailed: false,
@@ -836,6 +851,9 @@ class WeeklyMenuPlanService extends BaseService {
   /// fill puts a middag only on those days; a day pin the user typed is
   /// still placed where it asks.
   ///
+  /// **Min resa (hushållet del 5b):** with [fillDays], nothing is placed on
+  /// another day, day pins and övrigt included.
+  ///
   /// [now] is injected for testability — defaults to the ambient clock.
   WeeklyMenuDistributionResult distributeFromGeneratedMenu({
     required Map<String, List<Recipe>> generated,
@@ -846,14 +864,17 @@ class WeeklyMenuPlanService extends BaseService {
     MealDislikes? dislikes,
     bool Function(Recipe recipe, DayOfWeek day, MealSlot slot)? allowedAt,
     Set<int>? dinnerDays,
+    Set<DayOfWeek>? fillDays,
   }) {
     final allowed = RecurringRulePins.guardAllowed(
       (recipe, day, slot) => allowedAt?.call(recipe, day, slot) ?? true,
       dayPins,
     );
+    bool outsideFill(DayOfWeek day) => !(fillDays?.contains(day) ?? true);
     bool offDay(DayOfWeek day, MealSlot slot) =>
-        slot == MealSlot.middag &&
-        !(dinnerDays?.contains(day.isoWeekday) ?? true);
+        outsideFill(day) ||
+        (slot == MealSlot.middag &&
+            !(dinnerDays?.contains(day.isoWeekday) ?? true));
     var allergenBlocked = false;
 
     final userId = _currentUserId ?? 'anonymous';
@@ -882,7 +903,8 @@ class WeeklyMenuPlanService extends BaseService {
       generated: generated,
       entries: mutableEntries,
       anchorIndex: anchorIndex,
-      allowed: allowed,
+      allowed: (recipe, day, slot) =>
+          !outsideFill(day) && allowed(recipe, day, slot),
       slotBlocked: base.hasBoxAt,
       entryFor: (day, slot, recipe) =>
           _entryFor(day: day, slot: slot, recipe: recipe, plan: base),
@@ -898,6 +920,10 @@ class WeeklyMenuPlanService extends BaseService {
         var dayCursor = anchorIndex;
         for (final recipe in recipes) {
           if (pinnedRecipeIds.contains(recipe.id)) continue;
+          while (dayCursor <= DayOfWeek.sun.index &&
+              outsideFill(DayOfWeek.values[dayCursor])) {
+            dayCursor += 1;
+          }
           if (dayCursor > DayOfWeek.sun.index) {
             overflow.add(recipe);
             overflowMealTypes[recipe.id] = entry.key;

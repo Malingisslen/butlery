@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:butlery/core/bootstrap/firestore_cache_wipe.dart';
 import 'package:butlery/services/auth/local_user_data_registry.dart';
 import 'package:butlery/services/cooking/cooking_step_memory.dart';
+import 'package:butlery/services/family/own_trip_store.dart';
 import 'package:butlery/services/menu/lunchbox_days_store.dart';
 import 'package:butlery/services/offline/deleted_source_texts_store.dart';
 import 'package:butlery/services/offline/recipe_comment_seen_store.dart';
@@ -182,6 +183,27 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(
         prefs.getKeys().where((k) => k.startsWith(SeenChangesStore.keyPrefix)),
+        isEmpty,
+      );
+      expect(prefs.containsKey('unrelated_setting'), isTrue);
+    });
+  }
+
+  // Where a person is away is personal, so the device copy of their own trip
+  // goes on every sign-out, the automatic one included (del 5b).
+  for (final reason in DeviceCleanupReason.values) {
+    test('a $reason clears every account\'s own trip', () async {
+      SharedPreferences.setMockInitialValues({
+        ..._everyDraft(),
+        '${OwnTripStore.keyPrefix}alice': '{"from":"2026-12-23"}',
+        '${OwnTripStore.keyPrefix}bob': '{"from":"2026-12-24"}',
+      });
+
+      await LocalUserDataRegistry.clearDrafts(userId: 'alice', reason: reason);
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(
+        prefs.getKeys().where((k) => k.startsWith(OwnTripStore.keyPrefix)),
         isEmpty,
       );
       expect(prefs.containsKey('unrelated_setting'), isTrue);
