@@ -5926,10 +5926,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get recipeSaveStartedDuringDialog =>
-      'En sparning påbörjades under valet. Vänta medan receptet sparas …';
-
-  @override
   String get recipeWaitWhileSaving => 'Vänta medan receptet sparas …';
 
   @override

@@ -6013,10 +6013,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get recipeSaveStartedDuringDialog =>
-      'A save started during the dialog. Please wait while the recipe is saved …';
-
-  @override
   String get recipeWaitWhileSaving => 'Please wait while the recipe is saved …';
 
   @override

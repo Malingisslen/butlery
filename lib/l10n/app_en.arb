@@ -3948,7 +3948,6 @@
       }
     }
   },
-  "recipeSaveStartedDuringDialog": "A save started during the dialog. Please wait while the recipe is saved …",
   "recipeWaitWhileSaving": "Please wait while the recipe is saved …",
   "celebrationFirstRecipeTitle": "The first recipe has been added.",
   "celebrationFirstRecipeMessage": "{recipeTitle} has been saved. Butlery stands ready.",

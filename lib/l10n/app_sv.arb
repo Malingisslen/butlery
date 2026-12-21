@@ -3970,7 +3970,6 @@
       }
     }
   },
-  "recipeSaveStartedDuringDialog": "En sparning påbörjades under valet. Vänta medan receptet sparas …",
   "recipeWaitWhileSaving": "Vänta medan receptet sparas …",
   "celebrationFirstRecipeTitle": "Första receptet är inlagt.",
   "celebrationFirstRecipeMessage": "Receptet {recipeTitle} är sparat. Butlery står redo.",

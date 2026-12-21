@@ -9350,12 +9350,6 @@ abstract class AppLocalizations {
   /// **'Receptet är sparat – {tagCount, plural, =1{1 tagg} other{{tagCount} taggar}} ({coverage}%).'**
   String recipeSavedWithTags(int tagCount, int coverage);
 
-  /// No description provided for @recipeSaveStartedDuringDialog.
-  ///
-  /// In sv, this message translates to:
-  /// **'En sparning påbörjades under valet. Vänta medan receptet sparas …'**
-  String get recipeSaveStartedDuringDialog;
-
   /// No description provided for @recipeWaitWhileSaving.
   ///
   /// In sv, this message translates to:
