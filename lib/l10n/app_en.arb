@@ -12089,10 +12089,6 @@
   "@recipeSuggestionSeeMine": {
     "description": "P5-U27b: banner action."
   },
-  "recipeSuggestionSee": "See the suggestion",
-  "@recipeSuggestionSee": {
-    "description": "P5-U27b: the owner's action that opens a suggestion made to their recipe."
-  },
   "recipeWaitingRow": "{count, plural, =1{1 thing is waiting for you} other{{count} things are waiting for you}}",
   "@recipeWaitingRow": {
     "description": "The owner's row at the top of a recipe: suggestions, a share request and unread comments waiting. Only shown when count >= 1.",
@@ -12105,50 +12101,6 @@
   "a11yRecipeWaitingRowOpen": "Show what is waiting",
   "@a11yRecipeWaitingRowOpen": {
     "description": "Semantics label for the row that lists what waits for the recipe's owner. The count is read from the visible text."
-  },
-  "recipeSuggestionFromOne": "{name} suggests a change to the recipe.",
-  "@recipeSuggestionFromOne": {
-    "description": "P5-U27b: owner's notice in recipe detail; name = who suggested it.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "recipeSuggestionFromOneUnnamed": "A member suggests a change to the recipe.",
-  "@recipeSuggestionFromOneUnnamed": {
-    "description": "P5-U27b: owner's notice when the suggester's name is unknown."
-  },
-  "recipeSuggestionFromMany": "{count, plural, =1{1 suggested change is} other{{count} suggested changes are}} waiting for you.",
-  "@recipeSuggestionFromMany": {
-    "description": "P5-U27b: owner's notice when more than one suggestion waits; count >= 2.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "recipeSuggestionMinePending": "Your suggestion is waiting for the owner. It is kept until {date}.",
-  "@recipeSuggestionMinePending": {
-    "description": "P5-U27b: suggester's notice in recipe detail; date = when the 7 days end, written as content-style-guide.md:25.",
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "recipeSuggestionMineAccepted": "The owner took your suggestion into the recipe.",
-  "@recipeSuggestionMineAccepted": {
-    "description": "P5-U27b: suggester's notice after the owner accepted."
-  },
-  "recipeSuggestionMineDismissed": "The owner dismissed your suggestion. It is kept until {date}.",
-  "@recipeSuggestionMineDismissed": {
-    "description": "P5-U27b: suggester's notice after the owner dismissed; date = when the 7 days end.",
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
   },
   "recipeSuggestionTitle": "Suggested change",
   "@recipeSuggestionTitle": {
@@ -12711,31 +12663,6 @@
   "conflictBannerBodySuggestionReplacedUnnamed": "Someone else changed it at the same time. Your change replaced your earlier suggestion and is kept for 7 days.",
   "@conflictBannerBodySuggestionReplacedUnnamed": {
     "description": "Q6-12 = B: conflictBannerBodySuggestionReplaced when the other editor's name is unknown."
-  },
-  "recipeSuggestionFromOneUpdated": "{name} has updated their suggestion to the recipe.",
-  "@recipeSuggestionFromOneUpdated": {
-    "description": "Q6-12 = B: owner's notice in recipe detail when the one waiting suggestion was replaced by a newer edit; name = who suggested it.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "recipeSuggestionFromOneUpdatedUnnamed": "A member has updated their suggestion to the recipe.",
-  "@recipeSuggestionFromOneUpdatedUnnamed": {
-    "description": "Q6-12 = B: recipeSuggestionFromOneUpdated when the suggester's name is unknown."
-  },
-  "recipeSuggestionFromManyUpdated": "{count, plural, =1{1 suggested change is} other{{count} suggested changes are}} waiting for you. {updated, plural, =1{One of them has been updated.} other{{updated} of them have been updated.}}",
-  "@recipeSuggestionFromManyUpdated": {
-    "description": "Q6-12 = B: owner's notice when more than one suggestion waits and some were replaced by newer edits; count >= 2, updated >= 1.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "updated": {
-        "type": "int"
-      }
-    }
   },
   "recipeSuggestionIntroOwnerUpdated": "{name} has updated their suggestion for {title}. Your recipe only changes if you use the suggestion.",
   "@recipeSuggestionIntroOwnerUpdated": {

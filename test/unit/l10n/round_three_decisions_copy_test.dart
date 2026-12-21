@@ -50,8 +50,6 @@ void main() {
       sv.recipeSuggestionSendFailed,
       sv.recipeSuggestionReplaced,
       sv.recipeSuggestionChangedSinceOpened,
-      sv.recipeSuggestionFromOneUpdated('Olle'),
-      sv.recipeSuggestionFromManyUpdated(3, 1),
       sv.recipeSuggestionIntroOwnerUpdated('Olle', '3 okt'),
       sv.recipeSuggestionIntroMineUpdated('3 okt'),
       sv.conflictBannerBodySuggestionReplaced('Olle'),

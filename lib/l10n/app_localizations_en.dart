@@ -17158,9 +17158,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeSuggestionSeeMine => 'See your suggestion';
 
   @override
-  String get recipeSuggestionSee => 'See the suggestion';
-
-  @override
   String recipeWaitingRow(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -17173,40 +17170,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get a11yRecipeWaitingRowOpen => 'Show what is waiting';
-
-  @override
-  String recipeSuggestionFromOne(String name) {
-    return '$name suggests a change to the recipe.';
-  }
-
-  @override
-  String get recipeSuggestionFromOneUnnamed =>
-      'A member suggests a change to the recipe.';
-
-  @override
-  String recipeSuggestionFromMany(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count suggested changes are',
-      one: '1 suggested change is',
-    );
-    return '$_temp0 waiting for you.';
-  }
-
-  @override
-  String recipeSuggestionMinePending(String date) {
-    return 'Your suggestion is waiting for the owner. It is kept until $date.';
-  }
-
-  @override
-  String get recipeSuggestionMineAccepted =>
-      'The owner took your suggestion into the recipe.';
-
-  @override
-  String recipeSuggestionMineDismissed(String date) {
-    return 'The owner dismissed your suggestion. It is kept until $date.';
-  }
 
   @override
   String get recipeSuggestionTitle => 'Suggested change';
@@ -17649,32 +17612,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get conflictBannerBodySuggestionReplacedUnnamed =>
       'Someone else changed it at the same time. Your change replaced your earlier suggestion and is kept for 7 days.';
-
-  @override
-  String recipeSuggestionFromOneUpdated(String name) {
-    return '$name has updated their suggestion to the recipe.';
-  }
-
-  @override
-  String get recipeSuggestionFromOneUpdatedUnnamed =>
-      'A member has updated their suggestion to the recipe.';
-
-  @override
-  String recipeSuggestionFromManyUpdated(int count, int updated) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count suggested changes are',
-      one: '1 suggested change is',
-    );
-    String _temp1 = intl.Intl.pluralLogic(
-      updated,
-      locale: localeName,
-      other: '$updated of them have been updated.',
-      one: 'One of them has been updated.',
-    );
-    return '$_temp0 waiting for you. $_temp1';
-  }
 
   @override
   String recipeSuggestionIntroOwnerUpdated(String name, String title) {
