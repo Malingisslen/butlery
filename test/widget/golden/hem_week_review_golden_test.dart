@@ -39,7 +39,7 @@ void main() {
     butleryGolden(
       'week review band, $mode',
       file: 'goldens/hem_week_review_band_$mode.png',
-      height: 90,
+      height: 120,
       build: () => _on(
         dark,
         WeekReviewBandView(
