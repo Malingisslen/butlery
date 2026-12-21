@@ -101,7 +101,12 @@ class CalendarWeekGrid extends StatelessWidget {
                       ),
                     ),
                     for (final slot in MealSlot.values)
-                      Expanded(child: cellBuilder(context, day, slot)),
+                      Expanded(
+                        child: CalendarTodayScope(
+                          isToday: day.index == todayIndex,
+                          child: cellBuilder(context, day, slot),
+                        ),
+                      ),
                   ],
                 ),
               ),

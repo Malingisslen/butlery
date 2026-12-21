@@ -9498,6 +9498,7 @@
   "a11yWeeklyMenuSelectEntry": "Välj för att flytta",
   "pantrySectionExpiring": "Går ut snart",
   "pantryShowRecipes": "Visa recept",
+  "pantryRecipesPromptExpiring": "Vill du ha förslag på recept som använder dem?",
   "pantryRecipesTitle": "Recept med det du har",
   "pantryRecipesEmpty": "Inga av dina recept använder något du har hemma ännu.",
   "pantryRecipeHaveAll": "Allt finns hemma",
@@ -14335,6 +14336,15 @@
     "description": "Mer, omtänkt del 2 (2026-10-11): subtitle part on the signed-in user's own account row"
   },
   "familyPeopleSection": "Personer i hushållet",
+  "familyPeopleCount": "{count, plural, =1{1 person} other{{count} personer}}",
+  "@familyPeopleCount": {
+    "description": "Summary on the folded 'People in the household' row of Familj & hushåll: how many people the household holds.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "familyAllergiesCount": "{on} av {total} på",
   "@familyAllergiesCount": {
     "description": "Subtitle of the household allergy row: how many of the allergy switches are on.",
@@ -14369,6 +14379,14 @@
   "familyRecipeShareSection": "Dina recept",
   "@familyRecipeShareSection": {
     "description": "BUT-2561 del 3b: section on Familj & hushåll for sharing own recipes with the household"
+  },
+  "familyRecipeShareSummaryOn": "På",
+  "@familyRecipeShareSummaryOn": {
+    "description": "Summary on the folded 'Your recipes' row of Familj & hushåll when sharing with the household is on."
+  },
+  "familyRecipeShareSummaryOff": "Av",
+  "@familyRecipeShareSummaryOff": {
+    "description": "Summary on the folded 'Your recipes' row of Familj & hushåll when sharing with the household is off."
   },
   "familyRecipeShareTitle": "Dela mina recept med hushållet",
   "@familyRecipeShareTitle": {
@@ -19920,6 +19938,11 @@
   "@weeklyMealActionsOpenRecipe": {"description": "Meal actions sheet: weeklyMealActionsOpenRecipe"},
   "weeklyMealActionsWhoEats": "Vilka äter?",
   "@weeklyMealActionsWhoEats": {"description": "Meal actions sheet: weeklyMealActionsWhoEats"},
+  "weeklyMealActionsSwapBack": "Byt tillbaka till {title}",
+  "@weeklyMealActionsSwapBack": {
+    "description": "Meal actions sheet: put back the dish Byt rätt replaced",
+    "placeholders": {"title": {"type": "String"}}
+  },
   "weeklyMealActionsMove": "Flytta",
   "@weeklyMealActionsMove": {"description": "Meal actions sheet: weeklyMealActionsMove"},
   "weeklyMealMoveTitle": "Flytta {dish}",

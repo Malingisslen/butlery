@@ -146,7 +146,11 @@ void main() {
 
     await mount(tester);
 
-    // Positive control: both rows are on screen.
+    // Positive control: both rows are on screen once the bought row is opened.
+    final boughtHeader = find.byKey(const ValueKey('shopping-bought-header'));
+    await tester.ensureVisible(boughtHeader);
+    await tester.tap(boughtHeader);
+    await tester.pumpAndSettle();
     expect(find.textContaining('Smör'), findsOneWidget);
     expect(find.textContaining('Gräddfil'), findsOneWidget);
     expect(find.text(_reminder), findsOneWidget);

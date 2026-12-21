@@ -9,6 +9,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:butlery/services/notifications/fcm_service/fcm_platform_setup.dart';
 import 'package:butlery/services/notifications/notification_types.dart';
 import 'package:butlery/repositories/interfaces/device_repository.dart';
 import 'package:butlery/models/notification_preferences.dart';
@@ -76,17 +77,28 @@ class FCMTokenManager {
     iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
   );
 
+  final bool _serverPushSupported;
+
+  /// [serverPushSupported] defaults to [FcmPlatformSetup.serverPushSupported];
+  /// tests pass `false` to run the web branch on the VM.
   FCMTokenManager({
     required String userId,
     required DeviceRepository repository,
     required FirebaseMessaging messaging,
+    bool? serverPushSupported,
   }) : _repository = repository,
        _userId = userId,
-       _messaging = messaging;
+       _messaging = messaging,
+       _serverPushSupported =
+           serverPushSupported ?? FcmPlatformSetup.serverPushSupported;
 
   /// Initialize FCM token management for the user
   /// This should be called after user authentication to ensure tokens are properly managed
   Future<void> initialize() async {
+    if (!_serverPushSupported) {
+      AppLogger.info('🔔 Server push is mobile only: no token on this build');
+      return;
+    }
     try {
       AppLogger.info(
         '🔔 Initializing FCM token management for user: ${_userId.maskedUserId}',
@@ -157,6 +169,7 @@ class FCMTokenManager {
 
   /// Internal token refresh logic
   Future<void> _refreshToken() async {
+    if (!_serverPushSupported) return;
     try {
       AppLogger.debug('🔔 Refreshing FCM token');
 
@@ -247,6 +260,7 @@ class FCMTokenManager {
   Future<void> updateTopicSubscriptions(
     NotificationPreferences preferences,
   ) async {
+    if (!_serverPushSupported) return;
     try {
       AppLogger.info(
         '🔔 Updating FCM topic subscriptions based on preferences',
@@ -312,6 +326,7 @@ class FCMTokenManager {
 
   /// Unsubscribe from all topics (called on logout)
   Future<void> unsubscribeFromAllTopics() async {
+    if (!_serverPushSupported) return;
     try {
       AppLogger.info('🔔 Unsubscribing from all FCM topics');
 
@@ -604,6 +619,7 @@ class FCMTokenManager {
 
   /// Clean up on user logout
   Future<void> cleanup() async {
+    if (!_serverPushSupported) return;
     try {
       AppLogger.info('🔔 Cleaning up FCM token management');
 

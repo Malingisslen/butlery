@@ -150,4 +150,29 @@ void main() {
       expect(event.photoUrls, equals(['cover.jpg']));
     });
   });
+
+  group('ActivityEvent.recipeImageUrl getter', () {
+    ActivityEvent withExtra(Map<String, dynamic> extraData) => ActivityEvent(
+      id: 'e1',
+      actorId: 'a',
+      actorDisplayName: 'A',
+      type: ActivityEventType.shared,
+      recipeId: 'r',
+      recipeTitle: 'T',
+      extraData: extraData,
+    );
+
+    test('returns the stored recipe image url', () {
+      expect(
+        withExtra({'recipeImageUrl': 'https://x.invalid/r.jpg'}).recipeImageUrl,
+        'https://x.invalid/r.jpg',
+      );
+    });
+
+    test('is null when absent, empty or blank', () {
+      expect(withExtra(const {}).recipeImageUrl, isNull);
+      expect(withExtra({'recipeImageUrl': ''}).recipeImageUrl, isNull);
+      expect(withExtra({'recipeImageUrl': '  '}).recipeImageUrl, isNull);
+    });
+  });
 }

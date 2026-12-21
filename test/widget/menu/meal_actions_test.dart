@@ -39,6 +39,8 @@ void main() {
   setUp(() {
     calls.clear();
     vm = _MockVm();
+    when(() => vm.isAllergenUnsafe(any())).thenReturn(false);
+    when(() => vm.isAllergenUnchecked(any())).thenReturn(false);
     soppa = WeeklyMenuPlanEntry.create(
       day: DayOfWeek.mon,
       slot: MealSlot.middag,

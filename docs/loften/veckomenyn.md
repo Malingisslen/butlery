@@ -65,7 +65,7 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-32 | "Matlåda till lunch"-knapparna borta från startskärmen (flyttade till Fasta dagar) | S3D, M C  | BYGGT | VeckomenyLunchboxDays används bara i usual_week_section.dart, inte i veckomeny_body.dart | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-33 | ⋮ innehåller Fasta dagar, Dela veckan, Dela som bild, Rensa veckan, Spara veckan | M C , VMD §8 | BYGGT | veckomeny_root_actions.dart (recurringRulesTitle, weekTemplateSaveWeekButton, menuSave, menuShareAsImage, menuClear) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-34 | Kalenderns ikonrad (välj flera, kopiera, rensa) under ⋮, inte två ställen | M C  | DELVIS | weeklyMenuSelectAction (app_sv.arb) finns i ⋮; kvarvarande ikonrad ej kontrollerad | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-35 | "Ändra placering" och "Jag placerar själv" som vägval utgår | M C , S5 5a | EJ BYGGT | menu_placement_footer.dart menuPlaceManualButton och :87 menuPlaceAutoButton finns kvar | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| V-35 | "Ändra placering" och "Jag placerar själv" som vägval utgår | M C , S5 5a | SKIPPAD | menu_placement_footer.dart Malins beslut 2026-12-20 (kort "Behåll knappen"): knappen finns kvar. menuPlaceManualButton och :87 menuPlaceAutoButton finns kvar | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-36 | Placera automatiskt/själv visas bara när ett förslag inte ligger i veckan | S3 Ändring 4 | BYGGT | menu_placement_footer.dart; veckomeny_footer_row.dart unplaced-gren | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-37 | "Vilka äter?" ersätter "Vem är hemma?" (en ruta per måltid) | M C  | DELVIS | app_sv.arb menuEatersTitle; eaters_sheet.dart och eater_chip_row.dart i widgets/menu/calendar. "Vem är hemma?" borta ej kontrollerat | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-38 | "Använd för hela dagen" i rutan Vilka äter? | M C  | BYGGT | app_sv.arb menuEatersWholeDay | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
@@ -208,13 +208,28 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-130 | Dubbel negation som "utan nötfritt" frågar "Menade du utan nötter?", även i önskemålsfältet | Malin 19 dec 2026, beslutskort | BYGGT | test/fixtures/menu_wish_facit.dart rad "utan nötfritt" ask nötter (menu_wish_facit_test.dart grön 19 dec); test/fixtures/week_edit_facit.dart (week_edit_reader_facit_test.dart); allergy_wish_parser_test.dart "utan nötfritt"; week_edit_composer_test.dart "utan nötfritt asks first; Nej says it did not understand" | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-131 | Okänt allergiord stoppar och frågar, gissar inte | Malin 4 dec 2026 (bekräftat i beslutskortet 19 dec) | BYGGT | Läsningen är bevisad: week_edit_facit.dart "utan räkfritt" EditKind.ask, menu_wish_facit.dart "räkfritt" ask och week_edit_viewmodel.dart answerQuestion. Kortets text för ett okänt ord är fäst av week_edit_unknown_allergy_test.dart: "Jag förstod inte.", bara "Okej", inget skrivs | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 
+## 15. Decemberbesluten för Meny och Inköp (Malin 6–7 och 20 dec)
+
+| ID | Löfte | Källa | Status | Bevis/Saknas |
+|---|---|---|---|---|
+| V-132 | Veckotabellen: vita rutor, tomma platser som svag vit yta utan kant, dagens rätter med mörk kant (rutnät E) | Malin 6 dec 2026, beslutskort E | BYGGT | calendar_cell_frame.dart (CalendarCellFrame, CalendarTodayScope) och calendar_week_grid.dart; calendar_today_edge_test.dart pinnar dagens kant, vanlig kant och den svaga tomma plattan; calendar_presence_test pinnar att tryckfyllningen syns |
+| V-133 | Arket för en rätt visar allergirad och "Byt tillbaka" | Malin 6 dec 2026, beslutskort C | BYGGT | dish_sheet.dart (allergenLine, swapBackTitle), meal_actions.dart; dish_sheet_test.dart "shows the allergen line and Byt tillbaka" och meal_actions_swap_back_test.dart (sheeten, grinden och bytet) |
+| V-134 | Genereringen visar veckan fyllas (pulserande platser, mörk rad med Avbryt) i stället för panelen "Planerar veckan" | Malin 6 dec 2026, beslutskort A | EJ BYGGT | veckomeny_body.dart ritar fortfarande VeckomenyGeneratingOverlay när isGenerating |
+| V-135 | Meny har en ⋮ (Välj flera, Kopiera, Rensa, Spara, Dela) | Malin 6 dec 2026, överlämningen | EJ BYGGT | veckomeny_root_actions.dart och calendar_header.dart har varsin ⋮; roten rensar förslaget, veckoraden rensar den sparade veckan, olika saker |
+| V-136 | Ett fält i Menys topp tar både förslag och ändringar | Malin 20 dec 2026, kort i kedjetråden | EJ BYGGT | WeekEditComposer och VeckomenyWishTop är två fält |
+| V-137 | Knappen "Jag placerar själv" finns kvar som egen väg | Malin 20 dec 2026, kort 23.01 | BYGGT | menu_placement_footer.dart menuPlaceManualButton finns kvar; inget byggs |
+| V-138 | Inköp: köpta varor samlas i en hopfälld rad "Köpt (N)" som startar hopfälld | Malin 7 dec 2026, Bockning C | BYGGT | shopping_list_content.dart (_boughtOpen, SectionBand shopping-bought-header); shopping_list_content_bought_header_test.dart |
+| V-139 | Skafferiet: "Visa recept" är ett kort under "Går ut snart" | Malin 7 dec 2026, Skafferiet C | DELVIS | pantry_view.dart _PantryRecipesCard under bandet; utan något som går ut ligger den gamla raden kvar överst, och raderna ligger inte inuti en ruta (öppen fråga) |
+| V-140 | Inköp: Välj butik är en understruken länk, arket oförändrat | Malin 20 dec 2026, kort i kedjetråden | BYGGT | store_bar.dart (ButleryTextButton underlined); shopping_store_link_test.dart |
+| V-141 | Lägg till vara föreslår varor medan du skriver, från skafferiet, tidigare listor och ingrediensregistret, utan AI | Malin 20 dec 2026, kort 23.01 | EJ BYGGT | shopping_add_item_sheet.dart har ingen förslagslista än |
+
 ## Summering
 
-- Antal rader: 131 (V-01 till V-131) <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-- BYGGT: 101 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
-- DELVIS: 18 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
-- EJ BYGGT: 11 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
+- Antal rader: 141 (V-01 till V-141) <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+- BYGGT: 106 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
+- DELVIS: 19 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
+- EJ BYGGT: 14 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 - EJ BEVISAT: 0 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
-- SKIPPAD: 1 (V-16, Malin 2026-12-20) <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
+- SKIPPAD: 2 (V-16, Malin 2026-12-20; V-35, Malin 2026-12-20) <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 
 EJ BEVISAT betyder att sökningen inte hittade bevis, inte att funktionen saknas. Flera av dessa går att kontrollera med en fortsatt läsning av respektive fil.

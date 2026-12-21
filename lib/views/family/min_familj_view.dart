@@ -2,11 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
-import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/distinct_initials.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/diner_profile.dart';
-import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/family/home_household_viewmodel.dart';
@@ -14,13 +12,14 @@ import 'package:butlery/viewmodels/family/min_familj_viewmodel.dart';
 import 'package:butlery/views/family/family_member_form_view.dart';
 import 'package:butlery/views/family/family_widgets.dart';
 import 'package:butlery/views/family/home_household_section.dart';
-import 'package:butlery/views/family/household_portions_sheet.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/layout/page_rule.dart';
+import 'package:butlery/widgets/common/list/butlery_disclosure_row.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
+import 'package:butlery/widgets/family/family_meals_section.dart';
 import 'package:butlery/widgets/family/household_recipe_share_section.dart';
 import 'package:butlery/widgets/social/household_allergens_row.dart';
 
@@ -43,10 +42,20 @@ class MinFamiljView extends StatelessWidget {
   }
 }
 
-class _MinFamiljContent extends StatelessWidget {
+class _MinFamiljContent extends StatefulWidget {
   const _MinFamiljContent({required this.backTo});
 
   final String? backTo;
+
+  @override
+  State<_MinFamiljContent> createState() => _MinFamiljContentState();
+}
+
+class _MinFamiljContentState extends State<_MinFamiljContent> {
+  // People stay in sight; the rest folds so the page opens short.
+  bool _peopleOpen = true;
+  bool _mealsOpen = false;
+  bool _shareOpen = false;
 
   Future<void> _openForm(
     BuildContext context, {
@@ -71,7 +80,7 @@ class _MinFamiljContent extends StatelessWidget {
 
     return ButleryPage.undersida(
       title: l10n.familyTitle,
-      backTo: backTo,
+      backTo: widget.backTo,
       body: vm.isLoading
           // The plate line says what it fetches.
           ? StateWidget.loading(message: l10n.loadingFamily)
@@ -97,12 +106,15 @@ class _MinFamiljContent extends StatelessWidget {
                 const PageRule.inline(),
                 _peopleSection(context, vm, l10n),
                 const HomeHouseholdSection(),
-                ButleryListSection(
-                  title: l10n.familyMealsSection,
-                  rows: const [_PortionsRow()],
+                FamilyMealsSection(
+                  expanded: _mealsOpen,
+                  onToggle: () => setState(() => _mealsOpen = !_mealsOpen),
                 ),
                 const HouseholdAllergensRow(),
-                const HouseholdRecipeShareSection(),
+                HouseholdRecipeShareSection(
+                  expanded: _shareOpen,
+                  onToggle: () => setState(() => _shareOpen = !_shareOpen),
+                ),
               ],
             ),
     );
@@ -118,8 +130,29 @@ class _MinFamiljContent extends StatelessWidget {
       for (final a in vm.accounts) a.displayName,
       for (final p in vm.familyMembers) p.name,
     ]);
+    final count = vm.accounts.length + vm.familyMembers.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ButleryDisclosureRow(
+          title: l10n.familyPeopleSection,
+          summary: l10n.familyPeopleCount(count),
+          expanded: _peopleOpen,
+          identifier: 'family-people',
+          onTap: () => setState(() => _peopleOpen = !_peopleOpen),
+        ),
+        if (_peopleOpen) _peopleList(context, vm, l10n, initials),
+      ],
+    );
+  }
+
+  Widget _peopleList(
+    BuildContext context,
+    MinFamiljViewModel vm,
+    AppLocalizations l10n,
+    List<String> initials,
+  ) {
     return ButleryListSection(
-      title: l10n.familyPeopleSection,
       rows: [
         for (var i = 0; i < vm.accounts.length; i++)
           FamilyAccountRow(
@@ -145,47 +178,6 @@ class _MinFamiljContent extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// The default portions, read from the profile and redrawn when a save in
-/// the sheet lands.
-class _PortionsRow extends StatefulWidget {
-  const _PortionsRow();
-
-  @override
-  State<_PortionsRow> createState() => _PortionsRowState();
-}
-
-class _PortionsRowState extends State<_PortionsRow> {
-  late final OwnProfileReader _userService;
-
-  @override
-  void initState() {
-    super.initState();
-    _userService = ServiceLocator.get<OwnProfileReader>();
-    _userService.addListener(_onProfileChanged);
-  }
-
-  @override
-  void dispose() {
-    _userService.removeListener(_onProfileChanged);
-    super.dispose();
-  }
-
-  void _onProfileChanged() {
-    if (mounted) setState(() {});
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final size = _userService.currentUserProfile?.householdSize;
-    return ButleryListRow(
-      label: l10n.householdPortionsTitle,
-      value: size?.toString() ?? l10n.householdSizeRecipeDefault,
-      onTap: () => showHouseholdPortionsSheet(context),
     );
   }
 }

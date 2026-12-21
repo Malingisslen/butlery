@@ -433,7 +433,6 @@ class RecipeQueryViewModel extends ChangeNotifier
       incompleteCount: allRecipes
           .where((r) => r.completenessScore < incompleteThreshold)
           .length,
-      completenessDistribution: _computeCompletenessDistribution(),
     );
   }
 
@@ -533,28 +532,6 @@ class RecipeQueryViewModel extends ChangeNotifier
             .toList()
           ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
     return dormant.take(limit).toList();
-  }
-
-  Map<String, int> _computeCompletenessDistribution() {
-    final buckets = <String, int>{
-      '0-25%': 0,
-      '25-50%': 0,
-      '50-75%': 0,
-      '75-100%': 0,
-    };
-    for (final recipe in allRecipes) {
-      final score = recipe.completenessScore;
-      if (score < 0.25) {
-        buckets['0-25%'] = buckets['0-25%']! + 1;
-      } else if (score < 0.50) {
-        buckets['25-50%'] = buckets['25-50%']! + 1;
-      } else if (score < 0.75) {
-        buckets['50-75%'] = buckets['50-75%']! + 1;
-      } else {
-        buckets['75-100%'] = buckets['75-100%']! + 1;
-      }
-    }
-    return buckets;
   }
 
   List<Recipe> getIncompleteRecipes({int limit = 10}) {

@@ -14145,6 +14145,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pantryShowRecipes => 'Show recipes';
 
   @override
+  String get pantryRecipesPromptExpiring => 'Want recipe ideas that use them?';
+
+  @override
   String get pantryRecipesTitle => 'Recipes with what you have';
 
   @override
@@ -18680,6 +18683,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get familyPeopleSection => 'People in the household';
 
   @override
+  String familyPeopleCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String familyAllergiesCount(int on, int total) {
     return '$on of $total on';
   }
@@ -18698,6 +18712,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get familyRecipeShareSection => 'Your recipes';
+
+  @override
+  String get familyRecipeShareSummaryOn => 'On';
+
+  @override
+  String get familyRecipeShareSummaryOff => 'Off';
 
   @override
   String get familyRecipeShareTitle => 'Share my recipes with the household';
@@ -24044,6 +24064,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get weeklyMealActionsWhoEats => 'Who is eating?';
+
+  @override
+  String weeklyMealActionsSwapBack(String title) {
+    return 'Swap back to $title';
+  }
 
   @override
   String get weeklyMealActionsMove => 'Move';

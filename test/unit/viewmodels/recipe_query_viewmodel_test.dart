@@ -618,18 +618,6 @@ void main() {
         expect(insights.withoutTimeCount, equals(0));
         // 4 recipes at 0.65 score (< 0.7 threshold), 1 at 0.70 (not incomplete)
         expect(insights.incompleteCount, equals(4));
-        expect(insights.completenessDistribution, isA<Map<String, int>>());
-      });
-
-      test('should compute completeness distribution buckets', () {
-        final insights = viewModel.recipeInsights;
-        final dist = insights.completenessDistribution;
-
-        // All 5 recipes score 0.65 or 0.70 -> all in '50-75%' bucket
-        expect(dist['0-25%'], equals(0));
-        expect(dist['25-50%'], equals(0));
-        expect(dist['50-75%'], equals(5));
-        expect(dist['75-100%'], equals(0));
       });
 
       test('should return incomplete recipes sorted by score ascending', () {
