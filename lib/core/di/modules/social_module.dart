@@ -673,7 +673,12 @@ class SocialModule implements DIModule {
 
       // Validate app-scoped services are accessible
       container<DeepLinkService>();
-      container<ConnectivityMonitoringService>();
+      // Without this start the service keeps its defaults and every consumer
+      // (upload queue, shopping list, cook snaps, cooking mode) sees "online"
+      // forever. Internet only: the Firebase half is a Firestore listener.
+      container<ConnectivityMonitoringService>().startMonitoring(
+        includeFirebase: false,
+      );
 
       // UserService is app-scoped — initialize it so it subscribes to auth
       // state and loads the profile. Without this, returning users with
