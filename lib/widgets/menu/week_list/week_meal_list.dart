@@ -134,9 +134,10 @@ class _WeekMealListState extends State<WeekMealList> {
                     minWidth: AppDimensions.weekListGutterMinWidth,
                   ),
                   // The gutter keeps its width, so a large text size must not
-                  // squeeze the dish title into breaking mid-word.
+                  // squeeze the dish title into breaking mid-word. The
+                  // label's width follows the date digits.
                   child: MediaQuery.withClampedTextScaling(
-                    maxScaleFactor: 1.2,
+                    maxScaleFactor: 1.1,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
