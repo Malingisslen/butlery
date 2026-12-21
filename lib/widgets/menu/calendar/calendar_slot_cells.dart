@@ -108,7 +108,7 @@ class CalendarEmptyCell extends StatelessWidget {
         color: lit
             ? Colors.transparent
             : context.modeColors.surfaceCard.withValues(
-                alpha: AppOpacity.onInk54,
+                alpha: AppOpacity.onInk60,
               ),
         borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
         child: PressFill(

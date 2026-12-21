@@ -74,7 +74,7 @@ class CalendarCellFrame extends StatelessWidget {
           : platedByPress
           ? null
           : empty
-          ? plate.withValues(alpha: AppOpacity.onInk54)
+          ? plate.withValues(alpha: AppOpacity.onInk60)
           : plate,
       borderColor: marked
           ? cs.onSurface

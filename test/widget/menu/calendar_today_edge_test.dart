@@ -81,7 +81,7 @@ void main() {
         .element(find.byKey(_todayEmpty))
         .modeColors
         .surfaceCard
-        .withValues(alpha: AppOpacity.onInk54);
+        .withValues(alpha: AppOpacity.onInk60);
     expect(empty.color, plate);
   });
 }
