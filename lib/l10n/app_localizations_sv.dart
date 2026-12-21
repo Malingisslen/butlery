@@ -24932,10 +24932,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get homeHouseholdGone => 'Hushållet finns inte längre.';
 
   @override
-  String get weekEditHint =>
-      'Vad vill du ändra? Till exempel: byt tisdag till pasta';
-
-  @override
   String get weekEditExampleSwap => 'Byt tisdag till pasta';
 
   @override
@@ -25024,6 +25020,15 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get weekEditSkip => 'Hoppa över';
+
+  @override
+  String get weekEditReplanInstead => 'Planera om hela veckan i stället';
+
+  @override
+  String get weekEditFillRestInstead => 'Fyll i resten med texten i stället';
+
+  @override
+  String get weekEditSeeChange => 'Se ändringen';
 
   @override
   String get weekEditOkay => 'Okej';
