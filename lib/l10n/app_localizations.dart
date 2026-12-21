@@ -32517,6 +32517,36 @@ abstract class AppLocalizations {
   /// **'Lägg till minst ett steg för att kunna spara.'**
   String get recipeSaveNeedsInstruction;
 
+  /// Above Spara: names the row that stops the save; n counts from 1 as the row hint does.
+  ///
+  /// In sv, this message translates to:
+  /// **'Steg {n} är för långt'**
+  String saveBlockedStepTooLong(int n);
+
+  /// Above Spara: names the row that stops the save; n counts from 1 as the row hint does.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ingrediens {n} är för lång'**
+  String saveBlockedIngredientTooLong(int n);
+
+  /// Above Spara: names the row that stops the save; n counts from 1 as the row hint does.
+  ///
+  /// In sv, this message translates to:
+  /// **'Steg {n} har ett ord som inte tillåts'**
+  String saveBlockedStepNotAllowed(int n);
+
+  /// Above Spara: names the row that stops the save; n counts from 1 as the row hint does.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ingrediens {n} har ett ord som inte tillåts'**
+  String saveBlockedIngredientNotAllowed(int n);
+
+  /// No description provided for @saveBlockedInternal.
+  ///
+  /// In sv, this message translates to:
+  /// **'Något gick fel i formuläret. Stäng och öppna receptet igen.'**
+  String get saveBlockedInternal;
+
   /// Replaces the hardcoded text in friends_list_view.dart when social features are disabled.
   ///
   /// In sv, this message translates to:

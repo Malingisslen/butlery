@@ -17169,6 +17169,43 @@
   "recipeSaveNeedsTitle": "Add a title to save.",
   "recipeSaveNeedsIngredient": "Add at least one ingredient to save.",
   "recipeSaveNeedsInstruction": "Add at least one step to save.",
+  "saveBlockedStepTooLong": "Step {n} is too long",
+  "@saveBlockedStepTooLong": {
+    "description": "Above Spara: names the row that stops the save; n counts from 1 as the row hint does.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "saveBlockedIngredientTooLong": "Ingredient {n} is too long",
+  "@saveBlockedIngredientTooLong": {
+    "description": "Above Spara: names the row that stops the save; n counts from 1 as the row hint does.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "saveBlockedStepNotAllowed": "Step {n} has a word that is not allowed",
+  "@saveBlockedStepNotAllowed": {
+    "description": "Above Spara: names the row that stops the save; n counts from 1 as the row hint does.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "saveBlockedIngredientNotAllowed": "Ingredient {n} has a word that is not allowed",
+  "@saveBlockedIngredientNotAllowed": {
+    "description": "Above Spara: names the row that stops the save; n counts from 1 as the row hint does.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "saveBlockedInternal": "Something went wrong in the form. Close the recipe and open it again.",
   "friendsSocialDisabled": "Social features are temporarily switched off.",
   "@friendsSocialDisabled": {
     "description": "Replaces the hardcoded text in friends_list_view.dart when social features are disabled."

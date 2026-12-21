@@ -21383,6 +21383,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeSaveNeedsInstruction => 'Add at least one step to save.';
 
   @override
+  String saveBlockedStepTooLong(int n) {
+    return 'Step $n is too long';
+  }
+
+  @override
+  String saveBlockedIngredientTooLong(int n) {
+    return 'Ingredient $n is too long';
+  }
+
+  @override
+  String saveBlockedStepNotAllowed(int n) {
+    return 'Step $n has a word that is not allowed';
+  }
+
+  @override
+  String saveBlockedIngredientNotAllowed(int n) {
+    return 'Ingredient $n has a word that is not allowed';
+  }
+
+  @override
+  String get saveBlockedInternal =>
+      'Something went wrong in the form. Close the recipe and open it again.';
+
+  @override
   String get friendsSocialDisabled =>
       'Social features are temporarily switched off.';
 
