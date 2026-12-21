@@ -21404,7 +21404,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get saveBlockedInternal =>
-      'Something went wrong in the form. Close the recipe and open it again.';
+      'The form could not be checked. Close the recipe and open it again.';
 
   @override
   String get friendsSocialDisabled =>

@@ -21222,7 +21222,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get saveBlockedInternal =>
-      'Något gick fel i formuläret. Stäng och öppna receptet igen.';
+      'Formuläret kunde inte kontrolleras. Stäng och öppna receptet igen.';
 
   @override
   String get friendsSocialDisabled =>

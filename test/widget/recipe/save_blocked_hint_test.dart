@@ -28,7 +28,7 @@ void main() {
       const RecipeSaveBlocker.stepNotAllowed(1):
           'Steg 2 har ett ord som inte tillåts',
       RecipeSaveBlocker.internal:
-          'Något gick fel i formuläret. Stäng och öppna receptet igen.',
+          'Formuläret kunde inte kontrolleras. Stäng och öppna receptet igen.',
     };
     for (final entry in expected.entries) {
       await tester.pumpWidget(

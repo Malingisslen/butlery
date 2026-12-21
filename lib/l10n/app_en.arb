@@ -17205,7 +17205,7 @@
       }
     }
   },
-  "saveBlockedInternal": "Something went wrong in the form. Close the recipe and open it again.",
+  "saveBlockedInternal": "The form could not be checked. Close the recipe and open it again.",
   "friendsSocialDisabled": "Social features are temporarily switched off.",
   "@friendsSocialDisabled": {
     "description": "Replaces the hardcoded text in friends_list_view.dart when social features are disabled."

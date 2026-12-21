@@ -32544,7 +32544,7 @@ abstract class AppLocalizations {
   /// No description provided for @saveBlockedInternal.
   ///
   /// In sv, this message translates to:
-  /// **'Något gick fel i formuläret. Stäng och öppna receptet igen.'**
+  /// **'Formuläret kunde inte kontrolleras. Stäng och öppna receptet igen.'**
   String get saveBlockedInternal;
 
   /// Replaces the hardcoded text in friends_list_view.dart when social features are disabled.

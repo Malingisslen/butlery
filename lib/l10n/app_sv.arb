@@ -17772,7 +17772,7 @@
       }
     }
   },
-  "saveBlockedInternal": "Något gick fel i formuläret. Stäng och öppna receptet igen.",
+  "saveBlockedInternal": "Formuläret kunde inte kontrolleras. Stäng och öppna receptet igen.",
   "friendsSocialDisabled": "Sociala funktioner är tillfälligt avstängda.",
   "@friendsSocialDisabled": {
     "description": "Replaces the hardcoded text in friends_list_view.dart when social features are disabled."
