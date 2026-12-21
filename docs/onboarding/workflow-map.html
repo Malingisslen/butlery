@@ -8953,7 +8953,7 @@
         {
           "from": "svc-connectivity-monitoring",
           "to": "repo-connectivity",
-          "payload": "isConnectedToInternet/isConnectedToFirebase — wrappar connectivity_plus + Firestore .info/connected. Måste startas explicit via startMonitoring().",
+          "payload": "isConnectedToInternet/isConnectedToFirebase — wrappar connectivity_plus + Firestore .info/connected. Måste startas explicit via startMonitoring(); appen startar den i SocialModule.initialize med includeFirebase: false, så bara internetkontrollen (DNS var 30:e sekund) körs och ingen Firestore-lyssnare öppnas.",
           "transport": "method call",
           "verified": true
         },
