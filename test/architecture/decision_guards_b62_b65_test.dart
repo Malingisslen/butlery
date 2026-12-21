@@ -33,13 +33,14 @@ void main() {
     });
 
     test('knappar och fält läser höjden ur AppDimensions', () {
-      // One read per button theme (elevated, filled, outlined, text and the
-      // hero style), so a single button drifting to its own height is caught.
+      // One read per button theme (elevated, filled, outlined, text, the
+      // hero style and the round icon button's disc), so a single button
+      // drifting to its own height is caught.
       expect(
         'AppDimensions.controlVisualHeight'
             .allMatches(_source('lib/theme/components/button_themes.dart'))
             .length,
-        5,
+        6,
         reason: 'B-62: en knapp ritar inte längre med det delade måttet',
       );
       expect(

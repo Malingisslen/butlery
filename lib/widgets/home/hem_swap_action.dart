@@ -19,7 +19,7 @@ Future<void> swapPlannedHemDish(
       SnackBarUtils.showUndo(
         context,
         l10n.weeklyMealReplacedUndo(swap.from.title, swap.to.title),
-        onUndo: () => viewModel.undoDishSwap(swap),
+        onUndo: () => _undoSwap(context, viewModel, swap),
       );
     case HemSwapStatus.readFailed:
       SnackBarUtils.showFailure(context, what: l10n.weeklyPlanReadFailed);
@@ -28,5 +28,24 @@ Future<void> swapPlannedHemDish(
     case HemSwapStatus.swapped:
     case HemSwapStatus.unchanged:
       break;
+  }
+}
+
+Future<void> _undoSwap(
+  BuildContext context,
+  HemViewModel viewModel,
+  HemDishSwap swap,
+) async {
+  final l10n = context.l10n;
+  final status = await viewModel.undoDishSwap(swap);
+  if (!context.mounted) return;
+  switch (status) {
+    case HemSwapStatus.swapped:
+      break;
+    case HemSwapStatus.readFailed:
+      SnackBarUtils.showFailure(context, what: l10n.weeklyPlanReadFailed);
+    case HemSwapStatus.saveFailed:
+    case HemSwapStatus.unchanged:
+      SnackBarUtils.showFailure(context, what: l10n.weeklyMenuSaveFailed);
   }
 }

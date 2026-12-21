@@ -294,12 +294,11 @@ class HemTonightCard extends StatelessWidget {
 
     final photo = recipe == null ? null : CookbookViewModel.recipePhoto(recipe);
     final swap = canSwap
-        ? ActionButtons.actionButton(
-            context,
+        ? AppIconButton(
             key: swapKey,
-            style: ActionButtonStyle.outlinedOnInk,
+            outlinedOnInk: true,
             icon: ButleryIcons.swapHorizontal,
-            label: hero.isSuggestion
+            semanticLabel: hero.isSuggestion
                 ? l10n.hemSwapSuggestion
                 : l10n.hemSwapDish,
             onPressed: onSwap,
