@@ -14,9 +14,11 @@
 // Each in light and dark, at 320 dp and at 200 % text.
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/core/constants/routes.dart';
@@ -116,6 +118,17 @@ Future<HemViewModel> _vm(
 class _Calls {
   final List<Recipe> cooked = [];
   int openedMenu = 0;
+}
+
+Future<void> _loadButlerySans() async {
+  final loader = FontLoader('ButlerySans');
+  for (final face in ['Regular', 'Semibold', 'Bold']) {
+    final bytes = File(
+      'assets/fonts/ButlerySans-0.626-$face.ttf',
+    ).readAsBytesSync();
+    loader.addFont(Future.value(ByteData.sublistView(bytes)));
+  }
+  await loader.load();
 }
 
 Widget _app(
@@ -236,14 +249,17 @@ void main() {
           ),
           findsOneWidget,
         );
-        final swap = tester.widget<OutlinedButton>(
-          find.byKey(HemTonightCard.swapKey),
+        final swap = tester.widget<IconButton>(
+          find.descendant(
+            of: find.byKey(HemTonightCard.swapKey),
+            matching: find.byType(IconButton),
+          ),
         );
         expect(swap.style?.foregroundColor?.resolve(const {}), _paper);
-        expect(
-          swap.style?.side?.resolve(const {})?.color,
-          _paper.withValues(alpha: 0.35),
-        );
+        final side = swap.style?.side?.resolve(const {});
+        expect(side?.color, _paper.withValues(alpha: 0.35));
+        expect(side?.width, 1.5);
+        expect(swap.style?.shape?.resolve(const {}), isA<CircleBorder>());
         vm.dispose();
       });
     }
@@ -304,7 +320,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(HemTonightCard.swapKey),
-          matching: find.text('Byt förslag'),
+          matching: find.byTooltip('Byt förslag'),
         ),
         findsOneWidget,
       );
@@ -375,6 +391,67 @@ void main() {
         expect(find.byKey(HemTonightCard.cardKey), findsOneWidget);
         expect(photoInCard(), findsNothing);
         noPhoto.dispose();
+      });
+
+      testWidgets('Byt rätt is a round icon-only button named by its label '
+          'with a 48 dp hit area', (tester) async {
+        final handle = tester.ensureSemantics();
+        final vm = await vmWith(thumb: 'https://example.test/p.jpg');
+        await tester.pumpWidget(_app(_section(vm, _Calls())));
+        await tester.pump();
+
+        final swap = find.byKey(HemTonightCard.swapKey);
+        expect(
+          find.descendant(of: swap, matching: find.byType(Text)),
+          findsNothing,
+        );
+        expect(find.bySemanticsLabel('Byt rätt'), findsOneWidget);
+        expect(find.byTooltip('Byt rätt'), findsOneWidget);
+        final button = find.descendant(
+          of: swap,
+          matching: find.byType(IconButton),
+        );
+        expect(tester.getSize(button).width, greaterThanOrEqualTo(48));
+        expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
+        final disc = tester.getSize(
+          find
+              .descendant(
+                of: button,
+                matching: find.byWidgetPredicate(
+                  (w) => w is Material && w.shape is CircleBorder,
+                ),
+              )
+              .first,
+        );
+        expect(disc, const Size.square(40));
+        await tester.pumpWidget(const SizedBox());
+        handle.dispose();
+        vm.dispose();
+      });
+
+      // The test font is one em per glyph, twice ButlerySans's width.
+      testWidgets('the eyebrow stays on one line at 360 dp and 1.0 text '
+          'scale beside the swap button', (tester) async {
+        tester.view.physicalSize = const Size(360, 640);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.runAsync(_loadButlerySans);
+        final vm = await vmWith(thumb: 'https://example.test/p.jpg');
+        await tester.pumpWidget(_app(_section(vm, _Calls()), width: 360));
+        await tester.pump();
+
+        final eyebrow = find.text('IKVÄLL · 45 MIN · 4 PORT.');
+        expect(eyebrow, findsOneWidget);
+        expect(find.byKey(HemTonightCard.swapKey), findsOneWidget);
+        // One line is the height the same text takes with unlimited width.
+        final text = tester.widget<Text>(eyebrow);
+        final oneLine = TextPainter(
+          text: TextSpan(text: text.data, style: text.style),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        expect(tester.getSize(eyebrow).height, closeTo(oneLine.height, 0.5));
+        await tester.pumpWidget(const SizedBox());
+        vm.dispose();
       });
 
       testWidgets('Byt rätt sits above Börja laga and right of the card '

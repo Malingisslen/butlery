@@ -520,6 +520,27 @@ class ButtonThemes {
         ),
       );
 
+  static const Size _controlDisc = Size.square(
+    AppDimensions.controlVisualHeight,
+  );
+
+  /// The icon-only twin of [outlinedOnInkButtonStyle]: a 40 dp circle with
+  /// the same paper outline. The default tap-target padding keeps the hit
+  /// area at 48 dp.
+  static ButtonStyle outlinedOnInkIconButtonStyle(ColorScheme cs) =>
+      IconButton.styleFrom(
+        foregroundColor: cs.onPrimary,
+        backgroundColor: Colors.transparent,
+        // The theme's 48 dp minimum would win over a fixed size.
+        minimumSize: _controlDisc,
+        fixedSize: _controlDisc,
+        shape: const CircleBorder(),
+        side: BorderSide(
+          color: cs.onPrimary.withValues(alpha: 0.35),
+          width: 1.5,
+        ),
+      );
+
   /// Extended FAB style
   static ButtonStyle extendedFabStyle(ColorScheme cs) =>
       ElevatedButton.styleFrom(
