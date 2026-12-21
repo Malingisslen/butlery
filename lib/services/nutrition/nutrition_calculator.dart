@@ -108,7 +108,7 @@ class NutritionCalculator {
     var total = NutrientValues.zero;
     for (final line in adjusted) {
       if (line.isCounted) {
-        total += line.food!.per100g.scale(line.grams! / 100);
+        total += line.food!.eaten.scale(line.grams! / 100);
       }
     }
     return NutritionSummary(

@@ -57,6 +57,7 @@ class RecipeFormPage extends StatefulWidget {
 class RecipeFormPageState extends State<RecipeFormPage> {
   final formKey = GlobalKey<FormState>();
   final ingredientsKey = GlobalKey();
+  final stepsKey = GlobalKey();
 
   bool get isEdit => widget.entry.isEdit;
 
@@ -407,6 +408,7 @@ extension RecipeFormLayout on RecipeFormPageState {
                               ratingController: ratingController,
                               sourceUrlController: sourceUrlController,
                               ingredientsKey: ingredientsKey,
+                              stepsKey: stepsKey,
                               moreDetailsKey: moreDetailsKey,
                               showOriginal: showOriginal,
                               onShowOriginalChanged: (v) =>

@@ -6403,9 +6403,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stateCreateWeeklyMenu => 'Create weekly menu';
 
   @override
-  String get stateGenerateMenu => 'Generate menu';
-
-  @override
   String groupInvitationsCount(int count) {
     return 'Group invitations ($count)';
   }
@@ -21383,6 +21380,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeSaveNeedsInstruction => 'Add at least one step to save.';
 
   @override
+  String saveBlockedStepTooLong(int n) {
+    return 'Step $n is too long';
+  }
+
+  @override
+  String saveBlockedIngredientTooLong(int n) {
+    return 'Ingredient $n is too long';
+  }
+
+  @override
+  String saveBlockedStepNotAllowed(int n) {
+    return 'Step $n has a word that is not allowed';
+  }
+
+  @override
+  String saveBlockedIngredientNotAllowed(int n) {
+    return 'Ingredient $n has a word that is not allowed';
+  }
+
+  @override
+  String get saveBlockedInternal =>
+      'The form could not be checked. Close the recipe and open it again.';
+
+  @override
   String get friendsSocialDisabled =>
       'Social features are temporarily switched off.';
 
@@ -25422,6 +25443,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String recipeWaitingSuggestion(String name) {
     return '$name suggested a change';
+  }
+
+  @override
+  String recipeWaitingMinePending(String date) {
+    return 'Your suggestion is waiting for the owner. It is kept until $date.';
+  }
+
+  @override
+  String get recipeWaitingMineAccepted =>
+      'The owner took your suggestion into the recipe.';
+
+  @override
+  String recipeWaitingMineDismissed(String date) {
+    return 'The owner dismissed your suggestion. It is kept until $date.';
   }
 
   @override

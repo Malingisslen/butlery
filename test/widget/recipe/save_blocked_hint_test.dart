@@ -15,12 +15,20 @@ void main() {
   });
 
   testWidgets('each missing piece has its own sentence', (tester) async {
-    const expected = {
+    final expected = {
       RecipeSaveBlocker.title: 'Skriv en titel för att kunna spara.',
       RecipeSaveBlocker.ingredients:
           'Lägg till minst en ingrediens för att kunna spara.',
       RecipeSaveBlocker.instructions:
           'Lägg till minst ett steg för att kunna spara.',
+      const RecipeSaveBlocker.ingredientTooLong(2): 'Ingrediens 3 är för lång',
+      const RecipeSaveBlocker.ingredientNotAllowed(0):
+          'Ingrediens 1 har ett ord som inte tillåts',
+      const RecipeSaveBlocker.stepTooLong(4): 'Steg 5 är för långt',
+      const RecipeSaveBlocker.stepNotAllowed(1):
+          'Steg 2 har ett ord som inte tillåts',
+      RecipeSaveBlocker.internal:
+          'Formuläret kunde inte kontrolleras. Stäng och öppna receptet igen.',
     };
     for (final entry in expected.entries) {
       await tester.pumpWidget(
@@ -29,5 +37,25 @@ void main() {
 
       expect(find.text(entry.value), findsOneWidget, reason: '${entry.key}');
     }
+  });
+
+  testWidgets('every empty part is named, of the refused rows the first', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        child: const SaveBlockedHint(
+          blockers: [
+            RecipeSaveBlocker.title,
+            RecipeSaveBlocker.ingredientTooLong(3),
+            RecipeSaveBlocker.stepNotAllowed(0),
+          ],
+        ),
+      ),
+    );
+
+    expect(find.text('Skriv en titel för att kunna spara.'), findsOneWidget);
+    expect(find.text('Ingrediens 4 är för lång'), findsOneWidget);
+    expect(find.textContaining('Steg 1'), findsNothing);
   });
 }

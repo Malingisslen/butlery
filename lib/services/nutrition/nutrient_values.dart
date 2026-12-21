@@ -49,6 +49,17 @@ class NutrientValues {
     salt: salt + other.salt,
   );
 
+  NutrientValues withKcal(double value) => NutrientValues(
+    kcal: value,
+    fat: fat,
+    satFat: satFat,
+    carbs: carbs,
+    sugar: sugar,
+    fiber: fiber,
+    protein: protein,
+    salt: salt,
+  );
+
   NutrientValues scale(double factor) => NutrientValues(
     kcal: kcal * factor,
     fat: fat * factor,

@@ -414,7 +414,7 @@ class StateWidget extends StatelessWidget {
       case EmptyStateVariant.noRecipes:
         return context.l10n.stateAddRecipes;
       case EmptyStateVariant.noMenu:
-        return context.l10n.stateGenerateMenu;
+        return context.l10n.menuGenerate;
       case EmptyStateVariant.noShoppingList:
         return context.l10n.stateCreateWeeklyMenu;
       case EmptyStateVariant.noFriends:

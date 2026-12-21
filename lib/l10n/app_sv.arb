@@ -4208,7 +4208,6 @@
   },
   "stateAddRecipes": "Lägg till recept",
   "stateCreateWeeklyMenu": "Skapa veckomeny",
-  "stateGenerateMenu": "Generera meny",
   "groupInvitationsCount": "Gruppinbjudningar ({count})",
   "@groupInvitationsCount": {
     "placeholders": {
@@ -17736,6 +17735,43 @@
   "recipeSaveNeedsTitle": "Skriv en titel för att kunna spara.",
   "recipeSaveNeedsIngredient": "Lägg till minst en ingrediens för att kunna spara.",
   "recipeSaveNeedsInstruction": "Lägg till minst ett steg för att kunna spara.",
+  "saveBlockedStepTooLong": "Steg {n} är för långt",
+  "@saveBlockedStepTooLong": {
+    "description": "Above Spara: names the row that stops the save; n counts from 1 as the row hint does.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "saveBlockedIngredientTooLong": "Ingrediens {n} är för lång",
+  "@saveBlockedIngredientTooLong": {
+    "description": "Above Spara: names the row that stops the save; n counts from 1 as the row hint does.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "saveBlockedStepNotAllowed": "Steg {n} har ett ord som inte tillåts",
+  "@saveBlockedStepNotAllowed": {
+    "description": "Above Spara: names the row that stops the save; n counts from 1 as the row hint does.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "saveBlockedIngredientNotAllowed": "Ingrediens {n} har ett ord som inte tillåts",
+  "@saveBlockedIngredientNotAllowed": {
+    "description": "Above Spara: names the row that stops the save; n counts from 1 as the row hint does.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "saveBlockedInternal": "Formuläret kunde inte kontrolleras. Stäng och öppna receptet igen.",
   "friendsSocialDisabled": "Sociala funktioner är tillfälligt avstängda.",
   "@friendsSocialDisabled": {
     "description": "Replaces the hardcoded text in friends_list_view.dart when social features are disabled."
@@ -21256,6 +21292,12 @@
   "@recipeWaitingConflictOtherDevice": {"description": "Waiting sheet row: a version conflict with the user's own save from another device."},
   "recipeWaitingSuggestion": "{name} föreslog en ändring",
   "@recipeWaitingSuggestion": {"description": "Waiting sheet row: a pending suggestion; name = who suggested it.", "placeholders": {"name": {"type": "String"}}},
+  "recipeWaitingMinePending": "Ditt förslag väntar på ägaren. Det sparas till {date}.",
+  "@recipeWaitingMinePending": {"description": "Waiting sheet row for the suggester: what became of their suggestion; date = when the 7 days end.", "placeholders": {"date": {"type": "String"}}},
+  "recipeWaitingMineAccepted": "Ägaren tog in ditt förslag i receptet.",
+  "@recipeWaitingMineAccepted": {"description": "Waiting sheet row for the suggester: what became of their suggestion."},
+  "recipeWaitingMineDismissed": "Ägaren avvisade ditt förslag. Det sparas till {date}.",
+  "@recipeWaitingMineDismissed": {"description": "Waiting sheet row for the suggester: what became of their suggestion; date = when the 7 days end.", "placeholders": {"date": {"type": "String"}}},
   "recipeWaitingSuggestionUnnamed": "Någon föreslog en ändring",
   "@recipeWaitingSuggestionUnnamed": {"description": "Waiting sheet row: a pending suggestion whose author has no known name."},
   "recipeWaitingComments": "{count, plural, =1{1 ny kommentar} other{{count} nya kommentarer}}",

@@ -6293,9 +6293,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get stateCreateWeeklyMenu => 'Skapa veckomeny';
 
   @override
-  String get stateGenerateMenu => 'Generera meny';
-
-  @override
   String groupInvitationsCount(int count) {
     return 'Gruppinbjudningar ($count)';
   }
@@ -21201,6 +21198,30 @@ class AppLocalizationsSv extends AppLocalizations {
       'Lägg till minst ett steg för att kunna spara.';
 
   @override
+  String saveBlockedStepTooLong(int n) {
+    return 'Steg $n är för långt';
+  }
+
+  @override
+  String saveBlockedIngredientTooLong(int n) {
+    return 'Ingrediens $n är för lång';
+  }
+
+  @override
+  String saveBlockedStepNotAllowed(int n) {
+    return 'Steg $n har ett ord som inte tillåts';
+  }
+
+  @override
+  String saveBlockedIngredientNotAllowed(int n) {
+    return 'Ingrediens $n har ett ord som inte tillåts';
+  }
+
+  @override
+  String get saveBlockedInternal =>
+      'Formuläret kunde inte kontrolleras. Stäng och öppna receptet igen.';
+
+  @override
   String get friendsSocialDisabled =>
       'Sociala funktioner är tillfälligt avstängda.';
 
@@ -25208,6 +25229,20 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String recipeWaitingSuggestion(String name) {
     return '$name föreslog en ändring';
+  }
+
+  @override
+  String recipeWaitingMinePending(String date) {
+    return 'Ditt förslag väntar på ägaren. Det sparas till $date.';
+  }
+
+  @override
+  String get recipeWaitingMineAccepted =>
+      'Ägaren tog in ditt förslag i receptet.';
+
+  @override
+  String recipeWaitingMineDismissed(String date) {
+    return 'Ägaren avvisade ditt förslag. Det sparas till $date.';
   }
 
   @override

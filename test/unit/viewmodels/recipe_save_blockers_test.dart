@@ -1,0 +1,180 @@
+/// Spara is refused only with a reason the form names: `isValid` is false
+/// exactly when `saveBlockers` lists something, and a refused row is named
+/// with its index (helhetstest omgång 1: an imported step over 500 characters
+/// or with a filtered word stopped the save with no word about which).
+library;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
+
+import 'package:butlery/core/di/di_container.dart';
+import 'package:butlery/core/providers/application_provider.dart';
+
+import 'package:butlery/models/recipe/recipe_factory.dart';
+import 'package:butlery/services/moderation/content_filter_service.dart';
+import 'package:butlery/viewmodels/recipe_form/recipe_form_state.dart';
+import 'package:butlery/viewmodels/recipe_form/recipe_save_blocker.dart';
+import 'package:butlery/viewmodels/recipe_form/recipe_save_blockers.dart';
+
+String? _noFilter(String? _) => null;
+String? _flagsFan(String? v) => (v ?? '').contains('fan') ? 'nej' : null;
+
+List<RecipeSaveBlocker> _blockers({
+  String title = 'Soppa',
+  List<String> ingredients = const ['1 lök'],
+  List<String> steps = const ['Koka.'],
+  bool consistent = true,
+}) => recipeSaveBlockers(
+  title: title,
+  ingredients: ingredients,
+  steps: steps,
+  ingredientCleanCheck: _flagsFan,
+  stepCleanCheck: _flagsFan,
+  bookkeepingConsistent: () => consistent,
+);
+
+void main() {
+  group('recipeSaveBlockers', () {
+    test('a complete recipe has none', () {
+      expect(_blockers(), isEmpty);
+    });
+
+    test('each cause is named, a row cause with its index', () {
+      expect(_blockers(title: ' '), [RecipeSaveBlocker.title]);
+      expect(_blockers(ingredients: const ['', ' ']), [
+        RecipeSaveBlocker.ingredients,
+      ]);
+      expect(_blockers(steps: const ['']), [RecipeSaveBlocker.instructions]);
+      expect(_blockers(ingredients: ['1 lök', 'x' * 201]), [
+        const RecipeSaveBlocker.ingredientTooLong(1),
+      ]);
+      expect(_blockers(ingredients: const ['1 fan lök']), [
+        const RecipeSaveBlocker.ingredientNotAllowed(0),
+      ]);
+      expect(_blockers(steps: ['Koka.', '', 'x' * 501]), [
+        const RecipeSaveBlocker.stepTooLong(2),
+      ]);
+      expect(_blockers(steps: const ['Sätt på fan.']), [
+        const RecipeSaveBlocker.stepNotAllowed(0),
+      ]);
+    });
+
+    test('rows exactly at the limit pass', () {
+      expect(
+        _blockers(ingredients: ['x' * 200], steps: ['x' * 500]),
+        isEmpty,
+      );
+    });
+
+    test('internal is named when nothing typed is wrong', () {
+      expect(_blockers(consistent: false), [RecipeSaveBlocker.internal]);
+      // Something the user can fix comes first; internal waits.
+      expect(_blockers(title: '', consistent: false), [
+        RecipeSaveBlocker.title,
+      ]);
+    });
+
+    test('the row rule is the one the field validators use', () {
+      expect(
+        recipeRowProblem('x' * 201, maxLength: 200, cleanCheck: _noFilter),
+        RecipeRowProblem.tooLong,
+      );
+      expect(
+        recipeRowProblem('fan', maxLength: 200, cleanCheck: _flagsFan),
+        RecipeRowProblem.notAllowed,
+      );
+      expect(
+        recipeRowProblem('lök', maxLength: 200, cleanCheck: _flagsFan),
+        isNull,
+      );
+    });
+  });
+
+  group('RecipeFormState', () {
+    // The form reaches the content filter through the production locator,
+    // which the test locator leaves empty.
+    setUpAll(() async {
+      ServiceLocator.reset();
+      ServiceLocator.initialize(DIContainer());
+      await GetIt.instance.reset();
+      GetIt.instance.registerSingleton<ContentFilterService>(
+        ContentFilterService(),
+      );
+    });
+
+    tearDownAll(() async {
+      await GetIt.instance.reset();
+      ServiceLocator.reset();
+    });
+
+    RecipeFormState stateWith({
+      List<String> ingredients = const ['1 lök'],
+      List<String> steps = const ['Koka.'],
+    }) => RecipeFormState(
+      initialRecipe: RecipeFactory.createPersonal(
+        title: 'Soppa',
+        description: '',
+        ingredients: ingredients,
+        instructions: steps,
+        mealType: 'Middag',
+      ),
+      isTemplate: true,
+    );
+
+    final cases = <String, (RecipeFormState Function(), RecipeSaveBlocker?)>{
+      'complete': (() => stateWith(), null),
+      'ingredient too long': (
+        () => stateWith(ingredients: ['1 lök', 'x' * 201]),
+        const RecipeSaveBlocker.ingredientTooLong(1),
+      ),
+      'step too long': (
+        () => stateWith(steps: ['Koka.', 'x' * 501]),
+        const RecipeSaveBlocker.stepTooLong(1),
+      ),
+      'step with a filtered word': (
+        () => stateWith(
+          steps: const ['Preheat oven to 180°C (both fan and standard).'],
+        ),
+        const RecipeSaveBlocker.stepNotAllowed(0),
+      ),
+    };
+
+    for (final c in cases.entries) {
+      test('${c.key}: the refused row is named', () {
+        final state = c.value.$1();
+        addTearDown(state.dispose);
+
+        final expected = c.value.$2;
+        expect(
+          state.saveBlockers,
+          expected == null ? isEmpty : contains(expected),
+        );
+
+        // Independent of the builder: every row a field validator refuses
+        // is named.
+        final iv = state.ingredientsManager.validator!;
+        final sv = state.instructionsManager.validator!;
+        final ingredients = state.ingredientsManager.values;
+        final steps = state.instructionsManager.values;
+        for (var i = 0; i < ingredients.length; i++) {
+          if (ingredients[i].trim().isEmpty || iv(ingredients[i]) == null) {
+            continue;
+          }
+          expect(
+            state.saveBlockers.where((b) => !b.isStep && b.index == i),
+            isNotEmpty,
+            reason: 'ingredient $i',
+          );
+        }
+        for (var i = 0; i < steps.length; i++) {
+          if (steps[i].trim().isEmpty || sv(steps[i]) == null) continue;
+          expect(
+            state.saveBlockers.where((b) => b.isStep && b.index == i),
+            isNotEmpty,
+            reason: 'step $i',
+          );
+        }
+      });
+    }
+  });
+}

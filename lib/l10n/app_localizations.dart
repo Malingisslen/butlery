@@ -9848,12 +9848,6 @@ abstract class AppLocalizations {
   /// **'Skapa veckomeny'**
   String get stateCreateWeeklyMenu;
 
-  /// No description provided for @stateGenerateMenu.
-  ///
-  /// In sv, this message translates to:
-  /// **'Generera meny'**
-  String get stateGenerateMenu;
-
   /// No description provided for @groupInvitationsCount.
   ///
   /// In sv, this message translates to:
@@ -32517,6 +32511,36 @@ abstract class AppLocalizations {
   /// **'Lägg till minst ett steg för att kunna spara.'**
   String get recipeSaveNeedsInstruction;
 
+  /// Above Spara: names the row that stops the save; n counts from 1 as the row hint does.
+  ///
+  /// In sv, this message translates to:
+  /// **'Steg {n} är för långt'**
+  String saveBlockedStepTooLong(int n);
+
+  /// Above Spara: names the row that stops the save; n counts from 1 as the row hint does.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ingrediens {n} är för lång'**
+  String saveBlockedIngredientTooLong(int n);
+
+  /// Above Spara: names the row that stops the save; n counts from 1 as the row hint does.
+  ///
+  /// In sv, this message translates to:
+  /// **'Steg {n} har ett ord som inte tillåts'**
+  String saveBlockedStepNotAllowed(int n);
+
+  /// Above Spara: names the row that stops the save; n counts from 1 as the row hint does.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ingrediens {n} har ett ord som inte tillåts'**
+  String saveBlockedIngredientNotAllowed(int n);
+
+  /// No description provided for @saveBlockedInternal.
+  ///
+  /// In sv, this message translates to:
+  /// **'Formuläret kunde inte kontrolleras. Stäng och öppna receptet igen.'**
+  String get saveBlockedInternal;
+
   /// Replaces the hardcoded text in friends_list_view.dart when social features are disabled.
   ///
   /// In sv, this message translates to:
@@ -38236,6 +38260,24 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{name} föreslog en ändring'**
   String recipeWaitingSuggestion(String name);
+
+  /// Waiting sheet row for the suggester: what became of their suggestion; date = when the 7 days end.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ditt förslag väntar på ägaren. Det sparas till {date}.'**
+  String recipeWaitingMinePending(String date);
+
+  /// Waiting sheet row for the suggester: what became of their suggestion.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ägaren tog in ditt förslag i receptet.'**
+  String get recipeWaitingMineAccepted;
+
+  /// Waiting sheet row for the suggester: what became of their suggestion; date = when the 7 days end.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ägaren avvisade ditt förslag. Det sparas till {date}.'**
+  String recipeWaitingMineDismissed(String date);
 
   /// Waiting sheet row: a pending suggestion whose author has no known name.
   ///

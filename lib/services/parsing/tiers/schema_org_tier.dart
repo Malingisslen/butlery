@@ -234,7 +234,7 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
 
     final rawLines = rawIngredients
         .whereType<String>()
-        .map((s) => _stripPriceAnnotation(s.trim()))
+        .map((s) => _stripPriceAnnotation(decodeHtmlEntities(s).trim()))
         .where((s) => s.isNotEmpty)
         .toList();
 
@@ -331,13 +331,13 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
 
     if (rawInstructions is String) {
       // Single string, split by newlines or periods
-      final lines = rawInstructions
+      final lines = decodeHtmlEntities(rawInstructions)
           .split(RegExp(r'\n+|(?<=[.!?])\s+'))
           .map((s) => s.trim())
           .where((s) => s.isNotEmpty)
           .toList();
       instructions.addAll(lines);
-    } else if (rawInstructions is List) {
+    } else if (rawInstructions is List || rawInstructions is Map) {
       instructions.addAll(recipeInstructionTexts(rawInstructions));
     }
 
