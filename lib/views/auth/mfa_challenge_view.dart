@@ -7,7 +7,7 @@
 //
 // The code comes from the user's authenticator app (Malin chose it over SMS
 // on 2026-10-10), so the drawing's SMS parts — the masked number, the
-// 60-second timer, "Skicka en ny kod" and automatic verification — are not
+// 60-second timer, "Skicka en ny kod" — are not
 // built. What remains: one field for six digits, "Verifiera", and the backup
 // path "Använd en reservkod".
 
@@ -110,8 +110,18 @@ class _MfaChallengeViewState extends State<MfaChallengeView> {
     _codeController.addListener(_onCodeChanged);
   }
 
+  int _seenCodeLength = 0;
+
+  // The sixth digit verifies at once; Verifiera stays for a code that is
+  // pasted or retried. Only the step up to six fires, so a wrong code that
+  // stays in the boxes is never sent again until the user edits it.
   void _onCodeChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    final length = _codeController.text.trim().length;
+    final reachedSix = length == 6 && _seenCodeLength != 6;
+    _seenCodeLength = length;
+    setState(() {});
+    if (reachedSix) _verify();
   }
 
   bool get _codeComplete => _codeController.text.trim().length == 6;

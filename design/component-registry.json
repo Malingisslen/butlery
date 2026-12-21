@@ -144,6 +144,11 @@
       "kitClass": "b-saved-menus-head",
       "widget": "SavedMenusSheetHeader",
       "path": "lib/widgets/common/menu_persistence/saved_menus_sheet_header.dart"
+    },
+    {
+      "kitClass": "b-dim-while-selecting",
+      "widget": "DimWhileSelecting",
+      "path": "lib/widgets/common/layout/dim_while_selecting.dart"
     }
   ]
 }

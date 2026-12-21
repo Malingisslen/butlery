@@ -3,7 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:butlery/widgets/common/layout/butlery_page_body.dart';
-import 'package:butlery/widgets/common/input/field_helper_line.dart';
+import 'package:butlery/models/auth/provider_sign_in_types.dart';
+import 'package:butlery/widgets/auth/password_rule_tick.dart';
 import 'package:butlery/viewmodels/auth_viewmodel.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/theme/app_text_styles.dart';
@@ -33,7 +34,6 @@ import 'package:butlery/views/auth/guest_start_view.dart';
 import 'package:butlery/widgets/auth/guest_entry_button.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
-import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 
@@ -62,6 +62,10 @@ class _AuthViewState extends State<AuthView> {
   final _passwordFocus = FocusNode();
   final _nameFocus = FocusNode();
   bool _termsAccepted = false;
+
+  // With Google or Apple on offer, the e-mail form of "Skapa konto" stays
+  // folded until asked for (Malin 2026-12-07, val 53).
+  bool _emailOpen = false;
 
   // After the first submit an error follows the field as the user types,
   // instead of standing until the next press of the button.
@@ -152,8 +156,58 @@ class _AuthViewState extends State<AuthView> {
     );
   }
 
+  bool _providersOffered(AuthViewModel viewModel) => SignInProvider.values.any(
+    viewModel.isProviderOffered,
+  );
+
+  // Under the form: "Ny här? Skapa konto" when signing in, "Har du redan ett
+  // konto? Logga in" when creating an account, then "Prova utan konto" on its
+  // own line (Malin 2026-12-07, val 52).
+  Widget _buildModeSwitch(AuthViewModel viewModel) {
+    final cs = Theme.of(context).colorScheme;
+    final login = viewModel.isLoginMode;
+    final row = Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          login ? context.l10n.authNewHere : context.l10n.authHaveAccount,
+          style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurfaceVariant),
+        ),
+        ButleryTextButton(
+          key: const ValueKey('auth.toggleMode'),
+          label: login
+              ? context.l10n.authCreateAccount
+              : context.l10n.authLogin,
+          tone: ButleryTextButtonTone.link,
+          onPressed: viewModel.isLoading
+              ? null
+              : () {
+                  // Clear mode-specific state so switching login<->signup
+                  // doesn't carry a stale password or name.
+                  _passwordController.clear();
+                  _nameController.clear();
+                  setState(() {
+                    _submitAttempted = false;
+                    _emailOpen = false;
+                  });
+                  viewModel.toggleAuthMode();
+                },
+        ),
+      ],
+    );
+    return Column(
+      children: [
+        row,
+        GuestEntryButton(enabled: !viewModel.isLoading),
+      ],
+    );
+  }
+
   Widget _buildLoginCard(AuthViewModel viewModel) {
     final cs = Theme.of(context).colorScheme;
+    final showForm =
+        viewModel.isLoginMode || _emailOpen || !_providersOffered(viewModel);
     return Container(
       color: cs.surface,
       padding: const EdgeInsets.symmetric(
@@ -189,158 +243,145 @@ class _AuthViewState extends State<AuthView> {
                   onSignedIn: _enterApp,
                 ),
 
-                // Name field (registration only)
-                if (!viewModel.isLoginMode) ...[
+                if (!showForm)
+                  ButleryTextButton(
+                    key: const ValueKey('auth.useEmail'),
+                    label: context.l10n.authUseEmailInstead,
+                    tone: ButleryTextButtonTone.link,
+                    onPressed: viewModel.isLoading
+                        ? null
+                        : () => setState(() => _emailOpen = true),
+                  ),
+
+                if (showForm) ...[
+                  // Name field (registration only)
+                  if (!viewModel.isLoginMode) ...[
+                    StyledInput(
+                      key: const Key('name_field'),
+                      label: context.l10n.authYourName,
+                      hint: context.l10n.authEnterYourName,
+                      controller: _nameController,
+                      focusNode: _nameFocus,
+                      textInputAction: TextInputAction.next,
+                      enabled: !viewModel.isLoading,
+                      validator: FormValidators.authName(),
+                      autofillHints: const [AutofillHints.name],
+                      onSubmitted: (_) {
+                        FocusScope.of(context).requestFocus(_emailFocus);
+                      },
+                    ),
+                    const SizedBox(height: AppDimensions.space16),
+                  ],
+
+                  // Email field
                   StyledInput(
-                    key: const Key('name_field'),
-                    label: context.l10n.authYourName,
-                    hint: context.l10n.authEnterYourName,
-                    controller: _nameController,
-                    focusNode: _nameFocus,
+                    key: const Key('email_field'),
+                    label: context.l10n.authEmail,
+                    hint: context.l10n.authEmailHint,
+                    controller: _emailController,
+                    focusNode: _emailFocus,
+                    keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.next,
                     enabled: !viewModel.isLoading,
-                    validator: FormValidators.authName(),
-                    autofillHints: const [AutofillHints.name],
+                    validator: FormValidators.authEmail(),
+                    autofillHints: const [AutofillHints.email],
                     onSubmitted: (_) {
-                      FocusScope.of(context).requestFocus(_emailFocus);
+                      FocusScope.of(context).requestFocus(_passwordFocus);
                     },
                   ),
                   const SizedBox(height: AppDimensions.space16),
-                ],
 
-                // Email field
-                StyledInput(
-                  key: const Key('email_field'),
-                  label: context.l10n.authEmail,
-                  hint: context.l10n.authEmailHint,
-                  controller: _emailController,
-                  focusNode: _emailFocus,
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.next,
-                  enabled: !viewModel.isLoading,
-                  validator: FormValidators.authEmail(),
-                  autofillHints: const [AutofillHints.email],
-                  onSubmitted: (_) {
-                    FocusScope.of(context).requestFocus(_passwordFocus);
-                  },
-                ),
-                const SizedBox(height: AppDimensions.space16),
-
-                // Password field
-                StyledInput(
-                  key: const Key('password_field'),
-                  label: context.l10n.authPassword,
-                  hint: viewModel.isLoginMode
-                      ? context.l10n.authEnterPassword
-                      : context.l10n.authPasswordChoose,
-                  controller: _passwordController,
-                  focusNode: _passwordFocus,
-                  obscureText: !viewModel.isPasswordVisible,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _handleSubmit(viewModel),
-                  enabled: !viewModel.isLoading,
-                  suffixIcon: AppIconButton(
-                    icon: viewModel.isPasswordVisible
-                        ? ButleryIcons.eyeOff
-                        : ButleryIcons.eye,
-                    iconSize: AppDimensions.iconSizeM,
-                    semanticLabel: viewModel.isPasswordVisible
-                        ? context.l10n.a11yHidePassword
-                        : context.l10n.a11yShowPassword,
-                    onPressed: viewModel.isLoading
-                        ? null
-                        : viewModel.togglePasswordVisibility,
-                  ),
-                  validator: viewModel.isLoginMode
-                      ? FormValidators.authPassword()
-                      : FormValidators.strongPassword(),
-                  autofillHints: const [AutofillHints.password],
-                ),
-                if (!viewModel.isLoginMode)
-                  FieldHelperLine(context.l10n.passwordRuleHint),
-
-                // Forgot password (login mode only)
-                if (viewModel.isLoginMode) ...[
-                  const SizedBox(height: AppDimensions.space8),
-                  Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: ButleryTextButton(
-                      label: context.l10n.authForgotPassword,
-                      tone: ButleryTextButtonTone.link,
-                      dense: true,
+                  // Password field
+                  StyledInput(
+                    key: const Key('password_field'),
+                    label: context.l10n.authPassword,
+                    hint: viewModel.isLoginMode
+                        ? context.l10n.authEnterPassword
+                        : context.l10n.authPasswordChoose,
+                    controller: _passwordController,
+                    focusNode: _passwordFocus,
+                    obscureText: !viewModel.isPasswordVisible,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _handleSubmit(viewModel),
+                    enabled: !viewModel.isLoading,
+                    suffixIcon: AppIconButton(
+                      icon: viewModel.isPasswordVisible
+                          ? ButleryIcons.eyeOff
+                          : ButleryIcons.eye,
+                      iconSize: AppDimensions.iconSizeM,
+                      semanticLabel: viewModel.isPasswordVisible
+                          ? context.l10n.a11yHidePassword
+                          : context.l10n.a11yShowPassword,
                       onPressed: viewModel.isLoading
                           ? null
-                          : () => _showPasswordResetDialog(context, viewModel),
+                          : viewModel.togglePasswordVisibility,
                     ),
+                    validator: viewModel.isLoginMode
+                        ? FormValidators.authPassword()
+                        : FormValidators.strongPassword(),
+                    autofillHints: const [AutofillHints.password],
                   ),
-                ],
+                  if (!viewModel.isLoginMode)
+                    PasswordRuleTick(controller: _passwordController),
 
-                if (!viewModel.isLoginMode) ...[
-                  const SizedBox(height: AppDimensions.space16),
-                  // Terms acceptance (registration only)
-                  TermsConsentRow(
-                    accepted: _termsAccepted,
-                    onChanged: viewModel.isLoading
-                        ? null
-                        : (value) => setState(() => _termsAccepted = value),
-                  ),
+                  // Forgot password (login mode only)
+                  if (viewModel.isLoginMode) ...[
+                    const SizedBox(height: AppDimensions.space8),
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: ButleryTextButton(
+                        label: context.l10n.authForgotPassword,
+                        tone: ButleryTextButtonTone.link,
+                        dense: true,
+                        onPressed: viewModel.isLoading
+                            ? null
+                            : () =>
+                                  _showPasswordResetDialog(context, viewModel),
+                      ),
+                    ),
+                  ],
+
+                  if (!viewModel.isLoginMode) ...[
+                    const SizedBox(height: AppDimensions.space16),
+                    // Terms acceptance (registration only)
+                    TermsConsentRow(
+                      accepted: _termsAccepted,
+                      onChanged: viewModel.isLoading
+                          ? null
+                          : (value) => setState(() => _termsAccepted = value),
+                    ),
+                  ],
+
+                  const SizedBox(height: AppDimensions.space24),
+
+                  // Error message
+                  if (viewModel.errorMessage != null) ...[
+                    StateWidget.error(message: viewModel.errorMessage!),
+                    const SizedBox(height: AppDimensions.space16),
+                  ],
+
+                  // Sign-in opens a flow (saffron); creating an account is a
+                  // form (dark green, B-158 and Malin 2026-12-08).
+                  if (viewModel.isLoginMode)
+                    HeroButton(
+                      key: const ValueKey('auth.submit'),
+                      label: context.l10n.authLogin,
+                      onPressed: () => _handleSubmit(viewModel),
+                      busy: viewModel.isLoading,
+                      expand: true,
+                    )
+                  else
+                    FormButton(
+                      key: const ValueKey('auth.submit'),
+                      label: context.l10n.authCreateAccount,
+                      onPressed: () => _handleSubmit(viewModel),
+                      busy: viewModel.isLoading,
+                      expand: true,
+                    ),
                 ],
 
                 const SizedBox(height: AppDimensions.space24),
-
-                // Error message
-                if (viewModel.errorMessage != null) ...[
-                  StateWidget.error(message: viewModel.errorMessage!),
-                  const SizedBox(height: AppDimensions.space16),
-                ],
-
-                // Sign-in opens a flow (saffron); creating an account is a
-                // form (dark green, B-158 and Malin 2026-12-08).
-                if (viewModel.isLoginMode)
-                  HeroButton(
-                    key: const ValueKey('auth.submit'),
-                    label: context.l10n.authLogin,
-                    onPressed: () => _handleSubmit(viewModel),
-                    busy: viewModel.isLoading,
-                    expand: true,
-                  )
-                else
-                  FormButton(
-                    key: const ValueKey('auth.submit'),
-                    label: context.l10n.authCreateAccount,
-                    onPressed: () => _handleSubmit(viewModel),
-                    busy: viewModel.isLoading,
-                    expand: true,
-                  ),
-
-                const SizedBox(height: AppDimensions.space24),
-
-                // "eller" divider
-                ButleryLabelledDivider(label: context.l10n.commonOr),
-
-                const SizedBox(height: AppDimensions.space24),
-
-                // Toggle button (Skapa konto / Logga in)
-                ActionButtons.outlinedButton(
-                  context,
-                  isExpanded: true,
-                  label: viewModel.isLoginMode
-                      ? context.l10n.authCreateAccount
-                      : context.l10n.authLogin,
-                  onPressed: viewModel.isLoading
-                      ? null
-                      : () {
-                          // Clear mode-specific state so switching login<->signup
-                          // doesn't carry a stale password or name.
-                          _passwordController.clear();
-                          _nameController.clear();
-                          setState(() => _submitAttempted = false);
-                          viewModel.toggleAuthMode();
-                        },
-                ),
-
-                const SizedBox(height: AppDimensions.space8),
-                GuestEntryButton(enabled: !viewModel.isLoading),
+                _buildModeSwitch(viewModel),
               ],
             ),
           ),

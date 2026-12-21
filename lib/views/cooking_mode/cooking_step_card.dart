@@ -23,6 +23,7 @@ class CookingStepCard extends StatelessWidget {
     required this.nextInstruction,
     this.section,
     this.countdown,
+    this.timerChip,
     required this.quantityMarks,
     required this.fontScale,
     required this.onTimerTap,
@@ -39,6 +40,9 @@ class CookingStepCard extends StatelessWidget {
 
   /// Live countdown for this step's timer, shown under the step text.
   final Widget? countdown;
+
+  /// A started timer: the time phrase's chip then shows the clock.
+  final TimerChipView? timerChip;
 
   /// The step after this one; null on the last step.
   final String? nextInstruction;
@@ -130,8 +134,6 @@ class CookingStepCard extends StatelessWidget {
               // BUT-948 exception: long-press activates the step timer
               // (feature affordance), not multi-select.
               onLongPress: onLongPress,
-              // BUT-604: the duration phrase is an inline tappable chip, the
-              // visible affordance for the same sheet.
               child: InlineTimerText(
                 text: instruction,
                 // BUT-1601: amounts after the ingredient words, following
@@ -141,6 +143,7 @@ class CookingStepCard extends StatelessWidget {
                 chipColor: saffron,
                 chipFill: saffron,
                 chipForeground: AppModeColors.onActionPrimary(brightness),
+                timerChip: timerChip,
                 pillChip: true,
                 style: stepStyle,
               ),

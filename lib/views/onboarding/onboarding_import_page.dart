@@ -90,7 +90,6 @@ class _OnboardingImportContentState extends State<_OnboardingImportContent> {
           ),
           const SizedBox(height: AppDimensions.space24),
 
-          // Link and photo are two equal ways in: two white cards.
           _ImportCard(
             icon: ButleryIcons.link,
             title: l10n.onboardingImportLinkCardTitle,
@@ -212,6 +211,18 @@ class _OnboardingImportContentState extends State<_OnboardingImportContent> {
             description: l10n.onboardingImportPhotoDescription,
             onTap: () {
               Navigator.of(context).pushNamed(Routes.photoImport);
+            },
+          ),
+
+          const SizedBox(height: AppDimensions.space12),
+
+          // Malin 2026-12-20: a new user can start with Butlery's own recipes.
+          _ImportCard(
+            icon: ButleryIcons.archive,
+            title: l10n.onboardingImportArchiveCardTitle,
+            description: l10n.onboardingImportArchiveDescription,
+            onTap: () {
+              Navigator.of(context).pushNamed(Routes.importFromArchive);
             },
           ),
 

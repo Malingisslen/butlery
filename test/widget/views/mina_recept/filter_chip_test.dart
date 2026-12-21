@@ -1,6 +1,5 @@
-/// Intent: the Filter chip tells the user how many panel filters are active
-/// and whether the panel is open, and the chips row can carry a leading
-/// widget before "Alla" (Sortera follows Filter there).
+/// Intent: the Filter chip tells the user how many panel filters are active,
+/// and the chips row can carry a leading widget before "Alla" (Sortera follows Filter there).
 library;
 
 import 'package:flutter/material.dart';
@@ -70,34 +69,27 @@ void main() {
   group('MinaReceptFilterChip', () {
     testWidgets('reads "Filter" at 0 and "Filter 3" at 3', (tester) async {
       await tester.pumpWidget(
-        _host(MinaReceptFilterChip(count: 0, open: false, onTap: () {})),
+        _host(MinaReceptFilterChip(count: 0, onTap: () {})),
       );
       expect(find.text('Filter'), findsOneWidget);
       await tester.pumpWidget(
-        _host(MinaReceptFilterChip(count: 3, open: false, onTap: () {})),
+        _host(MinaReceptFilterChip(count: 3, onTap: () {})),
       );
       expect(find.text('Filter 3'), findsOneWidget);
     });
 
-    testWidgets('announces open state and fires onTap', (tester) async {
+    testWidgets('is a labelled button and fires onTap', (tester) async {
       final handle = tester.ensureSemantics();
       var taps = 0;
-      Widget chip(bool open) => _host(
-        MinaReceptFilterChip(count: 2, open: open, onTap: () => taps++),
+      await tester.pumpWidget(
+        _host(MinaReceptFilterChip(count: 2, onTap: () => taps++)),
       );
-      await tester.pumpWidget(chip(false));
-      var data = tester
+      final data = tester
           .getSemantics(find.byType(MinaReceptFilterChip))
           .getSemanticsData();
       expect(data.label, 'Filter 2');
-      expect(data.flagsCollection.isExpanded.index, isNot(equals(1)));
       await tester.tap(find.byType(MinaReceptFilterChip));
       expect(taps, 1);
-      await tester.pumpWidget(chip(true));
-      data = tester
-          .getSemantics(find.byType(MinaReceptFilterChip))
-          .getSemanticsData();
-      expect(data.flagsCollection.isExpanded.index, equals(1));
       handle.dispose();
     });
   });

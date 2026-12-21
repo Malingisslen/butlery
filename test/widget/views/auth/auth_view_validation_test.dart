@@ -134,7 +134,7 @@ void main() {
       await pressSubmit(tester);
       expect(find.text('Namn krävs'), findsOneWidget);
 
-      final toggle = find.byType(OutlinedButton);
+      final toggle = find.byKey(const ValueKey('auth.toggleMode'));
       await tester.ensureVisible(toggle);
       await tester.tap(toggle);
       await tester.pumpAndSettle();

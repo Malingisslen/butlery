@@ -350,6 +350,30 @@ abstract class AppLocalizations {
   /// **'Tolv eller fler tecken, eller tre ord du minns. Kravet står här – inte som ett fel efter att du skrivit.'**
   String get passwordRuleHint;
 
+  /// No description provided for @passwordRuleMet.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kravet är uppfyllt'**
+  String get passwordRuleMet;
+
+  /// No description provided for @authNewHere.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ny här?'**
+  String get authNewHere;
+
+  /// No description provided for @authHaveAccount.
+  ///
+  /// In sv, this message translates to:
+  /// **'Har du redan ett konto?'**
+  String get authHaveAccount;
+
+  /// No description provided for @authUseEmailInstead.
+  ///
+  /// In sv, this message translates to:
+  /// **'Använd e-post i stället'**
+  String get authUseEmailInstead;
+
   /// No description provided for @guestUpgradeNameHint.
   ///
   /// In sv, this message translates to:
@@ -8081,7 +8105,7 @@ abstract class AppLocalizations {
   /// No description provided for @cookingStepHintText.
   ///
   /// In sv, this message translates to:
-  /// **'Tips: håll inne ett steg för att starta en timer'**
+  /// **'Tryck på tiden: starta. Håll inne steget: ändra tiden.'**
   String get cookingStepHintText;
 
   /// No description provided for @shoppingClaimHintText.
@@ -12937,6 +12961,18 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Från en bild'**
   String get onboardingImportPhotoCardTitle;
+
+  /// No description provided for @onboardingImportArchiveCardTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ur Butlerys arkiv'**
+  String get onboardingImportArchiveCardTitle;
+
+  /// No description provided for @onboardingImportArchiveDescription.
+  ///
+  /// In sv, this message translates to:
+  /// **'Börja med Butlerys egna recept, redo att laga.'**
+  String get onboardingImportArchiveDescription;
 
   /// No description provided for @onboardingAgeGateBirthYearHint.
   ///
@@ -22891,7 +22927,7 @@ abstract class AppLocalizations {
   /// Semantics label for the cooking-mode instruction text where long-press opens a step timer.
   ///
   /// In sv, this message translates to:
-  /// **'Långtryck för att starta timer'**
+  /// **'Långtryck för att ändra tiden på timern'**
   String get a11yCookingStepLongPressTimer;
 
   /// Semantics label for the inline timer chip rendered on a duration phrase inside an instruction line (BUT-604).
@@ -32109,29 +32145,29 @@ abstract class AppLocalizations {
   /// **'recept'**
   String get cookbookStatRecipes;
 
-  /// Skiss spår 9 (v71): label under the sort order in a cookbook's key figures
+  /// Cookbook page meta line: the cookbook is sorted alphabetically
   ///
   /// In sv, this message translates to:
-  /// **'sortering'**
-  String get cookbookStatSort;
+  /// **'Sorterad A–Ö'**
+  String get cookbookMetaSortedAlphabetical;
 
-  /// Skiss spår 9 (v71): the cookbook is sorted alphabetically
+  /// Cookbook page meta line: the cookbook has the user's own order
   ///
   /// In sv, this message translates to:
-  /// **'A–Ö'**
-  String get cookbookStatSortAlphabetical;
+  /// **'Egen ordning'**
+  String get cookbookMetaSortedCustom;
 
-  /// Skiss spår 9 (v71): the cookbook has the user's own order
+  /// Primary button at the bottom of the library filter sheet; closes it and shows the matching recipes
   ///
   /// In sv, this message translates to:
-  /// **'Egen'**
-  String get cookbookStatSortCustom;
+  /// **'{count, plural, =1{Visa 1 recept} other{Visa {count} recept}}'**
+  String filterShowResults(int count);
 
-  /// Skiss spår 9 (v71): label under the date the cookbook last changed
+  /// Cookbook page meta line under the cover, one line instead of three figures
   ///
   /// In sv, this message translates to:
-  /// **'senast ändrad'**
-  String get cookbookStatUpdated;
+  /// **'{sort} · senast ändrad {date}'**
+  String cookbookMetaLine(String sort, String date);
 
   /// Skiss spår 9 (v108): link at the end of the rules heading on a tag page
   ///
