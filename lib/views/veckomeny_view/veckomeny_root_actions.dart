@@ -10,7 +10,15 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/menu/group_menu_entry_button.dart';
 
-enum _RootAction { dishWishes, fixedDays, saveWeek, shareImage, save, clear }
+enum _RootAction {
+  dishWishes,
+  trip,
+  fixedDays,
+  saveWeek,
+  shareImage,
+  save,
+  clear,
+}
 
 /// The week menu's root-bar actions: the group week keeps its icon (it is
 /// reached from here and from the group chat, BUT-1971); what is done seldom
@@ -27,6 +35,7 @@ List<Widget> buildVeckomenyRootActions(
   bool readOnly = false,
   required VoidCallback onShareImage,
   VoidCallback? onOpenDishWishes,
+  VoidCallback? onOpenTrip,
 }) {
   return [
     const GroupMenuEntryButton(),
@@ -37,6 +46,8 @@ List<Widget> buildVeckomenyRootActions(
         switch (action) {
           case _RootAction.dishWishes:
             onOpenDishWishes?.call();
+          case _RootAction.trip:
+            onOpenTrip?.call();
           case _RootAction.fixedDays:
             Navigator.of(context).push<void>(
               MaterialPageRoute(builder: (_) => const RecurringDayRulesView()),
@@ -58,6 +69,15 @@ List<Widget> buildVeckomenyRootActions(
             value: _RootAction.dishWishes,
             icon: ButleryIcons.heart,
             label: context.l10n.dishWishesTitle,
+          ),
+        // Every member's own trip, a teen's too, so never behind readOnly;
+        // the caller offers it on a household week only (hushållet 5b).
+        if (!isLiveMenu && onOpenTrip != null)
+          ButleryMenuChoice<_RootAction>(
+            value: _RootAction.trip,
+            icon: ButleryIcons.calendar,
+            label: context.l10n.tripMenuRow,
+            subtitle: context.l10n.tripMenuRowSubtitle,
           ),
         // Rules shape the user's own week, never the shared one on screen.
         // A teen's household week is read-only: the rules refuse both.

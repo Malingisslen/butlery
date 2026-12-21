@@ -690,9 +690,11 @@ void main() {
     // Hushållet del 6 added two on the household dish wish: the create's
     // keys().hasOnly (in _knowinglyUncovered until the app writer exists) and
     // the update's affectedKeys().hasOnly, a diff restriction.
+    // Hushållet del 5b added one: the keys().hasOnly of a member's trip,
+    // guarded in allowlists.
     expect(
       'hasOnly('.allMatches(rules).length,
-      87,
+      88,
       reason:
           'the `hasOnly(` population changed. Reclassify the new call before '
           'touching this number — it counts `keys().hasOnly`, '

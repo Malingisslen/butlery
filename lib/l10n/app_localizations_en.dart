@@ -13942,6 +13942,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String weeklyMenuCellEatersTraveller(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count eating, you\'re away',
+      zero: 'nobody eating, you\'re away',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String weeklyMenuCellEatersAndBoxes(int eaters, int boxes) {
     String _temp0 = intl.Intl.pluralLogic(
       boxes,
@@ -15183,6 +15194,9 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get menuEatersTraveller => 'Away';
 
   @override
   String get menuEatersFewerPortions => 'fewer portions than people';
@@ -16573,6 +16587,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get profileDeleteNoRecallWindow =>
       'The account is deleted after 7 days. If you sign in before then, you can undo the deletion.';
+
+  @override
+  String get profileDeleteFetchData => 'Get my data first';
 
   @override
   String get profileDeleteReasonLabel => 'Why are you deleting your account?';
@@ -25514,4 +25531,118 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get tripMenuRow => 'I\'m away';
+
+  @override
+  String get tripMenuRowSubtitle => 'Your own week and list for those days';
+
+  @override
+  String get tripSheetTitle => 'I\'m away';
+
+  @override
+  String get tripSheetIntro =>
+      'Pick the days. You get your own week and list for those days, and at home you count as away.';
+
+  @override
+  String tripSheetWeekHeading(int week) {
+    return 'Week $week';
+  }
+
+  @override
+  String get tripSheetPrevWeek => 'Previous week';
+
+  @override
+  String get tripSheetNextWeek => 'Next week';
+
+  @override
+  String get tripDayFirst => 'First day';
+
+  @override
+  String get tripDayLast => 'Last day';
+
+  @override
+  String get tripDayOnly => 'First and last day';
+
+  @override
+  String tripSheetSummary(int count, String from, String to) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0: $from – $to';
+  }
+
+  @override
+  String tripSheetLimit(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'A trip can be at most $days days.',
+      one: 'A trip can be at most 1 day.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tripSheetCreate => 'Create my trip week';
+
+  @override
+  String get tripSheetSave => 'Save';
+
+  @override
+  String get tripSheetDelete => 'Remove the trip';
+
+  @override
+  String get tripSheetDeleteTitle => 'Remove the trip?';
+
+  @override
+  String get tripSheetDeleteBody =>
+      'You count as home again. Your trip week stays as an ordinary week of your own.';
+
+  @override
+  String get tripSheetOffline => 'No connection. The trip was not saved.';
+
+  @override
+  String get tripSheetRefused => 'The trip could not be saved.';
+
+  @override
+  String weeklyMenuCellEatersBoxesTraveller(int eaters, int boxes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      eaters,
+      locale: localeName,
+      other: '$eaters eat',
+      zero: 'nobody eats',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      boxes,
+      locale: localeName,
+      other: '$boxes boxes',
+      one: '1 box',
+    );
+    return '$_temp0 + $_temp1, you are away';
+  }
+
+  @override
+  String get weeklyMenuTripTabHousehold => 'Household week';
+
+  @override
+  String get weeklyMenuTripTabTrip => 'My trip';
+
+  @override
+  String weeklyMenuTripLine(String days) {
+    return 'My trip · $days';
+  }
+
+  @override
+  String weeklyMenuTripDays(String from, String to) {
+    return '$from–$to';
+  }
+
+  @override
+  String get weeklyMenuTripBand =>
+      'Your own week while you are away. The groceries go to your own list.';
 }

@@ -267,7 +267,7 @@
       "id": "v-eaters-sheet",
       "label": "Vilka äter-arket (antal + medlemmar per måltid)",
       "context": "view",
-      "path": "lib/widgets/menu/calendar/eaters_sheet.dart"
+      "path": "lib/widgets/menu/calendar/eaters_sheet.dart, lib/widgets/menu/calendar/eater_chip_row.dart, lib/widgets/menu/calendar/eaters_state.dart"
     },
     {
       "id": "v-rating-entry",
@@ -571,9 +571,9 @@
     },
     {
       "id": "repo-weekly-plan",
-      "label": "WeeklyMenuPlan-repository (WeekPlanRouter: egen vecka eller hushållets)",
+      "label": "WeeklyMenuPlan-repository (WeekPlanRouter: egen vecka eller hushållets; fetchOwnWeek läser alltid den egna)",
       "context": "repository",
-      "path": "lib/repositories/week_plan_router.dart, lib/repositories/firebase/firebase_weekly_menu_plan_repository.dart, lib/repositories/firebase/firebase_household_week_plan_repository.dart"
+      "path": "lib/repositories/week_plan_router.dart, lib/repositories/firebase/firebase_weekly_menu_plan_repository.dart, lib/repositories/firebase/firebase_household_week_plan_repository.dart, lib/repositories/interfaces/own_week_reader.dart"
     },
     {
       "id": "repo-family-rating",
@@ -2956,6 +2956,48 @@
       "label": "GitHub: main (naring_granskning.json) och boten bot/nutrition-changes",
       "context": "external",
       "path": "GitHub"
+    },
+    {
+      "id": "v-trip-sheet",
+      "label": "Jag är bortrest — ⋮-raden och arket (hushållet 5b)",
+      "context": "view",
+      "path": "lib/widgets/menu/trip_sheet.dart, lib/views/veckomeny_view/veckomeny_root_actions.dart, lib/viewmodels/menu/trip_range_selection.dart"
+    },
+    {
+      "id": "v-week-trip-tabs",
+      "label": "Flikarna Hushållets vecka / Min resa",
+      "context": "view",
+      "path": "lib/widgets/menu/week_trip_tabs.dart, lib/viewmodels/menu/week_trip_view.dart"
+    },
+    {
+      "id": "vm-week-trip-overlay",
+      "label": "WeekTripOverlayManager — resorna lagda över veckan i minnet (TripOverlay)",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/menu/week_trip_overlay_manager.dart, lib/viewmodels/menu/trip_overlay.dart"
+    },
+    {
+      "id": "svc-household-trip",
+      "label": "HouseholdTripService — hushållets resor och enhetens kopia av den egna",
+      "context": "service",
+      "path": "lib/services/family/household_trip_service.dart, lib/services/family/own_trip_store.dart, lib/models/family/household_trip.dart"
+    },
+    {
+      "id": "repo-household-trip",
+      "label": "HouseholdTripRepository",
+      "context": "repository",
+      "path": "lib/repositories/firebase/firebase_household_trip_repository.dart, lib/repositories/interfaces/household_trip_repository.dart"
+    },
+    {
+      "id": "ds-household-away",
+      "label": "households/{hid}/household_away/{uid}",
+      "context": "datastore",
+      "path": "Firestore"
+    },
+    {
+      "id": "cf-household-away",
+      "label": "Resorna på servern: lämnande (onHouseholdWritten), söndagsstädningen och kaskadsteget household_away",
+      "context": "cloud-function",
+      "path": "functions/src/family/household-away.ts, functions/src/family/on-household-written.ts, functions/src/family/household-retention-pass.ts, functions/src/account/cascade/household-away.ts"
     }
   ],
   "actions": [
@@ -3318,6 +3360,20 @@
           "to": "vm-menu",
           "payload": "menykarta + MenuPoolStats (antal dolda, UNKNOWN-mjuka recept, prefkälla) + lastUnmatchedRules (BUT-2490) → hint-raden om dolda recept, ”Inga recept matchar” med orden som inte lästs, ”allergener okända”-chips och notisen om vilken fast dag som hoppades över, i UI:t",
           "transport": "in-memory return",
+          "verified": true
+        },
+        {
+          "from": "v-veckomeny",
+          "to": "vm-weekly-plan",
+          "payload": "hushållets vecka (del 5b): veckomeny_placement_flow.dart läser resorna efter loadWeek och före förslaget (refreshTrips, kort A1); ingen läsning när veckan öppnas",
+          "transport": "method call (refreshTrips)",
+          "verified": true
+        },
+        {
+          "from": "vm-weekly-plan",
+          "to": "vm-week-trip-overlay",
+          "payload": "overlaid(plan): resenären räknas borta lunch och middag på resedagarna, övrigt följer alla; generatorns ogillanden (MealDislikes) och per-måltidsfiltret läser veckan med resorna, i minnet, aldrig lagrat i awayBySlot; en misslyckad läsning räknar alla som hemma",
+          "transport": "in-memory",
           "verified": true
         },
         {
@@ -4116,7 +4172,7 @@
     {
       "id": "flow-auth-1",
       "label": "skapa konto",
-      "description": "Registrering med e-post och lösenord i samma vy som inloggningen (e-postformuläret ligger bakom \"Använd e-post i stället\" när Google eller Apple erbjuds), en mjuk e-postverifieringsspärr, och den serverautoritativa åldersgrinden (15 år) som körs när användaren lämnar ålderssidan i onboarding-guiden.",
+      "description": "Registrering med e-post och lösenord i samma vy som inloggningen (e-postformuläret ligger bakom \"Använd e-post i stället\" när Google eller Apple erbjuds), en mjuk e-postverifieringsspärr (med en länk för att logga ut), och den serverautoritativa åldersgrinden (15 år) som körs när användaren lämnar ålderssidan i onboarding-guiden.",
       "features": [
         "AUTH-02",
         "AUTH-05",
@@ -5759,6 +5815,13 @@
         },
         {
           "from": "v-eaters-sheet",
+          "to": "vm-week-trip-overlay",
+          "payload": "del 5b: openEatersForMeal läser resorna först (refreshTrips, kort A1); resenären visas som låst \"Bortrest\" utanför antalet, och sparningen tar bara med det den vuxna själv ändrat, aldrig resan i awayBySlot",
+          "transport": "method call (refreshTrips)",
+          "verified": true
+        },
+        {
+          "from": "v-eaters-sheet",
           "to": "vm-meal-eater-allergen-reader",
           "payload": "sourcesFor(roster): allergier per person; en annan vuxens delning läses bara under v3 (HouseholdAllergenShare.namedConsentVersions) och visas då med namn, v1/v2 ger ingen källa",
           "transport": "method call",
@@ -6058,14 +6121,14 @@
         {
           "from": "vm-weekly-plan",
           "to": "svc-menu-shopping-generator",
-          "payload": "generateForWeek(veckans startdag)",
+          "payload": "generateForWeek(veckans startdag) med resornas överlagring (del 5b): den som är bortrest räknas inte in i portionerna de dagarna",
           "transport": "method call",
           "verified": true
         },
         {
           "from": "svc-menu-shopping-generator",
           "to": "svc-weekly-plan",
-          "payload": "hämta veckans plan och de recept den och dess matlådor refererar till; portionerna skalas med servingsFor (antal som äter först, annars ikryssade); rester gör middagen större, lagardag och förslag köps som egen rätt (BUT-2486)",
+          "payload": "hämta veckans plan och de recept den och dess matlådor refererar till; portionerna skalas med servingsFor (antal som äter först, annars ikryssade); rester gör middagen större, lagardag och förslag köps som egen rätt (BUT-2486); på fliken Min resa (del 5b) läses personens egen vecka (readOwnWeek) och varorna går till den egna listan",
           "transport": "method call",
           "verified": true
         },
@@ -9580,6 +9643,154 @@
         }
       ],
       "area": "inställningar & motor"
+    },
+    {
+      "id": "flow-household-trip",
+      "label": "jag är bortrest (resa i hushållets vecka)",
+      "area": "meny & inköp",
+      "description": "Hushållet del 5b: en medlem, tonåringar också, lägger in dagarna hen är borta. Resan sparas bara som hushållets household_away-dokument och skrivs aldrig in i hushållets vecka; appen lägger den över veckan i minnet. Resorna läses när arket öppnas, vid Få förslag och när \"Vilka äter?\" öppnas, aldrig när veckan öppnas (kort A1). Resenären får fliken \"Min resa\", sin egen vecka för resedagarna med egen inköpslista.",
+      "steps": [
+        {
+          "from": "v-veckomeny",
+          "to": "v-trip-sheet",
+          "payload": "⋮ \"Jag är bortrest\" (på hushållets vecka och på fliken Min resa, för det hushåll resan gäller; inte i en live-meny) → showTripSheet",
+          "transport": "bottenark",
+          "verified": true
+        },
+        {
+          "from": "v-trip-sheet",
+          "to": "vm-week-trip-overlay",
+          "payload": "när arket öppnas: refreshTrips, sedan visas den egna resan förvald med \"Spara\" och \"Ta bort resan\"",
+          "transport": "method call (refreshTrips)",
+          "verified": true
+        },
+        {
+          "from": "vm-week-trip-overlay",
+          "to": "svc-household-trip",
+          "payload": "readTrips(householdId) vid varje tillfälle, ingen sessionscache; en resa sparad på en annan telefon blir enhetens kopia",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-household-trip",
+          "to": "repo-household-trip",
+          "payload": "readTrips: medlemskap prövas först (PermissionValidationMixin), nekad läsning släpper enhetens kopia",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "repo-household-trip",
+          "to": "ds-household-away",
+          "payload": "en fråga mot servern (inte cachen) på hushållets resor; slutade resor och felformade dokument räknas inte",
+          "transport": "Firestore get",
+          "verified": true
+        },
+        {
+          "from": "v-trip-sheet",
+          "to": "svc-household-trip",
+          "payload": "saveOwnTrip(householdId, from, to) / deleteOwnTrip efter bekräftelse: sammanhängande dagar, pilar byter vecka, högst 28 dagar (kort C2); offline eller nekad ger felraden och arket står kvar; sparad resa läggs i enhetens kopia (OwnTripStore, per konto, rensas vid utloggning)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-household-trip",
+          "to": "repo-household-trip",
+          "payload": "saveOwnTrip / deleteOwnTrip; 29 dagar nekas innan något skickas",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "repo-household-trip",
+          "to": "ds-household-away",
+          "payload": "households/{hid}/household_away/{uid}: uid, from, to och serverns updatedAt, en resa per person; reglerna: bara egen resa, medlem, ej gäst, ålderskrav, högst 28 dagar, from inte före i går vid ny resa eller flyttad start",
+          "transport": "Firestore set / delete",
+          "verified": true
+        },
+        {
+          "from": "v-trip-sheet",
+          "to": "vm-week-trip-overlay",
+          "payload": "efter sparning eller borttagning läses resorna om, så att cellerna och allergimärkena följer arket",
+          "transport": "method call (refreshTrips)",
+          "verified": true
+        },
+        {
+          "from": "v-veckomeny",
+          "to": "vm-weekly-plan",
+          "payload": "Få förslag: veckomeny_placement_flow.dart kör refreshTrips före genereringen (se generera veckomeny)",
+          "transport": "method call (refreshTrips)",
+          "verified": true
+        },
+        {
+          "from": "v-eaters-sheet",
+          "to": "vm-week-trip-overlay",
+          "payload": "\"Vilka äter?\" läser resorna när arket öppnas; resenären är ett låst \"Bortrest\"-chip",
+          "transport": "method call (refreshTrips)",
+          "verified": true
+        },
+        {
+          "from": "vm-week-trip-overlay",
+          "to": "vm-weekly-plan",
+          "payload": "overlaid(plan) i minnet: förslagets ogillanden, per-måltidsfiltret och allergimärkena (nyckeln följer resorna); den lagrade veckan rörs aldrig; resenären ser \"N äter, du är bortrest\" på sina resedagar",
+          "transport": "in-memory",
+          "verified": true
+        },
+        {
+          "from": "v-veckomeny",
+          "to": "v-week-trip-tabs",
+          "payload": "flikarna \"Hushållets vecka\" / \"Min resa\" bara när den egna resan (enhetens kopia) rör den visade veckan",
+          "transport": "widget",
+          "verified": true
+        },
+        {
+          "from": "v-week-trip-tabs",
+          "to": "vm-weekly-plan",
+          "payload": "\"Min resa\": veckan laddas som personens egen, bara resedagarna visas och fylls, \"Föreslå veckomeny\" fyller bara resedagarna",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-weekly-plan",
+          "to": "svc-weekly-plan",
+          "payload": "readOwnWeek(weekStart) medan Min resa visas",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-weekly-plan",
+          "to": "repo-weekly-plan",
+          "payload": "fetchOwnWeek (OwnWeekReader): personens egen vecka, hushållets lyssnare och omfång lämnas orörda; sparningen av en vecka utan householdId går till de egna veckorna",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "repo-weekly-plan",
+          "to": "ds-weekly-plans",
+          "payload": "personens egna weekly_menu_plans, läsning och sparning; tas resan bort står veckan kvar som vanlig egen vecka",
+          "transport": "Firestore get / write",
+          "verified": true
+        },
+        {
+          "from": "vm-weekly-plan",
+          "to": "svc-menu-shopping-generator",
+          "payload": "vagnen på Min resa: källan läses med readOwnWeek och varorna går till den egna listan, inte hushållets",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "cf-household-away",
+          "to": "ds-household-away",
+          "payload": "lämnande (onHouseholdWritten) raderar den lämnandes resa i det hushållet; söndagsstädningen raderar resor vars to är före i går (Stockholm); kaskadsteget household_away (collection group på uid, med slutkontroll) raderar personens resor i alla hushåll; hushållets radering tar dem",
+          "transport": "Admin SDK delete",
+          "verified": true
+        },
+        {
+          "from": "svc-export-managers",
+          "to": "ds-household-away",
+          "payload": "Art. 15: den egna resan (from, to) per hushåll man är med i, inga andras; household_away_error_code vid misslyckad läsning",
+          "transport": "Firestore get",
+          "verified": true
+        }
+      ]
     }
   ]
 }</script>

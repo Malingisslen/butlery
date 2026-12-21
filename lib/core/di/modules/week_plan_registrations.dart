@@ -1,6 +1,6 @@
 /// The week stores, the router in front of them, the household week's
-/// listener service (BUT-2561) and the household's dish wishes, called from
-/// `ContentModule`.
+/// listener service (BUT-2561), the household's dish wishes and its members'
+/// trips, called from `ContentModule`.
 library;
 
 import 'package:get_it/get_it.dart';
@@ -8,6 +8,7 @@ import 'package:get_it/get_it.dart';
 import 'package:butlery/core/di/home_household_from_locator.dart';
 import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_household_dish_wish_repository.dart';
+import 'package:butlery/repositories/firebase/firebase_household_trip_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_household_week_plan_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_weekly_menu_plan_repository.dart';
 import 'package:butlery/repositories/household_pantry_scope.dart';
@@ -15,13 +16,17 @@ import 'package:butlery/repositories/household_week_owner_resolver.dart';
 import 'package:butlery/repositories/household_week_scope.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/household_dish_wish_repository.dart';
+import 'package:butlery/repositories/interfaces/household_trip_repository.dart';
 import 'package:butlery/repositories/interfaces/own_upcoming_weeks_reader.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/repositories/week_plan_router.dart';
 import 'package:butlery/services/family/household_dish_wish_service.dart';
+import 'package:butlery/services/family/household_trip_service.dart';
+import 'package:butlery/services/family/own_trip_store.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/menu/household_week_live_service.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
+import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 
 abstract final class WeekPlanRegistrations {
@@ -74,25 +79,52 @@ abstract final class WeekPlanRegistrations {
       }
       return service;
     });
-    container.registerLazySingleton<HouseholdWeekScope>(
-      () => HouseholdWeekScope(
+    // Hushållet del 5b: the members' trips, and the person's own trip kept
+    // on the device. The uid only keys that copy and names the traveller.
+    container.registerLazySingleton<OwnTripStore>(() => const OwnTripStore());
+    container.registerLazySingleton<HouseholdTripRepository>(
+      () => FirebaseHouseholdTripRepository(
+        authRepository: container<AuthRepository>(),
+        auditRepository: container<FirebaseAuditRepository>(),
+      ),
+    );
+    container.registerLazySingleton<HouseholdTripService>(
+      () => HouseholdTripService(
+        repository: container<HouseholdTripRepository>(),
+        store: container<OwnTripStore>(),
+        currentUserId: () => container.isRegistered<PermissionService>()
+            ? container<PermissionService>().currentUserId
+            : null,
+      ),
+    );
+    container.registerLazySingleton<HouseholdWeekScope>(() {
+      final resolve = HouseholdWeekOwnerResolver(
+        lookup:
+            container<FirebaseHouseholdWeekPlanRepository>().householdWeekOwner,
+        start:
+            container<FirebaseHouseholdWeekPlanRepository>().startHouseholdWeek,
+        // The profile role registers after this module; read at call time.
+        isAdult: () =>
+            container<OwnProfileReader>().currentUserProfile?.isAccountAdult ??
+            false,
+      ).call;
+      return HouseholdWeekScope(
         enabled: () => container<FeatureFlagService>().isEnabled(
           FeatureFlags.enableHouseholdWeek,
         ),
-        resolve: HouseholdWeekOwnerResolver(
-          lookup: container<FirebaseHouseholdWeekPlanRepository>()
-              .householdWeekOwner,
-          start: container<FirebaseHouseholdWeekPlanRepository>()
-              .startHouseholdWeek,
-          // The profile role registers after this module; read at call time.
-          isAdult: () =>
-              container<OwnProfileReader>()
-                  .currentUserProfile
-                  ?.isAccountAdult ??
-              false,
-        ).call,
-      ),
-    );
+        resolve: (userId) async {
+          final householdId = await resolve(userId);
+          // This is where the app learns that no household week applies to
+          // the person any more (they left, or the household is gone): the
+          // trip copy goes with it. A copy from another household is thrown
+          // away by `ownTrip` itself.
+          if (householdId == null) {
+            container<HouseholdTripService>().forgetHousehold();
+          }
+          return householdId;
+        },
+      );
+    });
     // One router: the week reads and the household week's listener must
     // agree on which household is in scope.
     WeekPlanRouter? router;

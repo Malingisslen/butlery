@@ -96,6 +96,7 @@ class CalendarWeekTable extends StatelessWidget {
       todayIndex: todayIndex,
       onTapDay: vm.selectionMode ? null : onTapDay,
       markedDays: ruleDays,
+      days: vm.shownDays,
       cellBuilder: (context, day, slot) => _DayCells(
         vm: vm,
         plan: plan,
@@ -205,7 +206,17 @@ class _DayCells {
     return roster.where((m) => ids.contains(m.memberId)).length;
   }
 
-  bool _eatersDeviate(MealSlot slot) => _eaters(slot) != roster.length;
+  bool _eatersDeviate(MealSlot slot) =>
+      _whileAway(slot) != null || _eaters(slot) != roster.length;
+
+  /// Hushållet del 5b: the count without the signed-in person, on a meal
+  /// their own trip covers; null otherwise.
+  int? _whileAway(MealSlot slot) {
+    final eaters = _eaters(slot);
+    if (eaters == null || plan.householdId == null) return null;
+    final ids = [for (final m in roster) m.memberId];
+    return vm.tripOverlay.eatersWithoutOwnTrip(plan, day, slot, eaters, ids);
+  }
 
   /// The lunchbox portions this day's middag makes.
   int _boxesMadeHere() => plan.lunchboxes.values
@@ -213,14 +224,19 @@ class _DayCells {
       .fold(0, (sum, b) => sum + b.portions);
 
   String? _eatersMeta(AppLocalizations l10n, MealSlot slot) {
-    final eaters = _eaters(slot);
+    final away = _whileAway(slot);
+    final eaters = away ?? _eaters(slot);
     final boxes = slot == MealSlot.middag ? _boxesMadeHere() : 0;
     if (boxes > 0) {
-      return eaters == null
-          ? l10n.weeklyMenuCellBoxesOnly(boxes)
+      if (eaters == null) return l10n.weeklyMenuCellBoxesOnly(boxes);
+      return away != null
+          ? l10n.weeklyMenuCellEatersBoxesTraveller(eaters, boxes)
           : l10n.weeklyMenuCellEatersAndBoxes(eaters, boxes);
     }
-    return eaters == null ? null : l10n.weeklyMenuCellEaters(eaters);
+    if (eaters == null) return null;
+    return away != null
+        ? l10n.weeklyMenuCellEatersTraveller(away)
+        : l10n.weeklyMenuCellEaters(eaters);
   }
 
   String _boxMeta(AppLocalizations l10n, Lunchbox box) {

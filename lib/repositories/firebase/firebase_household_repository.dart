@@ -386,35 +386,17 @@ class FirebaseHouseholdRepository extends BaseFirebaseRepository<Household>
   Future<List<({String weekKey, Map<String, dynamic> data})>> exportWeeks(
     String householdId,
   ) async {
-    final userId = requireCurrentUserId();
-    final household = await _loadRaw(householdId);
-    final allowed = household?.isMember(userId) ?? false;
-    logPermissionCheck(
-      userId: userId,
-      resource: 'Household/$householdId/weeks',
-      operation: 'read',
-      granted: allowed,
-      auditRepository: auditRepository,
+    if (!await _mayExport(householdId, 'weeks')) return const [];
+    // Never capped: every week is read.
+    final rows = await readHouseholdRowPages(
+      collection
+          .doc(householdId)
+          .collection(FirestoreCollections.householdWeeks)
+          .orderBy(FieldPath.documentId),
+      null,
+      pageSize: _weekExportPage,
     );
-    if (!allowed) return const [];
-    final weeks = collection
-        .doc(householdId)
-        .collection(FirestoreCollections.householdWeeks)
-        .orderBy(FieldPath.documentId);
-    final rows = <({String weekKey, Map<String, dynamic> data})>[];
-    DocumentSnapshot<Map<String, dynamic>>? last;
-    while (true) {
-      // The cursor before the limit: fake_cloud_firestore applies them in
-      // call order, Firestore in either.
-      final page = await (last == null ? weeks : weeks.startAfterDocument(last))
-          .limit(_weekExportPage)
-          .get();
-      rows.addAll([
-        for (final d in page.docs) (weekKey: d.id, data: d.data()),
-      ]);
-      if (page.docs.length < _weekExportPage) return rows;
-      last = page.docs.last;
-    }
+    return [for (final r in rows) (weekKey: r.id, data: r.data)];
   }
 
   @override
@@ -466,15 +448,20 @@ class FirebaseHouseholdRepository extends BaseFirebaseRepository<Household>
     maxDocuments,
   );
 
-  Future<List<({String id, Map<String, dynamic> data})>> _exportRows(
-    String householdId,
-    String resource,
-    CollectionReference<Map<String, dynamic>> Function(
-      DocumentReference<Map<String, dynamic>> household,
-    )
-    rowsOf,
-    int maxDocuments,
-  ) async {
+  @override
+  Future<Map<String, dynamic>?> exportOwnAway(String householdId) async {
+    if (!await _mayExport(householdId, 'household_away')) return null;
+    final own = await collection
+        .doc(householdId)
+        .collection(FirestoreCollections.householdAway)
+        .doc(requireCurrentUserId())
+        .get();
+    return own.data();
+  }
+
+  /// Whether the caller is a member of [householdId], logged as a read of
+  /// [resource] either way.
+  Future<bool> _mayExport(String householdId, String resource) async {
     final userId = requireCurrentUserId();
     final household = await _loadRaw(householdId);
     final allowed = household?.isMember(userId) ?? false;
@@ -485,7 +472,21 @@ class FirebaseHouseholdRepository extends BaseFirebaseRepository<Household>
       granted: allowed,
       auditRepository: auditRepository,
     );
-    if (!allowed || maxDocuments <= 0) return const [];
+    return allowed;
+  }
+
+  Future<List<({String id, Map<String, dynamic> data})>> _exportRows(
+    String householdId,
+    String resource,
+    CollectionReference<Map<String, dynamic>> Function(
+      DocumentReference<Map<String, dynamic>> household,
+    )
+    rowsOf,
+    int maxDocuments,
+  ) async {
+    if (!await _mayExport(householdId, resource) || maxDocuments <= 0) {
+      return const [];
+    }
     return readHouseholdRowPages(
       rowsOf(collection.doc(householdId)).orderBy(FieldPath.documentId),
       maxDocuments,

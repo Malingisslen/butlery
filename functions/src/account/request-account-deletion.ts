@@ -105,6 +105,7 @@ import { scrubIngredientChangeRequestAuthors } from "./cascade/ingredient-change
 import { eraseUidFromRecipeGrants } from "../family/household-recipe-access-store";
 import { eraseUidFromRecipeShares } from "../family/household-recipe-share-store";
 import { eraseUidFromHouseholdDishWishes } from "./cascade/household-dish-wishes";
+import { deleteHouseholdAway } from "./cascade/household-away";
 import { Collections } from "../shared/collections";
 import { reportOnDemandOutcome } from "./erasure-alert-log";
 import { CallerAuth, isGuestCaller } from "../shared/caller-eligibility";
@@ -427,6 +428,7 @@ export async function runAccountDeletionWithDeps(
     ["pantry_items", () => deletePantryItems(database, uid)],
     ["family_data", () => deleteFamilyData(database, uid, auth)],
     ["household_dish_wishes", () => eraseUidFromHouseholdDishWishes(database, uid)],
+    ["household_away", () => deleteHouseholdAway(database, uid)],
     // BUT-1838: chat-group membership. MUST exist alongside `messages`, which
     // deliberately skips any conversation carrying a `groupId` — this leg owns
     // both halves of a group membership so the two copies cannot disagree.

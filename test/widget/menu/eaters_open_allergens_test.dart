@@ -18,6 +18,7 @@ import 'package:butlery/services/tagging/tag_generator.dart'
 import 'package:butlery/viewmodels/menu/meal_eater_allergen_reader.dart';
 import 'package:butlery/viewmodels/menu/meal_eater_allergens.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
+import 'package:butlery/viewmodels/menu/week_trip_overlay_manager.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/menu/calendar/eaters_sheet.dart';
@@ -113,6 +114,15 @@ Future<void> _open(
   when(() => vm.presentMemberIdsFor(any(), any())).thenReturn(null);
   when(() => vm.eaterCountFor(any(), any())).thenReturn(null);
   when(() => vm.resolveForNavigation('r-1')).thenReturn(dish);
+  // No household week: the trips are read and none are laid over.
+  when(vm.refreshTrips).thenAnswer((_) async {});
+  when(() => vm.tripOverlay).thenReturn(
+    WeekTripOverlayManager(
+      trips: null,
+      loadRoster: () async => null,
+      onChanged: () {},
+    ),
+  );
 
   await tester.pumpWidget(
     createLocalizedTestApp(

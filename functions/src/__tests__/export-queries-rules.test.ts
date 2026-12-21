@@ -336,6 +336,9 @@ async function seed(): Promise<void> {
       await f.doc(`${hh}/household_meal_boxes/m-${id}`).set(mealBoxBody(`Gryta ${id}`));
       await f.doc(`${hh}/dish_wishes/${OWNER_UID}_r-${id}`).set(dishWishBody(`r-${id}`));
     }
+    await f.doc(`${hh}/household_away/${MEMBER_UID}`).set({
+      uid: MEMBER_UID, from: "2026-12-21", to: "2026-12-24", updatedAt: EARLY,
+    });
     await f
       .doc(`${hh}/weeks/2026-W50`)
       .set(householdWeekBody(new Date("2026-12-07T00:00:00Z")));
@@ -586,6 +589,26 @@ for (const [label, segments] of ROW_COLLECTIONS) {
     );
   });
 }
+
+// ====================================================================
+// HOUSEHOLD AWAY — FirebaseHouseholdRepository.exportOwnAway reads the
+// requester's own trip by id, not a list
+// ====================================================================
+
+// HA1
+test("household away: the requester's own trip is readable by id", async () => {
+  const snap = await assertSucceeds(
+    getDoc(doc(as(MEMBER_UID), "households", HOUSEHOLD_ID, "household_away", MEMBER_UID))
+  );
+  if (snap.data()?.to !== "2026-12-24") throw new Error("the trip was not read");
+});
+
+// HA2
+test("household away: the same read is refused to a non-member", async () => {
+  await assertFails(
+    getDoc(doc(as(STRANGER_UID), "households", HOUSEHOLD_ID, "household_away", MEMBER_UID))
+  );
+});
 
 // ====================================================================
 // DINER PROFILES / FAMILY RATINGS — getByHousehold / getForHousehold
