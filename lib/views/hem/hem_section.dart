@@ -36,6 +36,7 @@ import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/hem/hem_viewmodel.dart';
 import 'package:butlery/views/hem/hem_plan_states.dart';
+import 'package:butlery/views/hem/hem_week_review.dart';
 import 'package:butlery/widgets/common/butlery_focus_ring.dart';
 import 'package:butlery/widgets/common/state/butlery_section_state.dart';
 import 'package:butlery/widgets/guest/guest_hem_intro.dart';
@@ -145,7 +146,7 @@ class HemSection extends StatelessWidget {
         ];
       case HemPlanStatus.ready:
         final hero = viewModel.hero;
-        if (hero == null) return const [];
+        if (hero == null) return [HemWeekReview(hem: viewModel)];
         final fetchedAt = viewModel.fetchedAt;
         return [
           const SizedBox(height: AppDimensions.space8),
@@ -162,6 +163,7 @@ class HemSection extends StatelessWidget {
           ),
           if (!isOnline && fetchedAt != null)
             HemFetchedAtLine(fetchedAt: fetchedAt),
+          HemWeekReview(hem: viewModel),
         ];
     }
   }
