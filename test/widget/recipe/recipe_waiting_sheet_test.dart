@@ -141,6 +141,7 @@ void main() {
     late _MockRecipeSuggestionService suggestions;
     late _MockShareRequestModule shareModule;
     late List<RecipeSuggestion> pending;
+    late List<RecipeSuggestion> mine;
     late List<RecipeComment> comments;
     late ConflictEvent? queued;
     final marker = DateTime(2026, 12, 10, 12);
@@ -161,6 +162,7 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       await TestServiceLocator.initialize();
       pending = [];
+      mine = [];
       comments = [];
       queued = null;
       conflicts = StreamController<ConflictEvent>.broadcast();
@@ -179,6 +181,9 @@ void main() {
       when(
         () => suggestions.watchPendingToMe(any()),
       ).thenAnswer((_) => Stream.value(pending));
+      when(
+        () => suggestions.watchMine(any()),
+      ).thenAnswer((_) => Stream.value(mine));
       TestServiceLocator.registerMock<RecipeSuggestionService>(suggestions);
 
       shareModule = _MockShareRequestModule();
@@ -192,6 +197,29 @@ void main() {
       await conflicts.close();
       await TestServiceLocator.reset();
     });
+
+    RecipeSuggestion ownSuggestion(RecipeSuggestionStatus status) =>
+        RecipeSuggestion(
+          id: 'm1',
+          recipeId: _recipeId,
+          ownerId: _otherId,
+          suggesterId: _ownerId,
+          suggestion: const {},
+          status: status,
+          createdAt: DateTime.now().toUtc(),
+          expiresAt: DateTime.now().toUtc().add(RecipeSuggestion.keptFor),
+        );
+
+    ConflictEvent queuedConflict() => ConflictEvent(
+      collectionPath: 'recipes',
+      docId: _recipeId,
+      localValue: _FakeResource(),
+      remoteValue: _FakeResource(),
+      chosenStrategy: ConflictResolutionStrategy.remoteWon,
+      entity: ConflictEntity.recipeOwn,
+      origin: ConflictOrigin.queue,
+      occurredAt: DateTime(2026, 12, 20),
+    );
 
     RecipeSuggestion suggestion() => RecipeSuggestion(
       id: 's1',
@@ -387,6 +415,87 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
 
       verifyNever(() => shareModule.acceptRecipeShareRequest(any()));
+      expect(find.byKey(RecipeWaitingRow.rowKey), findsNothing);
+    });
+
+    testWidgets('closing a conflict lets go of the notice the service holds', (
+      tester,
+    ) async {
+      queued = queuedConflict();
+      await pumpHost(tester);
+      await openSheet(tester);
+
+      await tester.tap(
+        find.byKey(const ValueKey('recipeWaiting.conflict.dismiss')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      verify(() => realtime.clearQueuedConflict(_recipeId)).called(1);
+      expect(find.byKey(RecipeWaitingRow.rowKey), findsNothing);
+    });
+
+    for (final (status, text) in [
+      (RecipeSuggestionStatus.pending, 'Ditt förslag väntar på ägaren.'),
+      (RecipeSuggestionStatus.accepted, 'Ägaren tog in ditt förslag'),
+      (RecipeSuggestionStatus.dismissed, 'Ägaren avvisade ditt förslag.'),
+    ]) {
+      testWidgets('the suggester is told what became of their suggestion '
+          '(${status.name})', (tester) async {
+        mine = [ownSuggestion(status)];
+        await pumpHost(tester, isOwner: false);
+
+        expect(find.text('1 sak väntar på dig'), findsOneWidget);
+        await openSheet(tester);
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('recipeWaiting.mine.m1')),
+            matching: find.textContaining(text),
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Se ditt förslag'), findsOneWidget);
+      });
+    }
+
+    testWidgets('a kept suggestion with a conflict for it is listed once', (
+      tester,
+    ) async {
+      mine = [ownSuggestion(RecipeSuggestionStatus.pending)];
+      await pumpHost(tester, isOwner: false);
+      conflicts.add(
+        ConflictEvent(
+          collectionPath: 'recipes',
+          docId: _recipeId,
+          localValue: _FakeResource(),
+          remoteValue: _FakeResource(),
+          chosenStrategy: ConflictResolutionStrategy.remoteWon,
+          entity: ConflictEntity.recipeShared,
+          suggestionId: 'm1',
+          occurredAt: DateTime(2026, 12, 20),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('1 sak väntar på dig'), findsOneWidget);
+      await openSheet(tester);
+      expect(
+        find.byKey(const ValueKey('recipeWaiting.conflict')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('recipeWaiting.mine.m1')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('the owner does not read their own suggestions as a '
+        'suggester', (tester) async {
+      mine = [ownSuggestion(RecipeSuggestionStatus.pending)];
+      await pumpHost(tester);
+
+      verifyNever(() => suggestions.watchMine(any()));
       expect(find.byKey(RecipeWaitingRow.rowKey), findsNothing);
     });
 

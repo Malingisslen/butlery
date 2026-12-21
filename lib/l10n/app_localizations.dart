@@ -38237,6 +38237,24 @@ abstract class AppLocalizations {
   /// **'{name} föreslog en ändring'**
   String recipeWaitingSuggestion(String name);
 
+  /// Waiting sheet row for the suggester: what became of their suggestion; date = when the 7 days end.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ditt förslag väntar på ägaren. Det sparas till {date}.'**
+  String recipeWaitingMinePending(String date);
+
+  /// Waiting sheet row for the suggester: what became of their suggestion.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ägaren tog in ditt förslag i receptet.'**
+  String get recipeWaitingMineAccepted;
+
+  /// Waiting sheet row for the suggester: what became of their suggestion; date = when the 7 days end.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ägaren avvisade ditt förslag. Det sparas till {date}.'**
+  String recipeWaitingMineDismissed(String date);
+
   /// Waiting sheet row: a pending suggestion whose author has no known name.
   ///
   /// In sv, this message translates to:
