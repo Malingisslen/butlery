@@ -13875,7 +13875,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weeklyMenuTodayBadge => 'Today';
 
   @override
-  String get weeklyMenuNewMark => 'new';
+  String get weeklyMenuNewMark => 'New';
 
   @override
   String get weeklyMenuLegendNew => 'new';
@@ -13885,6 +13885,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get weeklyMenuLegendPresence => 'home, if not everyone';
+
+  @override
+  String weeklyMenuRowMoreFacts(int count) {
+    return '+$count';
+  }
 
   @override
   String weeklyMenuCellEaters(int count) {
@@ -18260,7 +18265,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get menuAllergenUnsafeAtMeal =>
-      'Contains something someone at home can\'t eat';
+      'Contains something someone at home avoids';
 
   @override
   String get menuFixedDayAllergenBroken =>

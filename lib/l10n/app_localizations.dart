@@ -21260,7 +21260,7 @@ abstract class AppLocalizations {
   /// No description provided for @weeklyMenuNewMark.
   ///
   /// In sv, this message translates to:
-  /// **'ny'**
+  /// **'Ny'**
   String get weeklyMenuNewMark;
 
   /// No description provided for @weeklyMenuLegendNew.
@@ -21280,6 +21280,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'hemma, om inte alla'**
   String get weeklyMenuLegendPresence;
+
+  /// V-49: the list row under a dish shows its first quiet fact and this for the rest, after a dot.
+  ///
+  /// In sv, this message translates to:
+  /// **'+{count}'**
+  String weeklyMenuRowMoreFacts(int count);
 
   /// Calendar cell: how many eat this meal.
   ///
@@ -27841,7 +27847,7 @@ abstract class AppLocalizations {
   /// BUT-2362: tooltip and screen-reader label of the calendar warning on a lunch or dinner dish
   ///
   /// In sv, this message translates to:
-  /// **'Innehåller något som någon hemma inte tål'**
+  /// **'Innehåller något som någon hemma undviker'**
   String get menuAllergenUnsafeAtMeal;
 
   /// BUT-2490: tooltip and screen-reader label of the calendar warning on a dish that does not clear the allergen demand of the fixed day on its place
