@@ -1,7 +1,6 @@
 import { FieldPath, FieldValue, Firestore, QueryDocumentSnapshot } from "firebase-admin/firestore";
-import { commitInChunks } from "../../shared/batch-update";
 import { Collections } from "../../shared/collections";
-import { batchDeleteAll, logLegFailure } from "./core";
+import { batchDeleteAll, logLegFailure, scrubRows } from "./core";
 
 export async function deleteWeeklyMenuPlans(
   db: Firestore,
@@ -67,8 +66,9 @@ export async function deleteWeeklyMenuPlans(
     byPath.set(doc.ref.path, doc);
   }
   const groupPlanDocs = [...byPath.values()];
-  if (groupPlanDocs.length > 0) {
-    await commitInChunks(
+  let groupPlansScrubbed = true;
+  try {
+    await scrubRows(
       db,
       groupPlanDocs,
       (batch, doc) => {
@@ -124,8 +124,8 @@ export async function deleteWeeklyMenuPlans(
             : participants
               .map((m) => m.userId)
               // `userId` is `unknown` here, and `WriteBatch.update()` validates
-              // synchronously — `commitInChunks` calls its mutator OUTSIDE the
-              // chunk's try, so an undefined element would abort the whole step
+              // synchronously — `scrubRows` calls its mutator OUTSIDE the
+              // chunk's try, so an undefined element would stop every plan
               // rather than one chunk.
               .filter((id): id is string => typeof id === "string");
         // `wasParticipant` gates the delete: a document reached only by the
@@ -241,10 +241,13 @@ export async function deleteWeeklyMenuPlans(
           });
         }
       },
-      { label: "scrubGroupWeeklyMenuPlans", strict: false },
+      "scrubGroupWeeklyMenuPlans",
     );
+  } catch (err) {
+    groupPlansScrubbed = false;
+    logLegFailure("group_weekly_menu_plans", uid, err);
   }
-  return ownedDeleted;
+  return ownedDeleted && groupPlansScrubbed;
 }
 
 export async function deletePantryItems(

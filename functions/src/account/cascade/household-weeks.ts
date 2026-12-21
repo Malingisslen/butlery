@@ -132,7 +132,7 @@ export function planErasedWeekScrub(
 }
 
 /** Re-reads [ref] and erases [uid] from it. True when it wrote. */
-async function eraseFromWeek(
+export async function eraseFromWeek(
   db: Firestore,
   ref: DocumentReference,
   uid: string,

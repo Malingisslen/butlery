@@ -2,7 +2,13 @@ import { DocumentReference, FieldValue, Firestore, QueryDocumentSnapshot } from 
 import { logger } from "firebase-functions/logger";
 import { commitInChunks } from "../../shared/batch-update";
 import { Collections } from "../../shared/collections";
-import { batchDeleteAll, runLegs } from "./core";
+import {
+  batchDeleteAll,
+  logLegFailure,
+  runLegs,
+  scrubRows,
+  updateWith,
+} from "./core";
 import { scrubDishCreator } from "./dish-creator";
 
 /**
@@ -33,14 +39,14 @@ export async function deleteRealtimeMenus(
     await deleteRealtimeDocsWithChildren(db, owned.docs);
   }]);
 
-  await scrubLastEditor(db, Collections.realtimeMenus, uid);
-  const stillJoined = await removeRealtimeParticipation(
-    db,
-    Collections.realtimeMenus,
-    uid,
-  );
-  await removeVoteEntries(db, stillJoined, uid);
-  return ownedDeleted;
+  const othersScrubbed = await runLegs("realtime_menus", uid, [
+    () => scrubLastEditor(db, Collections.realtimeMenus, uid),
+    () =>
+      removeRealtimeParticipation(db, Collections.realtimeMenus, uid, (menu) =>
+        removeVoteEntries(db, menu, uid),
+      ),
+  ]);
+  return ownedDeleted && othersScrubbed;
 }
 
 /**
@@ -64,9 +70,11 @@ export async function deleteRealtimeResources(
     await deleteRealtimeDocsWithChildren(db, owned.docs);
   }]);
 
-  await scrubLastEditor(db, Collections.realtimeResources, uid);
-  await removeRealtimeParticipation(db, Collections.realtimeResources, uid);
-  return votesCleared && ownedDeleted;
+  const othersScrubbed = await runLegs("realtime_resources", uid, [
+    () => scrubLastEditor(db, Collections.realtimeResources, uid),
+    () => removeRealtimeParticipation(db, Collections.realtimeResources, uid),
+  ]);
+  return votesCleared && ownedDeleted && othersScrubbed;
 }
 
 export const MAX_LIVE_MENU_VOTE_SWEEP_ROWS = 2000;
@@ -148,8 +156,8 @@ export async function liveMenuBallotRows(
 }
 
 /**
- * Strip `votes.<uid>` from every vote document under menus the user took part
- * in but does not own.
+ * Strip `votes.<uid>` from every vote document under one menu the user took
+ * part in but does not own.
  *
  * `realtime_menus/{menuId}/votes/{voteId}` is NOT uid-keyed by document id
  * despite what the rules comment suggests: the doc id is the slot's vote id and
@@ -157,7 +165,7 @@ export async function liveMenuBallotRows(
  * user's uid survives one level below the document the participation sweep
  * cleans, on a menu that continues to exist for its owner.
  *
- * Scoped to the menus the participation sweep just found, which is the only claim-lint:ok moved unchanged, BUT-2113
+ * Scoped to a menu the participation sweep found, which is the only claim-lint:ok moved unchanged, BUT-2113
  * bounded handle there is: a map KEY cannot be queried, so a menu the user
  * voted in and later LEFT is out of reach here (the same class as messages in
  * a left conversation) and would need a full `collectionGroup("votes")` scan.
@@ -165,29 +173,20 @@ export async function liveMenuBallotRows(
  */
 async function removeVoteEntries(
   db: Firestore,
-  menus: QueryDocumentSnapshot[],
+  menu: QueryDocumentSnapshot,
   uid: string,
 ): Promise<void> {
-  for (const menu of menus) {
-    const votes = await menu.ref.collection("votes").get();
-    const carrying = votes.docs.filter((v) => {
-      const ballot = v.data().votes;
-      return (
-        !!ballot && typeof ballot === "object" && uid in (ballot as object)
-      );
-    });
-    if (carrying.length === 0) continue;
-    await commitInChunks(
-      db,
-      carrying,
-      (batch, voteDoc) => {
-        batch.update(voteDoc.ref, {
-          [`votes.${uid}`]: FieldValue.delete(),
-        });
-      },
-      { label: "removeVoteEntries", strict: false },
-    );
-  }
+  const votes = await menu.ref.collection("votes").get();
+  const carrying = votes.docs.filter((v) => {
+    const ballot = v.data().votes;
+    return !!ballot && typeof ballot === "object" && uid in (ballot as object);
+  });
+  await scrubRows(
+    db,
+    carrying,
+    updateWith({ [`votes.${uid}`]: FieldValue.delete() }),
+    "removeVoteEntries",
+  );
 }
 
 /**
@@ -253,49 +252,48 @@ async function deleteRealtimeDocsWithChildren(
  *
  * Owned documents are excluded.
  *
- * Returns the non-owned documents it cleaned, so a caller can reach one level
- * further down (see [removeVoteEntries]).
+ * The child documents go BEFORE the roster entry. A document whose children could not be
+ * cleared keeps its roster entry, and the leg reports `false`, so a retry
+ * reaches it. [clearChildren] is what a caller adds beneath the document (see
+ * [removeVoteEntries]).
  */
 async function removeRealtimeParticipation(
   db: Firestore,
   collection: string,
   uid: string,
-): Promise<QueryDocumentSnapshot[]> {
+  clearChildren: (doc: QueryDocumentSnapshot) => Promise<void> = async () => {},
+): Promise<boolean> {
   const joined = await db
     .collection(collection)
     .where("participantIds", "array-contains", uid)
     .get();
   const notOwned = joined.docs.filter((doc) => doc.data().ownerId !== uid);
-  if (notOwned.length === 0) return notOwned;
+  if (notOwned.length === 0) return true;
 
   // BUT-2214: before the roster write below.
   await scrubDishCreator(db, notOwned, uid, collection);
 
+  const cleared: QueryDocumentSnapshot[] = [];
   for (const doc of notOwned) {
-    const presence = doc.ref.collection("presence").doc(uid);
     try {
-      await presence.delete();
+      await doc.ref.collection("presence").doc(uid).delete();
+      await clearChildren(doc);
+      cleared.push(doc);
     } catch (err) {
-      logger.warn("[deletion-cascade] realtime presence delete failed", {
-        uid_prefix: uid.slice(0, 6),
-        path: presence.path,
-        errName: err instanceof Error ? err.name : typeof err,
-      });
+      logLegFailure(`${collection} children`, uid, err);
     }
   }
 
-  await commitInChunks(
+  await scrubRows(
     db,
-    notOwned,
-    (batch, doc) => {
-      batch.update(doc.ref, {
-        participantIds: FieldValue.arrayRemove(uid),
-        [`participants.${uid}`]: FieldValue.delete(),
-      });
-    },
-    { label: `removeRealtimeParticipation:${collection}`, strict: false },
+    cleared,
+    updateWith({
+      participantIds: FieldValue.arrayRemove(uid),
+      [`participants.${uid}`]: FieldValue.delete(),
+    }),
+    `removeRealtimeParticipation:${collection}`,
   );
-  return notOwned;
+  return cleared.length === notOwned.length;
 }
 
 /**
@@ -322,13 +320,13 @@ async function scrubLastEditor(
   db: Firestore,
   collection: string,
   uid: string,
-): Promise<void> {
+): Promise<boolean> {
   const edited = await db
     .collection(collection)
     .where("lastEditedBy", "==", uid)
     .get();
   const notOwned = edited.docs.filter((doc) => doc.data().ownerId !== uid);
-  if (notOwned.length === 0) return;
+  if (notOwned.length === 0) return true;
 
   // Per-doc transaction, not a blind batch.update() from the query snapshot:
   // this is a REALTIME collection, so a different collaborator editing the
@@ -336,8 +334,8 @@ async function scrubLastEditor(
   // edge case. Re-checking lastEditedBy inside the transaction means a fresh
   // edit wins and is never reverted back to "deleted"; a stale write would
   // silently stamp someone else's just-made edit with the departed user's
-  // tombstone. Best-effort per doc, mirroring the swallowed commitInChunks
-  // failures this replaces.
+  // tombstone. A failed document does not stop the others; the leg reports it.
+  let ok = true;
   const chunkSize = 10;
   for (let i = 0; i < notOwned.length; i += chunkSize) {
     const chunk = notOwned.slice(i, i + chunkSize);
@@ -354,13 +352,11 @@ async function scrubLastEditor(
             });
           });
         } catch (err) {
-          logger.warn(`scrubLastEditor:${collection}: doc write failed`, {
-            uid_prefix: uid.slice(0, 6),
-            docId: doc.id,
-            errName: err instanceof Error ? err.name : typeof err,
-          });
+          ok = false;
+          logLegFailure(`scrubLastEditor:${collection}`, uid, err);
         }
       }),
     );
   }
+  return ok;
 }

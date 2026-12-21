@@ -8642,3 +8642,37 @@ när en tonåring trycker"). Retires "P3, default taken, awaiting Malin" and "P4
 awaiting Malin" in the del 8 entry above (BUT-2561 del 8).
 
 **RESOLVED 2026-12-21 — Malin:** recipe names (`origins`) on shopping rows that others keep stay after the account is erased ("Ja, de står kvar"). Retires "that half default taken, awaiting Malin" in the BUT-2485 origins entry (BUT-2485, V-111).
+
+## What an account erasure rewrites on other people's documents (BUT-2514, BUT-2527, BUT-2564, 2026-12-21)
+
+**SUPERSEDES** "Nothing removes another household member's id from the owner's weeks when that
+member erases their account, as for presence" and "Default taken, awaiting Malin" in the
+weekly-menu lunchboxes entry (BUT-2486), and "as in `scrubLastEditor`" in the BUT-2214 entry's
+account of a failed dish scrub.
+
+- The step `others_weekly_menu_plans` finds a person's own weeks that name the erased user in
+  `presenceBySlot`, `awayBySlot` or a lunchbox's `takerIds` with one `array-contains` query per
+  weekday, meal and field, and takes the uid out of each in its own transaction with a new
+  `revId`. The probe counts the same list of fields. Leaving a household does not run it.
+- `variants[].personId` is not covered: it sits in a list of maps, which cannot be queried, and
+  no code in the app sets it.
+- An app that sends no `revId` can write the uid back from a copy it read before the erasure:
+  BUT-1971's shape.
+- In households the user left, `family_data` deletes their own verdicts, sets `enteredByUid` on
+  verdicts they entered for others to "deleted", and hands diner profiles they created to the
+  household's owner, or to nobody ("deleted") when the household is gone or its owner is no
+  member. These rows are not in the Art. 15 export of a left household. A family average already
+  stored on a recipe is not recomputed for a verdict deleted this way, as for a verdict deleted in
+  a household the user is still in.
+- The step `conversation_identity` sets `metadata.creatorId` to "deleted" and tombstones
+  `lastMessage` in chats the user founded or wrote last in, left chats included. A chat message
+  another phone queued offline before that, on a conversation write carrying the old `creatorId`,
+  is refused.
+- `chat_groups.createdBy` on a group the user founded and left goes to an admin, else a member,
+  else "deleted". `chat_groups.memberAddedBy` values still name the erased user as the one who
+  added a member: the minor-membership check reads them.
+- A rewrite that fails is reported as a failed step. The dish-creator scrub is still logged only
+  (BUT-2214), and so is a comment's `likesCount` (BUT-2112).
+- A scheduled erasure counts an attempt when it starts, keeps its request until it is done, and
+  gives up with the alert after three attempts, a run that threw or timed out included.
+  "Radera nu" has no automatic retry; it raises the alert when a run it finished was incomplete.
