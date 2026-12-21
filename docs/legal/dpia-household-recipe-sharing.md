@@ -177,3 +177,24 @@ was written). One trip per person and household, at most 28 days.
 **Residual.** The dates of a trip of up to 28 days, readable by the household until the first
 weekly sweep after it ends. The household already sees who eats at home in "Vilka äter?". Controller
 decision pending; the privacy policy sentence goes to Malin before merge.
+
+## 9. Addendum (2026-12-21): "Hur gick veckan" and "Lagat idag" on the household week (BUT-2561 del 8)
+
+What is processed: on the household week, `review` (when the week was settled, whether it was
+settled silently, whether it was undone) and `cooked` (which of the week's dishes were marked
+"Lagat idag", with the time). Neither names a person (Malin P1, 2026-12-21). The member who answers
+gets cook events for the week's dinners in their own `recipe_cook_events`, and their own recipes'
+cook count; the household pantry is reduced in the same write.
+
+### R11 — The household sees when dinners were cooked
+
+- **Who reads.** Every member, teens included, as they already read the week.
+- **Who writes.** Every member, teens included, but only these keys (accepted deviation
+  2026-12-21, which supersedes "a teen reads").
+- **How long.** With the week: two years after it (H-67), the member's leave and erasure as for
+  the week. Cook events follow the existing cook-event retention and erasure.
+- **Export.** The week is exported as stored, `review` and `cooked` included
+  (`family_export_manager.dart`), `contributorUserIds` withheld as before.
+
+**Residual.** The household can see which evenings a dinner was marked cooked. It already sees the
+week's plan. No new person-level field. Controller decision pending.

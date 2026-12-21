@@ -8588,3 +8588,49 @@ that run at any time, never steer it. `schedulerTick` publishes as `scheduler-ti
 holds `roles/pubsub.publisher` on those topics only; the default functions runtime account
 holds Editor, which includes publish. Only `dailyAnalytics` and `weeklyReports` claim their
 day (`scheduled_task_claims`); every other task runs once per delivered message.
+
+## Household weeks: "Hur gick veckan" writes (BUT-2561 del 8, 2026-12-21)
+
+**SUPERSEDES, in "Household weeks: who writes" (BUT-2561, 2026-12-07), "A teen member reads
+every week and writes none."** Retired verbatim: "A teen member reads every week and writes none."
+The code does this:
+
+- Any member who is signed in, not a guest and age-compliant, a teen included, may update a
+  household week when the write changes only `review`, `cooked`, `revId`, `baseRevId` and
+  `updatedAt` (`affectedKeys().hasOnly`), with a new `revId` built on the stored one. Every other
+  field stays adult-only. That write's `updatedAt` must be the server's time, as the household's
+  dormancy reads it. A new week is created with neither `review` nor `cooked`.
+- `review` is created only by an update, as `{at, auto}` with `at == request.time` and `auto` a
+  bool; it then may only gain `undone: true` and is never changed back or removed, by an adult's
+  whole-week save too (`weekReviewLocked`). It names no person (Malin P1, "Nej, bara att veckan är
+  klar", 2026-12-21). A person's own `weekly_menu_plans` week carries the same rule for its owner.
+- Writing `undone: true` again leaves the stored map equal, so the rules see no change: a second
+  Ångra is stopped by the app (the undo record on the phone that deducted is cleared) and by the
+  revision check, not by the rules. Ångra is offered only on that phone, for three days (P3,
+  default taken, awaiting Malin).
+- `cooked` ("Lagat idag" on a household week, P4 default taken, awaiting Malin) holds at most 21
+  entry ids with a time; a stored mark is never changed, it may be removed. Any member can set or
+  remove any mark: a courtesy that keeps the week from being deducted twice, never a permission,
+  audit or moderation record.
+- The pantry deduction, the cook events and the recipe count are written in the same batch as
+  `review`; the rules do not tie the pantry rows to the week, so a hand-rolled member client can
+  change the household pantry as it already could (del 4).
+- The cross on the card only hides it on that phone and deducts nothing; from Thursday the week is
+  deducted silently as if nobody answered (Malin P2, "Bara dölja kortet", 2026-12-21). Whether the
+  card was answered, hidden or undone lives on the device (`WeekReviewStore`), cleared on an
+  explicit sign-out, so another phone of the same person can show the card again until it reads
+  the week's `review`.
+- `onHouseholdWeekWritten` returns without reading when a write changed only those five keys, so
+  such a write is not the week's "next save" that gives a dish already in the week a `wish` or
+  `share` basis; the next save of any other field still does.
+- A week edited on a phone while its own settling is still unsent reads `review.at` as pending and
+  saves the week without `review`; that save is refused and shows as a conflict ("Behåll min").
+- A member who leaves gets their own copy of the household's weeks without `review` or `cooked`
+  (`personalWeekCopy`), so their own week can show the card once and take from their own pantry.
+- Known and not built: Ångra sets a recipe's `lastCookedAt` back to what it was before the
+  settling, also past a cook made after the settling (spår E covers only the window between
+  Ångra's read and its write); a silent settling the server refuses late makes Hem ask again, so
+  it can be tried again at each Hem check; the phone's refused and settling marks are kept per week,
+  not per account; Ångra on a pantry row that still exists writes back its name, unit and place as
+  they were; the cook-count write repeats the recipe repository's own increment and decrement
+  instead of calling it.
