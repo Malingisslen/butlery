@@ -30,7 +30,7 @@ int? openDinnersFor(
     WeekAction.fillRest,
     plan,
     now: clock.now(),
-    dinnerDays: wishes.dinnerDays,
+    dinnerDays: planVm.fillDaysOf(wishes.dinnerDays),
   ).dinnerDays.length;
   return open == 0 ? null : open;
 }

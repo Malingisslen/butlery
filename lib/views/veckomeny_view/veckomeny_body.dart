@@ -24,6 +24,7 @@ import 'package:butlery/widgets/menu/recurring_rules_entry_band.dart';
 import 'package:butlery/widgets/menu/veckomeny_cloche_reveal.dart';
 import 'package:butlery/widgets/menu/veckomeny_planning_cancel_footer.dart';
 import 'package:butlery/widgets/menu/week_edit/week_edit_composer.dart';
+import 'package:butlery/widgets/menu/week_trip_tabs.dart';
 import 'package:butlery/widgets/realtime/conflict_banner.dart';
 import 'package:butlery/widgets/voice/voice_prompt_button.dart';
 import 'package:butlery/widgets/menu/veckomeny_wish_top.dart';
@@ -235,6 +236,7 @@ class VeckomenyBody extends StatelessWidget {
                   const VeckomenyCookingSessionCard(),
                   ?draftCard,
                   const HouseholdWeekLine(),
+                  if (realtimeMenuId == null) const WeekTripTabs(),
                   // Only on the week "Föreslå veckomeny" placed wishes in, never
                   // in the empty week when it opens.
                   if (realtimeMenuId == null &&

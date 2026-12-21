@@ -88,6 +88,10 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
     await calendarVm.loadWeek(
       WeekFillRest.targetWeek(calendarVm.currentWeekStart, clock.now()),
     );
+    if (!mounted) return;
+    // Hushållet del 5b: who is away on a trip weighs the suggestion too, read
+    // now rather than when the week opened (Malin, kort A1).
+    await calendarVm.refreshTrips();
     final plan = calendarVm.plan;
     if (!mounted || plan == null) return;
 

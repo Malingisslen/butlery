@@ -30,6 +30,57 @@ class _NullTokenMessaging extends MockFirebaseMessaging {
   }) async => null;
 }
 
+/// Counts every SDK call that asks the OS for permission, mints, deletes or
+/// subscribes a token, so the web branch can be shown to make none of them.
+class _CountingMessaging extends MockFirebaseMessaging {
+  int requestPermissionCalls = 0;
+  int getTokenCalls = 0;
+  int deleteTokenCalls = 0;
+  int topicCalls = 0;
+
+  @override
+  Future<NotificationSettings> requestPermission({
+    bool alert = true,
+    bool announcement = false,
+    bool badge = true,
+    bool carPlay = false,
+    bool criticalAlert = false,
+    bool provisional = false,
+    bool sound = true,
+    bool providesAppNotificationSettings = false,
+  }) async {
+    requestPermissionCalls++;
+    return super.requestPermission();
+  }
+
+  @override
+  Future<String?> getToken({
+    String? serviceWorkerScriptPath,
+    String? vapidKey,
+  }) async {
+    getTokenCalls++;
+    return super.getToken(
+      serviceWorkerScriptPath: serviceWorkerScriptPath,
+      vapidKey: vapidKey,
+    );
+  }
+
+  @override
+  Future<void> deleteToken() async {
+    deleteTokenCalls++;
+  }
+
+  @override
+  Future<void> subscribeToTopic(String topic) async {
+    topicCalls++;
+  }
+
+  @override
+  Future<void> unsubscribeFromTopic(String topic) async {
+    topicCalls++;
+  }
+}
+
 void main() {
   // Shared SecureStorage simulation map — wired into the platform-channel
   // handler in setUpAll, cleared per-test in setUp.
@@ -462,6 +513,86 @@ void main() {
           expect(tokenManager.isInitialized, isFalse);
         },
       );
+    });
+
+    // S-91: server push is mobile only, so the web build must never prompt,
+    // mint a token or write a device row.
+    group('Web build (serverPushSupported: false)', () {
+      late _CountingMessaging counting;
+
+      FCMTokenManager build({required bool serverPushSupported}) {
+        counting = _CountingMessaging()
+          ..setFirebaseMessagingState(
+            token: 'test-token-001',
+            authorizationStatus: AuthorizationStatus.authorized,
+          );
+        return FCMTokenManager(
+          userId: 'test-user-123',
+          repository: mockRepo,
+          messaging: counting,
+          serverPushSupported: serverPushSupported,
+        );
+      }
+
+      test('the same calls with push supported do reach the SDK', () async {
+        // Control: proves the counters below can see these calls at all.
+        tokenManager = build(serverPushSupported: true);
+
+        await tokenManager.initialize();
+        await tokenManager.updateTopicSubscriptions(
+          NotificationPreferences.defaults(),
+        );
+
+        expect(counting.requestPermissionCalls, 1);
+        expect(counting.getTokenCalls, greaterThanOrEqualTo(1));
+        expect(counting.topicCalls, greaterThan(0));
+        verify(
+          () => mockRepo.saveTokenToFirestore(any(), any()),
+        ).called(greaterThanOrEqualTo(1));
+      });
+
+      test(
+        'initialize asks for no permission, mints no token, writes nothing',
+        () async {
+          tokenManager = build(serverPushSupported: false);
+
+          await tokenManager.initialize();
+
+          expect(counting.requestPermissionCalls, 0);
+          expect(counting.getTokenCalls, 0);
+          expect(tokenManager.isInitialized, isFalse);
+          expect(secureStore.containsKey('fcm_token'), isFalse);
+          verifyNever(() => mockRepo.saveTokenToFirestore(any(), any()));
+          verifyNever(() => mockRepo.updateDeviceInfo(any(), any()));
+          verifyNever(() => mockRepo.cleanupOldDevices(any(), any()));
+        },
+      );
+
+      test('getCurrentToken and refreshToken do not mint a token', () async {
+        tokenManager = build(serverPushSupported: false);
+
+        expect(await tokenManager.getCurrentToken(), isNull);
+        await tokenManager.refreshToken();
+
+        expect(counting.getTokenCalls, 0);
+        verifyNever(() => mockRepo.saveTokenToFirestore(any(), any()));
+        verifyNever(() => mockRepo.updateTokenTimestamp(any()));
+      });
+
+      test('topics and logout cleanup make no SDK call or write', () async {
+        tokenManager = build(serverPushSupported: false);
+
+        await tokenManager.updateTopicSubscriptions(
+          NotificationPreferences.defaults(),
+        );
+        await tokenManager.unsubscribeFromAllTopics();
+        await tokenManager.cleanup();
+
+        expect(counting.topicCalls, 0);
+        expect(counting.deleteTokenCalls, 0);
+        verifyNever(() => mockRepo.markDeviceInactive(any()));
+        verifyNever(() => mockRepo.removeOldToken(any(), any()));
+      });
     });
   });
 }

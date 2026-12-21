@@ -2,6 +2,7 @@ import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/repositories/interfaces/own_week_reader.dart';
 import 'package:butlery/repositories/interfaces/week_plan_store.dart';
 import 'package:butlery/repositories/interfaces/week_plan_watcher.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
@@ -24,7 +25,11 @@ import 'package:butlery/repositories/household_week_scope.dart';
 /// As a [WeekPlanWatcher] it watches the household's week through
 /// [householdWatcher] and never a person's own. When the scope names another
 /// household, or none, what was kept for the old one is dropped.
-class WeekPlanRouter implements WeeklyMenuPlanRepository, WeekPlanWatcher {
+///
+/// As an [OwnWeekReader] it reads the person's own week whatever the scope
+/// names, for "Min resa" (hushållet del 5b, Vägval B).
+class WeekPlanRouter
+    implements WeeklyMenuPlanRepository, WeekPlanWatcher, OwnWeekReader {
   WeekPlanRouter({
     required WeeklyMenuPlanRepository personal,
     required WeekPlanStore household,
@@ -125,6 +130,14 @@ class WeekPlanRouter implements WeeklyMenuPlanRepository, WeekPlanWatcher {
           date: weekStart,
         );
   }
+
+  /// Asks nothing of the scope and leaves the household's listener and kept
+  /// copies alone: the household week stays what the scope names.
+  @override
+  Future<WeeklyMenuPlan?> fetchOwnWeek({
+    required String userId,
+    required DateTime weekStart,
+  }) => _personal.fetchForWeek(userId: userId, weekStart: weekStart);
 
   @override
   Future<void> save(WeeklyMenuPlan plan) => plan.householdId == null

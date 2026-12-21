@@ -2,11 +2,11 @@
 //
 // Ingredients and instructions: text tabs on a phone, both at once where the
 // caller has the room ([RecipeDetailContent.tabbed] false).
-// BUT-1057: RelatedRecipesSection and UsedInSection added below instructions.
 
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/captured_snackbars.dart';
 import 'package:butlery/models/recipe/ingredient_display_row.dart';
@@ -20,20 +20,15 @@ import 'package:butlery/utils/text/text_formatting.dart';
 import 'package:butlery/utils/text/swedish_character_normalizer.dart';
 import 'package:butlery/viewmodels/recipe/recipe_choice_reading.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
-import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/layout/word_fit.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/image/universal_image_manager.dart' as img;
-import 'package:butlery/widgets/image/image_config.dart';
 import 'package:butlery/widgets/common/input/portion_scaler.dart';
 import 'package:butlery/widgets/cooking/inline_timer_text.dart';
 import 'package:butlery/widgets/recipe/recipe_step_timer.dart';
 import 'package:butlery/widgets/recipe/ingredient_substitution_sheet.dart';
-import 'package:butlery/widgets/tagging/uncertain_tags_line.dart';
-import 'package:butlery/services/tagging/tag_display_utils.dart';
 import 'package:butlery/services/tagging/personal_tag_service.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
@@ -41,11 +36,9 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_opacity.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
-import 'package:butlery/views/recipe_detail/recipe_related_recipes_section.dart';
 import 'package:butlery/widgets/common/butlery_tap_target.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
-import 'package:butlery/views/recipe_detail/borrowed_image_frame.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/widgets/recipe/recipe_section_heading.dart';
 import 'package:butlery/widgets/recipe/recipe_step_row.dart';
@@ -59,13 +52,11 @@ const double _quantityColumnWidth = 70;
 
 enum _RecipeTab { ingredients, instructions }
 
-/// Recipe detail content: tags, images, ingredients, and instructions rendered inline.
 class RecipeDetailContent extends StatefulWidget {
   final RecipeDetailViewModel viewModel;
   final List<String> scaledIngredients;
   final int currentPortions;
   final Function(int, List<String>) onPortionChanged;
-  final Function(List<String>, int) onImageTap;
 
   /// User allergen preferences for filtering displayed allergens
   final Set<String>? userAllergenPrefs;
@@ -88,7 +79,6 @@ class RecipeDetailContent extends StatefulWidget {
     required this.scaledIngredients,
     required this.currentPortions,
     required this.onPortionChanged,
-    required this.onImageTap,
     this.userAllergenPrefs,
     this.userDietaryPrefs,
     this.showCoverage = true,
@@ -129,7 +119,6 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
   List<String> get scaledIngredients => widget.scaledIngredients;
   int get currentPortions => widget.currentPortions;
   Function(int, List<String>) get onPortionChanged => widget.onPortionChanged;
-  Function(List<String>, int) get onImageTap => widget.onImageTap;
   Set<String>? get userAllergenPrefs => widget.userAllergenPrefs;
   Set<String>? get userDietaryPrefs => widget.userDietaryPrefs;
   bool get showCoverage => widget.showCoverage;
@@ -199,20 +188,12 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (_hasEffectiveTags) ...[
-          _buildTags(context),
-          const SizedBox(height: AppDimensions.space4),
-        ],
         if (_hasPersonalTags) ...[
           _PersonalTagsSection(
             tagIds: viewModel.recipe.personalTagIds!,
             tagNames: personalTagNames!,
           ),
           const SizedBox(height: AppDimensions.space8),
-        ],
-        if (recipe.imageUrls.isNotEmpty) ...[
-          _buildImageCarousel(context),
-          const SizedBox(height: AppDimensions.space16),
         ],
         if (widget.tabbed) ...[
           Padding(
@@ -243,11 +224,6 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
               Expanded(child: _buildInstructionsSection(context)),
             ],
           ),
-        const SizedBox(height: AppDimensions.space16),
-        // BUT-1057: Related-recipe sections — hidden when empty. Lists are
-        // resolved in the viewmodel; the sections are purely presentational.
-        RelatedRecipesSection(related: viewModel.relatedRecipes),
-        UsedInSection(usedIn: viewModel.usedInRecipes),
       ],
     );
   }
@@ -420,10 +396,21 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
           label: context.l10n.a11yToggleIngredientDone,
           button: true,
           toggled: isChecked,
+          // Long-press is invisible, so screen readers get the same swap
+          // flow as a named action.
+          customSemanticsActions: {
+            CustomSemanticsAction(
+              label: context.l10n.a11yShowSubstitutionsFor,
+            ): () =>
+                _showSubstitutionSheet(context, parsed.name),
+          },
           child: PressFill(
             surface: PressSurface.base,
             child: InkWell(
               onTap: () => _toggleIngredient(index),
+              // BUT-948 exception: long-press opens the ingredient's
+              // substitution sheet (Malin 2026-12), not multi-select.
+              onLongPress: () => _showSubstitutionSheet(context, parsed.name),
               child: ConstrainedBox(
                 // BUT-2194: a row is a control (tap), so it is at least 48 dp tall
                 // (tokens.json touchTarget).
@@ -516,22 +503,13 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
                               ),
                           ],
                         );
-                        final swap = ButleryTapTarget(
-                          semanticLabel: context.l10n.a11yShowSubstitutionsFor,
-                          onTap: () =>
-                              _showSubstitutionSheet(context, parsed.name),
-                          child: Center(
-                            child: ButleryIcon(
-                              ButleryIcons.swapHorizontal,
-                              size: AppDimensions.iconSizeS,
-                              color: AppModeColors.textDisabled(cs.brightness),
-                            ),
-                          ),
-                        );
                         return Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            ButleryCheckboxMark(checked: isChecked),
+                            ButleryCheckboxMark(
+                              checked: isChecked,
+                              round: true,
+                            ),
                             const SizedBox(width: AppDimensions.space12),
                             if (stacked)
                               Expanded(
@@ -548,7 +526,6 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
                               const SizedBox(width: AppDimensions.space32),
                               Expanded(child: name),
                             ],
-                            swap,
                           ],
                         );
                       },
@@ -758,166 +735,12 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
     });
   }
 
-  /// Whether there are effective tags to display.
-  bool get _hasEffectiveTags {
-    final recipe = viewModel.recipe;
-    final autoTags = recipe.tagResult?.tags ?? <String>{};
-    final userAddedTags = recipe.tagOverrides?.addedTags ?? <String>{};
-    final removedTags = recipe.tagOverrides?.removedTags ?? <String>{};
-    final effectiveTags = autoTags.union(userAddedTags).difference(removedTags);
-    return effectiveTags.isNotEmpty;
-  }
-
   /// Whether there are personal tags to display.
   bool get _hasPersonalTags {
     final tagIds = viewModel.recipe.personalTagIds;
     if (tagIds == null || tagIds.isEmpty) return false;
     if (personalTagNames == null || personalTagNames!.isEmpty) return false;
     return tagIds.any((id) => personalTagNames!.containsKey(id));
-  }
-
-  /// Gets the top 5 effective tags with smart priority.
-  List<String> get _topEffectiveTags {
-    final recipe = viewModel.recipe;
-    final autoTags = recipe.tagResult?.tags ?? <String>{};
-    final userAddedTags = recipe.tagOverrides?.addedTags ?? <String>{};
-    final removedTags = recipe.tagOverrides?.removedTags ?? <String>{};
-    final effectiveTags = autoTags.union(userAddedTags).difference(removedTags);
-    return TagDisplayUtils.getTopTags(effectiveTags, userAddedTags, limit: 5);
-  }
-
-  Widget _buildTags(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final recipe = viewModel.recipe;
-    final userAddedTags = recipe.tagOverrides?.addedTags ?? <String>{};
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: AppDimensions.space16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              ButleryIcon(
-                ButleryIcons.tag,
-                color: cs.onSurface,
-                size: AppDimensions.iconSizeM,
-              ),
-              const SizedBox(width: AppDimensions.space8),
-              Text(
-                context.l10n.recipeTags,
-                style: AppTextStyles.titleMedium,
-              ),
-            ],
-          ),
-          const SizedBox(height: AppDimensions.space4),
-          Wrap(
-            spacing: AppDimensions.space4,
-            runSpacing: AppDimensions.space4,
-            children: _topEffectiveTags.map((tag) {
-              final isUserAdded = userAddedTags.contains(tag);
-              final displayName = TagDisplayUtils.getDisplayName(tag);
-              return ButleryOutlinedBox(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppDimensions.space12,
-                  vertical: AppDimensions.space4,
-                ),
-                color: cs.surface,
-                radius: AppDimensions.radiusPill,
-                borderColor: isUserAdded ? cs.onSurface : cs.outlineVariant,
-                borderWidth: isUserAdded
-                    ? AppDimensions.borderWidthOutlinedEdge
-                    : AppDimensions.borderWidthStandard,
-                child: Text(
-                  displayName,
-                  style: AppTextStyles.labelMedium.copyWith(
-                    color: cs.onSurface,
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-          if (UncertainTagsLine.appliesTo(recipe.tagResult)) ...[
-            const SizedBox(height: AppDimensions.space8),
-            UncertainTagsLine(tagResult: recipe.tagResult!),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildImageCarousel(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final credit = BorrowedImageCredit.forGallery(
-      imageUrls: viewModel.recipe.imageUrls,
-      sourceUrl: viewModel.recipe.sourceUrl,
-    );
-
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest,
-        border: Border.all(color: cs.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header
-          Padding(
-            padding: const EdgeInsets.all(AppDimensions.space16),
-            child: Row(
-              children: [
-                ButleryIcon(
-                  ButleryIcons.image,
-                  color: cs.onSurface,
-                  size: AppDimensions.iconSizeM,
-                ),
-                const SizedBox(width: AppDimensions.space8),
-                Text(
-                  context.l10n.recipeImagesTitle,
-                  style: AppTextStyles.titleMedium,
-                ),
-                const Spacer(),
-                Text(
-                  context.l10n.recipeImageCount(
-                    viewModel.recipe.imageUrls.length,
-                  ),
-                  style: AppTextStyles.bodySmall,
-                ),
-              ],
-            ),
-          ),
-
-          if (credit != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppDimensions.space16,
-                0,
-                AppDimensions.space16,
-                AppDimensions.space8,
-              ),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: credit,
-              ),
-            ),
-          // Image carousel
-          ClipRRect(
-            borderRadius: BorderRadius.zero,
-            child: img.UniversalImageManager.recipeDetail(
-              imageUrls: viewModel.recipe.imageUrls,
-              size: ImageSize.large,
-              showNavigationDots: true,
-              showImageCounter: true,
-              semanticsLabel: viewModel.recipe.title,
-              onImageTap: (index) =>
-                  onImageTap(viewModel.recipe.imageUrls, index),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
   Widget _buildPortionScaler(BuildContext context) {

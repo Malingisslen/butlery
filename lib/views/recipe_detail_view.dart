@@ -3,7 +3,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
-import 'package:butlery/widgets/common/buttons/butlery_close_button.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:flutter/semantics.dart';
@@ -37,6 +36,7 @@ import 'package:butlery/widgets/recipe/recipe_hero_photo_flow.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_comments.dart';
 import 'package:butlery/core/utils/common_dialog_actions.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_sharing_status.dart';
+import 'package:butlery/views/recipe_detail/recipe_related_recipes_section.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_shared_widgets.dart';
 import 'package:butlery/widgets/recipe/recipe_about_section.dart';
 import 'package:butlery/views/recipe_detail/borrowed_image_frame.dart';
@@ -48,8 +48,6 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/recipe/recipe_share_sheet.dart';
 import 'package:butlery/widgets/common/layout_components.dart';
-import 'package:butlery/widgets/realtime/conflict_banner.dart';
-import 'package:butlery/widgets/realtime/recipe_suggestion_notice.dart';
 import 'package:butlery/widgets/recipe/recipe_waiting_row_host.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/widgets/image/image_config.dart';
@@ -71,7 +69,6 @@ import 'package:butlery/core/keyboard/app_actions.dart';
 import 'package:butlery/models/social/content_type.dart';
 import 'package:butlery/models/social_request.dart';
 import 'package:butlery/services/recipe_print_service.dart' as print_service;
-import 'package:butlery/services/social/modules/recipe_share_request_module.dart';
 import 'package:butlery/widgets/image/image_picker_dialogs.dart';
 import 'package:butlery/core/utils/external_link.dart';
 import 'package:butlery/models/realtime/realtime_resource.dart';
@@ -79,8 +76,6 @@ import 'package:butlery/widgets/realtime/restore_overwritten_version.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/services/shopping/recipe_pantry_check.dart';
-import 'package:butlery/widgets/guest/guest_account_sheet.dart';
-import 'package:butlery/widgets/guest/guest_gate.dart';
 
 /// BUT-403 identifier scheme for this view (browser a11y tree hooks):
 ///  - `btn-edit-recipe`     → overflow menu → Edit
@@ -293,11 +288,8 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
   // Q4-03: the pantry the add-to-shopping-list button counts against.
   late final RecipePantryWatcher _pantry;
 
-  // Where the waiting row scrolls to, and whether the share request is still
-  // unanswered.
-  final _shareRequestKey = GlobalKey();
+  // Where the waiting sheet scrolls to for the comments.
   final _commentsKey = GlobalKey();
-  final _shareRequestOpen = ValueNotifier<bool>(true);
 
   @override
   void initState() {
@@ -365,7 +357,6 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
   void dispose() {
     _restorable?.dispose();
     _pantry.dispose();
-    _shareRequestOpen.dispose();
     _userService?.removeListener(_onUserServiceChanged);
     super.dispose();
   }
@@ -525,51 +516,6 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                   SliverToBoxAdapter(
                     child: LayoutComponents.offlineIndicator(),
                   ),
-                  // A conflict on this recipe opens the drawn banner and, from  claim-lint:ok reindented only
-                  // it, the two-column choice (own  claim-lint:ok reindented only
-                  // recipe, both versions shown, the choice is the decision),
-                  // mounted as edit_recipe_view does. Scoped by the recipe's id,
-                  // never by position. On a shared recipe whose edit was kept as a
-                  // suggestion the banner says so and opens it (P5-U27b); without
-                  // a stored suggestion it keeps the choice (PQ-02 = A).
-                  SliverToBoxAdapter(
-                    child: ConflictBanner(filterDocId: recipe.id),
-                  ),
-                  // P5-U27b: suggestions to this recipe, for their 7 days.  claim-lint:ok reindented only
-                  // The owner is found from the  claim-lint:ok reindented only
-                  // recipe's owner id, never from what the page shows. Collapses
-                  // when nothing is kept.
-                  if (!widget.publicCopy)
-                    SliverToBoxAdapter(
-                      child: RecipeSuggestionNotice(
-                        recipeId: recipe.id,
-                        isOwner:
-                            recipe.ownerUid != null &&
-                            recipe.ownerUid ==
-                                ServiceLocator.get<PermissionService>()
-                                    .currentUserId,
-                      ),
-                    ),
-                  if (!widget.publicCopy &&
-                      recipe.ownerUid != null &&
-                      recipe.ownerUid ==
-                          ServiceLocator.get<PermissionService>().currentUserId)
-                    SliverToBoxAdapter(
-                      child: ValueListenableBuilder<bool>(
-                        valueListenable: _shareRequestOpen,
-                        builder: (_, open, _) => RecipeWaitingRowHost(
-                          recipeId: recipe.id,
-                          shareRequestPending:
-                              open &&
-                              widget.shareRequest != null &&
-                              recipe.createdBy ==
-                                  ServiceLocator.get<PermissionService>()
-                                      .currentUserId,
-                          shareRequestKey: _shareRequestKey,
-                          commentsKey: _commentsKey,
-                        ),
-                      ),
-                    ),
                   // App bar with recipe title and actions
                   // BUT-706: a SliverAppBar, because the hero image collapses
                   // into the bar. One bar on both platforms (B-45).
@@ -832,16 +778,6 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                                 recipe: recipe,
                                 value: _MenuAction.profileVisibility,
                               ),
-                            if (ownsMenu)
-                              ButleryMenuChoice(
-                                itemKey: const ValueKey(
-                                  'test-recipe-detail-delete',
-                                ),
-                                value: _MenuAction.delete,
-                                icon: ButleryIcons.trash2,
-                                label: context.l10n.recipeDelete,
-                                danger: true,
-                              ),
                             // Collaboration toggle (owner only)
                             if (!widget.publicCopy &&
                                 recipe.createdBy ==
@@ -900,6 +836,16 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                               iconColor: Theme.of(context).colorScheme.error,
                               label: context.l10n.reportContent,
                             ),
+                            if (ownsMenu)
+                              ButleryMenuChoice(
+                                itemKey: const ValueKey(
+                                  'test-recipe-detail-delete',
+                                ),
+                                value: _MenuAction.delete,
+                                icon: ButleryIcons.trash2,
+                                label: context.l10n.recipeDelete,
+                                danger: true,
+                              ),
                           ],
                           onSelected: (action) => _handleMenuAction(
                             context,
@@ -911,20 +857,6 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                       ),
                     ],
                   ),
-
-                  // Share-request banner: shown when the owner opens their own recipe
-                  // via a share-request notification (FCM nav helper). Lets them
-                  // accept or dismiss the request inline without navigating away.
-                  if (widget.shareRequest != null &&
-                      recipe.createdBy ==
-                          ServiceLocator.get<PermissionService>().currentUserId)
-                    SliverToBoxAdapter(
-                      child: _ShareRequestBanner(
-                        key: _shareRequestKey,
-                        shareRequest: widget.shareRequest!,
-                        onResolved: () => _shareRequestOpen.value = false,
-                      ),
-                    ),
 
                   if (widget.cookbookName != null &&
                       widget.cookbookNote != null)
@@ -962,6 +894,8 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                               actions: _actions,
                               canAddPhoto: _canAddPhoto(recipe),
                               commentsKey: _commentsKey,
+                              waitingRow: _buildWaitingRow(recipe),
+                              cookSnaps: _buildCookSnapGallery(recipe),
                               publicCopy: widget.publicCopy,
                             ),
                           ),
@@ -1037,6 +971,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
               actions: _actions,
               canAddPhoto: _canAddPhoto(recipe),
               publicCopy: widget.publicCopy,
+              waitingRow: _buildWaitingRow(recipe),
             ),
             const SizedBox(height: AppDimensions.space16),
             // BUT-410: render heirloom scan above recipe content so the
@@ -1069,10 +1004,27 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                 onCommentPosted: () => setState(() {}),
               ),
             ],
+            UsedInSection(usedIn: viewModel.usedInRecipes),
+            // Last on the page and never folded (Malin 2026-12-20).
+            RelatedRecipesSection(related: viewModel.relatedRecipes),
             SizedBox(height: bottomPadding + AppDimensions.space32),
           ],
         ),
       ),
+    );
+  }
+
+  /// The one notice row under the facts: a version conflict, and for the
+  /// owner the suggestions, the share request and new comments. A public copy
+  /// is someone else's data, so nothing about it is watched.
+  Widget? _buildWaitingRow(Recipe recipe) {
+    if (widget.publicCopy) return null;
+    final me = ServiceLocator.get<PermissionService>().currentUserId;
+    return RecipeWaitingRowHost(
+      recipeId: recipe.id,
+      commentsKey: _commentsKey,
+      isOwner: recipe.ownerUid != null && recipe.ownerUid == me,
+      shareRequest: recipe.createdBy == me ? widget.shareRequest : null,
     );
   }
 
@@ -1218,6 +1170,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
               ? null
               : () => _actions.showSocialShareDialog(context),
           onExternal: () => _actions.shareRecipe(context),
+          onCopyLink: () => _actions.copyRecipeLink(context),
         );
       case _MenuAction.reTag:
         assert(!widget.readOnly, 'reTag must be unreachable in readOnly mode');
@@ -1362,87 +1315,5 @@ class _PaneLeadingButton extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-/// Banner shown when the recipe owner opens their own recipe in response to a
-/// share-request notification. Lets them accept (share) or dismiss inline.
-class _ShareRequestBanner extends StatefulWidget {
-  const _ShareRequestBanner({
-    super.key,
-    required this.shareRequest,
-    required this.onResolved,
-  });
-
-  final SocialRequest shareRequest;
-  final VoidCallback onResolved;
-
-  @override
-  State<_ShareRequestBanner> createState() => _ShareRequestBannerState();
-}
-
-class _ShareRequestBannerState extends State<_ShareRequestBanner> {
-  bool _dismissed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    if (_dismissed) return const SizedBox.shrink();
-
-    final cs = Theme.of(context).colorScheme;
-    final name = widget.shareRequest.fromUserName.orEmpty();
-
-    return ColoredBox(
-      color: cs.secondaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppDimensions.space16,
-          vertical: AppDimensions.space8,
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                context.l10n.recipeShareRequestBanner(name),
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-            ),
-            const SizedBox(width: AppDimensions.space8),
-            ButleryTextButton(
-              onPressed: () => _onShare(name),
-              label: context.l10n.recipeShareRequestShareAction(name),
-            ),
-            ButleryCloseButton(
-              onPressed: () {
-                setState(() => _dismissed = true);
-                widget.onResolved();
-              },
-              semanticLabel: context.l10n.commonClose,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _onShare(String name) async {
-    if (offerAccountIfGuest(context, GuestAccountReason.share)) return;
-    final ok = await ServiceLocator.get<RecipeShareRequestModule>()
-        .acceptRecipeShareRequest(widget.shareRequest);
-    if (!mounted) return;
-    if (ok) {
-      // Q4-01: a confirmation carries Stäng (content-style-guide.md:97).
-      SnackBarUtils.showSuccess(
-        context,
-        context.l10n.recipeShareRequestShared(name),
-      );
-      setState(() => _dismissed = true);
-      widget.onResolved();
-    } else {
-      SnackBarUtils.showFailure(
-        context,
-        what: context.l10n.recipeShareRequestShareFailed(name),
-        action: FailureAction.retry(() => _onShare(name)),
-      );
-    }
   }
 }

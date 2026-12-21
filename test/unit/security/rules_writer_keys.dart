@@ -8,6 +8,7 @@
 library;
 
 import 'package:butlery/models/acquisition_attribution.dart';
+import 'package:butlery/models/family/household_trip.dart';
 import 'package:butlery/models/admin/signup_invite.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/realtime/menu_ballot.dart';
@@ -245,6 +246,15 @@ const allowlists = <Allowlist>[
         'FirebaseMealBoxRepository.toFirestore, restoreWriteMap and '
         'takeWriteMap; household_meal_box_writes.dart '
         'HouseholdMealBoxWrites.stamp',
+  ),
+  // Hushållet del 5b: a member's own trip.
+  Allowlist(
+    label: 'households/{hid}/household_away',
+    mustContain: 'from',
+    anchor: 'function householdAwayValid',
+    writer:
+        'lib/models/family/household_trip.dart HouseholdTrip.toFirestore, '
+        'written by FirebaseHouseholdTripRepository.saveOwnTrip',
   ),
   // Källtext: the owner-only page text of a link-imported recipe.
   Allowlist(
@@ -593,6 +603,12 @@ Map<String, Set<String>> writtenKeys() => {
       ...FirebaseMealBoxRepository.takeWriteMap(take, writerId: 'a').keys,
     };
   }(),
+  // The one map a trip is written with.
+  'households/{hid}/household_away': HouseholdTrip(
+    uid: 'u',
+    from: DateTime(2026),
+    to: DateTime(2026),
+  ).toFirestore().keys.toSet(),
   // The one map the page text is written with.
   'users/{uid}/recipe_source_texts': RecipeSourceTextOperations.writeMap(
     'x',

@@ -5,26 +5,47 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/family/household_recipe_share_viewmodel.dart';
+import 'package:butlery/widgets/common/list/butlery_disclosure_row.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 
 /// "Dela mina recept med hushållet" on Mitt hushåll (BUT-2561 del 3b).
 /// Draws nothing until the view model says the person plans in a household
 /// week as an adult.
 class HouseholdRecipeShareSection extends StatelessWidget {
-  const HouseholdRecipeShareSection({super.key});
+  const HouseholdRecipeShareSection({
+    this.expanded = true,
+    this.onToggle,
+    super.key,
+  });
+
+  /// Only read when [onToggle] is given; the page owns the fold.
+  final bool expanded;
+  final VoidCallback? onToggle;
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (_) => HouseholdRecipeShareViewModel()..load(),
-      child: const HouseholdRecipeShareContent(),
+      child: HouseholdRecipeShareContent(
+        expanded: expanded,
+        onToggle: onToggle,
+      ),
     );
   }
 }
 
 /// The section body, public so a widget test can feed it a view model.
 class HouseholdRecipeShareContent extends StatelessWidget {
-  const HouseholdRecipeShareContent({super.key});
+  const HouseholdRecipeShareContent({
+    this.expanded = true,
+    this.onToggle,
+    super.key,
+  });
+
+  final bool expanded;
+
+  /// Null draws the section open under its overline, with no fold.
+  final VoidCallback? onToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -39,8 +60,9 @@ class HouseholdRecipeShareContent extends StatelessWidget {
         ? l10n.familyRecipeSharePending
         : l10n.familyRecipeShareOn;
 
-    return ButleryListSection(
-      title: l10n.familyRecipeShareSection,
+    final toggle = onToggle;
+    final section = ButleryListSection(
+      title: toggle == null ? l10n.familyRecipeShareSection : null,
       rows: [
         ButleryListRow.toggle(
           label: l10n.familyRecipeShareTitle,
@@ -63,6 +85,22 @@ class HouseholdRecipeShareContent extends StatelessWidget {
                 ? l10n.familyRecipeShareCountNone
                 : l10n.familyRecipeShareCount(count),
           ),
+      ],
+    );
+    if (toggle == null) return section;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ButleryDisclosureRow(
+          title: l10n.familyRecipeShareSection,
+          summary: vm.isSharing
+              ? l10n.familyRecipeShareSummaryOn
+              : l10n.familyRecipeShareSummaryOff,
+          expanded: expanded,
+          identifier: 'family-recipe-share',
+          onTap: toggle,
+        ),
+        if (expanded) section,
       ],
     );
   }

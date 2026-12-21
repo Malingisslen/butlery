@@ -261,6 +261,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(HouseholdRecipeShareSection), findsOneWidget);
+    expect(
+      find.text('Dela mina recept med hushållet'),
+      findsNothing,
+      reason: 'the switch is behind the fold until it is opened',
+    );
+    await tester.tap(find.text('Dina recept'));
+    await tester.pumpAndSettle();
     expect(find.text('Dela mina recept med hushållet'), findsOneWidget);
   });
 }

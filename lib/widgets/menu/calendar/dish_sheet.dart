@@ -14,7 +14,7 @@ import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/recipe_thumb.dart';
 
-enum DishAction { recipe, whoEats, cook, search, move, remove }
+enum DishAction { recipe, whoEats, cook, swapBack, search, move, remove }
 
 /// What the sheet closes with: an action, or a suggested dish to swap in.
 class DishSheetResult {
@@ -34,7 +34,16 @@ class DishSheet extends StatefulWidget {
     required this.showWhoEats,
     this.cookValue,
     required this.loadSuggestions,
+    this.allergenLine,
+    this.swapBackTitle,
   });
+
+  /// The allergen verdict for the dish, drawn under the heading; null says
+  /// nothing.
+  final Widget? allergenLine;
+
+  /// The dish "Byt rätt" replaced; null hides "Byt tillbaka".
+  final String? swapBackTitle;
 
   final String title;
   final String subtitle;
@@ -97,6 +106,12 @@ class _DishSheetState extends State<DishSheet> {
                       color: cs.onSurfaceVariant,
                     ),
                   ),
+                  if (widget.allergenLine case final line?)
+                    Padding(
+                      key: const ValueKey('dish-sheet-allergen'),
+                      padding: const EdgeInsets.only(top: AppDimensions.space4),
+                      child: line,
+                    ),
                 ],
               ),
             ),
@@ -118,6 +133,12 @@ class _DishSheetState extends State<DishSheet> {
                 l10n.weeklyMealActionCook,
                 DishAction.cook,
                 value: value,
+              ),
+            if (widget.swapBackTitle case final title?)
+              _row(
+                ButleryIcons.swapHorizontal,
+                l10n.weeklyMealActionsSwapBack(title),
+                DishAction.swapBack,
               ),
             _row(
               ButleryIcons.arrowRight,

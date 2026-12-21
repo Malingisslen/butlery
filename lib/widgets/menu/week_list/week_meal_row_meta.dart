@@ -24,37 +24,51 @@ Widget? weekMealRowMeta(
   final l10n = context.l10n;
   final cs = Theme.of(context).colorScheme;
   final quiet = AppTextStyles.labelSmall.copyWith(color: cs.onSurfaceVariant);
-  final unsafe = vm.isAllergenUnsafe(entry.id);
-  // An unsafe verdict wins: "not checked" is never shown beside "contains".
-  final unchecked = !unsafe && vm.isAllergenUnchecked(entry.id);
+  final allergen = mealAllergenLine(context, vm, entry);
   final swappedFrom = previousTitleOf(vm, entry);
   final facts = <String>[
     if (swappedFrom != null) l10n.weeklyMenuSwappedFrom(swappedFrom),
     if (vm.isRecentlyPlaced(entry.id)) l10n.weeklyMenuNewMark,
     ?_eatersAndBoxes(l10n, plan, entry, roster),
   ];
-  if (!unsafe && !unchecked && facts.isEmpty) return null;
+  if (allergen == null && facts.isEmpty) return null;
   return Wrap(
     spacing: AppDimensions.space8,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
-      if (unsafe)
-        _AllergenLine(
-          text: l10n.menuAllergenUnsafeAtMeal,
-          color: cs.error,
-          bold: true,
-          showIcon: true,
-        )
-      else if (unchecked)
-        _AllergenLine(
-          text: l10n.lunchboxUnjudgedMark,
-          color: cs.onSurfaceVariant,
-          bold: true,
-          showIcon: false,
-        ),
+      ?allergen,
       for (final fact in facts) Text('· $fact', style: quiet),
     ],
   );
+}
+
+/// What the household's allergens say about [entry]: "contains" or "not
+/// checked", never both; null when there is nothing to say. The list row and
+/// the dish sheet share it, so the two never word it differently.
+Widget? mealAllergenLine(
+  BuildContext context,
+  WeeklyMenuPlanViewModel vm,
+  WeeklyMenuPlanEntry entry,
+) {
+  final l10n = context.l10n;
+  final cs = Theme.of(context).colorScheme;
+  if (vm.isAllergenUnsafe(entry.id)) {
+    return _AllergenLine(
+      text: l10n.menuAllergenUnsafeAtMeal,
+      color: cs.error,
+      bold: true,
+      showIcon: true,
+    );
+  }
+  if (vm.isAllergenUnchecked(entry.id)) {
+    return _AllergenLine(
+      text: l10n.lunchboxUnjudgedMark,
+      color: cs.onSurfaceVariant,
+      bold: true,
+      showIcon: false,
+    );
+  }
+  return null;
 }
 
 /// The dish [entry] replaced with "Byt rätt", by its current name when the

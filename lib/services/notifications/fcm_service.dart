@@ -46,7 +46,10 @@ class FCMService extends BaseService {
     required FirebaseSharedMenuRepository Function() getSharedMenuRepository,
     required UnifiedRecipeService Function() getRecipeService,
     required PermissionService Function() getPermissionService,
-  }) : _messaging = messaging ?? FirebaseMessaging.instance,
+    bool? serverPushSupported,
+  }) : _serverPushSupported =
+           serverPushSupported ?? FcmPlatformSetup.serverPushSupported,
+       _messaging = messaging ?? FirebaseMessaging.instance,
        _localNotifications =
            localNotifications ?? FlutterLocalNotificationsPlugin(),
        _getUserService = getUserService,
@@ -58,6 +61,7 @@ class FCMService extends BaseService {
   @override
   String get serviceName => 'FCMService';
 
+  final bool _serverPushSupported;
   final FirebaseMessaging _messaging;
   final FlutterLocalNotificationsPlugin _localNotifications;
 
@@ -131,8 +135,9 @@ class FCMService extends BaseService {
         );
         await _setupMessageHandlers();
 
-        final hasConsent = await _hasPushConsent();
-        if (hasConsent) {
+        if (!_serverPushSupported) {
+          AppLogger.info('🔔 FCM: server push is mobile only, no token here');
+        } else if (await _hasPushConsent()) {
           await FcmPlatformSetup.requestPermissions(_messaging);
           await _refreshToken();
           _pushPermissionsRequested = true;
@@ -142,12 +147,14 @@ class FCMService extends BaseService {
           );
         }
 
-        // Cloud Functions send by FCM token; the FID API (register/onRegistered)
-        // needs the server send path moved first (BUT-2508).
-        // ignore: deprecated_member_use
-        _tokenRefreshSubscription = _messaging.onTokenRefresh.listen(
-          _onTokenRefresh,
-        );
+        if (_serverPushSupported) {
+          // Cloud Functions send by FCM token; the FID API (register/onRegistered)
+          // needs the server send path moved first (BUT-2508).
+          // ignore: deprecated_member_use
+          _tokenRefreshSubscription = _messaging.onTokenRefresh.listen(
+            _onTokenRefresh,
+          );
+        }
 
         _isInitialized = true;
         AppLogger.success('FCM service initialized successfully');
@@ -235,7 +242,7 @@ class FCMService extends BaseService {
 
   /// BUT-356, BUT-573 — handle grant *and* revoke mid-session.
   Future<void> _onConsentChanged() async {
-    if (_consentChangeInProgress) return;
+    if (!_serverPushSupported || _consentChangeInProgress) return;
     _consentChangeInProgress = true;
     try {
       final hasConsent = await _hasPushConsent();
@@ -305,6 +312,7 @@ class FCMService extends BaseService {
   }
 
   Future<String?> getToken() async {
+    if (!_serverPushSupported) return null;
     try {
       if (_currentToken != null) {
         return _currentToken;
@@ -347,6 +355,7 @@ class FCMService extends BaseService {
       _onTokenRefresh(token);
 
   Future<void> _onTokenRefresh(String token) async {
+    if (!_serverPushSupported) return;
     try {
       AppLogger.info(
         '🔔 FCM token refreshed: ${token.substring(0, token.length.clamp(0, 20))}...',

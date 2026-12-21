@@ -60,6 +60,14 @@ class ContextualTimeFormatter {
     return DateFormat.yMMMd(localeName).add_Hm().format(dateTime);
   }
 
+  /// Day and abbreviated month with no year ("1 dec"), never promoted or
+  /// demoted by age. For a fact that is a calendar date rather than "how long
+  /// ago", such as when a recipe was last cooked.
+  static String shortDate(DateTime dateTime, {String? localeName}) {
+    // Malin chose "1 dec" over intl's "1 dec." (2026-12-20).
+    return DateFormat.MMMd(localeName).format(dateTime).replaceAll('.', '');
+  }
+
   static bool _isStale(DateTime dateTime) =>
       clock.now().difference(dateTime).abs() > _relativeWindow;
 }

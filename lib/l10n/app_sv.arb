@@ -829,15 +829,6 @@
   },
   "recipeNoInstructions": "Inga instruktioner angivna.",
   "recipeTags": "Taggar",
-  "recipeImagesTitle": "Bilder",
-  "recipeImageCount": "{count, plural, =1{1 bild} other{{count} bilder}}",
-  "@recipeImageCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "recipePersonalTags": "Egna taggar",
   "recipeSearchHint": "Sök bland recepten …",
   "recipeShowMore": "Visa fler recept",
@@ -1186,6 +1177,8 @@
   "recipeSourceStaleBanner": "Källan sparades för länge sedan – en ny extrahering kan skilja sig från originalet.",
   "recipeShareWithFriends": "Dela med vänner",
   "recipeShareExternal": "Dela externt",
+  "recipeCopyLink": "Kopiera länk",
+  "recipeLinkCopied": "Länken kopierades",
   "recipeSourceFrom": "Från {host}",
   "@recipeSourceFrom": {
     "placeholders": {
@@ -9334,6 +9327,15 @@
       }
     }
   },
+  "weeklyMenuCellEatersTraveller": "{count, plural, =0{ingen äter, du är bortrest} other{{count} äter, du är bortrest}}",
+  "@weeklyMenuCellEatersTraveller": {
+    "description": "Calendar cell on the household week, for the signed-in member whose own trip covers this meal: how many of the others eat.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "weeklyMenuCellEatersAndBoxes": "{eaters} + {boxes, plural, =1{1 låda} other{{boxes} lådor}}",
   "@weeklyMenuCellEatersAndBoxes": {
     "description": "Calendar cell of a middag that also makes lunchboxes.",
@@ -9490,6 +9492,7 @@
   "a11yWeeklyMenuSelectEntry": "Välj för att flytta",
   "pantrySectionExpiring": "Går ut snart",
   "pantryShowRecipes": "Visa recept",
+  "pantryRecipesPromptExpiring": "Vill du ha förslag på recept som använder dem?",
   "pantryRecipesTitle": "Recept med det du har",
   "pantryRecipesEmpty": "Inga av dina recept använder något du har hemma ännu.",
   "pantryRecipeHaveAll": "Allt finns hemma",
@@ -10569,6 +10572,14 @@
     "description": "BUT-1057: heading for the related-recipes section in recipe detail and edit form."
   },
   "recipeUsedInSectionTitle": "Används i",
+  "recipeUsedInSummary": "{count, plural, one{1 recept} other{{count} recept}}",
+  "@recipeUsedInSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "@recipeUsedInSectionTitle": {
     "description": "BUT-1057: heading for the reverse-link section showing recipes that link to this one."
   },
@@ -10711,6 +10722,10 @@
         "type": "int"
       }
     }
+  },
+  "menuEatersTraveller": "Bortrest",
+  "@menuEatersTraveller": {
+    "description": "Who's eating sheet: shown on the chip of a member away on a trip at this meal; the chip cannot be ticked."
   },
   "menuEatersFewerPortions": "färre portioner än personer",
   "menuEatersHousehold": "Hushållet",
@@ -11400,7 +11415,7 @@
   },
   "recipeAddPhoto": "Lägg till foto",
   "@recipeAddPhoto": {
-    "description": "BUT-2311: chip in the recipe page's chip row for a recipe without a photo, shown to whoever can edit it. Opens the recipe editor, where the photo is added."
+    "description": "The full-width row where the image would sit on a recipe page without a photo, shown to whoever can add one; also the name of the camera button on a recipe's photo. Opens the photo source sheet."
   },
   "imageRetriesWhenOnline": "Försöker igen när nätet är tillbaka",
   "@imageRetriesWhenOnline": {
@@ -12105,6 +12120,7 @@
     }
   },
   "profileDeleteNoRecallWindow": "Kontot raderas efter 7 dagar. Loggar du in innan dess kan du ångra raderingen.",
+  "profileDeleteFetchData": "Hämta mina uppgifter först",
   "profileDeleteReasonLabel": "Varför raderar du kontot?",
   "profileDeleteReasonHint": "Till exempel: använder appen inte längre",
   "profileDeleteReasonHelp": "Skälet följer med till revisionsraden. Det är det enda spåret som finns efteråt, därför frågar vi före.",
@@ -12574,6 +12590,15 @@
     }
   },
   "recipeAllAtHome": "Allt finns hemma",
+  "recipeResumeStep": "Du var på steg {step}",
+  "@recipeResumeStep": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeResumeAction": "Fortsätt laga",
   "@recipeAllAtHome": {
     "description": "Q6-09 = C (produktbeslut 2026-09-27b): shown in place of the recipe's add-to-shopping-list button when the pantry covers every ingredient; text, not a button. Also the name of the photo's shopping button on someone else's recipe then."
   },
@@ -14323,6 +14348,15 @@
     "description": "Mer, omtänkt del 2 (2026-10-11): subtitle part on the signed-in user's own account row"
   },
   "familyPeopleSection": "Personer i hushållet",
+  "familyPeopleCount": "{count, plural, =1{1 person} other{{count} personer}}",
+  "@familyPeopleCount": {
+    "description": "Summary on the folded 'People in the household' row of Familj & hushåll: how many people the household holds.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "familyAllergiesCount": "{on} av {total} på",
   "@familyAllergiesCount": {
     "description": "Subtitle of the household allergy row: how many of the allergy switches are on.",
@@ -14357,6 +14391,14 @@
   "familyRecipeShareSection": "Dina recept",
   "@familyRecipeShareSection": {
     "description": "BUT-2561 del 3b: section on Familj & hushåll for sharing own recipes with the household"
+  },
+  "familyRecipeShareSummaryOn": "På",
+  "@familyRecipeShareSummaryOn": {
+    "description": "Summary on the folded 'Your recipes' row of Familj & hushåll when sharing with the household is on."
+  },
+  "familyRecipeShareSummaryOff": "Av",
+  "@familyRecipeShareSummaryOff": {
+    "description": "Summary on the folded 'Your recipes' row of Familj & hushåll when sharing with the household is off."
   },
   "familyRecipeShareTitle": "Dela mina recept med hushållet",
   "@familyRecipeShareTitle": {
@@ -19908,6 +19950,11 @@
   "@weeklyMealActionsOpenRecipe": {"description": "Meal actions sheet: weeklyMealActionsOpenRecipe"},
   "weeklyMealActionsWhoEats": "Vilka äter?",
   "@weeklyMealActionsWhoEats": {"description": "Meal actions sheet: weeklyMealActionsWhoEats"},
+  "weeklyMealActionsSwapBack": "Byt tillbaka till {title}",
+  "@weeklyMealActionsSwapBack": {
+    "description": "Meal actions sheet: put back the dish Byt rätt replaced",
+    "placeholders": {"title": {"type": "String"}}
+  },
   "weeklyMealActionsMove": "Flytta",
   "@weeklyMealActionsMove": {"description": "Meal actions sheet: weeklyMealActionsMove"},
   "weeklyMealMoveTitle": "Flytta {dish}",
@@ -20452,11 +20499,20 @@
   },
   "recipeAboutTitle": "Om receptet",
   "@recipeAboutTitle": {
-    "description": "Spår B 3c: heading of the collapsible recipe-page section holding the description and the full allergen assessment."
+    "description": "Spår B 3c: the recipe-page row, and the title of the sheet it opens, holding the full allergen assessment, the description and the tags."
   },
   "recipeAllergenRowContains": "Innehåller {allergens}",
   "@recipeAllergenRowContains": {
     "description": "Spår B 3c: the red row under the recipe page's fact row, naming the viewer's tracked allergens the recipe contains, comma-separated.",
+    "placeholders": {
+      "allergens": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeAllergenRowUnchecked": "Ej kontrollerat: {allergens}",
+  "@recipeAllergenRowUnchecked": {
+    "description": "Spår B 3c: the neutral row under the recipe page's fact row (and under the red row when both show), naming the viewer's tracked allergens whose verdict is not known, comma-separated, lower case. Opens Om receptet. Unknown allergen status is never worded as safe.",
     "placeholders": {
       "allergens": {
         "type": "String"
@@ -20470,6 +20526,10 @@
   "a11yRecipeAboutToggle": "Visa eller dölj",
   "@a11yRecipeAboutToggle": {
     "description": "Spår B 3c: screen-reader action on the Om receptet heading; the visible heading names the section and Semantics(expanded:) announces the state."
+  },
+  "a11yRecipeAboutOpen": "Öppna",
+  "@a11yRecipeAboutOpen": {
+    "description": "Screen-reader action on the Om receptet row of the recipe page, which opens the sheet with the allergen assessment, the description and the tags; the visible heading names it."
   },
   "weeklyMealSheetSubtitle": "{day} · {meal}",
   "@weeklyMealSheetSubtitle": {"description": "Dish sheet subtitle: day and meal", "placeholders": {"day": {"type": "String"}, "meal": {"type": "String"}}},
@@ -21261,5 +21321,71 @@
   "dishWishesComingAlong": "{count, plural, =1{1 önskning kommer med} other{{count} önskningar kommer med}}",
   "@dishWishesComingAlong": {"description": "Line on the household week after a suggestion: how many dish wishes were placed", "placeholders": {"count": {"type": "int"}}},
   "weeklyMenuEmptyHintTeen": "En vuxen i hushållet planerar veckan. Du kan önska en rätt.",
-  "@weeklyMenuEmptyHintTeen": {"description": "Empty-week card hint for a household member who cannot edit the week (a teen); the prompt the usual hint points to is not theirs (hushållet del 6b)."}
+  "@weeklyMenuEmptyHintTeen": {"description": "Empty-week card hint for a household member who cannot edit the week (a teen); the prompt the usual hint points to is not theirs (hushållet del 6b)."},
+  "recipeWaitingSheetTitle": "Väntar på dig",
+  "@recipeWaitingSheetTitle": {"description": "Title of the sheet that lists what waits on a recipe."},
+  "recipeWaitingSee": "Se",
+  "@recipeWaitingSee": {"description": "Action on a row in the waiting sheet that opens the thing waiting."},
+  "recipeWaitingConflict": "Två versioner av receptet. {name} ändrade samtidigt.",
+  "@recipeWaitingConflict": {"description": "Waiting sheet row: a version conflict; name = who made the other change.", "placeholders": {"name": {"type": "String"}}},
+  "recipeWaitingConflictUnnamed": "Två versioner av receptet. Någon ändrade samtidigt.",
+  "@recipeWaitingConflictUnnamed": {"description": "Waiting sheet row: a version conflict when the other editor has no known name."},
+  "recipeWaitingConflictOtherDevice": "Två versioner av receptet. Du sparade från en annan enhet.",
+  "@recipeWaitingConflictOtherDevice": {"description": "Waiting sheet row: a version conflict with the user's own save from another device."},
+  "recipeWaitingSuggestion": "{name} föreslog en ändring",
+  "@recipeWaitingSuggestion": {"description": "Waiting sheet row: a pending suggestion; name = who suggested it.", "placeholders": {"name": {"type": "String"}}},
+  "recipeWaitingSuggestionUnnamed": "Någon föreslog en ändring",
+  "@recipeWaitingSuggestionUnnamed": {"description": "Waiting sheet row: a pending suggestion whose author has no known name."},
+  "recipeWaitingComments": "{count, plural, =1{1 ny kommentar} other{{count} nya kommentarer}}",
+  "@recipeWaitingComments": {"description": "Waiting sheet row: comments written since the owner last had the comments open.", "placeholders": {"count": {"type": "int"}}},
+  "tripMenuRow": "Jag är bortrest",
+  "@tripMenuRow": {"description": "Veckomenyns ⋮-menu row that opens the trip sheet (household week)"},
+  "tripMenuRowSubtitle": "Egen vecka med egen lista de dagarna",
+  "@tripMenuRowSubtitle": {"description": "Subtitle of the trip row in the week menu's overflow menu"},
+  "tripSheetTitle": "Jag är bortrest",
+  "@tripSheetTitle": {"description": "Title of the trip sheet"},
+  "tripSheetIntro": "Välj dagarna. Du får en egen vecka med egen lista de dagarna, och hemma räknas du som borta.",
+  "@tripSheetIntro": {"description": "Intro text in the trip sheet"},
+  "tripSheetWeekHeading": "Vecka {week}",
+  "@tripSheetWeekHeading": {"description": "Heading above the day chips: the shown week's number", "placeholders": {"week": {"type": "int"}}},
+  "tripSheetPrevWeek": "Förra veckan",
+  "@tripSheetPrevWeek": {"description": "Screen-reader label of the previous-week arrow in the trip sheet"},
+  "tripSheetNextWeek": "Nästa vecka",
+  "@tripSheetNextWeek": {"description": "Screen-reader label of the next-week arrow in the trip sheet"},
+  "tripDayFirst": "Första dag",
+  "@tripDayFirst": {"description": "Screen-reader value of the chip that starts the trip"},
+  "tripDayLast": "Sista dag",
+  "@tripDayLast": {"description": "Screen-reader value of the chip that ends the trip"},
+  "tripDayOnly": "Första och sista dag",
+  "@tripDayOnly": {"description": "Screen-reader value of the chip when the trip is one day"},
+  "tripSheetSummary": "{count, plural, =1{1 dag} other{{count} dagar}}: {from} – {to}",
+  "@tripSheetSummary": {"description": "Line under the chips summing up the chosen trip", "placeholders": {"count": {"type": "int"}, "from": {"type": "String"}, "to": {"type": "String"}}},
+  "tripSheetLimit": "{days, plural, =1{En resa kan vara högst 1 dag.} other{En resa kan vara högst {days} dagar.}}",
+  "@tripSheetLimit": {"description": "Shown when the chosen trip has reached the longest allowed length", "placeholders": {"days": {"type": "int"}}},
+  "tripSheetCreate": "Skapa min resvecka",
+  "@tripSheetCreate": {"description": "Primary button of the trip sheet when no trip exists"},
+  "tripSheetSave": "Spara",
+  "@tripSheetSave": {"description": "Primary button of the trip sheet when a trip exists"},
+  "tripSheetDelete": "Ta bort resan",
+  "@tripSheetDelete": {"description": "Secondary button that removes the trip, and the confirm button"},
+  "tripSheetDeleteTitle": "Ta bort resan?",
+  "@tripSheetDeleteTitle": {"description": "Title of the confirm dialog for removing the trip"},
+  "tripSheetDeleteBody": "Du räknas som hemma igen. Din resevecka finns kvar som en vanlig egen vecka.",
+  "@tripSheetDeleteBody": {"description": "Body of the confirm dialog for removing the trip"},
+  "tripSheetOffline": "Ingen anslutning. Resan sparades inte.",
+  "@tripSheetOffline": {"description": "Error in the trip sheet when saving or removing is attempted offline"},
+  "tripSheetRefused": "Det gick inte att spara resan.",
+  "@tripSheetRefused": {"description": "Error in the trip sheet when the server refuses the trip"},
+  "weeklyMenuCellEatersBoxesTraveller": "{eaters, plural, =0{ingen äter} other{{eaters} äter}} + {boxes, plural, =1{1 låda} other{{boxes} lådor}}, du är bortrest",
+  "@weeklyMenuCellEatersBoxesTraveller": {"description": "Calendar cell of a middag that makes lunchboxes, for the member whose own trip covers it", "placeholders": {"eaters": {"type": "int"}, "boxes": {"type": "int"}}},
+  "weeklyMenuTripTabHousehold": "Hushållets vecka",
+  "@weeklyMenuTripTabHousehold": {"description": "Tab over the week menu calendar that shows the household week, while the person's own trip touches the shown week"},
+  "weeklyMenuTripTabTrip": "Min resa",
+  "@weeklyMenuTripTabTrip": {"description": "Tab over the week menu calendar that shows the person's own week for their trip days"},
+  "weeklyMenuTripLine": "Min resa · {days}",
+  "@weeklyMenuTripLine": {"description": "Line under the tabs on Min resa: the trip's days in the shown week, e.g. \"tis–tor\"", "placeholders": {"days": {"type": "String"}}},
+  "weeklyMenuTripDays": "{from}–{to}",
+  "@weeklyMenuTripDays": {"description": "The trip's first and last day in the shown week, as weekday abbreviations", "placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
+  "weeklyMenuTripBand": "Din egen vecka medan du är bortrest. Varorna går till din egen lista.",
+  "@weeklyMenuTripBand": {"description": "Band on Min resa explaining whose week and which shopping list it is"}
 }

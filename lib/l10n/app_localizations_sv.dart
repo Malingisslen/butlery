@@ -1145,20 +1145,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeTags => 'Taggar';
 
   @override
-  String get recipeImagesTitle => 'Bilder';
-
-  @override
-  String recipeImageCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count bilder',
-      one: '1 bild',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get recipePersonalTags => 'Egna taggar';
 
   @override
@@ -1715,6 +1701,12 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get recipeShareExternal => 'Dela externt';
+
+  @override
+  String get recipeCopyLink => 'Kopiera länk';
+
+  @override
+  String get recipeLinkCopied => 'Länken kopierades';
 
   @override
   String recipeSourceFrom(String host) {
@@ -13839,6 +13831,17 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String weeklyMenuCellEatersTraveller(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count äter, du är bortrest',
+      zero: 'ingen äter, du är bortrest',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String weeklyMenuCellEatersAndBoxes(int eaters, int boxes) {
     String _temp0 = intl.Intl.pluralLogic(
       boxes,
@@ -14020,6 +14023,10 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get pantryShowRecipes => 'Visa recept';
+
+  @override
+  String get pantryRecipesPromptExpiring =>
+      'Vill du ha förslag på recept som använder dem?';
 
   @override
   String get pantryRecipesTitle => 'Recept med det du har';
@@ -14882,6 +14889,17 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeUsedInSectionTitle => 'Används i';
 
   @override
+  String recipeUsedInSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recept',
+      one: '1 recept',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get recipeRelatedLinkButton => '+ Länka relaterat recept';
 
   @override
@@ -15066,6 +15084,9 @@ class AppLocalizationsSv extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get menuEatersTraveller => 'Bortrest';
 
   @override
   String get menuEatersFewerPortions => 'färre portioner än personer';
@@ -16443,6 +16464,9 @@ class AppLocalizationsSv extends AppLocalizations {
       'Kontot raderas efter 7 dagar. Loggar du in innan dess kan du ångra raderingen.';
 
   @override
+  String get profileDeleteFetchData => 'Hämta mina uppgifter först';
+
+  @override
   String get profileDeleteReasonLabel => 'Varför raderar du kontot?';
 
   @override
@@ -17161,6 +17185,14 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get recipeAllAtHome => 'Allt finns hemma';
+
+  @override
+  String recipeResumeStep(int step) {
+    return 'Du var på steg $step';
+  }
+
+  @override
+  String get recipeResumeAction => 'Fortsätt laga';
 
   @override
   String recipePantryLessened(String names) {
@@ -18513,6 +18545,17 @@ class AppLocalizationsSv extends AppLocalizations {
   String get familyPeopleSection => 'Personer i hushållet';
 
   @override
+  String familyPeopleCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personer',
+      one: '1 person',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String familyAllergiesCount(int on, int total) {
     return '$on av $total på';
   }
@@ -18531,6 +18574,12 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get familyRecipeShareSection => 'Dina recept';
+
+  @override
+  String get familyRecipeShareSummaryOn => 'På';
+
+  @override
+  String get familyRecipeShareSummaryOff => 'Av';
 
   @override
   String get familyRecipeShareTitle => 'Dela mina recept med hushållet';
@@ -23830,6 +23879,11 @@ class AppLocalizationsSv extends AppLocalizations {
   String get weeklyMealActionsWhoEats => 'Vilka äter?';
 
   @override
+  String weeklyMealActionsSwapBack(String title) {
+    return 'Byt tillbaka till $title';
+  }
+
+  @override
   String get weeklyMealActionsMove => 'Flytta';
 
   @override
@@ -24235,10 +24289,18 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String recipeAllergenRowUnchecked(String allergens) {
+    return 'Ej kontrollerat: $allergens';
+  }
+
+  @override
   String get a11yRecipeAllergenRowOpen => 'Visa allergenbedömningen';
 
   @override
   String get a11yRecipeAboutToggle => 'Visa eller dölj';
+
+  @override
+  String get a11yRecipeAboutOpen => 'Öppna';
 
   @override
   String weeklyMealSheetSubtitle(String day, String meal) {
@@ -25221,4 +25283,156 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get weeklyMenuEmptyHintTeen =>
       'En vuxen i hushållet planerar veckan. Du kan önska en rätt.';
+
+  @override
+  String get recipeWaitingSheetTitle => 'Väntar på dig';
+
+  @override
+  String get recipeWaitingSee => 'Se';
+
+  @override
+  String recipeWaitingConflict(String name) {
+    return 'Två versioner av receptet. $name ändrade samtidigt.';
+  }
+
+  @override
+  String get recipeWaitingConflictUnnamed =>
+      'Två versioner av receptet. Någon ändrade samtidigt.';
+
+  @override
+  String get recipeWaitingConflictOtherDevice =>
+      'Två versioner av receptet. Du sparade från en annan enhet.';
+
+  @override
+  String recipeWaitingSuggestion(String name) {
+    return '$name föreslog en ändring';
+  }
+
+  @override
+  String get recipeWaitingSuggestionUnnamed => 'Någon föreslog en ändring';
+
+  @override
+  String recipeWaitingComments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nya kommentarer',
+      one: '1 ny kommentar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tripMenuRow => 'Jag är bortrest';
+
+  @override
+  String get tripMenuRowSubtitle => 'Egen vecka med egen lista de dagarna';
+
+  @override
+  String get tripSheetTitle => 'Jag är bortrest';
+
+  @override
+  String get tripSheetIntro =>
+      'Välj dagarna. Du får en egen vecka med egen lista de dagarna, och hemma räknas du som borta.';
+
+  @override
+  String tripSheetWeekHeading(int week) {
+    return 'Vecka $week';
+  }
+
+  @override
+  String get tripSheetPrevWeek => 'Förra veckan';
+
+  @override
+  String get tripSheetNextWeek => 'Nästa vecka';
+
+  @override
+  String get tripDayFirst => 'Första dag';
+
+  @override
+  String get tripDayLast => 'Sista dag';
+
+  @override
+  String get tripDayOnly => 'Första och sista dag';
+
+  @override
+  String tripSheetSummary(int count, String from, String to) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dagar',
+      one: '1 dag',
+    );
+    return '$_temp0: $from – $to';
+  }
+
+  @override
+  String tripSheetLimit(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'En resa kan vara högst $days dagar.',
+      one: 'En resa kan vara högst 1 dag.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tripSheetCreate => 'Skapa min resvecka';
+
+  @override
+  String get tripSheetSave => 'Spara';
+
+  @override
+  String get tripSheetDelete => 'Ta bort resan';
+
+  @override
+  String get tripSheetDeleteTitle => 'Ta bort resan?';
+
+  @override
+  String get tripSheetDeleteBody =>
+      'Du räknas som hemma igen. Din resevecka finns kvar som en vanlig egen vecka.';
+
+  @override
+  String get tripSheetOffline => 'Ingen anslutning. Resan sparades inte.';
+
+  @override
+  String get tripSheetRefused => 'Det gick inte att spara resan.';
+
+  @override
+  String weeklyMenuCellEatersBoxesTraveller(int eaters, int boxes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      eaters,
+      locale: localeName,
+      other: '$eaters äter',
+      zero: 'ingen äter',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      boxes,
+      locale: localeName,
+      other: '$boxes lådor',
+      one: '1 låda',
+    );
+    return '$_temp0 + $_temp1, du är bortrest';
+  }
+
+  @override
+  String get weeklyMenuTripTabHousehold => 'Hushållets vecka';
+
+  @override
+  String get weeklyMenuTripTabTrip => 'Min resa';
+
+  @override
+  String weeklyMenuTripLine(String days) {
+    return 'Min resa · $days';
+  }
+
+  @override
+  String weeklyMenuTripDays(String from, String to) {
+    return '$from–$to';
+  }
+
+  @override
+  String get weeklyMenuTripBand =>
+      'Din egen vecka medan du är bortrest. Varorna går till din egen lista.';
 }

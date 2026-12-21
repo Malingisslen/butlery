@@ -508,7 +508,6 @@ void main() {
             scaledIngredients: recipe.ingredients,
             currentPortions: 4,
             onPortionChanged: (_, _) {},
-            onImageTap: (_, _) {},
             personalTagNames: const {
               'a': 'Favorit',
               'b': 'Vardag',
@@ -585,10 +584,10 @@ void main() {
       expect(ingredient, findsOneWidget);
       expect(announcedLines(tester, ingredient), contains('köttfärs'));
 
-      final substitutions = find.bySemanticsLabel(RegExp('^Visa substitut'));
-      expect(substitutions, findsOneWidget);
+      // The swap glyph is gone; its flow is a long-press, so no row of its own.
+      expect(find.bySemanticsLabel(RegExp('^Visa substitut')), findsNothing);
 
-      for (final row in [more, ingredient, substitutions]) {
+      for (final row in [more, ingredient]) {
         expectNothingAnnouncedTwice(tester, row);
         expectActivatable(tester, row);
       }

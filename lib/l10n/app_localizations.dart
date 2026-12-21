@@ -1850,18 +1850,6 @@ abstract class AppLocalizations {
   /// **'Taggar'**
   String get recipeTags;
 
-  /// No description provided for @recipeImagesTitle.
-  ///
-  /// In sv, this message translates to:
-  /// **'Bilder'**
-  String get recipeImagesTitle;
-
-  /// No description provided for @recipeImageCount.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 bild} other{{count} bilder}}'**
-  String recipeImageCount(int count);
-
   /// No description provided for @recipePersonalTags.
   ///
   /// In sv, this message translates to:
@@ -2701,6 +2689,18 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Dela externt'**
   String get recipeShareExternal;
+
+  /// No description provided for @recipeCopyLink.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kopiera länk'**
+  String get recipeCopyLink;
+
+  /// No description provided for @recipeLinkCopied.
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken kopierades'**
+  String get recipeLinkCopied;
 
   /// No description provided for @recipeSourceFrom.
   ///
@@ -21377,6 +21377,12 @@ abstract class AppLocalizations {
   /// **'{count} äter'**
   String weeklyMenuCellEaters(int count);
 
+  /// Calendar cell on the household week, for the signed-in member whose own trip covers this meal: how many of the others eat.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =0{ingen äter, du är bortrest} other{{count} äter, du är bortrest}}'**
+  String weeklyMenuCellEatersTraveller(int count);
+
   /// Calendar cell of a middag that also makes lunchboxes.
   ///
   /// In sv, this message translates to:
@@ -21622,6 +21628,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Visa recept'**
   String get pantryShowRecipes;
+
+  /// No description provided for @pantryRecipesPromptExpiring.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vill du ha förslag på recept som använder dem?'**
+  String get pantryRecipesPromptExpiring;
 
   /// No description provided for @pantryRecipesTitle.
   ///
@@ -23038,6 +23050,12 @@ abstract class AppLocalizations {
   /// **'Används i'**
   String get recipeUsedInSectionTitle;
 
+  /// No description provided for @recipeUsedInSummary.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, one{1 recept} other{{count} recept}}'**
+  String recipeUsedInSummary(int count);
+
   /// BUT-1057: button label that opens the related-recipe picker in the edit form.
   ///
   /// In sv, this message translates to:
@@ -23337,6 +23355,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{count, plural, =1{varav 1 gäst} other{varav {count} gäster}}'**
   String menuEatersGuests(int count);
+
+  /// Who's eating sheet: shown on the chip of a member away on a trip at this meal; the chip cannot be ticked.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bortrest'**
+  String get menuEatersTraveller;
 
   /// No description provided for @menuEatersFewerPortions.
   ///
@@ -24418,7 +24442,7 @@ abstract class AppLocalizations {
   /// **'Den här delen kunde inte visas.'**
   String get errorPartNotShown;
 
-  /// BUT-2311: chip in the recipe page's chip row for a recipe without a photo, shown to whoever can edit it. Opens the recipe editor, where the photo is added.
+  /// The full-width row where the image would sit on a recipe page without a photo, shown to whoever can add one; also the name of the camera button on a recipe's photo. Opens the photo source sheet.
   ///
   /// In sv, this message translates to:
   /// **'Lägg till foto'**
@@ -25311,6 +25335,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Kontot raderas efter 7 dagar. Loggar du in innan dess kan du ångra raderingen.'**
   String get profileDeleteNoRecallWindow;
+
+  /// No description provided for @profileDeleteFetchData.
+  ///
+  /// In sv, this message translates to:
+  /// **'Hämta mina uppgifter först'**
+  String get profileDeleteFetchData;
 
   /// No description provided for @profileDeleteReasonLabel.
   ///
@@ -26385,6 +26415,18 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Allt finns hemma'**
   String get recipeAllAtHome;
+
+  /// No description provided for @recipeResumeStep.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du var på steg {step}'**
+  String recipeResumeStep(int step);
+
+  /// No description provided for @recipeResumeAction.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fortsätt laga'**
+  String get recipeResumeAction;
 
   /// Q4-03: ingredients added with the difference only, because some is at home.
   ///
@@ -28510,6 +28552,12 @@ abstract class AppLocalizations {
   /// **'Personer i hushållet'**
   String get familyPeopleSection;
 
+  /// Summary on the folded 'People in the household' row of Familj & hushåll: how many people the household holds.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 person} other{{count} personer}}'**
+  String familyPeopleCount(int count);
+
   /// Subtitle of the household allergy row: how many of the allergy switches are on.
   ///
   /// In sv, this message translates to:
@@ -28545,6 +28593,18 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Dina recept'**
   String get familyRecipeShareSection;
+
+  /// Summary on the folded 'Your recipes' row of Familj & hushåll when sharing with the household is on.
+  ///
+  /// In sv, this message translates to:
+  /// **'På'**
+  String get familyRecipeShareSummaryOn;
+
+  /// Summary on the folded 'Your recipes' row of Familj & hushåll when sharing with the household is off.
+  ///
+  /// In sv, this message translates to:
+  /// **'Av'**
+  String get familyRecipeShareSummaryOff;
 
   /// BUT-2561 del 3b: switch title
   ///
@@ -36275,6 +36335,12 @@ abstract class AppLocalizations {
   /// **'Vilka äter?'**
   String get weeklyMealActionsWhoEats;
 
+  /// Meal actions sheet: put back the dish Byt rätt replaced
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt tillbaka till {title}'**
+  String weeklyMealActionsSwapBack(String title);
+
   /// Meal actions sheet: weeklyMealActionsMove
   ///
   /// In sv, this message translates to:
@@ -36845,7 +36911,7 @@ abstract class AppLocalizations {
   /// **'{names} + {count} till'**
   String shoppingRowDishesMore(String names, int count);
 
-  /// Spår B 3c: heading of the collapsible recipe-page section holding the description and the full allergen assessment.
+  /// Spår B 3c: the recipe-page row, and the title of the sheet it opens, holding the full allergen assessment, the description and the tags.
   ///
   /// In sv, this message translates to:
   /// **'Om receptet'**
@@ -36856,6 +36922,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Innehåller {allergens}'**
   String recipeAllergenRowContains(String allergens);
+
+  /// Spår B 3c: the neutral row under the recipe page's fact row (and under the red row when both show), naming the viewer's tracked allergens whose verdict is not known, comma-separated, lower case. Opens Om receptet. Unknown allergen status is never worded as safe.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ej kontrollerat: {allergens}'**
+  String recipeAllergenRowUnchecked(String allergens);
 
   /// Spår B 3c: screen-reader action on the allergen row. Opens Om receptet.
   ///
@@ -36868,6 +36940,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Visa eller dölj'**
   String get a11yRecipeAboutToggle;
+
+  /// Screen-reader action on the Om receptet row of the recipe page, which opens the sheet with the allergen assessment, the description and the tags; the visible heading names it.
+  ///
+  /// In sv, this message translates to:
+  /// **'Öppna'**
+  String get a11yRecipeAboutOpen;
 
   /// Dish sheet subtitle: day and meal
   ///
@@ -38242,6 +38320,204 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'En vuxen i hushållet planerar veckan. Du kan önska en rätt.'**
   String get weeklyMenuEmptyHintTeen;
+
+  /// Title of the sheet that lists what waits on a recipe.
+  ///
+  /// In sv, this message translates to:
+  /// **'Väntar på dig'**
+  String get recipeWaitingSheetTitle;
+
+  /// Action on a row in the waiting sheet that opens the thing waiting.
+  ///
+  /// In sv, this message translates to:
+  /// **'Se'**
+  String get recipeWaitingSee;
+
+  /// Waiting sheet row: a version conflict; name = who made the other change.
+  ///
+  /// In sv, this message translates to:
+  /// **'Två versioner av receptet. {name} ändrade samtidigt.'**
+  String recipeWaitingConflict(String name);
+
+  /// Waiting sheet row: a version conflict when the other editor has no known name.
+  ///
+  /// In sv, this message translates to:
+  /// **'Två versioner av receptet. Någon ändrade samtidigt.'**
+  String get recipeWaitingConflictUnnamed;
+
+  /// Waiting sheet row: a version conflict with the user's own save from another device.
+  ///
+  /// In sv, this message translates to:
+  /// **'Två versioner av receptet. Du sparade från en annan enhet.'**
+  String get recipeWaitingConflictOtherDevice;
+
+  /// Waiting sheet row: a pending suggestion; name = who suggested it.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} föreslog en ändring'**
+  String recipeWaitingSuggestion(String name);
+
+  /// Waiting sheet row: a pending suggestion whose author has no known name.
+  ///
+  /// In sv, this message translates to:
+  /// **'Någon föreslog en ändring'**
+  String get recipeWaitingSuggestionUnnamed;
+
+  /// Waiting sheet row: comments written since the owner last had the comments open.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 ny kommentar} other{{count} nya kommentarer}}'**
+  String recipeWaitingComments(int count);
+
+  /// Veckomenyns ⋮-menu row that opens the trip sheet (household week)
+  ///
+  /// In sv, this message translates to:
+  /// **'Jag är bortrest'**
+  String get tripMenuRow;
+
+  /// Subtitle of the trip row in the week menu's overflow menu
+  ///
+  /// In sv, this message translates to:
+  /// **'Egen vecka med egen lista de dagarna'**
+  String get tripMenuRowSubtitle;
+
+  /// Title of the trip sheet
+  ///
+  /// In sv, this message translates to:
+  /// **'Jag är bortrest'**
+  String get tripSheetTitle;
+
+  /// Intro text in the trip sheet
+  ///
+  /// In sv, this message translates to:
+  /// **'Välj dagarna. Du får en egen vecka med egen lista de dagarna, och hemma räknas du som borta.'**
+  String get tripSheetIntro;
+
+  /// Heading above the day chips: the shown week's number
+  ///
+  /// In sv, this message translates to:
+  /// **'Vecka {week}'**
+  String tripSheetWeekHeading(int week);
+
+  /// Screen-reader label of the previous-week arrow in the trip sheet
+  ///
+  /// In sv, this message translates to:
+  /// **'Förra veckan'**
+  String get tripSheetPrevWeek;
+
+  /// Screen-reader label of the next-week arrow in the trip sheet
+  ///
+  /// In sv, this message translates to:
+  /// **'Nästa vecka'**
+  String get tripSheetNextWeek;
+
+  /// Screen-reader value of the chip that starts the trip
+  ///
+  /// In sv, this message translates to:
+  /// **'Första dag'**
+  String get tripDayFirst;
+
+  /// Screen-reader value of the chip that ends the trip
+  ///
+  /// In sv, this message translates to:
+  /// **'Sista dag'**
+  String get tripDayLast;
+
+  /// Screen-reader value of the chip when the trip is one day
+  ///
+  /// In sv, this message translates to:
+  /// **'Första och sista dag'**
+  String get tripDayOnly;
+
+  /// Line under the chips summing up the chosen trip
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 dag} other{{count} dagar}}: {from} – {to}'**
+  String tripSheetSummary(int count, String from, String to);
+
+  /// Shown when the chosen trip has reached the longest allowed length
+  ///
+  /// In sv, this message translates to:
+  /// **'{days, plural, =1{En resa kan vara högst 1 dag.} other{En resa kan vara högst {days} dagar.}}'**
+  String tripSheetLimit(int days);
+
+  /// Primary button of the trip sheet when no trip exists
+  ///
+  /// In sv, this message translates to:
+  /// **'Skapa min resvecka'**
+  String get tripSheetCreate;
+
+  /// Primary button of the trip sheet when a trip exists
+  ///
+  /// In sv, this message translates to:
+  /// **'Spara'**
+  String get tripSheetSave;
+
+  /// Secondary button that removes the trip, and the confirm button
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort resan'**
+  String get tripSheetDelete;
+
+  /// Title of the confirm dialog for removing the trip
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort resan?'**
+  String get tripSheetDeleteTitle;
+
+  /// Body of the confirm dialog for removing the trip
+  ///
+  /// In sv, this message translates to:
+  /// **'Du räknas som hemma igen. Din resevecka finns kvar som en vanlig egen vecka.'**
+  String get tripSheetDeleteBody;
+
+  /// Error in the trip sheet when saving or removing is attempted offline
+  ///
+  /// In sv, this message translates to:
+  /// **'Ingen anslutning. Resan sparades inte.'**
+  String get tripSheetOffline;
+
+  /// Error in the trip sheet when the server refuses the trip
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att spara resan.'**
+  String get tripSheetRefused;
+
+  /// Calendar cell of a middag that makes lunchboxes, for the member whose own trip covers it
+  ///
+  /// In sv, this message translates to:
+  /// **'{eaters, plural, =0{ingen äter} other{{eaters} äter}} + {boxes, plural, =1{1 låda} other{{boxes} lådor}}, du är bortrest'**
+  String weeklyMenuCellEatersBoxesTraveller(int eaters, int boxes);
+
+  /// Tab over the week menu calendar that shows the household week, while the person's own trip touches the shown week
+  ///
+  /// In sv, this message translates to:
+  /// **'Hushållets vecka'**
+  String get weeklyMenuTripTabHousehold;
+
+  /// Tab over the week menu calendar that shows the person's own week for their trip days
+  ///
+  /// In sv, this message translates to:
+  /// **'Min resa'**
+  String get weeklyMenuTripTabTrip;
+
+  /// Line under the tabs on Min resa: the trip's days in the shown week, e.g. "tis–tor"
+  ///
+  /// In sv, this message translates to:
+  /// **'Min resa · {days}'**
+  String weeklyMenuTripLine(String days);
+
+  /// The trip's first and last day in the shown week, as weekday abbreviations
+  ///
+  /// In sv, this message translates to:
+  /// **'{from}–{to}'**
+  String weeklyMenuTripDays(String from, String to);
+
+  /// Band on Min resa explaining whose week and which shopping list it is
+  ///
+  /// In sv, this message translates to:
+  /// **'Din egen vecka medan du är bortrest. Varorna går till din egen lista.'**
+  String get weeklyMenuTripBand;
 }
 
 class _AppLocalizationsDelegate

@@ -1,32 +1,27 @@
 // lib/widgets/recipe/recipe_about_section.dart
 //
-// "Om receptet" on the recipe page (spår B 3c): the description and the full
-// allergen and diet assessment, collapsed under the lists. The
-// RecipeAllergenRow under the fact row opens it.
+// "Om receptet" on the recipe page (spår B 3c): a row under the lists that
+// opens the sheet with the assessment, the description and the tags. The
+// RecipeAllergenRow under the fact row opens the same sheet (Malin
+// 2026-12-20).
 library;
 
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
-import 'package:butlery/core/utils/reduced_motion.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
-import 'package:butlery/services/tagging/allergen_verdict.dart';
-import 'package:butlery/services/tagging/missing_part_guard.dart';
 import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/viewmodels/recipe/recipe_choice_reading.dart';
-import 'package:butlery/theme/app_motion.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/viewmodels/recipe/recipe_choice_reading.dart';
 import 'package:butlery/widgets/common/butlery_control_focus.dart';
-import 'package:butlery/widgets/common/feedback/inline_warning.dart';
-import 'package:butlery/widgets/common/icons/butlery_expansion_chevron.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
+import 'package:butlery/widgets/common/list/butlery_list.dart'
+    show ButleryChevron;
 import 'package:butlery/widgets/common/press_fill.dart';
-import 'package:butlery/widgets/recipe/recipe_allergen_row.dart'
-    show choiceTrackedAllergens, containedTrackedAllergens;
-import 'package:butlery/widgets/tagging/allergen_status_badge.dart';
-import 'package:butlery/widgets/tagging/tag_result_display.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
+import 'package:butlery/widgets/recipe/recipe_about_sheet.dart';
 
 /// Ties the allergen row at the top of the page to "Om receptet" further
 /// down, which may sit in another column on a tablet. Wrap the page body in
@@ -44,31 +39,13 @@ class RecipeAboutScope extends StatefulWidget {
 }
 
 class RecipeAboutScopeState extends State<RecipeAboutScope> {
-  /// Owned here rather than by the section so the row can open it.
-  final ExpansibleController controller = ExpansibleController();
+  /// Set by the section, which holds what the sheet shows.
+  VoidCallback? _open;
 
-  /// On the section, so [reveal] can scroll to it.
-  final GlobalKey sectionKey = GlobalKey();
-
-  /// Opens "Om receptet" and scrolls it into view.
-  void reveal() {
-    controller.expand();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final target = sectionKey.currentContext;
-      if (!mounted || target == null || !target.mounted) return;
-      Scrollable.ensureVisible(
-        target,
-        duration: AppMotion.standard.respectingMotion(context),
-        curve: AppMotion.curve,
-      );
-    });
-  }
-
-  @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
+  /// Opens the "Om receptet" sheet. Does nothing while the section draws
+  /// nothing, which happens only with allergens hidden on recipe pages, when
+  /// the allergen row is not drawn either.
+  void reveal() => _open?.call();
 
   @override
   Widget build(BuildContext context) =>
@@ -85,8 +62,9 @@ class _RecipeAboutScopeMarker extends InheritedWidget {
       state != oldWidget.state;
 }
 
-/// The collapsible "Om receptet" section. Collapsed until opened; hidden when
-/// it would be empty (no description and allergens hidden on recipe pages).
+/// The "Om receptet" row, which opens [RecipeAboutSheet]. Hidden when the
+/// sheet would be empty (no description, no tags and allergens hidden on
+/// recipe pages).
 class RecipeAboutSection extends StatefulWidget {
   const RecipeAboutSection({
     required this.recipe,
@@ -114,62 +92,83 @@ class RecipeAboutSection extends StatefulWidget {
 }
 
 class _RecipeAboutSectionState extends State<RecipeAboutSection> {
-  /// Used only when no [RecipeAboutScope] is above the section.
-  ExpansibleController? _ownController;
+  /// What an open sheet shows. The sheet is its own route, so it does not
+  /// rebuild with the page; it listens here, and a reset override or a
+  /// retagged recipe reaches it.
+  late final ValueNotifier<RecipeAboutSection> _shown = ValueNotifier(widget);
 
-  ExpansibleController _controller(RecipeAboutScopeState? scope) =>
-      scope?.controller ?? (_ownController ??= ExpansibleController());
+  RecipeAboutScopeState? _scope;
+
+  @override
+  void didUpdateWidget(RecipeAboutSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Notifying now would mark the sheet's route dirty in the middle of the
+    // page's build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _shown.value = widget;
+    });
+  }
 
   @override
   void dispose() {
-    _ownController?.dispose();
+    _detach();
+    // An open sheet may still remove its listener after this; ChangeNotifier
+    // allows that on a disposed notifier.
+    _shown.dispose();
     super.dispose();
+  }
+
+  void _detach() {
+    if (_scope?._open == _openSheet) _scope?._open = null;
+    _scope = null;
+  }
+
+  void _openSheet() {
+    showButlerySheet<void>(
+      context: context,
+      maxHeightFraction: 0.9,
+      builder: (context) => ButlerySheetFrame(
+        title: context.l10n.recipeAboutTitle,
+        child: ValueListenableBuilder<RecipeAboutSection>(
+          valueListenable: _shown,
+          builder: (context, about, _) => RecipeAboutSheet(
+            recipe: about.recipe,
+            prefs: about.prefs,
+            onResetAllergenOverride: about.onResetAllergenOverride,
+            isTaggingDegraded: about.isTaggingDegraded,
+            choices: about.choices,
+          ),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final recipe = widget.recipe;
-    if (!widget.prefs.showOnDetail && recipe.description.isEmpty) {
+    _detach();
+    if (!RecipeAboutSheet.hasContent(widget.recipe, widget.prefs)) {
       return const SizedBox.shrink();
     }
-    final scope = RecipeAboutScope.maybeOf(context);
-    final controller = _controller(scope);
-
+    _scope = RecipeAboutScope.maybeOf(context)?.._open = _openSheet;
     return Column(
-      key: scope?.sectionKey,
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const ButleryDivider(),
-        Expansible(
-          controller: controller,
-          // Collapsed means gone: nothing in it is read or announced.
-          maintainState: false,
-          animationStyle: AnimationStyle(
-            duration: AppMotion.standard.respectingMotion(context),
-            curve: AppMotion.curve,
-          ),
-          headerBuilder: (context, _) => _header(context, controller),
-          bodyBuilder: (context, _) => _body(context),
-        ),
-      ],
+      children: [const ButleryDivider(), _row(context)],
     );
   }
 
-  Widget _header(BuildContext context, ExpansibleController controller) {
+  Widget _row(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final expanded = controller.isExpanded;
     return Semantics(
       container: true,
       button: true,
-      expanded: expanded,
-      label: context.l10n.a11yRecipeAboutToggle,
+      label: context.l10n.a11yRecipeAboutOpen,
       child: ButleryControlFocus(
         child: Material(
           type: MaterialType.transparency,
           child: PressFill(
             surface: PressSurface.base,
             child: InkWell(
-              onTap: expanded ? controller.collapse : controller.expand,
+              onTap: _openSheet,
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppDimensions.space16,
@@ -189,7 +188,7 @@ class _RecipeAboutSectionState extends State<RecipeAboutSection> {
                       ),
                     ),
                     const SizedBox(width: AppDimensions.space8),
-                    const ButleryExpansionChevron(),
+                    const ButleryChevron(),
                   ],
                 ),
               ),
@@ -197,89 +196,6 @@ class _RecipeAboutSectionState extends State<RecipeAboutSection> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _body(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final recipe = widget.recipe;
-    final hasDescription = recipe.description.isNotEmpty;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppDimensions.space16,
-        0,
-        AppDimensions.space16,
-        AppDimensions.space16,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (hasDescription)
-            Text(
-              recipe.description,
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: cs.onSurfaceVariant,
-              ),
-            ),
-          if (widget.prefs.showOnDetail) ...[
-            if (hasDescription) const SizedBox(height: AppDimensions.space12),
-            _assessment(context),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _assessment(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final recipe = widget.recipe;
-    final prefs = widget.prefs;
-    final tagResult = recipe.tagResult;
-    if (tagResult == null) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (widget.isTaggingDegraded) ...[
-            InlineWarning(
-              icon: ButleryIcons.triangleAlert,
-              color: cs.error,
-              text: context.l10n.taggingDegradedWarning,
-            ),
-            const SizedBox(height: AppDimensions.space8),
-          ],
-          const AllergenUncheckedMark(),
-          const SizedBox(height: AppDimensions.space4),
-          Text(
-            context.l10n.allergenUncheckedDetail,
-            style: AppTextStyles.bodySmall.copyWith(color: cs.onSurfaceVariant),
-          ),
-        ],
-      );
-    }
-    return TagResultDisplay(
-      tagResult: MissingPartGuard.capResult(recipe, tagResult),
-      userAllergenPrefs: prefs.trackedAllergens,
-      userDietaryPrefs: prefs.trackedDietary,
-      allergenStatusOf: (key) =>
-          AllergenVerdict.forAllergen(recipe, key).effective,
-      dietaryStatusOf: (key) =>
-          AllergenVerdict.forDietary(recipe, key).effective,
-      tagOverrides: recipe.tagOverrides,
-      onResetAllergenOverride: widget.onResetAllergenOverride,
-      choiceOf: widget.choices?.choiceOf,
-      showCoverage: tagResult.coverage < 1.0,
-      isDegraded: widget.isTaggingDegraded,
-      // Where RecipeAllergenRow draws, it carries the disclaimer.
-      showDisclaimer:
-          containedTrackedAllergens(
-            recipe,
-            prefs.trackedAllergens,
-            freeWithChoice: widget.choices?.allergensFreeWithChoice ?? const {},
-          ).isEmpty &&
-          choiceTrackedAllergens(
-            prefs.trackedAllergens,
-            widget.choices?.allergensFreeWithChoice ?? const {},
-          ).isEmpty,
     );
   }
 }

@@ -48,7 +48,7 @@ class _MockPersistence extends Mock implements PersistenceService {}
 class _MockListGenerator extends Mock implements MenuShoppingListGenerator {
   // The cart's mark asks for it on every build.
   @override
-  bool weekHasList(DateTime week) => false;
+  bool weekHasList(DateTime week, {bool ownWeek = false}) => false;
 }
 
 class _MockAnalytics extends Mock implements AnalyticsService {}

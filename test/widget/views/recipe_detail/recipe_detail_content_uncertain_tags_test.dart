@@ -13,7 +13,9 @@ import 'package:butlery/services/recipe/recipe_cooking_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
-import 'package:butlery/views/recipe_detail/recipe_detail_content.dart';
+import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/widgets/recipe/recipe_about_section.dart';
+import 'package:butlery/widgets/recipe/recipe_about_sheet.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
@@ -75,18 +77,24 @@ Future<void> _pump(
       ],
       home: Scaffold(
         body: SingleChildScrollView(
-          child: RecipeDetailContent(
-            viewModel: viewModel,
-            scaledIngredients: _ingredients,
-            currentPortions: 4,
-            onPortionChanged: (_, _) {},
-            onImageTap: (_, _) {},
+          child: RecipeAboutScope(
+            child: RecipeAboutSection(
+              recipe: recipe,
+              prefs: const UserAllergenPreferences(
+                trackedDietary: {},
+                trackedAllergens: {},
+              ),
+            ),
           ),
         ),
       ),
     ),
   );
   await tester.pump();
+  // The tags and their uncertainty line are in the sheet the row opens.
+  await tester.tap(find.text('Om receptet'));
+  await tester.pumpAndSettle();
+  expect(find.byType(RecipeAboutSheet), findsOneWidget);
 }
 
 void main() {

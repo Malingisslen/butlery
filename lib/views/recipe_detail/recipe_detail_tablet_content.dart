@@ -11,6 +11,7 @@ import 'package:butlery/views/recipe_detail/recipe_detail_actions.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_comments.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_shared_widgets.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_sharing_status.dart';
+import 'package:butlery/views/recipe_detail/recipe_related_recipes_section.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/recipe/heirloom_section.dart';
 import 'package:butlery/widgets/recipe/recipe_about_section.dart';
@@ -26,6 +27,12 @@ class RecipeDetailTabletContent extends StatefulWidget {
   final bool canAddPhoto;
   final GlobalKey? commentsKey;
 
+  /// The notice row under the facts, built by the page that owns its data.
+  final Widget? waitingRow;
+
+  /// "Lagade detta", built by the page that owns the photo actions.
+  final Widget? cookSnaps;
+
   /// A public copy: nothing that reads or writes the owner's social data.
   final bool publicCopy;
 
@@ -37,6 +44,8 @@ class RecipeDetailTabletContent extends StatefulWidget {
     required this.actions,
     this.canAddPhoto = false,
     this.commentsKey,
+    this.waitingRow,
+    this.cookSnaps,
     this.publicCopy = false,
   });
 
@@ -66,6 +75,7 @@ class _RecipeDetailTabletContentState extends State<RecipeDetailTabletContent> {
               actions: _actions,
               canAddPhoto: widget.canAddPhoto,
               publicCopy: widget.publicCopy,
+              waitingRow: widget.waitingRow,
             ),
             const SizedBox(height: AppDimensions.space16),
             if (recipe.heirloom != null) ...[
@@ -90,6 +100,8 @@ class _RecipeDetailTabletContentState extends State<RecipeDetailTabletContent> {
                 onSharingChanged: () => setState(() {}),
               ),
               const SizedBox(height: AppDimensions.space16),
+              ?widget.cookSnaps,
+              const SizedBox(height: AppDimensions.space16),
               RecipeDetailComments(
                 key: widget.commentsKey,
                 recipe: recipe,
@@ -97,6 +109,8 @@ class _RecipeDetailTabletContentState extends State<RecipeDetailTabletContent> {
                 onCommentPosted: () => setState(() {}),
               ),
             ],
+            UsedInSection(usedIn: widget.viewModel.usedInRecipes),
+            RelatedRecipesSection(related: widget.viewModel.relatedRecipes),
           ],
         ),
       ),

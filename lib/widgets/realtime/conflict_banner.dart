@@ -31,10 +31,9 @@ import 'package:butlery/services/realtime_sync_service.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
-import 'package:butlery/views/realtime/conflict_diff_view.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/realtime/recipe_suggestion_notice.dart';
+import 'package:butlery/widgets/realtime/conflict_opener.dart';
 import 'package:butlery/widgets/common/buttons/app_icon_button.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 
@@ -118,32 +117,12 @@ class _ConflictBannerState extends State<ConflictBanner> {
       override();
       return;
     }
-    // P5-U27b: the edit was kept as a suggestion, so "Se ditt förslag" opens
-    // it. Without one the package 5 choice applies.
-    final suggestionId = event.suggestionId;
-    if (suggestionId != null) {
-      RecipeSuggestionNotice.openMine(
-        context,
-        recipeId: event.docId,
-        suggestionId: suggestionId,
-      );
-      return;
-    }
-    unawaited(
-      ConflictDiffView.show(context, event).then((exit) {
-        if (!mounted) return;
-        if (exit == ConflictDiffExit.keptMine ||
-            exit == ConflictDiffExit.usedTheirs) {
-          setState(() => _activeEvent = null);
-          return;
-        }
-        // A choice made there clears the service's notice; then this one goes.
-        if (event.origin != ConflictOrigin.queue) return;
-        final svc = ServiceLocator.tryGet<RealtimeSyncService>();
-        if (svc != null && svc.pendingQueuedConflict(event.docId) == null) {
-          setState(() => _activeEvent = null);
-        }
-      }),
+    ConflictOpener.open(
+      context,
+      event,
+      onResolved: () {
+        if (mounted) setState(() => _activeEvent = null);
+      },
     );
   }
 

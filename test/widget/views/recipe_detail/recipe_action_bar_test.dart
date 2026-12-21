@@ -23,6 +23,7 @@ void main() {
     bool hasSteps = true,
     bool canWriteSteps = true,
     double width = 400,
+    double textScale = 1.0,
   }) async {
     started = listed = written = 0;
     await tester.pumpWidget(
@@ -31,18 +32,23 @@ void main() {
         child: Builder(
           builder: (context) {
             l10n = AppLocalizations.of(context);
-            return Align(
-              alignment: Alignment.bottomCenter,
-              child: SizedBox(
-                width: width,
-                child: RecipeActionBar(
-                  isOthersRecipe: isOthersRecipe,
-                  onStartCooking: () => started++,
-                  onAddToShoppingList: () => listed++,
-                  addToShoppingListLabel: 'Lägg 2 varor i inköpslistan',
-                  allAtHome: allAtHome,
-                  hasSteps: hasSteps,
-                  onWriteSteps: canWriteSteps ? () => written++ : null,
+            return MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(textScale)),
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: SizedBox(
+                  width: width,
+                  child: RecipeActionBar(
+                    isOthersRecipe: isOthersRecipe,
+                    onStartCooking: () => started++,
+                    onAddToShoppingList: () => listed++,
+                    addToShoppingListLabel: 'Lägg 2 varor i inköpslistan',
+                    allAtHome: allAtHome,
+                    hasSteps: hasSteps,
+                    onWriteSteps: canWriteSteps ? () => written++ : null,
+                  ),
                 ),
               ),
             );
@@ -152,4 +158,86 @@ void main() {
       handle.dispose();
     },
   );
+
+  testWidgets(
+    'Allt finns hemma is visible text beside Börja laga, not otherwise',
+    (
+      tester,
+    ) async {
+      await pump(tester, isOthersRecipe: false, allAtHome: true);
+      final text = find.byKey(RecipeActionBar.allAtHomeTextKey);
+      expect(find.text('Allt finns hemma'), findsOneWidget);
+      final start = tester.getRect(find.byKey(startKey));
+      final note = tester.getRect(text);
+      final cart = tester.getRect(find.byKey(RecipeActionBar.allAtHomeKey));
+      expect(start.right, lessThanOrEqualTo(note.left));
+      expect(note.right, lessThanOrEqualTo(cart.left));
+
+      await pump(tester, isOthersRecipe: false);
+      expect(text, findsNothing);
+      expect(find.text('Allt finns hemma'), findsNothing);
+    },
+  );
+
+  for (final scale in [1.15, 2.0]) {
+    testWidgets(
+      'Allt finns hemma wraps and never overflows at 360 dp, x$scale',
+      (
+        tester,
+      ) async {
+        await pump(
+          tester,
+          isOthersRecipe: false,
+          allAtHome: true,
+          width: 360,
+          textScale: scale,
+        );
+        expect(tester.takeException(), isNull);
+        final note = tester.getRect(
+          find.byKey(RecipeActionBar.allAtHomeTextKey),
+        );
+        final bar = tester.getRect(find.byType(RecipeActionBar));
+        expect(note.left, greaterThanOrEqualTo(bar.left));
+        expect(note.right, lessThanOrEqualTo(bar.right));
+        final label = tester.getSize(find.text('Börja laga'));
+        final button = tester.getSize(find.byKey(startKey));
+        expect(label.width, lessThanOrEqualTo(button.width));
+      },
+    );
+  }
+
+  testWidgets('a remembered step offers to continue; without one nothing', (
+    tester,
+  ) async {
+    var resumed = 0;
+    Future<void> bar({int? step}) => tester.pumpWidget(
+      createLocalizedTestApp(
+        wrapInScaffold: false,
+        child: Builder(
+          builder: (context) {
+            l10n = AppLocalizations.of(context);
+            return RecipeActionBar(
+              isOthersRecipe: false,
+              onStartCooking: () {},
+              onAddToShoppingList: () {},
+              addToShoppingListLabel: 'Lägg i inköpslistan',
+              resumeStep: step,
+              onResume: step == null ? null : () => resumed++,
+            );
+          },
+        ),
+      ),
+    );
+
+    await bar();
+    expect(
+      find.byKey(const ValueKey('test-recipe-detail-resume')),
+      findsNothing,
+    );
+
+    await bar(step: 3);
+    expect(find.text(l10n.recipeResumeStep(3)), findsOneWidget);
+    await tester.tap(find.text(l10n.recipeResumeAction));
+    expect(resumed, 1);
+  });
 }

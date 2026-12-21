@@ -46,6 +46,14 @@ void main() {
       });
     });
 
+    test('shortDate is day and 3-letter month, no year, at any age', () {
+      withClock(Clock.fixed(now), () {
+        final old = DateTime(2026, 12, 1);
+        expect(ContextualTimeFormatter.shortDate(old), 'Dec 1');
+        expect(ContextualTimeFormatter.shortDate(now), 'May 24');
+      });
+    });
+
     test('dateTime always renders full timestamp, never promotes', () {
       withClock(Clock.fixed(now), () {
         // Same-day = obviously inside the window, but dateTime should NOT

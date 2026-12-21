@@ -26,6 +26,7 @@ import 'package:butlery/widgets/menu/calendar/cook_picker_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/dish_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/move_picker.dart';
 import 'package:butlery/widgets/menu/calendar/move_with_undo.dart';
+import 'package:butlery/widgets/menu/week_list/week_meal_row_meta.dart';
 import 'package:butlery/widgets/menu/calendar/undo_or_offer.dart';
 import 'package:butlery/widgets/menu/day_suggestion_sheet.dart';
 import 'package:butlery/widgets/menu/manual_add_confirm.dart';
@@ -93,6 +94,8 @@ Future<void> showEntryActions(
       showRecipe: canOpen,
       showWhoEats: openPresence != null,
       cookValue: cookValue,
+      allergenLine: mealAllergenLine(context, vm, entry),
+      swapBackTitle: _swapBackTitle(vm, entry),
       loadSuggestions:
           swapSuggestions ??
           () => _swapSuggestions(vm, day, slot, entry, household),
@@ -111,6 +114,8 @@ Future<void> showEntryActions(
       openPresence?.call(day, slot);
     case DishAction.cook:
       await _pickCook(context, vm, household!, entry);
+    case DishAction.swapBack:
+      await swapBackWithUndo(context, vm, entry);
     case DishAction.search:
       await _replaceDish(context, vm, entry, title);
     case DishAction.move:
@@ -118,6 +123,14 @@ Future<void> showEntryActions(
     case DishAction.remove:
       await _removeDish(context, vm, entry, title);
   }
+}
+
+/// The dish "Byt tillbaka" would restore; null when the entry replaced none or
+/// that recipe is not loaded (the swap back needs it for the allergen check).
+String? _swapBackTitle(WeeklyMenuPlanViewModel vm, WeeklyMenuPlanEntry entry) {
+  final id = entry.previousRecipeId;
+  if (id == null || vm.resolveForNavigation(id) == null) return null;
+  return previousTitleOf(vm, entry);
 }
 
 String _cookValue(

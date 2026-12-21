@@ -97,7 +97,7 @@ void main() {
       tester.element(find.byType(RecipeDetailMetadata)),
     );
     return l10n.recipeLastCookedMeta(
-      DateFormat.MMMd(l10n.localeName).format(lastCooked),
+      DateFormat.MMMd(l10n.localeName).format(lastCooked).replaceAll('.', ''),
     );
   }
 
@@ -108,6 +108,9 @@ void main() {
 
     final text = summary(tester);
     expect(find.textContaining(text), findsOneWidget);
+    // Malin 2026-12-20: the short form, day and 3-letter month.
+    expect(find.text('Senast lagad 20 nov'), findsOneWidget);
+    expect(find.textContaining('november'), findsNothing);
 
     await tester.tap(find.textContaining(text));
     await tester.pumpAndSettle();

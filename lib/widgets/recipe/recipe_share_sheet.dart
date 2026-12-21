@@ -16,6 +16,7 @@ Future<void> showRecipeShareSheet(
   BuildContext context, {
   required VoidCallback? onFriends,
   required VoidCallback onExternal,
+  required VoidCallback onCopyLink,
 }) {
   return showButlerySheet<void>(
     context: context,
@@ -44,6 +45,16 @@ Future<void> showRecipeShareSheet(
             onPressed: () {
               Navigator.of(sheetContext).pop();
               onExternal();
+            },
+          ),
+          const SizedBox(height: AppDimensions.space8),
+          ActionButtons.outlinedButton(
+            sheetContext,
+            label: sheetContext.l10n.recipeCopyLink,
+            isExpanded: true,
+            onPressed: () {
+              Navigator.of(sheetContext).pop();
+              onCopyLink();
             },
           ),
         ],

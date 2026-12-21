@@ -28,12 +28,12 @@ import 'package:butlery/services/user_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/social_recipe_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/nutrition/recipe_nutrition_section.dart';
-import 'package:butlery/views/recipe_detail/recipe_detail_metadata.dart';
 import 'package:butlery/views/recipe_detail_view.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/recipe/recipe_about_sheet.dart';
 import 'package:butlery/widgets/recipe/recipe_allergen_row.dart';
-import 'package:butlery/widgets/recipe/recipe_image_states.dart';
+import 'package:butlery/widgets/recipe/recipe_add_photo_row.dart';
 import 'package:butlery/widgets/tagging/allergen_status_badge.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
@@ -185,7 +185,7 @@ void main() {
         .color;
   }
 
-  testWidgets('no photo, own recipe: typographic head and the add-photo chip', (
+  testWidgets('no photo, own recipe: typographic head and the add-photo row', (
     tester,
   ) async {
     final recipe = RecipeFactory.build(
@@ -202,20 +202,24 @@ void main() {
     final title = tester.widget<Text>(find.text('Krämig svamppasta'));
     expect(title.style!.fontSize, 26);
     expect(title.style!.fontWeight, FontWeight.w700);
-    expect(find.byType(RecipeAddPhotoIconButton), findsOneWidget);
+    expect(find.byType(RecipeAddPhotoRow), findsOneWidget);
     expect(ringColor(tester), Colors.transparent);
 
-    final nutrition = tester.getRect(
-      find.widgetWithText(TextButton, AppLocalizationsSv().nutritionButton),
+    // The row stands first in the body, above the typographic head, and
+    // spans the content width.
+    final row = tester.getRect(find.byType(RecipeAddPhotoRow));
+    final brand = tester.getRect(
+      find.byKey(const ValueKey('recipe-detail-brand-line')),
     );
-    final camera = tester.getRect(find.byType(RecipeAddPhotoIconButton));
-    expect(camera.left, greaterThanOrEqualTo(nutrition.right));
-    expect(camera.center.dy, closeTo(nutrition.center.dy, 1));
+    expect(row.bottom, lessThanOrEqualTo(brand.top));
+    expect(row.width, greaterThan(300));
+    expect(row.height, greaterThanOrEqualTo(48));
+    expect(find.text(AppLocalizationsSv().recipeAddPhoto), findsOneWidget);
 
     // The chip opens the photo source sheet (cover photo flow), not the editor.
     expect(pushedRoute, isNull);
-    await tester.ensureVisible(find.byType(RecipeAddPhotoIconButton));
-    await tester.tap(find.byType(RecipeAddPhotoIconButton));
+    await tester.ensureVisible(find.byType(RecipeAddPhotoRow));
+    await tester.tap(find.byType(RecipeAddPhotoRow));
     await tester.pumpAndSettle();
     expect(
       find.text(AppLocalizationsSv().commonTakePhoto),
@@ -251,7 +255,7 @@ void main() {
     expect(find.text('MIN KOPIA'), findsNothing);
   });
 
-  testWidgets('no photo, own recipe on a tablet: the add-photo chip', (
+  testWidgets('no photo, own recipe on a tablet: the add-photo row', (
     tester,
   ) async {
     final recipe = RecipeFactory.build(
@@ -263,10 +267,10 @@ void main() {
     await pump(tester, recipe, size: const Size(1100, 900));
 
     expect(find.byKey(const ValueKey('recipe-detail-brand-line')), findsOne);
-    expect(find.byType(RecipeAddPhotoIconButton), findsOneWidget);
+    expect(find.byType(RecipeAddPhotoRow), findsOneWidget);
   });
 
-  testWidgets('no photo, own recipe opened read-only: no add-photo chip', (
+  testWidgets('no photo, own recipe opened read-only: no add-photo row', (
     tester,
   ) async {
     final recipe = RecipeFactory.build(
@@ -278,10 +282,10 @@ void main() {
     await pump(tester, recipe, readOnly: true);
 
     expect(find.byKey(const ValueKey('recipe-detail-brand-line')), findsOne);
-    expect(find.byType(RecipeAddPhotoIconButton), findsNothing);
+    expect(find.byType(RecipeAddPhotoRow), findsNothing);
   });
 
-  testWidgets('no photo, someone else\'s recipe: no add-photo chip', (
+  testWidgets('no photo, someone else\'s recipe: no add-photo row', (
     tester,
   ) async {
     final recipe = RecipeFactory.build(
@@ -293,7 +297,7 @@ void main() {
     await pump(tester, recipe);
 
     expect(find.byKey(const ValueKey('recipe-detail-brand-line')), findsOne);
-    expect(find.byType(RecipeAddPhotoIconButton), findsNothing);
+    expect(find.byType(RecipeAddPhotoRow), findsNothing);
   });
 
   testWidgets('with a photo: no brand line, no chip, visible rings', (
@@ -311,7 +315,7 @@ void main() {
       find.byKey(const ValueKey('recipe-detail-brand-line')),
       findsNothing,
     );
-    expect(find.byType(RecipeAddPhotoIconButton), findsNothing);
+    expect(find.byType(RecipeAddPhotoRow), findsNothing);
     expect(ringColor(tester), isNot(Colors.transparent));
   });
 
@@ -367,7 +371,9 @@ void main() {
       imageUrls: [],
     );
     await pump(tester, original, savedAs: edited);
-    expect(find.textContaining('mjöl', skipOffstage: false), findsWidgets);
+    // "mjöl" and not "mjölk": the head's unchecked row names mjölk.
+    final flour = RegExp('mjöl(?!k)');
+    expect(find.textContaining(flour, skipOffstage: false), findsWidgets);
 
     await tester.tap(
       find.byTooltip(AppLocalizationsSv().a11yRecipeMoreActions),
@@ -379,7 +385,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.textContaining('havregryn', skipOffstage: false), findsWidgets);
-    expect(find.textContaining('mjöl', skipOffstage: false), findsNothing);
+    expect(find.textContaining(flour, skipOffstage: false), findsNothing);
   });
 
   group('allergen status on a recipe that was never tagged', () {
@@ -396,18 +402,20 @@ void main() {
     ) async {
       expect(untagged.tagResult, isNull);
       await pump(tester, untagged);
-      // Spår B 3c: the head of the page carries only a red "Innehåller"
-      // line (Malin 2026-12-11), so it says nothing here.
+      // The head of the page names the tracked allergens nobody has checked
+      // (Malin's standing rule, restated 2026-12-21); nothing is contained.
       expect(find.byType(RecipeAllergenRow), findsOneWidget);
+      expect(find.byKey(RecipeAllergenRow.containsKey), findsNothing);
       expect(
         find.descendant(
-          of: find.byType(RecipeAllergenRow),
-          matching: find.byType(Text),
+          of: find.byKey(RecipeAllergenRow.uncheckedKey),
+          matching: find.text(
+            sv.recipeAllergenRowUnchecked('gluten, mjölk, nötter, jordnötter'),
+          ),
         ),
-        findsNothing,
+        findsOneWidget,
       );
-      expect(find.text(sv.allergenUncheckedLabel), findsNothing);
-      // It is said in the collapsed Om receptet section, under the fact row.
+      // The sheet the Om receptet row opens says it too.
       await Scrollable.ensureVisible(
         tester.element(find.text(sv.recipeAboutTitle)),
         alignment: 0.3,
@@ -417,15 +425,12 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
-      final mark = find.byType(AllergenUncheckedMark);
+      final mark = find.descendant(
+        of: find.byType(RecipeAboutSheet),
+        matching: find.byType(AllergenUncheckedMark),
+      );
       expect(mark, findsOneWidget);
       expect(find.text(sv.allergenUncheckedDetail), findsOneWidget);
-      expect(
-        tester.getRect(mark).top,
-        greaterThanOrEqualTo(
-          tester.getRect(find.byType(RecipeDetailMetadata)).bottom,
-        ),
-      );
     });
 
     testWidgets('says nothing when the user hides allergens on detail', (
@@ -435,7 +440,7 @@ void main() {
         UserAllergenPreferences.defaults.copyWith(showOnDetail: false),
       );
       await pump(tester, untagged);
-      // The section still holds the factory's description; open it so the
+      // The sheet still holds the factory's description; open it so the
       // absence below is measured where the assessment would be.
       await Scrollable.ensureVisible(
         tester.element(find.text(sv.recipeAboutTitle)),

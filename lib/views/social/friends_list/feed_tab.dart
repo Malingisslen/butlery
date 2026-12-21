@@ -11,6 +11,7 @@ import 'package:butlery/core/utils/common_dialog_actions.dart';
 import 'package:butlery/viewmodels/social/activity_feed_viewmodel.dart';
 import 'package:butlery/models/social/activity_event.dart';
 import 'package:butlery/widgets/common/avatar_circle.dart';
+import 'package:butlery/widgets/common/recipe_thumbnail.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/loading_state_builder.dart';
@@ -264,7 +265,11 @@ class FeedTab {
                 // Actor + action
                 RichText(
                   text: TextSpan(
-                    style: AppTextStyles.bodyMedium,
+                    // RichText does not inherit the theme's text colour, so
+                    // the name is white on a light page without one.
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: cs.onSurface,
+                    ),
                     children: [
                       TextSpan(
                         text: event.actorDisplayName,
@@ -296,7 +301,24 @@ class FeedTab {
                       photoUrls: event.photoUrls,
                     ),
                   ),
-                _buildRecipeTitle(context, event),
+                if (event.photoUrls.isEmpty && event.recipeImageUrl != null)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        excludeFromSemantics: true,
+                        onTap: () => _navigateToRecipe(context, event),
+                        child: RecipeThumbnail(
+                          imageUrls: [event.recipeImageUrl!],
+                        ),
+                      ),
+                      const SizedBox(width: AppDimensions.space8),
+                      Expanded(child: _buildRecipeTitle(context, event)),
+                    ],
+                  )
+                else
+                  _buildRecipeTitle(context, event),
               ],
             ),
           ),
