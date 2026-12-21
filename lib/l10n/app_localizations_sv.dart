@@ -21198,6 +21198,30 @@ class AppLocalizationsSv extends AppLocalizations {
       'Lägg till minst ett steg för att kunna spara.';
 
   @override
+  String saveBlockedStepTooLong(int n) {
+    return 'Steg $n är för långt';
+  }
+
+  @override
+  String saveBlockedIngredientTooLong(int n) {
+    return 'Ingrediens $n är för lång';
+  }
+
+  @override
+  String saveBlockedStepNotAllowed(int n) {
+    return 'Steg $n har ett ord som inte tillåts';
+  }
+
+  @override
+  String saveBlockedIngredientNotAllowed(int n) {
+    return 'Ingrediens $n har ett ord som inte tillåts';
+  }
+
+  @override
+  String get saveBlockedInternal =>
+      'Formuläret kunde inte kontrolleras. Stäng och öppna receptet igen.';
+
+  @override
   String get friendsSocialDisabled =>
       'Sociala funktioner är tillfälligt avstängda.';
 

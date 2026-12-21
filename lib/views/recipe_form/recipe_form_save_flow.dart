@@ -33,20 +33,8 @@ extension RecipeFormSaveFlow on RecipeFormPageState {
     if (!viewModel.isValid) {
       update(() => triedIncompleteSave = true);
       final fieldsOk = formKey.currentState?.validate() ?? false;
-      final target =
-          fieldsOk &&
-              viewModel.saveBlockers.firstOrNull ==
-                  RecipeSaveBlocker.ingredients
-          ? ingredientsKey.currentContext
-          : null;
-      if (target != null && target.mounted) {
-        await Scrollable.ensureVisible(
-          target,
-          duration: AppMotion.micro.respectingMotion(context),
-          curve: AppMotion.curve,
-          alignment: 0.1,
-        );
-      }
+      // A title error shows at the top by itself.
+      if (fieldsOk) await scrollToFirstSaveBlocker(viewModel);
       return;
     }
     await _createSaveAfterUnreadCheck();
@@ -170,7 +158,55 @@ extension RecipeFormSaveFlow on RecipeFormPageState {
       return;
     }
     update(() => triedIncompleteSave = true);
-    formKey.currentState?.validate();
+    final fieldsOk = formKey.currentState?.validate() ?? false;
+    if (fieldsOk) await scrollToFirstSaveBlocker(viewModel);
+  }
+
+  /// Brings the first thing that stops the save into view: its section, then
+  /// the row itself, looked up a frame later so it is found where the section
+  /// now lays it out.
+  Future<void> scrollToFirstSaveBlocker(RecipeFormViewModel viewModel) async {
+    final blocker = viewModel.saveBlockers.firstOrNull;
+    if (blocker == null) return;
+    final section = switch (blocker.kind) {
+      RecipeSaveBlockerKind.title || RecipeSaveBlockerKind.internal => null,
+      _ => blocker.isStep ? stepsKey : ingredientsKey,
+    };
+    final sectionContext = section?.currentContext;
+    if (sectionContext == null || !sectionContext.mounted) return;
+    await _ensureVisible(sectionContext);
+    final index = blocker.index;
+    if (index == null || !mounted) return;
+    await WidgetsBinding.instance.endOfFrame;
+    final laidOut = section?.currentContext;
+    if (laidOut == null || !laidOut.mounted) return;
+    final row = _descendantWithKey(
+      laidOut,
+      ValueKey('${blocker.isStep ? 'step_' : ''}ing_line_$index'),
+    );
+    if (row != null && row.mounted) await _ensureVisible(row);
+  }
+
+  Future<void> _ensureVisible(BuildContext target) => Scrollable.ensureVisible(
+    target,
+    duration: AppMotion.micro.respectingMotion(context),
+    curve: AppMotion.curve,
+    alignment: 0.1,
+  );
+
+  static BuildContext? _descendantWithKey(BuildContext root, Key key) {
+    BuildContext? found;
+    void visit(Element element) {
+      if (found != null) return;
+      if (element.widget.key == key) {
+        found = element;
+        return;
+      }
+      element.visitChildElements(visit);
+    }
+
+    root.visitChildElements(visit);
+    return found;
   }
 
   Future<void> editSaveRecipe(BuildContext context) async {

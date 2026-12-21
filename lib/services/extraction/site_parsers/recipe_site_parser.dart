@@ -185,9 +185,10 @@ abstract class RecipeSiteParser {
           .toList();
     }
 
-    if (recipe['recipeInstructions'] is List) {
+    final rawInstructions = recipe['recipeInstructions'];
+    if (rawInstructions is List || rawInstructions is Map) {
       recipe['recipeInstructions'] = recipeInstructionTexts(
-        recipe['recipeInstructions'] as List,
+        rawInstructions,
       ).map(cleanSwedishText).where((step) => step.isNotEmpty).toList();
     }
 

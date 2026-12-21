@@ -17735,6 +17735,43 @@
   "recipeSaveNeedsTitle": "Skriv en titel för att kunna spara.",
   "recipeSaveNeedsIngredient": "Lägg till minst en ingrediens för att kunna spara.",
   "recipeSaveNeedsInstruction": "Lägg till minst ett steg för att kunna spara.",
+  "saveBlockedStepTooLong": "Steg {n} är för långt",
+  "@saveBlockedStepTooLong": {
+    "description": "Above Spara: names the row that stops the save; n counts from 1 as the row hint does.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "saveBlockedIngredientTooLong": "Ingrediens {n} är för lång",
+  "@saveBlockedIngredientTooLong": {
+    "description": "Above Spara: names the row that stops the save; n counts from 1 as the row hint does.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "saveBlockedStepNotAllowed": "Steg {n} har ett ord som inte tillåts",
+  "@saveBlockedStepNotAllowed": {
+    "description": "Above Spara: names the row that stops the save; n counts from 1 as the row hint does.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "saveBlockedIngredientNotAllowed": "Ingrediens {n} har ett ord som inte tillåts",
+  "@saveBlockedIngredientNotAllowed": {
+    "description": "Above Spara: names the row that stops the save; n counts from 1 as the row hint does.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "saveBlockedInternal": "Formuläret kunde inte kontrolleras. Stäng och öppna receptet igen.",
   "friendsSocialDisabled": "Sociala funktioner är tillfälligt avstängda.",
   "@friendsSocialDisabled": {
     "description": "Replaces the hardcoded text in friends_list_view.dart when social features are disabled."
