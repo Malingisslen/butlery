@@ -98,7 +98,7 @@ void main() {
       guardSource('lib/viewmodels/recipe_form_viewmodel.dart'),
       contains('suggestsChange'),
     );
-    final edit = guardSource('lib/views/edit_recipe_view.dart');
+    final edit = guardSource('lib/views/recipe_form/recipe_form_page.dart');
     expect(edit, contains('suggestsChange'));
     expect(edit, contains('recipeSuggestChange'));
   });

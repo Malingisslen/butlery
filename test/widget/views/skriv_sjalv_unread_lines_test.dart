@@ -127,7 +127,7 @@ void main() {
       var saved = false;
       vm.addListener(() => saved = saved || vm.isSaving);
 
-      await tester.tap(find.byKey(const ValueKey('test-skriv-sjalv-save')));
+      await tester.tap(find.byKey(const ValueKey('recipe-form-save')));
       await tester.pumpAndSettle();
 
       expect(dialogTitle, findsOneWidget);
@@ -151,7 +151,7 @@ void main() {
       var saved = false;
       vm.addListener(() => saved = saved || vm.isSaving);
 
-      await tester.tap(find.byKey(const ValueKey('test-skriv-sjalv-save')));
+      await tester.tap(find.byKey(const ValueKey('recipe-form-save')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Spara ändå'));
       await tester.pumpAndSettle();
@@ -167,7 +167,7 @@ void main() {
       var saved = false;
       vm.addListener(() => saved = saved || vm.isSaving);
 
-      await tester.tap(find.byKey(const ValueKey('test-skriv-sjalv-save')));
+      await tester.tap(find.byKey(const ValueKey('recipe-form-save')));
       await tester.pumpAndSettle();
 
       expect(dialogTitle, findsNothing);

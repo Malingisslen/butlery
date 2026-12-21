@@ -198,7 +198,7 @@ void main() {
   }
 
   Future<void> tapSave(WidgetTester tester) async {
-    await tester.tap(find.byKey(const ValueKey('edit-recipe-save')));
+    await tester.tap(find.byKey(const ValueKey('recipe-form-save')));
     await tester.pumpAndSettle();
   }
 
@@ -266,6 +266,10 @@ void main() {
     expect(find.text(l10n.recipeRating), findsNothing);
     expect(find.text(l10n.recipeSourceUrl), findsNothing);
     expect(find.byType(RelatedRecipesEditor), findsNothing);
+    expect(
+      find.byKey(const ValueKey('recipe-form-more-details')),
+      findsNothing,
+    );
   });
 
   testWidgets('my own recipe keeps its photo and tag controls', (tester) async {
@@ -304,7 +308,7 @@ void main() {
 
     expect(find.text(l10n.recipeEdit), findsOneWidget);
     expect(find.text(l10n.recipeSuggestChange), findsNothing);
-    expect(find.text(l10n.commonSaveChanges), findsOneWidget);
+    expect(find.text(l10n.recipeSave), findsOneWidget);
 
     await retitle(tester, 'Mina pannkakor');
     await tapSave(tester);

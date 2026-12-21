@@ -160,7 +160,7 @@ void main() {
 
   group('B-162 Skriv nytt recept saves from the footer', () {
     test('the top bar actions hold only the draft indicator', () {
-      final src = _source('lib/views/skriv_sjalv_recept_view.dart');
+      final src = _source('lib/views/recipe_form/recipe_form_page.dart');
       final start = src.indexOf('showTabBar: false');
       final end = src.indexOf('body:', start);
       expect(start, greaterThan(-1));

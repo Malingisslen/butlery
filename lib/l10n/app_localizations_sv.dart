@@ -5929,10 +5929,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get recipeSaveStartedDuringDialog =>
-      'En sparning påbörjades under valet. Vänta medan receptet sparas …';
-
-  @override
   String get recipeWaitWhileSaving => 'Vänta medan receptet sparas …';
 
   @override
@@ -5954,6 +5950,9 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get recipeSaving => 'Sparar recept …';
+
+  @override
+  String get recipeFormMoreDetails => 'Fler uppgifter';
 
   @override
   String searchFiltersActive(int count) {

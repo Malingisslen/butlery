@@ -3971,7 +3971,6 @@
       }
     }
   },
-  "recipeSaveStartedDuringDialog": "En sparning påbörjades under valet. Vänta medan receptet sparas …",
   "recipeWaitWhileSaving": "Vänta medan receptet sparas …",
   "celebrationFirstRecipeTitle": "Första receptet är inlagt.",
   "celebrationFirstRecipeMessage": "Receptet {recipeTitle} är sparat. Butlery står redo.",
@@ -3986,6 +3985,7 @@
   "recipeWriteNew": "Skriv nytt recept",
   "recipeSave": "Spara recept",
   "recipeSaving": "Sparar recept …",
+  "recipeFormMoreDetails": "Fler uppgifter",
   "searchFiltersActive": "{count, plural, =1{1 filter aktivt} other{{count} filter aktiva}}",
   "@searchFiltersActive": {
     "placeholders": {

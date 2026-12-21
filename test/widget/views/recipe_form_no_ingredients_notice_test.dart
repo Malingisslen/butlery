@@ -179,8 +179,8 @@ void main() {
         ),
       );
 
-      final skrivSave = find.byKey(const ValueKey('test-skriv-sjalv-save'));
-      final editSave = find.byKey(const ValueKey('edit-recipe-save'));
+      final skrivSave = find.byKey(const ValueKey('recipe-form-save'));
+      final editSave = find.byKey(const ValueKey('recipe-form-save'));
 
       Future<void> tapSave(WidgetTester tester, Finder save) async {
         await tester.ensureVisible(save);

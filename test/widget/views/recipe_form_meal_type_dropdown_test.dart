@@ -262,6 +262,8 @@ void main() {
     ) async {
       await pumpSkrivSjalv(tester, 'Huvudrätt');
 
+      await tester.ensureVisible(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
       await tester.tap(find.byType(DropdownButtonFormField<String>));
       await tester.pumpAndSettle();
       // The open menu renders a second copy of each label on top of the
@@ -441,20 +443,23 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const ValueKey('edit-recipe-close')), findsOneWidget);
+      expect(find.byKey(const ValueKey('recipe-form-close')), findsOneWidget);
       expect(find.byTooltip('Stäng editorn'), findsOneWidget);
       expect(find.byKey(const ValueKey('butleryTopBar.back')), findsNothing);
       expect(find.byType(AppBar), findsNothing);
       expect(heroCount(tester), 1);
     });
 
-    testWidgets('Skriv själv is a subpage with one green save', (
+    testWidgets('Skriv själv is a subpage with X and one green save', (
       tester,
     ) async {
       await pumpSkrivSjalv(tester, 'dinner');
 
       final bar = tester.widget<ButleryTopBar>(find.byType(ButleryTopBar));
       expect(bar.pattern, ButleryTopBarPattern.undersida);
+      // One form for every entry: X in the bar, never a back arrow.
+      expect(find.byKey(const ValueKey('recipe-form-close')), findsOneWidget);
+      expect(find.byKey(const ValueKey('butleryTopBar.back')), findsNothing);
       expect(find.byType(AppBar), findsNothing);
       expect(heroCount(tester), 1);
     });

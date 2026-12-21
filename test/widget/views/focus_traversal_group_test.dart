@@ -127,13 +127,25 @@ Future<void> expectTabWalksControlsTopToBottom(
     // Use the nearest VERTICAL Scrollable. A horizontal inner scroller (e.g. a
     // chip row) must not contribute its horizontal offset to a vertical
     // coordinate, so walk up to the first axis-vertical Scrollable.
-    final scrollableState = Scrollable.maybeOf(ctx, axis: Axis.vertical);
+    // The OUTERMOST vertical scroller: a form that builds every field at once
+    // (the recipe form) holds nested lists whose own content space restarts
+    // at 0 and would read as a jump back up the document.
+    ScrollableState? scrollableState;
+    ctx.visitAncestorElements((element) {
+      if (element is StatefulElement && element.state is ScrollableState) {
+        final candidate = element.state as ScrollableState;
+        if (axisDirectionToAxis(candidate.axisDirection) == Axis.vertical) {
+          scrollableState = candidate;
+        }
+      }
+      return true;
+    });
     if (scrollableState == null) return globalDy;
     final viewportBox =
-        scrollableState.context.findRenderObject() as RenderBox?;
+        scrollableState!.context.findRenderObject() as RenderBox?;
     if (viewportBox == null || !viewportBox.hasSize) return globalDy;
     final viewportDy = viewportBox.localToGlobal(Offset.zero).dy;
-    return globalDy - viewportDy + scrollableState.position.pixels;
+    return globalDy - viewportDy + scrollableState!.position.pixels;
   }
 
   // We assert reading order over the form's PRIMARY controls. For the text-field

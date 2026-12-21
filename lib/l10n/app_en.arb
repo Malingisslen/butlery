@@ -3949,7 +3949,6 @@
       }
     }
   },
-  "recipeSaveStartedDuringDialog": "A save started during the dialog. Please wait while the recipe is saved …",
   "recipeWaitWhileSaving": "Please wait while the recipe is saved …",
   "celebrationFirstRecipeTitle": "The first recipe has been added.",
   "celebrationFirstRecipeMessage": "{recipeTitle} has been saved. Butlery stands ready.",
@@ -3964,6 +3963,7 @@
   "recipeWriteNew": "Write new recipe",
   "recipeSave": "Save recipe",
   "recipeSaving": "Saving recipe …",
+  "recipeFormMoreDetails": "More details",
   "searchFiltersActive": "{count, plural, =1{1 filter active} other{{count} filters active}}",
   "@searchFiltersActive": {
     "placeholders": {

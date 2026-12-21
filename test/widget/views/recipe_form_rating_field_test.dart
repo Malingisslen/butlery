@@ -124,15 +124,19 @@ void main() {
     RecipeFormViewModel viewModel(WidgetTester tester) =>
         tester.element(ratingField()).read<RecipeFormViewModel>();
 
-    /// The form body is a lazy `ListView`, so the rating field is not built
-    /// until it is scrolled near. Finding it without this returns nothing and
-    /// the failure reads like a missing widget rather than an unbuilt one.
+    /// The rating sits in the folded "Fler uppgifter": a new recipe opens with
+    /// it closed, a recipe that already has a rating opens it by itself.
     Future<void> revealRatingField(WidgetTester tester) async {
-      await tester.scrollUntilVisible(
-        ratingField(),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
+      // The form is one tall child, so everything in it is built at once and
+      // `ensureVisible` is what scrolls it into reach.
+      final row = find.byKey(const ValueKey('recipe-form-more-details'));
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      if (ratingField().evaluate().isEmpty) {
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+      }
+      await tester.ensureVisible(ratingField());
       await tester.pumpAndSettle();
     }
 
@@ -223,14 +227,8 @@ void main() {
 
       Finder editRatingField() => fieldLabelled('Betyg (0–5)');
 
-      Future<void> revealEditRatingField(WidgetTester tester) async {
-        await tester.scrollUntilVisible(
-          editRatingField(),
-          300,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.pumpAndSettle();
-      }
+      Future<void> revealEditRatingField(WidgetTester tester) =>
+          revealRatingField(tester);
 
       testWidgets('a comma decimal sets the rating on the edit screen', (
         tester,
