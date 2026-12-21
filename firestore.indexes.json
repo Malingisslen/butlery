@@ -570,6 +570,14 @@
       ]
     },
     {
+      "collectionGroup": "household_away",
+      "fieldPath": "uid",
+      "indexes": [
+        { "order": "ASCENDING", "queryScope": "COLLECTION" },
+        { "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }
+      ]
+    },
+    {
       "collectionGroup": "household_list_items",
       "fieldPath": "addedByUserId",
       "indexes": [

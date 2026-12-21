@@ -7,7 +7,6 @@
  * been pending for more than 7 days.
  */
 
-import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions/logger";
 import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { batchUpdateQuery } from "../shared/batch-update";
@@ -15,16 +14,7 @@ import { Collections } from "../shared/collections";
 
 const db = getFirestore();
 
-/**
- * Runs weekly on Sundays at 4 AM. Marks pending social requests
- * older than 7 days as expired.
- */
-export const cleanupExpiredSocialRequests = onSchedule(
-  { schedule: "0 4 * * 0", timeZone: "Europe/Stockholm" },
-  cleanupExpiredSocialRequestsJob,
-);
-
-/** The body of `cleanupExpiredSocialRequests`, called by its schedule and by `cleanupExpiredSocialRequestsTask`. */
+/** The body of `cleanupExpiredSocialRequestsTask`. */
 export async function cleanupExpiredSocialRequestsJob(): Promise<void> {
   logger.info("Starting expired social request cleanup");
 

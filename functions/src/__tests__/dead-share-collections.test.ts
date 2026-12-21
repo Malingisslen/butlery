@@ -14,8 +14,13 @@
 
 import * as fs from "fs";
 import * as path from "path";
+import { getApps, initializeApp } from "firebase-admin/app";
+// Loading the task module needs a default app; no call reaches Firestore.
+if (getApps().length === 0) initializeApp({ projectId: "butlery-test-dead-shares" });
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const cleanup = require("../cleanup/cleanup-shared-content-metadata");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const tasks = require("../scheduled/scheduled-task-subscribers");
 
 const SRC = path.join(__dirname, "..");
 const INDEXES_PATH = path.join(SRC, "..", "..", "firestore.indexes.json");
@@ -85,7 +90,7 @@ function cleanupHasItsCollectionGroupIndex(): void {
 }
 
 function cleanupStopsBeforeItsTimeout(): void {
-  const timeoutSeconds = cleanup.cleanupSharedContentMetadata.__endpoint?.timeoutSeconds;
+  const timeoutSeconds = tasks.cleanupSharedContentMetadataTask.__endpoint?.timeoutSeconds;
   record(
     "the cleanup's time guard is shorter than its function timeout",
     typeof timeoutSeconds === "number" &&

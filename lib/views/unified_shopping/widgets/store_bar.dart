@@ -5,14 +5,15 @@ import 'package:butlery/models/shopping_store.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/unified_shopping_viewmodel.dart';
 import 'package:butlery/widgets/common/buttons/app_icon_button.dart';
-import 'package:butlery/widgets/common/chips/butlery_action_chip.dart';
+import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/dialogs/confirmation_dialogs.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 
-/// One chip under the list header: which store this list is sorted for.
+/// One underlined link under the list header (Malin 2026-12-20): which store
+/// this list is sorted for. The sheet it opens is unchanged.
 class ShoppingStoreBar extends StatelessWidget {
   final UnifiedShoppingViewModel viewModel;
 
@@ -31,11 +32,13 @@ class ShoppingStoreBar extends StatelessWidget {
           AppDimensions.space16,
           0,
         ),
-        child: ButleryActionChip(
+        child: ButleryTextButton(
+          key: const ValueKey('shopping-store-link'),
+          tone: ButleryTextButtonTone.neutral,
+          underlined: true,
           label: store == null
               ? context.l10n.shoppingStoreChipNone
               : context.l10n.shoppingStoreChip(store.name),
-          icon: ButleryIcons.pin,
           onPressed: () => StorePickerSheet.show(context, viewModel),
         ),
       ),

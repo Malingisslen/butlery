@@ -26,7 +26,6 @@
  * deleting it on a clock safe outside the erasure path.
  */
 
-import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions/logger";
 import { FieldValue, Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { pruneUnmatchedIngredients } from "../analytics/track-unmatched-ingredients";
@@ -48,7 +47,7 @@ const BATCH_SIZE = 500; // Firestore maximum per batch commit
 
 /**
  * Self-budget. Exported so a test can compare it against the `timeoutSeconds`
- * the wrapper declares, rather than re-typing the same arithmetic — a test that
+ * `cleanupOldSystemEventsTask` declares, rather than re-typing the same arithmetic — a test that
  * re-types it stays green when this constant is raised past the platform
  * timeout, which is the one thing it exists to catch.
  */
@@ -132,11 +131,7 @@ export async function pruneRateLimitViolations(
 /**
  * Prune, then write the run receipt. This is the whole job.
  *
- * Extracted from the `onSchedule` wrapper for one reason: an `onSchedule`
- * callback cannot be invoked from a unit test, so a receipt written inside it
- * is pinned by nothing — a test that re-types the same object literal asserts
- * its own literal and stays green through any rename in production. The sibling
- * split is `cleanupOldRateLimitsCore` in `cleanup-rate-limits.ts`.
+ * The sibling split is `cleanupOldRateLimitsCore` in `cleanup-rate-limits.ts`.
  *
  * `executedAt` and `totalDeleted` are not free naming: `runOpsSnapshot` sums
  * `totalDeleted ?? deletionAuditDeletedCount`, and both it and the admin
@@ -172,25 +167,7 @@ export async function runSystemEventsCleanup(
   return totalDeleted;
 }
 
-/**
- * Weekly `system_events` retention.
- *
- * Schedule: 0 4 * * 0 (Sunday 04:00 UTC). The boundary that fixes this is
- * `opsSnapshot`, which reads the current UTC day's `system_events` at 06:00 and
- * needs every writer settled before it — `maintenance-dispatchers.ts` states
- * that constraint and names 05:00 Sunday as the day's latest writer.
- *
- * `timeoutSeconds` is DECLARED rather than defaulted. The v2 default is 60s,
- * and `cleanup-rate-limits.ts` and `cleanup-shared-content-metadata.ts` each
- * carry an 8-minute self-budget that has therefore never been reachable. This
- * job's budget is real because of this line.
- */
-export const cleanupOldSystemEvents = onSchedule(
-  { schedule: "0 4 * * 0", timeZone: "UTC", timeoutSeconds: 540 },
-  cleanupOldSystemEventsJob,
-);
-
-/** The body of `cleanupOldSystemEvents`, called by its schedule and by `cleanupOldSystemEventsTask`. */
+/** The body of `cleanupOldSystemEventsTask`. */
 export async function cleanupOldSystemEventsJob(): Promise<void> {
   try {
     await runSystemEventsCleanup(getFirestore());

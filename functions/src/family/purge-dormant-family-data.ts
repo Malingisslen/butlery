@@ -43,7 +43,6 @@
  * recipe copy from the surviving ratings.
  */
 
-import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions/logger";
 import { FieldPath, FieldValue, Firestore, QueryDocumentSnapshot, QuerySnapshot, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { commitInChunks } from "../shared/batch-update";
@@ -358,8 +357,7 @@ async function processHousehold(
  * Resumes after the stored cursor and saves it after every page, so a run cut
  * off by the platform repeats at most one page. A household that throws is
  * logged and passed over, so it cannot hold the cursor and stop every
- * household behind it; the failure is counted and the scheduled wrapper
- * records the run as failed.
+ * household behind it; the failure is counted.
  */
 export async function runDormantFamilyPurge(
   db: Firestore,
@@ -487,15 +485,10 @@ export function purgeRunFailure(result: PurgeRunResult): string | null {
   );
 }
 
-/** Weekly scheduled sweep (region pinned via setGlobalOptions in index.ts). */
-/** The body of `purgeDormantFamilyData`, called by its schedule and by `purgeDormantFamilyDataTask`. */
+/** The body of `purgeDormantFamilyDataTask`. */
 export async function purgeDormantFamilyDataJob(): Promise<void> {
   const result = await runDormantFamilyPurge(getFirestore(), new Date());
   const failure = purgeRunFailure(result);
   if (failure) throw new Error(failure);
 }
 
-export const purgeDormantFamilyData = onSchedule(
-  { schedule: "30 3 * * 0", timeZone: "UTC", timeoutSeconds: 300 },
-  purgeDormantFamilyDataJob,
-);

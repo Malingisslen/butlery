@@ -21,7 +21,6 @@
  * retention window.
  */
 
-import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions/logger";
 import { Firestore, QueryDocumentSnapshot, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { logAnalyticsEvent } from "../shared/analytics-server";
@@ -182,12 +181,8 @@ export async function runSuppressLowPerformers(deps: RunDeps = {}): Promise<{
   return { evaluated, flipped };
 }
 
-/** The body of `suppressLowPerformers`, called by its schedule and by `suppressLowPerformersTask`. */
+/** The body of `suppressLowPerformersTask`. */
 export async function suppressLowPerformersJob(): Promise<void> {
   await runSuppressLowPerformers();
 }
 
-export const suppressLowPerformers = onSchedule(
-  { schedule: "0 3 * * 0", timeZone: "UTC" },
-  suppressLowPerformersJob,
-);

@@ -92,6 +92,10 @@ void main() {
                         child: RecipeWaitingRow(
                           count: entry.value(),
                           onTap: () {},
+                          people: const [
+                            RecipeWaitingPerson(name: 'Mia'),
+                            RecipeWaitingPerson(name: 'Per'),
+                          ],
                         ),
                       ),
                     ),

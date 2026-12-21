@@ -121,6 +121,14 @@ class ActivityEvent {
     return (cover != null && cover.trim().isNotEmpty) ? [cover] : const [];
   }
 
+  /// The recipe's own picture, carried on events that have no cook-snap photo
+  /// so the feed can still show the dish. Empty string reads as absent.
+  String? get recipeImageUrl {
+    final raw = extraData['recipeImageUrl'];
+    if (raw is! String) return null;
+    return raw.trim().isEmpty ? null : raw;
+  }
+
   /// CookSnap caption, if present.
   String? get caption => extraData['caption'] as String?;
 

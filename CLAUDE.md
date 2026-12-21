@@ -30,7 +30,7 @@ govern.
     what you tried. This raises what you *attempt*; it does not lower the bar for verifying
     what you *did*.
 
-12. **Promise ledgers** — `docs/loften/{hushallet,veckomenyn,startskarmen,naringen,receptsidan,inloggning,lagningslaget,hem,kokbocker}.md`
+12. **Promise ledgers** — `docs/loften/{hushallet,veckomenyn,startskarmen,naringen,receptsidan,inloggning,lagningslaget,hem,kokbocker,mersocialt,formularet}.md`
     hold every decision Malin made for a surface, one row each, status BYGGT (with
     evidence), DELVIS, EJ BYGGT, EJ BEVISAT or SKIPPAD (with the decision). A part of one
     of these surfaces is not "done" until you have read its ledger, set the status of every

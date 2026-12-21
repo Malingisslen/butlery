@@ -684,6 +684,64 @@ void main() {
       });
     });
 
+    group('copyRecipeLink', () {
+      late List<String> clipboard;
+      late List<String> sharedMethods;
+
+      setUp(() {
+        clipboard = [];
+        sharedMethods = [];
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+              if (call.method == 'Clipboard.setData') {
+                clipboard.add((call.arguments as Map)['text'] as String);
+              }
+              return null;
+            });
+        addTearDown(
+          () => TestDefaultBinaryMessengerBinding
+              .instance
+              .defaultBinaryMessenger
+              .setMockMethodCallHandler(SystemChannels.platform, null),
+        );
+      });
+
+      ShareService build({required String? userId}) => ShareService(
+        getAnalytics: () => _MethodRecordingAnalytics(
+          _CapturingRecipeTracker(),
+          sharedMethods,
+        ),
+        getPermissionService: () =>
+            MockFactory.createPermissionService(currentUserId: userId),
+      );
+
+      test('signed in: only the deep link is copied, tracked as link_copy, '
+          'and true is returned', () async {
+        final copied = await build(
+          userId: 'permission-svc-id',
+        ).copyRecipeLink(testRecipe);
+
+        expect(copied, isTrue);
+        expect(clipboard, hasLength(1));
+        final uri = Uri.parse(clipboard.single);
+        expect(uri.hasScheme, isTrue);
+        expect(uri.queryParameters['id'], testRecipe.id);
+        expect(uri.queryParameters['from'], 'permission-svc-id');
+        // A link and nothing else: no title, ingredients or blank lines.
+        expect(clipboard.single, isNot(matches(RegExp(r'\s'))));
+        expect(clipboard.single, isNot(contains('Köttbullar')));
+        expect(sharedMethods, ['link_copy']);
+      });
+
+      test('signed out: returns false and copies and tracks nothing', () async {
+        final copied = await build(userId: null).copyRecipeLink(testRecipe);
+
+        expect(copied, isFalse);
+        expect(clipboard, isEmpty);
+        expect(sharedMethods, isEmpty);
+      });
+    });
+
     group('Copy to Clipboard', () {
       test(
         'asks the injected resolver for analytics, not the locator',
@@ -1262,4 +1320,18 @@ class _FakeUserService extends Fake implements UserService {
 
   @override
   UserProfile? get currentUserProfile => _profile;
+}
+
+class _MethodRecordingAnalytics extends _FakeAnalytics {
+  _MethodRecordingAnalytics(super.tracker, this._methods);
+  final List<String> _methods;
+
+  @override
+  Future<void> logRecipeShared({
+    required String method,
+    String? recipeId,
+    int recipientCount = 0,
+  }) async {
+    _methods.add(method);
+  }
 }

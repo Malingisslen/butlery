@@ -88,8 +88,6 @@ void main() {
             value: socialVm,
             child: RecipeWaitingRowHost(
               recipeId: _recipeId,
-              shareRequestPending: false,
-              shareRequestKey: GlobalKey(),
               commentsKey: GlobalKey(),
             ),
           ),

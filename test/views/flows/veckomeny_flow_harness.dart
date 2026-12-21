@@ -38,6 +38,7 @@ import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/services/analytics_service.dart';
+import 'package:butlery/services/family/household_trip_service.dart';
 import 'package:butlery/services/menu/menu_scoring.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/menu_service.dart';
@@ -272,11 +273,15 @@ class VeckomenyFlowHarness {
   ///
   /// [weekRepository] puts something in front of [repository], such as the
   /// household router; left out, the service reads [repository] directly.
+  ///
+  /// [householdTrips] is the trip service the view model and the trip sheet
+  /// use (hushållet del 5b); left out, the view model has none.
   Future<void> setUp({
     List<Recipe>? library,
     Future<Map<String, Set<String>>> Function()? readDislikes,
     StockLunchFill stockLunchFill = const StockLunchFill(),
     WeeklyMenuPlanRepository Function(MemoryPlanRepository own)? weekRepository,
+    HouseholdTripService? householdTrips,
   }) async {
     SharedPreferences.setMockInitialValues({});
     await TestServiceLocator.initialize();
@@ -352,8 +357,14 @@ class VeckomenyFlowHarness {
         shoppingListGenerator: MenuShoppingListGenerator(links: _flowLinks()),
         readDislikes: readDislikes,
         stockLunchFill: stockLunchFill,
+        householdTrips: householdTrips,
       ),
     );
+    // The trip sheet takes the service from the locator; the generated
+    // fallback there is an unstubbed mock.
+    if (householdTrips != null) {
+      TestServiceLocator.registerMock<HouseholdTripService>(householdTrips);
+    }
   }
 
   /// A calendar view model over the same service and recipes the view gets.

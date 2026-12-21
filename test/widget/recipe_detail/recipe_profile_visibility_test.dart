@@ -28,7 +28,7 @@ import 'package:butlery/views/recipe_detail/recipe_detail_comments.dart';
 import 'package:butlery/views/recipe_detail_view.dart';
 import 'package:butlery/widgets/common/butlery_tap_target.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/realtime/recipe_suggestion_notice.dart';
+import 'package:butlery/widgets/recipe/recipe_waiting_row_host.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_sharing_status.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
@@ -382,7 +382,7 @@ void main() {
       await pump(tester, readOnly: true, publicCopy: true);
       expect(find.byType(RecipeDetailComments), findsNothing);
       expect(find.text(l10n(tester).cookSnapSectionTitle), findsNothing);
-      expect(find.byType(RecipeSuggestionNotice), findsNothing);
+      expect(find.byType(RecipeWaitingRowHost), findsNothing);
       expect(find.byType(RecipeDetailSharingStatus), findsNothing);
       final t = l10n(tester);
       expect(find.text(t.recipeCookedToday), findsNothing);

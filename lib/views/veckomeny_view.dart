@@ -18,6 +18,7 @@ import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_dish_wishes.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
+import 'package:butlery/widgets/menu/trip_sheet.dart';
 import 'package:butlery/widgets/menu/household_week_line.dart';
 import 'package:butlery/widgets/menu/household_week_notices.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
@@ -171,7 +172,8 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
   bool get fillPantryFocus => _activeFill?.pantryFocus ?? false;
 
   @override
-  Set<DayOfWeek> get usualDinnerDays => wishesVm.dinnerDays;
+  Set<DayOfWeek> get usualDinnerDays =>
+      context.read<WeeklyMenuPlanViewModel>().fillDaysOf(wishesVm.dinnerDays);
 
   @override
   Set<DayOfWeek> lunchboxDaysFor(ParsedMenuRequest? parsed) =>
@@ -369,7 +371,8 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
     WeeklyMenuPlanViewModel planVm,
   ) {
     // Watched: the household learns the week is its own after this builds.
-    final teen = context.watch<HouseholdWeekViewModel?>()?.isTeen ?? false;
+    final household = context.watch<HouseholdWeekViewModel?>();
+    final teen = household?.isTeen ?? false;
     final ownWeekWithDishes =
         widget.realtimeMenuId == null &&
         planVm.hasEntries &&
@@ -405,8 +408,10 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
               readOnly: teen,
               onShareImage: () =>
                   unawaited(showVeckomenyShareImageSheet(context, planVm)),
-              onOpenDishWishes: VeckomenyDishWishes.offered(context, planVm)
-                  ? () => VeckomenyDishWishes.openPage(context, planVm)
+              planViewModel: planVm,
+              weekEditable: widget.realtimeMenuId == null && !teen,
+              onOpenTrip: planVm.tripHouseholdId != null
+                  ? () => unawaited(showTripSheet(context, planVm))
                   : null,
             ),
       width: PageWidth.wide,
@@ -439,6 +444,14 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
         weekKey: weekKey,
         wishOpen: wishOpen,
         onWishClose: closeWish,
+        weekEditKey: weekEditKey,
+        onReplanInstead: () => unawaited(
+          runWeekAction(
+            _weekState(planVm) == WeekFillState.partial
+                ? WeekAction.fillRest
+                : WeekAction.replan,
+          ),
+        ),
         onRevealDone: () {
           if (mounted) setState(() => _revealing = false);
         },
@@ -467,8 +480,8 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
       : WeekFillRest.stateOf(
           planVm.plan,
           now: clock.now(),
-          dinnerDays: wishesVm.dinnerDays,
-          lunchboxDays: wishesVm.lunchboxDays,
+          dinnerDays: usualDinnerDays,
+          lunchboxDays: planVm.fillDaysOf(wishesVm.lunchboxDays),
         );
 
   /// The cart, in the same corner on every week, with the main button beside
@@ -500,13 +513,9 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
     return VeckomenyFooterRow(
       cart: cart,
       weekState: state,
-      onMainAction: () => unawaited(
-        runWeekAction(
-          state == WeekFillState.partial
-              ? WeekAction.fillRest
-              : WeekAction.suggest,
-        ),
-      ),
+      // The same path as the opened box's button, so text left in the field
+      // is read as a change first here too (V-136).
+      onMainAction: () => unawaited(runWishAction(state)),
       unplaced:
           !teen &&
           widget.realtimeMenuId == null &&

@@ -14,6 +14,7 @@ void main() {
     WidgetTester tester, {
     required VoidCallback? onFriends,
     required VoidCallback onExternal,
+    VoidCallback? onCopyLink,
   }) async {
     await tester.pumpWidget(
       createLocalizedTestApp(
@@ -23,6 +24,7 @@ void main() {
               context,
               onFriends: onFriends,
               onExternal: onExternal,
+              onCopyLink: onCopyLink ?? () {},
             ),
             child: const Text('open'),
           ),
@@ -78,4 +80,21 @@ void main() {
       expect(find.text(l10n.recipeShareExternal), findsNothing);
     },
   );
+
+  testWidgets('"Kopiera länk" closes the sheet and copies once', (
+    tester,
+  ) async {
+    var copied = 0;
+    final l10n = await openSheet(
+      tester,
+      onFriends: null,
+      onExternal: () {},
+      onCopyLink: () => copied++,
+    );
+
+    await tester.tap(find.text(l10n.recipeCopyLink));
+    await tester.pumpAndSettle();
+    expect(copied, 1);
+    expect(find.text(l10n.recipeCopyLink), findsNothing);
+  });
 }

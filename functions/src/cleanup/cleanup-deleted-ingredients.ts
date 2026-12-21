@@ -8,7 +8,6 @@
  * This function maintains data hygiene and prevents orphaned references.
  */
 
-import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onCall, CallableRequest, HttpsError } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions/logger";
 import { FieldValue, Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
@@ -18,22 +17,7 @@ import { requireAdmin } from "../shared/require-admin";
 const SOFT_DELETE_GRACE_PERIOD_DAYS = 30;
 const BATCH_SIZE = 500; // Firestore batch limit
 
-/**
- * Weekly cleanup of soft-deleted ingredients
- *
- * Schedule: 0 4 * * 1 (Weekly on Monday at 4 AM UTC)
- *
- * Actions:
- * 1. Find ingredients with status='deleted' older than grace period
- * 2. Hard-delete them permanently
- * 3. Check for recipes with stale tags and ensure they're queued for retagging
- */
-export const cleanupDeletedIngredients = onSchedule(
-  { schedule: "0 4 * * 1", timeZone: "UTC" },
-  cleanupDeletedIngredientsJob,
-);
-
-/** The body of `cleanupDeletedIngredients`, called by its schedule and by `cleanupDeletedIngredientsTask`. */
+/** The body of `cleanupDeletedIngredientsTask`. */
 export async function cleanupDeletedIngredientsJob(): Promise<void> {
   const db = getFirestore();
 

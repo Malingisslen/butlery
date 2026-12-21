@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/widgets/recipe/recipe_card.dart';
 import 'package:butlery/widgets/recipe/recipe_image_states.dart';
 import 'package:butlery/widgets/recipe/recipe_initial_plate.dart';
@@ -74,33 +73,5 @@ void main() {
       cs.surfaceContainerHighest,
     );
     expect(tester.getSize(find.byType(RecipeImageFailedPlate)).height, 200);
-  });
-
-  testWidgets('the add-photo button is 48 dp, named, and fires its callback', (
-    tester,
-  ) async {
-    var taps = 0;
-    final handle = tester.ensureSemantics();
-    try {
-      await tester.pumpWidget(
-        createLocalizedTestApp(
-          child: UnconstrainedBox(
-            child: RecipeAddPhotoIconButton(onPressed: () => taps++),
-          ),
-        ),
-      );
-
-      final size = tester.getSize(find.byType(RecipeAddPhotoIconButton));
-      expect(size.width, greaterThanOrEqualTo(48));
-      expect(size.height, greaterThanOrEqualTo(48));
-      expect(
-        tester.getSemantics(find.byType(RecipeAddPhotoIconButton)).label,
-        contains(AppLocalizationsSv().recipeAddPhoto),
-      );
-      await tester.tap(find.byType(RecipeAddPhotoIconButton));
-      expect(taps, 1);
-    } finally {
-      handle.dispose();
-    }
   });
 }

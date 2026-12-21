@@ -37,7 +37,7 @@ const _views = <_TopView>[
   _TopView('skriv_sjalv_recept', hostKey: 'SkrivSjalvReceptView'),
   _TopView('importera_recept', row: 'import-av-recept::DEFAULT'),
   _TopView('taggdetalj', hostKey: 'TagDetailView'),
-  _TopView('rostimport', hostKey: 'VoiceImportView'),
+  _TopView('tala_in_recept', hostKey: 'RecipeFormVoiceEntry'),
 ];
 
 void main() {

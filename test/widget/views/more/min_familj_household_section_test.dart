@@ -98,16 +98,35 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('Menyn is folded from the start, says the portions in its '
+      'summary and opens on tap', (tester) async {
+    await pump(tester, hasHousehold: false);
+
+    expect(find.text(sv.familyMealsSection), findsOneWidget);
+    expect(
+      find.text(sv.householdPortionsTitle),
+      findsNothing,
+      reason: 'the portions row is behind the fold',
+    );
+    expect(
+      find.text(sv.householdSizeRecipeDefault),
+      findsOneWidget,
+      reason: 'the folded row still says the value',
+    );
+
+    await tester.tap(find.text(sv.familyMealsSection));
+    await tester.pumpAndSettle();
+
+    expect(find.text(sv.householdPortionsTitle), findsOneWidget);
+  });
+
   testWidgets('the portions row sits under Menyn and opens its sheet', (
     tester,
   ) async {
     await pump(tester, hasHousehold: false);
 
-    expect(
-      find.text(sv.familyMealsSection.toUpperCase()),
-      findsOneWidget,
-      reason: 'the row sits under its own overline',
-    );
+    await tester.tap(find.text(sv.familyMealsSection));
+    await tester.pumpAndSettle();
     final row = find.widgetWithText(ButleryListRow, sv.householdPortionsTitle);
     expect(row, findsOneWidget);
     expect(
@@ -205,6 +224,8 @@ void main() {
       'the portions row', (tester) async {
     await pump(tester, hasHousehold: false);
 
+    await tester.tap(find.text(sv.familyMealsSection));
+    await tester.pumpAndSettle();
     expect(find.text(sv.householdPortionsTitle), findsOneWidget);
     expect(find.byKey(const ValueKey('family-allergens-row')), findsNothing);
     expect(find.text(sv.householdAllergenFilterTitle), findsNothing);
@@ -334,7 +355,7 @@ void main() {
     await pump(tester, hasHousehold: false);
 
     // Accounts and guests are one list.
-    expect(find.text(sv.familyPeopleSection.toUpperCase()), findsOneWidget);
+    expect(find.text(sv.familyPeopleSection), findsOneWidget);
     final add = find.text(sv.familyAddMemberRow);
     await tester.ensureVisible(add);
     await tester.tap(add);

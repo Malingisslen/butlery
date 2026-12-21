@@ -51,7 +51,6 @@ import 'package:butlery/widgets/menu/calendar/eaters_sheet.dart';
 import 'package:butlery/widgets/menu/parsed_extraction_chips.dart';
 import 'package:butlery/widgets/menu/calendar/household_recipe_flow.dart';
 import 'package:butlery/widgets/menu/calendar/meal_actions.dart';
-import 'package:butlery/widgets/menu/calendar/week_copy.dart';
 import 'package:butlery/widgets/menu/calendar/read_household_roster.dart';
 import 'package:butlery/widgets/menu/week_list/week_meal_list.dart';
 
@@ -77,7 +76,13 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
 
   // BUT-1611: household roster for the per-slot presence faces + overview.
   // Empty for a solo account, which hides all presence UI.
-  List<HouseholdRosterMember> _roster = const [];
+  List<HouseholdRosterMember> _householdRoster = const [];
+
+  // "Min resa" is the person's own week: nobody else eats there.
+  List<HouseholdRosterMember> get _roster =>
+      context.read<WeeklyMenuPlanViewModel>().onTrip
+      ? const []
+      : _householdRoster;
   bool _overviewExpanded = false;
 
   // BUT-2490: the day marks follow the saved rules, so they are read from the
@@ -134,7 +139,11 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
   Future<void> _loadRoster() async {
     final roster = await (_household?.sharedRoster() ?? readHouseholdRoster());
     if (roster == null || !mounted) return;
-    setState(() => _roster = roster);
+    setState(() => _householdRoster = roster);
+    // The trips are laid over the week against this roster, read once here.
+    context.read<WeeklyMenuPlanViewModel>().tripOverlay.setRoster([
+      for (final m in roster) m.memberId,
+    ]);
   }
 
   @override
@@ -221,14 +230,6 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
             onToday: isCurrentWeek(vm.currentWeekStart, now)
                 ? null
                 : () => vm.loadWeek(now),
-            onClearWeek: !readOnly && (vm.hasEntries || vm.hasOverflow)
-                ? () => clearWeekWithUndo(context, vm)
-                : null,
-            // Copy + select are only meaningful when the week has entries.
-            onCopyWeek: !readOnly && vm.hasEntries
-                ? () => copyWeekToNextWithResult(context, vm)
-                : null,
-            onSelectMode: !readOnly && vm.hasEntries ? vm.beginSelection : null,
           ),
         if (bulk != null) HouseholdBulkChangeLine(note: bulk),
         chipsWidget,

@@ -1145,20 +1145,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeTags => 'Taggar';
 
   @override
-  String get recipeImagesTitle => 'Bilder';
-
-  @override
-  String recipeImageCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count bilder',
-      one: '1 bild',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get recipePersonalTags => 'Egna taggar';
 
   @override
@@ -1269,6 +1255,16 @@ class AppLocalizationsSv extends AppLocalizations {
       'Listan är full, så allt du sa fick inte plats';
 
   @override
+  String get recipeDictateTitle => 'Tala in titel';
+
+  @override
+  String get recipeDictationTitleSet => 'Titeln är ändrad';
+
+  @override
+  String get recipeFormVoiceHint =>
+      'Tryck på mikrofonen vid varje del och säg vad som ska stå där';
+
+  @override
   String get voiceMicRationaleBody =>
       'Butlery använder mikrofonen för att du ska kunna tala i stället för att skriva. Ljudet tolkas direkt i telefonen och skickas aldrig vidare.';
 
@@ -1292,52 +1288,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get voicePromptOpenSettings => 'Öppna inställningar';
-
-  @override
-  String get voiceImportTitle => 'Tala in recept';
-
-  @override
-  String get voiceImportIntro =>
-      'Tala in receptet i tre delar, i valfri ordning. Texten går alltid att ändra innan receptet importeras';
-
-  @override
-  String get voiceImportSectionTitle => 'Rättens namn';
-
-  @override
-  String get voiceImportSectionIngredients => 'Ingredienser';
-
-  @override
-  String get voiceImportSectionSteps => 'Gör så här';
-
-  @override
-  String get voiceImportPromptTitle => 'Vad heter rätten?';
-
-  @override
-  String get voiceImportPromptIngredients =>
-      'Läs upp ingredienserna, en i taget';
-
-  @override
-  String get voiceImportPromptSteps => 'Berätta hur du gör';
-
-  @override
-  String get voiceImportTypeHint => 'Eller skriv här';
-
-  @override
-  String get voiceImportSubmit => 'Importera receptet';
-
-  @override
-  String get voiceImportImporting => 'Importerar …';
-
-  @override
-  String get voiceImportSubmitHint =>
-      'Knappen låses upp när alla tre delar har text';
-
-  @override
-  String get voiceImportFailed =>
-      'Receptet kunde inte tolkas den här gången. Texten går att justera och prova igen';
-
-  @override
-  String get voiceImportMicRationaleTitle => 'Mikrofon för receptinläsning';
 
   @override
   String get recipeVoiceImport => 'Tala in recept';
@@ -1576,6 +1526,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get menuClear => 'Rensa veckan';
 
   @override
+  String get menuDiscardSuggestion => 'Förkasta förslaget';
+
+  @override
   String get menuShared => 'Veckomenyn är delad.';
 
   @override
@@ -1715,6 +1668,12 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get recipeShareExternal => 'Dela externt';
+
+  @override
+  String get recipeCopyLink => 'Kopiera länk';
+
+  @override
+  String get recipeLinkCopied => 'Länken kopierades';
 
   @override
   String recipeSourceFrom(String host) {
@@ -5934,10 +5893,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get recipeSaveStartedDuringDialog =>
-      'En sparning påbörjades under valet. Vänta medan receptet sparas …';
-
-  @override
   String get recipeWaitWhileSaving => 'Vänta medan receptet sparas …';
 
   @override
@@ -5959,6 +5914,9 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get recipeSaving => 'Sparar recept …';
+
+  @override
+  String get recipeFormMoreDetails => 'Fler uppgifter';
 
   @override
   String searchFiltersActive(int count) {
@@ -13836,6 +13794,17 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String weeklyMenuCellEatersTraveller(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count äter, du är bortrest',
+      zero: 'ingen äter, du är bortrest',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String weeklyMenuCellEatersAndBoxes(int eaters, int boxes) {
     String _temp0 = intl.Intl.pluralLogic(
       boxes,
@@ -14017,6 +13986,10 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get pantryShowRecipes => 'Visa recept';
+
+  @override
+  String get pantryRecipesPromptExpiring =>
+      'Vill du ha förslag på recept som använder dem?';
 
   @override
   String get pantryRecipesTitle => 'Recept med det du har';
@@ -14879,6 +14852,17 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeUsedInSectionTitle => 'Används i';
 
   @override
+  String recipeUsedInSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recept',
+      one: '1 recept',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get recipeRelatedLinkButton => '+ Länka relaterat recept';
 
   @override
@@ -15063,6 +15047,9 @@ class AppLocalizationsSv extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get menuEatersTraveller => 'Bortrest';
 
   @override
   String get menuEatersFewerPortions => 'färre portioner än personer';
@@ -16440,6 +16427,9 @@ class AppLocalizationsSv extends AppLocalizations {
       'Kontot raderas efter 7 dagar. Loggar du in innan dess kan du ångra raderingen.';
 
   @override
+  String get profileDeleteFetchData => 'Hämta mina uppgifter först';
+
+  @override
   String get profileDeleteReasonLabel => 'Varför raderar du kontot?';
 
   @override
@@ -17002,9 +16992,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeSuggestionSeeMine => 'Se ditt förslag';
 
   @override
-  String get recipeSuggestionSee => 'Se förslaget';
-
-  @override
   String recipeWaitingRow(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -17017,40 +17004,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get a11yRecipeWaitingRowOpen => 'Visa vad som väntar';
-
-  @override
-  String recipeSuggestionFromOne(String name) {
-    return '$name föreslår en ändring i receptet.';
-  }
-
-  @override
-  String get recipeSuggestionFromOneUnnamed =>
-      'En medlem föreslår en ändring i receptet.';
-
-  @override
-  String recipeSuggestionFromMany(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count förslag på ändringar väntar',
-      one: '1 förslag på ändring väntar',
-    );
-    return '$_temp0 på dig.';
-  }
-
-  @override
-  String recipeSuggestionMinePending(String date) {
-    return 'Ditt förslag väntar på ägaren. Det sparas till $date.';
-  }
-
-  @override
-  String get recipeSuggestionMineAccepted =>
-      'Ägaren tog in ditt förslag i receptet.';
-
-  @override
-  String recipeSuggestionMineDismissed(String date) {
-    return 'Ägaren avvisade ditt förslag. Det sparas till $date.';
-  }
 
   @override
   String get recipeSuggestionTitle => 'Förslag till ändring';
@@ -17158,6 +17111,14 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get recipeAllAtHome => 'Allt finns hemma';
+
+  @override
+  String recipeResumeStep(int step, int total) {
+    return 'Du var på steg $step av $total';
+  }
+
+  @override
+  String get recipeResumeAction => 'Fortsätt laga';
 
   @override
   String recipePantryLessened(String names) {
@@ -17481,32 +17442,6 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get conflictBannerBodySuggestionReplacedUnnamed =>
       'Någon annan ändrade samtidigt. Din ändring ersatte ditt förra förslag och sparas i 7 dagar.';
-
-  @override
-  String recipeSuggestionFromOneUpdated(String name) {
-    return '$name har uppdaterat sitt förslag till receptet.';
-  }
-
-  @override
-  String get recipeSuggestionFromOneUpdatedUnnamed =>
-      'En medlem har uppdaterat sitt förslag till receptet.';
-
-  @override
-  String recipeSuggestionFromManyUpdated(int count, int updated) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count förslag på ändringar väntar',
-      one: '1 förslag på ändring väntar',
-    );
-    String _temp1 = intl.Intl.pluralLogic(
-      updated,
-      locale: localeName,
-      other: '$updated av dem är uppdaterade.',
-      one: 'Ett av dem är uppdaterat.',
-    );
-    return '$_temp0 på dig. $_temp1';
-  }
 
   @override
   String recipeSuggestionIntroOwnerUpdated(String name, String title) {
@@ -18510,6 +18445,17 @@ class AppLocalizationsSv extends AppLocalizations {
   String get familyPeopleSection => 'Personer i hushållet';
 
   @override
+  String familyPeopleCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personer',
+      one: '1 person',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String familyAllergiesCount(int on, int total) {
     return '$on av $total på';
   }
@@ -18528,6 +18474,12 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get familyRecipeShareSection => 'Dina recept';
+
+  @override
+  String get familyRecipeShareSummaryOn => 'På';
+
+  @override
+  String get familyRecipeShareSummaryOff => 'Av';
 
   @override
   String get familyRecipeShareTitle => 'Dela mina recept med hushållet';
@@ -21148,9 +21100,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get importPreviewReadyHeading => 'Klara att spara';
-
-  @override
-  String get voiceListeningWord => 'hör dig …';
 
   @override
   String get importPhotoCameraButton => 'Fota nu';
@@ -23827,6 +23776,11 @@ class AppLocalizationsSv extends AppLocalizations {
   String get weeklyMealActionsWhoEats => 'Vilka äter?';
 
   @override
+  String weeklyMealActionsSwapBack(String title) {
+    return 'Byt tillbaka till $title';
+  }
+
+  @override
   String get weeklyMealActionsMove => 'Flytta';
 
   @override
@@ -24232,10 +24186,18 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String recipeAllergenRowUnchecked(String allergens) {
+    return 'Ej kontrollerat: $allergens';
+  }
+
+  @override
   String get a11yRecipeAllergenRowOpen => 'Visa allergenbedömningen';
 
   @override
   String get a11yRecipeAboutToggle => 'Visa eller dölj';
+
+  @override
+  String get a11yRecipeAboutOpen => 'Öppna';
 
   @override
   String weeklyMealSheetSubtitle(String day, String meal) {
@@ -24970,10 +24932,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get homeHouseholdGone => 'Hushållet finns inte längre.';
 
   @override
-  String get weekEditHint =>
-      'Vad vill du ändra? Till exempel: byt tisdag till pasta';
-
-  @override
   String get weekEditExampleSwap => 'Byt tisdag till pasta';
 
   @override
@@ -25062,6 +25020,15 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get weekEditSkip => 'Hoppa över';
+
+  @override
+  String get weekEditReplanInstead => 'Planera om hela veckan i stället';
+
+  @override
+  String get weekEditFillRestInstead => 'Fyll i resten med texten i stället';
+
+  @override
+  String get weekEditSeeChange => 'Se ändringen';
 
   @override
   String get weekEditOkay => 'Okej';
@@ -25218,4 +25185,156 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get weeklyMenuEmptyHintTeen =>
       'En vuxen i hushållet planerar veckan. Du kan önska en rätt.';
+
+  @override
+  String get recipeWaitingSheetTitle => 'Väntar på dig';
+
+  @override
+  String get recipeWaitingSee => 'Se';
+
+  @override
+  String recipeWaitingConflict(String name) {
+    return 'Två versioner av receptet. $name ändrade samtidigt.';
+  }
+
+  @override
+  String get recipeWaitingConflictUnnamed =>
+      'Två versioner av receptet. Någon ändrade samtidigt.';
+
+  @override
+  String get recipeWaitingConflictOtherDevice =>
+      'Två versioner av receptet. Du sparade från en annan enhet.';
+
+  @override
+  String recipeWaitingSuggestion(String name) {
+    return '$name föreslog en ändring';
+  }
+
+  @override
+  String get recipeWaitingSuggestionUnnamed => 'Någon föreslog en ändring';
+
+  @override
+  String recipeWaitingComments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nya kommentarer',
+      one: '1 ny kommentar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tripMenuRow => 'Jag är bortrest';
+
+  @override
+  String get tripMenuRowSubtitle => 'Egen vecka med egen lista de dagarna';
+
+  @override
+  String get tripSheetTitle => 'Jag är bortrest';
+
+  @override
+  String get tripSheetIntro =>
+      'Välj dagarna. Du får en egen vecka med egen lista de dagarna, och hemma räknas du som borta.';
+
+  @override
+  String tripSheetWeekHeading(int week) {
+    return 'Vecka $week';
+  }
+
+  @override
+  String get tripSheetPrevWeek => 'Förra veckan';
+
+  @override
+  String get tripSheetNextWeek => 'Nästa vecka';
+
+  @override
+  String get tripDayFirst => 'Första dag';
+
+  @override
+  String get tripDayLast => 'Sista dag';
+
+  @override
+  String get tripDayOnly => 'Första och sista dag';
+
+  @override
+  String tripSheetSummary(int count, String from, String to) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dagar',
+      one: '1 dag',
+    );
+    return '$_temp0: $from – $to';
+  }
+
+  @override
+  String tripSheetLimit(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'En resa kan vara högst $days dagar.',
+      one: 'En resa kan vara högst 1 dag.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tripSheetCreate => 'Skapa min resvecka';
+
+  @override
+  String get tripSheetSave => 'Spara';
+
+  @override
+  String get tripSheetDelete => 'Ta bort resan';
+
+  @override
+  String get tripSheetDeleteTitle => 'Ta bort resan?';
+
+  @override
+  String get tripSheetDeleteBody =>
+      'Du räknas som hemma igen. Din resevecka finns kvar som en vanlig egen vecka.';
+
+  @override
+  String get tripSheetOffline => 'Ingen anslutning. Resan sparades inte.';
+
+  @override
+  String get tripSheetRefused => 'Det gick inte att spara resan.';
+
+  @override
+  String weeklyMenuCellEatersBoxesTraveller(int eaters, int boxes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      eaters,
+      locale: localeName,
+      other: '$eaters äter',
+      zero: 'ingen äter',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      boxes,
+      locale: localeName,
+      other: '$boxes lådor',
+      one: '1 låda',
+    );
+    return '$_temp0 + $_temp1, du är bortrest';
+  }
+
+  @override
+  String get weeklyMenuTripTabHousehold => 'Hushållets vecka';
+
+  @override
+  String get weeklyMenuTripTabTrip => 'Min resa';
+
+  @override
+  String weeklyMenuTripLine(String days) {
+    return 'Min resa · $days';
+  }
+
+  @override
+  String weeklyMenuTripDays(String from, String to) {
+    return '$from–$to';
+  }
+
+  @override
+  String get weeklyMenuTripBand =>
+      'Din egen vecka medan du är bortrest. Varorna går till din egen lista.';
 }

@@ -10,9 +10,7 @@ Active. Enforced by `functions/src/audit_logs/purge-expired.ts`
 legacy `cleanupOldAuditLogs` CF applying a flat Remote Config retention to the
 same collection. That stopped being true at BUT-808: `cleanupOldAuditLogs`
 (`functions/src/cleanup/cleanup-audit-logs.ts`) now handles only
-`deletion_audit_logs`. It keeps its old export name so the deployed scheduler
-binding does not churn, which is why it still reads like a second purge of
-`audit_logs` and is not one. `purgeExpiredAuditLogs` is the sole enforcer.
+`deletion_audit_logs`. `purgeExpiredAuditLogs` is the sole enforcer.
 
 ## Retention windows
 

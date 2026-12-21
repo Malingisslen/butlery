@@ -4,6 +4,7 @@ library;
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 
+import 'package:butlery/core/router/manual_entry_route.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/cookbook_details.dart';
 import 'package:butlery/models/tagging/personal_tag.dart';
@@ -93,6 +94,33 @@ const _usage = {
   'Julbordet': 0,
 };
 
+/// Services the one recipe form reads, for a new recipe or the Tala in entry.
+void _registerRecipeFormServices() {
+  TestServiceLocator.registerMock<AuthService>(
+    MockFactory.createAuthService(
+      isAuthenticated: true,
+      userId: 'test-user-123',
+    ),
+  );
+  TestServiceLocator.registerMock<PermissionService>(
+    MockFactory.createPermissionService(currentUserId: 'test-user-123'),
+  );
+  TestServiceLocator.registerMock<SocialRecipeService>(
+    MockFactory.createSocialRecipeService(),
+  );
+  TestServiceLocator.registerFactory<CollaborativeStatusViewModel>(
+    CollaborativeStatusViewModel.new,
+  );
+  TestServiceLocator.registerMock<ImageUploadService>(
+    imageUploadServiceFromGetIt(),
+  );
+  final tags = MockPersonalTagService();
+  TestServiceLocator.registerMock<PersonalTagService>(tags);
+  TestServiceLocator.registerFactory<PersonalTagViewModel>(
+    () => PersonalTagViewModel(service: tags),
+  );
+}
+
 final reviewRecipeHosts = <String, StateHost>{
   'CookbookDetailView': StateHost(
     build: (ctx) async {
@@ -139,30 +167,14 @@ final reviewRecipeHosts = <String, StateHost>{
   ),
   'SkrivSjalvReceptView': StateHost(
     build: (ctx) async {
-      TestServiceLocator.registerMock<AuthService>(
-        MockFactory.createAuthService(
-          isAuthenticated: true,
-          userId: 'test-user-123',
-        ),
-      );
-      TestServiceLocator.registerMock<PermissionService>(
-        MockFactory.createPermissionService(currentUserId: 'test-user-123'),
-      );
-      TestServiceLocator.registerMock<SocialRecipeService>(
-        MockFactory.createSocialRecipeService(),
-      );
-      TestServiceLocator.registerFactory<CollaborativeStatusViewModel>(
-        CollaborativeStatusViewModel.new,
-      );
-      TestServiceLocator.registerMock<ImageUploadService>(
-        imageUploadServiceFromGetIt(),
-      );
-      final tags = MockPersonalTagService();
-      TestServiceLocator.registerMock<PersonalTagService>(tags);
-      TestServiceLocator.registerFactory<PersonalTagViewModel>(
-        () => PersonalTagViewModel(service: tags),
-      );
+      _registerRecipeFormServices();
       return const SkrivSjalvReceptView();
+    },
+  ),
+  'RecipeFormVoiceEntry': StateHost(
+    build: (ctx) async {
+      _registerRecipeFormServices();
+      return ManualEntryRoute.voicePage();
     },
   ),
 };

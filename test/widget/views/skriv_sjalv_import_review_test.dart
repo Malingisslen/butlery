@@ -204,7 +204,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(ButleryDropdown<String>), findsNothing);
 
-        await tester.tap(find.byKey(const ValueKey('test-skriv-sjalv-save')));
+        await tester.tap(find.byKey(const ValueKey('recipe-form-save')));
         await tester.pump();
         await tester.pump();
 

@@ -1,0 +1,284 @@
+// lib/views/recipe_form/recipe_form_save_flow.dart
+
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/core/utils/snackbar_utils.dart';
+import 'package:butlery/core/utils/reduced_motion.dart';
+import 'package:butlery/theme/app_motion.dart';
+import 'package:butlery/viewmodels/collaborative_status_viewmodel.dart';
+import 'package:butlery/viewmodels/recipe_form/missing_part_resolution.dart';
+import 'package:butlery/viewmodels/recipe_form/recipe_save_blocker.dart';
+import 'package:butlery/viewmodels/recipe_form_viewmodel.dart';
+import 'package:butlery/views/recipe_detail/recipe_save_navigation.dart';
+import 'package:butlery/views/recipe_form/recipe_form_page.dart';
+import 'package:butlery/views/skriv_sjalv_recept/unread_lines_dialog.dart';
+import 'package:butlery/widgets/common/first_recipe_celebration_overlay.dart';
+import 'package:butlery/widgets/recipe/recipe_form/save_part_as_own_prompt.dart';
+
+extension RecipeFormSaveFlow on RecipeFormPageState {
+  // ---- New recipe, template and import review ----
+
+  Future<void> createOnSavePressed() async {
+    final viewModel = context.read<RecipeFormViewModel>();
+    if (showOriginal) {
+      // A save problem is shown on the form, so the form comes back first.
+      update(() => showOriginal = false);
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+    }
+    if (await blockSaveOnMoreDetailsProblem()) return;
+    if (!mounted) return;
+    if (!viewModel.isValid) {
+      update(() => triedIncompleteSave = true);
+      final fieldsOk = formKey.currentState?.validate() ?? false;
+      final target =
+          fieldsOk &&
+              viewModel.saveBlockers.firstOrNull ==
+                  RecipeSaveBlocker.ingredients
+          ? ingredientsKey.currentContext
+          : null;
+      if (target != null && target.mounted) {
+        await Scrollable.ensureVisible(
+          target,
+          duration: AppMotion.micro.respectingMotion(context),
+          curve: AppMotion.curve,
+          alignment: 0.1,
+        );
+      }
+      return;
+    }
+    await _createSaveAfterUnreadCheck();
+  }
+
+  Future<void> _createSaveAfterUnreadCheck() async {
+    final unread = context
+        .read<RecipeFormViewModel>()
+        .unreadIngredientLinesLeft;
+    if (unread > 0) {
+      final saveAnyway = await confirmSaveWithUnreadLines(context, unread);
+      if (!mounted) return;
+      if (!saveAnyway) {
+        final ingredientsContext = ingredientsKey.currentContext;
+        // The list is lazy, so the section may not be built; closing is enough.
+        if (ingredientsContext != null && ingredientsContext.mounted) {
+          await Scrollable.ensureVisible(
+            ingredientsContext,
+            duration: AppMotion.micro.respectingMotion(context),
+            curve: AppMotion.curve,
+            alignment: 0.1,
+          );
+        }
+        return;
+      }
+    }
+    await createSaveRecipe();
+  }
+
+  Future<void> createSaveRecipe() async {
+    // Prevent multiple simultaneous save operations.
+    if (isSaving) {
+      AppLogger.warning('Save already in progress, ignoring duplicate request');
+      return;
+    }
+
+    final currentState = formKey.currentState;
+    if (currentState == null || !currentState.validate()) return;
+
+    // Saving state also blocks navigation (PopScope).
+    update(() => isSaving = true);
+
+    try {
+      final viewModel = context.read<RecipeFormViewModel>();
+      final typedParts = viewModel.typedPartDrafts();
+      final savedRecipe = await viewModel.saveRecipe();
+
+      if (mounted) {
+        if (savedRecipe != null) {
+          if (viewModel.isFirstRecipe) {
+            await FirstRecipeCelebrationOverlay.show(
+              context,
+              recipeTitle: savedRecipe.title,
+            );
+          } else {
+            final tagResult = savedRecipe.tagResult;
+
+            if (tagResult != null && tagResult.hasFailed) {
+              SnackBarUtils.showWarning(
+                context,
+                context.l10n.recipeSavedTaggingFailed,
+              );
+            } else if (tagResult != null && tagResult.tags.isNotEmpty) {
+              final coverage = (tagResult.coverage * 100).toInt();
+              SnackBarUtils.showSuccess(
+                context,
+                context.l10n.recipeSavedWithTags(
+                  tagResult.tags.length,
+                  coverage,
+                ),
+              );
+            } else {
+              SnackBarUtils.showSuccess(context, context.l10n.recipeSaved);
+            }
+          }
+          if (mounted && typedParts.isNotEmpty) {
+            await SavePartAsOwnPrompt.ask(
+              context,
+              viewModel,
+              savedRecipe,
+              typedParts,
+            );
+          }
+          if (mounted) {
+            RecipeSaveNavigation.afterSuccessfulSave(
+              context,
+              savedRecipe,
+              navigateToDetail: widget.navigateToDetailOnSave,
+            );
+          }
+        } else {
+          // After in-helper retries are exhausted (`withRetry` in the
+          // recipe-save path), surface "Försök igen" so the user can try again
+          // without re-typing the form. The form stays on screen with what
+          // the user wrote, so the failure says so.
+          SnackBarUtils.showFailure(
+            context,
+            what: viewModel.error ?? context.l10n.recipeCouldNotSave,
+            preserved: context.l10n.errorPreservedForm,
+            action: FailureAction.retry(createSaveRecipe),
+          );
+        }
+      }
+    } finally {
+      if (mounted) {
+        update(() => isSaving = false);
+      }
+    }
+  }
+
+  // ---- Edit and suggestion ----
+
+  Future<void> editOnSavePressed(
+    BuildContext context,
+    RecipeFormViewModel viewModel,
+  ) async {
+    if (await blockSaveOnMoreDetailsProblem()) return;
+    if (!context.mounted) return;
+    if (viewModel.isValid) {
+      editSaveRecipe(context);
+      return;
+    }
+    update(() => triedIncompleteSave = true);
+    formKey.currentState?.validate();
+  }
+
+  Future<void> editSaveRecipe(BuildContext context) async {
+    if (await blockSaveOnMoreDetailsProblem()) return;
+    if (!context.mounted) return;
+    final currentState = formKey.currentState;
+    if (currentState == null || !currentState.validate()) {
+      AppLogger.warning('Form validation failed for recipe save');
+      return;
+    }
+
+    AppLogger.info('Form validation passed, proceeding with recipe save');
+    final viewModel = context.read<RecipeFormViewModel>();
+    final typedParts = viewModel.suggestsChange
+        ? const <TypedPartDraft>[]
+        : viewModel.typedPartDrafts();
+    final savedRecipe = await viewModel.saveRecipe();
+
+    if (context.mounted && savedRecipe != null && typedParts.isNotEmpty) {
+      await SavePartAsOwnPrompt.ask(
+        context,
+        viewModel,
+        savedRecipe,
+        typedParts,
+      );
+    }
+
+    if (context.mounted) {
+      if (savedRecipe != null && viewModel.suggestsChange) {
+        // Q6-08 = A: nothing was written to the recipe, so recipe detail has
+        // nothing to refresh; its suggestion line now shows the pending one.
+        // Q6-12 = B: when it replaced the waiting one, the member is told.
+        SnackBarUtils.showSuccess(
+          context,
+          viewModel.lastSuggestionReplaced
+              ? context.l10n.recipeSuggestionReplaced
+              : context.l10n.recipeSuggestionSent,
+        );
+        Navigator.pop(context);
+      } else if (savedRecipe != null) {
+        final collaborativeViewModel = context
+            .read<CollaborativeStatusViewModel>();
+        collaborativeViewModel.invalidateRecipeStatus(widget.recipe!.id);
+
+        SnackBarUtils.showSuccess(context, context.l10n.recipeChangesSaved);
+        // RecipeManagementHandler.editRecipe reads this `true`.
+        Navigator.pop(context, true);
+      } else {
+        // A failure stays until tapped; a second one replaces it.
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        // P5-U12: the view stays open with the edits, and says so.
+        // A cause that trying again cannot
+        // fix is named and gets Stäng; otherwise Försök igen saves again.
+        // The kind comes from the view model, never from the error text.
+        final l10n = context.l10n;
+        final failure = viewModel.lastSaveFailure;
+        SnackBarUtils.showFailure(
+          context,
+          what: switch (failure) {
+            RecipeSaveFailure.incomplete => l10n.recipeSaveIncomplete,
+            RecipeSaveFailure.noPermission => l10n.recipeSaveNoPermission,
+            _ when viewModel.suggestsChange => l10n.recipeSuggestionSendFailed,
+            _ => l10n.recipeSaveFailed,
+          },
+          preserved: l10n.errorPreservedRecipeEdits,
+          action: _canRetry(failure)
+              ? FailureAction.retry(() => editSaveRecipe(context))
+              : null,
+        );
+      }
+    }
+  }
+
+  /// Försök igen only where trying again can help: not for an incomplete
+  /// recipe, a missing permission or nothing to copy.
+  bool _canRetry(RecipeSaveFailure? failure) =>
+      failure == null || failure == RecipeSaveFailure.failed;
+
+  Future<void> editForkRecipe(BuildContext context) async {
+    if (await blockSaveOnMoreDetailsProblem()) return;
+    if (!context.mounted) return;
+    final currentState = formKey.currentState;
+    if (currentState == null || !currentState.validate()) {
+      AppLogger.warning('Form validation failed for recipe fork');
+      return;
+    }
+
+    AppLogger.info('Form validation passed, proceeding with recipe fork');
+    final viewModel = context.read<RecipeFormViewModel>();
+    final forkedRecipe = await viewModel.forkRecipe();
+
+    if (context.mounted) {
+      if (forkedRecipe != null) {
+        SnackBarUtils.showSuccess(context, context.l10n.recipeCopySaved);
+        Navigator.pop(context, true);
+      } else {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        // P5-U12: as for a save; Försök igen saves the copy again.
+        final failure = viewModel.lastSaveFailure;
+        SnackBarUtils.showFailure(
+          context,
+          what: context.l10n.recipeCopySaveFailed,
+          preserved: context.l10n.errorPreservedRecipeEdits,
+          action: _canRetry(failure)
+              ? FailureAction.retry(() => editForkRecipe(context))
+              : null,
+        );
+      }
+    }
+  }
+}

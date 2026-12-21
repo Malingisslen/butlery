@@ -218,6 +218,12 @@ void main() {
         tester,
         _household([_item('a', 'Mjölk', bought: true, boughtBy: 'Anna')]),
       );
+      final boughtHeader = find.byKey(
+        const ValueKey('shopping-bought-header'),
+      );
+      await tester.ensureVisible(boughtHeader);
+      await tester.tap(boughtHeader);
+      await tester.pumpAndSettle();
       expect(find.textContaining('Köpt av Anna'), findsOneWidget);
     });
 

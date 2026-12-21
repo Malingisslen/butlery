@@ -44,6 +44,7 @@ import 'package:butlery/services/user_service.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/widgets/common/buttons/butlery_cart_fab.dart';
+import 'package:butlery/widgets/recipe/recipe_waiting_row.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/social_recipe_viewmodel.dart';
 import 'package:butlery/views/recipe_detail_view.dart';
@@ -210,6 +211,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
   }
 
+  Future<void> openWaitingSheet(WidgetTester tester) async {
+    await tester.tap(find.byKey(RecipeWaitingRow.rowKey));
+    await tester.pumpAndSettle();
+  }
+
   group('RecipeDetailView — share-request banner (Task 8)', () {
     testWidgets('banner and share action render when shareRequest is provided', (
       tester,
@@ -243,11 +249,13 @@ void main() {
 
       expect(tester.takeException(), isNull);
 
-      // Banner text: "{name} vill se det här receptet" → "Anna vill se det här receptet"
+      // The request waits in the "Väntar på dig" row; its sheet names the
+      // requester and carries the one-tap share action.
+      await openWaitingSheet(tester);
       expect(
         find.textContaining('Anna'),
         findsWidgets,
-        reason: 'Banner must mention the requester name',
+        reason: 'Sheet must mention the requester name',
       );
 
       // Share action button renders.
@@ -291,6 +299,7 @@ void main() {
         RecipeDetailView(recipe: ownedRecipe, shareRequest: shareRequest),
       );
 
+      await openWaitingSheet(tester);
       await tester.tap(find.textContaining('Dela med Anna'));
       await tester.pumpAndSettle();
 
@@ -337,6 +346,7 @@ void main() {
         RecipeDetailView(recipe: ownedRecipe, shareRequest: shareRequest),
       );
 
+      await openWaitingSheet(tester);
       await tester.tap(find.textContaining('Dela med Anna'));
       await tester.pumpAndSettle();
 
@@ -350,9 +360,8 @@ void main() {
     testWidgets('banner is suppressed when current user is NOT the recipe owner', (
       tester,
     ) async {
-      // Proves: removing the `recipe.createdBy == currentUserId` guard in
-      // production would cause this test to fail — the banner must only render
-      // when the logged-in user owns the recipe.
+      // Proves: the share request only reaches the waiting row when the
+      // logged-in user owns the recipe.
       final shareRequestModule = _MockRecipeShareRequestModule();
       when(
         () => shareRequestModule.acceptRecipeShareRequest(any()),
@@ -379,7 +388,13 @@ void main() {
 
       expect(tester.takeException(), isNull);
 
-      // Banner text must not appear when current user doesn't own the recipe.
+      expect(
+        find.byKey(RecipeWaitingRow.rowKey),
+        findsNothing,
+        reason:
+            'Waiting row must not draw for a share request on a recipe '
+            'the current user does not own',
+      );
       expect(
         find.textContaining('Björn vill se'),
         findsNothing,

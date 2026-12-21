@@ -1,8 +1,7 @@
-// BUT-2183 5k: the tag chips and the ingredient swap glyph on the recipe
+// BUT-2183 5k: the tag chips on the recipe
 // detail leave the old opacity steps. A chip inside a raised tag card is
 // surface.base with an outlineVariant border; a user-added tag is picked out
-// by a 1.5 px onSurface border, not by a stronger fill. The swap glyph is
-// textDisabled. Each test runs in both modes and asserts the text colour as
+// by a 1.5 px onSurface border, not by a stronger fill. Each test runs in both modes and asserts the text colour as
 // well as the fill.
 
 import 'package:flutter/material.dart';
@@ -20,8 +19,10 @@ import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
+import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_content.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/recipe/recipe_about_section.dart';
+import 'package:butlery/widgets/recipe/recipe_about_sheet.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
@@ -70,7 +71,6 @@ Future<void> _pump(WidgetTester tester, ThemeData theme) async {
             scaledIngredients: _recipe.ingredients,
             currentPortions: 4,
             onPortionChanged: (_, _) {},
-            onImageTap: (_, _) {},
             personalTagNames: const {
               'a': 'Favorit',
               'b': 'Vardag',
@@ -83,6 +83,40 @@ Future<void> _pump(WidgetTester tester, ThemeData theme) async {
     ),
   );
   await tester.pump();
+}
+
+// The recipe's own tags live in the sheet the "Om receptet" row opens (Malin
+// 2026-12-20).
+Future<void> _pumpTags(WidgetTester tester, ThemeData theme) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: theme,
+      locale: const Locale('sv', 'SE'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: RecipeAboutScope(
+            child: RecipeAboutSection(
+              recipe: _recipe,
+              prefs: const UserAllergenPreferences(
+                trackedDietary: {},
+                trackedAllergens: {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.tap(find.text('Om receptet'));
+  await tester.pumpAndSettle();
+  expect(find.byType(RecipeAboutSheet), findsOneWidget);
 }
 
 BoxDecoration _chipDecoration(WidgetTester tester, String label) {
@@ -139,7 +173,7 @@ void main() {
       testWidgets('an auto tag is surface.base with an outlineVariant border', (
         tester,
       ) async {
-        await _pump(tester, theme);
+        await _pumpTags(tester, theme);
 
         final label = find.text('Vegetarisk');
         expect(label, findsOneWidget);
@@ -154,7 +188,7 @@ void main() {
         'a user-added tag is picked out by a 1.5 px onSurface border, on the '
         'same fill',
         (tester) async {
-          await _pump(tester, theme);
+          await _pumpTags(tester, theme);
 
           final d = _chipDecoration(tester, 'Budget');
           expect(d.color, cs.surface);
@@ -199,16 +233,6 @@ void main() {
     });
 
     group('ingredient rows, $mode', () {
-      testWidgets('the swap glyph is textDisabled', (tester) async {
-        await _pump(tester, theme);
-
-        final glyph = find.byIcon(ButleryIcons.swapHorizontal);
-        expect(glyph, findsWidgets);
-        for (final icon in tester.widgetList<Icon>(glyph)) {
-          expect(icon.color, AppModeColors.textDisabled(theme.brightness));
-        }
-      });
-
       // BUT-2310: amounts keep tabular figures so the column lines up.
       testWidgets('the amount column uses tabular figures', (tester) async {
         await _pump(tester, theme);

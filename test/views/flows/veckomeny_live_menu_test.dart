@@ -37,6 +37,7 @@ import 'package:butlery/views/veckomeny_view.dart';
 import 'package:butlery/widgets/common/buttons/butlery_cart_fab.dart';
 import 'package:butlery/widgets/menu/menu_placement_footer.dart';
 import 'package:butlery/widgets/menu/veckomeny_selection_widgets.dart';
+import 'package:butlery/widgets/menu/week_trip_tabs.dart';
 import 'package:butlery/widgets/realtime/conflict_banner.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
@@ -152,6 +153,15 @@ void main() {
     expect(find.byType(VeckomenyViewModeToggle), findsNothing);
   });
 
+  // Hushållet del 5b: the trip tabs belong to the person's own and the
+  // household week, never a live menu.
+  testWidgets('a live menu mounts no trip tabs', (tester) async {
+    await openLive(tester);
+
+    expect(find.text('Middag 1'), findsOneWidget);
+    expect(find.byType(WeekTripTabs), findsNothing);
+  });
+
   testWidgets('a personal menu shows the Lista/Kalender toggle', (
     tester,
   ) async {
@@ -169,6 +179,7 @@ void main() {
 
     expect(find.text('Dela veckan'), findsOneWidget);
     expect(find.text('Rensa veckan'), findsNothing);
+    expect(find.text('Förkasta förslaget'), findsNothing);
   });
 
   testWidgets('a live menu offers no "Fasta dagar" and no saved-week '
@@ -557,23 +568,26 @@ void main() {
     );
   });
 
-  testWidgets('"Rensa veckan" empties the menu and opens no save dialog', (
-    tester,
-  ) async {
-    await openGeneratedPersonalWeek(tester);
-    final vm = Provider.of<MenuViewModel>(
-      tester.element(find.byType(VeckomenyBody)),
-      listen: false,
-    );
-    expect(vm.hasMenu, isTrue);
-    await openRootMenu(tester);
+  testWidgets(
+    '"Förkasta förslaget" empties the menu and opens no save dialog',
+    (
+      tester,
+    ) async {
+      await openGeneratedPersonalWeek(tester);
+      final vm = Provider.of<MenuViewModel>(
+        tester.element(find.byType(VeckomenyBody)),
+        listen: false,
+      );
+      expect(vm.hasMenu, isTrue);
+      await openRootMenu(tester);
 
-    await tester.tap(find.text('Rensa veckan'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Förkasta förslaget'));
+      await tester.pumpAndSettle();
 
-    expect(vm.hasMenu, isFalse);
-    expect(find.byType(SaveMenuDialog), findsNothing);
-  });
+      expect(vm.hasMenu, isFalse);
+      expect(find.byType(SaveMenuDialog), findsNothing);
+    },
+  );
 
   testWidgets('"Spara veckan" hides while the calendar is selecting', (
     tester,

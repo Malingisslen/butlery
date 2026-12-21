@@ -823,15 +823,6 @@
   },
   "recipeNoInstructions": "No instructions provided.",
   "recipeTags": "Tags",
-  "recipeImagesTitle": "Images",
-  "recipeImageCount": "{count, plural, =1{1 image} other{{count} images}}",
-  "@recipeImageCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "recipePersonalTags": "Personal tags",
   "recipeSearchHint": "Search recipes …",
   "recipeShowMore": "Show more recipes",
@@ -878,6 +869,9 @@
   "recipeDictationAdded": "What you said was added",
   "recipeDictationNothing": "We did not hear anything to add",
   "recipeDictationFull": "The list is full, so not everything you said fit",
+  "recipeDictateTitle": "Speak the title",
+  "recipeDictationTitleSet": "The title is changed",
+  "recipeFormVoiceHint": "Tap the microphone at each part and say what should go there",
   "voiceMicRationaleBody": "Butlery uses the microphone so you can speak instead of typing. The audio is interpreted directly on your phone and never sent anywhere.",
   "voiceAssistUnavailable": "The voice feature isn't available right now",
   "voicePromptMicRationaleTitle": "Microphone for the weekly menu",
@@ -885,20 +879,6 @@
   "voicePromptMicGrant": "Allow",
   "voicePromptMicPermanentlyDenied": "The microphone is turned off for Butlery. It can be enabled in settings",
   "voicePromptOpenSettings": "Open settings",
-  "voiceImportTitle": "Speak in a recipe",
-  "voiceImportIntro": "Dictate the recipe in three parts, in any order. The text can always be edited before the recipe is imported",
-  "voiceImportSectionTitle": "Dish name",
-  "voiceImportSectionIngredients": "Ingredients",
-  "voiceImportSectionSteps": "Instructions",
-  "voiceImportPromptTitle": "What is the dish called?",
-  "voiceImportPromptIngredients": "Read out the ingredients, one at a time",
-  "voiceImportPromptSteps": "Describe how it's made",
-  "voiceImportTypeHint": "Or type here",
-  "voiceImportSubmit": "Import the recipe",
-  "voiceImportImporting": "Importing …",
-  "voiceImportSubmitHint": "The button unlocks when all three parts have text",
-  "voiceImportFailed": "The recipe couldn't be interpreted this time. The text can be adjusted and tried again",
-  "voiceImportMicRationaleTitle": "Microphone for recipe dictation",
   "recipeVoiceImport": "Speak in a recipe",
   "voiceAssistStepPrefix": "Step {step} of {total}. ",
   "@voiceAssistStepPrefix": {
@@ -1100,6 +1080,7 @@
     }
   },
   "menuClear": "Clear the week",
+  "menuDiscardSuggestion": "Discard the suggestion",
   "menuShared": "Weekly menu shared.",
   "menuGeneratingOverlay": "Generating your weekly menu …",
   "menuGeneratingSubtitle": "Finding recipes that match your preferences",
@@ -1180,6 +1161,8 @@
   "recipeSourceStaleBanner": "The source was saved a long time ago – a fresh extraction may differ from the original.",
   "recipeShareWithFriends": "Share with friends",
   "recipeShareExternal": "Share externally",
+  "recipeCopyLink": "Copy link",
+  "recipeLinkCopied": "Link copied",
   "recipeSourceFrom": "From {host}",
   "@recipeSourceFrom": {
     "placeholders": {
@@ -3955,7 +3938,6 @@
       }
     }
   },
-  "recipeSaveStartedDuringDialog": "A save started during the dialog. Please wait while the recipe is saved …",
   "recipeWaitWhileSaving": "Please wait while the recipe is saved …",
   "celebrationFirstRecipeTitle": "The first recipe has been added.",
   "celebrationFirstRecipeMessage": "{recipeTitle} has been saved. Butlery stands ready.",
@@ -3970,6 +3952,7 @@
   "recipeWriteNew": "Write new recipe",
   "recipeSave": "Save recipe",
   "recipeSaving": "Saving recipe …",
+  "recipeFormMoreDetails": "More details",
   "searchFiltersActive": "{count, plural, =1{1 filter active} other{{count} filters active}}",
   "@searchFiltersActive": {
     "placeholders": {
@@ -9249,6 +9232,15 @@
       }
     }
   },
+  "weeklyMenuCellEatersTraveller": "{count, plural, =0{nobody eating, you're away} other{{count} eating, you're away}}",
+  "@weeklyMenuCellEatersTraveller": {
+    "description": "Calendar cell on the household week, for the signed-in member whose own trip covers this meal: how many of the others eat.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "weeklyMenuCellEatersAndBoxes": "{eaters} + {boxes, plural, =1{1 box} other{{boxes} boxes}}",
   "@weeklyMenuCellEatersAndBoxes": {
     "description": "Calendar cell of a middag that also makes lunchboxes.",
@@ -9405,6 +9397,7 @@
   "a11yWeeklyMenuSelectEntry": "Select to move",
   "pantrySectionExpiring": "Expiring soon",
   "pantryShowRecipes": "Show recipes",
+  "pantryRecipesPromptExpiring": "Want recipe ideas that use them?",
   "pantryRecipesTitle": "Recipes with what you have",
   "pantryRecipesEmpty": "None of your recipes use anything you have at home yet.",
   "pantryRecipeHaveAll": "Everything is at home",
@@ -10452,6 +10445,14 @@
     "description": "BUT-1057: heading for the related-recipes section in recipe detail and edit form."
   },
   "recipeUsedInSectionTitle": "Used in",
+  "recipeUsedInSummary": "{count, plural, one{1 recipe} other{{count} recipes}}",
+  "@recipeUsedInSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "@recipeUsedInSectionTitle": {
     "description": "BUT-1057: heading for the reverse-link section showing recipes that link to this one."
   },
@@ -10594,6 +10595,10 @@
         "type": "int"
       }
     }
+  },
+  "menuEatersTraveller": "Away",
+  "@menuEatersTraveller": {
+    "description": "Who's eating sheet: shown on the chip of a member away on a trip at this meal; the chip cannot be ticked."
   },
   "menuEatersFewerPortions": "fewer portions than people",
   "menuEatersHousehold": "Household",
@@ -11798,6 +11803,7 @@
     }
   },
   "profileDeleteNoRecallWindow": "The account is deleted after 7 days. If you sign in before then, you can undo the deletion.",
+  "profileDeleteFetchData": "Get my data first",
   "profileDeleteReasonLabel": "Why are you deleting your account?",
   "profileDeleteReasonHint": "For example: no longer using the app",
   "profileDeleteReasonHelp": "The reason goes into the audit record. It is the only trace left afterwards, which is why we ask before.",
@@ -12072,10 +12078,6 @@
   "@recipeSuggestionSeeMine": {
     "description": "P5-U27b: banner action."
   },
-  "recipeSuggestionSee": "See the suggestion",
-  "@recipeSuggestionSee": {
-    "description": "P5-U27b: the owner's action that opens a suggestion made to their recipe."
-  },
   "recipeWaitingRow": "{count, plural, =1{1 thing is waiting for you} other{{count} things are waiting for you}}",
   "@recipeWaitingRow": {
     "description": "The owner's row at the top of a recipe: suggestions, a share request and unread comments waiting. Only shown when count >= 1.",
@@ -12088,50 +12090,6 @@
   "a11yRecipeWaitingRowOpen": "Show what is waiting",
   "@a11yRecipeWaitingRowOpen": {
     "description": "Semantics label for the row that lists what waits for the recipe's owner. The count is read from the visible text."
-  },
-  "recipeSuggestionFromOne": "{name} suggests a change to the recipe.",
-  "@recipeSuggestionFromOne": {
-    "description": "P5-U27b: owner's notice in recipe detail; name = who suggested it.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "recipeSuggestionFromOneUnnamed": "A member suggests a change to the recipe.",
-  "@recipeSuggestionFromOneUnnamed": {
-    "description": "P5-U27b: owner's notice when the suggester's name is unknown."
-  },
-  "recipeSuggestionFromMany": "{count, plural, =1{1 suggested change is} other{{count} suggested changes are}} waiting for you.",
-  "@recipeSuggestionFromMany": {
-    "description": "P5-U27b: owner's notice when more than one suggestion waits; count >= 2.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "recipeSuggestionMinePending": "Your suggestion is waiting for the owner. It is kept until {date}.",
-  "@recipeSuggestionMinePending": {
-    "description": "P5-U27b: suggester's notice in recipe detail; date = when the 7 days end, written as content-style-guide.md:25.",
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "recipeSuggestionMineAccepted": "The owner took your suggestion into the recipe.",
-  "@recipeSuggestionMineAccepted": {
-    "description": "P5-U27b: suggester's notice after the owner accepted."
-  },
-  "recipeSuggestionMineDismissed": "The owner dismissed your suggestion. It is kept until {date}.",
-  "@recipeSuggestionMineDismissed": {
-    "description": "P5-U27b: suggester's notice after the owner dismissed; date = when the 7 days end.",
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
   },
   "recipeSuggestionTitle": "Suggested change",
   "@recipeSuggestionTitle": {
@@ -12695,31 +12653,6 @@
   "@conflictBannerBodySuggestionReplacedUnnamed": {
     "description": "Q6-12 = B: conflictBannerBodySuggestionReplaced when the other editor's name is unknown."
   },
-  "recipeSuggestionFromOneUpdated": "{name} has updated their suggestion to the recipe.",
-  "@recipeSuggestionFromOneUpdated": {
-    "description": "Q6-12 = B: owner's notice in recipe detail when the one waiting suggestion was replaced by a newer edit; name = who suggested it.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "recipeSuggestionFromOneUpdatedUnnamed": "A member has updated their suggestion to the recipe.",
-  "@recipeSuggestionFromOneUpdatedUnnamed": {
-    "description": "Q6-12 = B: recipeSuggestionFromOneUpdated when the suggester's name is unknown."
-  },
-  "recipeSuggestionFromManyUpdated": "{count, plural, =1{1 suggested change is} other{{count} suggested changes are}} waiting for you. {updated, plural, =1{One of them has been updated.} other{{updated} of them have been updated.}}",
-  "@recipeSuggestionFromManyUpdated": {
-    "description": "Q6-12 = B: owner's notice when more than one suggestion waits and some were replaced by newer edits; count >= 2, updated >= 1.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "updated": {
-        "type": "int"
-      }
-    }
-  },
   "recipeSuggestionIntroOwnerUpdated": "{name} has updated their suggestion for {title}. Your recipe only changes if you use the suggestion.",
   "@recipeSuggestionIntroOwnerUpdated": {
     "description": "Intro line for the owner when the suggestion replaced an earlier one.",
@@ -12906,6 +12839,18 @@
     "description": "HEM-HERO: Hem. Empty state allergy link."
   },
   "recipeAllAtHome": "Everything is at home",
+  "recipeResumeStep": "You were on step {step} of {total}",
+  "@recipeResumeStep": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeResumeAction": "Continue cooking",
   "@recipeAllAtHome": {
     "description": "Q6-09 = C (produktbeslut 2026-09-27b): shown in place of the recipe's add-to-shopping-list button when the pantry covers every ingredient; text, not a button. Also the name of the photo's shopping button on someone else's recipe then."
   },
@@ -13756,6 +13701,15 @@
     "description": "Mer, omtänkt del 2 (2026-10-11): subtitle part on the signed-in user's own account row"
   },
   "familyPeopleSection": "People in the household",
+  "familyPeopleCount": "{count, plural, =1{1 person} other{{count} people}}",
+  "@familyPeopleCount": {
+    "description": "Summary on the folded 'People in the household' row of Familj & hushåll: how many people the household holds.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "familyAllergiesCount": "{on} of {total} on",
   "@familyAllergiesCount": {
     "description": "Subtitle of the household allergy row: how many of the allergy switches are on.",
@@ -13790,6 +13744,14 @@
   "familyRecipeShareSection": "Your recipes",
   "@familyRecipeShareSection": {
     "description": "BUT-2561 del 3b: section on Familj & hushåll for sharing own recipes with the household"
+  },
+  "familyRecipeShareSummaryOn": "On",
+  "@familyRecipeShareSummaryOn": {
+    "description": "Summary on the folded 'Your recipes' row of Familj & hushåll when sharing with the household is on."
+  },
+  "familyRecipeShareSummaryOff": "Off",
+  "@familyRecipeShareSummaryOff": {
+    "description": "Summary on the folded 'Your recipes' row of Familj & hushåll when sharing with the household is off."
   },
   "familyRecipeShareTitle": "Share my recipes with the household",
   "@familyRecipeShareTitle": {
@@ -17097,7 +17059,6 @@
   },
   "importPreviewUnreadHeading": "Could not be read",
   "importPreviewReadyHeading": "Ready to save",
-  "voiceListeningWord": "listening …",
   "importPhotoCameraButton": "Take photo",
   "importPhotoLibraryButton": "From the library",
   "importPhotoPagesHeading": "Pages · {count}",
@@ -17373,7 +17334,7 @@
     "description": "Snackbar when none of the chosen recipes in a photo batch could be saved (content-style-guide.md:91-94)."
   },
   "@recipeAddPhoto": {
-    "description": "BUT-2311: chip in the recipe page's chip row for a recipe without a photo, shown to whoever can edit it. Opens the recipe editor, where the photo is added."
+    "description": "The full-width row where the image would sit on a recipe page without a photo, shown to whoever can add one; also the name of the camera button on a recipe's photo. Opens the photo source sheet."
   },
   "@menuNoMatchTitle": {
     "description": "P6-U01: zero matches."
@@ -19893,6 +19854,11 @@
   "@weeklyMealActionsOpenRecipe": {"description": "Meal actions sheet: weeklyMealActionsOpenRecipe"},
   "weeklyMealActionsWhoEats": "Who is eating?",
   "@weeklyMealActionsWhoEats": {"description": "Meal actions sheet: weeklyMealActionsWhoEats"},
+  "weeklyMealActionsSwapBack": "Swap back to {title}",
+  "@weeklyMealActionsSwapBack": {
+    "description": "Meal actions sheet: put back the dish the swap replaced",
+    "placeholders": {"title": {"type": "String"}}
+  },
   "weeklyMealActionsMove": "Move",
   "@weeklyMealActionsMove": {"description": "Meal actions sheet: weeklyMealActionsMove"},
   "weeklyMealMoveTitle": "Move {dish}",
@@ -20437,11 +20403,20 @@
   },
   "recipeAboutTitle": "About the recipe",
   "@recipeAboutTitle": {
-    "description": "Spår B 3c: heading of the collapsible recipe-page section holding the description and the full allergen assessment."
+    "description": "Spår B 3c: the recipe-page row, and the title of the sheet it opens, holding the full allergen assessment, the description and the tags."
   },
   "recipeAllergenRowContains": "Contains {allergens}",
   "@recipeAllergenRowContains": {
     "description": "Spår B 3c: the red row under the recipe page's fact row, naming the viewer's tracked allergens the recipe contains, comma-separated.",
+    "placeholders": {
+      "allergens": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeAllergenRowUnchecked": "Not checked: {allergens}",
+  "@recipeAllergenRowUnchecked": {
+    "description": "Spår B 3c: the neutral row under the recipe page's fact row (and under the red row when both show), naming the viewer's tracked allergens whose verdict is not known, comma-separated, lower case. Opens About the recipe. Unknown allergen status is never worded as safe.",
     "placeholders": {
       "allergens": {
         "type": "String"
@@ -20455,6 +20430,10 @@
   "a11yRecipeAboutToggle": "Show or hide",
   "@a11yRecipeAboutToggle": {
     "description": "Spår B 3c: screen-reader action on the About the recipe heading; the visible heading names the section and Semantics(expanded:) announces the state."
+  },
+  "a11yRecipeAboutOpen": "Open",
+  "@a11yRecipeAboutOpen": {
+    "description": "Screen-reader action on the About the recipe row of the recipe page, which opens the sheet with the allergen assessment, the description and the tags; the visible heading names it."
   },
   "weeklyMealSheetSubtitle": "{day} · {meal}",
   "@weeklyMealSheetSubtitle": {"description": "Dish sheet subtitle: day and meal", "placeholders": {"day": {"type": "String"}, "meal": {"type": "String"}}},
@@ -21131,8 +21110,6 @@
   "@homeHouseholdGone": {
     "description": "BUT-2561 del 5c-ii: error line when the server refused the choice because the household is gone or the person is not in it; the list is read again."
   },
-  "weekEditHint": "What do you want to change? Write in Swedish, e.g. byt tisdag till pasta",
-  "@weekEditHint": {"description": "V-53 \"Vad vill du ändra?\" search field (veckomeny-andra mockup, approved 2026-12-19): placeholder; the reader only reads Swedish, so the English hint says so"},
   "weekEditExampleSwap": "Byt tisdag till pasta",
   "@weekEditExampleSwap": {"description": "V-53 \"Vad vill du ändra?\" search field (veckomeny-andra mockup, approved 2026-12-19): example chip; stays Swedish in every language because it is sent to the Swedish reader"},
   "weekEditExampleRemove": "Ta bort fredag",
@@ -21173,6 +21150,12 @@
   "@weekEditAvoidProgress": {"description": "V-53 \"Vad vill du ändra?\": not in the approved mockup, from the plan; the UX writer or Malin confirms the wording. place of the dish on the card among the \"utan X\" swaps", "placeholders": {"position": {"type": "int"}, "total": {"type": "int"}}},
   "weekEditSkip": "Skip",
   "@weekEditSkip": {"description": "V-53 \"Vad vill du ändra?\": not in the approved mockup, from the plan; the UX writer or Malin confirms the wording. moves on to the next \"utan X\" swap without changing this dish"},
+  "weekEditReplanInstead": "Plan the whole week again instead",
+  "@weekEditReplanInstead": {"description": "V-136 (Malin 2026-12-21, A): under a change card on a full week, takes the typed text as a wish and plans the whole week again"},
+  "weekEditFillRestInstead": "Fill in the rest with the text instead",
+  "@weekEditFillRestInstead": {"description": "V-136 (Malin 2026-12-21, A): under a change card on a partly filled week, takes the typed text as a wish for the open places"},
+  "weekEditSeeChange": "See the change",
+  "@weekEditSeeChange": {"description": "V-136 (Malin 2026-12-21, A): the opened wish box's main button on a full week with text, which reads the text as a change first"},
   "weekEditOkay": "OK",
   "@weekEditOkay": {"description": "V-53 \"Vad vill du ändra?\" search field (veckomeny-andra mockup, approved 2026-12-19): closes a card that changes nothing"},
   "weekEditAskTitle": "Did you mean without {allergen}?",
@@ -21248,5 +21231,71 @@
   "dishWishesComingAlong": "{count, plural, =1{1 wish comes along} other{{count} wishes come along}}",
   "@dishWishesComingAlong": {"description": "Line on the household week after a suggestion: how many dish wishes were placed", "placeholders": {"count": {"type": "int"}}},
   "weeklyMenuEmptyHintTeen": "An adult in the household plans the week. You can wish for a dish.",
-  "@weeklyMenuEmptyHintTeen": {"description": "Empty-week card hint for a household member who cannot edit the week (a teen); the prompt the usual hint points to is not theirs (hushållet del 6b)."}
+  "@weeklyMenuEmptyHintTeen": {"description": "Empty-week card hint for a household member who cannot edit the week (a teen); the prompt the usual hint points to is not theirs (hushållet del 6b)."},
+  "recipeWaitingSheetTitle": "Waiting for you",
+  "@recipeWaitingSheetTitle": {"description": "Title of the sheet that lists what waits on a recipe."},
+  "recipeWaitingSee": "See",
+  "@recipeWaitingSee": {"description": "Action on a row in the waiting sheet that opens the thing waiting."},
+  "recipeWaitingConflict": "Two versions of the recipe. {name} changed it at the same time.",
+  "@recipeWaitingConflict": {"description": "Waiting sheet row: a version conflict; name = who made the other change.", "placeholders": {"name": {"type": "String"}}},
+  "recipeWaitingConflictUnnamed": "Two versions of the recipe. Someone changed it at the same time.",
+  "@recipeWaitingConflictUnnamed": {"description": "Waiting sheet row: a version conflict when the other editor has no known name."},
+  "recipeWaitingConflictOtherDevice": "Two versions of the recipe. You saved from another device.",
+  "@recipeWaitingConflictOtherDevice": {"description": "Waiting sheet row: a version conflict with the user's own save from another device."},
+  "recipeWaitingSuggestion": "{name} suggested a change",
+  "@recipeWaitingSuggestion": {"description": "Waiting sheet row: a pending suggestion; name = who suggested it.", "placeholders": {"name": {"type": "String"}}},
+  "recipeWaitingSuggestionUnnamed": "Someone suggested a change",
+  "@recipeWaitingSuggestionUnnamed": {"description": "Waiting sheet row: a pending suggestion whose author has no known name."},
+  "recipeWaitingComments": "{count, plural, =1{1 new comment} other{{count} new comments}}",
+  "@recipeWaitingComments": {"description": "Waiting sheet row: comments written since the owner last had the comments open.", "placeholders": {"count": {"type": "int"}}},
+  "tripMenuRow": "I'm away",
+  "@tripMenuRow": {"description": "Veckomenyns ⋮-menu row that opens the trip sheet (household week)"},
+  "tripMenuRowSubtitle": "Your own week and list for those days",
+  "@tripMenuRowSubtitle": {"description": "Subtitle of the trip row in the week menu's overflow menu"},
+  "tripSheetTitle": "I'm away",
+  "@tripSheetTitle": {"description": "Title of the trip sheet"},
+  "tripSheetIntro": "Pick the days. You get your own week and list for those days, and at home you count as away.",
+  "@tripSheetIntro": {"description": "Intro text in the trip sheet"},
+  "tripSheetWeekHeading": "Week {week}",
+  "@tripSheetWeekHeading": {"description": "Heading above the day chips: the shown week's number", "placeholders": {"week": {"type": "int"}}},
+  "tripSheetPrevWeek": "Previous week",
+  "@tripSheetPrevWeek": {"description": "Screen-reader label of the previous-week arrow in the trip sheet"},
+  "tripSheetNextWeek": "Next week",
+  "@tripSheetNextWeek": {"description": "Screen-reader label of the next-week arrow in the trip sheet"},
+  "tripDayFirst": "First day",
+  "@tripDayFirst": {"description": "Screen-reader value of the chip that starts the trip"},
+  "tripDayLast": "Last day",
+  "@tripDayLast": {"description": "Screen-reader value of the chip that ends the trip"},
+  "tripDayOnly": "First and last day",
+  "@tripDayOnly": {"description": "Screen-reader value of the chip when the trip is one day"},
+  "tripSheetSummary": "{count, plural, =1{1 day} other{{count} days}}: {from} – {to}",
+  "@tripSheetSummary": {"description": "Line under the chips summing up the chosen trip", "placeholders": {"count": {"type": "int"}, "from": {"type": "String"}, "to": {"type": "String"}}},
+  "tripSheetLimit": "{days, plural, =1{A trip can be at most 1 day.} other{A trip can be at most {days} days.}}",
+  "@tripSheetLimit": {"description": "Shown when the chosen trip has reached the longest allowed length", "placeholders": {"days": {"type": "int"}}},
+  "tripSheetCreate": "Create my trip week",
+  "@tripSheetCreate": {"description": "Primary button of the trip sheet when no trip exists"},
+  "tripSheetSave": "Save",
+  "@tripSheetSave": {"description": "Primary button of the trip sheet when a trip exists"},
+  "tripSheetDelete": "Remove the trip",
+  "@tripSheetDelete": {"description": "Secondary button that removes the trip, and the confirm button"},
+  "tripSheetDeleteTitle": "Remove the trip?",
+  "@tripSheetDeleteTitle": {"description": "Title of the confirm dialog for removing the trip"},
+  "tripSheetDeleteBody": "You count as home again. Your trip week stays as an ordinary week of your own.",
+  "@tripSheetDeleteBody": {"description": "Body of the confirm dialog for removing the trip"},
+  "tripSheetOffline": "No connection. The trip was not saved.",
+  "@tripSheetOffline": {"description": "Error in the trip sheet when saving or removing is attempted offline"},
+  "tripSheetRefused": "The trip could not be saved.",
+  "@tripSheetRefused": {"description": "Error in the trip sheet when the server refuses the trip"},
+  "weeklyMenuCellEatersBoxesTraveller": "{eaters, plural, =0{nobody eats} other{{eaters} eat}} + {boxes, plural, =1{1 box} other{{boxes} boxes}}, you are away",
+  "@weeklyMenuCellEatersBoxesTraveller": {"description": "Calendar cell of a middag that makes lunchboxes, for the member whose own trip covers it", "placeholders": {"eaters": {"type": "int"}, "boxes": {"type": "int"}}},
+  "weeklyMenuTripTabHousehold": "Household week",
+  "@weeklyMenuTripTabHousehold": {"description": "Tab over the week menu calendar that shows the household week, while the person's own trip touches the shown week"},
+  "weeklyMenuTripTabTrip": "My trip",
+  "@weeklyMenuTripTabTrip": {"description": "Tab over the week menu calendar that shows the person's own week for their trip days"},
+  "weeklyMenuTripLine": "My trip · {days}",
+  "@weeklyMenuTripLine": {"description": "Line under the tabs on Min resa: the trip's days in the shown week, e.g. \"tis–tor\"", "placeholders": {"days": {"type": "String"}}},
+  "weeklyMenuTripDays": "{from}–{to}",
+  "@weeklyMenuTripDays": {"description": "The trip's first and last day in the shown week, as weekday abbreviations", "placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
+  "weeklyMenuTripBand": "Your own week while you are away. The groceries go to your own list.",
+  "@weeklyMenuTripBand": {"description": "Band on Min resa explaining whose week and which shopping list it is"}
 }

@@ -397,7 +397,7 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 #### REC-08: Add-recipe hub
 - **Entry:** `/laggTill` ("Lägg till" tab).
 - **User story:** As a home cook, I want a single screen offering all the ways to add a recipe so that I can pick the right entry point.
-- **Expected behavior:** Four cards: Länk eller text → smart import, Skriv manuellt, Från bild → photo import, Tala in recept → voice import; a collapsed "Fler sätt" holds Butlerys recept → archive import and Från fil → file import. A11y identifiers on all buttons.
+- **Expected behavior:** Four cards: Länk eller text → smart import, Skriv manuellt, Från bild → photo import, Tala in recept → the recipe form in its voice entry; a collapsed "Fler sätt" holds Butlerys recept → archive import and Från fil → file import. A11y identifiers on all buttons.
 - **Test coverage:** **Untested** — no widget test for `lagg_till_recept_view.dart`.
 
 #### REC-09: Manual recipe entry (create)
@@ -573,33 +573,20 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 - **Edge cases:** Model load fail / hash mismatch → rule-based fallback; garbage lines filtered.
 - **Test coverage:** Partial — strategy/normalizer tests exist; CRF/NER/ONNX have a separate test subtree outside this cluster's sweep.
 
-#### IMP-12: Voice recipe import (Tala in recept)
-- **Entry:** `/voiceImport` (deferred-loaded `VoiceImportView`), reached from the
-  add-recipe hub's mic tile.
+#### IMP-12: Voice recipe entry (Tala in recept)
+- **Entry:** `/voiceImport`, reached from the add-recipe hub's mic tile. It opens the one
+  recipe form in its voice entry (`RecipeFormView`, `RecipeFormEntry.voice`).
 - **User story:** As a user with my hands busy or who prefers speaking, I want to
-  dictate a recipe's title, ingredients and steps section by section so that I can add
-  a recipe without typing.
-- **Expected behavior:** Three guided checklist cards (title / ingredients / steps),
-  recordable in any order, each backed by on-device KB-Whisper transcription
-  (`VoiceCaptureService`, 3-minute cap with auto-stop). Every field stays typable — voice
-  is always an offer, never a gate — and re-dictating a section replaces just that
-  text. On import, the three transcripts are assembled into one canonical recipe text
-  and parsed through the same tiered parser as text/paste import
-  (`TextImportStrategy`), then the resulting recipe's provenance is overridden to
-  `SourceArtefactType.voiceDictation` and its parse-correction telemetry tagged
-  `voice` — kept out of the pasted-text training bucket. A needs-assistance result
-  falls back to the assisted-import dialog, same as any other import path.
+  dictate a recipe's title, ingredients and steps so that I can add a recipe without typing.
+- **Expected behavior:** The form has a microphone in the title, ingredients and steps
+  fields, each backed by on-device KB-Whisper transcription (`VoiceCaptureService`).
+  Nothing records until a mic is tapped. A spoken title replaces the title and has Ångra.
+  Every field stays typable.
 - **Edge cases:** Mic permission denied → rationale dialog with a settings deep link
-  on permanent denial. No Swedish TTS/model available or mic busy → capture reports
-  unavailable, card stays typable (never a dead end). The 3-minute auto-stop lands the
-  capped transcript exactly like a manual stop, and the on-screen text field resyncs
-  even when the stop happened automatically (not from a user tap). Import stays locked
-  until all three sections have non-empty text.
-- **Validation:** Each section requires non-empty text before the submit button
-  unlocks; the assembled text then goes through `TextImportStrategy`'s own validation.
-- **Test coverage:** Verified — `test/unit/services/import/voice_import_strategy_test.dart`,
-  `test/unit/viewmodels/import/voice_import_viewmodel_test.dart`,
-  `test/widget/views/voice_import_view_test.dart`.
+  on permanent denial. No Swedish model available or mic busy → the mic reports
+  unavailable and the field stays typable.
+- **Test coverage:** `test/widget/views/recipe_form/recipe_form_voice_entry_test.dart`,
+  `test/widget/recipe/recipe_dictation_button_test.dart`.
 
 ### Menu & Shopping
 

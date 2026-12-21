@@ -1,9 +1,6 @@
-/// Assembles guided voice-dictation transcripts (title / ingredients /
-/// steps — each section is a separate recording, so the split is KNOWN,
-/// never guessed) into the canonical Swedish recipe-text shape that
-/// [TextImportStrategy]'s rule-based parser is built for. Doing this here
-/// is the cost lever of voice import: a well-shaped text parses on the
-/// free deterministic tier instead of escalating to the paid LLM.
+/// Shapes guided voice-dictation transcripts (title / ingredients / steps —
+/// each section is a separate recording, so the split is KNOWN, never
+/// guessed) into the lines the recipe form fields take.
 ///
 /// Pure functions, zero IO.
 library;
@@ -47,6 +44,11 @@ List<String> splitSpokenIngredients(String transcript) {
   ];
 }
 
+/// A dictated dish name: Whisper ends it with a full stop that a title
+/// should not carry.
+String cleanSpokenTitle(String transcript) =>
+    _stripTerminalPunctuation(transcript.trim());
+
 /// Splits spoken instructions into sentence-per-line steps.
 List<String> splitSpokenSteps(String transcript) {
   final cleaned = transcript.trim();
@@ -55,34 +57,6 @@ List<String> splitSpokenSteps(String transcript) {
     for (final s in cleaned.split(_sentenceSplitRe))
       if (s.trim().isNotEmpty) s.trim(),
   ];
-}
-
-/// Assembles the three guided-section transcripts into canonical Swedish
-/// recipe text ("Ingredienser:" / "Gör så här:" headers — the exact shape
-/// the rule-based text parser recognizes without LLM help).
-String assembleRecipeText({
-  required String title,
-  required String ingredientsTranscript,
-  required String stepsTranscript,
-}) {
-  final cleanTitle = _stripTerminalPunctuation(title.trim());
-  final ingredients = splitSpokenIngredients(ingredientsTranscript);
-  final steps = splitSpokenSteps(stepsTranscript);
-
-  final buffer = StringBuffer()
-    ..writeln(cleanTitle)
-    ..writeln()
-    ..writeln('Ingredienser:');
-  for (final line in ingredients) {
-    buffer.writeln(line);
-  }
-  buffer
-    ..writeln()
-    ..writeln('Gör så här:');
-  for (final step in steps) {
-    buffer.writeln(step);
-  }
-  return buffer.toString().trim();
 }
 
 String _stripTerminalPunctuation(String s) =>

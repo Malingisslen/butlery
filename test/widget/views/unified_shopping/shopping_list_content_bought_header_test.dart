@@ -1,6 +1,5 @@
-// BUT-2201: the shopping list's bought-section heading reads "Köpt (N)".
-// Removing the bought items lives in the root bar's menu, so the heading is
-// only a counter.
+// The bought section is one folded row "Köpt (N)" (Malin 2026-12-07, Bockning C):
+// the rows show only after it is opened. Removing them lives in the root bar's menu.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,7 +40,7 @@ void main() {
     when(() => viewModel.canEditActiveList).thenReturn(true);
   });
 
-  testWidgets('shows the "Köpt (2)" heading over the bought section', (
+  testWidgets('shows the folded "Köpt (2)" row and hides the bought rows', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -60,11 +59,42 @@ void main() {
       ),
     );
 
-    expect(find.text('Köpt (2)'), findsOneWidget);
-    expect(find.text('Köpta'), findsNothing);
+    expect(find.text('KÖPT (2)'), findsOneWidget);
+    expect(find.textContaining('Mjölk'), findsNothing);
+    expect(find.textContaining('Bröd'), findsNothing);
   });
 
-  testWidgets('the bought heading is a counter, not a button', (tester) async {
+  testWidgets('tapping the row opens the bought rows and again folds them', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        child: Builder(
+          builder: (context) => ShoppingListContent.build(
+            context,
+            viewModel,
+            (_) {},
+            (_) {},
+            (_) {},
+            () {},
+            () {},
+          ),
+        ),
+      ),
+    );
+    final header = find.byKey(const ValueKey('shopping-bought-header'));
+    await tester.ensureVisible(header);
+
+    await tester.tap(header);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Mjölk'), findsOneWidget);
+
+    await tester.tap(header);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Mjölk'), findsNothing);
+  });
+
+  testWidgets('the folded row carries no clear-bought action', (tester) async {
     await tester.pumpWidget(
       createLocalizedTestApp(
         child: Builder(
@@ -81,7 +111,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Köpt (2)'), findsOneWidget);
+    expect(find.text('KÖPT (2)'), findsOneWidget);
     expect(find.text('Ta bort köpta varor'), findsNothing);
     expect(find.byKey(const ValueKey('shopping-clear-bought')), findsNothing);
   });

@@ -60,7 +60,7 @@ Known findings: 0 (ceiling 0) in 0 cases (view, state, mode, width, text scale).
 
 ## Token parity
 
-tokens.json 1.14 (sha256 `6fde96858aad375556a770ee00eff0fbaaed8baacf92293d82121bb7b03e4921`); generated files say tokens 1.14 (light) and 1.14 (dark).
+tokens.json 1.14 (sha256 `4a9b6366103e35ecb24db40ee95f4a23658d8604f65db34b0dceb2c1a34cc9ee`); generated files say tokens 1.14 (light) and 1.14 (dark).
 - Semantic keys: 59; with a generated member: 59
 - Translucent semantic values on the opacityLadder: 18; off it: 0 ()
 
@@ -98,11 +98,11 @@ Total counts every entry (a count where the list holds one); Live leaves out ent
 | `package4_adoption_test.dart` | `_barResidue` | RESIDUE | RETIRED | 0 | 0 | 0 |
 | `package4_adoption_test.dart` | `_exclusiveHeroFiles` | ALLOWANCE | LIVE | 3 | 3 | 3 |
 | `package4_adoption_test.dart` | `_snackBarResidue` | RESIDUE | RETIRED | 0 | 0 | 0 |
-| `package4_t3_adoption_test.dart` | `_plateLineFiles` | ADOPTION | LIVE | 14 | 14 | 14 |
-| `package4_t3_adoption_test.dart` | `_topBarFiles` | ADOPTION | LIVE | 15 | 15 | 15 |
+| `package4_t3_adoption_test.dart` | `_plateLineFiles` | ADOPTION | LIVE | 13 | 13 | 13 |
+| `package4_t3_adoption_test.dart` | `_topBarFiles` | ADOPTION | LIVE | 14 | 14 | 14 |
 | `package4_t3_adoption_test.dart` | `_inkSnackbarFiles` | ADOPTION | LIVE | 9 | 9 | 9 |
 | `package4_social_account_adoption_test.dart` | `_files` | ADOPTION | LIVE | 80 | 80 | 80 |
-| `p4_recipe_views_loading_test.dart` | `_files` | ADOPTION | LIVE | 22 | 22 | 22 |
+| `p4_recipe_views_loading_test.dart` | `_files` | ADOPTION | LIVE | 28 | 28 | 28 |
 | `p4_recipe_views_loading_test.dart` | `_forbidden` | BAN | LIVE | 4 | 4 | 4 |
 | `icon_census_test.dart` | `_residue` | RESIDUE | LIVE | 0 | 0 | 0 |
 | `icon_census_test.dart` | `_deletedByClosingTrack` | RESIDUE | RETIRED | 0 | 0 | 0 |

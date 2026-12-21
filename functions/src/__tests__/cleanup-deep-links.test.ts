@@ -21,10 +21,11 @@ if (!getApps().length) {
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const {
   pruneExpiredDeepLinks,
-  cleanupExpiredDeepLinks,
   DEEP_LINK_RETENTION_DAYS,
   MAX_EXECUTION_TIME_MS,
 } = require("../cleanup/cleanup-deep-links");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const tasks = require("../scheduled/scheduled-task-subscribers");
 
 type Data = Record<string, unknown>;
 
@@ -233,13 +234,13 @@ async function stopsAtTheDeadline(): Promise<void> {
 
 async function timeoutSecondsIsDeclared(): Promise<void> {
   const endpoint = (
-    cleanupExpiredDeepLinks as {
+    tasks.cleanupExpiredDeepLinksTask as {
       __endpoint?: { timeoutSeconds?: unknown; region?: unknown };
     }
   ).__endpoint;
   const declared = endpoint?.timeoutSeconds;
   record(
-    "cleanupExpiredDeepLinks declares timeoutSeconds 540, and the self-budget fits inside it",
+    "cleanupExpiredDeepLinksTask declares timeoutSeconds 540, and the self-budget fits inside it",
     declared === 540 && typeof declared === "number" && MAX_EXECUTION_TIME_MS < declared * 1000,
     `timeoutSeconds=${String(declared)}`,
   );

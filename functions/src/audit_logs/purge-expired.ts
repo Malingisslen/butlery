@@ -14,15 +14,12 @@
  * same-day re-run finds zero documents past the cutoff and is a no-op.
  *
  * Since BUT-808, `audit_logs` is purged EXCLUSIVELY here. `cleanupOldAuditLogs`
- * (`cleanup/cleanup-audit-logs.ts`) handles only `deletion_audit_logs` now; it
- * keeps its old export name so the deployed scheduler binding does not churn,
- * which is why it still reads like a second purge of this collection and is
- * not one. It formerly applied a flat 90-day Remote Config default here, two
- * hours earlier on the same Sunday schedule, silently defeating the 730-day
+ * (`cleanup/cleanup-audit-logs.ts`) handles only `deletion_audit_logs` now.
+ * It formerly applied a flat 90-day Remote Config default here, two hours
+ * earlier on the same Sunday schedule, silently defeating the 730-day
  * consent retention.
  */
 
-import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions/logger";
 import { FieldValue, Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
 
@@ -190,7 +187,7 @@ function cutoffFor(daysAgo: number): Timestamp {
   return Timestamp.fromDate(date);
 }
 
-/** The body of `purgeExpiredAuditLogs`, called by its schedule and by `purgeExpiredAuditLogsTask`. */
+/** The body of `purgeExpiredAuditLogsTask`. */
 export async function purgeExpiredAuditLogsJob(): Promise<void> {
   const db = getFirestore();
 
@@ -266,11 +263,3 @@ export async function purgeExpiredAuditLogsJob(): Promise<void> {
   }
 }
 
-export const purgeExpiredAuditLogs = onSchedule(
-  {
-    schedule: "0 5 * * 0",
-    timeZone: "UTC",
-    region: "europe-west1",
-  },
-  purgeExpiredAuditLogsJob,
-);

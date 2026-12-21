@@ -2,13 +2,14 @@
  * The per-household retention steps `purgeDormantFamilyData` runs on every
  * household it visits, after its dormancy is judged: weeks older than two years
  * (`purgeOldHouseholdWeeks`) and the list's ticked rows older than 30 days
- * (`purgeBoughtHouseholdListRows`, Malin 2026-12-19), and dish wishes older
- * than 28 days (`purgeOldHouseholdDishWishes`). A failed step is counted
- * and logged and never stops the other steps or the pass.
+ * (`purgeBoughtHouseholdListRows`, Malin 2026-12-19), dish wishes older
+ * than 28 days (`purgeOldHouseholdDishWishes`) and trips that ended before
+ * yesterday in Stockholm (`purgeEndedHouseholdAway`, del 5b). A failed step
+ * is counted and logged and never stops the other steps or the pass.
  *
- * The dish-wish counts are optional here because `purgeDormantFamilyData`'s
- * result does not declare them; they are set on it at run time, and its
- * run-failure check does not read them.
+ * The dish-wish and trip counts are optional here because
+ * `purgeDormantFamilyData`'s result does not declare them; they are set on it
+ * at run time, and its run-failure check does not read them.
  */
 
 import { logger } from "firebase-functions/logger";
@@ -16,6 +17,7 @@ import { DocumentReference, Firestore } from "firebase-admin/firestore";
 import { purgeOldHouseholdWeeks } from "./purge-old-household-weeks";
 import { purgeBoughtHouseholdListRows } from "./purge-bought-household-list-rows";
 import { purgeOldHouseholdDishWishes } from "./purge-old-household-dish-wishes";
+import { purgeEndedHouseholdAway } from "./household-away";
 
 export interface HouseholdRetentionCounts {
   weeksDeleted: number;
@@ -24,6 +26,8 @@ export interface HouseholdRetentionCounts {
   boughtRowsFailed: number;
   dishWishesDeleted?: number;
   dishWishesFailed?: number;
+  awayDeleted?: number;
+  awayFailed?: number;
 }
 
 function logFailure(event: string, householdId: string, err: unknown): void {
@@ -60,5 +64,12 @@ export async function runHouseholdRetention(
   } catch (err) {
     counts.dishWishesFailed = (counts.dishWishesFailed ?? 0) + 1;
     logFailure("family-retention.dish_wishes_failed", household.id, err);
+  }
+  try {
+    const trips = await purgeEndedHouseholdAway(db, household, now);
+    counts.awayDeleted = (counts.awayDeleted ?? 0) + trips;
+  } catch (err) {
+    counts.awayFailed = (counts.awayFailed ?? 0) + 1;
+    logFailure("family-retention.away_failed", household.id, err);
   }
 }

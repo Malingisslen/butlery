@@ -44,8 +44,19 @@ bool hasUncheckedAllergens(
       : tagResult.allergenStatus.keys.toSet();
   // A result that settled no allergen at all has checked nothing.
   if (keys.isEmpty) return true;
-  return keys.any((a) => statusOf(a) == TriState.unknown);
+  return uncheckedAllergenKeys(keys, statusOf).isNotEmpty;
 }
+
+/// The [keys] whose status is UNKNOWN, in their order: the one test behind
+/// "Ej kontrollerat", in the assessment here and in the recipe page's head
+/// row, so the two cannot disagree about which allergens are unchecked.
+List<String> uncheckedAllergenKeys(
+  Iterable<String> keys,
+  AllergenStatusOf statusOf,
+) => [
+  for (final key in keys)
+    if (statusOf(key) == TriState.unknown) key,
+];
 
 /// Displays the full tag result from the tagging system.
 ///

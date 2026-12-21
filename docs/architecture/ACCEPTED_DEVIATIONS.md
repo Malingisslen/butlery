@@ -8491,3 +8491,100 @@ owner's own write added it" in its verdict line. Policy 1.55; Malin "Ja, hela de
   hearts. A cancelled run puts back the earlier suggestion with that suggestion's own placement;
   another member's recipe the cancelled run read stays marked handed out, so a later saved or
   sent menu leaves that dish out.
+
+## SUPERSEDES the collapsed "Om receptet" on the recipe page (Malin 2026-12-20)
+
+- Retires, in the recipe-page head entry (Malin 2026-12-11), "the assessment are in the collapsed
+  "Om receptet"" and "otherwise inside "Om receptet"", and, in the BUT-2483 D4 entry (2026-12-14),
+  "the disclaimer moves there only when neither the red row nor a choice row shows".
+- "Om receptet" is a row that opens a sheet (`RecipeAboutSheet`, `showButlerySheet`), and the red
+  row at the head opens the same sheet (`RecipeAboutScope.reveal`), on the wide layout too.
+- The sheet shows the assessment first, with "Ej kontrollerat", the degraded tagger, outdated
+  tags and unverified ingredient data at its top, then the description and the tags. With
+  allergens hidden on recipe pages it shows only the description and the tags.
+- The sheet always carries the disclaimer; the page carries it only under the head rows. With no
+  head row and the sheet closed, neither the disclaimer nor "Ej kontrollerat" is visible on the
+  page. The disclaimer's place is a default taken.
+
+## SUPERSEDES "the recipe page no longer names the unchecked allergens" on the recipe page head (2026-12-21)
+
+- Retires, in the recipe-page head entry (Malin 2026-12-11), "The recipe page no longer names the
+  unchecked allergens" and "With no red row and the section closed, neither it nor "Ej
+  kontrollerat" is visible", and, in the "Om receptet" sheet entry (Malin 2026-12-20), "With no
+  head row and the sheet closed, neither the disclaimer nor "Ej kontrollerat" is visible on the
+  page".
+- Source: Malin's decision 4 of 2026-12-20 ("Ej kontrollerat" may never be hidden), relayed by the
+  coordinator 2026-12-21.
+- `RecipeAllergenRow` also draws a neutral row, "Ej kontrollerat: {allergener}"
+  (`RecipeAllergenRow.uncheckedKey`), under the fact row: below the red row and any choice row,
+  never in place of them. It names, by `allergenLabel`, each tracked allergen whose
+  `AllergenVerdict.forAllergen(...).effective` is UNKNOWN (`uncheckedTrackedAllergens`), through
+  the same test the sheet's "Ej kontrollerat" uses (`uncheckedAllergenKeys`, called by
+  `hasUncheckedAllergens`), with the same status source (`recipeAllergenStatusOf`). It opens the
+  same sheet (`RecipeAboutScope.reveal`).
+- Nothing is drawn with allergens hidden on recipe pages (`showOnDetail` false) or with no tracked
+  allergen.
+- A degraded tagger or unverified ingredient data over a known verdict draws no row, as the sheet
+  then shows no "Ej kontrollerat"; the sheet says them in their own lines. A recipe without a tag
+  result whose every tracked allergen has a manual answer draws no row, while the sheet still says
+  "Ej kontrollerat".
+- The page carries the disclaimer once, under whichever head rows show; the sheet always carries
+  it.
+## Household trips (BUT-2561 del 5b, 2026-12-20)
+
+`households/{hid}/household_away/{uid}`: a member's own trip ("Jag är bortrest"). Plan:
+`tasks/hushallet-5b-plan.md`. Malin's cards: "När veckan planeras" (when the others see a
+trip), "Upp till fyra veckor" (length) and "Ja, som när en vuxen kryssar ur" (a teen's trip).
+
+- **Who reads and writes.** Every member reads every member's trip (`isHouseholdMember`), teens
+  included, so a trip's dates are personal data every member of the household can read. Only
+  the person writes and deletes their own: the document id must be the writer's uid, and the
+  writer must be signed in, not a guest, age-compliant and a member (`householdShareWriter()`),
+  teens included. No adult sets or removes another member's trip. One `get()` per write: the
+  household.
+- **Shape.** Keys `uid, from, to, updatedAt` and no other; `uid` equals the document id, which is
+  what lets erasure find a trip by a collection-group query. `from` and `to` are calendar days
+  (`^[0-9]{4}-[0-9]{2}-[0-9]{2}$`, read with `timestamp.date`, so an impossible day such as
+  February 30 is refused), `to` not before `from`, at most 28 days counting both ends.
+  `updatedAt` is the server's time. One trip per person and household.
+- **The floor.** `from` may not lie before yesterday by the server's UTC date. It is checked on
+  create and when `from` changes, not when only `to` changes, so an ongoing trip can be
+  extended; the 28 days still count from the stored `from`. A phone west of UTC can see its
+  today as the server's yesterday; the one day's margin covers it.
+- **Never written into the week.** A trip is not written into the household week's
+  `presenceBySlot` or `awayBySlot`. The app is to read trips when the trip sheet opens, at Få
+  förslag and when "Vilka äter?" opens, and lay them over the week in memory. It also reads
+  them once per press of "Till inköpslista" and keeps that overlay for the week's later
+  follows, so the shopping list buys for a traveller's days without them (default taken,
+  awaiting Malin's card "Ska inköpslistan räkna bort den som är bortrest?").
+- **Leaving, erasure, retention, deletion.** Leaving (`onHouseholdWritten`) deletes the leaver's
+  trip in that household. Erasure (step `household_away`, with a residual-probe leg) queries the
+  collection group by `uid` and deletes every trip it finds, in households the person is in and
+  ones they left. The weekly family sweep (`runHouseholdRetention`) deletes a trip whose `to` is
+  before yesterday by the Stockholm calendar; a failure is logged and counted in the sweep's log
+  and does not fail the run. A household's deletion takes its trips (`HOUSEHOLD_SUBCOLLECTIONS`).
+- **Art. 15.** The family section carries `household_away`, the requester's own trip (`from`,
+  `to`) for each household they are a current member of, read by id, with
+  `household_away_error_code` on a failed read. Other members' trips are their data, not the
+  requester's, so they are not exported; this withholds none of the requester's own data. A household the requester left is not exported, as
+  for the weeks, the list, the boxes and the wishes; leaving deleted the trip there.
+
+## SUPERSEDES "lunch and middag follow the household minus who is marked away" in BUT-2362, for a trip (BUT-2561 del 5b, 2026-12-20)
+
+Quotes what it retires, for a member with a trip: "lunch and middag follow the household minus
+who is marked away (`awayBySlot`)" (BUT-2362, Malin 2026-10-10). With Malin's "Ja, som när en
+vuxen kryssar ur" (2026-12-20), a member's own trip (`household_away`), a teen's included,
+counts that member away for lunch and middag on its days, as an adult's untick in "Vilka äter?"
+does. The trip is laid over the week in the app's memory and is never stored in `awayBySlot`.
+
+## Scheduled runs start on a Pub/Sub message (scheduler-tick plan, 2026-12-21)
+
+The 19 scheduled tasks, the retention and erasure runs among them (`runDueAccountDeletions`,
+`purgeExpiredAuditLogs`, `purgeDormantFamilyData`, `cleanupInactiveGuests`), run as
+`<task>Task` subscribers of a `sched-*` topic; their own Cloud Scheduler jobs are gone and
+`schedulerTick` is each environment's one job (Malin "Ett klockjobb per miljö", 2026-12-19).
+A handler takes nothing from the message, so whoever may publish to a `sched-*` topic can start
+that run at any time, never steer it. `schedulerTick` publishes as `scheduler-tick@`, which
+holds `roles/pubsub.publisher` on those topics only; the default functions runtime account
+holds Editor, which includes publish. Only `dailyAnalytics` and `weeklyReports` claim their
+day (`scheduled_task_claims`); every other task runs once per delivered message.

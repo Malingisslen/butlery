@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/models/family_rating.dart' show HouseholdMemberType;
+import 'package:butlery/models/family/household_trip.dart';
 import 'package:butlery/models/household.dart';
 import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/profile_lookup.dart';
@@ -26,6 +27,7 @@ import 'package:butlery/services/tagging/tag_generator.dart'
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/menu_generator.dart';
+import 'package:butlery/viewmodels/menu/trip_overlay.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/recipe_factory.dart';
@@ -92,6 +94,10 @@ class _FakeHousehold extends Fake implements HouseholdService {
     ),
     'u2': UserAllergenPreferences(
       trackedAllergens: {'mjölk'},
+      trackedDietary: {},
+    ),
+    'teen': UserAllergenPreferences(
+      trackedAllergens: {'jordnötter'},
       trackedDietary: {},
     ),
   };
@@ -927,6 +933,62 @@ void main() {
       expect(
         scope.prefsAt(DayOfWeek.wed, MealSlot.middag).trackedAllergens,
         {'selleri', 'mjölk', 'sesam', 'fisk'},
+      );
+    });
+
+    test('a teen\'s trip laid over the week takes them out of lunch and '
+        'middag on its days, as an adult\'s unticking does (hushållet del '
+        '5b, kort 10)', () async {
+      when(() => roster.tryGetRoster('hh1')).thenAnswer(
+        (_) async => [
+          HouseholdRosterMember.fromUser(userId: 'u1', displayName: 'Jag'),
+          HouseholdRosterMember.fromUser(userId: 'u2', displayName: 'Partner'),
+          const HouseholdRosterMember(
+            memberId: 'teen',
+            type: HouseholdMemberType.user,
+            displayName: 'Tonåring',
+            isMinor: true,
+          ),
+        ],
+      );
+      final week = WeeklyMenuPlan(
+        id: 'hh1_2026-W10',
+        userId: 'hh1',
+        weekStartDate: DateTime(2026, 3, 2),
+        entries: const [],
+        createdAt: DateTime(2026, 3, 1),
+        updatedAt: DateTime(2026, 3, 1),
+        householdId: 'hh1',
+      );
+      final overlaid = applyTrips(
+        week,
+        trips: [
+          HouseholdTrip(
+            uid: 'teen',
+            from: DateTime(2026, 3, 3),
+            to: DateTime(2026, 3, 3),
+          ),
+        ],
+        rosterIds: const ['u1', 'u2', 'teen'],
+      );
+
+      final stored = await resolve(plan: week);
+      expect(stored.isScoped, isFalse, reason: 'premise: nobody away');
+
+      final scope = await resolve(plan: overlaid);
+      for (final slot in kPresenceSlots) {
+        expect(
+          scope.prefsAt(DayOfWeek.tue, slot).trackedAllergens,
+          {'selleri', 'mjölk'},
+        );
+      }
+      expect(
+        scope.prefsAt(DayOfWeek.mon, MealSlot.middag),
+        same(scope.household),
+      );
+      expect(
+        scope.prefsAt(DayOfWeek.tue, MealSlot.ovrigt),
+        same(scope.household),
       );
     });
 

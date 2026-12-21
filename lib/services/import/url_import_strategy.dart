@@ -389,7 +389,7 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
     );
     // BUT-1469: the inner TextImportStrategy already stored a correction
     // snapshot tagged ImportSource.text with no domain. Re-tag it url+domain
-    // (same recipe id, last write wins) — mirrors the photo/voice override — so
+    // (same recipe id, last write wins) — mirrors the photo override — so
     // corrections from a URL never pollute the pasted-text training bucket and
     // keep their domain attribution for URL alias-learning.
     ImportCorrectionSnapshot.capture(

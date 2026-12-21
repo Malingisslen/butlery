@@ -16,6 +16,8 @@ import 'package:butlery/repositories/firebase/firebase_household_week_plan_repos
 import 'package:butlery/repositories/firebase/firebase_weekly_menu_plan_repository.dart';
 import 'package:butlery/repositories/interfaces/own_upcoming_weeks_reader.dart';
 import 'package:butlery/repositories/household_week_scope.dart';
+import 'package:butlery/repositories/interfaces/household_trip_repository.dart';
+import 'package:butlery/services/family/household_trip_service.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/user_service.dart';
 
@@ -45,6 +47,26 @@ class _FakeHouseholdWeeks extends Fake
   Future<void> startHouseholdWeek(String householdId) async {
     startedFor.add(householdId);
   }
+}
+
+/// No household week applies to the person: the lookup answers null.
+class _NoHouseholdWeeks extends Fake
+    implements FirebaseHouseholdWeekPlanRepository {
+  @override
+  Future<HouseholdWeekOwner?> householdWeekOwner(String userId) async => null;
+}
+
+class _UnusedTrips extends Fake implements HouseholdTripRepository {}
+
+/// Counts the drops of the own trip's device copy.
+class _RecordingTrips extends HouseholdTripService {
+  _RecordingTrips()
+    : super(repository: _UnusedTrips(), currentUserId: () => 'u1');
+
+  int forgotten = 0;
+
+  @override
+  void forgetHousehold() => forgotten++;
 }
 
 void main() {
@@ -164,6 +186,47 @@ void main() {
 
     expect(await householdFor(), 'hh-from-lookup');
     expect(store.startedFor, isEmpty);
+  });
+
+  // Hushållet del 5b: the scope's answer is where the app learns that no
+  // household week applies any more, and the own trip's copy goes with it.
+  _RecordingTrips useTrips() {
+    final trips = _RecordingTrips();
+    container
+      ..unregister<HouseholdTripService>()
+      ..registerSingleton<HouseholdTripService>(trips);
+    return trips;
+  }
+
+  test('no household week for the person drops the own trip copy', () async {
+    flagOn();
+    container
+      ..unregister<FirebaseHouseholdWeekPlanRepository>()
+      ..registerSingleton<FirebaseHouseholdWeekPlanRepository>(
+        _NoHouseholdWeeks(),
+      );
+    final trips = useTrips();
+
+    expect(await householdFor(), isNull);
+    expect(trips.forgotten, 1);
+  });
+
+  test('a household week keeps the own trip copy', () async {
+    flagOn();
+    useStore(started: true);
+    final trips = useTrips();
+
+    expect(await householdFor(), 'hh-from-lookup');
+    expect(trips.forgotten, 0);
+  });
+
+  test('with the flag off nothing is looked up and the copy stays', () async {
+    final store = useStore(started: true);
+    final trips = useTrips();
+
+    expect(await householdFor(), isNull);
+    expect(store.looked, isEmpty);
+    expect(trips.forgotten, 0);
   });
 
   test('the own-weeks reader is the person\'s own store', () {

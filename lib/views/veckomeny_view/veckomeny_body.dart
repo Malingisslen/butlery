@@ -22,8 +22,9 @@ import 'package:butlery/widgets/menu/calendar_weekly_menu_widget.dart';
 import 'package:butlery/widgets/menu/menu_content_widgets.dart';
 import 'package:butlery/widgets/menu/recurring_rules_entry_band.dart';
 import 'package:butlery/widgets/menu/veckomeny_cloche_reveal.dart';
-import 'package:butlery/widgets/menu/veckomeny_planning_cancel_footer.dart';
+import 'package:butlery/widgets/menu/veckomeny_generating_week.dart';
 import 'package:butlery/widgets/menu/week_edit/week_edit_composer.dart';
+import 'package:butlery/widgets/menu/week_trip_tabs.dart';
 import 'package:butlery/widgets/realtime/conflict_banner.dart';
 import 'package:butlery/widgets/voice/voice_prompt_button.dart';
 import 'package:butlery/widgets/menu/veckomeny_wish_top.dart';
@@ -61,6 +62,8 @@ class VeckomenyBody extends StatelessWidget {
     this.weekKey,
     this.wishOpen = false,
     this.onWishClose,
+    this.weekEditKey,
+    this.onReplanInstead,
   });
 
   final MenuViewModel viewModel;
@@ -102,6 +105,11 @@ class VeckomenyBody extends StatelessWidget {
   final GlobalKey? weekKey;
   final bool wishOpen;
   final VoidCallback? onWishClose;
+
+  /// The change card under the wish field's text (V-136), and what its
+  /// "plan again instead" button runs.
+  final GlobalKey<WeekEditComposerState>? weekEditKey;
+  final VoidCallback? onReplanInstead;
 
   static const double _minContentHeight = 150;
 
@@ -235,6 +243,7 @@ class VeckomenyBody extends StatelessWidget {
                   const VeckomenyCookingSessionCard(),
                   ?draftCard,
                   const HouseholdWeekLine(),
+                  if (realtimeMenuId == null) const WeekTripTabs(),
                   // Only on the week "Föreslå veckomeny" placed wishes in, never
                   // in the empty week when it opens.
                   if (realtimeMenuId == null &&
@@ -300,15 +309,8 @@ class VeckomenyBody extends StatelessWidget {
                     padding: AppDimensions.responsiveHorizontalPadding(context),
                     child: viewModel.isGenerating
                         ? SingleChildScrollView(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const VeckomenyGeneratingOverlay(),
-                                const SizedBox(height: AppDimensions.space16),
-                                VeckomenyPlanningCancelFooter(
-                                  onCancel: onCancelPlanning,
-                                ),
-                              ],
+                            child: VeckomenyGeneratingWeek(
+                              onCancel: onCancelPlanning,
                             ),
                           )
                         : realtimeMenuId == null &&
@@ -323,9 +325,16 @@ class VeckomenyBody extends StatelessWidget {
                             child: Column(
                               children: [
                                 WeekEditComposer(
+                                  key: weekEditKey,
+                                  controller: promptController,
                                   asList: viewMode == VeckomenyViewMode.lista,
                                   liveMenu: realtimeMenuId != null,
                                   hidden: wishOpen,
+                                  replanLabel:
+                                      weekState == WeekFillState.partial
+                                      ? context.l10n.weekEditFillRestInstead
+                                      : null,
+                                  onReplan: onReplanInstead,
                                 ),
                                 CalendarWeeklyMenuWidget(
                                   onRefinePrompt: promptFocusNode.requestFocus,

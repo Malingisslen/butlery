@@ -1177,20 +1177,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeTags => 'Tags';
 
   @override
-  String get recipeImagesTitle => 'Images';
-
-  @override
-  String recipeImageCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count images',
-      one: '1 image',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get recipePersonalTags => 'Personal tags';
 
   @override
@@ -1299,6 +1285,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'The list is full, so not everything you said fit';
 
   @override
+  String get recipeDictateTitle => 'Speak the title';
+
+  @override
+  String get recipeDictationTitleSet => 'The title is changed';
+
+  @override
+  String get recipeFormVoiceHint =>
+      'Tap the microphone at each part and say what should go there';
+
+  @override
   String get voiceMicRationaleBody =>
       'Butlery uses the microphone so you can speak instead of typing. The audio is interpreted directly on your phone and never sent anywhere.';
 
@@ -1322,52 +1318,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voicePromptOpenSettings => 'Open settings';
-
-  @override
-  String get voiceImportTitle => 'Speak in a recipe';
-
-  @override
-  String get voiceImportIntro =>
-      'Dictate the recipe in three parts, in any order. The text can always be edited before the recipe is imported';
-
-  @override
-  String get voiceImportSectionTitle => 'Dish name';
-
-  @override
-  String get voiceImportSectionIngredients => 'Ingredients';
-
-  @override
-  String get voiceImportSectionSteps => 'Instructions';
-
-  @override
-  String get voiceImportPromptTitle => 'What is the dish called?';
-
-  @override
-  String get voiceImportPromptIngredients =>
-      'Read out the ingredients, one at a time';
-
-  @override
-  String get voiceImportPromptSteps => 'Describe how it\'s made';
-
-  @override
-  String get voiceImportTypeHint => 'Or type here';
-
-  @override
-  String get voiceImportSubmit => 'Import the recipe';
-
-  @override
-  String get voiceImportImporting => 'Importing …';
-
-  @override
-  String get voiceImportSubmitHint =>
-      'The button unlocks when all three parts have text';
-
-  @override
-  String get voiceImportFailed =>
-      'The recipe couldn\'t be interpreted this time. The text can be adjusted and tried again';
-
-  @override
-  String get voiceImportMicRationaleTitle => 'Microphone for recipe dictation';
 
   @override
   String get recipeVoiceImport => 'Speak in a recipe';
@@ -1612,6 +1562,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuClear => 'Clear the week';
 
   @override
+  String get menuDiscardSuggestion => 'Discard the suggestion';
+
+  @override
   String get menuShared => 'Weekly menu shared.';
 
   @override
@@ -1750,6 +1703,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeShareExternal => 'Share externally';
+
+  @override
+  String get recipeCopyLink => 'Copy link';
+
+  @override
+  String get recipeLinkCopied => 'Link copied';
 
   @override
   String recipeSourceFrom(String host) {
@@ -6021,10 +5980,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get recipeSaveStartedDuringDialog =>
-      'A save started during the dialog. Please wait while the recipe is saved …';
-
-  @override
   String get recipeWaitWhileSaving => 'Please wait while the recipe is saved …';
 
   @override
@@ -6046,6 +6001,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeSaving => 'Saving recipe …';
+
+  @override
+  String get recipeFormMoreDetails => 'More details';
 
   @override
   String searchFiltersActive(int count) {
@@ -13950,6 +13908,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String weeklyMenuCellEatersTraveller(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count eating, you\'re away',
+      zero: 'nobody eating, you\'re away',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String weeklyMenuCellEatersAndBoxes(int eaters, int boxes) {
     String _temp0 = intl.Intl.pluralLogic(
       boxes,
@@ -14132,6 +14101,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pantryShowRecipes => 'Show recipes';
+
+  @override
+  String get pantryRecipesPromptExpiring => 'Want recipe ideas that use them?';
 
   @override
   String get pantryRecipesTitle => 'Recipes with what you have';
@@ -14993,6 +14965,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeUsedInSectionTitle => 'Used in';
 
   @override
+  String recipeUsedInSummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recipes',
+      one: '1 recipe',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get recipeRelatedLinkButton => '+ Link related recipe';
 
   @override
@@ -15177,6 +15160,9 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get menuEatersTraveller => 'Away';
 
   @override
   String get menuEatersFewerPortions => 'fewer portions than people';
@@ -16569,6 +16555,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'The account is deleted after 7 days. If you sign in before then, you can undo the deletion.';
 
   @override
+  String get profileDeleteFetchData => 'Get my data first';
+
+  @override
   String get profileDeleteReasonLabel => 'Why are you deleting your account?';
 
   @override
@@ -17132,9 +17121,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeSuggestionSeeMine => 'See your suggestion';
 
   @override
-  String get recipeSuggestionSee => 'See the suggestion';
-
-  @override
   String recipeWaitingRow(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -17147,40 +17133,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get a11yRecipeWaitingRowOpen => 'Show what is waiting';
-
-  @override
-  String recipeSuggestionFromOne(String name) {
-    return '$name suggests a change to the recipe.';
-  }
-
-  @override
-  String get recipeSuggestionFromOneUnnamed =>
-      'A member suggests a change to the recipe.';
-
-  @override
-  String recipeSuggestionFromMany(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count suggested changes are',
-      one: '1 suggested change is',
-    );
-    return '$_temp0 waiting for you.';
-  }
-
-  @override
-  String recipeSuggestionMinePending(String date) {
-    return 'Your suggestion is waiting for the owner. It is kept until $date.';
-  }
-
-  @override
-  String get recipeSuggestionMineAccepted =>
-      'The owner took your suggestion into the recipe.';
-
-  @override
-  String recipeSuggestionMineDismissed(String date) {
-    return 'The owner dismissed your suggestion. It is kept until $date.';
-  }
 
   @override
   String get recipeSuggestionTitle => 'Suggested change';
@@ -17290,6 +17242,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeAllAtHome => 'Everything is at home';
+
+  @override
+  String recipeResumeStep(int step, int total) {
+    return 'You were on step $step of $total';
+  }
+
+  @override
+  String get recipeResumeAction => 'Continue cooking';
 
   @override
   String recipePantryLessened(String names) {
@@ -17615,32 +17575,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get conflictBannerBodySuggestionReplacedUnnamed =>
       'Someone else changed it at the same time. Your change replaced your earlier suggestion and is kept for 7 days.';
-
-  @override
-  String recipeSuggestionFromOneUpdated(String name) {
-    return '$name has updated their suggestion to the recipe.';
-  }
-
-  @override
-  String get recipeSuggestionFromOneUpdatedUnnamed =>
-      'A member has updated their suggestion to the recipe.';
-
-  @override
-  String recipeSuggestionFromManyUpdated(int count, int updated) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count suggested changes are',
-      one: '1 suggested change is',
-    );
-    String _temp1 = intl.Intl.pluralLogic(
-      updated,
-      locale: localeName,
-      other: '$updated of them have been updated.',
-      one: 'One of them has been updated.',
-    );
-    return '$_temp0 waiting for you. $_temp1';
-  }
 
   @override
   String recipeSuggestionIntroOwnerUpdated(String name, String title) {
@@ -18666,6 +18600,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get familyPeopleSection => 'People in the household';
 
   @override
+  String familyPeopleCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String familyAllergiesCount(int on, int total) {
     return '$on of $total on';
   }
@@ -18684,6 +18629,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get familyRecipeShareSection => 'Your recipes';
+
+  @override
+  String get familyRecipeShareSummaryOn => 'On';
+
+  @override
+  String get familyRecipeShareSummaryOff => 'Off';
 
   @override
   String get familyRecipeShareTitle => 'Share my recipes with the household';
@@ -21331,9 +21282,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importPreviewReadyHeading => 'Ready to save';
-
-  @override
-  String get voiceListeningWord => 'listening …';
 
   @override
   String get importPhotoCameraButton => 'Take photo';
@@ -24032,6 +23980,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weeklyMealActionsWhoEats => 'Who is eating?';
 
   @override
+  String weeklyMealActionsSwapBack(String title) {
+    return 'Swap back to $title';
+  }
+
+  @override
   String get weeklyMealActionsMove => 'Move';
 
   @override
@@ -24437,10 +24390,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String recipeAllergenRowUnchecked(String allergens) {
+    return 'Not checked: $allergens';
+  }
+
+  @override
   String get a11yRecipeAllergenRowOpen => 'Show the allergen assessment';
 
   @override
   String get a11yRecipeAboutToggle => 'Show or hide';
+
+  @override
+  String get a11yRecipeAboutOpen => 'Open';
 
   @override
   String weeklyMealSheetSubtitle(String day, String meal) {
@@ -25184,10 +25145,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeHouseholdGone => 'The household no longer exists.';
 
   @override
-  String get weekEditHint =>
-      'What do you want to change? Write in Swedish, e.g. byt tisdag till pasta';
-
-  @override
   String get weekEditExampleSwap => 'Byt tisdag till pasta';
 
   @override
@@ -25276,6 +25233,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get weekEditSkip => 'Skip';
+
+  @override
+  String get weekEditReplanInstead => 'Plan the whole week again instead';
+
+  @override
+  String get weekEditFillRestInstead =>
+      'Fill in the rest with the text instead';
+
+  @override
+  String get weekEditSeeChange => 'See the change';
 
   @override
   String get weekEditOkay => 'OK';
@@ -25432,4 +25399,156 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get weeklyMenuEmptyHintTeen =>
       'An adult in the household plans the week. You can wish for a dish.';
+
+  @override
+  String get recipeWaitingSheetTitle => 'Waiting for you';
+
+  @override
+  String get recipeWaitingSee => 'See';
+
+  @override
+  String recipeWaitingConflict(String name) {
+    return 'Two versions of the recipe. $name changed it at the same time.';
+  }
+
+  @override
+  String get recipeWaitingConflictUnnamed =>
+      'Two versions of the recipe. Someone changed it at the same time.';
+
+  @override
+  String get recipeWaitingConflictOtherDevice =>
+      'Two versions of the recipe. You saved from another device.';
+
+  @override
+  String recipeWaitingSuggestion(String name) {
+    return '$name suggested a change';
+  }
+
+  @override
+  String get recipeWaitingSuggestionUnnamed => 'Someone suggested a change';
+
+  @override
+  String recipeWaitingComments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new comments',
+      one: '1 new comment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tripMenuRow => 'I\'m away';
+
+  @override
+  String get tripMenuRowSubtitle => 'Your own week and list for those days';
+
+  @override
+  String get tripSheetTitle => 'I\'m away';
+
+  @override
+  String get tripSheetIntro =>
+      'Pick the days. You get your own week and list for those days, and at home you count as away.';
+
+  @override
+  String tripSheetWeekHeading(int week) {
+    return 'Week $week';
+  }
+
+  @override
+  String get tripSheetPrevWeek => 'Previous week';
+
+  @override
+  String get tripSheetNextWeek => 'Next week';
+
+  @override
+  String get tripDayFirst => 'First day';
+
+  @override
+  String get tripDayLast => 'Last day';
+
+  @override
+  String get tripDayOnly => 'First and last day';
+
+  @override
+  String tripSheetSummary(int count, String from, String to) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0: $from – $to';
+  }
+
+  @override
+  String tripSheetLimit(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'A trip can be at most $days days.',
+      one: 'A trip can be at most 1 day.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tripSheetCreate => 'Create my trip week';
+
+  @override
+  String get tripSheetSave => 'Save';
+
+  @override
+  String get tripSheetDelete => 'Remove the trip';
+
+  @override
+  String get tripSheetDeleteTitle => 'Remove the trip?';
+
+  @override
+  String get tripSheetDeleteBody =>
+      'You count as home again. Your trip week stays as an ordinary week of your own.';
+
+  @override
+  String get tripSheetOffline => 'No connection. The trip was not saved.';
+
+  @override
+  String get tripSheetRefused => 'The trip could not be saved.';
+
+  @override
+  String weeklyMenuCellEatersBoxesTraveller(int eaters, int boxes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      eaters,
+      locale: localeName,
+      other: '$eaters eat',
+      zero: 'nobody eats',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      boxes,
+      locale: localeName,
+      other: '$boxes boxes',
+      one: '1 box',
+    );
+    return '$_temp0 + $_temp1, you are away';
+  }
+
+  @override
+  String get weeklyMenuTripTabHousehold => 'Household week';
+
+  @override
+  String get weeklyMenuTripTabTrip => 'My trip';
+
+  @override
+  String weeklyMenuTripLine(String days) {
+    return 'My trip · $days';
+  }
+
+  @override
+  String weeklyMenuTripDays(String from, String to) {
+    return '$from–$to';
+  }
+
+  @override
+  String get weeklyMenuTripBand =>
+      'Your own week while you are away. The groceries go to your own list.';
 }

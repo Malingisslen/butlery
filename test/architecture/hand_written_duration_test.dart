@@ -43,7 +43,7 @@ const _handWritten = <String, int>{
   'lib/widgets/menu/calendar/calendar_drag.dart': 2,
   'lib/widgets/menu/group_menu_entry_button.dart': 1,
   'lib/widgets/menu/menu_list_rows.dart': 1,
-  'lib/widgets/menu/veckomeny_selection_widgets.dart': 1,
+  'lib/widgets/menu/veckomeny_generating_week.dart': 1,
   'lib/widgets/realtime/conflict_snackbar.dart': 1,
 };
 
