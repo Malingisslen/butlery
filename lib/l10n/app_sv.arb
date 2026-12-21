@@ -20892,6 +20892,15 @@
       }
     }
   },
+  "reminderOfferThawRow": "Tina till morgondagen \u00b7 kl. {time}",
+  "@reminderOfferThawRow": {
+    "description": "Offer sheet row for the thaw reminder; time is the fixed hour, e.g. 20.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "reminderWeekdayPlural": "{weekday}ar",
   "@reminderWeekdayPlural": {
     "description": "Plural of a Swedish weekday name (s\u00f6ndag becomes s\u00f6ndagar).",

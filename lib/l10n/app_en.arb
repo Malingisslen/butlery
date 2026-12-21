@@ -20880,6 +20880,15 @@
       }
     }
   },
+  "reminderOfferThawRow": "Thaw for tomorrow \u00b7 at {time}",
+  "@reminderOfferThawRow": {
+    "description": "Offer sheet row for the thaw reminder; time is the fixed hour, e.g. 20.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "reminderWeekdayPlural": "{weekday}s",
   "@reminderWeekdayPlural": {
     "description": "Plural of an English weekday name (Sunday becomes Sundays).",
