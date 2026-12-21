@@ -22,6 +22,7 @@ String mapAuthErrorToMessage(
     'wrong-password' ||
     'invalid-credential' => l.errorInvalidCredentials,
     'user-disabled' => l.errorAccountDisabled,
+    'admin-restricted-operation' => l.errorSignupClosed,
     'too-many-requests' => l.errorTooManyAttempts,
     'network-request-failed' => l.errorNetwork,
     'invalid-verification-code' => l.errorInvalidVerificationCode,

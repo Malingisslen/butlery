@@ -722,6 +722,12 @@ abstract class AppLocalizations {
   /// **'Autentiseringsfel ({code}). Logga in igen.'**
   String errorAuthenticationWithCode(String code);
 
+  /// No description provided for @errorSignupClosed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det går inte att skapa nya konton just nu.'**
+  String get errorSignupClosed;
+
   /// No description provided for @errorSignupNotInvited.
   ///
   /// In sv, this message translates to:

@@ -442,6 +442,9 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get errorSignupClosed => 'Det går inte att skapa nya konton just nu.';
+
+  @override
   String get errorSignupNotInvited =>
       'Butlery är bara öppet för inbjudna just nu.';
 
