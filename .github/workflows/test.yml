@@ -2,11 +2,11 @@ name: Run Tests
 
 # BUT-1193: per-commit / PR feedback is fast and ubuntu-only; the slow legs
 # (coverage instrumentation, macOS + Windows cross-OS matrix) are decoupled to
-# a nightly schedule + push-to-main. Rationale:
+# coverage.yml and a weekly schedule. Rationale:
 #
 #  - Dart/Flutter unit/widget/view behaviour is OS-independent, so running the
 #    full 3-OS matrix on every commit bought almost no signal for ~3× the
-#    compute. Cross-OS regression coverage moves to the nightly `cross-os` job.
+#    compute. Cross-OS regression coverage moves to the scheduled `cross-os` job.
 #  - The `views (windows-latest)` leg was an intermittent infra flake (BUT-1192:
 #    fails with no test output, clears on re-run). Moving it off the critical
 #    path means a flake can no longer block a commit.
@@ -18,7 +18,7 @@ name: Run Tests
 #
 # What still gates a PR: ubuntu unit (6 shards) + widget + views + golden +
 # evaluation + import_gate + integration here, plus firestore-rules / E2E /
-# Architecture / Build Validation in their own workflows. Cross-OS is nightly only.
+# Architecture / Build Validation in their own workflows. Cross-OS is weekly only.
 
 on:
   push:
@@ -34,14 +34,11 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     branches: [ main, redesign/hela-appen, develop ]
   schedule:
-    # 04:00 UTC — off-peak, and clear of e2e (02:00), adoption (03:00)
-    # and golden-llm (03:17) so the cross-OS leg does not contend for
-    # runners with the other scheduled jobs. Monday-Saturday is the light
-    # nightly leg (Windows full, macOS views + golden); Sunday is the full
-    # leg including macOS unit + widget. The cross-os-plan job tells them
-    # apart by the exact cron string, so edit both places together.
-    - cron: '0 4 * * 1-6'
-    - cron: '0 4 * * 0'
+    # Once a week, on Sunday. GitHub can start scheduled runs hours late, so
+    # the former nightly leg could run in the working day and queue the pull
+    # requests: on 2026-12-21 it started 11:34 UTC. macOS unit + widget run
+    # only in a manual dispatch.
+    - cron: '0 1 * * 0'
   workflow_dispatch:
 
 # A scheduled run must not share a group with push runs: main merges every few
@@ -99,7 +96,14 @@ jobs:
   # roughly in proportion. Coverage lives in coverage.yml, not here.
   unit-tests:
     needs: scope
-    if: ${{ !cancelled() && github.event.pull_request.draft != true }}
+    # Pushes to main and the schedule run this same suite in coverage.yml, so
+    # it is not run twice. A unit failure on main therefore shows as a red
+    # Coverage run, not as a red Run Tests run.
+    if: >-
+      ${{ !cancelled() && github.event.pull_request.draft != true
+      && needs.scope.outputs.docs_only != 'true'
+      && github.event_name != 'schedule'
+      && !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
     name: unit-shard (ubuntu ${{ matrix.shard }}/6)
     strategy:
       fail-fast: false
@@ -113,7 +117,6 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
-        if: needs.scope.outputs.docs_only != 'true'
 
       # BUT-495: record job start so the Report duration step can emit a
       # structured timing line. Lives in $GITHUB_ENV so it survives between
@@ -123,14 +126,12 @@ jobs:
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
 
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0 — BUT-790 SHA-pin
-        if: needs.scope.outputs.docs_only != 'true'
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: 'stable'
           cache: true
 
       - run: flutter pub get
-        if: needs.scope.outputs.docs_only != 'true'
 
       # Real-time guard (BUT-393). Static grep over test files — only needs to
       # run once per pipeline, so gate it to shard 0.
@@ -138,21 +139,24 @@ jobs:
       # the staged files for speed, and this full-tree run is what makes that
       # scoping safe. Do not narrow it here.
       - name: Real-time regression guard
-        if: matrix.shard == 0 && needs.scope.outputs.docs_only != 'true'
+        if: matrix.shard == 0
         run: bash scripts/check_test_real_time.sh
 
       # The guard's own fixtures (BUT-1894). It had none, and a rewrite that
       # failed open on two inputs got as far as review before anyone built one.
       - name: Real-time guard fixtures
-        if: matrix.shard == 0 && needs.scope.outputs.docs_only != 'true'
+        if: matrix.shard == 0
         run: bash scripts/__tests__/check_test_real_time_test.sh
 
       - name: Release tag push fixture
-        if: matrix.shard == 0 && needs.scope.outputs.docs_only != 'true'
+        if: matrix.shard == 0
         run: bash scripts/__tests__/release_tag_pushed_test.sh
 
+      - name: Staging gate fixture
+        if: matrix.shard == 0
+        run: bash scripts/__tests__/staging_gate_test.sh
+
       - name: Run unit tests (shard ${{ matrix.shard }}/6, no coverage)
-        if: needs.scope.outputs.docs_only != 'true'
         run: |
           echo "Running test/unit shard ${{ matrix.shard }} of 6..."
           mapfile -t files < <(bash scripts/unit_shard_files.sh 6 ${{ matrix.shard }})
@@ -186,31 +190,11 @@ jobs:
             echo "::warning::${JOB_LABEL} duration ${DURATION_MIN}m ${DURATION_REM}s exceeded budget ${BUDGET_MIN}m"
           fi
 
-  # The `main: CI must be green` ruleset requires the three check names
-  # `unit (ubuntu shard N/3)`. Renaming the worker jobs above would leave those
-  # checks forever pending, so these gates keep the names and pass only when
-  # all six workers passed. Drop this job when the ruleset requires
-  # `unit-shard (ubuntu N/6)` instead.
-  unit-gate:
-    needs: unit-tests
-    if: ${{ !cancelled() && github.event.pull_request.draft != true }}
-    name: unit (ubuntu shard ${{ matrix.shard }}/3)
-    strategy:
-      matrix:
-        shard: [0, 1, 2]
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: All unit shards passed
-        run: |
-          echo "unit-tests result: ${{ needs.unit-tests.result }}"
-          test "${{ needs.unit-tests.result }}" = "success"
-
   # widget took 22m on PR run 46368281421, now the longest job, so it is
   # sharded the same round-robin way as the unit suite (4 ways).
   widget-tests:
     needs: scope
-    if: ${{ !cancelled() && github.event.pull_request.draft != true }}
+    if: ${{ !cancelled() && github.event.pull_request.draft != true && needs.scope.outputs.docs_only != 'true' }}
     name: widget-shard (ubuntu ${{ matrix.shard }}/4)
     strategy:
       fail-fast: false
@@ -220,20 +204,16 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
-        if: needs.scope.outputs.docs_only != 'true'
 
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0 — BUT-790 SHA-pin
-        if: needs.scope.outputs.docs_only != 'true'
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: 'stable'
           cache: true
 
       - run: flutter pub get
-        if: needs.scope.outputs.docs_only != 'true'
 
       - name: Run widget tests (shard ${{ matrix.shard }}/4)
-        if: needs.scope.outputs.docs_only != 'true'
         run: |
           mapfile -t files < <(bash scripts/unit_shard_files.sh 4 ${{ matrix.shard }} test/widget)
           echo "${#files[@]} files"
@@ -246,86 +226,47 @@ jobs:
           name: widget-test-results-shard-${{ matrix.shard }}
           path: test_results/
 
-  # Keeps the ruleset's required check name `widget (ubuntu)`; drop it when
-  # the ruleset requires `widget-shard (ubuntu N/4)` instead.
-  widget-gate:
-    needs: widget-tests
-    if: ${{ !cancelled() && github.event.pull_request.draft != true }}
-    name: widget (ubuntu)
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: All widget shards passed
-        run: |
-          echo "widget-tests result: ${{ needs.widget-tests.result }}"
-          test "${{ needs.widget-tests.result }}" = "success"
-
   # ── Per-commit fast path: smaller suites ────────────────────────────────
-  # views (~14), golden (~2) are small enough to run whole
-  # on ubuntu without coverage. test/golden holds deterministic structure/JSON
-  # checks (service-level LLM mock — no Firebase / network).
-  # evaluation (~1): the CRF ingredient-parser golden eval — deterministic
-  # (JSON weights, no network/Firebase), enforces an all-fields-exact >=85% gate
-  # against a 433-entry golden set, so parser-accuracy regressions fail CI
-  # (BUT-1443). Verified green at wiring time.
-  suite-tests:
+  # views runs alone. The others each took one to two minutes, much of it
+  # Flutter setup, so they share one runner instead of holding one each.
+  views:
     needs: scope
-    if: ${{ !cancelled() && github.event.pull_request.draft != true }}
-    name: ${{ matrix.suite }} (ubuntu)
-    strategy:
-      fail-fast: false
-      matrix:
-        # import_gate (BUT-2236): the import corpora in test/import_gate/,
-        # scored against gold and held to its floors.json; prints its table
-        # into the job summary.
-        suite: [views, golden, evaluation, import_gate]
-        # BUT-1676: small directories no lane ran, sharing one runner.
-        # tools/check_test_suite_coverage.sh fails on any test/ directory
-        # that is neither run here nor in tools/test_suite_allowlist.txt.
-        include:
-          - suite: small-dirs
-            paths: test/corpus test/infrastructure test/l10n test/scripts test/services test/smoke test/tools
+    if: ${{ !cancelled() && github.event.pull_request.draft != true && needs.scope.outputs.docs_only != 'true' }}
+    name: views (ubuntu)
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v6
-        if: needs.scope.outputs.docs_only != 'true'
 
       - name: Record job start time
         shell: bash
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
 
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0 — BUT-790 SHA-pin
-        if: needs.scope.outputs.docs_only != 'true'
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: 'stable'
           cache: true
 
       - run: flutter pub get
-        if: needs.scope.outputs.docs_only != 'true'
 
-      - name: Run ${{ matrix.suite }} tests
-        if: needs.scope.outputs.docs_only != 'true'
-        run: |
-          paths="${{ matrix.paths || format('test/{0}', matrix.suite) }}"
-          echo "Running $paths..."
-          flutter test $paths --concurrency=4 --reporter=expanded
+      - name: Run views tests
+        run: flutter test test/views --concurrency=4 --reporter=expanded
 
       - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.suite }}-test-results-ubuntu
+          name: views-test-results-ubuntu
           path: test_results/
 
       - name: Report job duration
         if: always()
         shell: bash
         env:
-          BUDGET_MIN: 24
-          JOB_LABEL: "${{ matrix.suite }} (ubuntu)"
+          BUDGET_MIN: 15
+          JOB_LABEL: "views (ubuntu)"
         run: |
           JOB_END=$(date +%s)
           DURATION_SEC=$((JOB_END - JOB_START))
@@ -340,6 +281,194 @@ jobs:
             echo "::warning::${JOB_LABEL} duration ${DURATION_MIN}m ${DURATION_REM}s exceeded budget ${BUDGET_MIN}m"
           fi
 
+  small-suites:
+    needs: scope
+    if: ${{ !cancelled() && github.event.pull_request.draft != true && needs.scope.outputs.docs_only != 'true' }}
+    name: small-suites (ubuntu)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Record job start time
+        shell: bash
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0 — BUT-790 SHA-pin
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: 'stable'
+          cache: true
+
+      - run: flutter pub get
+
+      # Deterministic structure/JSON checks (service-level LLM mock, no network).
+      - name: Golden
+        if: ${{ !cancelled() }}
+        run: flutter test test/golden --concurrency=4 --reporter=expanded
+
+      # CRF ingredient-parser golden eval (BUT-1443): JSON weights, no network,
+      # and an accuracy floor the test enforces.
+      - name: Evaluation
+        if: ${{ !cancelled() }}
+        run: flutter test test/evaluation --concurrency=4 --reporter=expanded
+
+      # The import corpora scored against gold and held to floors.json
+      # (BUT-2236); prints its table into the job summary.
+      - name: Import gate
+        if: ${{ !cancelled() }}
+        run: flutter test test/import_gate --concurrency=4 --reporter=expanded
+
+      # BUT-1676: tools/check_test_suite_coverage.sh fails on any test/
+      # directory that is neither run in a workflow nor in
+      # tools/test_suite_allowlist.txt.
+      - name: Small directories
+        if: ${{ !cancelled() }}
+        run: flutter test test/corpus test/infrastructure test/l10n test/scripts test/services test/smoke test/tools --concurrency=4 --reporter=expanded
+
+      # Mock tier only. The `emulatorOnlySkip` suites are reported as skipped
+      # here and run in `emulator-lane.yml`, inside an app on an Android
+      # emulator (BUT-1730).
+      - name: Integration (mock tier)
+        if: ${{ !cancelled() }}
+        run: flutter test test/integration --concurrency=4 --reporter=expanded
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: small-suites-test-results-ubuntu
+          path: test_results/
+
+      - name: Report job duration
+        if: always()
+        shell: bash
+        env:
+          BUDGET_MIN: 15
+          JOB_LABEL: "small-suites (ubuntu)"
+        run: |
+          JOB_END=$(date +%s)
+          DURATION_SEC=$((JOB_END - JOB_START))
+          DURATION_MIN=$((DURATION_SEC / 60))
+          DURATION_REM=$((DURATION_SEC % 60))
+          {
+            echo "## Build duration"
+            echo ""
+            echo "**${JOB_LABEL}**: ${DURATION_MIN}m ${DURATION_REM}s (budget ${BUDGET_MIN}m)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$DURATION_MIN" -ge "$BUDGET_MIN" ]; then
+            echo "::warning::${JOB_LABEL} duration ${DURATION_MIN}m ${DURATION_REM}s exceeded budget ${BUDGET_MIN}m"
+          fi
+
+  # ── Required check names ────────────────────────────────────────────────
+  # The `main: CI must be green` ruleset requires these exact names. Except for
+  # all-suites-gate, each job starts only when the job behind it failed or was
+  # cancelled, and then fails. Otherwise it is skipped, which GitHub reports as
+  # passed, so a green run spends no runner on it. No matrix in those: a skipped matrix job reports its
+  # unexpanded name and the required check would wait forever.
+  unit-gate-0:
+    needs: unit-tests
+    if: ${{ !cancelled() && (needs.unit-tests.result == 'failure' || needs.unit-tests.result == 'cancelled') }}
+    name: unit (ubuntu shard 0/3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "::error::unit-tests did not pass"
+          exit 1
+
+  unit-gate-1:
+    needs: unit-tests
+    if: ${{ !cancelled() && (needs.unit-tests.result == 'failure' || needs.unit-tests.result == 'cancelled') }}
+    name: unit (ubuntu shard 1/3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "::error::unit-tests did not pass"
+          exit 1
+
+  unit-gate-2:
+    needs: unit-tests
+    if: ${{ !cancelled() && (needs.unit-tests.result == 'failure' || needs.unit-tests.result == 'cancelled') }}
+    name: unit (ubuntu shard 2/3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "::error::unit-tests did not pass"
+          exit 1
+
+  # The one gate that always runs, and it waits for every suite. A draft gets no
+  # CI, so its checks are skipped, which counts as passed; marked ready with
+  # auto-merge on, the pull request could then merge before any test ran. The
+  # matrix stops that: a skipped matrix job never reports `widget (ubuntu)`.
+  all-suites-gate:
+    needs: [scope, unit-tests, widget-tests, views, small-suites]
+    if: ${{ !cancelled() && github.event.pull_request.draft != true }}
+    name: widget (${{ matrix.os }})
+    strategy:
+      matrix:
+        os: [ubuntu]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every suite passed or was skipped on purpose
+        env:
+          SCOPE: ${{ needs.scope.result }}
+          RESULTS: ${{ needs.unit-tests.result }} ${{ needs.widget-tests.result }} ${{ needs.views.result }} ${{ needs.small-suites.result }}
+        run: |
+          echo "scope: $SCOPE, unit widget views small: $RESULTS"
+          [ "$SCOPE" = "success" ]
+          for r in $RESULTS; do
+            case "$r" in success|skipped) ;; *) exit 1 ;; esac
+          done
+
+  golden-gate:
+    needs: small-suites
+    if: ${{ !cancelled() && (needs.small-suites.result == 'failure' || needs.small-suites.result == 'cancelled') }}
+    name: golden (ubuntu)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "::error::small-suites did not pass"
+          exit 1
+
+  evaluation-gate:
+    needs: small-suites
+    if: ${{ !cancelled() && (needs.small-suites.result == 'failure' || needs.small-suites.result == 'cancelled') }}
+    name: evaluation (ubuntu)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "::error::small-suites did not pass"
+          exit 1
+
+  import-gate:
+    needs: small-suites
+    if: ${{ !cancelled() && (needs.small-suites.result == 'failure' || needs.small-suites.result == 'cancelled') }}
+    name: import_gate (ubuntu)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "::error::small-suites did not pass"
+          exit 1
+
+  integration-gate:
+    needs: small-suites
+    if: ${{ !cancelled() && (needs.small-suites.result == 'failure' || needs.small-suites.result == 'cancelled') }}
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "::error::small-suites did not pass"
+          exit 1
+
   # ── Cross-OS regression matrix (scheduled) ──────────────────────────────
   # Catches the rare OS-specific regression (path separators, line-endings,
   # locale) without paying for it on every commit. golden is excluded on
@@ -347,11 +476,9 @@ jobs:
   # The `views (windows)` infra flake (BUT-1192) lives here, off the per-commit
   # critical path.
   #
-  # BUT-2511: macOS unit + widget hit the 90-minute limit every night from
-  # 2026-11-14 (widget 35-40 min -> 72-87 min while Windows stayed at 25-30),
-  # and waited 1-3.5 h for a runner. So macOS unit + widget run only in the
-  # Sunday leg, in 16 shards with a 150-minute limit; the nightly leg keeps
-  # Windows complete plus macOS views and golden.
+  # BUT-2511: macOS unit + widget hit the time limit and waited hours for a
+  # runner, so they run only in a manual dispatch, in 16 shards with a
+  # 150-minute limit. The weekly leg is Windows plus macOS views and golden.
   cross-os-plan:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -365,14 +492,16 @@ jobs:
       - id: plan
         env:
           EVENT: ${{ github.event_name }}
-          SCHEDULE: ${{ github.event.schedule }}
-        run: bash scripts/cross_os_matrix.sh "$EVENT" "$SCHEDULE" >> "$GITHUB_OUTPUT"
+        run: bash scripts/cross_os_matrix.sh "$EVENT" >> "$GITHUB_OUTPUT"
 
   cross-os:
     needs: cross-os-plan
     name: ${{ matrix.suite }} (${{ matrix.os }})${{ matrix.total > 1 && format(' shard {0}/{1}', matrix.shard, matrix.total) || '' }}
     strategy:
       fail-fast: false
+      # The account runs a limited number of jobs at once; this leaves room for
+      # pull requests.
+      max-parallel: 6
       matrix:
         include: ${{ fromJSON(needs.cross-os-plan.outputs.matrix) }}
     runs-on: ${{ matrix.os }}
@@ -395,34 +524,28 @@ jobs:
 
       - run: flutter pub get
 
-      # BUT-1192: the views (windows-latest) leg intermittently exits with NO
-      # test output (an infra hang before the reporter emits — flutter-action
-      # cache-restore race / locale init / runner starvation) and clears on a
-      # plain re-run. A bounded 2-attempt retry absorbs that infra flake. It
-      # does NOT mask real regressions: an assertion failure is deterministic
-      # and fails both attempts identically, so a genuine break still goes red
-      # (just one re-run later). Scoped to the nightly cross-OS matrix only —
-      # off the per-commit critical path, fail-fast:false. Whole-matrix rather
-      # than special-casing one cell: any cross-OS leg can take an infra flake.
+      # BUT-1192: a leg can exit before any test has reported (an infra hang)
+      # and clears on a re-run. Only that case is retried: re-running a shard
+      # whose tests failed can push it past the job limit, and the result then
+      # reads "cancelled" instead of naming the test.
       - name: Run ${{ matrix.suite }} tests
         shell: bash
         env:
           TOTAL_SHARDS: ${{ matrix.total }}
         run: |
-          echo "Running test/${{ matrix.suite }} shard ${{ matrix.shard }} of ${TOTAL_SHARDS} on ${{ matrix.os }}..."
-          max_attempts=2
-          attempt=1
-          until flutter test test/${{ matrix.suite }} \
-            --total-shards "${TOTAL_SHARDS}" --shard-index ${{ matrix.shard }} \
-            --reporter=expanded; do
-            if [ "$attempt" -ge "$max_attempts" ]; then
-              echo "::error::test/${{ matrix.suite }} on ${{ matrix.os }} failed after ${max_attempts} attempts"
-              exit 1
-            fi
-            echo "::warning::test/${{ matrix.suite }} on ${{ matrix.os }} attempt ${attempt} failed — retrying (BUT-1192 infra-flake absorber)"
-            attempt=$((attempt + 1))
-            sleep 10
-          done
+          run() {
+            flutter test test/${{ matrix.suite }} \
+              --total-shards "${TOTAL_SHARDS}" --shard-index ${{ matrix.shard }} \
+              --reporter=expanded 2>&1 | tee test_output.log
+          }
+          if run; then exit 0; fi
+          if grep -qE '^[0-9]+:[0-9]{2} \+([1-9]|[0-9 ~]+ -[1-9])' test_output.log; then
+            echo "::error::test/${{ matrix.suite }} on ${{ matrix.os }} failed"
+            exit 1
+          fi
+          echo "::warning::no test reported on ${{ matrix.os }}; retrying once (BUT-1192)"
+          sleep 10
+          run
 
       - name: Upload test results
         if: failure()
@@ -437,70 +560,6 @@ jobs:
         env:
           BUDGET_MIN: 30
           JOB_LABEL: "${{ matrix.suite }} (${{ matrix.os }}) shard ${{ matrix.shard }}"
-        run: |
-          JOB_END=$(date +%s)
-          DURATION_SEC=$((JOB_END - JOB_START))
-          DURATION_MIN=$((DURATION_SEC / 60))
-          DURATION_REM=$((DURATION_SEC % 60))
-          {
-            echo "## Build duration"
-            echo ""
-            echo "**${JOB_LABEL}**: ${DURATION_MIN}m ${DURATION_REM}s (budget ${BUDGET_MIN}m)"
-          } >> "$GITHUB_STEP_SUMMARY"
-          if [ "$DURATION_MIN" -ge "$BUDGET_MIN" ]; then
-            echo "::warning::${JOB_LABEL} duration ${DURATION_MIN}m ${DURATION_REM}s exceeded budget ${BUDGET_MIN}m"
-          fi
-
-  # ── Integration tests (per-commit, ubuntu) ──────────────────────────────
-  # Mock-tier integration suite. Ubuntu-only already and not a bottleneck, so
-  # it stays on the per-commit path unchanged.
-  integration-tests:
-    needs: scope
-    if: ${{ !cancelled() && github.event.pull_request.draft != true && needs.scope.outputs.docs_only != 'true' }}
-    name: Integration Tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Record job start time
-        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
-
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0 — BUT-790 SHA-pin
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: 'stable'
-          cache: true
-
-      - run: flutter pub get
-
-      # Mock tier only. The `emulatorOnlySkip` suites are reported as skipped
-      # here and run in `emulator-lane.yml`, inside an app on an Android
-      # emulator (BUT-1730).
-      - name: Run integration tests
-        run: |
-          if [ -n "$(find test/integration -name '*.dart' -type f 2>/dev/null)" ]; then
-            echo "Running integration tests (mock tier)..."
-            flutter test test/integration --reporter=expanded
-          else
-            echo "No integration tests found, skipping integration test step"
-          fi
-
-      # Upload test results if tests fail
-      - name: Upload test results
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: integration-test-results
-          path: test_results/
-
-      # BUT-495: emit job duration to step summary + warn if budget exceeded.
-      - name: Report job duration
-        if: always()
-        env:
-          BUDGET_MIN: 15
-          JOB_LABEL: "Integration Tests"
         run: |
           JOB_END=$(date +%s)
           DURATION_SEC=$((JOB_END - JOB_START))

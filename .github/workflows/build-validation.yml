@@ -9,6 +9,10 @@ on:
       - 'tasks/**'
       - '.claude/**'
       - 'memory/**'
+  schedule:
+    # The daily iOS build. All platforms run, so a green daily run never hides
+    # a platform that a push broke.
+    - cron: '0 1 * * *'
   workflow_dispatch:
   pull_request:
     # A draft gets no CI; marking it ready for review starts the run.
@@ -16,8 +20,10 @@ on:
     branches: [ main, redesign/hela-appen, develop ]
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # The daily run has its own group: a merge would otherwise cancel it before
+  # GitHub has found it a Mac.
+  group: ${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'schedule' && '-daily' || '' }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 env:
   FLUTTER_VERSION: '3.44.9'
@@ -54,6 +60,11 @@ jobs:
         fi
         echo "docs_only=$result" >> "$GITHUB_OUTPUT"
         echo "docs_only=$result" >> "$GITHUB_STEP_SUMMARY"
+
+    # Here as well as in architecture-validation, which a ledger-only pull
+    # request skips. `build-summary` is required and needs this job green.
+    - name: Promise ledgers
+      run: node tools/check_loften.mjs
 
   # Validation job - must pass before builds run
   validate:
@@ -190,13 +201,11 @@ jobs:
         extra_args: --only-verified
 
   # Picks the platforms the build job runs. iOS needs a macOS runner and takes
-  # about 25 minutes against Android's 9. Between 2026-06-29 and 2026-10-07 it
-  # failed four times, each a network or rate-limit error on the runner and
-  # none a code fault the other legs missed. So a pull request builds iOS only
-  # when it touches what the iOS build alone reads: ios/, the pubspec (a new or
-  # bumped plugin brings new native pods) or this workflow. A push to main or
-  # develop and a manual run always build iOS, so a regression still shows up
-  # on the merge that caused it.
+  # about 25 minutes against Android's 9, and on 2026-12-21 eight of nine iOS
+  # builds on main were cancelled, some because GitHub had no Mac to give. So
+  # iOS is built daily, on a manual run, and on a change to what the iOS build
+  # alone reads: ios/, the pubspec (a new or bumped plugin brings new native
+  # pods) or this workflow.
   platforms:
     needs: scope
     if: ${{ !cancelled() && github.event.pull_request.draft != true && needs.scope.outputs.docs_only != 'true' }}
@@ -208,7 +217,8 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v6
       with:
-        # A pull_request checkout is the merge commit, so HEAD^1 is the base.
+        # HEAD^1 is the base of a pull request's merge commit, and main before
+        # a squash merge.
         fetch-depth: 2
 
     - name: Pick platforms
@@ -224,7 +234,7 @@ jobs:
           {"platform":"web","runs-on":"ubuntu-latest","budget-min":10}
         ]'
         RUN_IOS=true
-        if [ "$EVENT" = "pull_request" ]; then
+        if [ "$EVENT" = "pull_request" ] || [ "$EVENT" = "push" ]; then
           if CHANGED=$(git diff --name-only HEAD^1 HEAD); then
             if ! printf '%s\n' "$CHANGED" | grep -qE '^(ios/|pubspec\.(yaml|lock)$|\.github/workflows/build-validation\.yml$)'; then
               RUN_IOS=false

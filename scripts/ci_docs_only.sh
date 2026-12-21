@@ -11,10 +11,12 @@ set -uo pipefail
 # the prompt-changelog guard, and docs/onboarding/ plus docs/feature_inventory.csv
 # are what the workflow-map linter checks. The accepted-deviation list and the
 # Art. 15(4) register are compared by test/architecture/article_15_4_register_test.dart
-# (BUT-1811). The promise ledgers in docs/loften/ are checked by tools/check_loften.mjs and
-# CLAUDE.md names them. Those are code for CI purposes.
+# (BUT-1811). Those are code for CI purposes.
+#
+# The promise ledgers in docs/loften/ count as documentation because the `scope`
+# job in build-validation.yml runs their checker on every pull request.
 docs_re='(\.md$|^docs/|^tasks/|^\.claude/|^memory/)'
-code_re='(^assets/|^test/|^lib/|^functions/|^docs/onboarding/|^docs/loften/|^CLAUDE\.md$|^docs/analysis|^docs/feature_inventory\.csv$|^\.claude/rules/accepted-deviations\.md$|^docs/security/article-15-4-balancing-register\.md$|^docs/tagging/data/(Butlery_Ingredients_NUTRITION\.csv|nutrition_[a-z_]+\.csv|naring_[a-z_]+\.json)$)'
+code_re='(^assets/|^test/|^lib/|^functions/|^docs/onboarding/|^CLAUDE\.md$|^docs/analysis|^docs/feature_inventory\.csv$|^\.claude/rules/accepted-deviations\.md$|^docs/security/article-15-4-balancing-register\.md$|^docs/tagging/data/(Butlery_Ingredients_NUTRITION\.csv|nutrition_[a-z_]+\.csv|naring_[a-z_]+\.json)$)'
 seen=0
 while IFS= read -r path; do
   [ -z "$path" ] && continue
