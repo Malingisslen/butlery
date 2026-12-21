@@ -8,6 +8,9 @@
  * kept by every one of those paths; only its own `expireAt` or a release ends
  * it. When the reporter leaves the report, a frozen copy loses the facts that
  * point at them.
+ *
+ * BUT-2566: a closed report that is deleted, by its TTL above all, takes its
+ * `system_events` row with it, because that row names both people too.
  */
 
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
@@ -49,15 +52,32 @@ export async function runEvidenceLifecycle(
   return outcome === "kept_frozen" ? `${reason}_kept_frozen` : reason;
 }
 
+/**
+ * Deletes the `content_report_{reportId}` row of a report deleted while
+ * closed. The row of an open one is left: it can sit under a legal hold.
+ */
+export async function deleteClosedReportEvent(
+  db: Firestore,
+  reportId: string,
+  before: DocumentData | undefined,
+  after: DocumentData | undefined,
+): Promise<boolean> {
+  if (after || !isClosedReportStatus(before?.status)) return false;
+  await db.collection("system_events").doc(`content_report_${reportId}`).delete();
+  return true;
+}
+
 // retry:true — the delete is idempotent, and without a retry a transient
 // failure would leave the copy until its TTL.
 export const onReportEvidenceLifecycle = onDocumentWritten(
   { document: "reports/{reportId}", retry: true },
   async (event) => {
     const reportId = event.params.reportId;
-    const reason = await runEvidenceLifecycle(
-      getFirestore(), reportId, event.data?.before.data(), event.data?.after.data(),
-    );
+    const db = getFirestore();
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    await deleteClosedReportEvent(db, reportId, before, after);
+    const reason = await runEvidenceLifecycle(db, reportId, before, after);
     if (!reason) return;
     logger.info("report_evidence_lifecycle", { report_prefix: reportId.slice(0, 6), reason });
   },

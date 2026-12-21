@@ -23,7 +23,7 @@ import { CallableRequest, HttpsError } from "firebase-functions/v2/https";
 import { DECISION_RETENTION_DAYS, recordDecision, MODERATION_DECISIONS } from "../moderation/report-decision";
 import { HISTORY_MAX, nextHistory } from "../moderation/decision-revision";
 import { handleReopenReport, runReopenReportWithDb } from "../moderation/reopen-report";
-import { runEvidenceLifecycle } from "../moderation/on-report-evidence-lifecycle";
+import { deleteClosedReportEvent, onReportEvidenceLifecycle, runEvidenceLifecycle } from "../moderation/on-report-evidence-lifecycle";
 import {
   decodeCursor,
   handleListClosedReports,
@@ -156,6 +156,7 @@ async function reopening(): Promise<void> {
   const report = await get(`reports/${c.id}`);
   check("reopen starts round 1", round === 1 && report?.reviewRound === 1);
   check("the case is back in the queue as actioned", report?.status === "actioned");
+  check("BUT-2566: a reopened report has no expiry", report !== undefined && !("expireAt" in report));
   check("the standing action is put back on the report", report?.moderatorAction === "profile_hidden");
   check("the reopen names the decision under review", report?.reopenedDecision === "profile_hidden");
   check(
@@ -259,6 +260,11 @@ async function unchanged(): Promise<void> {
       (await get(`reports/${c.id}`))?.reopenedDecision === undefined,
   );
   check(
+    "BUT-2566: the report expires with the record it confirmed",
+    before !== undefined &&
+      (await get(`reports/${c.id}`))?.expireAt?.isEqual(before.expireAt) === true,
+  );
+  check(
     "the strike is untouched",
     (await get(`user_moderation/${c.owner}`))?.totalReports === 1,
   );
@@ -294,6 +300,11 @@ async function changedToNoAction(): Promise<void> {
   check(
     "the changed record's expiry counts from the new decision",
     row?.expireAt.toMillis() === SECOND.getTime() + DECISION_RETENTION_DAYS * DAY,
+  );
+  check(
+    "BUT-2566: the report takes the changed record's expiry",
+    row !== undefined &&
+      (await get(`reports/${c.id}`))?.expireAt?.isEqual(row.expireAt) === true,
   );
   check(
     "decision 3: the strike is removed",
@@ -518,6 +529,23 @@ async function reopenHandler(): Promise<void> {
     (await runEvidenceLifecycle(db, c.id, open, closed)) === "report_closed" &&
       (await get(`report_evidence/${c.id}`)) === undefined,
   );
+
+  const eventRow = `system_events/content_report_${c.id}`;
+  await db.doc(eventRow).set({ type: "content_report" });
+  await deleteClosedReportEvent(db, c.id, open, closed);
+  await deleteClosedReportEvent(db, c.id, open, undefined);
+  check(
+    "BUT-2566: closing a report, or deleting an open one, keeps its event row",
+    (await get(eventRow)) !== undefined,
+  );
+  const ref = db.doc(`reports/${c.id}`);
+  const before = await ref.get();
+  await ref.delete();
+  const after = await ref.get();
+  await onReportEvidenceLifecycle.run({
+    params: { reportId: c.id }, data: { before, after },
+  } as never);
+  check("BUT-2566: deleting a closed report deletes its event row", (await get(eventRow)) === undefined);
 }
 
 async function main(): Promise<void> {
