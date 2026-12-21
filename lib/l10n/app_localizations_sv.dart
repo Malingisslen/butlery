@@ -145,6 +145,18 @@ class AppLocalizationsSv extends AppLocalizations {
       'Tolv eller fler tecken, eller tre ord du minns. Kravet står här – inte som ett fel efter att du skrivit.';
 
   @override
+  String get passwordRuleMet => 'Kravet är uppfyllt';
+
+  @override
+  String get authNewHere => 'Ny här?';
+
+  @override
+  String get authHaveAccount => 'Har du redan ett konto?';
+
+  @override
+  String get authUseEmailInstead => 'Använd e-post i stället';
+
+  @override
   String get guestUpgradeNameHint => 'Vad ska vi kalla dig?';
 
   @override
@@ -8297,6 +8309,13 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get onboardingImportPhotoCardTitle => 'Från en bild';
+
+  @override
+  String get onboardingImportArchiveCardTitle => 'Ur Butlerys arkiv';
+
+  @override
+  String get onboardingImportArchiveDescription =>
+      'Börja med Butlerys egna recept, redo att laga.';
 
   @override
   String get onboardingAgeGateBirthYearHint => 'Välj ett år';
