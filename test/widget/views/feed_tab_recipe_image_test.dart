@@ -172,4 +172,25 @@ void main() {
     expect(args['recipe'], friendRecipe);
     expect(args['readOnly'], isTrue);
   });
+
+  testWidgets('the actor name is drawn in the theme onSurface colour, not the '
+      'RichText default', (tester) async {
+    await pumpFeed(tester, shared(const {}));
+
+    final cs = Theme.of(
+      tester.element(find.byType(Scaffold).first),
+    ).colorScheme;
+    expect(cs.brightness, Brightness.light);
+
+    final rich = tester
+        .widgetList<RichText>(find.byType(RichText))
+        .firstWhere((r) => r.text.toPlainText().contains('Anna'));
+    final root = rich.text as TextSpan;
+    final nameSpan = root.children!.whereType<TextSpan>().firstWhere(
+      (s) => s.text == 'Anna',
+    );
+    final effective = nameSpan.style?.color ?? root.style?.color;
+
+    expect(effective, cs.onSurface);
+  });
 }

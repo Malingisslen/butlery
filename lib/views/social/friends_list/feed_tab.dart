@@ -265,7 +265,11 @@ class FeedTab {
                 // Actor + action
                 RichText(
                   text: TextSpan(
-                    style: AppTextStyles.bodyMedium,
+                    // RichText does not inherit the theme's text colour, so
+                    // the name is white on a light page without one.
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: cs.onSurface,
+                    ),
                     children: [
                       TextSpan(
                         text: event.actorDisplayName,
