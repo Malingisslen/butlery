@@ -8081,7 +8081,7 @@ abstract class AppLocalizations {
   /// No description provided for @cookingStepHintText.
   ///
   /// In sv, this message translates to:
-  /// **'Tips: tryck på tiden i ett steg för att starta timern, håll inne steget för att ändra tiden'**
+  /// **'Tryck på tiden: starta. Håll inne steget: ändra tiden.'**
   String get cookingStepHintText;
 
   /// No description provided for @shoppingClaimHintText.

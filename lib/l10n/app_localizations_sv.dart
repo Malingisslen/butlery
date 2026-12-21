@@ -5182,7 +5182,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get cookingStepHintText =>
-      'Tips: tryck på tiden i ett steg för att starta timern, håll inne steget för att ändra tiden';
+      'Tryck på tiden: starta. Håll inne steget: ändra tiden.';
 
   @override
   String get shoppingClaimHintText =>
