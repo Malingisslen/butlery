@@ -2,6 +2,7 @@
 
 import 'dart:convert';
 
+import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/models/recipe/meal_types.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
@@ -207,7 +208,7 @@ class RecipeFormState extends ChangeNotifier {
     final recipe = _originalRecipe;
     if (recipe == null) return false;
     if (recipe.core.showOnProfile) return true;
-    final ownerId = recipe.socialData?.ownerId ?? recipe.createdBy;
+    final ownerId = recipe.ownerUid;
     final members = recipe.socialData?.memberPermissions?.keys ?? const [];
     return members.any((uid) => uid != ownerId);
   }
