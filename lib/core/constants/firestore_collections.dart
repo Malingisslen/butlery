@@ -60,6 +60,9 @@ abstract final class FirestoreCollections {
   // members wish for the household's next week. The server spelling is
   // `Collections.householdDishWishes`.
   static const String householdDishWishes = 'dish_wishes';
+  // `households/{hid}/household_away/{uid}`, a member's own trip. The server
+  // spelling is `Collections.householdAway`.
+  static const String householdAway = 'household_away';
   static const String dinerProfiles = 'diner_profiles';
 
   /// One household member's own allergen list, shared with their household by

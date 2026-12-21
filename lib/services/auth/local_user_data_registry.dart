@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/core/bootstrap/firestore_cache_wipe.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/services/family/own_trip_store.dart';
 import 'package:butlery/services/offline/deleted_source_texts_store.dart';
 import 'package:butlery/services/offline/recipe_comment_seen_store.dart';
 import 'package:butlery/services/menu/lunchbox_days_store.dart';
@@ -81,6 +82,9 @@ class LocalUserDataRegistry {
     // Who changed which dish is another member's activity: it goes on every
     // sign-out too.
     await SeenChangesStore.clearAll();
+    // Where the person is away is about their whereabouts: it goes on every
+    // sign-out too (hushållet del 5b).
+    await OwnTripStore.clearAll();
     if (reason == DeviceCleanupReason.automaticSignOut) {
       await _clearLegacyPrefs();
       await FirestoreCacheWipe.cancel();

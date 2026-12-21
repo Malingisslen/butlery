@@ -41,6 +41,8 @@ import 'package:butlery/viewmodels/social_recipe_viewmodel.dart';
 import 'package:butlery/viewmodels/collaborative_status_viewmodel.dart';
 import 'package:butlery/viewmodels/realtime_menu_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
+import 'package:butlery/services/family/household_trip_service.dart';
+import 'package:butlery/widgets/menu/calendar/read_household_roster.dart';
 import 'package:butlery/viewmodels/menu/menu_generator.dart';
 import 'package:butlery/viewmodels/shopping_share_viewmodel.dart';
 import 'package:butlery/viewmodels/universal_share_dialog_viewmodel.dart';
@@ -298,6 +300,13 @@ class UIModule implements DIModule {
               container<UserService>().currentUserProfile?.recurringDayRules ??
               const [],
           fixedDayLexicon: () => container<LexiconProvider>().load(),
+          // Hushållet del 5b: trips laid over the household week in memory.
+          householdTrips: container.isRegistered<HouseholdTripService>()
+              ? container<HouseholdTripService>()
+              : null,
+          tripRoster: () async => [
+            for (final m in await readHouseholdRoster() ?? const []) m.memberId,
+          ],
         ),
       );
       // Unified Shopping ViewModel - Zero dependencies

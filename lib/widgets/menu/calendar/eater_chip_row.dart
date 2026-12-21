@@ -1,6 +1,8 @@
 /// The household as tappable person chips in "Vilka äter?". A chip whose
 /// person avoids something the dish contains gets a red edge and a warning
 /// icon, so the conflict is visible before the user reads the line below.
+/// A person away on a trip that day is a locked chip saying so (hushållet
+/// del 5b): the trip decides, not the sheet.
 library;
 
 import 'package:flutter/material.dart';
@@ -23,6 +25,7 @@ class EaterChipRow extends StatelessWidget {
     required this.ticked,
     required this.conflicting,
     required this.onToggle,
+    this.locked = const {},
   });
 
   final List<HouseholdRosterMember> roster;
@@ -32,6 +35,9 @@ class EaterChipRow extends StatelessWidget {
   /// Member ids ticked right now whose person avoids what the dish contains.
   final Set<String> conflicting;
   final ValueChanged<String> onToggle;
+
+  /// Member ids away on a trip: shown as "Bortrest", not selectable.
+  final Set<String> locked;
 
   @override
   Widget build(BuildContext context) {
@@ -43,9 +49,13 @@ class EaterChipRow extends StatelessWidget {
           _EaterChip(
             member: roster[i],
             initials: initials[i],
-            selected: ticked.contains(roster[i].memberId),
+            selected:
+                ticked.contains(roster[i].memberId) &&
+                !locked.contains(roster[i].memberId),
             conflict: conflicting.contains(roster[i].memberId),
-            onTap: () => onToggle(roster[i].memberId),
+            onTap: locked.contains(roster[i].memberId)
+                ? null
+                : () => onToggle(roster[i].memberId),
           ),
       ],
     );
@@ -65,20 +75,23 @@ class _EaterChip extends StatelessWidget {
   final String initials;
   final bool selected;
   final bool conflict;
-  final VoidCallback onTap;
+
+  /// Null for a person away on a trip: the chip is locked.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final away = onTap == null;
     final edge = conflict
         ? cs.error
         : selected
         ? cs.primary
         : cs.outlineVariant;
     return Semantics(
-      button: true,
-      toggled: selected,
-      label: context.l10n.a11yToggleDiner,
+      button: !away,
+      toggled: away ? null : selected,
+      label: away ? null : context.l10n.a11yToggleDiner,
       child: Material(
         type: MaterialType.transparency,
         child: PressFill(
@@ -114,6 +127,15 @@ class _EaterChip extends StatelessWidget {
                       color: selected ? cs.onSurface : cs.onSurfaceVariant,
                     ),
                   ),
+                  if (away) ...[
+                    const SizedBox(width: AppDimensions.space8),
+                    Text(
+                      context.l10n.menuEatersTraveller,
+                      style: AppTextStyles.labelMedium.copyWith(
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                   if (conflict) ...[
                     const SizedBox(width: AppDimensions.space8),
                     ExcludeSemantics(

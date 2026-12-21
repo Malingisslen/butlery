@@ -21335,6 +21335,12 @@ abstract class AppLocalizations {
   /// **'{count} äter'**
   String weeklyMenuCellEaters(int count);
 
+  /// Calendar cell on the household week, for the signed-in member whose own trip covers this meal: how many of the others eat.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =0{ingen äter, du är bortrest} other{{count} äter, du är bortrest}}'**
+  String weeklyMenuCellEatersTraveller(int count);
+
   /// Calendar cell of a middag that also makes lunchboxes.
   ///
   /// In sv, this message translates to:
@@ -23295,6 +23301,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{count, plural, =1{varav 1 gäst} other{varav {count} gäster}}'**
   String menuEatersGuests(int count);
+
+  /// Who's eating sheet: shown on the chip of a member away on a trip at this meal; the chip cannot be ticked.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bortrest'**
+  String get menuEatersTraveller;
 
   /// No description provided for @menuEatersFewerPortions.
   ///
@@ -38200,6 +38212,156 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'En vuxen i hushållet planerar veckan. Du kan önska en rätt.'**
   String get weeklyMenuEmptyHintTeen;
+
+  /// Veckomenyns ⋮-menu row that opens the trip sheet (household week)
+  ///
+  /// In sv, this message translates to:
+  /// **'Jag är bortrest'**
+  String get tripMenuRow;
+
+  /// Subtitle of the trip row in the week menu's overflow menu
+  ///
+  /// In sv, this message translates to:
+  /// **'Egen vecka med egen lista de dagarna'**
+  String get tripMenuRowSubtitle;
+
+  /// Title of the trip sheet
+  ///
+  /// In sv, this message translates to:
+  /// **'Jag är bortrest'**
+  String get tripSheetTitle;
+
+  /// Intro text in the trip sheet
+  ///
+  /// In sv, this message translates to:
+  /// **'Välj dagarna. Du får en egen vecka med egen lista de dagarna, och hemma räknas du som borta.'**
+  String get tripSheetIntro;
+
+  /// Heading above the day chips: the shown week's number
+  ///
+  /// In sv, this message translates to:
+  /// **'Vecka {week}'**
+  String tripSheetWeekHeading(int week);
+
+  /// Screen-reader label of the previous-week arrow in the trip sheet
+  ///
+  /// In sv, this message translates to:
+  /// **'Förra veckan'**
+  String get tripSheetPrevWeek;
+
+  /// Screen-reader label of the next-week arrow in the trip sheet
+  ///
+  /// In sv, this message translates to:
+  /// **'Nästa vecka'**
+  String get tripSheetNextWeek;
+
+  /// Screen-reader value of the chip that starts the trip
+  ///
+  /// In sv, this message translates to:
+  /// **'Första dag'**
+  String get tripDayFirst;
+
+  /// Screen-reader value of the chip that ends the trip
+  ///
+  /// In sv, this message translates to:
+  /// **'Sista dag'**
+  String get tripDayLast;
+
+  /// Screen-reader value of the chip when the trip is one day
+  ///
+  /// In sv, this message translates to:
+  /// **'Första och sista dag'**
+  String get tripDayOnly;
+
+  /// Line under the chips summing up the chosen trip
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 dag} other{{count} dagar}}: {from} – {to}'**
+  String tripSheetSummary(int count, String from, String to);
+
+  /// Shown when the chosen trip has reached the longest allowed length
+  ///
+  /// In sv, this message translates to:
+  /// **'{days, plural, =1{En resa kan vara högst 1 dag.} other{En resa kan vara högst {days} dagar.}}'**
+  String tripSheetLimit(int days);
+
+  /// Primary button of the trip sheet when no trip exists
+  ///
+  /// In sv, this message translates to:
+  /// **'Skapa min resvecka'**
+  String get tripSheetCreate;
+
+  /// Primary button of the trip sheet when a trip exists
+  ///
+  /// In sv, this message translates to:
+  /// **'Spara'**
+  String get tripSheetSave;
+
+  /// Secondary button that removes the trip, and the confirm button
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort resan'**
+  String get tripSheetDelete;
+
+  /// Title of the confirm dialog for removing the trip
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort resan?'**
+  String get tripSheetDeleteTitle;
+
+  /// Body of the confirm dialog for removing the trip
+  ///
+  /// In sv, this message translates to:
+  /// **'Du räknas som hemma igen. Din resevecka finns kvar som en vanlig egen vecka.'**
+  String get tripSheetDeleteBody;
+
+  /// Error in the trip sheet when saving or removing is attempted offline
+  ///
+  /// In sv, this message translates to:
+  /// **'Ingen anslutning. Resan sparades inte.'**
+  String get tripSheetOffline;
+
+  /// Error in the trip sheet when the server refuses the trip
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att spara resan.'**
+  String get tripSheetRefused;
+
+  /// Calendar cell of a middag that makes lunchboxes, for the member whose own trip covers it
+  ///
+  /// In sv, this message translates to:
+  /// **'{eaters, plural, =0{ingen äter} other{{eaters} äter}} + {boxes, plural, =1{1 låda} other{{boxes} lådor}}, du är bortrest'**
+  String weeklyMenuCellEatersBoxesTraveller(int eaters, int boxes);
+
+  /// Tab over the week menu calendar that shows the household week, while the person's own trip touches the shown week
+  ///
+  /// In sv, this message translates to:
+  /// **'Hushållets vecka'**
+  String get weeklyMenuTripTabHousehold;
+
+  /// Tab over the week menu calendar that shows the person's own week for their trip days
+  ///
+  /// In sv, this message translates to:
+  /// **'Min resa'**
+  String get weeklyMenuTripTabTrip;
+
+  /// Line under the tabs on Min resa: the trip's days in the shown week, e.g. "tis–tor"
+  ///
+  /// In sv, this message translates to:
+  /// **'Min resa · {days}'**
+  String weeklyMenuTripLine(String days);
+
+  /// The trip's first and last day in the shown week, as weekday abbreviations
+  ///
+  /// In sv, this message translates to:
+  /// **'{from}–{to}'**
+  String weeklyMenuTripDays(String from, String to);
+
+  /// Band on Min resa explaining whose week and which shopping list it is
+  ///
+  /// In sv, this message translates to:
+  /// **'Din egen vecka medan du är bortrest. Varorna går till din egen lista.'**
+  String get weeklyMenuTripBand;
 }
 
 class _AppLocalizationsDelegate

@@ -62,8 +62,18 @@ class _WeekMealListState extends State<WeekMealList> {
     MealSlot.ovrigt => context.l10n.weeklyMenuListAddOvrigt,
   };
 
-  int _count(MealSlot slot) =>
-      widget.plan.entries.where((e) => e.slot == slot).length;
+  // "Min resa" draws only the trip's days (hushållet del 5b).
+  List<DayOfWeek> get _days => [
+    for (final day in DayOfWeek.values)
+      if (widget.vm.shownDays?.contains(day) ?? true) day,
+  ];
+
+  int _count(MealSlot slot) {
+    final days = _days;
+    return widget.plan.entries
+        .where((e) => e.slot == slot && days.contains(e.day))
+        .length;
+  }
 
   WeeklyMenuPlanEntry? _entryAt(DayOfWeek day) {
     final at = widget.vm.entriesAt(day, _slot);
@@ -71,11 +81,12 @@ class _WeekMealListState extends State<WeekMealList> {
   }
 
   void _onReorder(int from, int to) {
-    final entry = _entryAt(DayOfWeek.values[from]);
+    final days = _days;
+    final entry = _entryAt(days[from]);
     if (widget.readOnly || entry == null || to == from) return;
     widget.vm.moveEntry(
       entryId: entry.id,
-      toDay: DayOfWeek.values[to],
+      toDay: days[to],
       toSlot: _slot,
     );
   }
@@ -88,6 +99,7 @@ class _WeekMealListState extends State<WeekMealList> {
     final cs = Theme.of(context).colorScheme;
     final now = clock.now();
     final today = DateTime(now.year, now.month, now.day);
+    final days = _days;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -110,10 +122,10 @@ class _WeekMealListState extends State<WeekMealList> {
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           buildDefaultDragHandles: false,
-          itemCount: DayOfWeek.values.length,
+          itemCount: days.length,
           onReorderItem: _onReorder,
           itemBuilder: (context, i) {
-            final day = DayOfWeek.values[i];
+            final day = days[i];
             final entry = _entryAt(day);
             final box = entry == null && _slot != MealSlot.ovrigt
                 ? widget.vm.boxAt(day, _slot)
@@ -123,7 +135,9 @@ class _WeekMealListState extends State<WeekMealList> {
                 : box != null
                 ? widget.vm.boxTitle(day, _slot)
                 : null;
-            final date = widget.plan.weekStartDate.add(Duration(days: i));
+            final date = widget.plan.weekStartDate.add(
+              Duration(days: day.index),
+            );
             final isToday = date == today;
             final isPast = date.isBefore(today);
             return KeyedSubtree(
