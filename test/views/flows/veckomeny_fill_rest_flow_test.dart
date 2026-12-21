@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
+import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/services/unified/unified_shopping_service.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
@@ -123,6 +124,33 @@ void main() {
       await tapMain(tester);
 
       expect(find.text(_sv.menuFillRestAdded(1)), findsOneWidget);
+    });
+
+    testWidgetsOnMonday('finding fewer dishes than the open meals says how '
+        'many fit and that what stood stays', (tester) async {
+      h.seedWeek(3);
+      h.menu.parsed = const ParsedMenuRequest(
+        slotRequests: [
+          SlotRequest(
+            mealType: 'middag',
+            subRequests: [RecipeConstraint(count: 4)],
+          ),
+        ],
+        globalAllergenAvoid: {},
+        globalDietaryRequire: {},
+        dayPins: [],
+        trace: ExtractionTrace(),
+        rawPrompt: '4 middagar',
+      );
+      h.menu.next = {
+        'Middag': [flowDinner(1), flowDinner(2)],
+      };
+      await open(tester);
+
+      await tapMain(tester);
+
+      expect(find.text(_sv.menuFillRestShort(2)), findsOneWidget);
+      expect(find.text(_sv.menuFillRestAdded(2)), findsNothing);
     });
 
     testWidgetsOnMonday('hands the open dinner days, the anchor day and the '
