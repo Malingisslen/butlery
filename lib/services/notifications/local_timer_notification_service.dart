@@ -13,7 +13,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/os_permission_helper.dart';
-import 'package:butlery/services/notifications/local_notification_tap_handler.dart';
+import 'package:butlery/services/notifications/local_notifications_init.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 /// Android's "Alarm och påminnelser" access. Without USE_EXACT_ALARM, Android
@@ -266,23 +266,11 @@ class LocalTimerNotificationService extends BaseService {
   /// Android permissions are handled separately: notifications post without a
   /// runtime grant pre-Android-13, and the POST_NOTIFICATIONS / exact-alarm
   /// permissions are requested by the app's main notification setup. The
-  /// `requestPermission: false` Darwin flags below keep [initialize] from
-  /// prompting; we drive the prompt explicitly via the iOS plugin so it only
+  /// shared initialisation asks for nothing on iOS; we drive the prompt explicitly via the iOS plugin so it only
   /// fires when a timer is actually scheduled.
   Future<void> _initializePlugin() async {
-    const initSettings = InitializationSettings(
-      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-      iOS: DarwinInitializationSettings(
-        requestAlertPermission: false,
-        requestBadgePermission: false,
-        requestSoundPermission: false,
-      ),
-    );
     try {
-      await _plugin.initialize(
-        settings: initSettings,
-        onDidReceiveNotificationResponse: handleLocalNotificationTap,
-      );
+      await initializeLocalNotifications(_plugin);
     } catch (e) {
       AppLogger.warning(
         'LocalTimerNotificationService: plugin init failed: $e',

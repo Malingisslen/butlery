@@ -1,5 +1,7 @@
 // lib/services/menu/lunchbox_follow.dart
 
+import 'package:collection/collection.dart';
+
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 
@@ -110,6 +112,43 @@ class LunchboxFollow {
       removed: removed,
     );
   }
+
+  /// [plan] with the boxes made from the middag on [fromDay] put back as
+  /// [boxes] had them, where the place is free or holds the same box with
+  /// only its middag changed. Returns [plan] itself when nothing went back.
+  static WeeklyMenuPlan restore(
+    WeeklyMenuPlan plan, {
+    required DayOfWeek fromDay,
+    required Map<BoxSlot, Lunchbox> boxes,
+  }) {
+    final restored = {...plan.lunchboxes};
+    var changed = false;
+    for (final MapEntry(key: at, value: box) in boxes.entries) {
+      // Anything else was never made from this middag, and a box on or
+      // before its day would stand where the middag is not cooked yet.
+      if (!box.followsMiddag || box.fromDay != fromDay || !box.fitsOn(at.day)) {
+        continue;
+      }
+      final now = restored[at];
+      final free = now == null
+          ? at.slot.isMulti || plan.entryAt(at.day, at.slot) == null
+          : _sameBoxResourced(now, box);
+      if (free) {
+        restored[at] = box;
+        changed = true;
+      }
+    }
+    return changed ? plan.copyWith(lunchboxes: restored) : plan;
+  }
+
+  /// Whether [now] is [before] as [apply] re-sourced it: only the middag
+  /// differs, so nobody has changed the box since.
+  static bool _sameBoxResourced(Lunchbox now, Lunchbox before) =>
+      now.followsMiddag &&
+      now.fromDay != before.fromDay &&
+      now.source == before.source &&
+      now.portions == before.portions &&
+      const ListEquality<String>().equals(now.takerIds, before.takerIds);
 
   /// The day the middag a box on [day] was made from is on in [after], when
   /// it is still a middag before [day]; null when the box needs a new source.
