@@ -8105,7 +8105,7 @@ abstract class AppLocalizations {
   /// No description provided for @cookingStepHintText.
   ///
   /// In sv, this message translates to:
-  /// **'Tips: håll inne ett steg för att starta en timer'**
+  /// **'Tryck på tiden: starta. Håll inne steget: ändra tiden.'**
   String get cookingStepHintText;
 
   /// No description provided for @shoppingClaimHintText.
@@ -22921,7 +22921,7 @@ abstract class AppLocalizations {
   /// Semantics label for the cooking-mode instruction text where long-press opens a step timer.
   ///
   /// In sv, this message translates to:
-  /// **'Långtryck för att starta timer'**
+  /// **'Långtryck för att ändra tiden på timern'**
   String get a11yCookingStepLongPressTimer;
 
   /// Semantics label for the inline timer chip rendered on a duration phrase inside an instruction line (BUT-604).

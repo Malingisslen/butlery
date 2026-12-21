@@ -49,15 +49,18 @@ class StepTimerWidget extends StatefulWidget {
   /// active-timers overview and the expiry notification body.
   final String? sourcePhrase;
 
-  /// Fired once when a running timer reaches zero. The sheet uses this to
-  /// trigger haptics + snackbar; the widget itself only handles the visual
-  /// pulse.
+  /// Fired once when a running timer reaches zero.
   final VoidCallback? onExpired;
 
   /// Awaited before a new timer starts.
   /// Not called when re-attaching to a running or
   /// paused timer.
   final Future<void> Function()? beforeStart;
+
+  /// False when the sheet is opened to change the time before anything runs:
+  /// it then shows the start time with minus and plus and a Start button
+  /// instead of starting on its own.
+  final bool autoStart;
 
   const StepTimerWidget({
     super.key,
@@ -67,6 +70,7 @@ class StepTimerWidget extends StatefulWidget {
     this.sourcePhrase,
     this.onExpired,
     this.beforeStart,
+    this.autoStart = true,
   });
 
   @override
@@ -82,6 +86,11 @@ class _StepTimerWidgetState extends State<StepTimerWidget>
   // expired one (zero remaining); this keeps the sheet at its start state.
   bool _reset = false;
 
+  // The start time picked with minus and plus while nothing runs.
+  Duration? _chosen;
+
+  Duration get _startDuration => _chosen ?? widget.initialDuration;
+
   @override
   void initState() {
     super.initState();
@@ -89,6 +98,7 @@ class _StepTimerWidgetState extends State<StepTimerWidget>
       vsync: this,
       duration: AppMotion.pulseHalf,
     );
+    if (!widget.autoStart) return;
     // Auto-start once at mount — no need to re-check on every rebuild.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
@@ -103,7 +113,7 @@ class _StepTimerWidgetState extends State<StepTimerWidget>
       }
       widget.service.startTimer(
         id: widget.timerId,
-        duration: widget.initialDuration,
+        duration: _startDuration,
         label: widget.sourcePhrase.orEmpty(),
       );
     });
@@ -143,11 +153,14 @@ class _StepTimerWidgetState extends State<StepTimerWidget>
         final isRunning = widget.service.isRunningFor(widget.timerId);
         final isPaused = widget.service.isPausedFor(widget.timerId);
         if (isRunning || isPaused) _reset = false;
-        final isIdle = _reset && !isRunning && !isPaused;
+        final hasEntry = widget.service.currentTimers.any(
+          (e) => e.id == widget.timerId && e.state != StepTimerState.idle,
+        );
+        final isIdle = (_reset || !hasEntry) && !isRunning && !isPaused;
 
         final remaining = isIdle
-            ? widget.initialDuration
-            : snapshot.data ?? widget.initialDuration;
+            ? _startDuration
+            : snapshot.data ?? _startDuration;
         final isExpired =
             !isIdle && !isRunning && !isPaused && remaining == Duration.zero;
 
@@ -172,7 +185,12 @@ class _StepTimerWidgetState extends State<StepTimerWidget>
     );
   }
 
-  void _restart() {
+  Future<void> _restart() async {
+    final beforeStart = widget.beforeStart;
+    if (beforeStart != null) {
+      await beforeStart();
+      if (!mounted) return;
+    }
     _pulseController
       ..stop()
       ..value = 0;
@@ -180,8 +198,21 @@ class _StepTimerWidgetState extends State<StepTimerWidget>
     setState(() => _reset = false);
     widget.service.startTimer(
       id: widget.timerId,
-      duration: widget.initialDuration,
+      duration: _startDuration,
       label: widget.sourcePhrase.orEmpty(),
+    );
+  }
+
+  void _nudge(Duration delta, {required bool live}) {
+    if (live) {
+      widget.service.adjustTimer(widget.timerId, delta);
+      return;
+    }
+    final next = _startDuration + delta;
+    setState(
+      () => _chosen = next < const Duration(minutes: 1)
+          ? const Duration(minutes: 1)
+          : next,
     );
   }
 
@@ -216,30 +247,28 @@ class _StepTimerWidgetState extends State<StepTimerWidget>
                 ),
               ),
             ],
-            if (isRunning || isPaused) ...[
-              const SizedBox(height: AppDimensions.space4),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  ButleryTextButton(
-                    key: const ValueKey('timer-minus-minute'),
-                    label: context.l10n.timerSubtractMinute,
-                    onPressed: () => widget.service.adjustTimer(
-                      widget.timerId,
-                      const Duration(minutes: -1),
-                    ),
+            const SizedBox(height: AppDimensions.space4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                ButleryTextButton(
+                  key: const ValueKey('timer-minus-minute'),
+                  label: context.l10n.timerSubtractMinute,
+                  onPressed: () => _nudge(
+                    const Duration(minutes: -1),
+                    live: isRunning || isPaused,
                   ),
-                  ButleryTextButton(
-                    key: const ValueKey('timer-plus-minute'),
-                    label: context.l10n.timerAddMinute,
-                    onPressed: () => widget.service.adjustTimer(
-                      widget.timerId,
-                      const Duration(minutes: 1),
-                    ),
+                ),
+                ButleryTextButton(
+                  key: const ValueKey('timer-plus-minute'),
+                  label: context.l10n.timerAddMinute,
+                  onPressed: () => _nudge(
+                    const Duration(minutes: 1),
+                    live: isRunning || isPaused,
                   ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
             const SizedBox(height: AppDimensions.space16),
             _TimerControls(
               isRunning: isRunning,

@@ -5194,7 +5194,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get cookingStepHintText =>
-      'Tips: håll inne ett steg för att starta en timer';
+      'Tryck på tiden: starta. Håll inne steget: ändra tiden.';
 
   @override
   String get shoppingClaimHintText =>
@@ -14815,7 +14815,8 @@ class AppLocalizationsSv extends AppLocalizations {
   String get a11yRemoveOwnRating => 'Ta bort mitt betyg';
 
   @override
-  String get a11yCookingStepLongPressTimer => 'Långtryck för att starta timer';
+  String get a11yCookingStepLongPressTimer =>
+      'Långtryck för att ändra tiden på timern';
 
   @override
   String get a11yStartTimerForPhrase => 'Starta timer';

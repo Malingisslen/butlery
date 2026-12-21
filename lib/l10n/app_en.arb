@@ -3432,7 +3432,7 @@
   "sourceTextDeleteFailed": "Could not remove the text from the page",
   "sourceTextDeleteFailedPreserved": "The text is still saved.",
   "recipeSwipeHintText": "Tip: swipe right to edit, left to delete",
-  "cookingStepHintText": "Tip: long-press a step to start a timer",
+  "cookingStepHintText": "Tap the time: start. Long-press the step: change it.",
   "shoppingClaimHintText": "Tip: swipe an item to mark that you'll buy it",
   "recipeTagsUpdated": "Tags updated",
   "recipeTimeMinutes": "Time (min)",
@@ -10361,7 +10361,7 @@
   "@a11yRemoveOwnRating": {
     "description": "Semantics label for the close icon next to the user's own recipe rating."
   },
-  "a11yCookingStepLongPressTimer": "Long-press to start timer",
+  "a11yCookingStepLongPressTimer": "Long-press to change the timer time",
   "@a11yCookingStepLongPressTimer": {
     "description": "Semantics label for the cooking-mode instruction text where long-press opens a step timer."
   },

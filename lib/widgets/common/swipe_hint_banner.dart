@@ -9,8 +9,8 @@ import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 /// BUT-982 / BUT-1199: first-use, dismissible hint teaching an otherwise-
-/// invisible gesture (swipe-to-edit/delete on recipe cards, long-press a
-/// cooking step to start a timer, swipe a shopping item to claim it).
+/// invisible gesture (swipe-to-edit/delete on recipe cards, swipe a shopping
+/// item to claim it).
 ///
 /// Self-contained: callers drop it in and it owns its own seen-state, so it
 /// adds no persistence logic to the host view. It stops for good once the
@@ -65,8 +65,7 @@ class SwipeHintBanner extends StatefulWidget {
   /// Default key for the recipe-list swipe hint (BUT-982).
   static const String recipeSwipeSeenKey = 'butlery_hint_recipe_swipe_seen';
 
-  /// Cooking-mode: long-press a step to start a timer (BUT-1199).
-  static const String cookingStepSeenKey = 'butlery_hint_cooking_step_seen';
+  static const String cookingStepSeenKey = 'butlery_hint_cooking_step_seen_v2';
 
   /// Collaborative shopping: swipe an item to claim it (BUT-1199).
   static const String shoppingClaimSeenKey = 'butlery_hint_shopping_claim_seen';

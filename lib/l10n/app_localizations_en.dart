@@ -5271,7 +5271,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeSwipeHintText => 'Tip: swipe right to edit, left to delete';
 
   @override
-  String get cookingStepHintText => 'Tip: long-press a step to start a timer';
+  String get cookingStepHintText =>
+      'Tap the time: start. Long-press the step: change it.';
 
   @override
   String get shoppingClaimHintText =>
@@ -14927,7 +14928,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get a11yRemoveOwnRating => 'Remove my rating';
 
   @override
-  String get a11yCookingStepLongPressTimer => 'Long-press to start timer';
+  String get a11yCookingStepLongPressTimer =>
+      'Long-press to change the timer time';
 
   @override
   String get a11yStartTimerForPhrase => 'Start timer';
