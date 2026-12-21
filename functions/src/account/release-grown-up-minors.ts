@@ -38,7 +38,7 @@ export async function runReleaseGrownUpMinors(
   let failed = 0;
   for (const doc of due.docs) {
     if (Date.now() > deadline) break;
-    const settingsRef = doc.ref.collection("settings").doc("preferences");
+    const settingsRef = db.doc(`users/${doc.id}/settings/preferences`);
     // `update` on documents read in the transaction, so an account erased since
     // the query is never written back.
     const release = db.runTransaction(async (tx) => {
