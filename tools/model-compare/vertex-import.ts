@@ -7,10 +7,14 @@
  * A model is written `publisher/id`, with `google` meaning Gemini:
  *   MODELS=google/gemini-3.1-flash-lite,anthropic/claude-haiku-5-5
  *
- * Run through .github/workflows/model-compare.yml with `provider: vertex`.
+ * `claude-api/<id>` calls Anthropic's own API (ANTHROPIC_API_KEY) instead, to
+ * measure a Claude model the project has no Vertex quota for.
+ *
+ * Run through .github/workflows/model-compare.yml.
  * Sends only the repository's own test recipes, never user data.
  */
 
+import Anthropic from "@anthropic-ai/sdk";
 import { GoogleAuth } from "google-auth-library";
 import * as fs from "fs";
 import * as path from "path";
@@ -38,6 +42,10 @@ import {
 import { amountErrors, AnswerIngredient, inventedNames } from "./source-checks";
 
 const LOCATIONS = ["europe-west4", "eu"];
+
+const publisherOf = (model: string): string => model.split("/")[0];
+const locationsFor = (model: string): string[] =>
+  publisherOf(model) === "claude-api" ? ["api"] : LOCATIONS;
 
 interface Answer {
   text: string;
@@ -111,13 +119,15 @@ async function rawPredict(publisher: string, id: string, location: string, body:
 }
 
 async function askClaude(id: string, location: string, system: string, user: string): Promise<Answer> {
-  const res = (await rawPredict("anthropic", id, location, {
-    anthropic_version: "vertex-2023-10-16",
+  const body = {
     max_tokens: 4000,
     system,
     messages: [{ role: "user", content: user }],
     output_config: { effort: "low", format: { type: "json_schema", schema: RECIPE_JSON_SCHEMA } },
-  })) as {
+  };
+  const res = (location === "api"
+    ? await new Anthropic().messages.create({ ...body, model: id } as never)
+    : await rawPredict("anthropic", id, location, { ...body, anthropic_version: "vertex-2023-10-16" })) as {
     content: { type: string; text?: string }[];
     stop_reason: string;
     usage: { input_tokens: number; output_tokens: number };
@@ -155,7 +165,7 @@ async function askMistral(id: string, location: string, system: string, user: st
 function ask(model: string, location: string, system: string, user: string): Promise<Answer> {
   const [publisher, id] = model.split("/");
   if (publisher === "google") return askGemini(id, location, system, user);
-  if (publisher === "anthropic") return askClaude(id, location, system, user);
+  if (publisher === "anthropic" || publisher === "claude-api") return askClaude(id, location, system, user);
   if (publisher === "mistralai") return askMistral(id, location, system, user);
   throw new Error(`unknown publisher in ${model}`);
 }
@@ -185,7 +195,7 @@ async function probe(models: string[], log: (line: string) => void): Promise<Map
   log("| Modell | Plats | Svar |");
   log("|---|---|---|");
   for (const model of models) {
-    for (const location of LOCATIONS) {
+    for (const location of locationsFor(model)) {
       let result: string;
       try {
         await ask(model, location, "Svara enligt schemat.", "Receptet: Kokt ägg. 1 ägg. Koka ägget i 8 minuter.");
@@ -217,7 +227,7 @@ async function runCase(model: string, location: string, c: Case, answers: Record
   return {
     answer,
     page: {
-      ...score(c, recipe, 0, error),
+      ...score(c, recipe, error),
       amountsWrong: amounts.wrong,
       amountsChecked: amounts.checked,
       invented: inventedNames(c.text, ingredients),
@@ -264,9 +274,11 @@ function summary(results: VertexResult[]): string[] {
 
 async function main(): Promise<void> {
   const [inputsPath, outPath] = process.argv.slice(2);
-  if (!project) throw new Error("GOOGLE_CLOUD_PROJECT is not set");
-  const repoRoot = process.env.REPO_ROOT ?? path.resolve(__dirname, "../..");
+    const repoRoot = process.env.REPO_ROOT ?? path.resolve(__dirname, "../..");
   const models = (process.env.MODELS ?? "").split(",").map((m) => m.trim()).filter(Boolean);
+  if (!project && models.some((m) => publisherOf(m) !== "claude-api")) {
+    throw new Error("GOOGLE_CLOUD_PROJECT is not set");
+  }
   const rounds = Number(process.env.ROUNDS ?? "1");
   const log = (line: string): void => {
     console.log(line);
