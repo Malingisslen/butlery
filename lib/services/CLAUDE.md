@@ -133,6 +133,12 @@ These services intentionally don't extend `BaseService` because they're pure-com
   `lib/services/notifications/local_notification_payload_parser.dart` (pure functions —
   when the planning reminder fires and which week it asks about, and which screen a local
   notification's payload opens; no async, no Firebase)
+- `lib/services/notifications/thaw_rule.dart` and
+  `lib/services/notifications/thaw_reminder_schedule.dart` (pure functions — which food needs
+  thawing and when the reminder before a dinner fires; no async, no Firebase)
+- `lib/services/notifications/thaw_reminder_planner.dart` and
+  `lib/services/notifications/thaw_reminder_sync.dart` (orchestration over closures the DI module
+  hands in — pantry, week reads, recipes from memory — no Firebase handle of their own)
 - `lib/services/notifications/reminder_settings_store.dart` (device-local SharedPreferences
   store for the reminder choices per account; no Firebase, never throws)
 - `lib/services/cooking/cooking_step_memory.dart` (device-local SharedPreferences store for

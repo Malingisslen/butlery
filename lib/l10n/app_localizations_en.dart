@@ -24770,6 +24770,33 @@ class AppLocalizationsEn extends AppLocalizations {
       'Reminder to plan the week\'s meals';
 
   @override
+  String get thawReminderTitle => 'Time to thaw';
+
+  @override
+  String thawReminderBody(String item, String dish) {
+    return 'Take out $item for tomorrow\'s $dish and put it in the fridge.';
+  }
+
+  @override
+  String thawReminderBoxBody(String dish) {
+    return 'Take the meal box $dish out of the freezer and put it in the fridge.';
+  }
+
+  @override
+  String get thawReminderChannelTitle => 'Food reminders';
+
+  @override
+  String get thawReminderChannelDescription =>
+      'A reminder to take something out of the freezer';
+
+  @override
+  String get reminderThawRow => 'Thaw for tomorrow';
+
+  @override
+  String get reminderThawSubtitle =>
+      'At 8 pm the evening before a dinner that needs something from the freezer';
+
+  @override
   String get reminderSectionTitle => 'Reminders';
 
   @override

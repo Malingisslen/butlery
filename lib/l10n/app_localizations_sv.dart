@@ -24566,6 +24566,33 @@ class AppLocalizationsSv extends AppLocalizations {
       'Påminnelse om att planera veckans mat';
 
   @override
+  String get thawReminderTitle => 'Dags att tina';
+
+  @override
+  String thawReminderBody(String item, String dish) {
+    return 'Ta fram $item till morgondagens $dish och lägg den i kylen.';
+  }
+
+  @override
+  String thawReminderBoxBody(String dish) {
+    return 'Ta fram matlådan $dish ur frysen och lägg den i kylen.';
+  }
+
+  @override
+  String get thawReminderChannelTitle => 'Påminnelser om mat';
+
+  @override
+  String get thawReminderChannelDescription =>
+      'Påminnelse om att ta fram något ur frysen';
+
+  @override
+  String get reminderThawRow => 'Tina till morgondagen';
+
+  @override
+  String get reminderThawSubtitle =>
+      'Kl. 20 kvällen före en middag som behöver något ur frysen';
+
+  @override
   String get reminderSectionTitle => 'Påminnelser';
 
   @override

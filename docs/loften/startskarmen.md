@@ -41,7 +41,7 @@ Källa: plan `/mnt/project-files/startskarmen/plan.md` (utkast 2, 7 dec), underl
 | S-25 | Tidszon: flutter_timezone + tz.setLocalLocation vid start | plan B.0, underlag 2536 | BYGGT | `lib/services/notifications/local_reminder_service.dart`, `pubspec.yaml:37`, start `lib/app/butlery_app.dart`. Android-only (service:112) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | S-26 | LocalReminderService delar plugin-init med timertjänsten | plan B.0 | EJ BEVISAT | Ej kontrollerat mot `local_timer_notification_service.dart` | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | S-27 | Kanal "Veckoplanering", standardviktighet, inexact, ingen exakt-larm-fråga | plan B.0 | BYGGT | `local_reminder_service.dart`, `:312` (inexactAllowWhileIdle) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| S-28 | Kanal "Påminnelser om mat" (för tina) | plan B.0 | EJ BYGGT | 0 träffar | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| S-28 | Kanal "Påminnelser om mat" (för tina) | plan B.0 | BYGGT | Kanalen `thaw_reminders` ("Påminnelser om mat") skapas i `LocalReminderService._createAndroidChannel`, `lib/services/notifications/local_reminder_service.dart` | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 | S-29 | Payload local:planning:<måndag> + gren i notisnavigeringen | plan B.0 | BYGGT | `lib/services/notifications/reminder_schedule.dart`, `notification_deep_link_router.dart` | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | S-30 | Kallstart via getNotificationAppLaunchDetails | plan B.0 | BYGGT | `local_reminder_service.dart` | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | S-31 | /veckomeny får ett veckoargument | plan B.0 | EJ BYGGT | Ingen weekOf-parameter i `lib/core/router/app_router.dart` | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
@@ -50,7 +50,7 @@ Källa: plan `/mnt/project-files/startskarmen/plan.md` (utkast 2, 7 dec), underl
 | S-34 | Boot-mottagare i manifest | plan B.0 | BYGGT | `android/app/src/main/AndroidManifest.xml` (RECEIVE_BOOT_COMPLETED) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | S-35 | Inga Firestore-läsningar eller serveranrop för lokala påminnelser | plan Kostnad, Data | BYGGT | Ingen träff för planning/tina i `functions/src` | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | S-36 | Reglage enable_planning_reminder | plan B | BYGGT | `lib/services/feature_flags/feature_flag_service.dart` | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| S-37 | Reglage enable_thaw_reminder, enable_not_tonight, enable_week_review | plan B.2–B.4 | EJ BYGGT | 0 träffar i `lib` | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| S-37 | Reglage enable_thaw_reminder, enable_not_tonight, enable_week_review | plan B.2–B.4 | DELVIS | `enable_thaw_reminder` finns i `feature_flag_service.dart` (på i koden, användaren slår på i Inställningar); `enable_week_review` se S-74; `enable_not_tonight` finns inte: "Inte i kväll" ersattes av Byt rätt (S-13) | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 
 ## C. Påminnelse att planera (del 1, BUT-2536)
 
@@ -63,7 +63,7 @@ Källa: plan `/mnt/project-files/startskarmen/plan.md` (utkast 2, 7 dec), underl
 | S-42 | Ingen påminnelse förrän man tackat ja | plan header, vägval 11 | BYGGT | `local_reminder_service.dart` (cancelAll om ej aktiverad) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | S-43 | Erbjudandeark efter första menyn med brytare, [Slå på][Inte nu] | plan vägval 11, underlag 2536 | BYGGT | `offerPlanningReminderIfDue` anropas i `lib/views/veckomeny_view/veckomeny_placement_flow.dart` (`_publishedHandler`, när något placerats); arket `lib/widgets/menu/planning_reminder_offer_sheet.dart`, visas en gång (`offerShown`), swipe räknas som Inte nu; tester `test/widget/widgets/menu/planning_reminder_offer_sheet_test.dart`. Kopiera veckan och mallvägen anropar det inte | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | S-44 | Erbjudandet: "Planera veckan · söndagar 18.00" med dag och timme från när man planerade | plan vägval 11, underlag 2536 | BYGGT | `PlanningReminderSchedule.offeredFor` tar dag och timme från när man planerade (klampat 8–20); test "shows the question and the weekday and hour the user planned" | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| S-45 | Erbjudandet: brytare "Tina till morgondagen · kl. 20" | plan vägval 11 | EJ BYGGT | Ingen träff | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| S-45 | Erbjudandet: brytare "Tina till morgondagen · kl. 20" | plan vägval 11 | EJ BYGGT | Byggs inte i del 3: tina slås på bara i Inställningar > Påminnelser (`reminderThawRow`). Erbjudandearket har ingen brytare | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 | S-46 | Android 13+ nekad: "Notiser är avstängda i telefonen" + [Öppna inställningar] | plan vägval 11 | DELVIS | Raden i Inställningar finns (`phoneBlocked` i `lib/views/settings/reminder_settings_section.dart`). Erbjudandearket visar inget och länkar inte till inställningar när telefonen nekar: det stängs och räknas som besvarat | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | S-47 | Text "Dags att planera nästa vecka? Skriv vad ni är sugna på." | underlag 2536, plan B.1 | BYGGT | Titel och brödtext skickas till notisen i `local_reminder_service.dart` `_schedule`; inget test kontrollerar texten (matchar `any`) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | S-48 | Tryck öppnar /veckomeny för nästa vecka med önskemålsbladet uppe | plan B.1, underlag 2536 | DELVIS | Payload `local:planning:<måndag>` ger `WeeklyMenuLaunch(weekStart, openWishes: true)` (`local_notification_payload_parser.dart`); inget veckoargument i själva routen (S-31); öppningen av nästa vecka är inte provad i appen | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
@@ -76,13 +76,13 @@ Källa: plan `/mnt/project-files/startskarmen/plan.md` (utkast 2, 7 dec), underl
 
 | ID | Löfte | Källa | Status | Bevis/Saknas |
 |---|---|---|---|---|
-| S-53 | Notis kvällen före kl. 20 bara när morgondagens middag har tinbart (kött, fågel, fisk, skaldjur, bröd, färdigrätt) eller fryst matlåda | plan vägval 9, underlag 2544 | EJ BYGGT | 0 träffar för thaw/tina/freezer i notifications, menu, pantry, hem | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| S-54 | Grönsaker och bär som används frysta räknas inte | plan vägval 9 | EJ BYGGT | Se S-53 | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| S-55 | Mätspärr: 100 recept mot frys-skafferi före bygge; max 1 av 10 missad | plan vägval 9 | EJ BYGGT | Ingen mätning hittad. Ej sökt i tools/ eller docs | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| S-56 | Text "Ta fram färsen till morgondagens köttfärssås och lägg den i kylen." | underlag 2544, plan B.3 | EJ BYGGT | "Ta fram" 0 träffar i lib | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| S-57 | Tina-tid ändras i Inställningar | underlag 2544 | EJ BYGGT | Se S-53 | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| S-58 | Tina ≤1 läsning/vecka (måndagens rätt på söndag) | plan Kostnad | EJ BYGGT | Ej byggt | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| S-59 | Brytare "Tina till morgondagen" i erbjudandet och reglage enable_thaw_reminder | plan B.3 | EJ BYGGT | Se S-37, S-45 | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| S-53 | Notis kvällen före kl. 20 bara när morgondagens middag har tinbart (kött, fågel, fisk, skaldjur, bröd, färdigrätt) eller fryst matlåda | plan vägval 9, underlag 2544 | BYGGT | `ThawRule` (`lib/services/notifications/thaw_rule.dart`) + `ThawReminderPlanner` (middag kommande två veckor mot frysen i skafferiet, fryst matlåda i veckan) + `ThawReminderSchedule` (kl. 20 kvällen före); tester `thaw_rule_test.dart`, `thaw_reminder_planner_test.dart`, `thaw_reminder_schedule_test.dart`. Ej provad på Malins telefon | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
+| S-54 | Grönsaker och bär som används frysta räknas inte | plan vägval 9 | BYGGT | Ärtor, spenat, bär, majs, broccoli och jordgubbar klassas aldrig som tinbara (`thaw_rule_test.dart` "never counts what is cooked frozen"); "färsk" tas bort före matchning så färsk koriander inte blir färs | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
+| S-55 | Mätspärr: 100 recept mot frys-skafferi före bygge; max 1 av 10 missad | plan vägval 9 | BYGGT | Mätt 2026-12-21 på 100 slumpade verifierade korpusrecept (1016 ingredienstexter) mot ett påhittat frys-skafferi: 0 fryst-använda varor klassade som tinbara, 0 riktiga missar i en genomsökning av kandidatrader, 2 felklassningar (en OCR-rad och en burk) rättade. Handgraderat av tråden, ej Malin; skafferiet påhittat. `/mnt/project-files/startskarmen/tina/matning-100.md` | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
+| S-56 | Text "Ta fram färsen till morgondagens köttfärssås och lägg den i kylen." | underlag 2544, plan B.3 | BYGGT | Texten "Ta fram {item} till morgondagens {dish} och lägg den i kylen." (`thawReminderBody` i `app_sv.arb`); {item} är frysvarans eget namn. Fryst matlåda: `thawReminderBoxBody` | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
+| S-57 | Tina-tid ändras i Inställningar | underlag 2544 | EJ BYGGT | Tiden är fast kl. 20; ingen tidväljare för tina. Av/på finns i Inställningar | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
+| S-58 | Tina ≤1 läsning/vecka (måndagens rätt på söndag) | plan Kostnad | DELVIS | Planen sa högst 1 läsning/vecka; byggt är en körning per dygn (`ThawReminderSync.minGap`), och en körning där ett recept inte låg i minnet görs om efter sex timmar (`retryGap`); en körning är skafferiet 1 läsning och två veckor 2 läsningar, recept från minnet (0), bara för den som slagit på. Avvikelse från planens kostnadsmål | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
+| S-59 | Brytare "Tina till morgondagen" i erbjudandet och reglage enable_thaw_reminder | plan B.3 | DELVIS | Reglaget och brytaren i Inställningar finns; brytaren i erbjudandearket saknas, se S-45 | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 
 ## E. Hur gick veckan (del 4, BUT-2538)
 
@@ -135,9 +135,9 @@ Källa: plan `/mnt/project-files/startskarmen/plan.md` (utkast 2, 7 dec), underl
 ## Summering
 
 Antal per status (räknat i tabellen):
-- BYGGT: 18 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-- DELVIS: 14 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-- EJ BYGGT: 39 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-- EJ BEVISAT: 12 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-- SKIPPAD: 9 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+- BYGGT: 51 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
+- DELVIS: 16 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
+- EJ BYGGT: 15 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
+- EJ BEVISAT: 7 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
+- SKIPPAD: 3 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 - Totalt: 92 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->

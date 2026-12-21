@@ -172,6 +172,9 @@ import 'package:butlery/services/cooking/step_timer_service.dart';
 import 'package:butlery/services/notifications/local_reminder_service.dart';
 import 'package:butlery/services/notifications/local_timer_notification_service.dart';
 import 'package:butlery/services/notifications/reminder_settings_store.dart';
+import 'package:butlery/services/notifications/thaw_reminder_planner.dart';
+import 'package:butlery/services/notifications/thaw_reminder_sync.dart';
+import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
 import 'package:butlery/services/cooking/substitution_suggestion_service.dart';
 import 'package:butlery/services/cooking/substitution_safety_filter.dart';
@@ -766,6 +769,45 @@ class ContentModule implements DIModule {
       );
       container.registerLazySingleton<LocalReminderService>(
         () => LocalReminderService(store: container<ReminderSettingsStore>()),
+      );
+      // The evening-before "take it out of the freezer" reminder: one pantry
+      // read and two week reads a day for someone who switched it on, recipes
+      // from memory only.
+      container.registerLazySingleton<ThawReminderSync>(
+        () => ThawReminderSync(
+          reminders: container<LocalReminderService>(),
+          store: container<ReminderSettingsStore>(),
+          flagOn: () =>
+              container.isRegistered<FeatureFlagService>() &&
+              container<FeatureFlagService>().isEnabled(
+                FeatureFlags.enableThawReminder,
+              ),
+          planner: ThawReminderPlanner(
+            freezerItems: () async {
+              final uid = container<UserService>().currentUserProfile?.uid;
+              if (uid == null) return null;
+              try {
+                final items = await container<PantryService>().getAll(uid);
+                return [
+                  for (final item in items)
+                    if (item.location == PantryLocation.freezer)
+                      item.ingredientName,
+                ];
+              } catch (_) {
+                return null;
+              }
+            },
+            readWeek: (monday) =>
+                container<WeeklyMenuPlanService>().readWeek(monday),
+            ingredientNames: (id) {
+              final recipe = container<UnifiedRecipeService>().getRecipeById(
+                id,
+              );
+              if (recipe == null) return null;
+              return [for (final i in recipe.structuredIngredients) i.name];
+            },
+          ),
+        ),
       );
 
       // Lazy resolution of UserService: it's registered in SocialModule

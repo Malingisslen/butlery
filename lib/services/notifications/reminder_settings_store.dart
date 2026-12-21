@@ -14,6 +14,7 @@ class ReminderSettingsStore {
   static const String settingsKeyPrefix = 'reminder_settings_v1_';
   static const String plannedWeeksKeyPrefix = 'reminder_planned_weeks_v1_';
   static const String checkedWeekKeyPrefix = 'reminder_checked_week_v1_';
+  static const String thawSyncedKeyPrefix = 'reminder_thaw_synced_v1_';
 
   Future<ReminderSettings> read(String userId) async {
     try {
@@ -88,6 +89,40 @@ class ReminderSettingsStore {
     }
   }
 
+  /// When the thaw reminders were last worked out, so a day's app starts read
+  /// the pantry and the weeks once.
+  Future<DateTime?> readThawSynced(String userId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('$thawSyncedKeyPrefix$userId');
+      return raw == null ? null : DateTime.tryParse(raw);
+    } catch (e) {
+      AppLogger.warning('ReminderSettingsStore: thaw read failed ($e)');
+      return null;
+    }
+  }
+
+  Future<void> writeThawSynced(String userId, DateTime at) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        '$thawSyncedKeyPrefix$userId',
+        at.toIso8601String(),
+      );
+    } catch (e) {
+      AppLogger.warning('ReminderSettingsStore: thaw write failed ($e)');
+    }
+  }
+
+  Future<void> clearThawSynced(String userId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('$thawSyncedKeyPrefix$userId');
+    } catch (e) {
+      AppLogger.warning('ReminderSettingsStore: thaw clear failed ($e)');
+    }
+  }
+
   /// Every account's reminder choices on this device.
   static Future<void> clearAll() async {
     try {
@@ -96,7 +131,8 @@ class ReminderSettingsStore {
         (k) =>
             k.startsWith(settingsKeyPrefix) ||
             k.startsWith(plannedWeeksKeyPrefix) ||
-            k.startsWith(checkedWeekKeyPrefix),
+            k.startsWith(checkedWeekKeyPrefix) ||
+            k.startsWith(thawSyncedKeyPrefix),
       );
       for (final key in keys.toList()) {
         await prefs.remove(key);

@@ -3,6 +3,7 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/notifications/reminder_settings.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/notifications/local_reminder_service.dart';
+import 'package:butlery/services/notifications/thaw_reminder_sync.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
 
@@ -13,9 +14,13 @@ class ReminderSettingsViewModel extends BaseViewModel {
     required LocalReminderService service,
     required String? Function() userId,
     required bool Function() flagOn,
+    bool Function()? thawFlagOn,
+    ThawReminderSync? thawSync,
   }) : _service = service,
        _userId = userId,
-       _flagOn = flagOn;
+       _flagOn = flagOn,
+       _thawFlagOn = thawFlagOn ?? (() => false),
+       _thawSync = thawSync;
 
   /// Over the app's own services; null when they are not registered.
   static ReminderSettingsViewModel? tryFromLocator() {
@@ -30,12 +35,20 @@ class ReminderSettingsViewModel extends BaseViewModel {
             FeatureFlags.enablePlanningReminder,
           ) ??
           false,
+      thawFlagOn: () =>
+          ServiceLocator.tryGet<FeatureFlagService>()?.isEnabled(
+            FeatureFlags.enableThawReminder,
+          ) ??
+          false,
+      thawSync: ServiceLocator.tryGet<ThawReminderSync>(),
     );
   }
 
   final LocalReminderService _service;
   final String? Function() _userId;
   final bool Function() _flagOn;
+  final bool Function() _thawFlagOn;
+  final ThawReminderSync? _thawSync;
 
   ReminderSettings _settings = const ReminderSettings();
   ReminderSettings get settings => _settings;
@@ -49,6 +62,13 @@ class ReminderSettingsViewModel extends BaseViewModel {
 
   /// Off on web, behind the Remote Config switch, and with nobody signed in.
   bool get available => _service.isSupported && _flagOn() && _userId() != null;
+
+  /// The thaw row is shown when its own switch is on and the reminders work.
+  bool get thawAvailable =>
+      _service.isSupported &&
+      _userId() != null &&
+      _thawSync != null &&
+      _thawFlagOn();
 
   Future<void> load() async {
     final uid = _userId();
@@ -72,6 +92,23 @@ class ReminderSettingsViewModel extends BaseViewModel {
     _permissionRefused = !granted;
     await _save(_settings.copyWith(planningEnabled: granted));
     return granted;
+  }
+
+  /// Turning on asks the phone first, like [setEnabled]; the plan is worked
+  /// out at once so the first notification is queued without waiting a day.
+  Future<bool> setThawEnabled(bool on) async {
+    var granted = false;
+    if (on) {
+      granted = await _service.requestPermission();
+      if (isDisposed) return false;
+      _permissionRefused = !granted;
+    }
+    await _save(_settings.copyWith(thawEnabled: on && granted));
+    final uid = _userId();
+    if (uid != null && !isDisposed) {
+      await _thawSync?.sync(uid, force: true);
+    }
+    return on && granted;
   }
 
   Future<void> setWeekday(int weekday) =>

@@ -10,6 +10,8 @@ import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/notifications/local_notification_payload_parser.dart';
 import 'package:butlery/services/notifications/local_reminder_service.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
+import 'package:butlery/services/notifications/reminder_settings_store.dart';
+import 'package:butlery/services/notifications/thaw_reminder_sync.dart';
 
 /// Keeps the planning reminders in step with who is signed in, and hands a
 /// cold-start tap on one to the notification router.
@@ -26,11 +28,13 @@ class LocalReminderBootstrap {
     WeekHasMenu? weekHasMenu,
     void Function(String payload)? openPayload,
     void Function(VoidCallback callback)? afterFrame,
+    Future<void> Function(String userId)? thawSync,
   }) : _currentUserId = currentUserId,
        _flagOn = flagOn ?? _flagFromLocator,
        _weekHasMenu = weekHasMenu ?? _weekHasMenuFromLocator,
        _openPayload = openPayload ?? _openThroughRouter,
-       _afterFrame = afterFrame ?? _afterNextFrame;
+       _afterFrame = afterFrame ?? _afterNextFrame,
+       _thawSync = thawSync ?? _thawSyncFromLocator;
 
   final Listenable authChanges;
   final String? Function() _currentUserId;
@@ -39,6 +43,7 @@ class LocalReminderBootstrap {
   final WeekHasMenu _weekHasMenu;
   final void Function(String payload) _openPayload;
   final void Function(VoidCallback callback) _afterFrame;
+  final Future<void> Function(String userId) _thawSync;
 
   String? _lastUserId;
   String? _coldStartPayload;
@@ -49,6 +54,10 @@ class LocalReminderBootstrap {
         FeatureFlags.enablePlanningReminder,
       ) ??
       false;
+
+  static Future<void> _thawSyncFromLocator(String userId) async {
+    await ServiceLocator.tryGet<ThawReminderSync>()?.sync(userId);
+  }
 
   /// Null (not false) when the read failed, so a failed read is neither
   /// remembered nor taken as "no menu".
@@ -87,7 +96,7 @@ class LocalReminderBootstrap {
     _started = true;
     authChanges.addListener(_onAuthChanged);
     _onAuthChanged();
-    if (_flagOn()) unawaited(_readColdStart());
+    unawaited(_readColdStart());
   }
 
   void dispose() => authChanges.removeListener(_onAuthChanged);
@@ -119,7 +128,14 @@ class LocalReminderBootstrap {
     _lastUserId = userId;
     if (userId == null) {
       _coldStartPayload = null;
-      if (before != null) _enqueue(reminders.cancelAll);
+      if (before != null) {
+        // The queue is emptied, so the day's stamp must not hold the same
+        // account's next sign-in back from filling it again.
+        _enqueue(() async {
+          await reminders.cancelAll();
+          await const ReminderSettingsStore().clearThawSynced(before);
+        });
+      }
       return;
     }
     _deliverColdStart();
@@ -130,6 +146,7 @@ class LocalReminderBootstrap {
         weekHasMenu: _weekHasMenu,
       ),
     );
+    _enqueue(() => _thawSync(userId));
   }
 
   /// One at a time, in the order the auth changes came: a sign-out's cancel
