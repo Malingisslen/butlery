@@ -1,7 +1,13 @@
 import { DocumentReference, FieldValue, Firestore, QueryDocumentSnapshot } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/logger";
 import { commitInChunks } from "../../shared/batch-update";
-import { batchDeleteAll, logLegFailure, scrubWithOneReread } from "./core";
+import {
+  batchDeleteAll,
+  logLegFailure,
+  scrubRows,
+  scrubWithOneReread,
+  updateWith,
+} from "./core";
 import { scrubDishCreator } from "./dish-creator";
 
 export async function removeFromSharedContent(
@@ -63,8 +69,12 @@ export async function removeFromSharedContent(
   // rows predating the writer fix stayed readable. Retired 2026-08-03 — the
   // project holds only test data, so there was nothing for the second field to
   // protect and two copies of one fact could only drift.
-  if (members.docs.length > 0) {
-    await commitInChunks(
+  //
+  // A failed leg here or below must not stop the rest of the step, which is
+  // independent of it; it fails the step at the end.
+  let legsOk = true;
+  try {
+    await scrubRows(
       db,
       members.docs,
       (batch, doc) => {
@@ -82,35 +92,33 @@ export async function removeFromSharedContent(
           });
         }
       },
-      { label: "scrubSharedToUserIds", strict: false },
+      "scrubSharedToUserIds",
     );
+  } catch (err) {
+    legsOk = false;
+    logLegFailure("shared_content parents", uid, err);
   }
   // The DELETE stays unscoped where the UPDATE above is scoped, on the same
   // snapshot, and the asymmetry is deliberate: the update writes a stranger's
   // parent document, while a `members` row naming this user should go wherever
   // it sits.
-  //
-  // A failed delete here or of the engagements below must not stop the rest
-  // of the step, which is independent of both; it fails the step at the end.
-  let rowDeletesOk = true;
   try {
     await batchDeleteAll(db, members.docs);
   } catch (err) {
-    rowDeletesOk = false;
+    legsOk = false;
     logLegFailure("shared_content members", uid, err);
   }
 
-  if (membershipDocs.size > 0) {
-    await commitInChunks(
+  try {
+    await scrubRows(
       db,
       [...membershipDocs.values()],
-      (batch, doc) => {
-        batch.update(doc.ref, {
-          sharedToUserIds: FieldValue.arrayRemove(uid),
-        });
-      },
-      { label: "scrubSharedContentMembership", strict: false },
+      updateWith({ sharedToUserIds: FieldValue.arrayRemove(uid) }),
+      "scrubSharedContentMembership",
     );
+  } catch (err) {
+    legsOk = false;
+    logLegFailure("shared_content membership", uid, err);
   }
 
   logger.info("[deletion-cascade] shared_content membership scrub", {
@@ -119,7 +127,7 @@ export async function removeFromSharedContent(
   try {
     await batchDeleteAll(db, engagements.docs);
   } catch (err) {
-    rowDeletesOk = false;
+    legsOk = false;
     logLegFailure("shared_content engagements", uid, err);
   }
 
@@ -174,7 +182,7 @@ export async function removeFromSharedContent(
   // false into `failedCollections` and `gdprCompliant: false` — the only thing claim-lint:ok moved unchanged, BUT-2113
   // that can contradict a clean audit row, since no probe leg reaches these
   // item rows.
-  return itemScrub.ok && orphanedParents.size === 0 && rowDeletesOk;
+  return itemScrub.ok && orphanedParents.size === 0 && legsOk;
 }
 
 /** The four fields on an item row that name a person by uid. */

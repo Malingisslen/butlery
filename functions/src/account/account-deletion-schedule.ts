@@ -18,7 +18,7 @@
 
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions/logger";
-import { Timestamp, getFirestore } from "firebase-admin/firestore";
+import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { Auth, getAuth } from "firebase-admin/auth";
 import { getStorage } from "firebase-admin/storage";
 import { Collections } from "../shared/collections";
@@ -27,7 +27,9 @@ import { isGuestCaller } from "../shared/caller-eligibility";
 import {
   DeletionDeps,
   REAUTH_MAX_AGE_SECONDS,
+  deleteAccountDeletionRequest,
   runAccountDeletionWithDeps,
+  writeDeletionAuditLog,
 } from "./request-account-deletion";
 import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 
@@ -47,10 +49,13 @@ const LEASE_MS = 15 * 60 * 1000;
 export const RUN_BUDGET_MS = 400 * 1000;
 
 /**
- * Runs that may end incomplete before the request is given up. Each run
- * leaves its `gdprCompliant` audit row.
+ * Runs that may start before the request is given up. A run is counted when it
+ * claims the request, so one that throws or times out counts too (BUT-2514).
  */
 export const MAX_ATTEMPTS = 3;
+
+/** What the audit row and the alert say failed when a run left no result. */
+export const ERASURE_CRASHED = "erasure_crashed";
 
 const MAX_REASON_LENGTH = 1000;
 
@@ -209,19 +214,19 @@ export async function runDueAccountDeletionsWithDeps(
       ) {
         return null;
       }
+      const stored = snap.get("attempts");
+      const attempt = (typeof stored === "number" ? stored : 0) + 1;
       tx.update(doc.ref, {
         processingStartedAt: Timestamp.fromMillis(nowMs),
+        attempts: attempt,
       });
       const reason = snap.get("reason");
-      const attempts = snap.get("attempts");
       return {
         reason:
           typeof reason === "string" && reason.length > 0
             ? reason
             : "user_request",
-        attempts: typeof attempts === "number" ? attempts : 0,
-        requestedAt: snap.get("requestedAt") as unknown,
-        scheduledFor: snap.get("scheduledFor") as unknown,
+        attempt,
       };
     });
     if (claimed === null) {
@@ -243,20 +248,30 @@ export async function runDueAccountDeletionsWithDeps(
       });
     }
 
+    const { attempt } = claimed;
+    // The last allowed run took the request and never came back: it timed out.
+    if (attempt > MAX_ATTEMPTS) {
+      summary.failed++;
+      await giveUpWithoutResult(
+        deps, uid, email, claimed.reason, MAX_ATTEMPTS,
+      );
+      continue;
+    }
+
     try {
       const result = await runAccountDeletionWithDeps(
         deps,
         uid,
         email,
         claimed.reason,
+        { keepRequest: true },
       );
       if (result.success || onlyAuthWasAlreadyGone(result, authAlreadyGone)) {
         summary.erased++;
+        await closeRequest(deps, uid);
         continue;
       }
       summary.failed++;
-      // Put the request back, unleased, for the next run.
-      const attempt = claimed.attempts + 1;
       logger.error("[runDueAccountDeletions] erasure incomplete", {
         uid_prefix: uid.slice(0, 6),
         failedCollections: result.failedCollections,
@@ -264,31 +279,89 @@ export async function runDueAccountDeletionsWithDeps(
       });
       if (attempt >= MAX_ATTEMPTS) {
         logErasureGaveUp(uid, result.failedCollections, attempt);
+        await closeRequest(deps, uid);
       } else {
-        try {
-          await doc.ref.set({
-            requestedAt: claimed.requestedAt,
-            scheduledFor: claimed.scheduledFor,
-            reason: claimed.reason,
-            attempts: attempt,
-          });
-        } catch (err) {
-          logger.error("[runDueAccountDeletions] re-queue failed", {
-            uid_prefix: uid.slice(0, 6),
-            errCode: (err as { code?: string }).code ?? null,
-          });
-        }
+        await releaseRequest(deps, uid);
       }
     } catch (err) {
       summary.failed++;
       logger.error("[runDueAccountDeletions] erasure threw", {
         uid_prefix: uid.slice(0, 6),
         errName: err instanceof Error ? err.name : typeof err,
+        attempt,
       });
+      if (attempt >= MAX_ATTEMPTS) {
+        await giveUpWithoutResult(deps, uid, email, claimed.reason, attempt);
+      } else {
+        await releaseRequest(deps, uid);
+      }
     }
   }
   logger.info("[runDueAccountDeletions] run complete", summary);
   return summary;
+}
+
+/**
+ * Removes a finished request. Kept until then, because it is what a run that
+ * dies is retried from. Tried twice, since one left behind after the last
+ * attempt is given up as a crash. Never throws.
+ */
+async function closeRequest(deps: DeletionDeps, uid: string): Promise<void> {
+  try {
+    await deleteAccountDeletionRequest(deps.db, uid).catch(() =>
+      deleteAccountDeletionRequest(deps.db, uid),
+    );
+  } catch (err) {
+    logger.error("[runDueAccountDeletions] closing the request failed", {
+      uid_prefix: uid.slice(0, 6),
+      errCode: (err as { code?: string }).code ?? null,
+    });
+  }
+}
+
+/** Drops the lease so the next run may take the request; `attempts` stays. */
+async function releaseRequest(deps: DeletionDeps, uid: string): Promise<void> {
+  try {
+    await deps.db
+      .collection(Collections.accountDeletionRequests)
+      .doc(uid)
+      .update({ processingStartedAt: FieldValue.delete() });
+  } catch (err) {
+    // The lease runs out on its own.
+    logger.error("[runDueAccountDeletions] releasing the request failed", {
+      uid_prefix: uid.slice(0, 6),
+      errCode: (err as { code?: string }).code ?? null,
+    });
+  }
+}
+
+/**
+ * Gives up on an erasure whose last run threw or timed out. That run left no
+ * audit row of its own, so one is written here beside the alert.
+ */
+async function giveUpWithoutResult(
+  deps: DeletionDeps,
+  uid: string,
+  email: string,
+  reason: string,
+  attempt: number,
+): Promise<void> {
+  const failedCollections = [ERASURE_CRASHED];
+  logErasureGaveUp(uid, failedCollections, attempt);
+  try {
+    await writeDeletionAuditLog(deps.db, uid, email, reason, {
+      deletedCollections: [],
+      failedCollections,
+      errors: [],
+      retained: [],
+    });
+  } catch (err) {
+    logger.error("[runDueAccountDeletions] audit-log write failed", {
+      uid_prefix: uid.slice(0, 6),
+      errCode: (err as { code?: string }).code ?? null,
+    });
+  }
+  await closeRequest(deps, uid);
 }
 
 /**
