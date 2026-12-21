@@ -186,8 +186,12 @@ void main() {
   ) async {
     await _pump(tester, _vm(items));
 
-    expect(find.text('Köpt (1)'), findsOneWidget);
+    expect(find.text('KÖPT (1)'), findsOneWidget);
     expect(find.text('Ta bort köpta varor'), findsNothing);
+    final boughtHeader = find.byKey(const ValueKey('shopping-bought-header'));
+    await tester.ensureVisible(boughtHeader);
+    await tester.tap(boughtHeader);
+    await tester.pumpAndSettle();
     // The bought row is shown, but not as a folding category of its own.
     expect(find.textContaining('Vara c'), findsOneWidget);
     expect(

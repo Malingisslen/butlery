@@ -9405,6 +9405,7 @@
   "a11yWeeklyMenuSelectEntry": "Select to move",
   "pantrySectionExpiring": "Expiring soon",
   "pantryShowRecipes": "Show recipes",
+  "pantryRecipesPromptExpiring": "Want recipe ideas that use them?",
   "pantryRecipesTitle": "Recipes with what you have",
   "pantryRecipesEmpty": "None of your recipes use anything you have at home yet.",
   "pantryRecipeHaveAll": "Everything is at home",
@@ -19910,6 +19911,11 @@
   "@weeklyMealActionsOpenRecipe": {"description": "Meal actions sheet: weeklyMealActionsOpenRecipe"},
   "weeklyMealActionsWhoEats": "Who is eating?",
   "@weeklyMealActionsWhoEats": {"description": "Meal actions sheet: weeklyMealActionsWhoEats"},
+  "weeklyMealActionsSwapBack": "Swap back to {title}",
+  "@weeklyMealActionsSwapBack": {
+    "description": "Meal actions sheet: put back the dish the swap replaced",
+    "placeholders": {"title": {"type": "String"}}
+  },
   "weeklyMealActionsMove": "Move",
   "@weeklyMealActionsMove": {"description": "Meal actions sheet: weeklyMealActionsMove"},
   "weeklyMealMoveTitle": "Move {dish}",

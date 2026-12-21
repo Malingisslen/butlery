@@ -49,6 +49,7 @@ class CalendarReadOnlyEmptyCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final cellWidth = CalendarCellWidth.maybeOf(context);
     return CalendarCellFrame(
+      empty: true,
       selected: false,
       child: Center(
         // Wraps between words and shrinks a word that is wider than the cell,

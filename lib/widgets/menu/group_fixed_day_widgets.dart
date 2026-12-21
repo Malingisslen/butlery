@@ -8,6 +8,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/menu/group_weekly_menu_viewmodel.dart';
 import 'package:butlery/viewmodels/recurring_day_rules/recurring_day_rule_store.dart';
@@ -94,19 +95,19 @@ class GroupFixedDayCell extends StatelessWidget {
       ),
       width: cellWidth == null ? null : cellWidth - kCalendarCellChrome,
     );
-    final frame = CalendarCellFrame(
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: text,
-      ),
-    );
     final tap = onTap;
-    if (tap == null) return frame;
+    final content = Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: text,
+    );
+    if (tap == null) return CalendarCellFrame(child: content);
+    final frame = CalendarCellFrame(platedByPress: true, child: content);
     return Semantics(
       button: true,
       label: context.l10n.a11yGroupMenuPickFixedDay,
       child: Material(
-        type: MaterialType.transparency,
+        color: context.modeColors.surfaceCard,
+        borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
         child: PressFill(
           surface: PressSurface.base,
           child: InkWell(
