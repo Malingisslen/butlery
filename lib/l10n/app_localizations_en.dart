@@ -25551,4 +25551,62 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get weeklyMenuTripBand =>
       'Your own week while you are away. The groceries go to your own list.';
+
+  @override
+  String get hemWeekReviewTitle => 'How did the week go?';
+
+  @override
+  String hemWeekReviewLine(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'We assume you cooked all $count dinners.',
+      one: 'We assume you cooked the dinner.',
+      zero: 'All dinners are already marked as cooked.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hemWeekReviewConfirm => 'Correct';
+
+  @override
+  String get hemWeekReviewChange => 'Change';
+
+  @override
+  String get hemWeekReviewRefused =>
+      'Last time it could not be saved. Try again.';
+
+  @override
+  String get hemWeekReviewSaveFailed => 'It could not be saved. Try again.';
+
+  @override
+  String get a11yWeekReviewHide =>
+      'Hide the card. The groceries are still deducted on Thursday.';
+
+  @override
+  String get hemWeekReviewSheetTitle => 'Last week\'s dinners';
+
+  @override
+  String hemWeekReviewCookedOn(String day) {
+    return 'Cooked $day';
+  }
+
+  @override
+  String get a11yWeekReviewOpenRating => 'Open the rating';
+
+  @override
+  String get hemWeekReviewBand => 'Last week\'s groceries were deducted';
+
+  @override
+  String get hemWeekReviewUndone => 'The deduction was undone';
+
+  @override
+  String get hemWeekReviewUndoFailed => 'It could not be undone. Try again.';
+
+  @override
+  String get hemWeekReviewUndoLater => 'Try again in a moment.';
+
+  @override
+  String get hemWeekReviewUndo => 'Undo';
 }

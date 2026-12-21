@@ -25337,4 +25337,62 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get weeklyMenuTripBand =>
       'Din egen vecka medan du är bortrest. Varorna går till din egen lista.';
+
+  @override
+  String get hemWeekReviewTitle => 'Hur gick veckan?';
+
+  @override
+  String hemWeekReviewLine(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Vi räknar med att ni lagade alla $count middagar.',
+      one: 'Vi räknar med att ni lagade middagen.',
+      zero: 'Alla middagar är redan markerade som lagade.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hemWeekReviewConfirm => 'Stämmer';
+
+  @override
+  String get hemWeekReviewChange => 'Ändra';
+
+  @override
+  String get hemWeekReviewRefused =>
+      'Det gick inte att spara förra gången. Försök igen.';
+
+  @override
+  String get hemWeekReviewSaveFailed => 'Det gick inte att spara. Försök igen.';
+
+  @override
+  String get a11yWeekReviewHide =>
+      'Dölj kortet. Varorna dras av på torsdag ändå.';
+
+  @override
+  String get hemWeekReviewSheetTitle => 'Förra veckans middagar';
+
+  @override
+  String hemWeekReviewCookedOn(String day) {
+    return 'Lagad $day';
+  }
+
+  @override
+  String get a11yWeekReviewOpenRating => 'Öppna betyget';
+
+  @override
+  String get hemWeekReviewBand => 'Förra veckans varor drogs av';
+
+  @override
+  String get hemWeekReviewUndone => 'Avdraget är ångrat';
+
+  @override
+  String get hemWeekReviewUndoFailed => 'Det gick inte att ångra. Försök igen.';
+
+  @override
+  String get hemWeekReviewUndoLater => 'Försök igen om en stund.';
+
+  @override
+  String get hemWeekReviewUndo => 'Ångra';
 }
