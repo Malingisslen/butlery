@@ -1,7 +1,6 @@
-/// The feedback "!" steps aside for a snackbar only when it and the app's
+/// The feedback "!" lifts for a snackbar only when it and the app's
 /// pages sit under `FeedbackAwareScaffoldMessenger`: without it
-/// `openSnackBarsOf` returns null and the button covers snackbar actions
-/// again. `feedback_fab_test.dart` proves the messenger and the button
+/// `openSnackBarsOf` returns null and the button covers snackbar actions. `feedback_fab_test.dart` proves the messenger and the button
 /// against its own builder; no test mounts `ButleryApp`, which needs the app
 /// bootstrap, so the wiring in its builder is asserted against the source.
 library;

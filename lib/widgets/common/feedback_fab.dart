@@ -34,9 +34,7 @@ final GlobalKey feedbackRepaintBoundaryKey = GlobalKey();
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
 /// The app's snackbar messenger. It counts the snackbars it holds, shown or
-/// queued, so the "!" can step aside while one is up: the button "viker för
-/// snackbaren". Otherwise a floating snackbar's
-/// action, such as "Stäng", lands under it at the bottom right.
+/// queued, so the "!" can glide up above it.
 class FeedbackAwareScaffoldMessenger extends ScaffoldMessenger {
   const FeedbackAwareScaffoldMessenger({super.key, required super.child});
 
@@ -88,8 +86,8 @@ class _FeedbackAwareScaffoldMessengerState extends ScaffoldMessengerState {
 
 /// Square "!" button, bottom-right by default and draggable to either side
 /// edge, that opens a feedback form.
-/// Only visible when the user is authenticated, and hidden while a snackbar,
-/// dialog or sheet is up and in cooking mode.
+/// Only visible when the user is authenticated, and hidden while a dialog or
+/// sheet is up and in cooking mode; it lifts above a snackbar.
 class FeedbackFAB extends StatefulWidget {
   const FeedbackFAB({super.key, this.routeObserver});
 
@@ -110,6 +108,9 @@ class _FeedbackFABState extends State<FeedbackFAB>
   static const double _edgeGap = 16;
   bool _onRight = true;
   double _bottom = AppDimensions.feedbackFabBottomOffset;
+  // Where the button is drawn, so a drag that starts while a snackbar holds it
+  // lifted continues from there instead of dropping to the resting height.
+  double _shownBottom = AppDimensions.feedbackFabBottomOffset;
   double? _dragLeft;
 
   // One-off wiggle that tells the person the button can be moved, played the
@@ -188,9 +189,6 @@ class _FeedbackFABState extends State<FeedbackFAB>
           return const SizedBox.shrink();
         }
         _startHintWatch();
-        if ((openSnackBars?.value ?? 0) > 0) {
-          return const SizedBox.shrink();
-        }
         if ((widget.routeObserver ?? appFeedbackRouteObserver)
             .suppressed
             .value) {
@@ -204,8 +202,27 @@ class _FeedbackFABState extends State<FeedbackFAB>
         final dragLeft = _dragLeft;
         final maxBottom =
             MediaQuery.sizeOf(context).height - AppDimensions.minTouchTarget;
-        return Positioned(
-          bottom: _bottom.clamp(0.0, maxBottom < 0 ? 0.0 : maxBottom),
+        final snackBarUp = (openSnackBars?.value ?? 0) > 0;
+        final restingBottom = _bottom.clamp(
+          0.0,
+          maxBottom < 0 ? 0.0 : maxBottom,
+        );
+        _shownBottom = snackBarUp && dragLeft == null
+            ? math.min(
+                math.max(
+                  restingBottom,
+                  AppDimensions.feedbackFabSnackBarClearance,
+                ),
+                math.max(maxBottom, 0.0),
+              )
+            : restingBottom;
+        return AnimatedPositioned(
+          // No glide while the finger moves it, or the button lags the drag.
+          duration: isReducedMotion(context) || dragLeft != null
+              ? Duration.zero
+              : AppMotion.pulse,
+          curve: Curves.easeOut,
+          bottom: _shownBottom,
           left: dragLeft ?? (_onRight ? null : _edgeGap),
           right: dragLeft == null && _onRight ? _edgeGap : null,
           child: GestureDetector(
@@ -292,6 +309,7 @@ class _FeedbackFABState extends State<FeedbackFAB>
         _dragLeft ?? (_onRight ? size.width - _edgeGap - box : _edgeGap);
     final top = MediaQuery.paddingOf(context).top;
     setState(() {
+      if (_dragLeft == null) _bottom = _shownBottom;
       _dragLeft = (left + details.delta.dx).clamp(0.0, size.width - box);
       _bottom = (_bottom - details.delta.dy).clamp(
         0.0,
