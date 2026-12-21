@@ -41,8 +41,6 @@ class WeekReviewCard extends WeekReviewState {
     this.refusedBefore = false,
   });
 
-  /// The dinners the card counts ("alla N middagar"): those not already
-  /// cooked.
   int get openCount => dinners.where((d) => !d.alreadyCooked).length;
 }
 
