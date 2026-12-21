@@ -65,7 +65,7 @@ class SwipeHintBanner extends StatefulWidget {
   /// Default key for the recipe-list swipe hint (BUT-982).
   static const String recipeSwipeSeenKey = 'butlery_hint_recipe_swipe_seen';
 
-  static const String cookingStepSeenKey = 'butlery_hint_cooking_step_seen';
+  static const String cookingStepSeenKey = 'butlery_hint_cooking_step_seen_v2';
 
   /// Collaborative shopping: swipe an item to claim it (BUT-1199).
   static const String shoppingClaimSeenKey = 'butlery_hint_shopping_claim_seen';
