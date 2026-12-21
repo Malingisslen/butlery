@@ -175,7 +175,9 @@ class HemSection extends StatelessWidget {
   }
 
   /// The one place under Ikväll: the moved-dinner band, else Hur gick veckan.
-  Widget _place() => viewModel.dinnerMover.moved != null
+  Widget _place() =>
+      (viewModel.dinnerMover.moved != null ||
+          viewModel.dinnerMover.struck != null)
       ? HemDinnerMovedBand(mover: viewModel.dinnerMover)
       : HemWeekReview(hem: viewModel);
 }

@@ -58,6 +58,39 @@ void main() {
     },
   );
 
+  test('a swap only takes a dish that fits an evening already begun', () {
+    final fri = _dinner(DayOfWeek.fri);
+    final sat = _dinner(DayOfWeek.sat);
+    final plan = _plan([_dinner(DayOfWeek.thu), fri, sat]);
+    final pick = pickNewDinnerDay(
+      plan: plan,
+      today: DayOfWeek.thu,
+      fixedDays: const {DayOfWeek.sun},
+      fitsTonight: (dish) => dish.id == sat.id,
+    );
+    expect(pick?.day, DayOfWeek.sat);
+    expect(pick?.swapWithEntryId, sat.id);
+    expect(
+      pickNewDinnerDay(
+        plan: plan,
+        today: DayOfWeek.thu,
+        fixedDays: const {DayOfWeek.sun},
+        fitsTonight: (_) => false,
+      ),
+      isNull,
+    );
+  });
+
+  test('later days a person may pick by hand leave out fixed ones', () {
+    expect(
+      laterFreeOfRules(
+        today: DayOfWeek.thu,
+        fixedDays: const {DayOfWeek.sat},
+      ),
+      [DayOfWeek.fri, DayOfWeek.sun],
+    );
+  });
+
   test('answers null on a Sunday and when every later day is fixed', () {
     final plan = _plan([_dinner(DayOfWeek.sun)]);
     expect(

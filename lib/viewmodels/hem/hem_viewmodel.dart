@@ -23,6 +23,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
+import 'package:butlery/services/menu/cook_quick_pool.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
@@ -67,6 +68,7 @@ class HemViewModel extends BaseViewModel {
     HemReplaceDish? replaceDish,
     HemReadRoster? householdRoster,
     HemMoveDinner? moveDinner,
+    HemStrikeDinner? strikeDinner,
     bool Function()? moveEnabled,
     Set<DayOfWeek> Function()? fixedDinnerDays,
     bool Function()? isAdult,
@@ -82,6 +84,11 @@ class HemViewModel extends BaseViewModel {
        _cooks = HemCookRoster(householdRoster) {
     dinnerMover = HemDinnerMover(
       write: moveDinner,
+      strike: strikeDinner,
+      fitsTonight: (dish) {
+        final minutes = recipeById(dish.recipeId)?.timeMinutes;
+        return minutes != null && minutes <= kCookQuickMaxMinutes;
+      },
       enabled: moveEnabled ?? () => false,
       plan: () => _plan,
       hero: () => _hero,
@@ -122,6 +129,13 @@ class HemViewModel extends BaseViewModel {
       moveDinner: (move) => hemMoveDinner(
         weeks,
         move,
+        recipeById: recipeById,
+        profile: () => ServiceLocator.get<UserService>().currentUserProfile,
+      ),
+      strikeDinner: (strike, {required undo}) => hemStrikeDinner(
+        weeks,
+        strike,
+        undo: undo,
         recipeById: recipeById,
         profile: () => ServiceLocator.get<UserService>().currentUserProfile,
       ),

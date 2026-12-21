@@ -18,6 +18,8 @@ export 'package:butlery/viewmodels/hem/hem_dinner_move.dart';
 class HemDinnerMover extends ChangeNotifier {
   HemDinnerMover({
     required HemMoveDinner? write,
+    required HemStrikeDinner? strike,
+    required bool Function(WeeklyMenuPlanEntry dish) fitsTonight,
     required bool Function() enabled,
     required WeeklyMenuPlan? Function() plan,
     required HemHero? Function() hero,
@@ -26,6 +28,8 @@ class HemDinnerMover extends ChangeNotifier {
     required Future<void> Function() reload,
     required DateTime Function() now,
   }) : _write = write,
+       _strike = strike,
+       _fitsTonight = fitsTonight,
        _enabled = enabled,
        _plan = plan,
        _hero = hero,
@@ -35,6 +39,8 @@ class HemDinnerMover extends ChangeNotifier {
        _now = now;
 
   final HemMoveDinner? _write;
+  final HemStrikeDinner? _strike;
+  final bool Function(WeeklyMenuPlanEntry dish) _fitsTonight;
   final bool Function() _enabled;
   final WeeklyMenuPlan? Function() _plan;
   final HemHero? Function() _hero;
@@ -46,6 +52,7 @@ class HemDinnerMover extends ChangeNotifier {
   bool _busy = false;
   bool _disposed = false;
   HemDinnerMove? _moved;
+  HemDinnerStrike? _struck;
   DayOfWeek? _origin;
   DateTime? _movedOn;
 
@@ -84,6 +91,27 @@ class HemDinnerMover extends ChangeNotifier {
     return _moved;
   }
 
+  /// The dinner struck this evening, for the band; null on any other day.
+  HemDinnerStrike? get struck {
+    final on = _movedOn;
+    final now = _now();
+    if (_struck == null ||
+        on == null ||
+        on.year != now.year ||
+        on.month != now.month ||
+        on.day != now.day) {
+      return null;
+    }
+    return _struck;
+  }
+
+  /// The days a person may pick by hand when the app finds none: the later
+  /// days that are not fixed.
+  List<DayOfWeek> get pickableDays => laterFreeOfRules(
+    today: DayOfWeek.values[_now().weekday - 1],
+    fixedDays: _fixedDays(),
+  );
+
   /// The days Ändra offers: every other day of the week still ahead.
   List<DayOfWeek> get otherDays {
     final move = moved;
@@ -95,30 +123,35 @@ class HemDinnerMover extends ChangeNotifier {
     ];
   }
 
-  /// "Inte i kväll": the app picks the day.
-  Future<HemMoveResult> moveTonight() async {
+  /// "Inte i kväll": the app picks the day, or [day] when the person chose
+  /// one by hand.
+  Future<HemMoveResult> moveTonight({DayOfWeek? day}) async {
     final entry = _hero()?.entry;
     final plan = _plan();
     if (_busy) return const HemMoveResult(HemMoveStatus.busy);
     if (!canMove || entry == null || plan == null) {
       return const HemMoveResult(HemMoveStatus.unchanged);
     }
-    final pick = pickNewDinnerDay(
-      plan: plan,
-      today: DayOfWeek.values[_now().weekday - 1],
-      fixedDays: _fixedDays(),
-    );
-    if (pick == null) return const HemMoveResult(HemMoveStatus.noDay);
+    final target =
+        day ??
+        pickNewDinnerDay(
+          plan: plan,
+          today: DayOfWeek.values[_now().weekday - 1],
+          fixedDays: _fixedDays(),
+          fitsTonight: _fitsTonight,
+        )?.day;
+    if (target == null) return const HemMoveResult(HemMoveStatus.noDay);
     final move = HemDinnerMove(
       weekOf: plan.weekStartDate,
       entryId: entry.id,
       title: entry.recipeTitle,
       from: entry.day,
-      to: pick.day,
+      to: target,
     );
     final result = await _run(move);
     if (result.status == HemMoveStatus.moved) {
       _origin = move.from;
+      _struck = null;
       _moved = move;
       _movedOn = _now();
       _notify();
@@ -145,6 +178,8 @@ class HemDinnerMover extends ChangeNotifier {
 
   /// Ångra: the dish back on the day it left.
   Future<HemMoveResult> undo() async {
+    final strike = struck;
+    if (strike != null) return _undoStrike(strike);
     final current = moved;
     final origin = _origin;
     if (_busy) return const HemMoveResult(HemMoveStatus.busy);
@@ -159,9 +194,67 @@ class HemDinnerMover extends ChangeNotifier {
     return result;
   }
 
+  /// "Stryk": tonight's dinner leaves the week; Ångra puts it back.
+  Future<HemMoveResult> strikeTonight() async {
+    final entry = _hero()?.entry;
+    final plan = _plan();
+    if (_busy) return const HemMoveResult(HemMoveStatus.busy);
+    if (!canMove || entry == null || plan == null || _strike == null) {
+      return const HemMoveResult(HemMoveStatus.unchanged);
+    }
+    final strike = HemDinnerStrike(
+      weekOf: plan.weekStartDate,
+      entry: entry,
+      lunchboxes: plan.lunchboxes,
+    );
+    final status = await _runStrike(strike, undo: false);
+    if (status == HemMoveStatus.moved) {
+      _moved = null;
+      _struck = strike;
+      _movedOn = _now();
+      _notify();
+    }
+    return HemMoveResult(status);
+  }
+
+  Future<HemMoveResult> _undoStrike(HemDinnerStrike strike) async {
+    if (_busy) return const HemMoveResult(HemMoveStatus.busy);
+    final status = await _runStrike(strike, undo: true);
+    if (status == HemMoveStatus.moved) {
+      _struck = null;
+      _notify();
+    }
+    return HemMoveResult(status);
+  }
+
+  Future<HemMoveStatus> _runStrike(
+    HemDinnerStrike strike, {
+    required bool undo,
+  }) async {
+    final write = _strike;
+    if (write == null) return HemMoveStatus.unchanged;
+    _busy = true;
+    HemMoveStatus status;
+    try {
+      status = switch (await write(strike, undo: undo)) {
+        HemDishWrite.saved => HemMoveStatus.moved,
+        HemDishWrite.changed => HemMoveStatus.unchanged,
+        HemDishWrite.readFailed => HemMoveStatus.readFailed,
+      };
+    } catch (e) {
+      AppLogger.warning('Hem dinner strike not saved (${e.runtimeType})');
+      status = HemMoveStatus.saveFailed;
+    } finally {
+      _busy = false;
+    }
+    if (!_disposed) await _reload();
+    return status;
+  }
+
   /// The band is closed without undoing.
   void dismiss() {
     _moved = null;
+    _struck = null;
     _notify();
   }
 

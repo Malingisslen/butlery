@@ -15,9 +15,21 @@ class NewDinnerDay {
   final String? swapWithEntryId;
 }
 
+/// The days after [today] that are not fixed: the ones the app may take and
+/// the ones the person may pick by hand.
+List<DayOfWeek> laterFreeOfRules({
+  required DayOfWeek today,
+  required Set<DayOfWeek> fixedDays,
+}) => [
+  for (final d in DayOfWeek.values)
+    if (d.index > today.index && !fixedDays.contains(d)) d,
+];
+
 /// The first free dinner later in the week; with none, the first later day
-/// whose dish is not fixed. Null when the week has no such day (a Sunday, or
-/// every later day fixed), so the caller says so rather than guessing.
+/// whose dish is not fixed and [fitsTonight] (it lands on an evening that has
+/// already begun, so it must be quick). Null when the week has no such day (a
+/// Sunday, every later day fixed, or only slow dishes), so the caller offers
+/// the person a choice rather than guess.
 ///
 /// A fixed day is never taken over, empty or not: its rule decides what is
 /// cooked there.
@@ -25,11 +37,9 @@ NewDinnerDay? pickNewDinnerDay({
   required WeeklyMenuPlan plan,
   required DayOfWeek today,
   required Set<DayOfWeek> fixedDays,
+  bool Function(WeeklyMenuPlanEntry dish) fitsTonight = _anyDish,
 }) {
-  final later = [
-    for (final d in DayOfWeek.values)
-      if (d.index > today.index && !fixedDays.contains(d)) d,
-  ];
+  final later = laterFreeOfRules(today: today, fixedDays: fixedDays);
   WeeklyMenuPlanEntry? dinnerOn(DayOfWeek d) {
     for (final e in plan.entries) {
       if (e.day == d && e.slot == MealSlot.middag) return e;
@@ -44,9 +54,11 @@ NewDinnerDay? pickNewDinnerDay({
   }
   for (final d in later) {
     final occupant = dinnerOn(d);
-    if (occupant != null) {
+    if (occupant != null && fitsTonight(occupant)) {
       return NewDinnerDay(day: d, swapWithEntryId: occupant.id);
     }
   }
   return null;
 }
+
+bool _anyDish(WeeklyMenuPlanEntry dish) => true;

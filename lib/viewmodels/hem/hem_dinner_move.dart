@@ -44,7 +44,14 @@ class HemDinnerMove {
 }
 
 /// [busy]: another move is still being saved; the caller says nothing.
-enum HemMoveStatus { moved, noDay, unchanged, busy, readFailed, saveFailed }
+enum HemMoveStatus {
+  moved,
+  noDay,
+  unchanged,
+  busy,
+  readFailed,
+  saveFailed,
+}
 
 class HemMoveResult {
   const HemMoveResult(this.status, [this.move]);
@@ -88,6 +95,68 @@ Future<HemDishWrite> hemMoveDinner(
     after: moved,
     suitsLunchbox: (id) {
       final recipe = recipeById(id);
+      return recipe != null && LunchboxSuitability.suits(recipe);
+    },
+  ).plan;
+  await service.save(
+    OwnWeekChoices.apply(
+      followed,
+      previous: before,
+      profile: profile(),
+      recipeById: recipeById,
+    ),
+  );
+  return HemDishWrite.saved;
+}
+
+/// Tonight's dinner struck from the week ("Stryk"), with what Ångra needs to
+/// put it back exactly as it was.
+class HemDinnerStrike {
+  const HemDinnerStrike({
+    required this.weekOf,
+    required this.entry,
+    this.lunchboxes = const {},
+  });
+
+  final DateTime weekOf;
+  final WeeklyMenuPlanEntry entry;
+
+  /// The week's leftover lunchboxes as they stood before the strike.
+  final Map<BoxSlot, Lunchbox> lunchboxes;
+}
+
+typedef HemStrikeDinner =
+    Future<HemDishWrite> Function(HemDinnerStrike strike, {required bool undo});
+
+/// Strikes the dish from the week, or with [undo] puts it back where it was.
+/// Read fresh and saved as a new revision of what was read; throws when the
+/// save is refused.
+Future<HemDishWrite> hemStrikeDinner(
+  WeeklyMenuPlanService service,
+  HemDinnerStrike strike, {
+  required bool undo,
+  required Recipe? Function(String recipeId) recipeById,
+  required UserProfile? Function() profile,
+}) async {
+  final read = await service.readWeek(strike.weekOf);
+  if (read.readFailed) return HemDishWrite.readFailed;
+  final before = read.plan;
+  final id = strike.entry.id;
+  final present = before.entries.firstWhereOrNull((e) => e.id == id);
+  if (undo ? present != null : present == null) return HemDishWrite.changed;
+  final changed = undo
+      ? service.restoreEntry(
+          plan: before,
+          entry: strike.entry,
+          lunchboxes: strike.lunchboxes,
+        )
+      : service.removeEntry(plan: before, entryId: id);
+  if (identical(changed, before)) return HemDishWrite.changed;
+  final followed = LunchboxFollow.apply(
+    before: before,
+    after: changed,
+    suitsLunchbox: (rid) {
+      final recipe = recipeById(rid);
       return recipe != null && LunchboxSuitability.suits(recipe);
     },
   ).plan;

@@ -29,7 +29,7 @@ Recipe _recipe() =>
         .build();
 
 class _World {
-  _World({String? householdId}) {
+  _World({String? householdId, List<DayOfWeek> slowLater = const []}) {
     plan =
         (householdId == null
                 ? WeeklyMenuPlan.empty(userId: 'u1', date: _now)
@@ -37,7 +37,18 @@ class _World {
                     householdId: householdId,
                     date: _now,
                   ))
-            .copyWith(entries: [dinner]);
+            .copyWith(
+              entries: [
+                dinner,
+                for (final d in slowLater)
+                  WeeklyMenuPlanEntry.create(
+                    day: d,
+                    slot: MealSlot.middag,
+                    recipeId: 'r1',
+                    recipeTitle: 'Långkok',
+                  ),
+              ],
+            );
   }
 
   final dinner = WeeklyMenuPlanEntry.create(
@@ -48,6 +59,7 @@ class _World {
   );
   late WeeklyMenuPlan plan;
   final writes = <HemDinnerMove>[];
+  final strikes = <bool>[];
 
   Future<HemDishWrite> write(HemDinnerMove move) async {
     writes.add(move);
@@ -59,6 +71,23 @@ class _World {
     );
     return HemDishWrite.saved;
   }
+}
+
+Future<HemDishWrite> _strike(
+  _World world,
+  HemDinnerStrike strike, {
+  required bool undo,
+}) async {
+  world.strikes.add(undo);
+  world.plan = world.plan.copyWith(
+    entries: undo
+        ? [...world.plan.entries, strike.entry]
+        : [
+            for (final e in world.plan.entries)
+              if (e.id != strike.entry.id) e,
+          ],
+  );
+  return HemDishWrite.saved;
 }
 
 Future<HemViewModel> _vm(
@@ -75,6 +104,7 @@ Future<HemViewModel> _vm(
     library: () => [_recipe()],
     householdPrefs: () async => UserAllergenPreferences.none,
     moveDinner: world.write,
+    strikeDinner: (s, {required undo}) => _strike(world, s, undo: undo),
     moveEnabled: () => enabled,
     fixedDinnerDays: () => const {},
     isAdult: () => adult,
@@ -105,6 +135,57 @@ Widget _app(HemViewModel vm) => MaterialApp(
 
 void main() {
   const button = HemTonightCard.notTonightKey;
+
+  testWidgets('no evening fits: the person picks a day by hand', (
+    tester,
+  ) async {
+    final world = _World(slowLater: DayOfWeek.values.skip(4).toList());
+    final vm = await _vm(world);
+    await withClock(Clock.fixed(_now), () async {
+      await tester.pumpWidget(_app(vm));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(button));
+      await tester.pumpAndSettle();
+
+      expect(world.writes, isEmpty);
+      expect(
+        find.text('Ingen kväll passar av sig själv. Välj en dag'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('hem-not-tonight-day-sat')));
+      await tester.pumpAndSettle();
+
+      expect(world.writes.single.to, DayOfWeek.sat);
+      expect(find.textContaining('flyttad till lördag'), findsOneWidget);
+    });
+  });
+
+  testWidgets('Stryk takes the dinner out and Ångra puts it back', (
+    tester,
+  ) async {
+    final world = _World(slowLater: DayOfWeek.values.skip(4).toList());
+    final vm = await _vm(world);
+    await withClock(Clock.fixed(_now), () async {
+      await tester.pumpWidget(_app(vm));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(button));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(HemDinnerMovedBand.strikeKey));
+      await tester.pumpAndSettle();
+
+      expect(world.strikes, [false]);
+      expect(world.plan.entries.any((e) => e.id == world.dinner.id), isFalse);
+      expect(find.textContaining('struken från veckan'), findsOneWidget);
+      expect(find.byKey(HemDinnerMovedBand.changeKey), findsNothing);
+
+      await tester.tap(find.byKey(HemDinnerMovedBand.undoKey));
+      await tester.pumpAndSettle();
+
+      expect(world.strikes, [false, true]);
+      expect(world.plan.entries.any((e) => e.id == world.dinner.id), isTrue);
+      expect(find.byKey(HemDinnerMovedBand.bandKey), findsNothing);
+    });
+  });
 
   testWidgets('moves tonight to the next free day, band offers Ångra', (
     tester,

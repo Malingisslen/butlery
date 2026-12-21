@@ -12782,9 +12782,20 @@
   "@hemNotTonightPickDay": {
     "description": "HEM: title of the day sheet."
   },
-  "hemNotTonightNoDay": "No day left this week to move it to",
+  "hemNotTonightNoDay": "No evening fits on its own. Pick a day",
   "@hemNotTonightNoDay": {
     "description": "HEM: nothing to move to."
+  },
+  "hemNotTonightStruck": "{dish} removed from the week",
+  "@hemNotTonightStruck": {
+    "description": "HEM: band after the dinner was struck from the week.",
+    "placeholders": {
+      "dish": {"type": "String"}
+    }
+  },
+  "hemNotTonightStrike": "Remove the dinner",
+  "@hemNotTonightStrike": {
+    "description": "HEM: sheet row that removes tonight's dinner from the week."
   },
   "hemSwapDish": "Change dish",
   "@hemSwapDish": {
