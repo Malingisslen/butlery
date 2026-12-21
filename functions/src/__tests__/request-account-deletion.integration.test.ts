@@ -2034,6 +2034,63 @@ test("report_evidence: a frozen copy is kept and named in retained", async () =>
   assert(record!.holdUntil.startsWith("2029-10-31"), `three-year cap, got ${record!.holdUntil}`);
 });
 
+// BUT-2527, BUT-2564: traces in other people's weeks, left households and left
+// chats. Real queries on the nested paths, which the in-memory fake only imitates.
+const STRANGER = `stranger-${RUN}`;
+
+async function seedLeftovers(): Promise<void> {
+  await db.doc(`weekly_menu_plans/theirs-${RUN}`).set({
+    userId: STRANGER,
+    revId: "before",
+    presenceBySlot: { mon: { lunch: [TARGET, STRANGER] } },
+    awayBySlot: { sun: { ovrigt: [TARGET] } },
+    lunchboxes: { wed_middag: { recipeId: "r", takerIds: [TARGET, STRANGER] } },
+  });
+  await db.doc(`households/left-${RUN}`).set({
+    memberUserIds: [STRANGER],
+    createdBy: STRANGER,
+  });
+  await db.doc(`diner_profiles/left-${RUN}`).set({
+    householdId: `left-${RUN}`,
+    createdBy: TARGET,
+  });
+  await db.doc(`family_ratings/left-own-${RUN}`).set({
+    householdId: `left-${RUN}`,
+    memberId: TARGET,
+    stars: 4,
+  });
+  await db.doc(`conversations/left-${RUN}`).set({
+    participantIds: [STRANGER],
+    groupId: `left-${RUN}`,
+    metadata: { creatorId: TARGET },
+    lastMessage: { senderId: TARGET, senderDisplayName: "Anna", content: "hej" },
+  });
+  await db.doc(`chat_groups/left-${RUN}`).set({
+    createdBy: TARGET,
+    memberIds: [STRANGER],
+    adminIds: [STRANGER],
+    conversationId: `left-${RUN}`,
+  });
+}
+
+test("leftovers: no trace in another person's week, a left household or a left chat", async () => {
+  const paths = [
+    `weekly_menu_plans/theirs-${RUN}`,
+    `diner_profiles/left-${RUN}`,
+    `conversations/left-${RUN}`,
+    `chat_groups/left-${RUN}`,
+  ];
+  for (const p of paths) {
+    const snap = await db.doc(p).get();
+    assert(snap.exists, `${p} belongs to others and must stay`);
+    assert(!JSON.stringify(snap.data()).includes(TARGET), `${p} still names the user`);
+  }
+  assert(!(await db.doc(`family_ratings/left-own-${RUN}`).get()).exists, "own verdict must go");
+  const week = (await db.doc(paths[0]).get()).data()!;
+  assert(week.lunchboxes.wed_middag.takerIds.includes(STRANGER), "the other taker stays");
+  assert(week.baseRevId === "before" && week.revId !== "before", "the week gets a new revision");
+});
+
 // I21: the cascade reported success with no failed collections.
 test("cascade: completed with no failed collections", async () => {
   assert(RESULT !== null, "result must be captured");
@@ -2054,6 +2111,7 @@ async function run(): Promise<void> {
 
   await clearEmulator();
   await seedFixtures();
+  await seedLeftovers();
 
   // Execute the cascade ONCE against the live emulator Firestore. All
   // assertions read the post-cascade state.

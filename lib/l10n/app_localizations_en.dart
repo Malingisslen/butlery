@@ -17639,6 +17639,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hemSwapSuggestion => 'Change suggestion';
 
   @override
+  String get hemQuickTonight => 'Something quick tonight?';
+
+  @override
+  String get hemCookIt => 'Cook it';
+
+  @override
+  String get hemNotTonightLunchTomorrow =>
+      'Tomorrow\'s lunch was leftovers from it – change it in the week menu';
+
+  @override
+  String hemNotTonightLunchDay(String day) {
+    return 'Lunch on $day was leftovers from it – change it in the week menu';
+  }
+
+  @override
   String get hemNotTonight => 'Not tonight';
 
   @override

@@ -100,7 +100,9 @@ export async function scrubIngredientChangeRequestAuthors(
               extra: { fields: cleared },
             });
           },
-          { label: `${leg.collection} authors`, opsPerItem: 2 },
+          // A swallowed chunk brings the same page back, which the check
+          // above stops on, and the query after the legs reports it.
+          { label: `${leg.collection} authors`, opsPerItem: 2, strict: false },
         );
       }
     }

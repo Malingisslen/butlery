@@ -23,6 +23,7 @@ import {
   eraseUidFromFormerHouseholdWeeks,
   eraseUidFromHouseholdWeeks,
 } from "./household-weeks";
+import { eraseUidFromFormerHouseholdRows } from "./former-household-rows";
 import { deleteHouseholdSubcollections } from "../../family/household-subcollections";
 
 /**
@@ -71,6 +72,8 @@ export async function deleteFamilyData(
   // Households the user already left, where their name stays on the dishes
   // (BUT-1971) until now.
   if (!(await eraseUidFromFormerHouseholdWeeks(db, uid))) complete = false;
+  // Verdicts and diner profiles in those households (BUT-2564).
+  if (!(await eraseUidFromFormerHouseholdRows(db, uid))) complete = false;
   return complete;
 }
 

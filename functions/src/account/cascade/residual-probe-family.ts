@@ -8,12 +8,15 @@ import { Collections } from "../../shared/collections";
  * `userId` leg in `residual-probe-top-level.ts` counts it, and
  * `firestore.rules` requires a share's id to be `{householdId}_{userId}`.
  * A leg goes here only for a field the deleter can find and clear every
- * match of; `deleteFamilyData` finds diner profiles and ratings through the
- * households the uid is a member of.
+ * match of.
  */
 const LEGS = [
   { collection: Collections.households, field: "memberUserIds", op: "array-contains" },
   { collection: Collections.households, field: "createdBy", op: "==" },
+  // BUT-2564: found by the uid alone, in households left as well.
+  { collection: "family_ratings", field: "memberId", op: "==" },
+  { collection: "family_ratings", field: "enteredByUid", op: "==" },
+  { collection: "diner_profiles", field: "createdBy", op: "==" },
 ] as const;
 
 export async function probeFamilyData(

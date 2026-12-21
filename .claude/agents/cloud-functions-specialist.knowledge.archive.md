@@ -21742,3 +21742,9 @@ the grant's updateTime unchanged and TEEN not a reader; presenceBySlot control m
 Emulator log showed no "week written" line for the review-only call and one for the control.
 Coordinator's revert probe of the early return: 1 FAILED on that assertion. tsc clean, suite All
 passed, index == tree for both files. Verdict: pass (0 blocking).
+
+## 2026-12-21 — retired from the gdpr-erasure chapter (BUT-2514)
+
+"A work-queue doc the cascade deletes itself (the `account_deletion_requests` tier-2 step) is
+therefore gone on exactly the runs that need a retry, and a lease that is released only "on
+throw" covers just a crash or timeout. Bound the retry, and classify Auth BEFORE the run".

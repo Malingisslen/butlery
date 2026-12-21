@@ -106,6 +106,8 @@ import { eraseUidFromRecipeGrants } from "../family/household-recipe-access-stor
 import { eraseUidFromRecipeShares } from "../family/household-recipe-share-store";
 import { eraseUidFromHouseholdDishWishes } from "./cascade/household-dish-wishes";
 import { deleteHouseholdAway } from "./cascade/household-away";
+import { eraseUidFromOthersWeeklyMenus } from "./cascade/others-weekly-menu-plans";
+import { eraseConversationIdentity } from "./cascade/conversation-identity";
 import { Collections } from "../shared/collections";
 import { reportOnDemandOutcome } from "./erasure-alert-log";
 import { CallerAuth, isGuestCaller } from "../shared/caller-eligibility";
@@ -283,11 +285,21 @@ export interface DeletionDeps {
   storage: Storage;
 }
 
+export interface DeletionRunOptions {
+  /**
+   * BUT-2514: leave `account_deletion_requests/{uid}` standing. The scheduler
+   * sets it and removes the request itself once the run is done, so a run that
+   * dies halfway still has something to be retried from.
+   */
+  keepRequest?: boolean;
+}
+
 export async function runAccountDeletionWithDeps(
   deps: DeletionDeps,
   uid: string,
   email: string,
   reason: string,
+  options: DeletionRunOptions = {},
 ): Promise<RequestAccountDeletionResponse> {
   const { db: database, auth, storage } = deps;
   logger.info("[requestAccountDeletion] starting", { uid_prefix: uid.slice(0, 6) });
@@ -602,17 +614,32 @@ export async function runAccountDeletionWithDeps(
     eraseUidFromHouseholdRows(database, uid),
   );
 
+  // BUT-2527: the uid in other people's own weekly menus: who eats, who is
+  // away, who takes a lunchbox. Ships with its probe legs.
+  await runStep("others_weekly_menu_plans", result, () =>
+    eraseUidFromOthersWeeklyMenus(database, uid),
+  );
+
+  // BUT-2564: founder and preview sender on chats, left ones included. After
+  // tier 1, whose `messages` step deletes the 1:1 chats. Ships with its probe
+  // legs.
+  await runStep("conversation_identity", result, () =>
+    eraseConversationIdentity(database, uid),
+  );
+
   // Tier 2 (parallel after T1): subcollections under users/{uid}.
   const tier2: Array<[string, () => Promise<boolean>]> = [
     ["preferences", () => deleteUserPreferences(database, uid)],
     ["consent_records", () => deleteConsentRecords(database, uid)],
     ["user_subcollections", () => deleteUserSubcollections(database, uid)],
-    // BUT-950: a pending request holds the user's own free-text reason.
-    [
+  ];
+  // BUT-950: a pending request holds the user's own free-text reason.
+  if (options.keepRequest !== true) {
+    tier2.push([
       "account_deletion_request",
       () => deleteAccountDeletionRequest(database, uid),
-    ],
-  ];
+    ]);
+  }
   await Promise.all(tier2.map(([name, fn]) => runStep(name, result, fn)));
 
   // Tier 3: the user root doc itself. Sequential to T2 — subcollections
@@ -719,7 +746,7 @@ export async function deleteUserStorageFiles(
  * `_createDeletionAuditLog` so any GDPR-export dashboards reading
  * `deletion_audit_logs` continue to work.
  */
-async function writeDeletionAuditLog(
+export async function writeDeletionAuditLog(
   database: Firestore,
   uid: string,
   email: string,

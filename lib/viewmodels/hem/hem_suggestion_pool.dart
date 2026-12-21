@@ -13,12 +13,11 @@ import 'package:butlery/viewmodels/menu/menu_generator.dart';
 /// Dinners quicker than this are what a suggestion prefers ("snabblaga").
 const int hemQuickMinutes = 45;
 
-/// The recipes row 3 may suggest, in a stable order: those that pass the
+/// The household-safe recipes, in a stable order: those that pass the
 /// menu's allergen and dietary filter for [prefs] with an unknown status
 /// counted as unsafe whatever the household's own "include unknown" choice
-/// is. Quick dishes ([hemQuickMinutes] or less) come alone when there are
-/// any, so the suggestion is something that can be cooked tonight.
-List<Recipe> hemSuggestionPool(
+/// is.
+List<Recipe> hemSafeRecipes(
   List<Recipe> library,
   UserAllergenPreferences prefs,
 ) {
@@ -32,18 +31,77 @@ List<Recipe> hemSuggestionPool(
     strict,
     allergens: true,
   );
-  final safe =
-      MenuGenerator.filterByPrefs(
-          allergenSafe,
-          strict,
-          allergens: false,
-        ).where((r) => r.title.trim().isNotEmpty).toList()
-        ..sort((a, b) => a.id.compareTo(b.id));
+  return MenuGenerator.filterByPrefs(
+      allergenSafe,
+      strict,
+      allergens: false,
+    ).where((r) => r.title.trim().isNotEmpty).toList()
+    ..sort((a, b) => a.id.compareTo(b.id));
+}
+
+/// Quick dishes ([hemQuickMinutes] or less) of [safe] alone when there are
+/// any, so the suggestion is something that can be cooked tonight.
+List<Recipe> hemQuickFirst(List<Recipe> safe) {
   final quick = safe.where((r) {
     final minutes = r.timeMinutes;
     return minutes != null && minutes <= hemQuickMinutes;
   }).toList();
   return quick.isNotEmpty ? quick : safe;
+}
+
+/// The recipes row 3 may suggest.
+List<Recipe> hemSuggestionPool(
+  List<Recipe> library,
+  UserAllergenPreferences prefs,
+) => hemQuickFirst(hemSafeRecipes(library, prefs));
+
+/// One reading of the safe recipes ([hemSafeRecipes]) and what is suggested
+/// from them.
+class HemSuggestions {
+  HemSuggestions(this.safe) : pool = hemQuickFirst(safe);
+
+  final List<Recipe> safe;
+
+  /// [hemQuickFirst] of [safe].
+  final List<Recipe> pool;
+
+  String? _takenOff;
+  List<Recipe> _standIns = const [];
+
+  /// What to suggest from when [takenOff] left tonight: [pool], unless it
+  /// holds nothing else; then the recipe is left out before the quick ones
+  /// are preferred, so slower safe recipes stand in.
+  List<Recipe> without(String? takenOff) {
+    if (takenOff == null || pool.any((r) => r.id != takenOff)) return pool;
+    if (_takenOff != takenOff) {
+      _takenOff = takenOff;
+      final rest = hemQuickFirst([
+        for (final r in safe)
+          if (r.id != takenOff) r,
+      ]);
+      // The same list each time, as the expiry ranking is read once per list.
+      _standIns = rest.isEmpty ? pool : rest;
+    }
+    return _standIns;
+  }
+}
+
+/// The recipe at [step] of [ordered]. With [without], the recipe taken off
+/// tonight, it is left out and the pick stands in for tonight; when nothing
+/// else is there, the pick is from all of [ordered] and does not.
+({Recipe recipe, bool forTonight}) hemPickSuggestion(
+  List<Recipe> ordered,
+  int step, {
+  String? without,
+}) {
+  final others = without == null
+      ? const <Recipe>[]
+      : [
+          for (final r in ordered)
+            if (r.id != without) r,
+        ];
+  final list = others.isEmpty ? ordered : others;
+  return (recipe: list[step % list.length], forTonight: others.isNotEmpty);
 }
 
 /// The household's [prefs] when everyone's allergies are known, else null:

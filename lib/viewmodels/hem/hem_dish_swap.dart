@@ -8,6 +8,7 @@ import 'package:collection/collection.dart';
 
 import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/menu/cook_quick_pool.dart';
@@ -201,3 +202,23 @@ Future<HemDishWrite> hemReplaceDish(
   );
   return HemDishWrite.saved;
 }
+
+/// The swap that puts [recipe] where [entry] stands in the week of [weekOf].
+HemDishSwap hemDishSwapTo(
+  DateTime weekOf,
+  WeeklyMenuPlanEntry entry,
+  Recipe recipe,
+) => HemDishSwap(
+  weekOf: weekOf,
+  entryId: entry.id,
+  from: HemDish(
+    recipeId: entry.recipeId,
+    title: entry.recipeTitle,
+    imageUrl: entry.recipeImageUrl,
+  ),
+  to: HemDish(
+    recipeId: recipe.id,
+    title: recipe.title,
+    imageUrl: recipe.primaryImageUrl,
+  ),
+);

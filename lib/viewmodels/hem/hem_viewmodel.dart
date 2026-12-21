@@ -42,18 +42,6 @@ export 'package:butlery/viewmodels/hem/hem_hero.dart';
 export 'package:butlery/viewmodels/hem/hem_pantry_read.dart';
 export 'package:butlery/viewmodels/hem/hem_suggestion_pool.dart';
 
-/// Where the week's plan is.
-enum HemPlanStatus {
-  /// The first read has not answered yet.
-  loading,
-
-  /// The plan was read (or is empty).
-  ready,
-
-  /// The read did not answer (#hemfel). The library stays.
-  failed,
-}
-
 /// Reads the week and tells Hem what to show above the library.
 class HemViewModel extends BaseViewModel {
   HemViewModel({
@@ -175,9 +163,10 @@ class HemViewModel extends BaseViewModel {
   late final HemDinnerMover dinnerMover;
   WeeklyMenuPlan? _plan;
 
-  /// The household-safe recipes ([hemSuggestionPool]): row 3's suggestions
-  /// and what "Byt rätt" changes a planned dish to.
-  List<Recipe> _suggestionPool = const [];
+  /// The household-safe recipes: row 3's suggestions and what "Byt rätt"
+  /// changes a planned dish to.
+  HemSuggestions _suggestions = HemSuggestions(const []);
+  List<Recipe> get _suggestionPool => _suggestions.pool;
   int _suggestionSkip = 0;
   int _suggestionLibrarySize = -1;
   bool _suggesting = false;
@@ -244,7 +233,7 @@ class HemViewModel extends BaseViewModel {
     final allInPantry = recipe == null ? false : await _allInPantry(recipe);
     if (isDisposed || generation != _generation) return;
     if (!keepPool) {
-      _suggestionPool = const [];
+      _suggestions = HemSuggestions(const []);
       _suggestionSkip = 0;
       _suggestionLibrarySize = -1;
       _cooks.reset();
@@ -262,6 +251,9 @@ class HemViewModel extends BaseViewModel {
           );
     if (online) _fetchedAt = now;
     _status = HemPlanStatus.ready;
+    // Before the notify, so the next later dinner is not drawn in between.
+    if (_leftTonight != null) await _showSuggestion();
+    if (isDisposed || generation != _generation) return;
     notifyListeners();
     await _cooks.ensureFor(picked?.entry.cookId, onRead: notifyListeners);
     if (isDisposed || generation != _generation) return;
@@ -316,8 +308,19 @@ class HemViewModel extends BaseViewModel {
     notifyListeners();
   }
 
+  /// The recipe moved or struck from tonight, while nothing took its place.
+  String? get _leftTonight {
+    final left = dinnerMover.freedRecipeId;
+    final plan = _plan;
+    if (left == null || plan == null) return null;
+    return hemHeroEntry(plan, clock.now())?.isTonight == true ? null : left;
+  }
+
   /// Whether "Byt förslag" has another suggestion to show.
-  bool get canSwapSuggestion => _suggestionPool.length > 1;
+  bool get canSwapSuggestion {
+    final left = _leftTonight;
+    return _suggestions.without(left).where((r) => r.id != left).length > 1;
+  }
 
   /// Whether "Byt rätt" has a household-safe recipe to change the planned
   /// dish to. False until the household is resolved, and when it cannot be.
@@ -346,20 +349,7 @@ class HemViewModel extends BaseViewModel {
     final candidates = _dishCandidates(entry);
     if (candidates.isEmpty) return const HemSwapResult(HemSwapStatus.unchanged);
     final recipe = candidates[(_dayNumber() + _dishSkip) % candidates.length];
-    final swap = HemDishSwap(
-      weekOf: weekOf,
-      entryId: entry.id,
-      from: HemDish(
-        recipeId: entry.recipeId,
-        title: entry.recipeTitle,
-        imageUrl: entry.recipeImageUrl,
-      ),
-      to: HemDish(
-        recipeId: recipe.id,
-        title: recipe.title,
-        imageUrl: recipe.primaryImageUrl,
-      ),
-    );
+    final swap = hemDishSwapTo(weekOf, entry, recipe);
     final status = await _writeDish(swap);
     if (status != HemSwapStatus.swapped) return HemSwapResult(status);
     _dishSkip++;
@@ -402,7 +392,8 @@ class HemViewModel extends BaseViewModel {
     final prefsOf = _householdPrefs;
     final hero = _hero;
     final wantsPool =
-        hero == null || (!hero.isSuggestion && _replaceDish != null);
+        hero == null ||
+        (!hero.isSuggestion && (_replaceDish != null || _leftTonight != null));
     if (_status != HemPlanStatus.ready ||
         !wantsPool ||
         library == null ||
@@ -430,15 +421,16 @@ class HemViewModel extends BaseViewModel {
     // suggest or swap to.
     if (prefs == null) {
       if (_suggestionPool.isEmpty) return;
-      _suggestionPool = const [];
+      _suggestions = HemSuggestions(const []);
       notifyListeners();
       return;
     }
-    _suggestionPool = hemSuggestionPool(recipes, prefs);
+    _suggestions = HemSuggestions(hemSafeRecipes(recipes, prefs));
     if (_hero == null) {
       await _showSuggestion();
     } else {
       notifyListeners();
+      if (_leftTonight != null) await _showSuggestion();
     }
   }
 
@@ -451,24 +443,32 @@ class HemViewModel extends BaseViewModel {
   }
 
   Future<void> _showSuggestion() async {
-    final pool = _suggestionPool;
+    final suggestions = _suggestions;
+    final left = _leftTonight;
+    final pool = suggestions.without(left);
     if (pool.isEmpty) return;
     final generation = _generation;
     // Started before the ranking so both share one pantry read.
     final pantryIds = _pantryIds();
     final ranked = await _expiryRanking.rankedFor(pool);
-    final recipe = ranked != null
-        ? ranked[_suggestionSkip % ranked.length]
-        : pool[(_dayNumber() + _suggestionSkip) % pool.length];
+    final (:recipe, :forTonight) = hemPickSuggestion(
+      ranked ?? pool,
+      ranked != null ? _suggestionSkip : _dayNumber() + _suggestionSkip,
+      without: left,
+    );
     final allInPantry = hemAllInPantry(recipe, await pantryIds);
     if (isDisposed ||
         generation != _generation ||
-        !identical(pool, _suggestionPool)) {
+        !identical(suggestions, _suggestions)) {
       return;
     }
     final current = _hero;
-    if (current != null && !current.isSuggestion) return;
-    _hero = HemHero.suggestion(recipe: recipe, allInPantry: allInPantry);
+    if (current != null && !current.isSuggestion && !forTonight) return;
+    _hero = HemHero.suggestion(
+      recipe: recipe,
+      allInPantry: allInPantry,
+      forTonight: forTonight,
+    );
     notifyListeners();
   }
 
