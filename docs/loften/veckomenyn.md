@@ -150,7 +150,7 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-92 | "vara" i skafferiet (ersätter ingrediens) | M A4 | BYGGT | källan (meny-inkop-genomgang/plan.md A4) är ett ordbyte "ingrediens" -> "vara", inte en ersättning: app_sv.arb pantryAddIngredient = "Lägg till vara". Raden var felläst; fältetiketten pantryIngredientLabel "Ingrediens" kvar (läst 2026-12-20) <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 | V-93 | "Samarbetslista" ersatt av "delad lista" | M A4 | BYGGT | ingen träff för "samarbetslista" i lib eller app_sv.arb | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-94 | "Vilka äter?" och "Dela som bild" använder de nya orden | M A4, VMD | BYGGT | app_sv.arb | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-95 | Nya ord registrerade i design/ordlista.json | M E | DELVIS | design/ordlista.json (11 ord, 2 tecken) upprätthålls av test/architecture/ordlista_test.dart:95,109. Planens nya ord finns inte som lista i repot, så avstämningen går inte att göra mekaniskt | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
+| V-95 | Nya ord registrerade i design/ordlista.json | M E, Malin 2026-12-21 (kort om att stryka löftet) | SKIPPAD | Malins beslut 2026-12-21: planen nämner inga nya ord, löftet stryks | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 
 ## 11. Inköpslistan och rader (2485, 2483, 2531, 2545, 2491)
 
@@ -227,9 +227,9 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 
 - Antal rader: 141 (V-01 till V-141) <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 - BYGGT: 127 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
-- DELVIS: 2 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
+- DELVIS: 1 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 - EJ BYGGT: 10 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 - EJ BEVISAT: 0 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
-- SKIPPAD: 2 (V-16, Malin 2026-12-20; V-35, Malin 2026-12-20) <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
+- SKIPPAD: 3 (V-16, Malin 2026-12-20; V-35, Malin 2026-12-20; V-95, Malin 2026-12-21) <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 
 EJ BEVISAT betyder att sökningen inte hittade bevis, inte att funktionen saknas. Flera av dessa går att kontrollera med en fortsatt läsning av respektive fil.
