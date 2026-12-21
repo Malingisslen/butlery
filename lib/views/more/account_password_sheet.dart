@@ -6,11 +6,11 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/auth/password_rule_tick.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/core/utils/unsaved_changes_guard.dart';
 import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/account_security_viewmodel.dart';
 import 'package:butlery/views/more/account_form_parts.dart';
 import 'package:butlery/widgets/common/input/butlery_password_field.dart';
@@ -163,12 +163,9 @@ class _AccountPasswordSheetState extends State<AccountPasswordSheet> {
                     ),
                   ),
                   const SizedBox(height: AppDimensions.space8),
-                  Text(
-                    l10n.passwordRuleHint,
+                  PasswordRuleTick(
                     key: const ValueKey('accountPassword.rule'),
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                    controller: _newController,
                   ),
                   AccountSheetFailureLine(failure: _failure, onRetry: _change),
                   AccountFormButton(

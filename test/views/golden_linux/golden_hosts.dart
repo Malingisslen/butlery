@@ -34,6 +34,7 @@ import 'package:butlery/viewmodels/shared_content/shared_content_coordinator_vie
 import 'package:butlery/views/mina_recept_view.dart';
 import 'package:butlery/views/more/more_view.dart';
 import 'package:butlery/views/sync/sync_queue_view.dart';
+import 'package:butlery/widgets/common/profile/dialogs/profile_dialogs.dart';
 
 import '../../infrastructure/builders/recipe_builder.dart';
 import '../../infrastructure/di/test_service_locator.dart';
@@ -41,8 +42,18 @@ import '../../infrastructure/factories/mock_factory.dart';
 import '../../infrastructure/mocks/production_mocks.dart';
 import '../../infrastructure/mocks/service_mocks.dart' show MockSearchService;
 import '../../infrastructure/mocks/widget_mocks.dart';
+import '../design_states/hosts/host_helpers.dart' show OpensOnMount;
 import '../design_states/state_harness.dart';
 import '../design_states/state_host.dart';
+
+/// The deletion dialog with its offer to fetch the data first.
+final StateHost deleteAccountDialogHost = StateHost(
+  build: (ctx) async => OpensOnMount(
+    page: const Scaffold(body: SizedBox.expand()),
+    open: (context) =>
+        unawaited(ProfileDialogs.showDeleteAccountDialog(context)),
+  ),
+);
 
 /// Mer with two changes waiting, so the sync band shows.
 final StateHost moreHost = StateHost(

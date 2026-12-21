@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:butlery/widgets/auth/password_rule_tick.dart';
 import 'package:butlery/widgets/common/input/butlery_password_field.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -11,7 +12,6 @@ import 'package:butlery/viewmodels/password_reset_viewmodel.dart';
 import 'package:butlery/widgets/auth/auth_surface.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/widgets/common/feedback/inline_error.dart';
-import 'package:butlery/widgets/common/input/field_helper_line.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 
@@ -189,7 +189,7 @@ class _SetNewPasswordContentState extends State<_SetNewPasswordContent> {
               autofillHints: const [AutofillHints.newPassword],
               onSubmitted: (_) => _repeatFocus.requestFocus(),
             ),
-            FieldHelperLine(l.passwordRuleHint),
+            PasswordRuleTick(controller: _passwordController),
             const SizedBox(height: AppDimensions.space16),
             ListenableBuilder(
               listenable: Listenable.merge([

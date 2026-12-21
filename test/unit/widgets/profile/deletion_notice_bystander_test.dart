@@ -19,8 +19,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'package:mocktail/mocktail.dart';
+import 'package:get_it/get_it.dart';
+
+import 'package:butlery/core/di/di_container.dart';
+import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/services/account/data_export_service.dart';
+import 'package:butlery/views/account/data_export_view.dart';
 import 'package:butlery/widgets/common/profile/dialogs/profile_dialogs.dart';
+
+class _MockExportService extends Mock implements DataExportService {}
 
 Widget _host(void Function(BuildContext) onPressed) {
   return MaterialApp(
@@ -264,6 +273,31 @@ void main() {
       expect(find.text('Hämta mina uppgifter först'), findsOneWidget);
       // An offer, not a requirement: the confirm button is still there.
       expect(find.text('Jag förstår, radera mitt konto'), findsOneWidget);
+    });
+
+    testWidgets('tapping it opens the data export', (tester) async {
+      await GetIt.instance.reset();
+      ServiceLocator.reset();
+      final container = DIContainer();
+      container.container.registerSingleton<DataExportService>(
+        _MockExportService(),
+      );
+      ServiceLocator.initialize(container);
+      addTearDown(() async {
+        ServiceLocator.reset();
+        await GetIt.instance.reset();
+      });
+
+      await tester.pumpWidget(
+        _host((context) => ProfileDialogs.showDeleteAccountDialog(context)),
+      );
+      await _open(tester);
+
+      await tester.tap(find.byKey(const ValueKey('accountDeletion.fetchData')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.byType(DataExportView), findsOneWidget);
     });
   });
 }
