@@ -90,7 +90,13 @@ Future<void> _seed(FakeFirebaseFirestore firestore, WeeklyMenuPlan plan) async {
 }
 
 void main() {
-  setUpAll(() => registerFallbackValue(const GetOptions()));
+  setUpAll(() {
+    registerFallbackValue(const GetOptions());
+    // `FieldValue` keeps the factory it finds at first use. The fake installs
+    // its own here, before a test on `_MockFirestore` can reach it first in a
+    // shard.
+    FakeFirebaseFirestore();
+  });
 
   // Two consecutive weeks so each user owns >1 doc — the query must
   // sweep ALL of a user's weeks, not just one.
