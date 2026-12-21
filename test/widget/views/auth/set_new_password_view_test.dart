@@ -18,6 +18,7 @@ import 'package:butlery/services/auth/password_reset_service.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/viewmodels/password_reset_viewmodel.dart';
 import 'package:butlery/views/auth/set_new_password_view.dart';
+import 'package:butlery/widgets/auth/password_rule_tick.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/helpers/field_finder.dart';
@@ -133,6 +134,22 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('setNewPassword.save')));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('the password rule gets its tick once the password meets it', (
+    tester,
+  ) async {
+    linkIsGood();
+    await pumpView(tester);
+    final field = find.byKey(const ValueKey('setNewPassword.password'));
+
+    await tester.enterText(field, 'kort');
+    await tester.pump();
+    expect(find.byKey(PasswordRuleTick.tickKey), findsNothing);
+
+    await tester.enterText(field, 'nytt-losen-12345');
+    await tester.pump();
+    expect(find.byKey(PasswordRuleTick.tickKey), findsOneWidget);
+  });
 
   testWidgets(
     'names the account and, once saved, goes to sign-in with the address',

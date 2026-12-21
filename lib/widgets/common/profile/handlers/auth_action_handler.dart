@@ -131,6 +131,39 @@ class AuthActionHandler {
     }
   }
 
+  /// Sign-out from a screen that has no account area (e-mail confirmation).
+  /// Same queue guard as [handleLogout], but no confirm dialog when nothing is
+  /// waiting, and no navigation: the auth gate swaps the screen itself.
+  static Future<void> handleSignOutWithGuard(BuildContext context) async {
+    final authService = ServiceLocator.get<AuthService>();
+    final guard = guardFactory();
+    final pending = await guard.pendingForCurrentUser();
+    if (!context.mounted) return;
+    if (!pending.isEmpty) {
+      final choice = await ProfileDialogs.showPendingChangesDialog(
+        context,
+        pending,
+      );
+      if (choice != PendingChangesChoice.discardAndSignOut ||
+          !context.mounted) {
+        return;
+      }
+      try {
+        await guard.discardForCurrentUser();
+      } catch (e) {
+        AppLogger.error('Discarding queued changes failed', e);
+        if (context.mounted) {
+          SnackBarUtils.showFailure(
+            context,
+            what: context.l10n.signOutDiscardFailed,
+          );
+        }
+        return;
+      }
+    }
+    await authService.signOut();
+  }
+
   /// Nothing the guest saved can be reached after this, so the queue guard
   /// does not apply: the queue goes with the account.
   static Future<void> _handleGuestLogout(BuildContext context) {

@@ -4,6 +4,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/auth/password_rule_tick.dart';
 import 'package:butlery/widgets/common/brand/provider_button.dart';
 
 import 'package:butlery/core/constants/routes.dart';
@@ -22,7 +23,6 @@ import 'package:butlery/services/user_service.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/auth/auth_surface.dart';
 import 'package:butlery/widgets/auth/terms_consent_row.dart';
-import 'package:butlery/widgets/common/input/field_helper_line.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
@@ -369,7 +369,7 @@ class _GuestUpgradeViewState extends State<GuestUpgradeView> {
         validator: FormValidators.strongPassword(),
         autofillHints: const [AutofillHints.newPassword],
       ),
-      FieldHelperLine(l10n.passwordRuleHint),
+      PasswordRuleTick(controller: _passwordController),
     ];
   }
 }

@@ -21,6 +21,7 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
+import 'package:butlery/widgets/auth/password_rule_tick.dart';
 import '../../../infrastructure/mocks/production_mocks.dart' as mocks;
 import '../../../test_support/base_unit_test.dart';
 import 'account_sheet_test_host.dart';
@@ -156,12 +157,29 @@ void main() {
     await openSheet(tester);
 
     expect(
-      tester
-          .widget<Text>(find.byKey(const ValueKey('accountPassword.rule')))
-          .data,
-      l10n.passwordRuleHint,
+      find.descendant(
+        of: find.byKey(const ValueKey('accountPassword.rule')),
+        matching: find.text(l10n.passwordRuleHint),
+      ),
+      findsOneWidget,
     );
     expect(find.text(l10n.accountSecurityRepeatNewPassword), findsOneWidget);
+  });
+
+  testWidgets('the rule gets its tick once the new password meets it', (
+    tester,
+  ) async {
+    await openSheet(tester);
+    final newField = find.byKey(const ValueKey('accountPassword.new'));
+    expect(find.byKey(PasswordRuleTick.tickKey), findsNothing);
+
+    await tester.enterText(newField, 'kort');
+    await tester.pump();
+    expect(find.byKey(PasswordRuleTick.tickKey), findsNothing);
+
+    await tester.enterText(newField, 'nyttLosen12345');
+    await tester.pump();
+    expect(find.byKey(PasswordRuleTick.tickKey), findsOneWidget);
   });
 
   testWidgets('the repeated password says it matches only once it does', (

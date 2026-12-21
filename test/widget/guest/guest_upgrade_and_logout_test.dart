@@ -9,6 +9,7 @@ import 'package:butlery/services/account/age_verification_service.dart';
 import 'package:butlery/services/auth/guest_auth_service.dart';
 import 'package:butlery/services/auth/sign_out_guard.dart';
 import 'package:butlery/views/auth/guest_upgrade_view.dart';
+import 'package:butlery/widgets/auth/password_rule_tick.dart';
 import 'package:butlery/widgets/common/profile/handlers/auth_action_handler.dart';
 import 'package:butlery/widgets/guest/guest_erasure.dart';
 import 'package:butlery/widgets/guest/guest_upgrade_launcher.dart';
@@ -316,6 +317,22 @@ void main() {
       verify(() => age.finishGuestUpgrade()).called(1);
       expect(find.byType(GuestUpgradeView), findsNothing);
       expect(find.text(_sv.guestUpgradeDone), findsOneWidget);
+    });
+
+    testWidgets('the password rule gets its tick once the password meets it', (
+      tester,
+    ) async {
+      await openUpgrade(tester);
+      final password = find.byKey(GuestUpgradeView.passwordKey);
+
+      await tester.ensureVisible(password);
+      await tester.enterText(password, 'kort');
+      await tester.pump();
+      expect(find.byKey(PasswordRuleTick.tickKey), findsNothing);
+
+      await tester.enterText(password, 'Hemligt123!x');
+      await tester.pump();
+      expect(find.byKey(PasswordRuleTick.tickKey), findsOneWidget);
     });
 
     testWidgets('no account is made until the terms are accepted', (

@@ -26,7 +26,9 @@ import 'package:butlery/core/di/di_container.dart';
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuthException;
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
+import 'package:butlery/services/auth/sign_out_guard.dart';
 import 'package:butlery/services/auth_service.dart';
+import 'package:butlery/widgets/common/profile/handlers/auth_action_handler.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/views/auth/email_verification_view.dart';
 import 'package:butlery/views/more/account_email_sheet.dart';
@@ -287,23 +289,89 @@ void main() {
   });
 
   group('signing out', () {
-    testWidgets('the sign-out link asks the auth service to sign out', (
-      tester,
-    ) async {
+    late SignOutGuard Function() originalFactory;
+    late _QueueSource source;
+
+    setUp(() {
+      originalFactory = AuthActionHandler.guardFactory;
+      source = _QueueSource(PendingChanges.none);
+      AuthActionHandler.guardFactory = () =>
+          SignOutGuard(authService: _SignedInAuth(), source: source);
+    });
+
+    tearDown(() => AuthActionHandler.guardFactory = originalFactory);
+
+    Future<void> tapSignOut(WidgetTester tester) async {
       await tester.pumpWidget(buildView());
       await tester.pump();
-
       final link = find.byKey(const ValueKey('emailVerification.signOut'));
       expect(link, findsOneWidget);
       expect(
         find.descendant(of: link, matching: find.text('Logga ut')),
         findsOneWidget,
       );
-
       await tester.tap(link);
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    testWidgets('with nothing waiting the link signs out at once', (
+      tester,
+    ) async {
+      await tapSignOut(tester);
 
       expect(authService.signOutCalls, 1);
     });
+
+    testWidgets('with unsaved changes it asks first and "Vänta" keeps the '
+        'session and the queue', (tester) async {
+      source.pending = const PendingChanges(recipeChanges: 2, imageUploads: 0);
+      await tapSignOut(tester);
+
+      expect(find.text('2 ändringar har inte sparats'), findsOneWidget);
+      expect(authService.signOutCalls, 0);
+
+      await tester.tap(find.text('Vänta på synk'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(authService.signOutCalls, 0);
+      expect(source.discarded, isEmpty);
+    });
+
+    testWidgets('"Logga ut och släng" discards the queue, then signs out', (
+      tester,
+    ) async {
+      source.pending = const PendingChanges(recipeChanges: 2, imageUploads: 0);
+      await tapSignOut(tester);
+
+      await tester.tap(find.text('Logga ut och släng ändringarna'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(source.discarded, ['anna']);
+      expect(authService.signOutCalls, 1);
+    });
   });
+}
+
+class _SignedInAuth extends Mock implements AuthService {
+  @override
+  String? get currentUserId => 'anna';
+}
+
+class _QueueSource implements PendingChangesSource {
+  _QueueSource(this.pending);
+
+  PendingChanges pending;
+  final List<String> discarded = [];
+
+  @override
+  Future<PendingChanges> read(String userId) async => pending;
+
+  @override
+  Future<void> discard(String userId) async {
+    discarded.add(userId);
+    pending = PendingChanges.none;
+  }
 }
