@@ -9167,6 +9167,13 @@
           "verified": true
         },
         {
+          "from": "cf-cleanup-recipe-storage",
+          "to": "ds-activity-events",
+          "payload": "tar bort extraData.recipeImageUrl från ägarens delningshändelser (type shared) som pekar på de raderade bilderna, när receptet raderas eller rapporteras, aldrig när det ligger kvar i papperskorgen",
+          "transport": "Firestore update",
+          "verified": true
+        },
+        {
           "from": "ext-browser-beforeinstallprompt",
           "to": "svc-pwa-install",
           "payload": "beforeinstallprompt fångas i web/index.html, sparas som window.deferredPwaPrompt",
