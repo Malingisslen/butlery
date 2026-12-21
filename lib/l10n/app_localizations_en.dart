@@ -6403,9 +6403,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stateCreateWeeklyMenu => 'Create weekly menu';
 
   @override
-  String get stateGenerateMenu => 'Generate menu';
-
-  @override
   String groupInvitationsCount(int count) {
     return 'Group invitations ($count)';
   }

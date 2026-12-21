@@ -4186,7 +4186,6 @@
   },
   "stateAddRecipes": "Add recipes",
   "stateCreateWeeklyMenu": "Create weekly menu",
-  "stateGenerateMenu": "Generate menu",
   "groupInvitationsCount": "Group invitations ({count})",
   "@groupInvitationsCount": {
     "placeholders": {

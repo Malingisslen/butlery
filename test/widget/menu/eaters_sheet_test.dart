@@ -102,6 +102,7 @@ void main() {
   ) async {
     await _open(tester, presentIds: const ['a', 'b']);
     expect(find.text('Vilka äter?'), findsOneWidget);
+    expect(find.text('Vem är hemma?'), findsNothing);
     expect(_count(tester), '2');
 
     await _tap(tester, find.text('Olle'));
