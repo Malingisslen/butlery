@@ -61,7 +61,7 @@
           "type": "release-notes"
         }
       ],
-      "lastScan": "2026-12-14",
+      "lastScan": "2026-12-21",
       "snapshot": {
         "https://github.com/talsec/Free-RASP-Flutter/releases.atom": "2026-12-07: direct fetch succeeded -- freeRASP 9.1.0 (2026-11-25) and 9.0.0 (2026-11-13) both newer than baseline; app has freeRASP fully removed (c49a51281), so not material. Issue #1293 (9.0.0 breaking release) stays moot.",
         "https://github.com/OWASP/owasp-mastg/releases.atom": "2026-12-07: direct fetch succeeded -- still v2.0.0 (2026-06-30). No change.",
@@ -263,7 +263,7 @@
           "type": "rss"
         }
       ],
-      "lastScan": "2026-12-14",
+      "lastScan": "2026-12-21",
       "snapshot": {
         "https://developer.apple.com/news/rss/news.rss": "2026-12-07: direct fetch succeeded -- three items since baseline: Dec 3 App Store Awards (not applicable), Nov 17 tax/price updates (several African countries + Jan 2027 CA sales tax on some categories, not applicable), Nov 16 macOS 27.3 Device Control/Full Disk Access permission UI split (butlery requests neither entitlement). No App Review guideline or age-rating change. No ticket.",
         "https://developer.apple.com/news/upcoming-requirements/": "2026-12-07: direct fetch succeeded -- same gates as prior cycle (iOS 13 min since Sep 9 2026, Xcode 26/iOS 26 SDK since Apr 28 2026, privacy manifest since May 2024); nothing newly dated. No new gate.",

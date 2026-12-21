@@ -1,8 +1,8 @@
 {
-  "lastRun": "2026-12-14",
+  "lastRun": "2026-12-21",
   "dossiersRefreshed": 0,
   "worldWatchRoles": 2,
   "retroDue": false,
-  "acceptRate": 0.572,
-  "notes": "Dossier-staleness dir still clean (only README.md, no .stale markers). 2 of 3 world-watch roles due (Security Architect, Release/App-Store Compliance Manager; Legal Counsel monthly, not due until 2026-12-23); lean WebSearch pass on both, nothing material, no new tickets. Issue #223 (Android developer verification, deadline Sep 30 2026) is still past its own deadline and open -- same flag as last run, worth Malin confirming it's actually done. Accept rate 0.572/159 commits over 30 days (healthy per script, down from last run's 0.696/214). Cruft sweep: archived tasks/lankade-recept-del4-plan.md and tasks/lankade-recept-del5c-plan.md -- both confirmed shipped (BUT-2518/2519 merged PRs #1424, #1429) and no longer referenced in tasks/todo.md; the other candidate plans stay in place as active work."
+  "acceptRate": 0.701,
+  "notes": "Dossier-staleness markers are gitignored, so this cloud run is blind to them (not confirmed clean) -- same known gap as the Sept retro flagged. World-watch: Security Architect + Release/App-Store Compliance due and lean-checked (Legal Counsel not due till 2026-12-23); nothing clearly actionable, no ticket filed (whisper.cpp v1.9.5/CVE-2026-17512 claim was third-party-only and unconfirmed -- recheck next cycle against ggml-org's own release page). Accept rate 0.701/268 commits over 30 days (healthy, up from 0.572/159 -- last week's shallow clone under-counted history). Cruft sweep: archived tasks/luft-meny-plan.md and tasks/luft-topp-plan.md (both confirmed shipped via merged PRs #1713/#1705, not referenced in tasks/todo.md or elsewhere)."
 }
