@@ -32,6 +32,10 @@ import {
   cleanupRecipeReferences,
   ReferenceCleanupDb,
 } from "./recipe-reference-cleanup";
+import {
+  clearSharedEventImages,
+  SharedEventDb,
+} from "./clear-shared-event-images";
 
 /**
  * How close the trash copy's `deletedAt` must be to the recipe's deletion for
@@ -61,6 +65,8 @@ export interface CleanupQuery {
 export interface CleanupDeps {
   db: CleanupDb;
   bucket: PhotoBucket;
+  /** Share events whose copied picture goes with the photos. */
+  feed: SharedEventDb;
 }
 
 /** Epoch millis of a Firestore Timestamp, a Date or a number; else null. */
@@ -176,6 +182,7 @@ export async function handleRecipeDeleted(
       recipeId,
       ...result,
     });
+    await clearSharedEventImages(deps.feed, userId, urls, "onRecipeDeleted");
     return "reported";
   }
 
@@ -202,6 +209,7 @@ export async function handleRecipeDeleted(
     "onRecipeDeleted",
   );
   logger.info("[onRecipeDeleted] photos deleted", { recipeId, ...result });
+  await clearSharedEventImages(deps.feed, userId, urls, "onRecipeDeleted");
   return "deleted";
 }
 
@@ -280,6 +288,7 @@ export const onRecipeDeleted = onDocumentDeleted(
       {
         db: db as unknown as CleanupDb,
         bucket: getStorage().bucket(),
+        feed: db,
         refs: db as unknown as ReferenceCleanupDb,
         dropHouseholdGrant: (owner, recipe) => deleteRecipeGrant(db, owner, recipe),
         markHouseholdIndex: (owner, recipe) => markRecipeDirty(db, owner, recipe),

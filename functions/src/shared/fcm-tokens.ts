@@ -14,7 +14,12 @@
  */
 
 import { logger } from "firebase-functions/logger";
-import { FieldValue, Firestore, getFirestore } from "firebase-admin/firestore";
+import {
+  DocumentReference,
+  FieldValue,
+  Firestore,
+  getFirestore,
+} from "firebase-admin/firestore";
 import { BatchResponse, MulticastMessage, getMessaging } from "firebase-admin/messaging";
 
 export interface TokenQueryResult {
@@ -40,13 +45,17 @@ export async function getActiveTokensForUser(
 
   const tokens: string[] = [];
   const tokenDocIds = new Map<string, string>();
+  const webRows: DocumentReference[] = [];
 
   for (const doc of tokensSnapshot.docs) {
     const data = doc.data();
     // Server push is for the mobile app only (S-91, Malin 2026-12-20). Web
     // rows stored before the app stopped registering stay in the collection,
     // so they are skipped here.
-    if (data.platform === "web") continue;
+    if (data.platform === "web") {
+      webRows.push(doc.ref);
+      continue;
+    }
     const token = data.token as string | undefined;
     if (token) {
       tokens.push(token);
@@ -54,7 +63,41 @@ export async function getActiveTokensForUser(
     }
   }
 
+  await retireWebTokenRows(db, webRows, targetUserId);
+
   return { tokens, tokenDocIds };
+}
+
+/**
+ * Deactivates web rows so later pushes stop reading them. Awaited rather than
+ * left running: a web-only user gets no tokens and the caller returns at once,
+ * and work left pending after a function resolves is not guaranteed to run.
+ * A failure only costs a re-read on the next push, so it is logged, not thrown.
+ */
+async function retireWebTokenRows(
+  db: Firestore,
+  refs: DocumentReference[],
+  targetUserId: string
+): Promise<void> {
+  if (refs.length === 0) return;
+  try {
+    const batch = db.batch();
+    for (const ref of refs) {
+      batch.update(ref, {
+        isActive: false,
+        deactivatedAt: FieldValue.serverTimestamp(),
+        deactivationReason: "web_platform_retired",
+      });
+    }
+    await batch.commit();
+  } catch (error) {
+    logger.warn("[fcm-tokens] web token rows not deactivated", {
+      uid_prefix: targetUserId.slice(0, 6),
+      rows: refs.length,
+      errName: error instanceof Error ? error.name : typeof error,
+      errCode: (error as { code?: unknown } | null)?.code,
+    });
+  }
 }
 
 /**
@@ -65,21 +108,23 @@ export async function getActiveTokensForUser(
 export async function deactivateStaleTokens(
   invalidTokens: string[],
   tokenDocIds: Map<string, string>,
-  targetUserId: string
+  targetUserId: string,
+  db?: Firestore
 ): Promise<void> {
   if (invalidTokens.length === 0) return;
+  const store = db ?? getFirestore();
 
-  logger.info(
-    `Deactivating ${invalidTokens.length} stale token(s) for user ${targetUserId}`
-  );
+  logger.info("[fcm-tokens] deactivating stale tokens", {
+    uid_prefix: targetUserId.slice(0, 6),
+    tokens: invalidTokens.length,
+  });
 
-  const db = getFirestore();
-  const batch = db.batch();
+  const batch = store.batch();
 
   for (const token of invalidTokens) {
     const docId = tokenDocIds.get(token);
     if (docId) {
-      batch.update(db.collection("user_fcm_tokens").doc(docId), {
+      batch.update(store.collection("user_fcm_tokens").doc(docId), {
         isActive: false,
         deactivatedAt: FieldValue.serverTimestamp(),
         deactivationReason: "fcm_delivery_failure",
@@ -91,16 +136,15 @@ export async function deactivateStaleTokens(
     await batch.commit();
   } catch (error) {
     // Don't fail the notification if token cleanup fails
-    logger.warn(
-      `Failed to deactivate stale tokens for ${targetUserId}: ${error}`
-    );
+    logger.warn("[fcm-tokens] stale tokens not deactivated", {
+      uid_prefix: targetUserId.slice(0, 6),
+      tokens: invalidTokens.length,
+      errName: error instanceof Error ? error.name : typeof error,
+      errCode: (error as { code?: unknown } | null)?.code,
+    });
   }
 }
 
-/**
- * Identifies invalid tokens from an FCM multicast response.
- * Returns tokens that should be deactivated.
- */
 /**
  * Sends a push notification to all active devices for a user.
  * Handles token lookup, message construction, delivery, and stale token cleanup.

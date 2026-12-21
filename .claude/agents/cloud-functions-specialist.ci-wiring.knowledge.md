@@ -58,6 +58,12 @@
   truncated while the same run redirected to a file was complete. A no-uid-in-logs test
   patches `process.stdout/stderr.write`; patching `console.*` captured nothing from
   `firebase-functions/logger`.
+- **Making a shared helper's `db` injectable as `db = getFirestore()` moves the call
+  ABOVE its early return** — a default parameter is evaluated at entry, so every caller's
+  no-op path now needs a Firebase app. A sibling suite driving that caller with no
+  `initializeApp` (`send-notification.test.ts` → `deactivateStaleTokens([])`) dies
+  `app/no-app` mid-run. Take `db?: Firestore` and resolve `db ?? getFirestore()` after the
+  guard, and run EVERY suite that imports the helper's callers, not just the helper's own.
 - A callable whose handler is not `async` lets the App Check guard's scan run on to the next `async` in the file, so a second `enforceAppCheck: true` before that point could hide the flag's removal; keep one callable per file or make the handler `async`.
 - **A source pin slicing a `firestore.rules` match block must end where the BLOCK ends, never at
   its first `allow delete`** — helper `function`s (`changesOk`, `textOk`) are declared below the

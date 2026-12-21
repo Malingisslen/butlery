@@ -21,10 +21,16 @@ import {
   PhotoBucket,
   recipePhotoUrls,
 } from "./storage-path-guard";
+import {
+  clearSharedEventImages,
+  SharedEventDb,
+} from "./clear-shared-event-images";
 
 export interface TrashCleanupDeps {
   db: CleanupDb;
   bucket: PhotoBucket;
+  /** Share events whose copied picture goes with the photos. */
+  feed: SharedEventDb;
 }
 
 export type TrashCleanupOutcome =
@@ -80,6 +86,7 @@ export async function handleTrashItemDeleted(
     "onTrashItemDeleted",
   );
   logger.info("[onTrashItemDeleted] photos deleted", { itemId, ...result });
+  await clearSharedEventImages(deps.feed, userId, urls, "onTrashItemDeleted");
   return "deleted";
 }
 
@@ -87,10 +94,12 @@ export const onTrashItemDeleted = onDocumentDeleted(
   "users/{userId}/trash/{itemId}",
   async (event) => {
     const { userId, itemId } = event.params;
+    const db = getFirestore();
     await handleTrashItemDeleted(
       {
-        db: getFirestore() as unknown as CleanupDb,
+        db: db as unknown as CleanupDb,
         bucket: getStorage().bucket(),
+        feed: db,
       },
       userId,
       itemId,
