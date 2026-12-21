@@ -6,7 +6,6 @@ import 'package:butlery/core/keyboard/app_actions.dart'
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart'
     show SnackBarConfig, SnackBarUtils;
-import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/viewmodels/unified_shopping_viewmodel.dart';
@@ -125,6 +124,9 @@ class ShoppingListContentWidget extends StatefulWidget {
 
 class _ShoppingListContentWidgetState extends State<ShoppingListContentWidget> {
   final Set<String> _collapsedCategories = {};
+
+  // Malin 2026-12-07 (Bockning C): the bought rows start folded.
+  bool _boughtOpen = false;
 
   /// Cached categorized pending items — invalidated when items change
   Map<String, List<UnifiedShoppingItem>>? _pendingByCategory;
@@ -334,9 +336,15 @@ class _ShoppingListContentWidgetState extends State<ShoppingListContentWidget> {
       // Completed items section
       if (viewModel.boughtItems > 0) ...[
         const SizedBox(height: AppDimensions.space24),
-        _buildCompletedItemsHeader(context, viewModel),
-        const SizedBox(height: AppDimensions.space8),
-        ...boughtRows,
+        KeyedSubtree(
+          key: const ValueKey('shopping-bought-header'),
+          child: SectionBand(
+            title: context.l10n.shoppingBoughtCount(viewModel.boughtItems),
+            expanded: _boughtOpen,
+            onTap: () => setState(() => _boughtOpen = !_boughtOpen),
+          ),
+        ),
+        if (_boughtOpen) ...boughtRows,
       ],
 
       const SizedBox(
@@ -432,29 +440,5 @@ class _ShoppingListContentWidgetState extends State<ShoppingListContentWidget> {
         ShoppingListContentWidget.showCategoryMoveReceipt(context, selected);
       }
     }
-  }
-
-  /// No icon, no subtitle line — the count lives in the
-  /// heading itself, per the facit.
-  Widget _buildCompletedItemsHeader(
-    BuildContext context,
-    UnifiedShoppingViewModel viewModel,
-  ) {
-    final cs = Theme.of(context).colorScheme;
-
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            context.l10n.shoppingBoughtCount(viewModel.boughtItems),
-            // Nearest role to the facit's 12/700: labelSmall is 11/700,
-            // the closest surviving weight-and-size match in the scale.
-            style: AppTextStyles.labelSmall.copyWith(
-              color: cs.onSurfaceVariant,
-            ),
-          ),
-        ),
-      ],
-    );
   }
 }

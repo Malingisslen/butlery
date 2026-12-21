@@ -12,15 +12,19 @@ import 'package:flutter/material.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/theme/app_mode_colors.dart';
+import 'package:butlery/theme/app_opacity.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/avatar_circle.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/word_fit.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
+import 'package:butlery/widgets/menu/calendar/calendar_cell_frame.dart';
+export 'package:butlery/widgets/menu/calendar/calendar_cell_frame.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_drag.dart';
+
 import 'package:butlery/widgets/menu/calendar/calendar_markers.dart';
-import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 
 /// Callback fired when an empty slot is tapped — orchestrator owns the
 /// recipe-picker dialog flow.
@@ -36,9 +40,6 @@ typedef RecipeNavCallback =
 
 /// Callback fired when a meal's presence is asked for.
 typedef PresenceTapCallback = void Function(DayOfWeek day, MealSlot slot);
-
-/// The place a cell has to stay tappable: B-03.
-const double kCalendarCellMinHeight = AppDimensions.minTouchTarget;
 
 /// The width a week grid gives each cell, for the text in it to be sized
 /// against. The grid sits in an `IntrinsicHeight`, which cannot host a
@@ -57,42 +58,6 @@ class CalendarCellWidth extends InheritedWidget {
 
   @override
   bool updateShouldNotify(CalendarCellWidth old) => width != old.width;
-}
-
-/// What a cell's frame takes of its width: padding and the thicker edge.
-const double kCalendarCellChrome =
-    AppDimensions.space16 + AppDimensions.borderWidthOutlinedEdge * 2;
-
-/// What every cell of the table shares: the border, the radius and the chosen
-/// state. A cell never draws its own frame.
-class CalendarCellFrame extends StatelessWidget {
-  const CalendarCellFrame({
-    super.key,
-    required this.child,
-    this.selected = false,
-    this.fillWhenSelected = true,
-  });
-
-  final Widget child;
-  final bool selected;
-
-  /// A cell that sits under an ink press keeps its fill off, or the fill
-  /// would cover the press; the border alone then marks it chosen.
-  final bool fillWhenSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return ButleryOutlinedBox(
-      color: selected && fillWhenSelected ? cs.surfaceContainerHighest : null,
-      borderColor: selected ? cs.onSurface : cs.outlineVariant,
-      borderWidth: selected ? 1.5 : 1,
-      radius: AppDimensions.radiusControl,
-      padding: const EdgeInsets.all(AppDimensions.space8),
-      constraints: const BoxConstraints(minHeight: kCalendarCellMinHeight),
-      child: child,
-    );
-  }
 }
 
 /// A place with no dish: a plus the whole cell answers to.
@@ -140,7 +105,12 @@ class CalendarEmptyCell extends StatelessWidget {
       excludeSemantics: true,
       onTap: () => onTap(day, slot),
       child: Material(
-        type: MaterialType.transparency,
+        color: lit
+            ? Colors.transparent
+            : context.modeColors.surfaceCard.withValues(
+                alpha: AppOpacity.onInk54,
+              ),
+        borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
         child: PressFill(
           surface: PressSurface.base,
           child: InkWell(
@@ -153,12 +123,12 @@ class CalendarEmptyCell extends StatelessWidget {
                 ? CalendarCellFrame(
                     selected: true,
                     fillWhenSelected: false,
+                    platedByPress: true,
                     child: plus,
                   )
-                : ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minHeight: kCalendarCellMinHeight,
-                    ),
+                : CalendarCellFrame(
+                    empty: true,
+                    platedByPress: true,
                     child: plus,
                   ),
           ),
@@ -332,7 +302,8 @@ class CalendarDishCell extends StatelessWidget {
       button: true,
       selected: selectionMode ? selected : null,
       child: Material(
-        type: MaterialType.transparency,
+        color: context.modeColors.surfaceCard,
+        borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
         child: PressFill(
           surface: PressSurface.base,
           child: InkWell(
@@ -340,6 +311,7 @@ class CalendarDishCell extends StatelessWidget {
             onTap: onTap,
             child: CalendarCellFrame(
               selected: selected,
+              platedByPress: true,
               child: Stack(
                 children: [
                   if (edgeColor case final color?)

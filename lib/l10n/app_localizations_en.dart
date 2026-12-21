@@ -14114,6 +14114,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pantryShowRecipes => 'Show recipes';
 
   @override
+  String get pantryRecipesPromptExpiring => 'Want recipe ideas that use them?';
+
+  @override
   String get pantryRecipesTitle => 'Recipes with what you have';
 
   @override
@@ -23999,6 +24002,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get weeklyMealActionsWhoEats => 'Who is eating?';
+
+  @override
+  String weeklyMealActionsSwapBack(String title) {
+    return 'Swap back to $title';
+  }
 
   @override
   String get weeklyMealActionsMove => 'Move';

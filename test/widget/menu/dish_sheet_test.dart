@@ -115,4 +115,43 @@ void main() {
       expect(find.byKey(ValueKey('dish-sheet-${action.name}')), findsOneWidget);
     }
   });
+
+  testWidgets('shows the allergen line and "Byt tillbaka", which closes the '
+      'sheet with that action', (tester) async {
+    DishSheetResult? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('sv'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => result = await showModalBottomSheet(
+                context: context,
+                builder: (_) => DishSheet(
+                  title: 'Soppa',
+                  subtitle: 'Mån · Middag',
+                  showWhoEats: false,
+                  allergenLine: const Text('Innehåller nötter'),
+                  swapBackTitle: 'Pasta',
+                  loadSuggestions: () async => const [],
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Innehåller nötter'), findsOneWidget);
+    await tester.tap(find.text('Byt tillbaka till Pasta'));
+    await tester.pumpAndSettle();
+
+    expect(result?.action, DishAction.swapBack);
+  });
 }

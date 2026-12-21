@@ -21581,6 +21581,12 @@ abstract class AppLocalizations {
   /// **'Visa recept'**
   String get pantryShowRecipes;
 
+  /// No description provided for @pantryRecipesPromptExpiring.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vill du ha förslag på recept som använder dem?'**
+  String get pantryRecipesPromptExpiring;
+
   /// No description provided for @pantryRecipesTitle.
   ///
   /// In sv, this message translates to:
@@ -36232,6 +36238,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Vilka äter?'**
   String get weeklyMealActionsWhoEats;
+
+  /// Meal actions sheet: put back the dish Byt rätt replaced
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt tillbaka till {title}'**
+  String weeklyMealActionsSwapBack(String title);
 
   /// Meal actions sheet: weeklyMealActionsMove
   ///

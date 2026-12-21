@@ -14000,6 +14000,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get pantryShowRecipes => 'Visa recept';
 
   @override
+  String get pantryRecipesPromptExpiring =>
+      'Vill du ha förslag på recept som använder dem?';
+
+  @override
   String get pantryRecipesTitle => 'Recept med det du har';
 
   @override
@@ -23795,6 +23799,11 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get weeklyMealActionsWhoEats => 'Vilka äter?';
+
+  @override
+  String weeklyMealActionsSwapBack(String title) {
+    return 'Byt tillbaka till $title';
+  }
 
   @override
   String get weeklyMealActionsMove => 'Flytta';

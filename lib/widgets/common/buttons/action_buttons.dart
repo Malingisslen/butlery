@@ -365,6 +365,7 @@ class ActionButtons {
     ButtonStyle? style,
     bool enablePressAnimation = true,
     bool iconAtEnd = false,
+    bool underlined = false,
   }) {
     final effectiveOnPressed = isLoading ? PlateLineButton.ignore : onPressed;
     final effectiveLabel = BusyButtonSemantics.visibleLabel(
@@ -390,7 +391,13 @@ class ActionButtons {
           Flexible(
             // BUT-2193: a label wraps rather than ellipsising; a button
             // never cuts its own name (systemtextstorlek).
-            child: Text(effectiveLabel, textAlign: TextAlign.center),
+            child: Text(
+              effectiveLabel,
+              textAlign: TextAlign.center,
+              style: underlined
+                  ? const TextStyle(decoration: TextDecoration.underline)
+                  : null,
+            ),
           ),
           if (icon != null && !isLoading && iconAtEnd)
             Padding(
