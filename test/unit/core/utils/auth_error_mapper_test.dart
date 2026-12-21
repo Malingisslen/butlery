@@ -66,6 +66,13 @@ void main() {
     );
   });
 
+  test('admin-restricted-operation → errorSignupClosed', () {
+    expect(
+      mapAuthErrorToMessage(_err('admin-restricted-operation')),
+      l.errorSignupClosed,
+    );
+  });
+
   test('too-many-requests → errorTooManyAttempts', () {
     expect(
       mapAuthErrorToMessage(_err('too-many-requests')),

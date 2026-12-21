@@ -479,6 +479,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get errorSignupClosed => 'New accounts can\'t be created right now.';
+
+  @override
   String get errorSignupNotInvited =>
       'Butlery is open to invited people only right now.';
 

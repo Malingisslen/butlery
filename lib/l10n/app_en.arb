@@ -399,6 +399,7 @@
       }
     }
   },
+  "errorSignupClosed": "New accounts can't be created right now.",
   "errorSignupNotInvited": "Butlery is open to invited people only right now.",
   "errorSignupGateUnavailable": "The account could not be created right now. Please try again in a moment.",
   "errorSignupRefusedUnmarked": "Butlery is open to invited people only right now. Have you been invited? Please try again in a moment.",
