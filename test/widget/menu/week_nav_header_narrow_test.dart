@@ -65,9 +65,7 @@ void main() {
                       range: _range,
                       onPrev: () {},
                       onNext: () {},
-                      onSelectMode: () {},
-                      onCopyWeek: () {},
-                      onClearWeek: () {},
+                      onToday: () {},
                     ),
                   ],
                 ),
@@ -102,13 +100,16 @@ void main() {
 
         // Every button is a 48 dp tap target, and can be tapped.
         final buttons = find.byType(IconButton);
-        expect(buttons, findsNWidgets(3));
+        expect(buttons, findsNWidgets(2));
         for (final element in buttons.evaluate()) {
           final size = tester.getSize(find.byWidget(element.widget));
           expect(size.width, greaterThanOrEqualTo(48));
           expect(size.height, greaterThanOrEqualTo(48));
         }
-        expect(find.byTooltip('Fler åtgärder').hitTestable(), findsOneWidget);
+        expect(
+          find.byKey(WeekNavHeader.todayKey).hitTestable(),
+          findsOneWidget,
+        );
       });
     }
   }
@@ -139,7 +140,7 @@ void main() {
                   range: _range,
                   onPrev: () {},
                   onNext: () {},
-                  onClearWeek: () {},
+                  onToday: () {},
                 ),
               ],
             ),
@@ -150,7 +151,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byKey(WeekNavHeader.actionsRowKey), findsOneWidget);
-    expect(find.byKey(WeekNavHeader.weekActionsKey), findsOneWidget);
+    expect(find.byKey(WeekNavHeader.todayKey), findsOneWidget);
   });
 
   testWidgets('the actions stay on the label row when there is room', (
@@ -174,9 +175,7 @@ void main() {
                 range: _range,
                 onPrev: () {},
                 onNext: () {},
-                onSelectMode: () {},
-                onCopyWeek: () {},
-                onClearWeek: () {},
+                onToday: () {},
               ),
             ],
           ),

@@ -3,23 +3,36 @@
 // "Lägg till vara" as a sheet from below (Malin 2026-12-08): the same fields
 // as the dialog it replaced, with amount and unit on one row, the category
 // filled in from the name and marked as a suggestion, and the note behind a
-// link. No suggestions of items yet: those wait for Malin's answer.
+// link. Items are suggested from the pantry and the ingredient registry while
+// the name is typed (V-141).
 
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/swedish_decimal_input.dart';
 import 'package:butlery/core/utils/validation_utils.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
+import 'package:butlery/services/shopping/shopping_item_suggester.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
+import 'package:butlery/widgets/common/chips/butlery_action_chip.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
 
 class ShoppingAddItemSheet extends StatefulWidget {
-  const ShoppingAddItemSheet({super.key, required this.suggestCategory});
+  const ShoppingAddItemSheet({
+    super.key,
+    required this.suggestCategory,
+    this.suggester,
+  });
+
+  /// Read when the sheet opens; nothing is suggested until it has arrived.
+  final Future<ShoppingItemSuggester>? suggester;
 
   /// The category the app would put [name] in, or null when it has no idea.
   final String? Function(String name) suggestCategory;
@@ -41,16 +54,40 @@ class _ShoppingAddItemSheetState extends State<ShoppingAddItemSheet> {
   bool _suggested = false;
   bool _settingCategory = false;
   bool _noteOpen = false;
+  ShoppingItemSuggester _suggester = ShoppingItemSuggester.empty;
+  List<String> _names = const [];
 
   @override
   void initState() {
     super.initState();
+    unawaited(_loadSuggester());
+    _nameController.addListener(_refreshNames);
     _nameController.addListener(_suggestCategory);
     _categoryController.addListener(_onCategoryEdited);
   }
 
+  Future<void> _loadSuggester() async {
+    final loaded = await widget.suggester;
+    if (loaded == null || !mounted) return;
+    _suggester = loaded;
+    _refreshNames();
+  }
+
+  void _refreshNames() {
+    if (!mounted) return;
+    final names = _suggester.suggest(_nameController.text);
+    if (listEquals(names, _names)) return;
+    setState(() => _names = names);
+  }
+
+  void _pickName(String name) {
+    _nameController.text = name;
+    _nameController.selection = TextSelection.collapsed(offset: name.length);
+  }
+
   @override
   void dispose() {
+    _nameController.removeListener(_refreshNames);
     _nameController.removeListener(_suggestCategory);
     _categoryController.removeListener(_onCategoryEdited);
     _nameController.dispose();
@@ -122,6 +159,22 @@ class _ShoppingAddItemSheetState extends State<ShoppingAddItemSheet> {
                   autofocus: true,
                   validator: ValidationUtils.validateShoppingItemName,
                 ),
+                if (_names.isNotEmpty)
+                  Padding(
+                    key: const ValueKey('shopping-add-suggestions'),
+                    padding: const EdgeInsets.only(top: AppDimensions.space8),
+                    child: Wrap(
+                      spacing: AppDimensions.space8,
+                      runSpacing: AppDimensions.space4,
+                      children: [
+                        for (final name in _names)
+                          ButleryActionChip(
+                            label: name,
+                            onPressed: () => _pickName(name),
+                          ),
+                      ],
+                    ),
+                  ),
                 const SizedBox(height: AppDimensions.space8),
                 Row(
                   children: [

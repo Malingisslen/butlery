@@ -2450,6 +2450,12 @@ abstract class AppLocalizations {
   /// **'Rensa veckan'**
   String get menuClear;
 
+  /// No description provided for @menuDiscardSuggestion.
+  ///
+  /// In sv, this message translates to:
+  /// **'Förkasta förslaget'**
+  String get menuDiscardSuggestion;
+
   /// No description provided for @menuShared.
   ///
   /// In sv, this message translates to:

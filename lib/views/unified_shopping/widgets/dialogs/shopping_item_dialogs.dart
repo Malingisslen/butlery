@@ -10,7 +10,12 @@ import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/unified_shopping_viewmodel.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
+import 'package:butlery/core/providers/application_provider.dart'
+    show ServiceLocator;
+import 'package:butlery/services/pantry/pantry_service.dart';
+import 'package:butlery/services/parsing/ingredient_registry_service.dart';
 import 'package:butlery/services/shopping/ingredient_categorizer.dart';
+import 'package:butlery/services/shopping/shopping_item_suggester.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/core/utils/swedish_decimal_input.dart';
 import 'package:butlery/core/utils/validation_utils.dart';
@@ -28,6 +33,7 @@ class ShoppingItemDialogs {
     final result = await showButlerySheet<UnifiedShoppingItem>(
       context: context,
       builder: (context) => ShoppingAddItemSheet(
+        suggester: _loadSuggester(viewModel),
         suggestCategory: (name) => _CategorySuggester.suggest(
           name,
           savedCategory: viewModel.savedCategoryFor(name),
@@ -72,6 +78,30 @@ class ShoppingItemDialogs {
         }
       }
     }
+  }
+
+  /// The registry is in memory; the pantry is read once and, if that fails,
+  /// left out: a missing suggestion never stops an add.
+  static Future<ShoppingItemSuggester> _loadSuggester(
+    UnifiedShoppingViewModel viewModel,
+  ) async {
+    final registry = ServiceLocator.tryGet<IngredientRegistryService>();
+    final registryNames = registry?.allIngredients ?? const <String>{};
+    final userId = viewModel.currentUserId;
+    var pantryNames = const <String>[];
+    final pantry = ServiceLocator.tryGet<PantryService>();
+    if (pantry != null && userId != null) {
+      try {
+        final items = await pantry.getAll(userId);
+        pantryNames = [for (final item in items) item.ingredientName];
+      } on Object {
+        // Suggestions from the pantry are a convenience.
+      }
+    }
+    return ShoppingItemSuggester(
+      pantryNames: pantryNames,
+      registryNames: registryNames,
+    );
   }
 
   /// Editing is class 3: no receipt on success, so

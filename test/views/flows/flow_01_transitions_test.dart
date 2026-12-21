@@ -53,7 +53,7 @@ import 'package:butlery/widgets/menu/veckomeny_cloche_reveal.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_header.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
 import 'package:butlery/widgets/menu/calendar/tray_place_sheet.dart';
-import 'package:butlery/widgets/menu/veckomeny_selection_widgets.dart';
+import 'package:butlery/widgets/menu/veckomeny_generating_week.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
 import 'veckomeny_flow_harness.dart';
@@ -88,14 +88,14 @@ void main() {
         await tester.pump(const Duration(milliseconds: 400));
 
         expect(find.text(_sv.weeklyMenuOverwriteConfirm), findsNothing);
-        expect(find.byType(VeckomenyGeneratingOverlay), findsOneWidget);
+        expect(find.byType(VeckomenyGeneratingWeek), findsOneWidget);
         expect(find.text(_sv.weekMenuPlanningTitle), findsWidgets);
         expect(h.menu.generations, 1);
 
         h.menu.hold!.complete();
         await tester.pumpAndSettle();
 
-        expect(find.byType(VeckomenyGeneratingOverlay), findsNothing);
+        expect(find.byType(VeckomenyGeneratingWeek), findsNothing);
         // The suggestion goes into the saved week at once, and the calendar
         // that draws it is the tab the view lands in.
         expect(h.repository.saves, hasLength(1));
@@ -182,7 +182,7 @@ void main() {
 
         await h.generate(tester, 'tre middagar');
         await tester.pump(const Duration(milliseconds: 400));
-        expect(find.byType(VeckomenyGeneratingOverlay), findsOneWidget);
+        expect(find.byType(VeckomenyGeneratingWeek), findsOneWidget);
 
         h.connectivity.set(online: false);
         h.menu.hold!.complete();
@@ -737,13 +737,13 @@ void main() {
           ..hold = Completer<void>();
         await h.generate(tester, 'två andra middagar');
         await tester.pump(const Duration(milliseconds: 400));
-        expect(find.byType(VeckomenyGeneratingOverlay), findsOneWidget);
+        expect(find.byType(VeckomenyGeneratingWeek), findsOneWidget);
         expect(find.text(_sv.weekMenuPlanningCancelNote), findsOneWidget);
 
         await tester.tap(find.text(_sv.weekMenuPlanningCancel));
         await tester.pump();
         await tester.pump();
-        expect(find.byType(VeckomenyGeneratingOverlay), findsNothing);
+        expect(find.byType(VeckomenyGeneratingWeek), findsNothing);
         final prompt = tester.widget<TextField>(find.byType(TextField).first);
         expect(prompt.focusNode?.hasFocus, isTrue);
 
@@ -782,7 +782,7 @@ void main() {
         // 11 s, 31 s and 40 s into the planning.
         for (final step in [11, 20, 9]) {
           await tester.pump(Duration(seconds: step));
-          expect(find.byType(VeckomenyGeneratingOverlay), findsOneWidget);
+          expect(find.byType(VeckomenyGeneratingWeek), findsOneWidget);
           expect(find.textContaining('bakgrund'), findsNothing);
           expect(find.byType(Dialog), findsNothing);
         }

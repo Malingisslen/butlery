@@ -1576,6 +1576,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get menuClear => 'Rensa veckan';
 
   @override
+  String get menuDiscardSuggestion => 'Förkasta förslaget';
+
+  @override
   String get menuShared => 'Veckomenyn är delad.';
 
   @override

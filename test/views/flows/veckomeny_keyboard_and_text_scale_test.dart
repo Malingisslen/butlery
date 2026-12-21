@@ -10,8 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/l10n/app_localizations_sv.dart';
-import 'package:butlery/widgets/menu/veckomeny_planning_cancel_footer.dart';
-import 'package:butlery/widgets/menu/veckomeny_selection_widgets.dart';
+import 'package:butlery/widgets/menu/veckomeny_generating_week.dart';
 
 import 'veckomeny_flow_harness.dart';
 
@@ -98,7 +97,7 @@ void main() {
       h.menu.hold = Completer<void>();
       await h.generate(tester, 'två middagar');
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.byType(VeckomenyGeneratingOverlay), findsOneWidget);
+      expect(find.byType(VeckomenyGeneratingWeek), findsOneWidget);
 
       tester.view.physicalSize = screen;
       tester.platformDispatcher.textScaleFactorTestValue = textScale;
@@ -116,7 +115,7 @@ void main() {
         reason: 'something in the planning view overflows',
       );
 
-      final cancel = find.byKey(VeckomenyPlanningCancelFooter.buttonKey);
+      final cancel = find.byKey(VeckomenyGeneratingWeek.cancelKey);
       await tester.ensureVisible(cancel);
       await tester.pump();
       expect(
@@ -128,7 +127,7 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.byType(VeckomenyGeneratingOverlay), findsNothing);
+      expect(find.byType(VeckomenyGeneratingWeek), findsNothing);
 
       h.menu.hold!.complete();
       await tester.pumpAndSettle();

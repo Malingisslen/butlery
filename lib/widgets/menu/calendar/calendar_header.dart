@@ -22,15 +22,12 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/feedback/partial_outcome.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_drag.dart';
 
 const double _kNavIconWidth = 48;
 
 /// A text button is wider than the icon button the estimate counts it as.
 const double _kTodayExtraWidth = 48;
-
-enum _WeekAction { select, copy, clear }
 
 /// Measured text can come out a pixel or two narrower than it paints.
 const double _kLabelSlack = AppDimensions.space8;
@@ -56,18 +53,6 @@ class WeekNavHeader extends StatelessWidget {
   final VoidCallback onPrev;
   final VoidCallback onNext;
 
-  /// Optional "Rensa veckan" callback. When provided, a trash icon button
-  /// is shown on the trailing side so the user can clear the visible week.
-  final VoidCallback? onClearWeek;
-
-  /// BUT-1043: optional "Kopiera denna vecka → nästa vecka" callback. Shown
-  /// as a copy icon when the visible week has entries to copy forward.
-  final VoidCallback? onCopyWeek;
-
-  /// BUT-1043: optional "Välj flera att flytta" callback that opens
-  /// multi-select mode. Shown when there are entries to select+move.
-  final VoidCallback? onSelectMode;
-
   /// Shown only when the visible week is not the current one.
   final VoidCallback? onToday;
 
@@ -77,9 +62,6 @@ class WeekNavHeader extends StatelessWidget {
     required this.range,
     required this.onPrev,
     required this.onNext,
-    this.onClearWeek,
-    this.onCopyWeek,
-    this.onSelectMode,
     this.onToday,
   });
 
@@ -88,9 +70,6 @@ class WeekNavHeader extends StatelessWidget {
 
   /// Key of the "Till i dag" button.
   static const Key todayKey = ValueKey('week-nav-today');
-
-  /// Key of the week's overflow menu.
-  static const Key weekActionsKey = ValueKey('week-nav-more');
 
   /// Key of the second row that holds the week actions when they do not fit
   /// beside the label.
@@ -105,46 +84,12 @@ class WeekNavHeader extends StatelessWidget {
     final rangeStyle = AppTextStyles.labelMedium.copyWith(
       color: cs.onSurfaceVariant,
     );
-    // What is done seldom shares one overflow menu, as in the root bar, so
-    // the label keeps its room.
     final actions = <Widget>[
       if (onToday != null)
         ButleryTextButton(
           key: todayKey,
           label: context.l10n.weeklyMenuToTodayAction,
           onPressed: onToday,
-        ),
-      if (onSelectMode != null || onCopyWeek != null || onClearWeek != null)
-        ButleryMenu<_WeekAction>(
-          key: weekActionsKey,
-          semanticLabel: context.l10n.rootBarMoreActions,
-          onSelected: (action) => switch (action) {
-            _WeekAction.select => onSelectMode?.call(),
-            _WeekAction.copy => onCopyWeek?.call(),
-            _WeekAction.clear => onClearWeek?.call(),
-          },
-          choices: [
-            if (onSelectMode != null)
-              ButleryMenuChoice<_WeekAction>(
-                value: _WeekAction.select,
-                icon: ButleryIcons.listCheck,
-                label: context.l10n.weeklyMenuSelectAction,
-              ),
-            if (onCopyWeek != null)
-              ButleryMenuChoice<_WeekAction>(
-                value: _WeekAction.copy,
-                icon: ButleryIcons.copy,
-                label: context.l10n.weeklyMenuCopyToNextAction,
-              ),
-            if (onClearWeek != null)
-              ButleryMenuChoice<_WeekAction>(
-                value: _WeekAction.clear,
-                icon: ButleryIcons.trash2,
-                label: context.l10n.weeklyMenuClearWeekAction,
-                danger: true,
-                dividerBefore: true,
-              ),
-          ],
         ),
     ];
     return DecoratedBox(

@@ -57,7 +57,7 @@ final _screens = <_KeyScreen>[
   // Dishes swapped with "Byt rätt" carry the swap mark in their cell.
   _KeyScreen('veckomeny_bytt', host: veckomenySwappedHost),
   // "Planerar veckan" after 6 s, when the slower line shows
-  // (VeckomenyGeneratingOverlay.slowAfter).
+  // (VeckomenyGeneratingWeek.slowAfter).
   const _KeyScreen(
     'veckogenerering_6s',
     row: 'veckogenerering::LOADING',

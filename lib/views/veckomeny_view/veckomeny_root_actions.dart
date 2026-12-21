@@ -4,13 +4,27 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/menu/week_template_entry.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/views/recurring_day_rules/recurring_day_rules_view.dart';
+import 'package:butlery/views/veckomeny_view/veckomeny_dish_wishes.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
+import 'package:butlery/widgets/menu/calendar/meal_actions.dart';
+import 'package:butlery/widgets/menu/calendar/week_copy.dart';
 import 'package:butlery/widgets/menu/group_menu_entry_button.dart';
 
-enum _RootAction { dishWishes, fixedDays, saveWeek, shareImage, save, clear }
+enum _RootAction {
+  dishWishes,
+  fixedDays,
+  select,
+  copyWeek,
+  saveWeek,
+  shareImage,
+  save,
+  discard,
+  clearWeek,
+}
 
 /// The week menu's root-bar actions: the group week keeps its icon (it is
 /// reached from here and from the group chat, BUT-1971); what is done seldom
@@ -26,8 +40,24 @@ List<Widget> buildVeckomenyRootActions(
   required bool canShareImage,
   bool readOnly = false,
   required VoidCallback onShareImage,
-  VoidCallback? onOpenDishWishes,
+  required WeeklyMenuPlanViewModel planViewModel,
+
+  /// False for a live menu and for a teen, who cannot change the week.
+  required bool weekEditable,
 }) {
+  final planVm = planViewModel;
+  final onOpenDishWishes = VeckomenyDishWishes.offered(context, planVm)
+      ? () => VeckomenyDishWishes.openPage(context, planVm)
+      : null;
+  final onSelectMode = weekEditable && planVm.hasEntries
+      ? planVm.beginSelection
+      : null;
+  final onCopyWeek = weekEditable && planVm.hasEntries
+      ? () => copyWeekToNextWithResult(context, planVm)
+      : null;
+  final onClearWeek = weekEditable && (planVm.hasEntries || planVm.hasOverflow)
+      ? () => clearWeekWithUndo(context, planVm)
+      : null;
   return [
     const GroupMenuEntryButton(),
     ButleryMenu<_RootAction>(
@@ -47,8 +77,14 @@ List<Widget> buildVeckomenyRootActions(
             onShareImage();
           case _RootAction.save:
             onSave();
-          case _RootAction.clear:
+          case _RootAction.select:
+            onSelectMode?.call();
+          case _RootAction.copyWeek:
+            onCopyWeek?.call();
+          case _RootAction.discard:
             onClear();
+          case _RootAction.clearWeek:
+            onClearWeek?.call();
         }
       },
       choices: [
@@ -66,6 +102,18 @@ List<Widget> buildVeckomenyRootActions(
             value: _RootAction.fixedDays,
             icon: ButleryIcons.refreshCw,
             label: context.l10n.recurringRulesTitle,
+          ),
+        if (onSelectMode != null)
+          ButleryMenuChoice<_RootAction>(
+            value: _RootAction.select,
+            icon: ButleryIcons.listCheck,
+            label: context.l10n.weeklyMenuSelectAction,
+          ),
+        if (onCopyWeek != null)
+          ButleryMenuChoice<_RootAction>(
+            value: _RootAction.copyWeek,
+            icon: ButleryIcons.copy,
+            label: context.l10n.weeklyMenuCopyToNextAction,
           ),
         // The week itself, not the suggestion on screen.
         if (canSaveWeek)
@@ -88,12 +136,21 @@ List<Widget> buildVeckomenyRootActions(
             label: context.l10n.menuShareAsImage,
             subtitle: context.l10n.menuShareAsImageHint,
           ),
-        // A clear would empty the menu for everyone it is shared with.
+        // A discard would empty the menu for everyone it is shared with.
         if (viewModel.hasMenu && !isLiveMenu && !readOnly)
           ButleryMenuChoice<_RootAction>(
-            value: _RootAction.clear,
+            value: _RootAction.discard,
             icon: ButleryIcons.x,
-            label: context.l10n.menuClear,
+            label: context.l10n.menuDiscardSuggestion,
+            dividerBefore: true,
+          ),
+        // The saved week, with an undo; the suggestion above is separate.
+        if (onClearWeek != null)
+          ButleryMenuChoice<_RootAction>(
+            value: _RootAction.clearWeek,
+            icon: ButleryIcons.trash2,
+            label: context.l10n.weeklyMenuClearWeekAction,
+            danger: true,
           ),
       ],
     ),

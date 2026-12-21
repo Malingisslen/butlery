@@ -23,6 +23,7 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/shopping/ingredient_categorizer.dart` (pure-compute rule engine — no async, no Firebase)
 - `lib/services/shopping/shopping_dietary_hints.dart` (pure function — which allergy reminder
   a shopping row gets from its ingredient properties; no async, no Firebase)
+- `lib/services/shopping/shopping_item_suggester.dart` (pure function — which items "Lägg till vara" offers while the name is typed, from names it is handed; no async, no Firebase, no AI)
 - `lib/services/shopping/dismissed_dietary_hints_store.dart` (device-local SharedPreferences
   store for ticked-away reminders; no Firebase, never throws)
 - `lib/services/menu/stock_lunch_planner.dart` (pure function — which fridge and freezer
