@@ -150,7 +150,7 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-92 | "vara" i skafferiet (ersätter ingrediens) | M A4 | BYGGT | källan (meny-inkop-genomgang/plan.md A4) är ett ordbyte "ingrediens" -> "vara", inte en ersättning: app_sv.arb pantryAddIngredient = "Lägg till vara". Raden var felläst; fältetiketten pantryIngredientLabel "Ingrediens" kvar (läst 2026-12-20) <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 | V-93 | "Samarbetslista" ersatt av "delad lista" | M A4 | BYGGT | ingen träff för "samarbetslista" i lib eller app_sv.arb | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-94 | "Vilka äter?" och "Dela som bild" använder de nya orden | M A4, VMD | BYGGT | app_sv.arb | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-95 | Nya ord registrerade i design/ordlista.json | M E | DELVIS | design/ordlista.json (11 ord, 2 tecken) upprätthålls av test/architecture/ordlista_test.dart:95,109. Planens nya ord finns inte som lista i repot, så avstämningen går inte att göra mekaniskt | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
+| V-95 | Nya ord registrerade i design/ordlista.json | M E, Malin 2026-12-21 (kort om att stryka löftet) | SKIPPAD | Malins beslut 2026-12-21: planen nämner inga nya ord, löftet stryks | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 
 ## 11. Inköpslistan och rader (2485, 2483, 2531, 2545, 2491)
 
@@ -171,7 +171,7 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-108 | Receptknappen "Lägg i inköpslistan" ger rad med receptnamn utan dag | U 2485, IR §2 | BYGGT | recipe_pantry_check.dart:50-63 och shopping_origin_parts.dart:55-66 ger raden receptnamnet utan dag. Test recipe_pantry_check_test.dart:136 | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 | V-109 | BUT-2531: receptets vara slås inte ihop med veckans rad | IR §3, U 2485 | BYGGT | En rad veckan skrivit summeras inte med receptets mängd (shopping_item_management_module.dart:246-250); test shopping_item_management_module_test.dart:582-586 (BUT-2531) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-110 | Delad lista visar rätterna för alla medlemmar | U 2485 | BYGGT | origins följer med raden in i delad lista och visas för alla medlemmar (collaborative_item_card.dart, shopping_origins_sheet.dart; test collaborative_item_card_origins_test.dart) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| V-111 | Export och radering av origins | U 2485, IR §2 | DELVIS | Export: shared-residue.ts:90,391, test shared-residue.test.ts:344-345. Radering: egna listrader med rätter försvinner hela, på en lista andra behåller och i en engångsdelning står receptnamnen kvar (ACCEPTED_DEVIATIONS BUT-2485, den halvan väntar på Malin); account-deletion-cascade-shared-content.test.ts fäster båda (scenario scenario_shoppingRowOriginsFollowTheRow, sex rödprövade mutanter) | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
+| V-111 | Export och radering av origins | U 2485, IR §2, Malin 2026-12-21 (receptnamn står kvar) | BYGGT | Export: shared-residue.ts:90,391, test shared-residue.test.ts:344-345. Radering: egna listrader med rätter försvinner hela, på en lista andra behåller och i en engångsdelning står receptnamnen kvar (ACCEPTED_DEVIATIONS BUT-2485, Malin 21 dec: de står kvar); account-deletion-cascade-shared-content.test.ts fäster båda (scenario scenario_shoppingRowOriginsFollowTheRow, sex rödprövade mutanter) | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 | V-112 | BUT-2535: "Från veckomenyn" på tom lista öppnar kontrollrutan när veckan har rätter | VM , U 2533 | BYGGT | veckomeny_shopping_flow.dart (öppnar bara om dishes > 0) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 
 ## 12. Dela som bild (2543)
@@ -226,10 +226,10 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 ## Summering
 
 - Antal rader: 141 (V-01 till V-141) <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-- BYGGT: 126 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
-- DELVIS: 3 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
+- BYGGT: 127 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
+- DELVIS: 1 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 - EJ BYGGT: 10 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 - EJ BEVISAT: 0 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
-- SKIPPAD: 2 (V-16, Malin 2026-12-20; V-35, Malin 2026-12-20) <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
+- SKIPPAD: 3 (V-16, Malin 2026-12-20; V-35, Malin 2026-12-20; V-95, Malin 2026-12-21) <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 
 EJ BEVISAT betyder att sökningen inte hittade bevis, inte att funktionen saknas. Flera av dessa går att kontrollera med en fortsatt läsning av respektive fil.

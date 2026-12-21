@@ -8640,3 +8640,5 @@ The code does this:
 drog av") and "Lagat idag" marks the dish cooked on the household week, teens included ("Ja, även
 när en tonåring trycker"). Retires "P3, default taken, awaiting Malin" and "P4 default taken,
 awaiting Malin" in the del 8 entry above (BUT-2561 del 8).
+
+**RESOLVED 2026-12-21 — Malin:** recipe names (`origins`) on shopping rows that others keep stay after the account is erased ("Ja, de står kvar"). Retires "that half default taken, awaiting Malin" in the BUT-2485 origins entry (BUT-2485, V-111).
