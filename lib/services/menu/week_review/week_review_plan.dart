@@ -1,0 +1,182 @@
+/// What settling a week takes and writes (hushållet del 8), as pure
+/// functions over what the service has read.
+library;
+
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/pantry/pantry_item.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/repositories/interfaces/week_review_repository.dart';
+import 'package:butlery/services/pantry/cooked_pantry_plan.dart';
+
+/// One of the reviewed week's dinners.
+class WeekReviewDinner {
+  final WeeklyMenuPlanEntry entry;
+
+  /// The day it is planned for, local midnight.
+  final DateTime date;
+
+  /// When it was already marked cooked ("Lagat idag" by the person, or the
+  /// household's mark): shown locked as "Lagad tisdag" and never taken from
+  /// the pantry again (S-12).
+  final DateTime? cookedOn;
+
+  const WeekReviewDinner({
+    required this.entry,
+    required this.date,
+    required this.cookedOn,
+  });
+
+  bool get alreadyCooked => cookedOn != null;
+}
+
+/// The week's dinners with a recipe, in day order. An entry the household
+/// marked cooked, or whose recipe has a cook event of the person's in the
+/// week, is already cooked. Each event is used once: first by a dinner of
+/// its own day, then by the nearest open dinner of that recipe.
+List<WeekReviewDinner> weekReviewDinners(
+  WeeklyMenuPlan plan,
+  List<({String recipeId, DateTime cookedAt})> events,
+) {
+  final dinners = [
+    for (final e in plan.entries)
+      if (e.slot == MealSlot.middag && e.recipeId.isNotEmpty) e,
+  ]..sort((a, b) => a.day.index.compareTo(b.day.index));
+  final start = plan.weekStartDate;
+  DateTime dateOf(WeeklyMenuPlanEntry e) =>
+      DateTime(start.year, start.month, start.day + e.day.index);
+  bool sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+  final unused = [...events];
+  final cookedOn = <String, DateTime>{};
+  for (final entry in dinners) {
+    if (plan.cooked.isCooked(entry.id)) cookedOn[entry.id] = dateOf(entry);
+  }
+  for (final entry in dinners) {
+    if (cookedOn.containsKey(entry.id)) continue;
+    final date = dateOf(entry);
+    final i = unused.indexWhere(
+      (ev) => ev.recipeId == entry.recipeId && sameDay(ev.cookedAt, date),
+    );
+    if (i >= 0) cookedOn[entry.id] = unused.removeAt(i).cookedAt;
+  }
+  for (final entry in dinners) {
+    if (cookedOn.containsKey(entry.id)) continue;
+    final date = dateOf(entry);
+    final matching = unused.where((ev) => ev.recipeId == entry.recipeId);
+    if (matching.isEmpty) continue;
+    final nearest = matching.reduce(
+      (a, b) =>
+          a.cookedAt.difference(date).abs() <= b.cookedAt.difference(date).abs()
+          ? a
+          : b,
+    );
+    unused.remove(nearest);
+    cookedOn[entry.id] = nearest.cookedAt;
+  }
+  return [
+    for (final entry in dinners)
+      WeekReviewDinner(
+        entry: entry,
+        date: dateOf(entry),
+        cookedOn: cookedOn[entry.id],
+      ),
+  ];
+}
+
+/// What the dinners in [recipes] take from [pantry], as one plan over one
+/// snapshot (K5): a row two dinners use is taken once with both amounts,
+/// never below zero, and a row is emptied only when nothing is left.
+/// Each recipe is cooked at its own portions, as "Lagat idag" does without a
+/// portion picked.
+List<WeekReviewPantryTake> weekReviewTakes(
+  List<Recipe> recipes,
+  List<PantryItem> pantry,
+) {
+  final original = {for (final item in pantry) item.id: item};
+  var snapshot = [...pantry];
+  final taken = <String, double>{};
+  for (final recipe in recipes) {
+    final takes = CookedPantryPlan.of(
+      recipe,
+      portions: recipe.portions ?? 1,
+      pantry: snapshot,
+    );
+    if (takes.isEmpty) continue;
+    final byId = {for (final t in takes) t.item.id: t};
+    final next = <PantryItem>[];
+    for (final item in snapshot) {
+      final take = byId[item.id];
+      if (take == null) {
+        next.add(item);
+      } else if (!take.emptiesRow) {
+        next.add(item.copyWith(quantity: take.left));
+      }
+    }
+    snapshot = next;
+    for (final t in takes) {
+      taken[t.item.id] = (taken[t.item.id] ?? 0) + t.amount;
+    }
+  }
+  final left = {for (final item in snapshot) item.id};
+  return [
+    for (final entry in taken.entries)
+      if (original[entry.key] case final item?)
+        WeekReviewPantryTake(
+          itemId: entry.key,
+          amount: entry.value,
+          emptiesRow: !left.contains(entry.key),
+          row: {
+            'ingredientId': item.ingredientId,
+            'ingredientName': item.ingredientName,
+            'unit': item.unit,
+            'location': item.location.name,
+            if (item.isStaple) 'isStaple': true,
+          },
+        ),
+  ];
+}
+
+/// An event id the recipe's undo rule accepts (`[A-Za-z0-9]{1,128}`), the
+/// same for the same dinner on a retry (K6).
+String weekReviewEventId(String weekKey, String entryId) {
+  final raw = 'wr$weekKey$entryId'.replaceAll(RegExp('[^A-Za-z0-9]'), '');
+  return raw.length > 128 ? raw.substring(0, 128) : raw;
+}
+
+/// The hour a dinner counts as cooked on its day.
+const int kWeekReviewDinnerHour = 18;
+
+/// The cook events an answer writes: one for each ticked dinner not already
+/// cooked, at most one per day (K4), dated to the dinner's day and never
+/// later than [now] (K8: Sunday answered on Sunday is today, so "Lagat
+/// idag" after it is refused as a second cook). A recipe of the person's own
+/// ([ownRecipe] finds it) is counted once even when it was cooked twice.
+List<WeekReviewCook> weekReviewCooks({
+  required String weekKey,
+  required List<WeekReviewDinner> ticked,
+  required DateTime now,
+  required Recipe? Function(String recipeId) ownRecipe,
+}) {
+  final days = <DayOfWeek>{};
+  final bumped = <String>{};
+  final cooks = <WeekReviewCook>[];
+  for (final dinner in ticked) {
+    if (dinner.alreadyCooked || !days.add(dinner.entry.day)) continue;
+    final recipeId = dinner.entry.recipeId;
+    final d = dinner.date;
+    final at = DateTime(d.year, d.month, d.day, kWeekReviewDinnerHour);
+    final cookedAt = at.isAfter(now) ? now : at;
+    final own = ownRecipe(recipeId);
+    final bumps = own != null && bumped.add(recipeId);
+    cooks.add(
+      WeekReviewCook(
+        eventId: weekReviewEventId(weekKey, dinner.entry.id),
+        recipeId: recipeId,
+        cookedAt: cookedAt,
+        bumpsRecipe: bumps,
+        previousLastCookedAt: own?.lastCookedAt,
+      ),
+    );
+  }
+  return cooks;
+}
