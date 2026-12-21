@@ -109,7 +109,7 @@ void main() {
     });
 
     for (final mode in Brightness.values) {
-      testWidgets('OFFLINE (${mode.name}): the warning tint is accepted', (
+      testWidgets('OFFLINE (${mode.name}): the dark primary row is accepted', (
         tester,
       ) async {
         Widget banner(Color fill) => _page(
@@ -125,20 +125,17 @@ void main() {
           mode: mode,
         );
         final colors = ModeColors.of(mode);
-        await tester.pumpWidget(banner(colors.surfaceTintWarning));
+        await tester.pumpWidget(banner(themeFor(mode).colorScheme.primary));
         expect(
           offlineRule(tester, mode).map((v) => v.code),
           isNot(contains('BANNER_FILL')),
         );
-        // In light the success tint differs from the warning tint, so a
-        // banner filled with it is a wrong fill.
-        if (mode == Brightness.light) {
-          await tester.pumpWidget(banner(colors.surfaceTintSuccess));
-          expect(
-            offlineRule(tester, mode).map((v) => v.code),
-            contains('BANNER_FILL'),
-          );
-        }
+        // The old warning tint is no longer the banner's fill.
+        await tester.pumpWidget(banner(colors.surfaceTintWarning));
+        expect(
+          offlineRule(tester, mode).map((v) => v.code),
+          contains('BANNER_FILL'),
+        );
       });
     }
 

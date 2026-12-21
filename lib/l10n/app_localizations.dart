@@ -32133,29 +32133,29 @@ abstract class AppLocalizations {
   /// **'recept'**
   String get cookbookStatRecipes;
 
-  /// Skiss spår 9 (v71): label under the sort order in a cookbook's key figures
+  /// Cookbook page meta line: the cookbook is sorted alphabetically
   ///
   /// In sv, this message translates to:
-  /// **'sortering'**
-  String get cookbookStatSort;
+  /// **'Sorterad A–Ö'**
+  String get cookbookMetaSortedAlphabetical;
 
-  /// Skiss spår 9 (v71): the cookbook is sorted alphabetically
+  /// Cookbook page meta line: the cookbook has the user's own order
   ///
   /// In sv, this message translates to:
-  /// **'A–Ö'**
-  String get cookbookStatSortAlphabetical;
+  /// **'Egen ordning'**
+  String get cookbookMetaSortedCustom;
 
-  /// Skiss spår 9 (v71): the cookbook has the user's own order
+  /// Primary button at the bottom of the library filter sheet; closes it and shows the matching recipes
   ///
   /// In sv, this message translates to:
-  /// **'Egen'**
-  String get cookbookStatSortCustom;
+  /// **'{count, plural, =1{Visa 1 recept} other{Visa {count} recept}}'**
+  String filterShowResults(int count);
 
-  /// Skiss spår 9 (v71): label under the date the cookbook last changed
+  /// Cookbook page meta line under the cover, one line instead of three figures
   ///
   /// In sv, this message translates to:
-  /// **'senast ändrad'**
-  String get cookbookStatUpdated;
+  /// **'{sort} · senast ändrad {date}'**
+  String cookbookMetaLine(String sort, String date);
 
   /// Skiss spår 9 (v108): link at the end of the rules heading on a tag page
   ///

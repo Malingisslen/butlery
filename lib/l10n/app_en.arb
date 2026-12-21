@@ -16847,21 +16847,28 @@
   "@cookbookStatRecipes": {
     "description": "Skiss spår 9 (v71): label under the recipe count in a cookbook's key figures"
   },
-  "cookbookStatSort": "order",
-  "@cookbookStatSort": {
-    "description": "Skiss spår 9 (v71): label under the sort order in a cookbook's key figures"
+  "cookbookMetaSortedAlphabetical": "Sorted A–Z",
+  "@cookbookMetaSortedAlphabetical": {
+    "description": "Cookbook page meta line: the cookbook is sorted alphabetically"
   },
-  "cookbookStatSortAlphabetical": "A–Z",
-  "@cookbookStatSortAlphabetical": {
-    "description": "Skiss spår 9 (v71): the cookbook is sorted alphabetically"
+  "cookbookMetaSortedCustom": "Own order",
+  "@cookbookMetaSortedCustom": {
+    "description": "Cookbook page meta line: the cookbook has the user's own order"
   },
-  "cookbookStatSortCustom": "Own",
-  "@cookbookStatSortCustom": {
-    "description": "Skiss spår 9 (v71): the cookbook has the user's own order"
+  "filterShowResults": "{count, plural, =1{Show 1 recipe} other{Show {count} recipes}}",
+  "@filterShowResults": {
+    "description": "Primary button at the bottom of the library filter sheet; closes it and shows the matching recipes",
+    "placeholders": {
+      "count": {"type": "int", "example": "12"}
+    }
   },
-  "cookbookStatUpdated": "last changed",
-  "@cookbookStatUpdated": {
-    "description": "Skiss spår 9 (v71): label under the date the cookbook last changed"
+  "cookbookMetaLine": "{sort} · last changed {date}",
+  "@cookbookMetaLine": {
+    "description": "Cookbook page meta line under the cover, one line instead of three figures",
+    "placeholders": {
+      "sort": {"type": "String", "example": "Sorted A–Z"},
+      "date": {"type": "String", "example": "3 dec"}
+    }
   },
   "tagDetailNewRule": "+ New rule",
   "@tagDetailNewRule": {

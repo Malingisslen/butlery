@@ -20917,16 +20917,26 @@ class AppLocalizationsSv extends AppLocalizations {
   String get cookbookStatRecipes => 'recept';
 
   @override
-  String get cookbookStatSort => 'sortering';
+  String get cookbookMetaSortedAlphabetical => 'Sorterad A–Ö';
 
   @override
-  String get cookbookStatSortAlphabetical => 'A–Ö';
+  String get cookbookMetaSortedCustom => 'Egen ordning';
 
   @override
-  String get cookbookStatSortCustom => 'Egen';
+  String filterShowResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Visa $count recept',
+      one: 'Visa 1 recept',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get cookbookStatUpdated => 'senast ändrad';
+  String cookbookMetaLine(String sort, String date) {
+    return '$sort · senast ändrad $date';
+  }
 
   @override
   String get tagDetailNewRule => '+ Ny regel';

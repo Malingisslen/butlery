@@ -3,9 +3,8 @@
 // HEM-HERO (package 6): the top of Hem, above the recipe library.
 //
 // Interpretations:
-// * "Byt rätt" and "Visa sparad plan" open the week menu (the Meny tab),
-//   where the dish is changed and the saved plan is shown; no drawing shows
-//   where they lead.
+// * "Visa sparad plan" opens the week menu (the Meny tab); no drawing shows
+//   where it leads.
 // * The ink band takes surface.ink in both modes (tokens.json:112-115); what
 //   stands on it takes its on-ink values (see _TonightCard).
 // * The buttons keep the 48 dp touch target (tokens.json touchTarget.min)
@@ -16,7 +15,11 @@
 //     that pair; they are built as surface.raised (primaryContainer).
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/home/hem_swap_action.dart';
+import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/word_fit.dart';
 import 'package:butlery/viewmodels/cookbook_viewmodel.dart';
 import 'package:butlery/widgets/image/simple_image_widget.dart';
@@ -149,8 +152,12 @@ class HemSection extends StatelessWidget {
           HemTonightCard(
             hero: hero,
             onStartCooking: onStartCooking,
-            onSwap: hero.isSuggestion ? viewModel.nextSuggestion : onOpenMenu,
-            canSwap: !hero.isSuggestion || viewModel.canSwapSuggestion,
+            onSwap: hero.isSuggestion
+                ? viewModel.nextSuggestion
+                : () => unawaited(swapPlannedHemDish(context, viewModel)),
+            canSwap: hero.isSuggestion
+                ? viewModel.canSwapSuggestion
+                : viewModel.canSwapDish,
             cooksTonight: viewModel.cooksTonight,
           ),
           if (!isOnline && fetchedAt != null)
@@ -291,6 +298,7 @@ class HemTonightCard extends StatelessWidget {
             context,
             key: swapKey,
             style: ActionButtonStyle.outlinedOnInk,
+            icon: ButleryIcons.swapHorizontal,
             label: hero.isSuggestion
                 ? l10n.hemSwapSuggestion
                 : l10n.hemSwapDish,

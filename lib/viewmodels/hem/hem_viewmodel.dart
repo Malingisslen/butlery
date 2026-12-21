@@ -16,17 +16,24 @@ library;
 import 'package:clock/clock.dart';
 
 import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/offline_service.dart';
-import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
-import 'package:butlery/viewmodels/menu/menu_generator.dart';
+import 'package:butlery/viewmodels/hem/hem_dish_swap.dart';
+import 'package:butlery/viewmodels/hem/hem_pantry_read.dart';
+import 'package:butlery/viewmodels/hem/hem_suggestion_pool.dart';
+import 'package:butlery/widgets/menu/calendar/read_household_roster.dart';
+
+export 'package:butlery/viewmodels/hem/hem_dish_swap.dart';
+export 'package:butlery/viewmodels/hem/hem_pantry_read.dart';
+export 'package:butlery/viewmodels/hem/hem_suggestion_pool.dart';
 
 /// Where the week's plan is.
 enum HemPlanStatus {
@@ -109,76 +116,6 @@ class HemHero {
   return null;
 }
 
-/// Dinners quicker than this are what a suggestion prefers ("snabblaga").
-const int hemQuickMinutes = 45;
-
-/// The recipes row 3 may suggest, in a stable order: those that pass the
-/// menu's allergen and dietary filter for [prefs] with an unknown status
-/// counted as unsafe whatever the household's own "include unknown" choice
-/// is. Quick dishes ([hemQuickMinutes] or less) come alone when there are
-/// any, so the suggestion is something that can be cooked tonight.
-List<Recipe> hemSuggestionPool(
-  List<Recipe> library,
-  UserAllergenPreferences prefs,
-) {
-  final strict = UserAllergenPreferences(
-    trackedAllergens: prefs.trackedAllergens,
-    trackedDietary: prefs.trackedDietary,
-    includeUnknownInMenu: false,
-  );
-  final allergenSafe = MenuGenerator.filterByPrefs(
-    library,
-    strict,
-    allergens: true,
-  );
-  final safe =
-      MenuGenerator.filterByPrefs(
-          allergenSafe,
-          strict,
-          allergens: false,
-        ).where((r) => r.title.trim().isNotEmpty).toList()
-        ..sort((a, b) => a.id.compareTo(b.id));
-  final quick = safe.where((r) {
-    final minutes = r.timeMinutes;
-    return minutes != null && minutes <= hemQuickMinutes;
-  }).toList();
-  return quick.isNotEmpty ? quick : safe;
-}
-
-/// The household's [prefs] when everyone's allergies are known, else null:
-/// with someone unknown no suggestion is safe.
-UserAllergenPreferences? hemPrefsOrNull(
-  UserAllergenPreferences prefs,
-  MenuPrefSource source,
-) => source.isRosterIncomplete ? null : prefs;
-
-/// The preferences a suggestion is made for: the household's, or null when
-/// the profile is not loaded, the roster is incomplete or the read fails.
-Future<UserAllergenPreferences?> hemHouseholdPrefs(
-  UserService userService, {
-  Future<(UserAllergenPreferences, MenuPrefSource)> Function(UserService)
-      resolve =
-      MenuGenerator.resolveHouseholdPrefs,
-}) async {
-  try {
-    if (userService.currentUserProfile == null) return null;
-    final (prefs, source) = await resolve(userService);
-    return hemPrefsOrNull(prefs, source);
-  } catch (_) {
-    return null;
-  }
-}
-
-/// Whether every normalised ingredient of [recipe] is among
-/// [pantryIngredientIds]. False when the recipe has no normalised
-/// ingredients: "Frånvaro av data är aldrig ett säkert svar"
-/// holds for the pantry claim too.
-bool hemAllInPantry(Recipe recipe, Set<String> pantryIngredientIds) {
-  final needed = recipe.core.ingredientsNormalized;
-  if (needed == null || needed.isEmpty) return false;
-  return needed.every(pantryIngredientIds.contains);
-}
-
 /// Reads the week and tells Hem what to show above the library.
 class HemViewModel extends BaseViewModel {
   HemViewModel({
@@ -186,31 +123,36 @@ class HemViewModel extends BaseViewModel {
     required Recipe? Function(String recipeId) recipeById,
     required Future<Set<String>> Function() pantryIngredientIds,
     required bool Function() isOnline,
+    Future<Map<String, int>> Function()? pantryExpiringSoon,
     List<Recipe> Function()? library,
     Future<UserAllergenPreferences?> Function()? householdPrefs,
     String? Function()? currentUserId,
+    HemReplaceDish? replaceDish,
+    HemReadRoster? householdRoster,
   }) : _readWeek = readWeek,
        _recipeById = recipeById,
        _pantryIngredientIds = pantryIngredientIds,
        _isOnline = isOnline,
+       _expiryRanking = HemExpiryRanking(pantryExpiringSoon),
        _library = library,
        _householdPrefs = householdPrefs,
-       _currentUserId = currentUserId;
+       _currentUserId = currentUserId,
+       _replaceDish = replaceDish,
+       _cooks = HemCookRoster(householdRoster);
 
   /// The existing sources: the week's plan (the Meny tab's service), the
   /// library's recipes, and the pantry of the signed-in user (as the pantry
   /// view reads it, PantryViewModel).
   factory HemViewModel.fromServices() {
     final offline = ServiceLocator.tryGet<OfflineService>();
+    final weeks = ServiceLocator.get<WeeklyMenuPlanService>();
+    final recipeById = ServiceLocator.get<UnifiedRecipeService>().getRecipeById;
+    final pantry = HemPantryRead.fromServices();
     return HemViewModel(
-      readWeek: ServiceLocator.get<WeeklyMenuPlanService>().readWeek,
-      recipeById: ServiceLocator.get<UnifiedRecipeService>().getRecipeById,
-      pantryIngredientIds: () async {
-        final userId = ServiceLocator.get<PermissionService>().currentUserId;
-        if (userId == null) return const <String>{};
-        final items = await ServiceLocator.get<PantryService>().getAll(userId);
-        return items.map((i) => i.ingredientId).whereType<String>().toSet();
-      },
+      readWeek: weeks.readWeek,
+      recipeById: recipeById,
+      pantryIngredientIds: pantry.ingredientIds,
+      pantryExpiringSoon: pantry.expiringSoon,
       isOnline: () => offline?.isOnline ?? true,
       library: () =>
           ServiceLocator.tryGet<UnifiedRecipeService>()?.recipes ?? const [],
@@ -218,6 +160,13 @@ class HemViewModel extends BaseViewModel {
           hemHouseholdPrefs(ServiceLocator.get<UserService>()),
       currentUserId: () =>
           ServiceLocator.get<PermissionService>().currentUserId,
+      replaceDish: (swap) => hemReplaceDish(
+        weeks,
+        swap,
+        recipeById: recipeById,
+        profile: () => ServiceLocator.get<UserService>().currentUserProfile,
+      ),
+      householdRoster: readHouseholdRoster,
     );
   }
 
@@ -225,14 +174,23 @@ class HemViewModel extends BaseViewModel {
   final Recipe? Function(String recipeId) _recipeById;
   final Future<Set<String>> Function() _pantryIngredientIds;
   final bool Function() _isOnline;
+  final HemExpiryRanking _expiryRanking;
   final List<Recipe> Function()? _library;
   final Future<UserAllergenPreferences?> Function()? _householdPrefs;
   final String? Function()? _currentUserId;
+  final HemReplaceDish? _replaceDish;
+  final HemCookRoster _cooks;
 
+  /// The household-safe recipes ([hemSuggestionPool]): row 3's suggestions
+  /// and what "Byt rätt" changes a planned dish to.
   List<Recipe> _suggestionPool = const [];
   int _suggestionSkip = 0;
   int _suggestionLibrarySize = -1;
   bool _suggesting = false;
+  DateTime? _weekOf;
+  Set<String> _weekRecipeIds = const {};
+  int _dishSkip = 0;
+  bool _swappingDish = false;
 
   HemPlanStatus _status = HemPlanStatus.loading;
   HemHero? _hero;
@@ -261,7 +219,11 @@ class HemViewModel extends BaseViewModel {
   DateTime? get fetchedAt => _fetchedAt;
 
   /// Reads the week of today. A second call while one runs wins.
-  Future<void> load() async {
+  Future<void> load() => _load(keepPool: false);
+
+  /// [keepPool] after a swap: the pool just used stays, so the household is
+  /// not read again and "Byt rätt" does not drop out while it would be.
+  Future<void> _load({required bool keepPool}) async {
     final generation = ++_generation;
     final now = clock.now();
     final online = _isOnline();
@@ -281,9 +243,14 @@ class HemViewModel extends BaseViewModel {
     final recipe = picked == null ? null : _recipeById(picked.entry.recipeId);
     final allInPantry = recipe == null ? false : await _allInPantry(recipe);
     if (isDisposed || generation != _generation) return;
-    _suggestionPool = const [];
-    _suggestionSkip = 0;
-    _suggestionLibrarySize = -1;
+    if (!keepPool) {
+      _suggestionPool = const [];
+      _suggestionSkip = 0;
+      _suggestionLibrarySize = -1;
+      _cooks.reset();
+    }
+    _weekOf = read.plan.weekStartDate;
+    _weekRecipeIds = {for (final e in read.plan.entries) e.recipeId};
     _hero = picked == null
         ? null
         : HemHero(
@@ -295,7 +262,13 @@ class HemViewModel extends BaseViewModel {
     if (online) _fetchedAt = now;
     _status = HemPlanStatus.ready;
     notifyListeners();
-    await _suggest();
+    await _cooks.ensureFor(picked?.entry.cookId, onRead: notifyListeners);
+    if (isDisposed || generation != _generation) return;
+    if (keepPool && _hero == null) {
+      await _showSuggestion();
+    } else {
+      await _suggest();
+    }
   }
 
   /// Fills in the hero's recipe once the library has it.
@@ -313,7 +286,13 @@ class HemViewModel extends BaseViewModel {
       return;
     }
     final entry = hero.entry;
-    if (_resolving || entry == null || hero.recipe != null) return;
+    if (entry == null) return;
+    await _fillRecipe(hero, entry);
+    await _suggest();
+  }
+
+  Future<void> _fillRecipe(HemHero hero, WeeklyMenuPlanEntry entry) async {
+    if (_resolving || hero.recipe != null) return;
     final recipe = _recipeById(entry.recipeId);
     if (recipe == null) return;
     final generation = _generation;
@@ -339,15 +318,92 @@ class HemViewModel extends BaseViewModel {
   /// Whether "Byt förslag" has another suggestion to show.
   bool get canSwapSuggestion => _suggestionPool.length > 1;
 
-  /// Row 3: when the week has no dinner to show, suggests a library recipe
-  /// that is safe for the household. The library often lands after the week
-  /// is read, so [resolveRecipe] calls this on every change of the library;
-  /// it only works again when the library's size has changed.
+  /// Whether "Byt rätt" has a household-safe recipe to change the planned
+  /// dish to. False until the household is resolved, and when it cannot be.
+  bool get canSwapDish {
+    final entry = _hero?.entry;
+    return entry != null &&
+        _replaceDish != null &&
+        _dishCandidates(entry).isNotEmpty;
+  }
+
+  List<Recipe> _dishCandidates(WeeklyMenuPlanEntry entry) => hemSwapCandidates(
+    _cooks.poolFor(_suggestionPool, entry.cookId),
+    currentRecipeId: entry.recipeId,
+    inWeek: _weekRecipeIds,
+  );
+
+  /// "Byt rätt": the planned dish becomes the next recipe of the safe pool,
+  /// in the week itself. The result carries what Ångra
+  /// ([undoDishSwap]) needs.
+  Future<HemSwapResult> swapPlannedDish() async {
+    final entry = _hero?.entry;
+    final weekOf = _weekOf;
+    if (entry == null || weekOf == null || _swappingDish) {
+      return const HemSwapResult(HemSwapStatus.unchanged);
+    }
+    final candidates = _dishCandidates(entry);
+    if (candidates.isEmpty) return const HemSwapResult(HemSwapStatus.unchanged);
+    final recipe = candidates[(_dayNumber() + _dishSkip) % candidates.length];
+    final swap = HemDishSwap(
+      weekOf: weekOf,
+      entryId: entry.id,
+      from: HemDish(
+        recipeId: entry.recipeId,
+        title: entry.recipeTitle,
+        imageUrl: entry.recipeImageUrl,
+      ),
+      to: HemDish(
+        recipeId: recipe.id,
+        title: recipe.title,
+        imageUrl: recipe.primaryImageUrl,
+      ),
+    );
+    final status = await _writeDish(swap);
+    if (status != HemSwapStatus.swapped) return HemSwapResult(status);
+    _dishSkip++;
+    return HemSwapResult(status, swap);
+  }
+
+  /// Ångra for [swapPlannedDish]: the previous recipe back, only while the
+  /// dish still holds the one the swap put there.
+  Future<HemSwapStatus> undoDishSwap(HemDishSwap swap) =>
+      _writeDish(swap.reversed);
+
+  Future<HemSwapStatus> _writeDish(HemDishSwap swap) async {
+    final write = _replaceDish;
+    if (write == null || _swappingDish) return HemSwapStatus.unchanged;
+    _swappingDish = true;
+    HemSwapStatus status;
+    try {
+      status = switch (await write(swap)) {
+        HemDishWrite.saved => HemSwapStatus.swapped,
+        HemDishWrite.changed => HemSwapStatus.unchanged,
+        HemDishWrite.readFailed => HemSwapStatus.readFailed,
+      };
+    } catch (e) {
+      AppLogger.warning('Hem dish swap not saved (${e.runtimeType})');
+      status = HemSwapStatus.saveFailed;
+    } finally {
+      _swappingDish = false;
+    }
+    if (!isDisposed) await _load(keepPool: true);
+    return status;
+  }
+
+  /// The household-safe pool ([hemSuggestionPool]). Row 3 suggests from it
+  /// when the week has no dinner to show; a planned dish is swapped from it.
+  /// The library often lands after the week is read, so [resolveRecipe]
+  /// calls this on every change of the library; it only works again when
+  /// the library's size has changed.
   Future<void> _suggest() async {
     final library = _library;
     final prefsOf = _householdPrefs;
+    final hero = _hero;
+    final wantsPool =
+        hero == null || (!hero.isSuggestion && _replaceDish != null);
     if (_status != HemPlanStatus.ready ||
-        _hero != null ||
+        !wantsPool ||
         library == null ||
         prefsOf == null ||
         _suggesting) {
@@ -363,15 +419,30 @@ class HemViewModel extends BaseViewModel {
     } finally {
       _suggesting = false;
     }
-    if (isDisposed || generation != _generation || _hero != null) return;
+    if (isDisposed ||
+        generation != _generation ||
+        _hero?.isSuggestion == true) {
+      return;
+    }
     _suggestionLibrarySize = recipes.length;
-    // No answer about the household is not a safe answer: no suggestion.
-    if (prefs == null) return;
+    // No answer about the household is not a safe answer: nothing to
+    // suggest or swap to.
+    if (prefs == null) {
+      if (_suggestionPool.isEmpty) return;
+      _suggestionPool = const [];
+      notifyListeners();
+      return;
+    }
     _suggestionPool = hemSuggestionPool(recipes, prefs);
-    await _showSuggestion();
+    if (_hero == null) {
+      await _showSuggestion();
+    } else {
+      notifyListeners();
+    }
   }
 
-  /// "Byt förslag": the next safe recipe in the pool.
+  /// "Byt förslag": the next safe recipe in the pool, or down the expiry
+  /// ranking when there is one.
   Future<void> nextSuggestion() async {
     if (_hero?.isSuggestion != true) return;
     _suggestionSkip++;
@@ -379,31 +450,46 @@ class HemViewModel extends BaseViewModel {
   }
 
   Future<void> _showSuggestion() async {
-    if (_suggestionPool.isEmpty) return;
+    final pool = _suggestionPool;
+    if (pool.isEmpty) return;
     final generation = _generation;
-    // The same dish all day, a new one tomorrow.
-    final today = clock.now();
-    final dayNumber = DateTime.utc(
-      today.year,
-      today.month,
-      today.day,
-    ).difference(DateTime.utc(2026)).inDays;
-    final recipe =
-        _suggestionPool[(dayNumber + _suggestionSkip) % _suggestionPool.length];
-    final allInPantry = await _allInPantry(recipe);
-    if (isDisposed || generation != _generation) return;
+    // Started before the ranking so both share one pantry read.
+    final pantryIds = _pantryIds();
+    final ranked = await _expiryRanking.rankedFor(pool);
+    final recipe = ranked != null
+        ? ranked[_suggestionSkip % ranked.length]
+        : pool[(_dayNumber() + _suggestionSkip) % pool.length];
+    final allInPantry = hemAllInPantry(recipe, await pantryIds);
+    if (isDisposed ||
+        generation != _generation ||
+        !identical(pool, _suggestionPool)) {
+      return;
+    }
     final current = _hero;
     if (current != null && !current.isSuggestion) return;
     _hero = HemHero.suggestion(recipe: recipe, allInPantry: allInPantry);
     notifyListeners();
   }
 
-  Future<bool> _allInPantry(Recipe recipe) async {
+  /// The same dish all day, a new one tomorrow.
+  int _dayNumber() {
+    final today = clock.now();
+    return DateTime.utc(
+      today.year,
+      today.month,
+      today.day,
+    ).difference(DateTime.utc(2026)).inDays;
+  }
+
+  Future<bool> _allInPantry(Recipe recipe) async =>
+      hemAllInPantry(recipe, await _pantryIds());
+
+  Future<Set<String>> _pantryIds() async {
     try {
-      return hemAllInPantry(recipe, await _pantryIngredientIds());
+      return await _pantryIngredientIds();
     } catch (_) {
       // The pantry line is extra information; without it the card stands.
-      return false;
+      return const {};
     }
   }
 }

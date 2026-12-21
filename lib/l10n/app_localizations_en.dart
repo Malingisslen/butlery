@@ -21093,16 +21093,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cookbookStatRecipes => 'recipes';
 
   @override
-  String get cookbookStatSort => 'order';
+  String get cookbookMetaSortedAlphabetical => 'Sorted A–Z';
 
   @override
-  String get cookbookStatSortAlphabetical => 'A–Z';
+  String get cookbookMetaSortedCustom => 'Own order';
 
   @override
-  String get cookbookStatSortCustom => 'Own';
+  String filterShowResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show $count recipes',
+      one: 'Show 1 recipe',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get cookbookStatUpdated => 'last changed';
+  String cookbookMetaLine(String sort, String date) {
+    return '$sort · last changed $date';
+  }
 
   @override
   String get tagDetailNewRule => '+ New rule';
