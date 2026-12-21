@@ -8635,3 +8635,8 @@ The code does this:
   not per account; Ångra on a pantry row that still exists writes back its name, unit and place as
   they were; the cook-count write repeats the recipe repository's own increment and decrement
   instead of calling it.
+
+**RESOLVED 2026-12-21 — Malin:** Ångra only on the phone that deducted ("Bara på telefonen som
+drog av") and "Lagat idag" marks the dish cooked on the household week, teens included ("Ja, även
+när en tonåring trycker"). Retires "P3, default taken, awaiting Malin" and "P4 default taken,
+awaiting Malin" in the del 8 entry above (BUT-2561 del 8).
