@@ -20897,18 +20897,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get cookbookStatRecipes => 'recept';
 
   @override
-  String get cookbookStatSort => 'sortering';
-
-  @override
-  String get cookbookStatSortAlphabetical => 'A–Ö';
-
-  @override
-  String get cookbookStatSortCustom => 'Egen';
-
-  @override
-  String get cookbookStatUpdated => 'senast ändrad';
-
-  @override
   String get cookbookMetaSortedAlphabetical => 'Sorterad A–Ö';
 
   @override

@@ -17408,22 +17408,6 @@
   "@cookbookStatRecipes": {
     "description": "Skiss spår 9 (v71): label under the recipe count in a cookbook's key figures"
   },
-  "cookbookStatSort": "sortering",
-  "@cookbookStatSort": {
-    "description": "Skiss spår 9 (v71): label under the sort order in a cookbook's key figures"
-  },
-  "cookbookStatSortAlphabetical": "A–Ö",
-  "@cookbookStatSortAlphabetical": {
-    "description": "Skiss spår 9 (v71): the cookbook is sorted alphabetically"
-  },
-  "cookbookStatSortCustom": "Egen",
-  "@cookbookStatSortCustom": {
-    "description": "Skiss spår 9 (v71): the cookbook has the user's own order"
-  },
-  "cookbookStatUpdated": "senast ändrad",
-  "@cookbookStatUpdated": {
-    "description": "Skiss spår 9 (v71): label under the date the cookbook last changed"
-  },
   "cookbookMetaSortedAlphabetical": "Sorterad A–Ö",
   "@cookbookMetaSortedAlphabetical": {
     "description": "Cookbook page meta line: the cookbook is sorted alphabetically"
