@@ -8588,6 +8588,7 @@ that run at any time, never steer it. `schedulerTick` publishes as `scheduler-ti
 holds `roles/pubsub.publisher` on those topics only; the default functions runtime account
 holds Editor, which includes publish. Only `dailyAnalytics` and `weeklyReports` claim their
 day (`scheduled_task_claims`); every other task runs once per delivered message.
+- "Byt e-postadress" on the e-mail confirmation reuses the account sheet (`verifyBeforeUpdateEmail`) and has no guest-list check: Firebase has no blocking function for an address change, and checking at the next sign-in could lock a user out, so an invited account can move to an address that is not invited; the gate is still checked at creation and at unverified sign-in (ADR-0034, Malin 2026-12-21 "Bygg bytet utan gästlistekontroll")
 
 ## Household weeks: "Hur gick veckan" writes (BUT-2561 del 8, 2026-12-21)
 

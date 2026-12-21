@@ -14,6 +14,7 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
+import 'package:butlery/views/more/account_email_sheet.dart';
 
 /// Soft-gate verification screen shown to new users after registration.
 /// Polls for email verification status and auto-navigates when verified.
@@ -269,6 +270,13 @@ class _EmailVerificationViewState extends State<EmailVerificationView>
                               _pollTimer?.cancel();
                               widget.onDismiss?.call();
                             },
+                          ),
+                          ButleryTextButton(
+                            key: const ValueKey(
+                              'emailVerification.changeEmail',
+                            ),
+                            label: l.accountSecurityChangeEmail,
+                            onPressed: () => showAccountEmailSheet(context),
                           ),
                           ButleryTextButton(
                             key: const ValueKey('emailVerification.signOut'),
