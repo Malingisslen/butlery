@@ -8,6 +8,7 @@ import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/slot_count_map.dart';
 import 'package:butlery/models/menu/slot_member_map.dart';
+import 'package:butlery/models/menu/week_review.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:uuid/uuid.dart';
 
@@ -121,6 +122,9 @@ Map<String, dynamic> weeklyMenuPlanToFirestore(WeeklyMenuPlan plan) {
     // BUT-2483: on the week, not in `entries`, so `firestore.rules` can bound
     // them.
     if (variantRows.isNotEmpty) 'variants': variantRows,
+    // Hushållet del 8: written back exactly as read (`weekReviewLocked`).
+    if (plan.review != null) 'review': plan.review!.stored,
+    if (!plan.cooked.isEmpty) 'cooked': plan.cooked.stored,
     if (household) ...{
       'householdId': plan.householdId,
       'contributorUserIds': plan.contributorUserIds,
@@ -177,6 +181,8 @@ WeeklyMenuPlan weeklyMenuPlanFromMap(String id, Map<String, dynamic> data) {
             atKey: _lastChangedAt,
           )
         : null,
+    review: WeekReview.fromFirestore(data['review']),
+    cooked: WeekCookedMarks.fromFirestore(data['cooked']),
   );
 }
 
