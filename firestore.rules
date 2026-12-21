@@ -2221,6 +2221,42 @@ service cloud.firestore {
               || (resource.data.votedInBy == [request.auth.uid]
                   && resource.data.forProfileIds.size() == 0));
       }
+
+      // Hushållet del 5b: a member's own trip, one per person and household,
+      // its id the person's uid. Every member reads it; only the person
+      // writes or deletes it, a teen included. `from` and `to` are calendar
+      // days ("YYYY-MM-DD"), both counted, at most 28 days apart. `from` may
+      // not lie before yesterday by the server's UTC date, which is checked
+      // on create and when `from` changes, so an ongoing trip can be
+      // extended. The household week is never written from a trip.
+      match /household_away/{uid} {
+        function awayDay(s) {
+          return timestamp.date(int(s[0:4]), int(s[5:7]), int(s[8:10]));
+        }
+
+        function householdAwayValid(storedFrom) {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['uid', 'from', 'to', 'updatedAt'])
+            && d.uid == uid
+            && d.from is string
+            && d.from.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && d.to is string
+            && d.to.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && awayDay(d.from) <= awayDay(d.to)
+            && awayDay(d.to) <= awayDay(d.from) + duration.value(27, 'd')
+            && d.updatedAt == request.time
+            && (storedFrom == d.from
+                || awayDay(d.from)
+                     >= request.time.date() - duration.value(1, 'd'));
+        }
+
+        allow read: if isHouseholdMember(householdId);
+        allow create: if uid == request.auth.uid && householdShareWriter()
+          && householdAwayValid(null);
+        allow update: if uid == request.auth.uid && householdShareWriter()
+          && householdAwayValid(resource.data.get('from', null));
+        allow delete: if uid == request.auth.uid && householdShareWriter();
+      }
     }
 
     match /diner_profiles/{profileId} {
