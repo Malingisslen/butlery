@@ -14,10 +14,10 @@
 #
 # ─── ONE-TIME USER SETUP ─────────────────────────────────────────────────────
 #
-# `production` GitHub Environment (the manual-approval gate):
-# repo Settings → Environments → New environment → name it `production`.
-# Under "Deployment protection rules" enable "Required reviewers" and add
-# yourself. Every deploy then pauses for your approval before running.
+# `production` GitHub Environment: no required reviewer (Malin removed it
+# 2026-12-21). What stops a bad production run instead is the staging gate and
+# scripts/production_guard.mjs, which refuses a deploy that would delete a live
+# function or change what Firestore deletes on its own.
 #
 # Both environments sign in with Workload Identity Federation: short-lived
 # tokens, no stored key (BUT-2421). Each environment holds the variables
@@ -36,7 +36,7 @@ on:
         description: "What to deploy"
         type: choice
         default: all
-        # `verify` deploys nothing: it proves the sign-in and the guard, and reads
+        # `verify` deploys nothing: it proves the sign-in and both guards, and reads
         # the project back (the first dispatch against a new project, BUT-2427).
         options: [all, rules, indexes, functions, storage, verify]
       environment:
@@ -64,6 +64,10 @@ on:
         description: "Comma-separated function names (blank = all functions)"
         type: string
         default: ""
+      accept_ttl:
+        description: "TTL changes Malin has said yes to, as exact collection.field names (leave empty otherwise)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -77,8 +81,8 @@ concurrency:
 
 jobs:
   # BUT-2425: production waits for a green staging verdict on the same backend
-  # code. This job has no `environment`, so a red verdict stops the run BEFORE
-  # Malin is asked to approve anything. Staging runs skip it. While staging is
+  # code. A red verdict stops the run before anything signs in to production.
+  # Staging runs skip it. While staging is
   # still settling it waits (scripts/staging_gate.sh) instead of failing.
   staging-gate:
     name: Staging must be green
@@ -107,8 +111,6 @@ jobs:
     # A skipped gate (staging runs) must not skip the deploy with it.
     if: ${{ !cancelled() && (needs.staging-gate.result == 'success' || needs.staging-gate.result == 'skipped') }}
     runs-on: ubuntu-latest
-    # `production` is the manual-approval gate: configure required reviewers on
-    # this GitHub Environment so deploys pause until approved.
     environment: ${{ inputs.environment || 'production' }}
     permissions:
       contents: read
@@ -196,6 +198,16 @@ jobs:
             *) fail "Unknown environment '$DEPLOY_ENV'." ;;
           esac
           echo "FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID ($DEPLOY_ENV) — guard passed."
+
+      # Production only: staging holds synthetic data, and its retired functions
+      # are never deleted by this workflow.
+      - name: Guard — nothing live is deleted by accident
+        if: env.DEPLOY_ENV == 'production'
+        env:
+          ACCEPT_TTL: ${{ inputs.accept_ttl }}
+        run: |
+          node --test scripts/__tests__/production_guard_test.mjs
+          node scripts/production_guard.mjs
 
       # Pre-deploy gate: only run the rules-unit-testing suite when rules are in
       # scope (target rules or all). If the suite fails the job stops here, so a
@@ -296,7 +308,7 @@ jobs:
       #
       # Deliberately NOT solved with a blanket `--force` on the deploy itself:
       # that would turn every future accidental export removal into a silent
-      # production deletion. This list is explicit, named and one-shot.
+      # production deletion. scripts/retired_functions.txt is explicit and named.
       #
       # Order matters for a reason beyond the abort. `sendWeeklyActivityDigest`
       # and the new `weeklyReports` chain both run Mon 08:00 UTC and both send
@@ -317,22 +329,8 @@ jobs:
         if: env.DEPLOY_ENV == 'production' && env.BRING_UP != 'true' && (env.DEPLOY_TARGET == 'functions' || env.DEPLOY_TARGET == 'all')
         run: |
           set -uo pipefail
-          for f in detectLapsedUsers sendWeeklyActivityDigest trackDayNRetention \
-                   computeFeatureRetention snapshotImportHealthDaily \
-                   snapshotRecipesDaily snapshotParsingCorrectionsDaily \
-                   snapshotOpsDaily snapshotFeedbackDaily detectAnomalies \
-                   correlateNotificationEffectiveness northStarWeekly \
-                   drainRatingAggregations drainPooledRatingAggregations \
-                   cleanupExpiredCache backfillSharedListContributors \
-                   drainAggregations deliverScheduledNotifications pingSweeper \
-                   cleanupInactiveGuests runDueAccountDeletions \
-                   cleanupExpiredDeepLinks dailyAnalytics cleanupOldAuditLogs \
-                   cleanupOldRateLimits suppressLowPerformers \
-                   purgeDormantFamilyData cleanupOldNotifications \
-                   cleanupOldSystemEvents cleanupExpiredSocialRequests \
-                   purgeExpiredAuditLogs cleanupDeletedIngredients \
-                   activateHouseholdRecipeAccess weeklyReports \
-                   cleanupSharedContentMetadata; do
+          names=$(sed 's/#.*//' scripts/retired_functions.txt | tr -d ' \r' | grep -v '^$')
+          for f in $names; do
             echo "Retiring $f (no-op if already gone)"
             firebase functions:delete "$f" \
               --region europe-west1 \
@@ -381,15 +379,13 @@ jobs:
             # OOMs a shared container). Without it this workflow cannot deploy
             # functions at all; that is how it failed on its first ever run.
             #
-            # WHAT IT COSTS, because `--force` skips EVERY prompt and not only that
-            # one: a function live in production but absent from source is DELETED
-            # without asking. Measured on the run that needed the flag — 72 source
-            # exports against 71 deployed, the only delta an ADDITION
-            # (`ensureCategoryChat`) — so nothing was at risk that day. That is a
-            # fact about one deploy, not a standing guarantee, and nothing here
-            # re-measures it. A pre-deploy diff that refuses rather than deletes is
-            # owed; until it exists, read the CLI's own deletion list in the log.
-            firebase deploy --only "$t" --project "$PROJECT" --non-interactive --force
+            # `--force` also deletes, without asking, whatever is live but absent
+            # from source. For functions scripts/production_guard.mjs has refused
+            # that before this point. Indexes and TTL policies never need the flag,
+            # so they go without it: the CLI then leaves an unlisted one in place.
+            local force=(--force)
+            case "$t" in firestore:indexes) force=() ;; esac
+            firebase deploy --only "$t" --project "$PROJECT" --non-interactive "${force[@]}"
             echo "$t" >> reached-targets.txt
           }
           echo "Deploying target: $DEPLOY_TARGET"
@@ -443,7 +439,8 @@ jobs:
               gcloud projects describe "$PROJECT" --format="value(projectId,projectNumber,lifecycleState)"
               ;;
             all)
-              deploy_one "firestore"
+              deploy_one "firestore:indexes"
+              deploy_one "firestore:rules"
               deploy_one "functions"
               deploy_one "storage"
               ;;

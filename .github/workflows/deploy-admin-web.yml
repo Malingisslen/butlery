@@ -1,9 +1,8 @@
 # Builds the admin web (lib/admin_main.dart) and publishes it to the `admin`
 # hosting target. Before this workflow the admin web was built and deployed by
 # hand from a developer machine, so a merged admin change reached nobody until
-# someone did that; Malin is not a developer and approves deploys from her
-# phone. Runs on manual dispatch only, in the `production` environment, so
-# every run waits for her approval like deploy-firebase.yml.
+# someone did that. Runs on manual dispatch only, in the `production`
+# environment.
 #
 # Mirrors deploy-hosting.yml (legal pages): same WIF sign-in, same project
 # guard. Deploys ONLY hosting:admin; the app site and the legal site are not
