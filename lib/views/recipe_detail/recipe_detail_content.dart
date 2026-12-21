@@ -20,7 +20,6 @@ import 'package:butlery/utils/text/text_formatting.dart';
 import 'package:butlery/utils/text/swedish_character_normalizer.dart';
 import 'package:butlery/viewmodels/recipe/recipe_choice_reading.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
-import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/layout/word_fit.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
@@ -29,14 +28,11 @@ import 'package:butlery/widgets/common/input/portion_scaler.dart';
 import 'package:butlery/widgets/cooking/inline_timer_text.dart';
 import 'package:butlery/widgets/recipe/recipe_step_timer.dart';
 import 'package:butlery/widgets/recipe/ingredient_substitution_sheet.dart';
-import 'package:butlery/services/tagging/personal_tag_service.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
-import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_opacity.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
-import 'package:butlery/widgets/common/butlery_tap_target.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/core/constants/routes.dart';
@@ -67,9 +63,6 @@ class RecipeDetailContent extends StatefulWidget {
   /// Whether to show ingredient coverage indicator
   final bool showCoverage;
 
-  /// Resolved personal tag names (tag ID → display name)
-  final Map<String, String>? personalTagNames;
-
   /// Ingredients and instructions behind two tabs; false shows both at once.
   final bool tabbed;
 
@@ -82,7 +75,6 @@ class RecipeDetailContent extends StatefulWidget {
     this.userAllergenPrefs,
     this.userDietaryPrefs,
     this.showCoverage = true,
-    this.personalTagNames,
     this.tabbed = true,
   });
 
@@ -105,12 +97,6 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
   /// display strings — see [IngredientDisplayRow.build].
   late List<IngredientDisplayRow> _ingredientRows;
 
-  /// Tag ID → display-name map resolved on-demand from [PersonalTagService]
-  /// when the parent doesn't supply [widget.personalTagNames]. Without this,
-  /// `personalTagIds` never resolve to names and the personal-tags section
-  /// silently never renders (the parent views pass nothing).
-  Map<String, String>? _resolvedTagNames;
-
   /// Null where the service is not registered: the chips then keep their
   /// phrase and nothing starts.
   StepTimerService? _timerService;
@@ -123,16 +109,11 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
   Set<String>? get userDietaryPrefs => widget.userDietaryPrefs;
   bool get showCoverage => widget.showCoverage;
 
-  /// Prefer an explicitly-supplied map; otherwise the on-demand resolution.
-  Map<String, String>? get personalTagNames =>
-      widget.personalTagNames ?? _resolvedTagNames;
-
   @override
   void initState() {
     super.initState();
     _timerService = ServiceLocator.tryGet<StepTimerService>();
     _rebuildIngredientRows();
-    _resolvePersonalTagNames();
   }
 
   @override
@@ -149,26 +130,6 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
       viewModel.recipe.structuredIngredients,
       scaledIngredients,
     );
-  }
-
-  /// Resolves the recipe's personal tag IDs to display names so the
-  /// personal-tags section can render. Skipped when the parent already
-  /// supplied names or the recipe carries no personal tags.
-  Future<void> _resolvePersonalTagNames() async {
-    if (widget.personalTagNames != null) return;
-    final tagIds = viewModel.recipe.personalTagIds;
-    if (tagIds == null || tagIds.isEmpty) return;
-
-    try {
-      final service = ServiceLocator.get<PersonalTagService>();
-      final tags = await service.getTagsByIds(tagIds);
-      if (!mounted) return;
-      setState(() {
-        _resolvedTagNames = {for (final t in tags) t.id: t.name};
-      });
-    } catch (_) {
-      // Non-critical — section just stays hidden if resolution fails.
-    }
   }
 
   /// The free-with-a-choice reading for the tracked keys (BUT-2483), read once per build
@@ -188,13 +149,6 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (_hasPersonalTags) ...[
-          _PersonalTagsSection(
-            tagIds: viewModel.recipe.personalTagIds!,
-            tagNames: personalTagNames!,
-          ),
-          const SizedBox(height: AppDimensions.space8),
-        ],
         if (widget.tabbed) ...[
           Padding(
             padding: const EdgeInsets.symmetric(
@@ -735,14 +689,6 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
     });
   }
 
-  /// Whether there are personal tags to display.
-  bool get _hasPersonalTags {
-    final tagIds = viewModel.recipe.personalTagIds;
-    if (tagIds == null || tagIds.isEmpty) return false;
-    if (personalTagNames == null || personalTagNames!.isEmpty) return false;
-    return tagIds.any((id) => personalTagNames!.containsKey(id));
-  }
-
   Widget _buildPortionScaler(BuildContext context) {
     return PortionScaler(
       originalPortions: viewModel.recipe.portions ?? 1,
@@ -758,151 +704,6 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
       minPortions: 1,
       maxPortions: 20,
       compact: true,
-    );
-  }
-}
-
-/// Collapsible section for personal tags display.
-class _PersonalTagsSection extends StatefulWidget {
-  final List<String> tagIds;
-  final Map<String, String> tagNames;
-
-  const _PersonalTagsSection({
-    required this.tagIds,
-    required this.tagNames,
-  });
-
-  @override
-  State<_PersonalTagsSection> createState() => _PersonalTagsSectionState();
-}
-
-class _PersonalTagsSectionState extends State<_PersonalTagsSection> {
-  bool _isExpanded = false;
-  static const int _collapsedLimit = 3;
-
-  List<String> get _resolvedNames {
-    return widget.tagIds
-        .where((id) => widget.tagNames.containsKey(id))
-        .map((id) => widget.tagNames[id]!)
-        .toList();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final names = _resolvedNames;
-    if (names.isEmpty) return const SizedBox.shrink();
-
-    final hasOverflow = names.length > _collapsedLimit;
-    final displayNames = _isExpanded
-        ? names
-        : names.take(_collapsedLimit).toList();
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppDimensions.space16),
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest,
-        border: Border.all(color: cs.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header with expand/collapse
-          Row(
-            children: [
-              ButleryIcon(
-                ButleryIcons.tag,
-                color: cs.onSurface,
-                size: AppDimensions.iconSizeM,
-              ),
-              const SizedBox(width: AppDimensions.space8),
-              Expanded(
-                child: Text(
-                  context.l10n.recipePersonalTags,
-                  style: AppTextStyles.titleMedium,
-                ),
-              ),
-              if (hasOverflow)
-                ButleryTextButton(
-                  onPressed: () => setState(() => _isExpanded = !_isExpanded),
-                  dense: true,
-                  icon: _isExpanded
-                      ? ButleryIcons.chevronUp
-                      : ButleryIcons.chevronDown,
-                  label: _isExpanded
-                      ? context.l10n.commonHide
-                      : context.l10n.commonShowAllCount(names.length),
-                ),
-            ],
-          ),
-          const SizedBox(height: AppDimensions.space8),
-          // Tags
-          Wrap(
-            spacing: AppDimensions.space4,
-            runSpacing: AppDimensions.space4,
-            // The overflow chip's hit area makes its run taller than the
-            // tags; centring keeps the chips level with each other.
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              ...displayNames.map((name) => _buildPersonalTag(context, name)),
-              if (!_isExpanded && hasOverflow)
-                _buildOverflowIndicator(
-                  context,
-                  names.length - _collapsedLimit,
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPersonalTag(BuildContext context, String name) {
-    final cs = Theme.of(context).colorScheme;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.space4,
-        vertical: AppDimensions.space4,
-      ),
-      decoration: BoxDecoration(
-        color: cs.surface,
-        border: Border.all(color: cs.outlineVariant),
-      ),
-      child: Text(
-        name,
-        style: AppTextStyles.labelMedium.copyWith(
-          color: cs.onSurface,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildOverflowIndicator(BuildContext context, int count) {
-    final cs = Theme.of(context).colorScheme;
-
-    // BUT-2218: the chip stays small; its target is 48 dp tall and wide
-    // (tokens.json touchTarget), the chip centred inside it.
-    return ButleryTapTarget(
-      semanticLabel: context.l10n.a11yShowMore,
-      onTap: () => setState(() => _isExpanded = true),
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppDimensions.space4,
-          vertical: AppDimensions.space4,
-        ),
-        decoration: BoxDecoration(
-          color: cs.surface,
-          border: Border.all(color: cs.outlineVariant),
-        ),
-        child: Text(
-          context.l10n.commonMoreCount(count),
-          style: AppTextStyles.labelMedium.copyWith(
-            color: AppModeColors.textSecondaryOnRaised(cs.brightness),
-          ),
-        ),
-      ),
     );
   }
 }

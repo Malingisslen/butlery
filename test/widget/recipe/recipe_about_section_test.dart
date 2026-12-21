@@ -243,6 +243,20 @@ void main() {
 
       expect(find.text(sv.recipeAboutTitle), findsNothing);
     });
+
+    testWidgets('is drawn for the person\'s own tags alone', (tester) async {
+      await pumpAbout(
+        tester,
+        aboutRecipe(
+          tagResult: tagsOf({'gluten': TriState.contains}),
+          description: '',
+          personalTagIds: const ['a'],
+        ),
+        prefs: tracking.copyWith(showOnDetail: false),
+      );
+
+      expect(find.text(sv.recipeAboutTitle), findsOneWidget);
+    });
   });
 
   group('the first screenful of the sheet', () {

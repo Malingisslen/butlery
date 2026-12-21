@@ -1,5 +1,5 @@
 // BUT-2183 5k: the tag chips on the recipe
-// detail leave the old opacity steps. A chip inside a raised tag card is
+// detail leave the old opacity steps. A chip is
 // surface.base with an outlineVariant border; a user-added tag is picked out
 // by a 1.5 px onSurface border, not by a stronger fill. Each test runs in both modes and asserts the text colour as
 // well as the fill.
@@ -7,6 +7,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
@@ -15,8 +16,9 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/services/recipe/recipe_cooking_service.dart';
+import 'package:butlery/models/tagging/personal_tag.dart';
+import 'package:butlery/services/tagging/personal_tag_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
-import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
@@ -32,7 +34,31 @@ import '../../../views/helpers/view_test_helpers.dart';
 
 late Recipe _recipe;
 
+// Resolves the recipe's four personal tag ids, so a box that resolved them
+// anywhere would render.
+void _stubPersonalTags() {
+  final tagService = MockPersonalTagService();
+  when(() => tagService.getTagsByIds(any())).thenAnswer(
+    (_) async => [
+      for (final (id, name) in [
+        ('a', 'Favorit'),
+        ('b', 'Vardag'),
+        ('c', 'Fest'),
+        ('d', 'Helg'),
+      ])
+        PersonalTag(
+          id: id,
+          name: name,
+          createdAt: DateTime(2026, 1, 1),
+          updatedAt: DateTime(2026, 1, 1),
+        ),
+    ],
+  );
+  TestServiceLocator.registerMock<PersonalTagService>(tagService);
+}
+
 Future<void> _pump(WidgetTester tester, ThemeData theme) async {
+  _stubPersonalTags();
   tester.view.physicalSize = const Size(420, 2400);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(() {
@@ -71,12 +97,6 @@ Future<void> _pump(WidgetTester tester, ThemeData theme) async {
             scaledIngredients: _recipe.ingredients,
             currentPortions: 4,
             onPortionChanged: (_, _) {},
-            personalTagNames: const {
-              'a': 'Favorit',
-              'b': 'Vardag',
-              'c': 'Fest',
-              'd': 'Helg',
-            },
           ),
         ),
       ),
@@ -88,6 +108,7 @@ Future<void> _pump(WidgetTester tester, ThemeData theme) async {
 // The recipe's own tags live in the sheet the "Om receptet" row opens (Malin
 // 2026-12-20).
 Future<void> _pumpTags(WidgetTester tester, ThemeData theme) async {
+  _stubPersonalTags();
   await tester.pumpWidget(
     MaterialApp(
       theme: theme,
@@ -117,6 +138,7 @@ Future<void> _pumpTags(WidgetTester tester, ThemeData theme) async {
   await tester.tap(find.text('Om receptet'));
   await tester.pumpAndSettle();
   expect(find.byType(RecipeAboutSheet), findsOneWidget);
+  await tester.pump();
 }
 
 BoxDecoration _chipDecoration(WidgetTester tester, String label) {
@@ -200,10 +222,11 @@ void main() {
 
     group('personal tags, $mode', () {
       testWidgets(
-        'a personal tag is surface.base with an outlineVariant border and '
-        'onSurface text',
+        'a personal tag in the Om receptet sheet is surface.base with an '
+        'outlineVariant border and onSurface text, and the page has no tag box '
+        'above the tabs',
         (tester) async {
-          await _pump(tester, theme);
+          await _pumpTags(tester, theme);
 
           final d = _chipDecoration(tester, 'Favorit');
           expect(d.color, cs.surface);
@@ -212,23 +235,18 @@ void main() {
             tester.widget<Text>(find.text('Favorit')).style?.color,
             cs.onSurface,
           );
+          expect(find.text('Helg'), findsOneWidget);
+          expect(find.text('Egna taggar'), findsOneWidget);
         },
       );
 
-      testWidgets('the overflow chip reads in the secondary text on raised', (
+      testWidgets('the recipe page itself no longer draws the tags', (
         tester,
       ) async {
         await _pump(tester, theme);
 
-        final label = find.text('+1 till');
-        expect(label, findsOneWidget);
-        final d = _chipDecoration(tester, '+1 till');
-        expect(d.color, cs.surface);
-        expect(_border(d).top.color, cs.outlineVariant);
-        expect(
-          tester.widget<Text>(label).style?.color,
-          AppModeColors.textSecondaryOnRaised(theme.brightness),
-        );
+        expect(find.text('Egna taggar'), findsNothing);
+        expect(find.text('Favorit'), findsNothing);
       });
     });
 

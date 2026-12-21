@@ -57,12 +57,14 @@ Recipe aboutRecipe({
   TagOverrides? overrides,
   String description = aboutDescription,
   bool missingPart = false,
+  List<String> personalTagIds = const [],
 }) {
   final recipe = RecipeFactory.build(
     id: 'r1',
     title: 'Gryta',
     description: description,
     imageUrls: [],
+    personalTagIds: personalTagIds,
   ).copyWith(tagResult: tagResult, tagOverrides: overrides);
   if (missingPart) {
     recipe.core.embeddedParts = const [
