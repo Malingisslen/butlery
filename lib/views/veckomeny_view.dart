@@ -444,6 +444,14 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
         weekKey: weekKey,
         wishOpen: wishOpen,
         onWishClose: closeWish,
+        weekEditKey: weekEditKey,
+        onReplanInstead: () => unawaited(
+          runWeekAction(
+            _weekState(planVm) == WeekFillState.partial
+                ? WeekAction.fillRest
+                : WeekAction.replan,
+          ),
+        ),
         onRevealDone: () {
           if (mounted) setState(() => _revealing = false);
         },
@@ -505,13 +513,9 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
     return VeckomenyFooterRow(
       cart: cart,
       weekState: state,
-      onMainAction: () => unawaited(
-        runWeekAction(
-          state == WeekFillState.partial
-              ? WeekAction.fillRest
-              : WeekAction.suggest,
-        ),
-      ),
+      // The same path as the opened box's button, so text left in the field
+      // is read as a change first here too (V-136).
+      onMainAction: () => unawaited(runWishAction(state)),
       unplaced:
           !teen &&
           widget.realtimeMenuId == null &&

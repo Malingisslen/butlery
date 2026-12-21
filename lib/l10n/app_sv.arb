@@ -21134,8 +21134,6 @@
   "@homeHouseholdGone": {
     "description": "BUT-2561 del 5c-ii: error line when the server refused the choice because the household is gone or the person is not in it; the list is read again."
   },
-  "weekEditHint": "Vad vill du ändra? Till exempel: byt tisdag till pasta",
-  "@weekEditHint": {"description": "V-53 \"Vad vill du ändra?\" search field (veckomeny-andra mockup, approved 2026-12-19): placeholder; the reader only reads Swedish, so the English hint says so"},
   "weekEditExampleSwap": "Byt tisdag till pasta",
   "@weekEditExampleSwap": {"description": "V-53 \"Vad vill du ändra?\" search field (veckomeny-andra mockup, approved 2026-12-19): example chip; stays Swedish in every language because it is sent to the Swedish reader"},
   "weekEditExampleRemove": "Ta bort fredag",
@@ -21176,6 +21174,12 @@
   "@weekEditAvoidProgress": {"description": "V-53 \"Vad vill du ändra?\": not in the approved mockup, from the plan; the UX writer or Malin confirms the wording. place of the dish on the card among the \"utan X\" swaps", "placeholders": {"position": {"type": "int"}, "total": {"type": "int"}}},
   "weekEditSkip": "Hoppa över",
   "@weekEditSkip": {"description": "V-53 \"Vad vill du ändra?\": not in the approved mockup, from the plan; the UX writer or Malin confirms the wording. moves on to the next \"utan X\" swap without changing this dish"},
+  "weekEditReplanInstead": "Planera om hela veckan i stället",
+  "@weekEditReplanInstead": {"description": "V-136 (Malin 2026-12-21, A): under a change card on a full week, takes the typed text as a wish and plans the whole week again"},
+  "weekEditFillRestInstead": "Fyll i resten med texten i stället",
+  "@weekEditFillRestInstead": {"description": "V-136 (Malin 2026-12-21, A): under a change card on a partly filled week, takes the typed text as a wish for the open places"},
+  "weekEditSeeChange": "Se ändringen",
+  "@weekEditSeeChange": {"description": "V-136 (Malin 2026-12-21, A): the opened wish box's main button on a full week with text, which reads the text as a change first"},
   "weekEditOkay": "Okej",
   "@weekEditOkay": {"description": "V-53 \"Vad vill du ändra?\" search field (veckomeny-andra mockup, approved 2026-12-19): closes a card that changes nothing"},
   "weekEditAskTitle": "Menade du utan {allergen}?",

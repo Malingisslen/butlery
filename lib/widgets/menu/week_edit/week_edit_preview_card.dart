@@ -149,7 +149,7 @@ class WeekEditPreviewCard extends StatelessWidget {
               )
             else if (dishText != null) ...[
               _Note(l10n.weekEditTryExample),
-              _ExampleChips(onPick: onSubmitText),
+              WeekEditExampleChips(onPick: onSubmitText),
             ],
           ],
           actions: [
@@ -233,7 +233,7 @@ class WeekEditPreviewCard extends StatelessWidget {
         title: l10n.weekEditNotUnderstood,
         body: [
           _Note(l10n.weekEditTryExample),
-          _ExampleChips(onPick: onSubmitText),
+          WeekEditExampleChips(onPick: onSubmitText),
         ],
       ),
     };
@@ -358,8 +358,8 @@ class _Note extends StatelessWidget {
   );
 }
 
-class _ExampleChips extends StatelessWidget {
-  const _ExampleChips({required this.onPick});
+class WeekEditExampleChips extends StatelessWidget {
+  const WeekEditExampleChips({required this.onPick, super.key});
 
   final ValueChanged<String> onPick;
 
@@ -388,14 +388,4 @@ class _ExampleChips extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The example chips under the empty field.
-class WeekEditExampleChips extends StatelessWidget {
-  const WeekEditExampleChips({required this.onPick, super.key});
-
-  final ValueChanged<String> onPick;
-
-  @override
-  Widget build(BuildContext context) => _ExampleChips(onPick: onPick);
 }

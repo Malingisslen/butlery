@@ -37907,12 +37907,6 @@ abstract class AppLocalizations {
   /// **'Hushållet finns inte längre.'**
   String get homeHouseholdGone;
 
-  /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): placeholder; the reader only reads Swedish, so the English hint says so
-  ///
-  /// In sv, this message translates to:
-  /// **'Vad vill du ändra? Till exempel: byt tisdag till pasta'**
-  String get weekEditHint;
-
   /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): example chip; stays Swedish in every language because it is sent to the Swedish reader
   ///
   /// In sv, this message translates to:
@@ -38032,6 +38026,24 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Hoppa över'**
   String get weekEditSkip;
+
+  /// V-136 (Malin 2026-12-21, A): under a change card on a full week, takes the typed text as a wish and plans the whole week again
+  ///
+  /// In sv, this message translates to:
+  /// **'Planera om hela veckan i stället'**
+  String get weekEditReplanInstead;
+
+  /// V-136 (Malin 2026-12-21, A): under a change card on a partly filled week, takes the typed text as a wish for the open places
+  ///
+  /// In sv, this message translates to:
+  /// **'Fyll i resten med texten i stället'**
+  String get weekEditFillRestInstead;
+
+  /// V-136 (Malin 2026-12-21, A): the opened wish box's main button on a full week with text, which reads the text as a change first
+  ///
+  /// In sv, this message translates to:
+  /// **'Se ändringen'**
+  String get weekEditSeeChange;
 
   /// V-53 "Vad vill du ändra?" search field (veckomeny-andra mockup, approved 2026-12-19): closes a card that changes nothing
   ///
