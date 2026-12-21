@@ -18193,7 +18193,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyShowNameOnDishesMinor =>
-      'Not available for accounts under 18.';
+      'Available from the New Year after you turn 18.';
 
   @override
   String get privacyNewRecipesPublicTitle => 'New recipes are public';
@@ -18203,7 +18203,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Applies to recipes you save from now on. Existing recipes don\'t change.';
 
   @override
-  String get privacyPublicRecipesMinor => 'Public recipes require you to be 18';
+  String get privacyPublicRecipesMinor =>
+      'Public recipes are available from the New Year after you turn 18';
 
   @override
   String get errorCouldNotSaveNewRecipesPublic =>
@@ -20889,7 +20890,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeProfileVisibilityMinorHint =>
-      'Public recipes require you to be 18';
+      'Public recipes are available from the New Year after you turn 18';
 
   @override
   String recipeProfileVisibilityConfirmTitle(String title) {

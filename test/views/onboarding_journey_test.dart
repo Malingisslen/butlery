@@ -327,6 +327,7 @@ void main() {
         any(),
         onboardingSkippedAt: any(named: 'onboardingSkippedAt'),
         isMinor: any(named: 'isMinor'),
+        isVerifiedAdult: any(named: 'isVerifiedAdult'),
       ),
     ).thenAnswer((_) async {});
 
@@ -436,6 +437,7 @@ void main() {
             captureAny(),
             onboardingSkippedAt: captureAny(named: 'onboardingSkippedAt'),
             isMinor: any(named: 'isMinor'),
+            isVerifiedAdult: any(named: 'isVerifiedAdult'),
           ),
         ).captured;
         final prefs = captured[0] as UserAllergenPreferences?;
@@ -532,6 +534,7 @@ void main() {
             any(),
             onboardingSkippedAt: any(named: 'onboardingSkippedAt'),
             isMinor: any(named: 'isMinor'),
+            isVerifiedAdult: any(named: 'isVerifiedAdult'),
           ),
         );
       },
@@ -571,6 +574,7 @@ void main() {
           captureAny(),
           onboardingSkippedAt: captureAny(named: 'onboardingSkippedAt'),
           isMinor: any(named: 'isMinor'),
+          isVerifiedAdult: any(named: 'isVerifiedAdult'),
         ),
       ).captured;
       expect(

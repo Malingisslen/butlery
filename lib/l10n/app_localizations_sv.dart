@@ -18040,7 +18040,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get privacyShowNameOnDishesMinor =>
-      'Inte tillgängligt för konton under 18 år.';
+      'Går att slå på från nyåret efter att du fyllt 18.';
 
   @override
   String get privacyNewRecipesPublicTitle => 'Nya recept är publika';
@@ -18051,7 +18051,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get privacyPublicRecipesMinor =>
-      'Publika recept kräver att du är 18 år';
+      'Publika recept går att slå på från nyåret efter att du fyllt 18';
 
   @override
   String get errorCouldNotSaveNewRecipesPublic =>
@@ -20714,7 +20714,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get recipeProfileVisibilityMinorHint =>
-      'Publika recept kräver att du är 18 år';
+      'Publika recept går att slå på från nyåret efter att du fyllt 18';
 
   @override
   String recipeProfileVisibilityConfirmTitle(String title) {

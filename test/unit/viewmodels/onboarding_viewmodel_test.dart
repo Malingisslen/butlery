@@ -120,6 +120,7 @@ void main() {
           any(),
           onboardingSkippedAt: any(named: 'onboardingSkippedAt'),
           isMinor: any(named: 'isMinor'),
+          isVerifiedAdult: any(named: 'isVerifiedAdult'),
         ),
       ).thenAnswer((_) async {});
 
@@ -165,6 +166,7 @@ void main() {
               captureAny(),
               onboardingSkippedAt: any(named: 'onboardingSkippedAt'),
               isMinor: any(named: 'isMinor'),
+              isVerifiedAdult: any(named: 'isVerifiedAdult'),
             ),
           ).captured;
           final prefs = captured.first as UserAllergenPreferences;
@@ -182,6 +184,7 @@ void main() {
             null,
             onboardingSkippedAt: any(named: 'onboardingSkippedAt'),
             isMinor: any(named: 'isMinor'),
+            isVerifiedAdult: any(named: 'isVerifiedAdult'),
           ),
         ).called(1);
       });
@@ -222,6 +225,7 @@ void main() {
             any(),
             onboardingSkippedAt: any(named: 'onboardingSkippedAt'),
             isMinor: any(named: 'isMinor'),
+            isVerifiedAdult: any(named: 'isVerifiedAdult'),
           ),
         ).thenThrow(Exception('Firestore write failed'));
 
@@ -349,6 +353,7 @@ void main() {
                 any(),
                 onboardingSkippedAt: any(named: 'onboardingSkippedAt'),
                 isMinor: captureAny(named: 'isMinor'),
+                isVerifiedAdult: false,
               ),
             ).captured;
             expect(
@@ -377,6 +382,7 @@ void main() {
                 any(),
                 onboardingSkippedAt: any(named: 'onboardingSkippedAt'),
                 isMinor: captureAny(named: 'isMinor'),
+                isVerifiedAdult: true,
               ),
             ).captured;
             expect(captured.single, isFalse);
@@ -527,6 +533,7 @@ void main() {
                 any(),
                 onboardingSkippedAt: any(named: 'onboardingSkippedAt'),
                 isMinor: any(named: 'isMinor'),
+                isVerifiedAdult: false,
               ),
             ).called(1);
           },
@@ -552,6 +559,7 @@ void main() {
                 any(),
                 onboardingSkippedAt: any(named: 'onboardingSkippedAt'),
                 isMinor: any(named: 'isMinor'),
+                isVerifiedAdult: true,
               ),
             ).called(1);
           },
@@ -589,6 +597,7 @@ void main() {
                 any(),
                 onboardingSkippedAt: any(named: 'onboardingSkippedAt'),
                 isMinor: any(named: 'isMinor'),
+                isVerifiedAdult: any(named: 'isVerifiedAdult'),
               ),
             );
           },
@@ -678,6 +687,7 @@ void main() {
               any(),
               onboardingSkippedAt: any(named: 'onboardingSkippedAt'),
               isMinor: any(named: 'isMinor'),
+              isVerifiedAdult: any(named: 'isVerifiedAdult'),
             ),
           ).thenAnswer((_) => Completer<void>().future);
 
@@ -963,6 +973,7 @@ void main() {
           any(),
           onboardingSkippedAt: any(named: 'onboardingSkippedAt'),
           isMinor: any(named: 'isMinor'),
+          isVerifiedAdult: any(named: 'isVerifiedAdult'),
         ),
       ).thenAnswer((_) async {});
       when(() => mockUserService.currentUserId).thenReturn('u1');

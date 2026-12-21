@@ -83,8 +83,9 @@ function fakeDeps(users, docs, { failAuditOnce = false } = {}) {
     });
   });
 
-  await test("classify: 18 exactly is granted, 17 is a minor, 14 is under 15", () => {
-    assert.strictEqual(classify([2008, null], 2026).outcome, "grant");
+  await test("classify: the year after turning 18 is granted, 18 and 17 are minors, 14 is under 15", () => {
+    assert.strictEqual(classify([2007, null], 2026).outcome, "grant");
+    assert.strictEqual(classify([2008, null], 2026).outcome, "minor");
     assert.strictEqual(classify([2009, null], 2026).outcome, "minor");
     assert.strictEqual(classify([2011, null], 2026).outcome, "minor");
     assert.strictEqual(classify([2012, null], 2026).outcome, "under15");

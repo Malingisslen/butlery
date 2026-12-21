@@ -13245,7 +13245,7 @@
   "weekMenuPlanningCancelNote": "Cancelling keeps your latest suggestion. Nothing is overwritten until you save.",
   "privacyShowNameOnDishesTitle": "Show my name on my dishes in shared menus",
   "privacyShowNameOnDishesSubtitle": "Anyone who opens a shared menu sees your name under the dishes you have made and can go to your profile. This applies to every shared menu that contains your dishes, older ones and ones others have forwarded too. If you turn it off, your name disappears within 30 minutes.",
-  "privacyShowNameOnDishesMinor": "Not available for accounts under 18.",
+  "privacyShowNameOnDishesMinor": "Available from the New Year after you turn 18.",
   "privacyNewRecipesPublicTitle": "New recipes are public",
   "@privacyNewRecipesPublicTitle": {
     "description": "Privacy toggle title: whether recipes the user saves from now on start public. Off by default."
@@ -13254,7 +13254,7 @@
   "@privacyNewRecipesPublicSubtitle": {
     "description": "Toggle subtitle: the setting is not retroactive."
   },
-  "privacyPublicRecipesMinor": "Public recipes require you to be 18",
+  "privacyPublicRecipesMinor": "Public recipes are available from the New Year after you turn 18",
   "@privacyPublicRecipesMinor": {
     "description": "Subtitle in place of the description when the account is a minor; the toggle is disabled and off."
   },
@@ -16626,7 +16626,7 @@
   "@recipeProfileVisibilityHide": {
     "description": "Menu row that removes a recipe from the owner's public profile"
   },
-  "recipeProfileVisibilityMinorHint": "Public recipes require you to be 18",
+  "recipeProfileVisibilityMinorHint": "Public recipes are available from the New Year after you turn 18",
   "@recipeProfileVisibilityMinorHint": {
     "description": "Second line under the disabled menu row for a minor"
   },
