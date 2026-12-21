@@ -35,6 +35,20 @@ const OTHER = "other-uid";
 const RECIPE = "recipe-1";
 const NOW = Date.UTC(2026, 9, 9, 12, 0, 0);
 
+// The share-event step is under test in clear-shared-event-images.test.ts;
+// here it reads no events and writes nothing.
+const NO_FEED = {
+  collection: () => {
+    const q = {
+      where: () => q,
+      limit: () => q,
+      get: async () => ({ docs: [] }),
+    };
+    return q;
+  },
+  batch: () => ({ update: () => undefined, commit: async () => undefined }),
+};
+
 let failed = 0;
 let passed = 0;
 function check(name: string, ok: boolean, detail = ""): void {
@@ -210,26 +224,26 @@ async function main(): Promise<void> {
 
   {
     const { db, bucket } = world(NOW - 2000);
-    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+    const out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, recipeData, NOW);
     check("a fresh trash copy keeps the photos", out === "kept-for-trash" && bucket.deleted.length === 0,
       `outcome=${out} deleted=${bucket.deleted}`);
   }
   {
     const { db, bucket } = world(NOW - FRESH_COPY_WINDOW_MS - 1000);
-    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+    const out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, recipeData, NOW);
     check("a stale trash copy does not save the photos", out === "deleted" &&
       bucket.deleted.includes(PHOTO) && bucket.deleted.includes(THUMB),
       `outcome=${out} deleted=${bucket.deleted}`);
   }
   {
     const { db, bucket } = world(NOW + FRESH_COPY_WINDOW_MS + 1000);
-    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+    const out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, recipeData, NOW);
     check("a copy dated far in the future does not save the photos", out === "deleted",
       `outcome=${out}`);
   }
   {
     const { db, bucket } = world();
-    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+    const out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, recipeData, NOW);
     check("no copy deletes photo and thumbnail", out === "deleted" &&
       bucket.deleted.includes(PHOTO) && bucket.deleted.includes(THUMB),
       `outcome=${out} deleted=${bucket.deleted}`);
@@ -237,7 +251,7 @@ async function main(): Promise<void> {
   {
     const { db, bucket } = world(NOW - 1000);
     db.reports.push({ contentType: "recipe", contentId: RECIPE, status: "in_review" });
-    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+    const out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, recipeData, NOW);
     check("an open report deletes the fresh copy and the photos", out === "reported" &&
       !db.docs.has(`users/${UID}/trash/${RECIPE}`) && bucket.deleted.includes(PHOTO),
       `outcome=${out} deleted=${bucket.deleted}`);
@@ -245,14 +259,14 @@ async function main(): Promise<void> {
   {
     const { db, bucket } = world(NOW - 1000);
     db.reports.push({ contentType: "recipe", contentId: RECIPE, status: "actioned" });
-    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+    const out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, recipeData, NOW);
     check("an actioned report is still open", out === "reported", `outcome=${out}`);
   }
   {
     const { db, bucket } = world(NOW - 1000);
     db.reports.push({ contentType: "recipe", contentId: RECIPE, status: "closed" });
     db.reports.push({ contentType: "comment", contentId: RECIPE, status: "new" });
-    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+    const out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, recipeData, NOW);
     check("a closed report, or one on another content type, keeps the trash path",
       out === "kept-for-trash" && db.docs.has(`users/${UID}/trash/${RECIPE}`),
       `outcome=${out}`);
@@ -260,14 +274,14 @@ async function main(): Promise<void> {
   for (const offset of [-59 * 60_000, 59 * 60_000]) {
     // The trash rule lets the phone's clock sit up to an hour off the server's.
     const { db, bucket } = world(NOW + offset);
-    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+    const out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, recipeData, NOW);
     check(`a copy ${offset / 60_000} min off the deletion keeps the photos`,
       out === "kept-for-trash" && bucket.deleted.length === 0, `outcome=${out}`);
   }
   {
     const { db, bucket } = world(NOW - 1000);
     db.reports.push({ contentType: "recipe", contentId: "recipe-2", status: "new" });
-    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+    const out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, recipeData, NOW);
     check("an open report on another recipe keeps the trash path",
       out === "kept-for-trash" && db.docs.has(`users/${UID}/trash/${RECIPE}`),
       `outcome=${out}`);
@@ -276,7 +290,7 @@ async function main(): Promise<void> {
     // A restore (or a redelivery after one) put the recipe back before this ran.
     const { db, bucket } = world();
     db.docs.set(`users/${UID}/recipes/${RECIPE}`, recipeData);
-    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+    const out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, recipeData, NOW);
     check("a recipe that is live again keeps its photos",
       out === "restored" && bucket.deleted.length === 0,
       `outcome=${out} deleted=${bucket.deleted}`);
@@ -285,7 +299,7 @@ async function main(): Promise<void> {
     const { db, bucket } = world();
     db.reports.push({ contentType: "recipe", contentId: RECIPE, status: "new" });
     db.docs.set(`users/${UID}/recipes/${RECIPE}`, recipeData);
-    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+    const out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, recipeData, NOW);
     check("a reported recipe that is live again keeps its photos",
       out === "restored" && bucket.deleted.length === 0,
       `outcome=${out} deleted=${bucket.deleted}`);
@@ -297,7 +311,7 @@ async function main(): Promise<void> {
     });
     db.reports.push({ contentType: "recipe", contentId: RECIPE, status: "new" });
     const bucket = new FakeBucket([PHOTO, THUMB]);
-    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+    const out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, recipeData, NOW);
     check("a restore during the report check keeps the photos",
       out === "restored" && bucket.deleted.length === 0,
       `outcome=${out} deleted=${bucket.deleted}`);
@@ -309,7 +323,7 @@ async function main(): Promise<void> {
     });
     db.docs.set(TEXT, { text: "Sidtext" });
     db.reports.push({ contentType: "recipe", contentId: RECIPE, status: "new" });
-    const out = await handleRecipeDeleted({ db, bucket: new FakeBucket([PHOTO, THUMB]) }, UID, RECIPE, recipeData, NOW);
+    const out = await handleRecipeDeleted({ db, bucket: new FakeBucket([PHOTO, THUMB]), feed: NO_FEED }, UID, RECIPE, recipeData, NOW);
     check("reported, restored during the check: the page text stays",
       out === "restored" && db.docs.has(TEXT), `outcome=${out}`);
   }
@@ -320,7 +334,7 @@ async function main(): Promise<void> {
       kind: "recipe", sourceId: RECIPE, deletedAt: ts(NOW - 1000),
     });
     const bucket = new FakeBucket([PHOTO, THUMB]);
-    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+    const out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, recipeData, NOW);
     check("a restore during the checks, with no report, keeps the photos",
       out === "restored" && bucket.deleted.length === 0,
       `outcome=${out} deleted=${bucket.deleted}`);
@@ -332,20 +346,20 @@ async function main(): Promise<void> {
     });
     if (reported) db.reports.push({ contentType: "recipe", contentId: RECIPE, status: "new" });
     const bucket = new FakeBucket([PHOTO, THUMB]);
-    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+    const out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, recipeData, NOW);
     check(`a restore inside the copy's ${reported ? "delete" : "get"} keeps the photos`,
       out === "restored" && bucket.deleted.length === 0,
       `outcome=${out} deleted=${bucket.deleted}`);
   }
   {
     const { db, bucket } = world(NOW - FRESH_COPY_WINDOW_MS);
-    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+    const out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, recipeData, NOW);
     check("a copy exactly at the window's edge keeps the photos",
       out === "kept-for-trash", `outcome=${out}`);
   }
   {
     const { db, bucket } = world();
-    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, undefined, NOW);
+    const out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, undefined, NOW);
     check("a delete event without data does nothing", out === "no-data" &&
       bucket.deleted.length === 0, `outcome=${out}`);
   }
@@ -353,7 +367,7 @@ async function main(): Promise<void> {
     const { db } = world();
     const bucket = new FakeBucket([`users/${UID}/recipes/a.jpg`]);
     const flat = { imageUrls: [url(`users/${UID}/recipes/a.jpg`)] };
-    await handleRecipeDeleted({ db, bucket }, UID, RECIPE, flat, NOW);
+    await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, flat, NOW);
     check("a legacy flat recipe's imageUrls are read too",
       bucket.deleted.includes(`users/${UID}/recipes/a.jpg`), `deleted=${bucket.deleted}`);
   }
@@ -365,7 +379,7 @@ async function main(): Promise<void> {
       core: { ...recipeData.core, heirloom: { sourceImageUrl: url(scan), writerName: "Mormor" } },
       type: 0,
     };
-    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, withScan, NOW);
+    const out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, withScan, NOW);
     check("a recipe's heirloom scan is deleted with its photos (BUT-2286)",
       out === "deleted" && bucket.deleted.includes(scan) && bucket.deleted.includes(PHOTO),
       `outcome=${out} deleted=${bucket.deleted}`);
@@ -378,7 +392,7 @@ async function main(): Promise<void> {
       core: { ...recipeData.core, heirloom: { sourceImageUrl: url(scan) } },
       type: 0,
     };
-    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, withScan, NOW);
+    const out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, withScan, NOW);
     check("a fresh trash copy keeps the heirloom scan too",
       out === "kept-for-trash" && bucket.deleted.length === 0,
       `outcome=${out} deleted=${bucket.deleted}`);
@@ -392,7 +406,7 @@ async function main(): Promise<void> {
   };
   {
     const { db, bucket } = withText();
-    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+    const out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, recipeData, NOW);
     check("deleted: the page text goes with the photos",
       out === "deleted" && !db.docs.has(TEXT) && bucket.deleted.includes(PHOTO),
       `outcome=${out} text=${db.docs.has(TEXT)}`);
@@ -400,39 +414,39 @@ async function main(): Promise<void> {
   {
     const { db, bucket } = withText(NOW - 1000);
     db.reports.push({ contentType: "recipe", contentId: RECIPE, status: "new" });
-    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+    const out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, recipeData, NOW);
     check("reported: the page text goes with the photos",
       out === "reported" && !db.docs.has(TEXT), `outcome=${out} text=${db.docs.has(TEXT)}`);
   }
   {
     const { db, bucket } = withText(NOW - 2000);
-    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+    const out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, recipeData, NOW);
     check("kept-for-trash: the page text stays",
       out === "kept-for-trash" && db.docs.has(TEXT), `outcome=${out} text=${db.docs.has(TEXT)}`);
   }
   {
     const { db, bucket } = withText();
     db.docs.set(`users/${UID}/recipes/${RECIPE}`, recipeData);
-    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+    const out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, recipeData, NOW);
     check("restored: the page text stays",
       out === "restored" && db.docs.has(TEXT), `outcome=${out} text=${db.docs.has(TEXT)}`);
   }
   {
     const { db, bucket } = withText(NOW - FRESH_COPY_WINDOW_MS - 1000);
-    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+    const out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, recipeData, NOW);
     check("a copy older than the window: the text goes although that copy stays (known gap)",
       out === "deleted" && !db.docs.has(TEXT) && db.docs.has(`users/${UID}/trash/${RECIPE}`),
       `outcome=${out} text=${db.docs.has(TEXT)}`);
   }
   {
     const { db, bucket } = withText();
-    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, undefined, NOW);
+    const out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, undefined, NOW);
     check("no-data: the page text stays", out === "no-data" && db.docs.has(TEXT),
       `outcome=${out}`);
   }
   {
     const { db, bucket } = world();
-    const out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+    const out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, recipeData, NOW);
     check("no page text: nothing fails (a redelivery deletes nothing twice)",
       out === "deleted" && bucket.deleted.includes(PHOTO), `outcome=${out}`);
   }
@@ -443,7 +457,7 @@ async function main(): Promise<void> {
     let threw = false;
     let out = "";
     try {
-      out = await handleRecipeDeleted({ db, bucket }, UID, RECIPE, recipeData, NOW);
+      out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, recipeData, NOW);
     } catch {
       threw = true;
     }
@@ -460,7 +474,7 @@ async function main(): Promise<void> {
   };
   const grantRun = async (db: FakeDb, bucket: FakeBucket, drop: (u: string, r: string) => Promise<void>) => {
     await onRecipeDeletedEvent(
-      { db, bucket, refs: noRefs, dropHouseholdGrant: drop },
+      { db, bucket, feed: NO_FEED, refs: noRefs, dropHouseholdGrant: drop },
       UID, RECIPE, recipeData, NOW, NOW);
   };
   {

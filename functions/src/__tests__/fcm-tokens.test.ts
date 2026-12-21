@@ -5,12 +5,20 @@
  * (`sendPushToUser` and the silent path in `send-notification.ts`). It must
  * leave out token rows stored with `platform: "web"` while keeping the query
  * itself as it was, so the filter costs no extra read and no new index.
+ * The web rows it reads are deactivated, so a later push no longer reads them;
+ * a failed deactivation leaves the push as it was. The deactivation logs name
+ * the user by a uid prefix and an error by its name and code, not its text.
  *
  * Run with: npx ts-node src/__tests__/fcm-tokens.test.ts
  */
 
+import { FieldValue } from "firebase-admin/firestore";
 import type { Firestore } from "firebase-admin/firestore";
-import { getActiveTokensForUser } from "../shared/fcm-tokens";
+import { logger } from "firebase-functions/logger";
+import {
+  deactivateStaleTokens,
+  getActiveTokensForUser,
+} from "../shared/fcm-tokens";
 
 interface StoredRow {
   id: string;
@@ -21,13 +29,22 @@ interface QueryLog {
   collections: string[];
   wheres: Array<[string, string, unknown]>;
   gets: number;
+  updates: Array<{ id: string; data: Record<string, unknown> }>;
+  commits: number;
+  failCommit: boolean;
 }
+
+// A long uid, so a prefix and the full value are told apart.
+const LONG_UID = "uid-long-enough-to-tell-apart-0123456789";
 
 function fakeDb(rows: StoredRow[], log: QueryLog): Firestore {
   const query = {
     where(field: string, op: string, value: unknown) {
       log.wheres.push([field, op, value]);
       return query;
+    },
+    doc(id: string) {
+      return { id };
     },
     async get() {
       log.gets++;
@@ -37,7 +54,11 @@ function fakeDb(rows: StoredRow[], log: QueryLog): Firestore {
         log.wheres.every(([field, , value]) => row.data[field] === value)
       );
       return {
-        docs: matching.map((row) => ({ id: row.id, data: () => row.data })),
+        docs: matching.map((row) => ({
+          id: row.id,
+          ref: { id: row.id },
+          data: () => row.data,
+        })),
       };
     },
   };
@@ -46,14 +67,79 @@ function fakeDb(rows: StoredRow[], log: QueryLog): Firestore {
       log.collections.push(name);
       return query;
     },
+    batch() {
+      const staged: Array<{ id: string; data: Record<string, unknown> }> = [];
+      return {
+        update(ref: { id: string }, data: Record<string, unknown>) {
+          staged.push({ id: ref.id, data });
+        },
+        async commit() {
+          log.commits++;
+          // Lands a macrotask later, so a caller that does not await the
+          // commit returns before the write shows up.
+          await new Promise((resolve) => setImmediate(resolve));
+          // Shaped like a Firestore error: the message names a document path,
+          // which carries the uid, and the error has a numeric code.
+          if (log.failCommit) {
+            throw Object.assign(
+              new Error(
+                `5 NOT_FOUND: No document to update: user_fcm_tokens/${staged[0]?.id}`
+              ),
+              { code: 5 }
+            );
+          }
+          log.updates.push(...staged);
+        },
+      };
+    },
   } as unknown as Firestore;
 }
 
 function newLog(): QueryLog {
-  return { collections: [], wheres: [], gets: 0 };
+  return {
+    collections: [],
+    wheres: [],
+    gets: 0,
+    updates: [],
+    commits: 0,
+    failCommit: false,
+  };
 }
 
+interface LogCall {
+  level: "info" | "warn";
+  args: unknown[];
+}
+
+async function captureLogs<T>(run: () => Promise<T>): Promise<{ result: T; calls: LogCall[] }> {
+  const calls: LogCall[] = [];
+  const target = logger as unknown as Record<"info" | "warn", (...a: unknown[]) => void>;
+  const original = { info: target.info, warn: target.warn };
+  target.info = (...args: unknown[]) => calls.push({ level: "info", args });
+  target.warn = (...args: unknown[]) => calls.push({ level: "warn", args });
+  try {
+    return { result: await run(), calls };
+  } finally {
+    target.info = original.info;
+    target.warn = original.warn;
+  }
+}
+
+function payloadOf(call: LogCall | undefined): Record<string, unknown> {
+  return (call?.args[1] ?? {}) as Record<string, unknown>;
+}
+
+function isServerTimestamp(value: unknown): boolean {
+  return (
+    value instanceof FieldValue &&
+    value.isEqual(FieldValue.serverTimestamp())
+  );
+}
+
+let total = 0;
+
 function check(label: string, ok: boolean, detail?: unknown): number {
+  total++;
   if (ok) {
     console.log(`  PASS ${label}`);
     return 0;
@@ -114,6 +200,22 @@ async function runTests(): Promise<void> {
           ]),
       log
     );
+    const webUpdate = log.updates.find((u) => u.id === "u1_web");
+    failed += check(
+      "the web row is deactivated with reason web_platform_retired and a server time",
+      webUpdate !== undefined &&
+        webUpdate.data.isActive === false &&
+        webUpdate.data.deactivationReason === "web_platform_retired" &&
+        isServerTimestamp(webUpdate.data.deactivatedAt) &&
+        Object.keys(webUpdate.data).length === 3,
+      log.updates
+    );
+    failed += check(
+      "mobile rows are not written, and the web row goes in one commit",
+      JSON.stringify(log.updates.map((u) => u.id)) === JSON.stringify(["u1_web"]) &&
+        log.commits === 1,
+      log
+    );
   }
 
   {
@@ -127,9 +229,152 @@ async function runTests(): Promise<void> {
       result.tokens.length === 0 && result.tokenDocIds.size === 0,
       result
     );
+    failed += check(
+      "that user's web row is deactivated before the lookup returns",
+      JSON.stringify(log.updates.map((u) => [u.id, u.data.deactivationReason])) ===
+        JSON.stringify([["u3_web", "web_platform_retired"]]),
+      log.updates
+    );
   }
 
-  const total = 6;
+  {
+    const log = newLog();
+    log.failCommit = true;
+    let result: Awaited<ReturnType<typeof getActiveTokensForUser>> | null = null;
+    let thrown: unknown = null;
+    try {
+      result = await getActiveTokensForUser("u1", fakeDb(rows, log));
+    } catch (err) {
+      thrown = err;
+    }
+    failed += check(
+      "premise: the deactivation commit was attempted and failed",
+      log.commits === 1 && log.updates.length === 0,
+      log
+    );
+    failed += check(
+      "a failed deactivation does not fail the lookup and the mobile tokens still come back",
+      thrown === null &&
+        result !== null &&
+        JSON.stringify([...result.tokens].sort()) ===
+          JSON.stringify(["tok-android", "tok-ios", "tok-noplatform"]),
+      thrown ?? result
+    );
+  }
+
+  {
+    const log = newLog();
+    log.failCommit = true;
+    const longRows: StoredRow[] = [
+      { id: `${LONG_UID}_web`, data: { userId: LONG_UID, token: "tok-long-web", isActive: true, platform: "web" } },
+    ];
+    const { calls } = await captureLogs(() =>
+      getActiveTokensForUser(LONG_UID, fakeDb(longRows, log))
+    );
+    const warns = calls.filter((c) => c.level === "warn");
+    const payload = payloadOf(warns[0]);
+    failed += check(
+      "a failed web-row deactivation logs one structured warning",
+      warns.length === 1 &&
+        warns[0].args[0] === "[fcm-tokens] web token rows not deactivated" &&
+        payload.uid_prefix === LONG_UID.slice(0, 6) &&
+        payload.rows === 1 &&
+        payload.errName === "Error" &&
+        payload.errCode === 5,
+      warns
+    );
+    failed += check(
+      "that warning carries neither the full uid nor the error's document path",
+      !JSON.stringify(calls).includes(LONG_UID) &&
+        !JSON.stringify(calls).includes("user_fcm_tokens/"),
+      JSON.stringify(calls)
+    );
+  }
+
+  {
+    const log = newLog();
+    const tokenDocIds = new Map([["tok-a", `${LONG_UID}_android`]]);
+    const { calls } = await captureLogs(() =>
+      deactivateStaleTokens(["tok-a"], tokenDocIds, LONG_UID, fakeDb([], log))
+    );
+    const infos = calls.filter((c) => c.level === "info");
+    failed += check(
+      "stale-token deactivation logs the uid prefix and the count, not the uid",
+      infos.length === 1 &&
+        payloadOf(infos[0]).uid_prefix === LONG_UID.slice(0, 6) &&
+        payloadOf(infos[0]).tokens === 1 &&
+        !JSON.stringify(calls).includes(LONG_UID),
+      JSON.stringify(calls)
+    );
+    failed += check(
+      "premise: the stale row was deactivated with reason fcm_delivery_failure",
+      JSON.stringify(log.updates.map((u) => [u.id, u.data.deactivationReason])) ===
+        JSON.stringify([[`${LONG_UID}_android`, "fcm_delivery_failure"]]),
+      log.updates
+    );
+  }
+
+  {
+    const log = newLog();
+    log.failCommit = true;
+    const tokenDocIds = new Map([["tok-a", `${LONG_UID}_android`]]);
+    let thrown: unknown = null;
+    const { calls } = await captureLogs(async () => {
+      try {
+        await deactivateStaleTokens(["tok-a"], tokenDocIds, LONG_UID, fakeDb([], log));
+      } catch (err) {
+        thrown = err;
+      }
+    });
+    const warns = calls.filter((c) => c.level === "warn");
+    const payload = payloadOf(warns[0]);
+    failed += check(
+      "a failed stale-token write is not thrown and logs one structured warning",
+      thrown === null &&
+        log.commits === 1 &&
+        warns.length === 1 &&
+        warns[0].args[0] === "[fcm-tokens] stale tokens not deactivated" &&
+        payload.uid_prefix === LONG_UID.slice(0, 6) &&
+        payload.tokens === 1 &&
+        payload.errName === "Error" &&
+        payload.errCode === 5,
+      thrown ?? warns
+    );
+    failed += check(
+      "that warning carries neither the full uid nor the error's document path",
+      !JSON.stringify(calls).includes(LONG_UID) &&
+        !JSON.stringify(calls).includes("user_fcm_tokens/"),
+      JSON.stringify(calls)
+    );
+  }
+
+  {
+    // No Firebase app exists in this process, so resolving the default
+    // Firestore before the empty-list return would reject here.
+    let thrown: unknown = null;
+    try {
+      await deactivateStaleTokens([], new Map(), "u1");
+    } catch (err) {
+      thrown = err;
+    }
+    failed += check(
+      "an empty stale-token list returns without resolving Firestore",
+      thrown === null,
+      thrown
+    );
+  }
+
+  {
+    const log = newLog();
+    const mobileOnly = rows.filter((row) => row.data.platform !== "web");
+    await getActiveTokensForUser("u1", fakeDb(mobileOnly, log));
+    failed += check(
+      "with no web rows nothing is committed",
+      log.commits === 0 && log.updates.length === 0,
+      log
+    );
+  }
+
   console.log(
     `\n${total - failed}/${total} passed` + (failed ? `, ${failed} failed` : "")
   );

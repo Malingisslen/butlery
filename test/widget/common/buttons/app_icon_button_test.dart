@@ -108,5 +108,33 @@ void main() {
         expect(contrast(fill, glyph), greaterThanOrEqualTo(4.5));
       });
     }
+
+    testWidgets('outlinedOnInk is a 40 dp paper-outlined circle that keeps '
+        'a 48 dp hit area and its name', (tester) async {
+      final handle = tester.ensureSemantics();
+      final cs = AppTheme.lightTheme.colorScheme;
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: Center(
+            child: AppIconButton(
+              icon: ButleryIcons.swapHorizontal,
+              onPressed: () {},
+              semanticLabel: 'Byt rätt',
+              outlinedOnInk: true,
+            ),
+          ),
+        ),
+      );
+
+      final style = tester.widget<IconButton>(find.byType(IconButton)).style!;
+      expect(style.foregroundColor!.resolve({}), cs.onPrimary);
+      final side = style.side!.resolve({})!;
+      expect(side.color, cs.onPrimary.withValues(alpha: 0.35));
+      expect(side.width, 1.5);
+      expect(style.shape!.resolve({}), isA<CircleBorder>());
+      expect(tester.getSize(find.byType(IconButton)), const Size(48, 48));
+      expect(find.bySemanticsLabel('Byt rätt'), findsOneWidget);
+      handle.dispose();
+    });
   });
 }
