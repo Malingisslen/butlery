@@ -125,3 +125,10 @@ test('workflow: the guard runs before anything is deleted or deployed, and index
   assert.match(yml, /firestore:indexes\) force=\(\) ;;/);
   assert.doesNotMatch(yml, /deploy_one "firestore"/);
 });
+
+test('the rollback step never deploys indexes, which the guard has not checked in their older form', () => {
+  const yml = read('.github/workflows/deploy-firebase.yml');
+  const step = yml.slice(yml.indexOf('- name: Auto-rollback'), yml.indexOf('- name: Upload rollback baseline'));
+  assert.match(step, /firebase deploy --only firestore:rules/);
+  assert.doesNotMatch(step, /firestore:indexes|--only firestore |--only firestore,|checkout[^\n]*firestore\.indexes/);
+});

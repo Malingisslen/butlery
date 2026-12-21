@@ -105,7 +105,7 @@ export function checkTtls({ declared, live, accepted }) {
   }
   if (lost.length) {
     problems.push(`TTL policies live but missing from firestore.indexes.json, so their data would no longer be cleaned: ${lost.join(', ')}. `
-      + 'Restore them, or ask Malin and run again with these exact names in accept_ttl.');
+      + 'Restore them. To end one, ask Malin, declare it with "ttl": false and run with its exact name in accept_ttl.');
   }
   return problems;
 }

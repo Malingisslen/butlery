@@ -611,8 +611,8 @@ jobs:
       #     revision it served before this deploy (atomic, ~seconds, no rebuild).
       #     A swap to the already-current revision is a harmless no-op, so it is
       #     safe to attempt whenever functions were in scope.
-      #   - Rules / indexes / storage: re-release the prior committed config from
-      #     PREV_DEPLOY_REF.
+      #   - Rules / storage: re-release the prior committed config from
+      #     PREV_DEPLOY_REF. Indexes are never rolled back.
       #
       # The step ALWAYS ends non-zero: a rollback means the forward deploy failed,
       # and the job must stay red so the incident is not masked from alerting. It
@@ -653,20 +653,21 @@ jobs:
             fi
           fi
 
-          # 2. Rules / indexes / storage — re-release the prior committed config.
+          # 2. Rules / storage — re-release the prior committed config.
           if [ -n "${PREV_DEPLOY_REF:-}" ]; then
-            git checkout "$PREV_DEPLOY_REF" -- firestore.rules firestore.indexes.json storage.rules 2>/dev/null || true
+            git checkout "$PREV_DEPLOY_REF" -- firestore.rules storage.rules 2>/dev/null || true
             bash tools/compact_firestore_rules.sh firestore.rules || echo "::warning::rules compaction failed"
             case "$DEPLOY_TARGET" in
               rules)    firebase deploy --only firestore:rules --project "$PROJECT" --non-interactive || echo "::warning::rules rollback failed" ;;
-              indexes)  firebase deploy --only firestore:indexes --project "$PROJECT" --non-interactive || echo "::warning::indexes rollback failed" ;;
               storage)  firebase deploy --only storage --project "$PROJECT" --non-interactive || echo "::warning::storage rollback failed" ;;
-              all)      firebase deploy --only firestore:rules,firestore:indexes,storage --project "$PROJECT" --non-interactive || echo "::warning::config rollback failed" ;;
-              functions) : ;;  # no config was deployed
+              all)      firebase deploy --only firestore:rules,storage --project "$PROJECT" --non-interactive || echo "::warning::config rollback failed" ;;
+              # Never indexes: the older file can hold a TTL policy the guard refused,
+              # and an index or policy left in place after a failed run harms nothing.
+              indexes|functions) : ;;
             esac
-            git checkout HEAD -- firestore.rules firestore.indexes.json storage.rules 2>/dev/null || true
+            git checkout HEAD -- firestore.rules storage.rules 2>/dev/null || true
           else
-            echo "::warning::No previous ref resolved — skipping rules/indexes/storage rollback."
+            echo "::warning::No previous ref resolved — skipping rules/storage rollback."
           fi
 
           echo "Rollback attempt complete. Failing the job so the incident is not masked."
