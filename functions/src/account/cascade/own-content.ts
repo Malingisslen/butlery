@@ -1,9 +1,8 @@
 import { FieldValue, Firestore } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/logger";
-import { commitInChunks } from "../../shared/batch-update";
 import { Collections } from "../../shared/collections";
 import { DEEP_LINK_PAGE, deleteDeepLinkDocs } from "../../shared/deep-links";
-import { batchDeleteAll, runLegs } from "./core";
+import { batchDeleteAll, runLegs, scrubRows, updateWith } from "./core";
 
 // The SUBCOLLECTION read is what erases a real user's recipes: `users/{uid}/recipes` claim-lint:ok moved unchanged, BUT-2113
 // is the only shape any production writer uses. Every `FirestoreCollections.recipes` claim-lint:ok moved unchanged, BUT-2113
@@ -68,16 +67,11 @@ export async function deleteMenus(
         .collection("menus")
         .where("sharedToUserIds", "array-contains", uid)
         .get();
-      if (inbound.docs.length === 0) return;
-      await commitInChunks(
+      await scrubRows(
         db,
         inbound.docs,
-        (batch, doc) => {
-          batch.update(doc.ref, {
-            sharedToUserIds: FieldValue.arrayRemove(uid),
-          });
-        },
-        { label: "scrubInboundMenus", strict: false },
+        updateWith({ sharedToUserIds: FieldValue.arrayRemove(uid) }),
+        "scrubInboundMenus",
       );
     },
   ]);

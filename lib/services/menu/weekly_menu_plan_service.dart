@@ -11,6 +11,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:butlery/services/menu/lunchbox_follow.dart';
 import 'package:butlery/core/base/base_service.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
@@ -1449,32 +1450,12 @@ class WeeklyMenuPlanService extends BaseService {
     }
     final restored = plan.copyWith(entries: [...plan.entries, entry]);
     if (entry.slot != MealSlot.middag) return restored;
-    final boxes = {...restored.lunchboxes};
-    for (final MapEntry(key: at, value: box) in lunchboxes.entries) {
-      // Anything else was never made from this middag, and a box on or
-      // before its day would stand where the middag is not cooked yet.
-      if (!box.followsMiddag ||
-          box.fromDay != entry.day ||
-          !box.fitsOn(at.day)) {
-        continue;
-      }
-      final now = boxes[at];
-      final free = now == null
-          ? at.slot.isMulti || restored.entryAt(at.day, at.slot) == null
-          : _sameBoxResourced(now, box);
-      if (free) boxes[at] = box;
-    }
-    return restored.copyWith(lunchboxes: boxes);
+    return LunchboxFollow.restore(
+      restored,
+      fromDay: entry.day,
+      boxes: lunchboxes,
+    );
   }
-
-  /// Whether [now] is [before] as `LunchboxFollow` re-sourced it: only the
-  /// middag differs, so nobody has changed the box since.
-  static bool _sameBoxResourced(Lunchbox now, Lunchbox before) =>
-      now.followsMiddag &&
-      now.fromDay != before.fromDay &&
-      now.source == before.source &&
-      now.portions == before.portions &&
-      listEquals(now.takerIds, before.takerIds);
 
   /// Clear every entry from the plan. No-op if already empty.
   WeeklyMenuPlan clearWeek(WeeklyMenuPlan plan) {

@@ -1,9 +1,8 @@
 import { FieldValue, Firestore } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/logger";
-import { commitInChunks } from "../../shared/batch-update";
 import { Collections } from "../../shared/collections";
 import { logSafeConversationId } from "../../shared/log-safe-conversation-id";
-import { batchDeleteAll, logLegFailure } from "./core";
+import { batchDeleteAll, logLegFailure, scrubRows, updateWith } from "./core";
 
 /**
  * BUT-1766: chat messages live in the TOP-LEVEL `messages` collection, keyed by
@@ -176,9 +175,7 @@ export async function deletePollVotes(
   // deleted underneath us by a SIBLING step — `deleteChatGroupMemberships`
   // deletes an emptied group's whole thread, and it runs in the same
   // `Promise.all` as this one — takes NOT_FOUND and kills the entire ≤500-doc
-  // chunk with it. `commitInChunks(strict:false)` then swallows that, and the
-  // step still returns success: up to 500 messages keep the raw uid in
-  // `metadata.poll.creatorId` while the audit says the erasure was clean.
+  // chunk with it.
   //
   // NOT_FOUND (grpc code 5) is therefore tolerated per document and ONLY here:
   // the message is gone, which is the outcome this scrub wanted. Every other
@@ -251,12 +248,12 @@ export async function deletePollVotes(
 export async function anonymizeSystemMessagesAboutUser(
   db: Firestore,
   uid: string,
-): Promise<void> {
+): Promise<boolean> {
   const about = await db
     .collection(Collections.messages)
     .where("metadata.subjectUserId", "==", uid)
     .get();
-  if (about.docs.length === 0) return;
+  if (about.docs.length === 0) return true;
 
   // conversationId -> the exact contents the mirror may still be holding.
   const mirrored = new Map<string, Set<string>>();
@@ -272,9 +269,9 @@ export async function anonymizeSystemMessagesAboutUser(
   }
 
   // MIRROR FIRST. `metadata.subjectUserId` is the only handle that finds these claim-lint:ok moved unchanged, BUT-2113
-  // rows again, and the mirror scrub below is best-effort: its failure is
-  // swallowed so one contended conversation cannot abort the erasure. Clearing
-  // the handle before that write would make a swallowed failure permanent —
+  // rows again, and the mirror scrub below collects its failures, so
+  // one contended conversation cannot stop the rest. Clearing the handle
+  // before that write would make a failure permanent —
   // a re-run early-exits at the empty query above, `probeResidualData` (keyed
   // on the same field) reads zero and certifies a clean erasure, and the
   // deleted user's display name stays in the group preview for every remaining
@@ -334,15 +331,14 @@ export async function anonymizeSystemMessagesAboutUser(
     const convoId = (doc.data() ?? {}).conversationId;
     return typeof convoId !== "string" || !failedConvos.has(convoId);
   });
-  await commitInChunks(
+  await scrubRows(
     db,
     clearable,
-    (batch, doc) => {
-      batch.update(doc.ref, {
-        content: MESSAGE_TOMBSTONE,
-        "metadata.subjectUserId": FieldValue.delete(),
-      });
-    },
-    { label: "anonymizeSystemMessagesAboutUser", strict: false },
+    updateWith({
+      content: MESSAGE_TOMBSTONE,
+      "metadata.subjectUserId": FieldValue.delete(),
+    }),
+    "anonymizeSystemMessagesAboutUser",
   );
+  return failedConvos.size === 0;
 }

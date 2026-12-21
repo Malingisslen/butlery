@@ -1,6 +1,10 @@
 import { Firestore, QueryDocumentSnapshot, QuerySnapshot, Timestamp, WriteBatch } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/logger";
-import { ChunkCommitError, commitInChunks } from "../../shared/batch-update";
+import {
+  BATCH_LIMIT,
+  ChunkCommitError,
+  commitInChunks,
+} from "../../shared/batch-update";
 
 /**
  * One thing kept, and why — the Art. 12(4) notice is rendered from this.
@@ -155,6 +159,75 @@ export async function scrubWithOneReread(
     if ((err as { code?: number | string }).code !== 5) throw err;
   }
   await write(await reread());
+}
+
+const NOT_FOUND = 5;
+const ROW_WAVE = 10;
+
+/**
+ * BUT-2514: rewrite rows that stay behind, one `mutate` op per row. Every chunk
+ * is attempted, and a `ChunkCommitError` is thrown at the end if anything was
+ * left unwritten, so the step reaches `failedCollections`.
+ *
+ * A batch is atomic, so one row deleted by somebody else since the read rejects
+ * its whole chunk with NOT_FOUND. That chunk is written row by row, where only
+ * NOT_FOUND counts as done: the row is gone and so is what it held.
+ */
+export async function scrubRows(
+  db: Firestore,
+  rows: readonly QueryDocumentSnapshot[],
+  mutate: (batch: WriteBatch, doc: QueryDocumentSnapshot) => void,
+  label: string,
+): Promise<void> {
+  const codes: string[] = [];
+  let chunks = 0;
+  for (let i = 0; i < rows.length; i += BATCH_LIMIT) {
+    const chunk = rows.slice(i, i + BATCH_LIMIT);
+    chunks++;
+    const batch = db.batch();
+    chunk.forEach((doc) => mutate(batch, doc));
+    try {
+      await batch.commit();
+      continue;
+    } catch (err) {
+      if (errorCode(err) !== NOT_FOUND) {
+        codes.push(String(errorCode(err)));
+        continue;
+      }
+    }
+    const failed = await writeRowByRow(db, chunk, mutate);
+    if (failed !== null) codes.push(failed);
+  }
+  if (codes.length > 0) {
+    throw new ChunkCommitError(label, codes.length, chunks, codes);
+  }
+}
+
+/** The code of one refused row, or null when every row was written or gone. */
+async function writeRowByRow(
+  db: Firestore,
+  rows: readonly QueryDocumentSnapshot[],
+  mutate: (batch: WriteBatch, doc: QueryDocumentSnapshot) => void,
+): Promise<string | null> {
+  let failed: string | null = null;
+  for (let i = 0; i < rows.length; i += ROW_WAVE) {
+    await Promise.all(
+      rows.slice(i, i + ROW_WAVE).map(async (doc) => {
+        const batch = db.batch();
+        mutate(batch, doc);
+        try {
+          await batch.commit();
+        } catch (err) {
+          if (errorCode(err) !== NOT_FOUND) failed = String(errorCode(err));
+        }
+      }),
+    );
+  }
+  return failed;
+}
+
+function errorCode(err: unknown): number | string {
+  return (err as { code?: number | string } | null)?.code ?? "unknown";
 }
 
 /**

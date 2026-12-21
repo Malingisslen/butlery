@@ -28,7 +28,7 @@ const MIN_SITE_TEXT_CHARS = 300;
 
 const nullable = (type: string) => ({ anyOf: [{ type }, { type: "null" }] });
 
-const RECIPE_JSON_SCHEMA = {
+export const RECIPE_JSON_SCHEMA = {
   type: "object",
   properties: {
     title: { type: "string" },
@@ -63,14 +63,14 @@ const RECIPE_JSON_SCHEMA = {
   additionalProperties: false,
 };
 
-interface Gold {
+export interface Gold {
   title: string;
   steps: number;
   ingredients: { key: string; allergen?: string | null }[];
   headings: string[];
 }
 
-interface Case {
+export interface Case {
   id: string;
   kind: "site" | "text";
   url?: string;
@@ -78,7 +78,7 @@ interface Case {
   gold: Gold;
 }
 
-interface PageScore {
+export interface PageScore {
   id: string;
   kind: "site" | "text";
   titleClose: boolean;
@@ -96,7 +96,7 @@ interface PageScore {
   missedKeys: string[];
 }
 
-interface ModelResult {
+export interface ModelResult {
   model: string;
   totalCostUsd: number;
   totalSeconds: number;
@@ -105,7 +105,7 @@ interface ModelResult {
 
 const norm = (s: string): string => s.trim().toLowerCase();
 
-function loadCases(inputsPath: string, repoRoot: string): Case[] {
+export function loadCases(inputsPath: string, repoRoot: string): Case[] {
   const importGate = path.join(repoRoot, "test/import_gate");
   const siteGold = JSON.parse(
     fs.readFileSync(path.join(importGate, "sites/gold.json"), "utf8")
@@ -138,7 +138,15 @@ function loadCases(inputsPath: string, repoRoot: string): Case[] {
   return cases;
 }
 
-function score(c: Case, recipe: { title: string; ingredients: { name: string }[]; instructions: string[] } | undefined, cost: number, error?: string): PageScore {
+/** The user prompt `structureRecipe` sends for pasted text or a web page. */
+export function buildUserPrompt(c: Case): string {
+  return (
+    `Extrahera receptet från följande text:\n\n${scrubPii(c.text)}` +
+    (c.url ? `\n\nKälla: ${c.url}` : "")
+  );
+}
+
+export function score(c: Case, recipe: { title: string; ingredients: { name: string }[]; instructions: string[] } | undefined, cost: number, error?: string): PageScore {
   const names = (recipe?.ingredients ?? []).map((i) => norm(i.name));
   const has = (key: string) => names.some((n) => n.includes(norm(key)));
   const allergens = c.gold.ingredients.filter((i) => i.allergen);
@@ -188,9 +196,7 @@ async function runModel(client: Anthropic, model: string, cases: Case[]): Promis
         messages: [
           {
             role: "user",
-            content:
-              `Extrahera receptet från följande text:\n\n${scrubPii(c.text)}` +
-              (c.url ? `\n\nKälla: ${c.url}` : ""),
+            content: buildUserPrompt(c),
           },
         ],
       });
@@ -216,7 +222,7 @@ async function runModel(client: Anthropic, model: string, cases: Case[]): Promis
 const sum = (pages: PageScore[], f: (p: PageScore) => number): number =>
   pages.reduce((s, p) => s + f(p), 0);
 
-function markdown(results: ModelResult[]): string {
+export function markdown(results: ModelResult[]): string {
   const lines = [
     "| Modell | Recept | Titel nära | Ingredienser | Allergen-ingredienser | Rubrik som ingrediens | Antal steg rätt | Fel | Kostnad |",
     "|---|---|---|---|---|---|---|---|---|",
@@ -270,7 +276,9 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  main().catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  });
+}

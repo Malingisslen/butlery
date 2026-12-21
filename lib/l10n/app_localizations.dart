@@ -26890,6 +26890,30 @@ abstract class AppLocalizations {
   /// **'Byt förslag'**
   String get hemSwapSuggestion;
 
+  /// Hem: eyebrow of the quick suggestion after tonight's dinner was moved or struck
+  ///
+  /// In sv, this message translates to:
+  /// **'Något snabbt i kväll?'**
+  String get hemQuickTonight;
+
+  /// Hem: start cooking the suggestion that stands in for tonight
+  ///
+  /// In sv, this message translates to:
+  /// **'Laga den'**
+  String get hemCookIt;
+
+  /// Hem: tomorrow's lunch was leftovers from the moved or struck dinner
+  ///
+  /// In sv, this message translates to:
+  /// **'Lunchen i morgon var rester av den – ändra i veckomenyn'**
+  String get hemNotTonightLunchTomorrow;
+
+  /// Hem: that weekday's lunch was leftovers from the moved or struck dinner
+  ///
+  /// In sv, this message translates to:
+  /// **'Lunchen på {day} var rester av den – ändra i veckomenyn'**
+  String hemNotTonightLunchDay(String day);
+
   /// HEM: moves tonight's dinner to another day.
   ///
   /// In sv, this message translates to:
