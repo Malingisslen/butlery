@@ -16,6 +16,12 @@ Widget _testApp({required OnboardingViewModel viewModel}) {
   );
 }
 
+Future<void> agree(WidgetTester tester) async {
+  final context = tester.element(find.byType(OnboardingAllergenPage));
+  await tester.tap(find.text(context.l10n.ownAllergenConsentAgree));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   group('OnboardingAllergenPage', () {
     late OnboardingViewModel viewModel;
@@ -76,6 +82,7 @@ void main() {
 
       await tester.tap(chip);
       await tester.pumpAndSettle();
+      await agree(tester);
       expect(viewModel.isAllergenSelected('gluten'), isTrue);
       expect(
         find.textContaining(
@@ -105,6 +112,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
 
+      viewModel.grantAllergenConsent();
       await tester.pumpWidget(_testApp(viewModel: viewModel));
       await tester.pumpAndSettle();
 
@@ -134,7 +142,40 @@ void main() {
       expect(tester.widget<ChoiceChip>(chip).selected, isFalse);
       await tester.tap(chip);
       await tester.pumpAndSettle();
+      await agree(tester);
       expect(tester.widget<ChoiceChip>(chip).selected, isTrue);
+    });
+
+    testWidgets('the first tap asks, "Inte nu" leaves it unticked, and after '
+        'agreeing the next tap does not ask', (tester) async {
+      tester.view.physicalSize = const Size(1200, 4000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_testApp(viewModel: viewModel));
+      await tester.pumpAndSettle();
+      final context = tester.element(find.byType(OnboardingAllergenPage));
+      final title = context.l10n.ownAllergenConsentTitle;
+      final gluten = find.byKey(const ValueKey('onboarding.allergen.gluten'));
+
+      await tester.tap(gluten);
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsOneWidget);
+      await tester.tap(find.text(context.l10n.ownAllergenConsentNotNow));
+      await tester.pumpAndSettle();
+      expect(viewModel.selectedAllergens, isEmpty);
+      expect(viewModel.hasAllergenConsent, isFalse);
+
+      await tester.tap(gluten);
+      await tester.pumpAndSettle();
+      await agree(tester);
+      expect(viewModel.selectedAllergens, {'gluten'});
+
+      await tester.tap(
+        find.byKey(const ValueKey('onboarding.allergen.ägg')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsNothing);
+      expect(viewModel.selectedAllergens, {'gluten', 'ägg'});
     });
   });
 }

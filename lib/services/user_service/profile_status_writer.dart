@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 
 import 'package:butlery/core/l10n/app_locale.dart';
@@ -196,6 +198,11 @@ class ProfileStatusWriter {
     if (userId == null || _port.profile == null) {
       throw StateError('No current user for onboarding completion');
     }
+    // Only what this call would store; a list saved before the consent existed
+    // must not lock its owner out of finishing onboarding.
+    if (preferences?.needsOwnConsent ?? false) {
+      throw StateError('Onboarding allergens have no consent record');
+    }
 
     final updated = _port.profile!.copyWith(
       allergenPreferences: preferences ?? _port.profile!.allergenPreferences,
@@ -213,6 +220,16 @@ class ProfileStatusWriter {
         if (updated.isMinor) ProfileField.isSearchable,
       },
     );
+
+    if (preferences?.hasOwnConsent ?? false) {
+      unawaited(
+        _repository.logOwnAllergenConsent(
+          userId,
+          granted: true,
+          version: preferences?.consentVersion,
+        ),
+      );
+    }
 
     _port.profile = updated;
     _port.cacheProfile(userId, updated);

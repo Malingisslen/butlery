@@ -267,7 +267,6 @@ class MenuGenerator {
     lastPoolStats = MenuPoolStats(
       hiddenByAllergenFilter: beforeCount - recipes.length,
       unknownSoftRecipeIds: unknownSoft,
-      trackedAllergenCount: prefs.trackedAllergens.length,
       prefSource: prefSource,
     );
     if (!filterByAllergens || !includeHouseholdShared) return recipes;
@@ -399,29 +398,11 @@ class MenuGenerator {
 
     // P6-U01: nothing matched is an outcome, not an error.
     // An empty LIBRARY is still the error above.
-    _logHiddenByHouseholdEvent();
-
     return generatedMenu;
   }
 
   static void _stopIfCancelled(bool Function()? isCancelled) {
     if (isCancelled?.call() ?? false) throw const MenuGenerationCancelled();
-  }
-
-  /// Fire-and-forget analytics for the pool shrink caused by allergen
-  /// filtering (PM condition 3). [AnalyticsService.tryLog] (BUT-766) already
-  /// guarantees this can never throw or delay generation.
-  void _logHiddenByHouseholdEvent() {
-    final stats = lastPoolStats;
-    if (stats == null) return;
-    AnalyticsService.tryLog(
-      AnalyticsEvents.menuRecipesHiddenByHousehold,
-      parameters: {
-        'hidden_count': stats.hiddenByAllergenFilter,
-        'tracked_allergen_count': stats.trackedAllergenCount,
-        'pref_source': stats.prefSource.name,
-      },
-    );
   }
 
   /// Regenerate specific menu section using the original prompt if available.

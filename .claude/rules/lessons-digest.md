@@ -117,3 +117,4 @@ that only bind in app, Cloud Functions or Firestore code.
 - En RÄTTELSE mäts om innan den medges: den ärver auktoritet av att komma sist och kullkastade här något tre granskare bekräftat, fast det var rättelsen som var fel — en förekomstkontroll är ordningsblind, så ett avgränsarPAR kräver att stängaren söks FRÅN öppnarens position; och granskare som ärvt samma brief mäter briefen, inte koden (BUT-2033, 2026-09-21)
 - En underagent kan ändra en plan-grindad fil via Bash förbi grinden (den lyssnar bara på Edit/Write): stagea aldrig ett sådant diff, spara som patch, återställ och kör planen (BUT-2561, 2026-12-07)
 - Plangrinden gäller arbetet, inte verktyget: räkna produktionsfiler före första ändringen och skriv planen först även när du redigerar via Bash (2026-12-21)
+- Inga användare före testgruppen: bygg ingen fråga, notis eller flytt för redan sparad data, läs den gamla formen som tom (BUT-2569, 2026-12-21)

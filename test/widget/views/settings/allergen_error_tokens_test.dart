@@ -14,6 +14,7 @@ import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_theme.dart';
@@ -41,9 +42,19 @@ Future<void> _pumpWithSaveError(WidgetTester tester, ThemeData theme) async {
   addTearDown(() => FlutterError.onError = originalHandler);
 
   final service = _MockUserService();
-  when(
-    () => service.allergenPreferences,
-  ).thenReturn(UserAllergenPreferences.defaults);
+  when(() => service.currentUserProfile).thenReturn(
+    UserProfile(
+      uid: 'u1',
+      displayName: 'Test',
+      email: 'test@example.com',
+      joinedAt: DateTime(2026),
+      lastActiveAt: DateTime(2026),
+      settingsMerged: true,
+      allergenPreferences: UserAllergenPreferences.defaults.withOwnConsent(
+        DateTime.utc(2026, 12, 21),
+      ),
+    ),
+  );
   when(() => service.updateAllergenPreferences(any())).thenAnswer(
     (_) async => false,
   );

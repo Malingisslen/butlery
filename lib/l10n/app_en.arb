@@ -1618,7 +1618,6 @@
   "allergenDisplayOnDetailSubtitle": "Show complete allergen status on recipe page",
   "allergenDisplayCoverageSubtitle": "Show what proportion of ingredients are known",
   "allergenSaveSettings": "Save settings",
-  "allergenResetToDefaults": "Reset to defaults",
   "allergenSettingsSaved": "Settings saved",
   "notificationSettingsSaved": "Settings saved",
   "tierFailureRateLimited": "Daily limit reached. Try again tomorrow.",
@@ -1631,7 +1630,6 @@
   "tierFailureSecurityBlocked": "The content was blocked for security reasons.",
   "tierFailureInputTooLarge": "The text is too long to process.",
   "tierFailureDeadlineExceeded": "Processing took too long.",
-  "allergenReset": "Reset",
   "personalTagCouldNotLoad": "Could not load tags",
   "personalTagManage": "Manage",
   "personalTagChipSelectedA11y": "{name}, selected. Double tap to remove.",
@@ -2491,7 +2489,7 @@
   "consentPushNotificationsDescription": "The system's permission is set separately, in the settings.",
   "consentSaved": "Consents have been saved",
   "consentRevokeAllTitle": "Revoke all optional consents?",
-  "consentRevokeAllMessage": "This will disable all optional features such as analytics, social features and push notifications. You can enable them again at any time. Allergies in the household are not affected – you change those under My household.",
+  "consentRevokeAllMessage": "This will disable all optional features such as analytics, social features and push notifications. You can enable them again at any time. Allergies are not affected: you remove your own under My allergies and diet, and change the household’s under My household.",
   "consentRevokeAll": "Revoke all",
   "consentAllRevoked": "The choices on this page have been withdrawn",
   "consentHouseholdAllergiesTitle": "Allergies in the household",
@@ -13892,14 +13890,6 @@
   "@allergenRetagRow": {
     "description": "Row that starts retagging all recipes"
   },
-  "allergenResetTitle": "Reset to default?",
-  "@allergenResetTitle": {
-    "description": "Title of the reset confirmation dialog on the allergens page"
-  },
-  "allergenResetBody": "Your allergen and diet choices go back to the defaults.",
-  "@allergenResetBody": {
-    "description": "Body of the reset confirmation dialog on the allergens page"
-  },
   "notifAllowRow": "Allow notifications",
   "@notifAllowRow": {
     "description": "Master toggle row on the notification settings page"
@@ -21474,5 +21464,53 @@
   "shoppingPantryUndoFailed": "Could not undo. The item is still in the pantry.",
   "@shoppingPantryUndoFailed": {
     "description": "Shown when Ångra after a shopping check-off could not take the item back out of the pantry (H-39)."
+  },
+  "ownAllergenConsentTitle": "May we save your allergies and diet?",
+  "@ownAllergenConsentTitle": {
+    "description": "Question before the user's first own allergy or diet is stored (BUT-2569)"
+  },
+  "ownAllergenConsentBody": "Allergies and dietary choices can say something about your health. If you say yes, Butlery saves your choices to adapt recipes, the weekly menu and the shopping list. Only you see them, unless you choose to share them with your household.\n\nIf you say no, nothing is saved and you can still use the app. You can take back your yes at any time under Consents.",
+  "@ownAllergenConsentBody": {
+    "description": "The explicit consent text (GDPR Art. 9(2)(a)); a wording that asks for more raises UserAllergenPreferences.currentConsentVersion"
+  },
+  "ownAllergenConsentAgree": "I consent",
+  "@ownAllergenConsentAgree": {
+    "description": "Gives the consent to storing own allergies"
+  },
+  "ownAllergenConsentNotNow": "Not now",
+  "@ownAllergenConsentNotNow": {
+    "description": "Declines or puts off the own-allergy question"
+  },
+  "ownAllergenRemoveRow": "Remove all my choices",
+  "@ownAllergenRemoveRow": {
+    "description": "Row on Allergener & kost that empties the list"
+  },
+  "ownAllergenRemoveTitle": "Remove your allergies and diet?",
+  "@ownAllergenRemoveTitle": {
+    "description": "Title of the confirmation before the list and the consent are removed"
+  },
+  "ownAllergenRemoveBody": "Your choices and your consent are removed, and your household no longer sees them. Recipes, the weekly menu and the shopping list are no longer adapted to them. Dishes already in a week are not changed.",
+  "@ownAllergenRemoveBody": {
+    "description": "Body of the confirmation before the list and the consent are removed"
+  },
+  "ownAllergenRemoved": "Your allergies and diet have been removed",
+  "@ownAllergenRemoved": {
+    "description": "Confirmation after the removal"
+  },
+  "ownAllergenRowTitle": "My allergies and diet",
+  "@ownAllergenRowTitle": {
+    "description": "Row on Samtycken for the own list"
+  },
+  "ownAllergenRowStored": "Saved. Tap to remove them.",
+  "@ownAllergenRowStored": {
+    "description": "Samtycken row subtitle when a list is saved"
+  },
+  "ownAllergenRowNone": "Nothing saved. You choose them under Allergens & diet.",
+  "@ownAllergenRowNone": {
+    "description": "Samtycken row subtitle when nothing is saved"
+  },
+  "ownAllergenUnread": "Your allergies and diet could not be loaded.",
+  "@ownAllergenUnread": {
+    "description": "The stored list could not be read, so nothing is shown or changed"
   }
 }

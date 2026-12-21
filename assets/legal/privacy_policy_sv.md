@@ -1,7 +1,7 @@
 # Integritetspolicy för Butlery
 
-**Senast uppdaterad:** 20 december 2026
-**Version:** 1.56
+**Senast uppdaterad:** 21 december 2026
+**Version:** 1.57
 
 ---
 
@@ -83,6 +83,8 @@ Vi behandlar dina personuppgifter baserat på följande rättsliga grunder enlig
 | Analysdata och förbättringar | Samtycke (Art. 6.1.a) | Du kan återkalla när som helst |
 | Marknadsföring och nyhetsbrev | Samtycke (Art. 6.1.a) | Du kan återkalla när som helst |
 | Sociala funktioner | Samtycke (Art. 6.1.a) | Du kan återkalla när som helst |
+| Dina egna allergier och kostval (se avsnitt 5.2) | Uttryckligt samtycke (Art. 6.1.a och 9.2.a) | Du kan återkalla när som helst |
+| Texten från sidan du importerar ett recept från (se avsnitt 3.3) | Berättigat intresse (Art. 6.1.f) | Kunna jämföra receptet med originalet; du kan invända (Art. 21) och ta bort texten själv |
 | Push-notiser | Samtycke (Art. 6.1.a) | Du kan återkalla när som helst |
 | Säkerhet och bedrägeriförebyggande | Berättigat intresse (Art. 6.1.f) | Skydda tjänsten |
 | Gemensamma betyg (”Butlery-betyget”) | Berättigat intresse (Art. 6.1.f) | Du kan invända när som helst (Art. 21) – se avsnitt 5.3 |
@@ -162,6 +164,10 @@ Vi använder dina personuppgifter för följande ändamål:
 Dessa funktioner använder AI (Google Cloud Vertex AI / Gemini, behandlas inom EU – se avsnitt 6). Innehåll som tas fram med AI-stöd – som ett recept avläst från ett foto eller en föreslagen meny – skapas för att hjälpa dig och visas alltid för din granskning och redigering innan det sparas; du avgör vad du behåller. I linje med EU:s AI-förordning (förordning (EU) 2024/1689, artikel 50) informerar vi dig här när du tar emot AI-stött innehåll. Butlery använder inte AI-chattbottar, känsloigenkänning eller AI-genererat material som utges för att vara verkligt.
 
 **Prov från AI:ns receptläsning.** När AI läser ut ett recept från ett foto eller en webbsida sparar vi texten som skickades till AI:n och AI:ns svar, men aldrig själva bilden. E-postadresser, telefonnummer, personnummer, gatuadresser och namn tas bort först. För en liten andel av de recept du importerar med foto, länk eller inklistrad text kan vi också låta AI:n läsa receptet när vår egen tolkning redan lyckats, för att jämföra de två. Jämförelsen ändrar inte ditt recept. Det gör vi bara om du har samtyckt till AI-bearbetning. Proverna använder vi för att förbättra Butlerys egen receptläsning. De märks med en kod som räknas fram ur ditt användar-id, aldrig med ditt namn eller din e-post. Ingen kan läsa dem i appen, och de raderas automatiskt efter 30 dagar, även om du har raderat kontot. AI:n körs i Google Cloud Vertex AI inom EU (Googles EU-multiregion för foton, annars europe-west4; europe-west4/Nederländerna för text). Rättslig grund: ditt samtycke. Återkallar du AI-samtycket görs inga fler jämförelser.
+
+**Dina egna allergier och kostval (om du har samtyckt):**
+
+Om du anger allergier eller kostval sparar vi dem, och när du sade ja, för att anpassa recept, veckomeny och inköpslista. De kan säga något om din hälsa och behandlas därför med stöd av ditt **uttryckliga samtycke (art. 6.1 a och 9.2 a)**. Appen frågar innan det första valet sparas. Säger du nej sparas inget, och du kan använda appen ändå. Bara du ser listan, om du inte väljer att dela den med ditt hushåll. Du tar tillbaka ditt samtycke genom att ta bort valen under Samtycken. Då raderas listan, och den delas inte längre med hushållet. Ett alternativ som appen redan har valt åt dig på en rätt i din egen veckomeny, och vilken allergi eller kost som styrde det, finns kvar tills veckan eller kontot raderas.
 
 **Delade allergier i hushållet (om du har samtyckt):**
 
@@ -318,6 +324,8 @@ Loggar du in med Google eller Apple går inloggningen genom Firebase Authenticat
 | Inloggningssätt från Google eller Apple (användar-id, e-postadress och namn därifrån, och från Google en länk till profilbilden som inte visas) | Tills du tar bort inloggningssättet under Konto och säkerhet → Inloggningssätt eller raderar kontot | Fullgörande av avtal |
 | Gästkonto och allt du sparat som gäst, med räknaren för AI-importer | Tills du skapar ett konto, loggar ut, eller 30 dagar efter att du senast använde appen | Fullgörande av avtal |
 | Recept och menyer | Tills du raderar dem eller kontot | Fullgörande av avtal |
+| Texten från sidan du importerade ett recept från | Tills du tar bort texten, raderar receptet för gott eller raderar kontot. Ligger receptet i papperskorgen finns texten kvar lika länge som receptet | Berättigat intresse (att du ska kunna jämföra receptet med originalet) |
+| Dina allergier och kostval, och när du samtyckte | Tills du tar bort dem eller raderar kontot | Uttryckligt samtycke (Art. 6.1.a och 9.2.a) |
 | Lagade recept, med betyg och anteckning efter lagningen | Tills du raderar kontot | Fullgörande av avtal |
 | Fasta dagar i veckomenyn | Tills du tar bort dem eller raderar kontot | Fullgörande av avtal |
 | Gruppens fasta dagar | Tills gruppens admin tar bort dem eller gruppen tas bort | Fullgörande av avtal |
@@ -478,7 +486,7 @@ Vi kan uppdatera denna policy när:
 Vid väsentliga ändringar:
 - Vi kan be om förnyat samtycke (om tillämpligt)
 
-**Senaste ändring:** 19 december 2026
+**Senaste ändring:** 21 december 2026
 **Versionshistorik:** Finns tillgänglig på förfrågan
 
 ---
@@ -524,7 +532,7 @@ För att utöva dina GDPR-rättigheter:
 | **Radering** | Radera kontot | Mer → Integritet och data → Radera konto permanent |
 | **Portabilitet** | Exportera data | Mer → Integritet och data → Exportera mina data |
 | **Begränsning** | Pausa behandling | Kontakta integritet@butlery.se |
-| **Återkalla samtycke** | Ta tillbaka godkännande | Mer → Integritet och data → Samtycken; för delade allergier Mer → Mitt hushåll → Allergier i hushållet, för ett barns allergiuppgifter Mer → Mitt hushåll → barnets rad |
+| **Återkalla samtycke** | Ta tillbaka godkännande | Mer → Integritet och data → Samtycken, även för dina egna allergier; för delade allergier Mer → Mitt hushåll → Allergier i hushållet, för ett barns allergiuppgifter Mer → Mitt hushåll → barnets rad |
 | **Invända** | Protestera behandling | Kontakta integritet@butlery.se |
 | **Klaga** | Rapportera till myndighet | Kontakta IMY (imy.se) |
 

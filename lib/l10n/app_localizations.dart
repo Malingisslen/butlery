@@ -3572,12 +3572,6 @@ abstract class AppLocalizations {
   /// **'Spara inställningar'**
   String get allergenSaveSettings;
 
-  /// No description provided for @allergenResetToDefaults.
-  ///
-  /// In sv, this message translates to:
-  /// **'Återställ till standard'**
-  String get allergenResetToDefaults;
-
   /// No description provided for @allergenSettingsSaved.
   ///
   /// In sv, this message translates to:
@@ -3649,12 +3643,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Bearbetningen tog för lång tid.'**
   String get tierFailureDeadlineExceeded;
-
-  /// No description provided for @allergenReset.
-  ///
-  /// In sv, this message translates to:
-  /// **'Återställ'**
-  String get allergenReset;
 
   /// No description provided for @personalTagCouldNotLoad.
   ///
@@ -5729,7 +5717,7 @@ abstract class AppLocalizations {
   /// No description provided for @consentRevokeAllMessage.
   ///
   /// In sv, this message translates to:
-  /// **'Detta kommer att inaktivera alla valfria funktioner som analysdata, sociala funktioner och push-notiser. Du kan aktivera dem igen när som helst. Allergier i hushållet påverkas inte – dem ändrar du under Mitt hushåll.'**
+  /// **'Detta kommer att inaktivera alla valfria funktioner som analysdata, sociala funktioner och push-notiser. Du kan aktivera dem igen när som helst. Allergier påverkas inte: dina egna tar du bort under Mina allergier och kostval, hushållets ändrar du under Mitt hushåll.'**
   String get consentRevokeAllMessage;
 
   /// No description provided for @consentRevokeAll.
@@ -28672,18 +28660,6 @@ abstract class AppLocalizations {
   /// **'Uppdatera märkningen på alla recept'**
   String get allergenRetagRow;
 
-  /// Title of the reset confirmation dialog on the allergens page
-  ///
-  /// In sv, this message translates to:
-  /// **'Återställ till standard?'**
-  String get allergenResetTitle;
-
-  /// Body of the reset confirmation dialog on the allergens page
-  ///
-  /// In sv, this message translates to:
-  /// **'Dina val av allergener och specialkost återställs till standardvalen.'**
-  String get allergenResetBody;
-
   /// Master toggle row on the notification settings page
   ///
   /// In sv, this message translates to:
@@ -38656,6 +38632,78 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Kunde inte ångra. Varan ligger kvar i skafferiet.'**
   String get shoppingPantryUndoFailed;
+
+  /// Question before the user's first own allergy or diet is stored (BUT-2569)
+  ///
+  /// In sv, this message translates to:
+  /// **'Får vi spara dina allergier och kostval?'**
+  String get ownAllergenConsentTitle;
+
+  /// The explicit consent text (GDPR Art. 9(2)(a)); a wording that asks for more raises UserAllergenPreferences.currentConsentVersion
+  ///
+  /// In sv, this message translates to:
+  /// **'Allergier och kostval kan säga något om din hälsa. Säger du ja sparar Butlery dina val för att anpassa recept, veckomeny och inköpslista. Bara du ser dem, om du inte väljer att dela dem med ditt hushåll.\n\nSäger du nej sparas inget, och du kan använda appen ändå. Du kan ta tillbaka ditt ja när som helst under Samtycken.'**
+  String get ownAllergenConsentBody;
+
+  /// Gives the consent to storing own allergies
+  ///
+  /// In sv, this message translates to:
+  /// **'Jag samtycker'**
+  String get ownAllergenConsentAgree;
+
+  /// Declines or puts off the own-allergy question
+  ///
+  /// In sv, this message translates to:
+  /// **'Inte nu'**
+  String get ownAllergenConsentNotNow;
+
+  /// Row on Allergener & kost that empties the list
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort alla mina val'**
+  String get ownAllergenRemoveRow;
+
+  /// Title of the confirmation before the list and the consent are removed
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort dina allergier och kostval?'**
+  String get ownAllergenRemoveTitle;
+
+  /// Body of the confirmation before the list and the consent are removed
+  ///
+  /// In sv, this message translates to:
+  /// **'Dina val och ditt samtycke tas bort, och hushållet ser dem inte längre. Recept, veckomeny och inköpslista anpassas inte efter dem mer. Rätter som redan ligger i en vecka ändras inte.'**
+  String get ownAllergenRemoveBody;
+
+  /// Confirmation after the removal
+  ///
+  /// In sv, this message translates to:
+  /// **'Dina allergier och kostval är borttagna'**
+  String get ownAllergenRemoved;
+
+  /// Row on Samtycken for the own list
+  ///
+  /// In sv, this message translates to:
+  /// **'Mina allergier och kostval'**
+  String get ownAllergenRowTitle;
+
+  /// Samtycken row subtitle when a list is saved
+  ///
+  /// In sv, this message translates to:
+  /// **'Sparade. Tryck för att ta bort dem.'**
+  String get ownAllergenRowStored;
+
+  /// Samtycken row subtitle when nothing is saved
+  ///
+  /// In sv, this message translates to:
+  /// **'Inget sparat. Du väljer dem under Allergener & kost.'**
+  String get ownAllergenRowNone;
+
+  /// The stored list could not be read, so nothing is shown or changed
+  ///
+  /// In sv, this message translates to:
+  /// **'Dina allergier och kostval kunde inte hämtas.'**
+  String get ownAllergenUnread;
 }
 
 class _AppLocalizationsDelegate

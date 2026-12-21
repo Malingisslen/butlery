@@ -8,6 +8,7 @@ import 'package:butlery/utils/allergen_label.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/onboarding_viewmodel.dart';
 import 'package:butlery/widgets/common/chips/butlery_action_chip.dart';
+import 'package:butlery/widgets/consent/own_allergen_consent.dart';
 import 'package:butlery/widgets/onboarding/onboarding_parts.dart';
 
 class OnboardingAllergenPage extends StatelessWidget {
@@ -22,6 +23,18 @@ class OnboardingAllergenPage extends StatelessWidget {
 
   static String _allergenLabel(BuildContext context, String key) =>
       allergenLabel(context.l10n, key);
+
+  static Future<void> _toggle(
+    BuildContext context,
+    OnboardingViewModel viewModel,
+    String key,
+  ) async {
+    if (!viewModel.hasAllergenConsent) {
+      if (!await OwnAllergenConsent.ask(context) || !context.mounted) return;
+      viewModel.grantAllergenConsent();
+    }
+    viewModel.toggleAllergen(key);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +65,7 @@ class OnboardingAllergenPage extends StatelessWidget {
                   key: ValueKey('onboarding.allergen.$key'),
                   label: _allergenLabel(context, key),
                   selected: viewModel.isAllergenSelected(key),
-                  onSelected: (_) => viewModel.toggleAllergen(key),
+                  onSelected: (_) => _toggle(context, viewModel, key),
                 ),
             ],
           ),
