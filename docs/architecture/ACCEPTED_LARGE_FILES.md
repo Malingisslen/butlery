@@ -179,7 +179,7 @@ UI files that are already extracted or represent cohesive single-screen implemen
 | `recipe_parser_service.dart` | 802 | Multi-tier recipe text parsing pipeline |
 | `recipe_list_viewmodel.dart` | 1,323 | Recipe list with filtering, search, tags |
 | `recipe_detail_view.dart` | 1400 | Recipe detail screen (source-artefact sheet in recipe_detail/recipe_source_artefact_sheet.dart, sticky action bar in recipe_detail/recipe_action_bar.dart) |
-| `weekly_menu_plan_viewmodel.dart` | 1998 | Weekly-menu VM: the week read, the write paths, the optimistic-publish/rollback pair and the overflow tray. The write paths split cleanly into a manager if it grows further (BUT-1975); the suggested week's fridge and freezer boxes are read and planned in `stock_lunch_fill.dart`, leaving the VM only the wiring (BUT-2486 part 6), and so are its leftover lunches in `leftover_lunch_fill.dart` (meny-inkop 3c) |
+| `weekly_menu_plan_viewmodel.dart` | 2333 | Weekly-menu VM: the week read, the write paths, the optimistic-publish/rollback pair and the overflow tray. The write paths split cleanly into a manager if it grows further (BUT-1975); the suggested week's fridge and freezer boxes are read and planned in `stock_lunch_fill.dart`, leaving the VM only the wiring (BUT-2486 part 6), and so are its leftover lunches in `leftover_lunch_fill.dart` (meny-inkop 3c) |
 | `personal_tag_viewmodel.dart` | 824 | Personal tag management VM |
 | `recipe_detail_content.dart` | 1057 | Body content widget for recipe detail |
 | `butlery_top_bar.dart` | 778 | The shared top bar; a split is not yet designed (BUT-2394) |
@@ -246,7 +246,7 @@ The size guard and `tools/count_large_files.sh` look at `lib/` Dart files only.
 
 | File | Lines | Reason |
 |------|-------|--------|
-| `reset-collection-lists.ts` | 597 | Data, not logic: five exported collection lists for `reset-user-data.ts` and one predicate (`isKeptAnalyticsSeries`), each entry carrying the reason it sits in its list. A reviewer of a reset change reads where a collection went against where it could have gone, which a split across files would hide. (BUT-2475) |
+| `reset-collection-lists.ts` | 598 | Data, not logic: five exported collection lists for `reset-user-data.ts` and one predicate (`isKeptAnalyticsSeries`), each entry carrying the reason it sits in its list. A reviewer of a reset change reads where a collection went against where it could have gone, which a split across files would hide. (BUT-2475) |
 | `ensure-category-chat.ts` | 678 | One callable and its private steps: resolve the group's chat, create it, reconcile its roster, rebuild a deleted conversation. Hushållet del 1 calls `household-chat-link.ts` from it and keeps the link's logic in that file rather than here. (BUT-1856, hushållet del 1) |
 
 ## Categories
