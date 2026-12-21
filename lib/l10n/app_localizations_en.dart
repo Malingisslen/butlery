@@ -16572,6 +16572,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'The account is deleted after 7 days. If you sign in before then, you can undo the deletion.';
 
   @override
+  String get profileDeleteFetchData => 'Get my data first';
+
+  @override
   String get profileDeleteReasonLabel => 'Why are you deleting your account?';
 
   @override

@@ -247,4 +247,23 @@ void main() {
       );
     });
   });
+
+  group('the data offer', () {
+    testWidgets('sits in the deletion dialog beside the confirm button', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host((context) => ProfileDialogs.showDeleteAccountDialog(context)),
+      );
+      await _open(tester);
+
+      expect(
+        find.byKey(const ValueKey('accountDeletion.fetchData')),
+        findsOneWidget,
+      );
+      expect(find.text('Hämta mina uppgifter först'), findsOneWidget);
+      // An offer, not a requirement: the confirm button is still there.
+      expect(find.text('Jag förstår, radera mitt konto'), findsOneWidget);
+    });
+  });
 }

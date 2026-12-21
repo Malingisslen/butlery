@@ -25312,6 +25312,12 @@ abstract class AppLocalizations {
   /// **'Kontot raderas efter 7 dagar. Loggar du in innan dess kan du ångra raderingen.'**
   String get profileDeleteNoRecallWindow;
 
+  /// No description provided for @profileDeleteFetchData.
+  ///
+  /// In sv, this message translates to:
+  /// **'Hämta mina uppgifter först'**
+  String get profileDeleteFetchData;
+
   /// No description provided for @profileDeleteReasonLabel.
   ///
   /// In sv, this message translates to:

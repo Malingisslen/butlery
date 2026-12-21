@@ -16444,6 +16444,9 @@ class AppLocalizationsSv extends AppLocalizations {
       'Kontot raderas efter 7 dagar. Loggar du in innan dess kan du ångra raderingen.';
 
   @override
+  String get profileDeleteFetchData => 'Hämta mina uppgifter först';
+
+  @override
   String get profileDeleteReasonLabel => 'Varför raderar du kontot?';
 
   @override

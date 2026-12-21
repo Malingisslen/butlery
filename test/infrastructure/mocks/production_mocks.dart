@@ -352,8 +352,11 @@ class MockAuthService extends Mock with ChangeNotifier implements AuthService {
     return !hasError;
   }
 
+  int signOutCalls = 0;
+
   @override
   Future<void> signOut() async {
+    signOutCalls++;
     if (hasError) {
       throw Exception(_error);
     }

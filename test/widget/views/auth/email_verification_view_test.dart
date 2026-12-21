@@ -264,4 +264,25 @@ void main() {
       );
     });
   });
+
+  group('signing out', () {
+    testWidgets('the sign-out link asks the auth service to sign out', (
+      tester,
+    ) async {
+      await tester.pumpWidget(buildView());
+      await tester.pump();
+
+      final link = find.byKey(const ValueKey('emailVerification.signOut'));
+      expect(link, findsOneWidget);
+      expect(
+        find.descendant(of: link, matching: find.text('Logga ut')),
+        findsOneWidget,
+      );
+
+      await tester.tap(link);
+      await tester.pump();
+
+      expect(authService.signOutCalls, 1);
+    });
+  });
 }
