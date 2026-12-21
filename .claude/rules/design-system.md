@@ -10,8 +10,25 @@ paths:
 # Design system
 
 The design system is `design/` (moved in from Malingisslen/butlery-design-system,
-BUT-2202). It is the source of truth, together with the golden views in `test/` and the guard tests
-in `test/architecture/`; nothing else describes how a view should look.
+BUT-2202). It is the source of truth for the parts, together with the guard tests in
+`test/architecture/`.
+
+## What a view is measured against
+
+Malin's decisions, written as rows in `docs/loften/` (Malin 2026-12-22, replaces "goldens
+are the goal"). `utseende.md` holds what applies everywhere, a view's own ledger the rest.
+
+- Strongest first: a direct choice of that detail (the latest wins), a whole view she
+  chose, the background of a picture she approved (a hint, ask before using it). The app,
+  the goldens and the design lab are never the source of a decision.
+- A golden shows that the app is unchanged, not that it is right. Never change one to
+  resemble the phone.
+- A PR that changes a golden adds or updates the row it follows, with `golden:<name>` in
+  the last column (`tools/check_golden_decisions.mjs`). Only the decided part may differ
+  in the new picture. Something else that looks wrong is written down, not fixed in passing.
+- A detail with no decision stays as it is until Malin has answered.
+
+## The parts
 
 - **A colour, type or token change** is made in `design/tokens.json` (and
   `design/tools/app-theme-map.json` for a new member), then

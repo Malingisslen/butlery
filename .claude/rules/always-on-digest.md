@@ -12,6 +12,9 @@ the full rule file is the authority, so open it before acting on anything here.
 
 ## Design system (full: `design-system.md`)
 
+- Malin's decisions are the goal, never the goldens, the app or the lab. They are rows in
+  `docs/loften/`. A changed golden needs its row in the same PR, with `golden:<name>` in the
+  last column; CI stops it otherwise.
 - Never hand-edit `lib/theme/app_colors*.dart` or `app_text_styles.dart`: change
   `design/tokens.json`, run `dart run tools/design_theme.dart`, and stage both outputs.
 - A new view picks a top-bar kind from the table in the full rule (`ButleryPage`); it
