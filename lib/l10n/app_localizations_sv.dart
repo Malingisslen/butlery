@@ -25211,6 +25211,20 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String recipeWaitingMinePending(String date) {
+    return 'Ditt förslag väntar på ägaren. Det sparas till $date.';
+  }
+
+  @override
+  String get recipeWaitingMineAccepted =>
+      'Ägaren tog in ditt förslag i receptet.';
+
+  @override
+  String recipeWaitingMineDismissed(String date) {
+    return 'Ägaren avvisade ditt förslag. Det sparas till $date.';
+  }
+
+  @override
   String get recipeWaitingSuggestionUnnamed => 'Någon föreslog en ändring';
 
   @override

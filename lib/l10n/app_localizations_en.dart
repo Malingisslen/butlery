@@ -25425,6 +25425,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String recipeWaitingMinePending(String date) {
+    return 'Your suggestion is waiting for the owner. It is kept until $date.';
+  }
+
+  @override
+  String get recipeWaitingMineAccepted =>
+      'The owner took your suggestion into the recipe.';
+
+  @override
+  String recipeWaitingMineDismissed(String date) {
+    return 'The owner dismissed your suggestion. It is kept until $date.';
+  }
+
+  @override
   String get recipeWaitingSuggestionUnnamed => 'Someone suggested a change';
 
   @override

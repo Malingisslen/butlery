@@ -486,8 +486,9 @@ void main() {
       verifyNever(() => suggestions.watchMine(any()));
     });
 
-    testWidgets('the suggester gets no row for their own suggestion, it does '
-        'not wait on them', (tester) async {
+    testWidgets('the suggester gets a waiting row and no owner decision', (
+      tester,
+    ) async {
       conflicts = StreamController<ConflictEvent>.broadcast();
       addTearDown(conflicts.close);
       mine = [
@@ -503,7 +504,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.byKey(RecipeWaitingRow.rowKey), findsNothing);
+      expect(find.byKey(RecipeWaitingRow.rowKey), findsOneWidget);
       verifyNever(() => suggestions.watchPendingToMe(any()));
     });
 
@@ -554,7 +555,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.byKey(RecipeWaitingRow.rowKey), findsNothing);
+      expect(find.byKey(RecipeWaitingRow.rowKey), findsOneWidget);
       verifyNever(() => suggestions.watchPendingToMe(any()));
     });
 
