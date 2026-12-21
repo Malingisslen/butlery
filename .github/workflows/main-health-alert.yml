@@ -139,6 +139,7 @@ jobs:
               })).data.map((c) => c.sha)
             );
 
+            const LONG_SCHEDULE = new Set(['Run Tests', 'Build Validation']);
             const latest = [];
             for (const name of gates) {
               const id = idByName.get(name);
@@ -187,17 +188,33 @@ jobs:
                 .filter((r) => CONCLUSIVE.has(r.conclusion) && recentMainShas.has(r.head_sha))
                 .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
               if (run) latest.push(run);
-              // A red nightly must not be hidden by a later green push run: the
-              // nightly runs legs (Windows, macOS) that a push never runs, so
-              // the push's green says nothing about them. It counts until a
-              // newer nightly is green or it is 36 h old.
-              const newestNightly = runs
-                .filter((r) => r.event === 'schedule' && r.head_branch === 'main'
-                  && CONCLUSIVE.has(r.conclusion) && recentMainShas.has(r.head_sha))
-                .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
+              // A red scheduled run must not be hidden by a later green push
+              // run, which can lack the legs that failed. It counts until a
+              // newer scheduled run is green or it is 36 h old. For the gates in
+              // LONG_SCHEDULE it counts for eight days: Run Tests has one such
+              // run a week, and Build Validation's can be cancelled for days in
+              // a row when GitHub has no Mac. Their pushes push the scheduled
+              // run out of the 50 rows above, so it is fetched on its own. A
+              // manual run covers at least the same legs, so it counts too.
+              const long = LONG_SCHEDULE.has(name);
+              const scheduled = (long
+                ? (await github.rest.actions.listWorkflowRuns({
+                    owner, repo, workflow_id: id, branch: 'main', event: 'schedule', per_page: 50,
+                  })).data.workflow_runs.concat(runs.filter((r) => r.event === 'workflow_dispatch'))
+                : runs.filter((r) => r.event === 'schedule'))
+                .filter((r) => r.status === 'completed' && r.head_branch === 'main')
+                .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+              // Three scheduled runs in a row without a verdict is a check that
+              // no longer runs, which must not read as green.
+              if (long && scheduled.length >= 3
+                && scheduled.slice(0, 3).every((r) => !CONCLUSIVE.has(r.conclusion))) {
+                latest.push({ ...scheduled[0], conclusion: 'timed_out' });
+              }
+              const newestNightly = scheduled
+                .filter((r) => CONCLUSIVE.has(r.conclusion) && (long || recentMainShas.has(r.head_sha)))[0];
               if (
                 newestNightly && RED.has(newestNightly.conclusion)
-                && Date.now() - new Date(newestNightly.created_at).getTime() < 36 * 3600 * 1000
+                && Date.now() - new Date(newestNightly.created_at).getTime() < (long ? 8 * 24 : 36) * 3600 * 1000
                 && !(run && run.id === newestNightly.id)
               ) latest.push(newestNightly);
             }
