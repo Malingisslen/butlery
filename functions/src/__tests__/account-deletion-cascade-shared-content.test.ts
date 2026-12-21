@@ -6,6 +6,9 @@
  * Run with: npx ts-node src/__tests__/account-deletion-cascade-shared-content.test.ts
  */
 
+import * as fs from "fs";
+import * as path from "path";
+import { Timestamp } from "firebase-admin/firestore";
 import {
   DocData,
   FakeFirestore,
@@ -445,11 +448,148 @@ async function scenario_blockHeldShareLosesOnlyTheErasedUid(): Promise<void> {
   check("a surviving held entry is residual", sawResidual(r));
 }
 
+/** A fresh copy of the week row `shopping_item_origin_test.dart` writes. */
+function weekRowWithOrigins(overrides: DocData = {}): DocData {
+  const raw = fs.readFileSync(
+    path.resolve(__dirname, "fixtures/shopping-week-row-with-origins.json"),
+    "utf8",
+  );
+  const row = JSON.parse(raw, (_key, value) =>
+    value && typeof value === "object" && typeof value.__timestamp === "string"
+      ? Timestamp.fromDate(new Date(value.__timestamp))
+      : value,
+  ) as DocData;
+  return { ...row, ...overrides };
+}
+
+/**
+ * V-111, BUT-2485: a shopping row's dishes (`origins`) go with the erased
+ * user's own rows and stay on rows other members keep, as the row's name and
+ * note do.
+ */
+async function scenario_shoppingRowOriginsFollowTheRow(): Promise<void> {
+  const db = new FakeFirestore();
+  // Taken before anything runs and from its own parse, so a scrub that
+  // mutated the stored map in place cannot also move the expectation.
+  const expectedOrigins = JSON.stringify(weekRowWithOrigins().origins);
+  const entries = (weekRowWithOrigins().origins as { entries?: unknown[] })
+    .entries;
+  check(
+    "premise: the fixture row carries dishes",
+    Array.isArray(entries) && entries.length > 0,
+    expectedOrigins,
+  );
+
+  const personalItem = `users/${UID}/unified_shopping_lists/mine/items/week-row`;
+  const legacyItem = `users/${UID}/shopping_lists/old/items/week-row`;
+  const othersItem = `users/${OTHER}/unified_shopping_lists/theirs/items/week-row`;
+  db.set(`users/${UID}/unified_shopping_lists/mine`, { name: "Veckohandling" });
+  db.set(personalItem, weekRowWithOrigins());
+  db.set(`users/${UID}/shopping_lists/old`, { name: "Gammal lista" });
+  db.set(legacyItem, weekRowWithOrigins());
+  db.set(`users/${OTHER}/unified_shopping_lists/theirs`, { name: "Annans" });
+  db.set(othersItem, weekRowWithOrigins());
+
+  const erasedAttribution = {
+    addedByUserId: UID,
+    addedByDisplayName: "Raderad Person",
+    lastModifiedByUserId: UID,
+    lastModifiedByDisplayName: "Raderad Person",
+    note: "Ekologisk",
+  };
+  db.set("unified_shared_shopping_lists/kept", {
+    ownerId: OTHER,
+    memberPermissions: { [OTHER]: "admin", [UID]: "edit" },
+    contributorUserIds: [OTHER, UID],
+    items: [weekRowWithOrigins({ id: "shared-row", ...erasedAttribution })],
+  });
+  db.set("unified_shared_shopping_lists/only-mine", {
+    ownerId: UID,
+    memberPermissions: { [UID]: "admin" },
+    items: [weekRowWithOrigins({ addedByUserId: UID })],
+  });
+  db.set("shared_content/one-off", {
+    contentType: "shopping_list",
+    sharedByUserId: OTHER,
+    sharedToUserIds: [OTHER, UID],
+  });
+  db.set(
+    "shared_content/one-off/items/week-row",
+    weekRowWithOrigins(erasedAttribution),
+  );
+
+  const { deleteShoppingLists, removeFromSharedContent } =
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require("../account/account-deletion-cascade");
+  const shoppingResult = await deleteShoppingLists(asDb(db), UID);
+  const sharedResult = await removeFromSharedContent(asDb(db), UID);
+  check(
+    "both steps report a complete erasure",
+    shoppingResult === true && sharedResult === true,
+    `shopping: ${shoppingResult}, shared: ${sharedResult}`,
+  );
+
+  check(
+    "a personal list row with dishes is deleted, dishes and all",
+    !db.has(personalItem) && !db.has(`users/${UID}/unified_shopping_lists/mine`),
+    `left: ${JSON.stringify(db.get(personalItem))}`,
+  );
+  check(
+    "…and so is one under the pre-rename list name",
+    !db.has(legacyItem) && !db.has(`users/${UID}/shopping_lists/old`),
+    `left: ${JSON.stringify(db.get(legacyItem))}`,
+  );
+  check(
+    "another person's own list row keeps its dishes",
+    JSON.stringify(db.get(othersItem)?.origins) === expectedOrigins,
+    `left: ${JSON.stringify(db.get(othersItem))}`,
+  );
+  check(
+    "a shared list nobody else keeps goes whole, its rows' dishes with it",
+    !db.has("unified_shared_shopping_lists/only-mine"),
+    `left: ${JSON.stringify(db.get("unified_shared_shopping_lists/only-mine"))}`,
+  );
+
+  const kept = db.get("unified_shared_shopping_lists/kept") as DocData;
+  const row = (kept.items as DocData[])[0];
+  // Without this the check below would also pass on a row the scrub never
+  // rewrote.
+  check(
+    "premise: the erased user's row on a list others keep was scrubbed",
+    row.addedByUserId === "deleted" &&
+      row.addedByDisplayName === null &&
+      row.lastModifiedByUserId === "deleted",
+    `left: ${JSON.stringify(row)}`,
+  );
+  check(
+    "…and keeps its dishes whole, as it keeps its name and note",
+    JSON.stringify(row.origins) === expectedOrigins &&
+      row.name === "Kycklingfilé" &&
+      row.note === "Ekologisk",
+    `left: ${JSON.stringify(row)}`,
+  );
+
+  const oneOff = db.get("shared_content/one-off/items/week-row") as DocData;
+  check(
+    "premise: the erased user's row on a one-off share was scrubbed",
+    oneOff.addedByUserId === "deleted" && oneOff.addedByDisplayName === null,
+    `left: ${JSON.stringify(oneOff)}`,
+  );
+  check(
+    "…and the one-off share row keeps its dishes whole too",
+    JSON.stringify(oneOff.origins) === expectedOrigins &&
+      oneOff.name === "Kycklingfilé" &&
+      oneOff.note === "Ekologisk",
+    `left: ${JSON.stringify(oneOff)}`,
+  );
+}
+
 async function main(): Promise<void> {
   await scenario_adHocSharedContentMembershipIsScrubbed();
   await scenario_sharedContentItemAttributionIsScrubbed();
   await scenario_sharedContentItemScrubReportsItsOwnFailure();
   await scenario_blockHeldShareLosesOnlyTheErasedUid();
+  await scenario_shoppingRowOriginsFollowTheRow();
 
   finishSuite("BUT-1766/BUT-1768 deletion cascade shared content");
 }
