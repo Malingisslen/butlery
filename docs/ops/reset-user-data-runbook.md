@@ -180,6 +180,10 @@ Then make the new account an admin: create `admins/<new uid>`, and delete the
   step, and prints a `gcloud scheduler jobs resume` command for anything left
   paused. A dry run pauses nothing but prints the list.
 
+  Each environment has one job, `schedulerTick`, which publishes to the
+  scheduled tasks. Pausing it stops new task runs; a message it published
+  before the pause is still delivered and its task still runs.
+
   **You need `roles/cloudscheduler.admin`** (`cloudscheduler.jobs.list`, `.pause`
   and `.resume`) on the credentials you run with. Without it a live run REFUSES
   before Phase 1, with nothing deleted — that is the missing access, not a

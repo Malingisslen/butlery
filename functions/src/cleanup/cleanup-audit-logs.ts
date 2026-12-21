@@ -10,14 +10,8 @@
  * `expireAt` TTL field (GDPR Art. 5). That collection has its own schema
  * (records of erasure events keyed by deletedUid) and is unrelated to the
  * `audit_logs` actor history.
- *
- * The export name `cleanupOldAuditLogs` is preserved so the deployed
- * scheduler binding doesn't churn (renaming the function changes its
- * resource id, causing a re-deploy gap). The body now only handles
- * `deletion_audit_logs`.
  */
 
-import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onCall, CallableRequest, HttpsError } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions/logger";
 import { FieldValue, Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
@@ -29,8 +23,7 @@ import { requireAdmin } from "../shared/require-admin";
  *
  * GDPR Art. 5: each doc carries an `expireAt` Timestamp set at write time
  * (BUT-1544 stamps it 180 days out); this helper deletes every doc already
- * past that TTL. Extracted from `cleanupOldAuditLogs` so the delete side is
- * unit-testable without the scheduler wrapper. `now` is injectable so a test
+ * past that TTL. `now` is injectable so a test
  * can pin the cutoff.
  *
  * Returns the number of expired docs deleted.
@@ -48,20 +41,7 @@ export async function purgeExpiredDeletionAuditLogs(
   return snapshot.empty ? 0 : await batchDeleteDocs(db, snapshot);
 }
 
-/**
- * Weekly cleanup of expired `deletion_audit_logs` (NOT `audit_logs` — see
- * file docstring for the BUT-808 reconcile).
- *
- * Schedule: 0 3 * * 0 (Sunday 03:00 UTC). Runs 2h before
- * `purgeExpiredAuditLogs` (Sunday 05:00 UTC); the two CFs operate on
- * independent collections so order is irrelevant for correctness.
- */
-export const cleanupOldAuditLogs = onSchedule(
-  { schedule: "0 3 * * 0", timeZone: "UTC" },
-  cleanupOldAuditLogsJob,
-);
-
-/** The body of `cleanupOldAuditLogs`, called by its schedule and by `cleanupOldAuditLogsTask`. */
+/** The body of `cleanupOldAuditLogsTask`. */
 export async function cleanupOldAuditLogsJob(): Promise<void> {
   const db = getFirestore();
 

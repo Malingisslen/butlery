@@ -15,7 +15,6 @@
  * TTL: 90 days (metadata older than this has no analytical value)
  */
 
-import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions/logger";
 import { Firestore, QueryDocumentSnapshot, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { Collections } from "../shared/collections";
@@ -23,25 +22,10 @@ import { Collections } from "../shared/collections";
 const DEFAULT_TTL_DAYS = 90;
 const BATCH_LIMIT = 500;
 export const MAX_EXECUTION_TIME_MS = 8 * 60 * 1000; // 8 minutes (leave 1 min margin)
-const TIMEOUT_SECONDS = 540;
 
 const METADATA_SUBCOLLECTIONS = ["views", "engagements", "dismissals"];
 
-/**
- * Weekly cleanup of expired shared content metadata subcollections.
- *
- * Schedule: 0 4 * * 6 (Saturday at 4 AM UTC)
- *
- * The scheduler wrapper just delegates to `cleanupSharedContentMetadataCore`
- * so the logic can be exercised against a real Firestore emulator in
- * integration tests.
- */
-export const cleanupSharedContentMetadata = onSchedule(
-  { schedule: "0 4 * * 6", timeZone: "UTC", timeoutSeconds: TIMEOUT_SECONDS },
-  cleanupSharedContentMetadataJob,
-);
-
-/** The body of `cleanupSharedContentMetadata`, called by its schedule and by `cleanupSharedContentMetadataTask`. */
+/** The body of `cleanupSharedContentMetadataTask`. */
 export async function cleanupSharedContentMetadataJob(): Promise<void> {
   await cleanupSharedContentMetadataCore(getFirestore());
 }

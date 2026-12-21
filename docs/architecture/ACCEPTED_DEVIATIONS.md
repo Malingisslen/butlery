@@ -8576,3 +8576,15 @@ who is marked away (`awayBySlot`)" (BUT-2362, Malin 2026-10-10). With Malin's "J
 vuxen kryssar ur" (2026-12-20), a member's own trip (`household_away`), a teen's included,
 counts that member away for lunch and middag on its days, as an adult's untick in "Vilka äter?"
 does. The trip is laid over the week in the app's memory and is never stored in `awayBySlot`.
+
+## Scheduled runs start on a Pub/Sub message (scheduler-tick plan, 2026-12-21)
+
+The 19 scheduled tasks, the retention and erasure runs among them (`runDueAccountDeletions`,
+`purgeExpiredAuditLogs`, `purgeDormantFamilyData`, `cleanupInactiveGuests`), run as
+`<task>Task` subscribers of a `sched-*` topic; their own Cloud Scheduler jobs are gone and
+`schedulerTick` is each environment's one job (Malin "Ett klockjobb per miljö", 2026-12-19).
+A handler takes nothing from the message, so whoever may publish to a `sched-*` topic can start
+that run at any time, never steer it. `schedulerTick` publishes as `scheduler-tick@`, which
+holds `roles/pubsub.publisher` on those topics only; the default functions runtime account
+holds Editor, which includes publish. Only `dailyAnalytics` and `weeklyReports` claim their
+day (`scheduled_task_claims`); every other task runs once per delivered message.

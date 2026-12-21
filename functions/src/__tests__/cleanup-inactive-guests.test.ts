@@ -412,17 +412,20 @@ const cases: UnitCase[] = [
     },
   },
   {
-    name: "endpoint: 540 s timeout declared, the in-code budget sits below it, and no scheduler retry",
+    name: "endpoint: 540 s timeout declared, the in-code budget sits below it, and no redelivery",
     fn: () => {
-      const ep = (sweep.cleanupInactiveGuests as unknown as {
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const { cleanupInactiveGuestsTask } = require("../scheduled/scheduled-task-subscribers") as
+        typeof import("../scheduled/scheduled-task-subscribers");
+      const ep = (cleanupInactiveGuestsTask as unknown as {
         __endpoint: {
           timeoutSeconds: unknown;
-          scheduleTrigger: { retryConfig?: { retryCount?: unknown } };
+          eventTrigger: { retry?: unknown };
         };
       }).__endpoint;
       assertEqual(ep.timeoutSeconds, 540, "timeoutSeconds");
       assertEqual(GUEST_RUN_BUDGET_MS < 540 * 1000, true, "budget below the timeout");
-      assertEqual(ep.scheduleTrigger.retryConfig?.retryCount, 0, "retryCount");
+      assertEqual(ep.eventTrigger.retry, false, "retry");
     },
   },
 ];

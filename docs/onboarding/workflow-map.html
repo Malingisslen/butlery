@@ -4062,7 +4062,7 @@
           "from": "cf-schedule-deletion",
           "to": "cf-request-deletion",
           "payload": "runDueAccountDeletions varje timme: förfallna förfrågningar, högst 5 per körning, lås 15 min, runAccountDeletionWithDeps; ofullständig radering läggs tillbaka, högst 3 försök",
-          "transport": "onSchedule",
+          "transport": "schemalagd uppgift (schedulerTick → Pub/Sub)",
           "verified": true
         },
         {
@@ -8696,7 +8696,7 @@
           "from": "cf-deliver-scheduled-notifications",
           "to": "ds-scheduled-notifications",
           "payload": "dränerar köade/fördröjda notiser var 5:e minut",
-          "transport": "schemalagd funktion (*/5 * * * *)",
+          "transport": "schemalagd uppgift (schedulerTick → Pub/Sub, */5 * * * *)",
           "verified": true
         },
         {
@@ -9093,42 +9093,42 @@
           "from": "cf-cleanup-notifications",
           "to": "ds-notification-history",
           "payload": "tar bort notishistorik/leverans/engagemang äldre än 90 dagar, söndagar 04:00 UTC",
-          "transport": "schemalagd funktion (cron)",
+          "transport": "schemalagd uppgift (schedulerTick → Pub/Sub)",
           "verified": true
         },
         {
           "from": "cf-cleanup-rate-limits",
           "to": "ds-rate-limits",
           "payload": "tar bort inaktuella hastighetsbegränsnings-buckets, söndagar 03:00 UTC",
-          "transport": "schemalagd funktion (cron)",
+          "transport": "schemalagd uppgift (schedulerTick → Pub/Sub)",
           "verified": true
         },
         {
           "from": "cf-cleanup-social-requests",
           "to": "ds-social",
           "payload": "markerar väntande social_requests äldre än 7 dagar som utgångna (mjuk, inte hård radering), söndagar 04:00 Europe/Stockholm",
-          "transport": "schemalagd funktion (cron)",
+          "transport": "schemalagd uppgift (schedulerTick → Pub/Sub)",
           "verified": true
         },
         {
           "from": "cf-cleanup-shared-content",
           "to": "ds-social",
           "payload": "städar views/engagements/dismissals-subkollektioner under delat innehåll, TTL 90 dagar, lördagar 04:00 UTC",
-          "transport": "schemalagd funktion (cron)",
+          "transport": "schemalagd uppgift (schedulerTick → Pub/Sub)",
           "verified": true
         },
         {
           "from": "cf-cleanup-audit-logs",
           "to": "ds-audit-logs",
           "payload": "tar bort deletion_audit_logs förbi sitt expireAt (GDPR art. 5), söndagar 03:00 UTC",
-          "transport": "schemalagd funktion (cron)",
+          "transport": "schemalagd uppgift (schedulerTick → Pub/Sub)",
           "verified": true
         },
         {
           "from": "cf-cleanup-system-events",
           "to": "ds-system-events",
           "payload": "tar bort rader av typen rate_limit_violation äldre än 90 dagar, söndagar 04:00 UTC. Rör INGEN annan radtyp: modereringsraderna (content_report, moderation_threshold_reached) kan stå under legal hold och körningskvittona visas i admin-fliken Ops-logg. Raden är separerbar för att den bär userIdHash och inget av de tre details.*-uid-fälten som hold-predikatet och raderingssvepet matchar på (2026-09-20).",
-          "transport": "schemalagd funktion (cron)",
+          "transport": "schemalagd uppgift (schedulerTick → Pub/Sub)",
           "verified": true
         },
         {

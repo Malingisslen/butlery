@@ -387,8 +387,8 @@ const cases: UnitCase[] = [
     name: "Monday pass: both budgets fit its timeout with room for a page",
     fn: () => {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const { activateHouseholdRecipeAccess } = require("../family/activate-household-recipe-access");
-      const timeout = activateHouseholdRecipeAccess.__endpoint?.timeoutSeconds;
+      const { activateHouseholdRecipeAccessTask } = require("../scheduled/scheduled-task-subscribers");
+      const timeout = activateHouseholdRecipeAccessTask.__endpoint?.timeoutSeconds;
       const used = grantStore.ACTIVATE_BUDGET_MS + shareStore.SHARE_RECONCILE_BUDGET_MS;
       assertEqual(typeof timeout === "number" && timeout * 1000 - used >= 30_000, true,
         `timeout ${timeout}s vs ${used} ms`);
@@ -398,8 +398,8 @@ const cases: UnitCase[] = [
     name: "minute pass: its budget fits drainAggregations' timeout, and a build needs less than all of it",
     fn: () => {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const { drainAggregations } = require("../scheduled/maintenance-dispatchers");
-      const timeout = drainAggregations.__endpoint?.timeoutSeconds;
+      const { drainAggregationsTask } = require("../scheduled/scheduled-task-subscribers");
+      const timeout = drainAggregationsTask.__endpoint?.timeoutSeconds;
       assertEqual(typeof timeout === "number" && timeout * 1000 - indexStore.REFRESH_BUDGET_MS >= 30_000, true,
         `timeout ${timeout}s`);
       assertEqual(indexStore.REBUILD_RESERVE_MS < indexStore.REFRESH_BUDGET_MS, true, "reserve under the budget");
@@ -409,7 +409,6 @@ const cases: UnitCase[] = [
     name: "minute pass: drainAggregations runs it among its settled drains",
     fn: () => {
       const src = fs.readFileSync(path.join(REPO, "functions/src/scheduled/maintenance-dispatchers.ts"), "utf8");
-      // The schedule and its Pub/Sub twin both run `drainAggregationsJob`.
       const start = src.search(/export\s+async\s+function\s+drainAggregationsJob\(/);
       const end = start < 0 ? -1 : src.indexOf("\n}\n", start);
       const body = end < 0 ? "" : src.slice(start, end);

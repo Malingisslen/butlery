@@ -1,14 +1,14 @@
 /**
  * The sequential task-chain runner behind the maintenance dispatchers, split
  * out of `maintenance-dispatchers.ts` under that file's SPLIT RULE. The
- * registries and the `onSchedule` exports stay there.
+ * registries stay there.
  */
 
 import { logger } from "firebase-functions/logger";
 import { withTimeout } from "../shared/with-timeout";
 
 /**
- * `timeoutSeconds` declared on the chain dispatchers.
+ * `timeoutSeconds` declared on the chain tasks.
  *
  * 540 is chosen because this repo already deploys that value successfully
  * (`account/request-account-deletion.ts`, `migrations/backfill-shared-list-
@@ -79,8 +79,6 @@ export interface ChainResult {
  *     gap beats a silent truncation.
  *   - After the chain, a single error naming EVERY failed task is thrown, so
  *     Error Reporting groups on something readable instead of one opaque title.
- *     With `retryCount: 0` the throw records the run as failed; it never
- *     re-runs the tasks that succeeded.
  */
 export async function runTaskChain(
   tasks: MaintenanceTask[],

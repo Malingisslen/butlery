@@ -342,10 +342,10 @@ async function weekOverDishCap(): Promise<void> {
 
 function mondayPassBudgetFitsTimeout(): void {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { activateHouseholdRecipeAccess } = require("../family/activate-household-recipe-access");
+  const { activateHouseholdRecipeAccessTask } = require("../scheduled/scheduled-task-subscribers");
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { ACTIVATE_BUDGET_MS } = require("../family/household-recipe-access-store");
-  const timeout = activateHouseholdRecipeAccess.__endpoint?.timeoutSeconds;
+  const timeout = activateHouseholdRecipeAccessTask.__endpoint?.timeoutSeconds;
   assert(typeof timeout === "number" && timeout * 1000 - ACTIVATE_BUDGET_MS >= 30_000,
     "the Monday pass's budget leaves at least a page's worth of its timeout");
 }

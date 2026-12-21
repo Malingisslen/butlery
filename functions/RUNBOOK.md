@@ -82,7 +82,7 @@ the only ground truth; this table tracks *which groups need a policy*.
 | `scheduled_notifications`    | 7 days    | `shared/scheduled-notifications.ts`         | BUT-1699: DECLARED in `firestore.indexes.json` 2026-07-31 (was never enabled at all before). Carries PII in title/body — verify ACTIVE via gcloud after the next index deploy |
 | `report_processing_markers`  | 180 days  | `feedback/on-report-created.ts`             | |
 | `system_ip_audit_caps`       | 2 hours   | `account/verify-signup-age.ts`              | |
-| `deletion_audit_logs`        | 180 days  | `account/request-account-deletion.ts`       | Optional — `cleanupOldAuditLogs` (scheduled CF) already deletes expired docs; TTL is belt-and-braces |
+| `deletion_audit_logs`        | 180 days  | `account/request-account-deletion.ts`       | Optional — `cleanupOldAuditLogs` (scheduled task) already deletes expired docs; TTL is belt-and-braces |
 
 (The presence system's `expiresAt` field — note the different spelling — has
 its own runbook: `docs/ops/presence-ttl-runbook.md`.)
