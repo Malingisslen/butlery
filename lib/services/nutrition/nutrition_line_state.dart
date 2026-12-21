@@ -137,6 +137,7 @@ class NutritionLineState {
     final food = foodName.toLowerCase();
     for (final rule in _edible) {
       if (rule.line.hasMatch(key) &&
+          !(rule.unless?.hasMatch(key) ?? false) &&
           rule.food(food) &&
           (weighed || !rule.weighedOnly)) {
         return rule.share;
@@ -210,6 +211,41 @@ class NutritionLineState {
       0.45,
       food: (f) => f.contains('räka'),
     ),
+    // Potatoes and root vegetables are weighed as bought and peeled before
+    // they are eaten; the table's raw rows are the peeled part. Hand
+    // estimates of the peeling waste (USDA SR Legacy refuse lists 11 % for
+    // carrot, 15 % for parsnip and 19 % for potato), not exact figures. A
+    // potato is cut only when the row says it is peeled after weighing
+    // ("potatis, skalad"): the older hand-counted recipes weigh a plain
+    // "potatis" whole. A row that says the skin stays on, or that the weight
+    // is already peeled ("skalad potatis"), is left alone.
+    _EdibleRule(
+      RegExp(
+        r'(?:^|\s)potatis(?:ar|en)?(?=\s|$).*\bskal(?:ad|ade|at|as)\b',
+      ),
+      0.81,
+      food: (f) => f.startsWith('potatis') && _raw.hasMatch(f),
+      unless: _skinOnOrPeeled,
+    ),
+    _EdibleRule(
+      RegExp(r'(?:^|\s)(?:morot|morötter|morötterna)(?=\s|$)'),
+      0.89,
+      food: (f) => f == 'morot',
+      unless: _skinOnOrPeeled,
+    ),
+    _EdibleRule(
+      RegExp(r'(?:^|\s)palsternack(?:a|or|an)?(?=\s|$)'),
+      0.85,
+      food: (f) => f.startsWith('palsternacka'),
+      unless: _skinOnOrPeeled,
+    ),
+    // Flour or crumbs named as the coating: only part of it stays on the
+    // food. A hand estimate, not a measured figure.
+    _EdibleRule(
+      RegExp(r'\bpanering(?:en)?\b|\b(?:till|att)\s+(?:panera|vända|vänd)\w*'),
+      0.5,
+      food: (f) => f.startsWith('vetemjöl') || f.startsWith('ströbröd'),
+    ),
     // A whole raw fish, gutted, head on: refuse about 45 %.
     _EdibleRule(
       RegExp(r'\bhela?\b'),
@@ -218,6 +254,10 @@ class NutritionLineState {
       weighedOnly: true,
     ),
   ];
+
+  static final _skinOnOrPeeled = RegExp(
+    r'med skal|oskalad|skalad[ea]?\s+(?:\S+\s+)?(?:potatis|mor|palsternack)',
+  );
 
   static const _fish = [
     'torsk',
@@ -247,12 +287,14 @@ class _EdibleRule {
   final double share;
   final bool Function(String food) food;
   final bool weighedOnly;
+  final RegExp? unless;
 
   _EdibleRule(
     this.line,
     this.share, {
     bool Function(String food)? food,
     this.weighedOnly = false,
+    this.unless,
   }) : food = food ?? _any;
 
   static bool _any(String _) => true;

@@ -16,6 +16,19 @@ class NutritionFood {
     required this.name,
     required this.per100g,
   });
+
+  static final _alcohol = RegExp(r'vol\. ?% ?(\d+(?:,\d+)?)');
+
+  /// [per100g] as eaten from a recipe. Wine, beer and spirits in a recipe are
+  /// cooked, and the alcohol cooks away (Malin 21 Dec), so its energy is taken
+  /// off: about 0.789 g of ethanol per ml, 7 kcal per gram.
+  NutrientValues get eaten {
+    final match = _alcohol.firstMatch(name.toLowerCase());
+    if (match == null) return per100g;
+    final vol = double.parse(match.group(1)!.replaceAll(',', '.'));
+    final kcal = per100g.kcal - vol * 0.789 * 7;
+    return per100g.withKcal(kcal < 0 ? 0 : kcal);
+  }
 }
 
 /// How a common ingredient maps onto a food, and what its kitchen units

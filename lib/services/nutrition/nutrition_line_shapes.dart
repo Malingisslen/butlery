@@ -97,9 +97,10 @@ class NutritionLineShapes {
     r'^[\d½¼¾][\d½¼¾.,/ ]*\s*(?:dl|msk|tsk|krm|st)?\s*\(\s*(?:ca\.?\s*)?([\d.,]+)\s*(g|kg|dl|ml|cl)\s*\)\s+(?=[a-zåäö])',
     caseSensitive: false,
   );
-  // "3 korvar, 80 g styck": a weight for each piece.
+  // "3 korvar, 80 g styck", "4 skivor ryggbiff, 150 g/st": a weight for each
+  // piece, the piece unit ("skivor") allowed in front of the name.
   static final _perPiece = RegExp(
-    r'^([\d½¼¾.,/]+)\s+(?!(?:st|dl|msk|tsk|krm|g|kg|l|ml|cl|förp|burk|burkar|paket|pkt|påse|påsar|flaska|flaskor|nät|kopp|klyfta|klyftor|skiva|skivor|knippe|knippen|portion|portioner|kvist|kvistar|bit|bitar)(?![a-zåäö]))(.+?),\s*(?:ca\.?\s*)?([\d.,]+)\s*(g|ml)\s+styck\b',
+    r'^([\d½¼¾.,/]+)\s+(?:(?:st|stycken|skiva|skivor|bit|bitar)\s+)?(?!(?:st|dl|msk|tsk|krm|g|kg|l|ml|cl|förp|burk|burkar|paket|pkt|påse|påsar|flaska|flaskor|nät|kopp|klyfta|klyftor|skiva|skivor|knippe|knippen|portion|portioner|kvist|kvistar|bit|bitar)(?![a-zåäö]))(.+?)(?:,\s*|\s+\()(?:ca\.?\s*)?([\d.,]+)\s*(g|gram|ml)\s*(?:styck\b|/\s*(?:st|styck|stycke|skiva|bit)\b|per\s+(?:st|styck|stycke|skiva|bit)\b)',
     caseSensitive: false,
   );
   // "2 stora filéer (ca 600 g)": the weight is for the whole amount.
@@ -107,6 +108,11 @@ class NutritionLineShapes {
     r'^([\d½¼¾.,/]+)\s+(?!(?:st|dl|msk|tsk|krm|g|kg|l|ml|cl|förp|burk|burkar|paket|pkt|påse|påsar|flaska|flaskor|nät|kopp|klyfta|klyftor|skiva|skivor|knippe|knippen|portion|portioner|kvist|kvistar|bit|bitar)(?![a-zåäö]))((?:[a-zåäöéè]+\s+)?[a-zåäöéè]+)\s*\(\s*ca\.?\s*([\d.,]+)\s*(g|kg)\s*\)?',
     caseSensitive: false,
   );
+
+  static String _gramUnit(String unit) {
+    final u = unit.toLowerCase();
+    return u == 'gram' ? 'g' : u;
+  }
 
   /// Lines that hold several amounts or names become `a + b`, and a
   /// hyphenated first alternative is dropped.
@@ -156,7 +162,7 @@ class NutritionLineShapes {
           piece.group(2)!.trim(),
           text,
           count * per,
-          piece.group(4)!.toLowerCase(),
+          _gramUnit(piece.group(4)!),
         );
       }
     }
