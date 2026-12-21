@@ -125,6 +125,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
   notification's payload opens; no async, no Firebase)
 - `lib/services/notifications/reminder_settings_store.dart` (device-local SharedPreferences
   store for the reminder choices per account; no Firebase, never throws)
+- `lib/services/cooking/cooking_step_memory.dart` (device-local SharedPreferences store for
+  the step each recipe was left on in cooking mode; no Firebase, never throws)
 - `lib/services/offline/offline_purge_store.dart` (pure local storage — the uids whose
   offline data is owed a purge after a failed clear, BUT-2298; same category as the notice
   store)

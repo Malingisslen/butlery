@@ -5304,7 +5304,6 @@
   "onboardingAllergenTreeNut": "Trädnötter",
   "onboardingAllergenCrustacean": "Kräftdjur",
   "onboardingAllergenMollusc": "Blötdjur",
-  "onboardingShowFewerAllergens": "Visa färre",
   "filterVegetarian": "Vegetarisk",
   "filterVegan": "Vegansk",
   "filterPescetarian": "Pescetarian",
@@ -5622,6 +5621,18 @@
   "onboardingAgeGateTitle": "Vilket år är du född?",
   "onboardingAgeGateSubtitle": "Butlery är för dig som är 15 år eller äldre. Vi frågar bara efter året, inte datum.",
   "onboardingAgeGateBirthYearLabel": "Födelseår",
+  "onboardingAgeGateBirthYearPlaceholder": "ÅÅÅÅ",
+  "onboardingAgeGateBirthYearHelper": "Skriv fyra siffror",
+  "onboardingAllergenSelectedCount": "{count, plural, =1{1 vald} other{{count} valda}}",
+  "@onboardingAllergenSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingImportLinkCardTitle": "Från en länk",
+  "onboardingImportPhotoCardTitle": "Från en bild",
   "onboardingAgeGateBirthYearHint": "Välj ett år",
   "onboardingAgeGatePrivacyNote": "Året sparas på ditt konto. Det används för åldersgränsen och syns inte för någon annan.",
   "onboardingAgeGateTooYoungTitle": "Butlery är för 15 år och uppåt",
@@ -5652,7 +5663,6 @@
   "onboardingImportTitle": "Ta med ett recept du redan lagar",
   "onboardingImportDescription": "Klistra in en länk. Vi läser den och du får granska innan något sparas.",
   "onboardingImportUrlTitle": "Länk till receptet",
-  "onboardingImportPhotoTitle": "Fotografera en sida",
   "onboardingImportPhotoDescription": "Ur en kokbok eller en handskriven lapp",
   "onboardingResumeTitle": "Avsluta din profil",
   "onboardingResumeBody": "30 sekunder kvar",
@@ -5663,17 +5673,6 @@
   "onboardingWelcomeQuestionAllergens": "Vad hushållet inte tål",
   "onboardingWelcomeQuestionRecipe": "Ett recept du redan lagar",
   "onboardingAllergenNote": "Det här gäller dig. Allergier för fler i hushållet lägger du till senare. Har du valt något planeras recept med okänt allergeninnehåll aldrig automatiskt.",
-  "onboardingShowAllAllergens": "{kind, select, nine{Visa alla nio till} other{Visa alla {count} till}}",
-  "@onboardingShowAllAllergens": {
-    "placeholders": {
-      "kind": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "onboardingImportFromClipboard": "Hämtad ur ditt urklipp. Byt om det var fel länk.",
   "onboardingImportSkipNote": "{kind, select, one{Hoppar du över får du ett startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} two{Hoppar du över får du två startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} three{Hoppar du över får du tre startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} four{Hoppar du över får du fyra startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} five{Hoppar du över får du fem startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} six{Hoppar du över får du sex startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} seven{Hoppar du över får du sju startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} eight{Hoppar du över får du åtta startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} nine{Hoppar du över får du nio startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} ten{Hoppar du över får du tio startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} other{Hoppar du över får du {count} startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.}}",
   "@onboardingImportSkipNote": {
@@ -8939,14 +8938,6 @@
   "taggingDegradedWarning": "Allergen- och kostdata kan vara opålitlig",
   "recipeEditTags": "Redigera taggar",
   "allergenDisclaimer": "Allergeninformation baseras på automatisk analys och är endast vägledande. Kontrollera alltid originalreceptet och produktförpackningar. Ersätter inte medicinsk rådgivning.",
-  "allergenToggleSemantics": "Växla spårning av {allergen}",
-  "@allergenToggleSemantics": {
-    "placeholders": {
-      "allergen": {
-        "type": "String"
-      }
-    }
-  },
   "emailVerificationTitle": "Bekräfta din e-post",
   "emailVerificationMessage": "Vi har skickat en länk till {email}. Skärmen går vidare av sig själv när du klickat.",
   "@emailVerificationMessage": {

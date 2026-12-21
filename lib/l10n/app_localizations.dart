@@ -12074,12 +12074,6 @@ abstract class AppLocalizations {
   /// **'Blötdjur'**
   String get onboardingAllergenMollusc;
 
-  /// No description provided for @onboardingShowFewerAllergens.
-  ///
-  /// In sv, this message translates to:
-  /// **'Visa färre'**
-  String get onboardingShowFewerAllergens;
-
   /// No description provided for @filterVegetarian.
   ///
   /// In sv, this message translates to:
@@ -12914,6 +12908,36 @@ abstract class AppLocalizations {
   /// **'Födelseår'**
   String get onboardingAgeGateBirthYearLabel;
 
+  /// No description provided for @onboardingAgeGateBirthYearPlaceholder.
+  ///
+  /// In sv, this message translates to:
+  /// **'ÅÅÅÅ'**
+  String get onboardingAgeGateBirthYearPlaceholder;
+
+  /// No description provided for @onboardingAgeGateBirthYearHelper.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skriv fyra siffror'**
+  String get onboardingAgeGateBirthYearHelper;
+
+  /// No description provided for @onboardingAllergenSelectedCount.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 vald} other{{count} valda}}'**
+  String onboardingAllergenSelectedCount(int count);
+
+  /// No description provided for @onboardingImportLinkCardTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Från en länk'**
+  String get onboardingImportLinkCardTitle;
+
+  /// No description provided for @onboardingImportPhotoCardTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Från en bild'**
+  String get onboardingImportPhotoCardTitle;
+
   /// No description provided for @onboardingAgeGateBirthYearHint.
   ///
   /// In sv, this message translates to:
@@ -13094,12 +13118,6 @@ abstract class AppLocalizations {
   /// **'Länk till receptet'**
   String get onboardingImportUrlTitle;
 
-  /// No description provided for @onboardingImportPhotoTitle.
-  ///
-  /// In sv, this message translates to:
-  /// **'Fotografera en sida'**
-  String get onboardingImportPhotoTitle;
-
   /// No description provided for @onboardingImportPhotoDescription.
   ///
   /// In sv, this message translates to:
@@ -13159,12 +13177,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Det här gäller dig. Allergier för fler i hushållet lägger du till senare. Har du valt något planeras recept med okänt allergeninnehåll aldrig automatiskt.'**
   String get onboardingAllergenNote;
-
-  /// No description provided for @onboardingShowAllAllergens.
-  ///
-  /// In sv, this message translates to:
-  /// **'{kind, select, nine{Visa alla nio till} other{Visa alla {count} till}}'**
-  String onboardingShowAllAllergens(String kind, int count);
 
   /// No description provided for @onboardingImportFromClipboard.
   ///
@@ -20368,12 +20380,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Allergeninformation baseras på automatisk analys och är endast vägledande. Kontrollera alltid originalreceptet och produktförpackningar. Ersätter inte medicinsk rådgivning.'**
   String get allergenDisclaimer;
-
-  /// No description provided for @allergenToggleSemantics.
-  ///
-  /// In sv, this message translates to:
-  /// **'Växla spårning av {allergen}'**
-  String allergenToggleSemantics(String allergen);
 
   /// No description provided for @emailVerificationTitle.
   ///
