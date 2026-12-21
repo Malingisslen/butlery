@@ -7887,7 +7887,7 @@
     {
       "id": "flow-grp-5",
       "label": "Måltidsomröstning",
-      "description": "Skapa och rösta i en middagsomröstning i gruppchatten, med automatisk planering vid stängning. BUT-1856: omröstningen återanvänder EN chatt per social grupp — den skapas vid första omröstningen och rostern synkas mot gruppen vid varje senare, i stället för en ny oraderbar gruppchatt per omröstning. BUT-1908/BUT-1909: en omröstning vars röster aldrig lästes ritar ingen avsluta-knapp, en stängning som inte kan läsa blockeringslistan vägras med ett svenskt besked i stället för att gissa en vinnare, och blockerade personers röster räknas varken i siffran på skärmen eller när vinnaren avgörs. BUT-1922: blockeringslistan hämtas från servern på stängningsvägen, så en enhet utan nät vägrar i stället för att svara ur den lokala cachen — visningen i chatten är oförändrad och får fortfarande använda cachen. BUT-1917: reglerna vägrar nu själva rösten från någon som en deltagare har blockerat — mot en serverskriven spegel, eftersom en regel inte kan gå igenom deltagarlistan. Tallyn på skärmen och vinnaruppräkningen räknar bort båda riktningarna, medan vad personen SKRIVER fortfarande syns: att dölja det hade avslöjat blockeringen. En vägrad röst ger numera ett neutralt besked i stället för tystnad. BUT-2561: i hushållets egen gruppchatt (flaggan enable_household_week) hamnar vinnaren i hushållets vecka i stället för gruppens, om alla i chatten fortfarande hör till hushållet; en tonåring i en hushållsgrupp får ingen omröstningsknapp.",
+      "description": "Skapa och rösta i en middagsomröstning i gruppchatten, med automatisk planering vid stängning. BUT-1856: omröstningen återanvänder EN chatt per social grupp — den skapas vid första omröstningen och rostern synkas mot gruppen vid varje senare, i stället för en ny oraderbar gruppchatt per omröstning. BUT-1908/BUT-1909: en omröstning vars röster aldrig lästes ritar ingen avsluta-knapp, en stängning som inte kan läsa blockeringslistan vägras med ett svenskt besked i stället för att gissa en vinnare, och blockerade personers röster räknas varken i siffran på skärmen eller när vinnaren avgörs. BUT-1922: blockeringslistan hämtas från servern på stängningsvägen, så en enhet utan nät vägrar i stället för att svara ur den lokala cachen — visningen i chatten är oförändrad och får fortfarande använda cachen. BUT-1917: reglerna vägrar nu själva rösten från någon som en deltagare har blockerat — mot en serverskriven spegel, eftersom en regel inte kan gå igenom deltagarlistan. Tallyn på skärmen och vinnaruppräkningen räknar bort båda riktningarna, medan vad personen SKRIVER fortfarande syns: att dölja det hade avslöjat blockeringen. En vägrad röst ger numera ett neutralt besked i stället för tystnad. BUT-2561: i hushållets egen gruppchatt (flaggan enable_household_week) hamnar vinnaren i hushållets vecka i stället för gruppens, om alla i chatten fortfarande hör till hushållet. H-23 (Malin 2026-12-21): alla i hushållsgruppen, tonåringar också, får starta och stänga en omröstning; när en tonåring stänger hushållets omröstning skrivs ingen vecka (bara vuxna skriver hushållets vecka) och tonåringen får beskedet att en vuxen lägger in vinnaren.",
       "features": [
         "GRP-09"
       ],
@@ -8057,6 +8057,13 @@
           "from": "vm-chat",
           "to": "v-chat-view",
           "payload": "svensk vägran-text vid PollCloseRefusedException (snackbar) — egen text när enheten är offline, eftersom \"Försök igen\" inte hjälper utan nät; egen text vid PollClosedWithoutPlanException, där omröstningen stängdes men rätten inte nådde menyn",
+          "transport": "call",
+          "verified": true
+        },
+        {
+          "from": "vm-chat",
+          "to": "v-chat-view",
+          "payload": "PollWinnerLeftForAdultException (H-23): omröstningen är stängd, ingen vecka skrevs; visas som information, inte som fel: \"Omröstningen är stängd. En vuxen lägger in vinnaren i veckan.\"",
           "transport": "call",
           "verified": true
         }
@@ -8329,7 +8336,7 @@
     {
       "id": "flow-cook-4",
       "label": "skafferi — automatiskt tillägg av köpta varor",
-      "description": "När en inköpslistevara bockas av som köpt, och användaren har slagit på inställningen, läggs varan automatiskt till i skafferiet — med ihopslagning mot en befintlig rad med samma namn och enhet istället för en dubblett.",
+      "description": "När en inköpslistevara bockas av som köpt läggs varan i skafferiet, på från start tills användaren stängt av det i inställningarna (H-39), med ihopslagning mot en befintlig rad med samma namn och enhet istället för en dubblett. En snackbar \"Lagt i skafferiet\" / \"Lagt i hushållets skafferi\" har Ångra, som tar tillbaka exakt det avbockningen lade in och sedan bockar ur raden.",
       "features": [
         "COOK-10"
       ],
@@ -8346,6 +8353,22 @@
           "from": "svc-checkoff-pantry",
           "to": "svc-pantry",
           "payload": "watchAllWithSource(userId): en lyssnare per inköpsbesök (väntar högst 3 s på serverns kopia, stängs efter 10 min utan avbockning); dedup by name+unit → adjustQuantity / fillUnknownQuantity / addFromShoppingItem",
+          "transport": "service-call",
+          "verified": true,
+          "status": "live"
+        },
+        {
+          "from": "vm-unified-shopping",
+          "to": "v-shopping-list",
+          "payload": "consumePantryAdded → snackbar med Ångra; undoPantryAdd → PantryUndoOutcome (klart / någon annan har ändrat skafferiet / misslyckades, raden förblir avbockad)",
+          "transport": "call",
+          "verified": true,
+          "status": "live"
+        },
+        {
+          "from": "svc-checkoff-pantry",
+          "to": "svc-pantry",
+          "payload": "takeBack(receipt) → takeBackCheckoff: skapad rad tas bort, tillagd mängd dras av, ifylld mängd tas bort; i hushållets skafferi i transaktion som nekas om någon annan skrev raden sist (PantryRowChangedByOtherException)",
           "transport": "service-call",
           "verified": true,
           "status": "live"
