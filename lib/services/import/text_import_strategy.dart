@@ -146,8 +146,8 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       }
 
       // BUT-1469: capture a pre-edit snapshot so text-import corrections feed
-      // the parser feedback loop. Photo/voice delegate here and then re-tag the
-      // snapshot with their own source (same recipe id, last write wins).
+      // the parser feedback loop. Photo delegates here and then re-tags the
+      // snapshot with its own source (same recipe id, last write wins).
       // BUT-2158: the per-line confidences ride along, so the form reviews
       // the lines the reader was unsure of.
       ImportCorrectionSnapshot.capture(
@@ -1376,7 +1376,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
   /// BUT-1501: structured (amount/unit/name) form for the final cleaned
   /// ingredient strings. Runs the shared CRF → BERT NER cascade — the SAME
   /// parser URL imports get (BUT-1216) — when [IngredientParsingStrategy] is
-  /// registered, so pasted / photo / voice imports (which delegate here) reach
+  /// registered, so pasted and photo imports (which delegate here) reach
   /// model-quality parsing instead of only the regex deriver (BUT-1232).
   ///
   /// SAFETY: this only ever populates the ADDITIVE `structuredIngredients`

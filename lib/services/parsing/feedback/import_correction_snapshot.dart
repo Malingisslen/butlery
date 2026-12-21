@@ -17,7 +17,7 @@ import 'package:butlery/utils/text/ingredient_parser.dart';
 /// Before this, only Tier-1 URL imports fed the parser feedback loop: the URL
 /// strategy stored its real [ParsedRecipe] in [ParsedRecipeCache], the recipe
 /// form retrieved it, and [RecipeDiffCalculator] diffed it against the saved
-/// recipe on edit. Every other import modality (text, photo, voice, archive)
+/// recipe on edit. Every other import modality (text, photo, archive)
 /// produced a [Recipe] with no cached snapshot, so a user's corrections were
 /// never captured as training data.
 ///
@@ -49,7 +49,7 @@ class ImportCorrectionSnapshot {
   ///
   /// [confidences] is one entry per line of `recipe.ingredients`. Without it,
   /// a snapshot already cached for the same recipe and lines keeps its
-  /// confidences: photo and voice re-tag the text strategy's snapshot, and
+  /// confidences: photo re-tags the text strategy's snapshot, and
   /// the re-tag must not erase what the text strategy measured. Failing that,
   /// a line [UnreadLineDetector] calls unread is still marked.
   static void capture(
