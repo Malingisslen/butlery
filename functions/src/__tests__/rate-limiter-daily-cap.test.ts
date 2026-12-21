@@ -37,6 +37,7 @@ import {
 } from "../middleware/rate_limiter";
 import { MAX_BATCH_NOTIFICATIONS } from "../notifications/send-notification";
 import { REVOKE_RATE_LIMIT_KEY } from "../account/revoke-other-sessions";
+import { SIGN_IN_PASS_RATE_LIMIT_KEY } from "../account/sign-in-pass";
 import { RATE_LIMIT_KEY as ANSWER_APPEAL_KEY } from "../moderation/answer-appeal";
 import { RATE_LIMIT_KEY as LIST_CLOSED_REPORTS_KEY } from "../moderation/list-closed-reports";
 import { RATE_LIMIT_KEY as LIST_OPEN_APPEALS_KEY } from "../moderation/list-open-appeals";
@@ -75,6 +76,7 @@ const cases: UnitCase[] = [
       for (const key of [
         ANSWER_APPEAL_KEY, LIST_CLOSED_REPORTS_KEY, LIST_OPEN_APPEALS_KEY, MY_CONTENT_DECISIONS_KEY,
         MY_REPORT_OUTCOMES_KEY, REOPEN_REPORT_KEY, SUBMIT_APPEAL_KEY, REVOKE_RATE_LIMIT_KEY,
+        SIGN_IN_PASS_RATE_LIMIT_KEY,
         QUARANTINED_IMAGES_KEY, FREEZE_REPORT_EVIDENCE_KEY,
       ]) {
         assertEqual(Object.prototype.hasOwnProperty.call(RATE_LIMIT_CONFIGS, key), true, key);
@@ -476,6 +478,8 @@ const cases: UnitCase[] = [
         createIngredientChangePrGlobal: [20, 60],
         // BUT-2481.
         revokeOtherSessions: [3, 10],
+        // BUT-2590.
+        issueSignInPass: [10, 30],
       };
       for (const [name, [perHour, perDay]] of Object.entries(expected)) {
         const cfg = RATE_LIMIT_CONFIGS[name];
@@ -565,6 +569,7 @@ const cases: UnitCase[] = [
         "reportContentCsam",
         "reportContentMisattribution",
         "revokeOtherSessions",
+        "issueSignInPass",
       ];
       const capped = Object.entries(RATE_LIMIT_CONFIGS)
         .filter(([, cfg]) => cfg.dailyLimit !== undefined)

@@ -9,6 +9,10 @@ import 'package:butlery/core/utils/log_sanitizer.dart';
 class FirebaseAuthRepository implements AuthRepository {
   final FirebaseAuth _firebaseAuth;
 
+  /// Asks the server to let the next password re-check through the guest
+  /// list, which refuses an unverified address (BUT-2590).
+  final Future<void> Function()? _requestSignInPass;
+
   // Cached auth state protection against Firebase NULL emissions
   User? _cachedUser;
   // Static: services build their own repository instances, and the one that
@@ -16,8 +20,11 @@ class FirebaseAuthRepository implements AuthRepository {
   static ({String email, String displayName})? _registrationName;
   bool _ignoreInitialNull = false;
 
-  FirebaseAuthRepository({FirebaseAuth? firebaseAuth})
-    : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance {
+  FirebaseAuthRepository({
+    FirebaseAuth? firebaseAuth,
+    Future<void> Function()? requestSignInPass,
+  }) : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
+       _requestSignInPass = requestSignInPass {
     _initializeAuthStateProtection();
   }
 
@@ -230,9 +237,10 @@ class FirebaseAuthRepository implements AuthRepository {
       email: user.email!,
       password: password,
     );
+    if (!user.emailVerified) await _requestSignInPass?.call();
     await user.reauthenticateWithCredential(credential);
     AppLogger.success(
-      'Re-authentication successful for: ${user.email}',
+      'Re-authentication successful for: ${user.uid.maskedUserId}',
       'AuthRepository',
     );
   }
@@ -397,7 +405,7 @@ class FirebaseAuthRepository implements AuthRepository {
     if (user == null) throw Exception('No authenticated user');
     await user.verifyBeforeUpdateEmail(newEmail);
     AppLogger.success(
-      'Verification email sent to: $newEmail',
+      'Verification email sent to the new address',
       'AuthRepository',
     );
   }

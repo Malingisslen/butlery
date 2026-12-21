@@ -442,6 +442,10 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get errorPasswordRecheckRefused =>
+      'Det gick inte att kontrollera lösenordet just nu. Försök igen senare.';
+
+  @override
   String get errorSignupClosed => 'Det går inte att skapa nya konton just nu.';
 
   @override

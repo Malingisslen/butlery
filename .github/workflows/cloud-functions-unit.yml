@@ -147,8 +147,6 @@ jobs:
     if: github.event.pull_request.draft != true
     name: CF unit tests (Node 22, no emulator)
     runs-on: ubuntu-latest
-    # Build + 47 suites measured locally at ~102s. 10 min is generous headroom
-    # for a cold npm ci + tsc on a fresh runner.
     timeout-minutes: 10
 
     steps:

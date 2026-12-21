@@ -44,6 +44,7 @@ import 'package:butlery/core/bootstrap/firestore_cache_wipe.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/auth/auth_mfa_service.dart';
 import 'package:butlery/services/auth/session_revocation_service.dart';
+import 'package:butlery/services/auth/sign_in_pass_request.dart';
 import 'package:butlery/services/auth/password_reset_service.dart';
 import 'package:butlery/services/auth/provider_sign_in_platform.dart';
 import 'package:butlery/services/auth/provider_sign_in_service.dart';
@@ -202,7 +203,13 @@ class CoreModule implements DIModule {
       );
 
       // Core repositories form the foundation of the data access layer
-      container.registerSingleton<AuthRepository>(FirebaseAuthRepository());
+      container.registerSingleton<AuthRepository>(
+        FirebaseAuthRepository(
+          requestSignInPass: () => requestSignInPass(
+            FirebaseFunctions.instanceFor(region: 'europe-west1'),
+          ),
+        ),
+      );
 
       // Audit repository (persistent audit logging)
       container.registerLazySingleton<FirebaseAuditRepository>(
