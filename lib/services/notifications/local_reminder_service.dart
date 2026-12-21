@@ -16,6 +16,7 @@ import 'package:butlery/models/notifications/reminder_settings.dart';
 import 'package:butlery/services/notifications/local_notification_tap_handler.dart';
 import 'package:butlery/services/notifications/reminder_schedule.dart';
 import 'package:butlery/services/notifications/reminder_settings_store.dart';
+import 'package:butlery/services/notifications/thaw_reminder_schedule.dart';
 
 /// Whether the week at the given Monday already has a menu: true or false when
 /// the read answered, null when it could not be answered.
@@ -45,6 +46,7 @@ class LocalReminderService extends BaseService {
   String get serviceName => 'LocalReminderService';
 
   static const String channelId = 'planning_reminders';
+  static const String thawChannelId = 'thaw_reminders';
 
   final FlutterLocalNotificationsPlugin _plugin;
   final ReminderSettingsStore _store;
@@ -120,6 +122,17 @@ class LocalReminderService extends BaseService {
               channelId,
               AppLocale.current.planningReminderChannelTitle,
               description: AppLocale.current.planningReminderChannelDescription,
+            ),
+          );
+      await _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()
+          ?.createNotificationChannel(
+            AndroidNotificationChannel(
+              thawChannelId,
+              AppLocale.current.thawReminderChannelTitle,
+              description: AppLocale.current.thawReminderChannelDescription,
             ),
           );
     } catch (e) {
@@ -227,6 +240,58 @@ class LocalReminderService extends BaseService {
     if (!isSupported) return;
     await ensureReady();
     await _cancelPlanningNotifications();
+    await cancelThaw();
+  }
+
+  /// Replaces every queued thaw reminder with [slots].
+  Future<void> scheduleThaw(List<ThawReminderSlot> slots) async {
+    if (!isSupported) return;
+    await ensureReady();
+    await cancelThaw();
+    if (slots.isEmpty) return;
+    final l10n = AppLocale.current;
+    final details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        thawChannelId,
+        l10n.thawReminderChannelTitle,
+        channelDescription: l10n.thawReminderChannelDescription,
+      ),
+      iOS: const DarwinNotificationDetails(presentAlert: true),
+    );
+    for (final slot in slots) {
+      final item = slot.freezerItem;
+      try {
+        await _plugin.zonedSchedule(
+          id: slot.id,
+          title: l10n.thawReminderTitle,
+          body: item == null
+              ? l10n.thawReminderBoxBody(slot.dishTitle)
+              : l10n.thawReminderBody(item, slot.dishTitle),
+          scheduledDate: slot.fireAt,
+          notificationDetails: details,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          payload: slot.payload,
+        );
+      } catch (e) {
+        AppLogger.warning('LocalReminderService: thaw schedule failed: $e');
+      }
+    }
+  }
+
+  Future<void> cancelThaw() async {
+    if (!isSupported) return;
+    await ensureReady();
+    try {
+      final pending = await _plugin.pendingNotificationRequests();
+      for (final request in pending) {
+        final payload = request.payload.orEmpty();
+        if (payload.startsWith(ThawReminderSchedule.payloadPrefix)) {
+          await _plugin.cancel(id: request.id);
+        }
+      }
+    } catch (e) {
+      AppLogger.warning('LocalReminderService: thaw cancel failed: $e');
+    }
   }
 
   /// Run at app start and after sign-in: re-queues the rolling four weeks
@@ -239,10 +304,10 @@ class LocalReminderService extends BaseService {
     required WeekHasMenu weekHasMenu,
   }) async {
     if (!isSupported) return;
-    if (!enabled) return cancelAll();
-    final settings = await _store.read(userId);
-    if (!settings.planningEnabled) return cancelAll();
     await ensureReady();
+    if (!enabled) return _cancelPlanningNotifications();
+    final settings = await _store.read(userId);
+    if (!settings.planningEnabled) return _cancelPlanningNotifications();
     final planned = await _plannedWeeksFrom(userId);
     var slots = _slotsFor(settings, planned);
     if (slots.isNotEmpty &&

@@ -20766,6 +20766,47 @@
   "@planningReminderChannelDescription": {
     "description": "Android channel description for the planning reminder."
   },
+  "thawReminderTitle": "Time to thaw",
+  "@thawReminderTitle": {
+    "description": "Thaw reminder notification title."
+  },
+  "thawReminderBody": "Take out {item} for tomorrow's {dish} and put it in the fridge.",
+  "@thawReminderBody": {
+    "description": "Thaw reminder body: freezer item and tomorrow's dish.",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      },
+      "dish": {
+        "type": "String"
+      }
+    }
+  },
+  "thawReminderBoxBody": "Take the meal box {dish} out of the freezer and put it in the fridge.",
+  "@thawReminderBoxBody": {
+    "description": "Thaw reminder body for a frozen meal box.",
+    "placeholders": {
+      "dish": {
+        "type": "String"
+      }
+    }
+  },
+  "thawReminderChannelTitle": "Food reminders",
+  "@thawReminderChannelTitle": {
+    "description": "Android channel name for the thaw reminder."
+  },
+  "thawReminderChannelDescription": "A reminder to take something out of the freezer",
+  "@thawReminderChannelDescription": {
+    "description": "Android channel description for the thaw reminder."
+  },
+  "reminderThawRow": "Thaw for tomorrow",
+  "@reminderThawRow": {
+    "description": "Toggle row for the thaw reminder."
+  },
+  "reminderThawSubtitle": "At 8 pm the evening before a dinner that needs something from the freezer",
+  "@reminderThawSubtitle": {
+    "description": "Subtitle under the thaw reminder toggle."
+  },
   "reminderSectionTitle": "Reminders",
   "@reminderSectionTitle": {
     "description": "Section title in notification settings."

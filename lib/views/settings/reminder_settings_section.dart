@@ -41,7 +41,10 @@ class _ReminderSettingsSectionState extends State<ReminderSettingsSection> {
   void initState() {
     super.initState();
     _vm?.addListener(_onChanged);
-    if (_vm?.available ?? false) unawaited(_vm!.load());
+    final vm = _vm;
+    if (vm != null && (vm.available || vm.thawAvailable)) {
+      unawaited(vm.load());
+    }
   }
 
   @override
@@ -95,7 +98,7 @@ class _ReminderSettingsSectionState extends State<ReminderSettingsSection> {
   @override
   Widget build(BuildContext context) {
     final vm = _vm;
-    if (vm == null || !vm.available || !vm.loaded) {
+    if (vm == null || !(vm.available || vm.thawAvailable) || !vm.loaded) {
       return const SizedBox.shrink();
     }
     final l10n = context.l10n;
@@ -107,13 +110,13 @@ class _ReminderSettingsSectionState extends State<ReminderSettingsSection> {
     return ButleryListSection(
       title: l10n.reminderSectionTitle,
       rows: [
-        if (refused) ...[
+        if (vm.available && refused) ...[
           ButleryListRow.note(label: l10n.reminderSystemOffRow),
           ButleryListRow(
             label: l10n.permOpenSettings,
             onTap: () => unawaited(_openPhoneSettings()),
           ),
-        ] else
+        ] else if (vm.available)
           ButleryListRow.toggle(
             label: l10n.reminderPlanWeekRow,
             subtitle: l10n.reminderPlanWeekSubtitle,
@@ -121,7 +124,18 @@ class _ReminderSettingsSectionState extends State<ReminderSettingsSection> {
             enabled: !phoneBlocked,
             onChanged: (on) => unawaited(vm.setEnabled(on)),
           ),
-        if (settings.planningEnabled && !refused && !phoneBlocked) ...[
+        if (vm.thawAvailable && (!refused || settings.thawEnabled))
+          ButleryListRow.toggle(
+            label: l10n.reminderThawRow,
+            subtitle: l10n.reminderThawSubtitle,
+            checked: settings.thawEnabled,
+            enabled: !phoneBlocked,
+            onChanged: (on) => unawaited(vm.setThawEnabled(on)),
+          ),
+        if (vm.available &&
+            settings.planningEnabled &&
+            !refused &&
+            !phoneBlocked) ...[
           ButleryListRow(
             label: l10n.reminderDayRow,
             value: ReminderLabels.weekday(context, settings.weekday),

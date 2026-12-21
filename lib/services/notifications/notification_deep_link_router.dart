@@ -34,6 +34,7 @@ import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/models/social/decision_detail_args.dart';
 import 'package:butlery/services/notifications/local_notification_payload_parser.dart';
 import 'package:butlery/services/notifications/notification_routes.dart';
+import 'package:butlery/services/notifications/thaw_reminder_schedule.dart';
 
 export 'package:butlery/services/notifications/notification_routes.dart';
 
@@ -274,6 +275,15 @@ class NotificationDeepLinkRouter {
     NavigatorState? navigator,
     AnalyticsService? analytics,
   ) {
+    if (payload.startsWith(ThawReminderSchedule.payloadPrefix)) {
+      _logEvent(
+        analytics,
+        name: AnalyticsEvents.notificationOpened,
+        route: 'local:thaw',
+      );
+      _goHome(navigator);
+      return;
+    }
     final launch = LocalNotificationPayloadParser.parse(payload);
     if (launch == null) {
       AppLogger.warning('🔔 Unknown local notification payload "$payload"');

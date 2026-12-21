@@ -263,6 +263,10 @@ class FeatureFlagService {
     // On by default; local, no server read. Remote Config can switch it off.
     'enable_planning_reminder': true,
 
+    // Local "ta fram något ur frysen" reminder the evening before. On in the
+    // code, but nobody gets one until they switch it on in Inställningar.
+    'enable_thaw_reminder': true,
+
     // Gradual Rollout Flags
     'new_search_rollout_percentage': 0,
 
@@ -533,6 +537,7 @@ abstract final class FeatureFlags {
   static const enableDocumentScanner = 'enable_document_scanner';
   // Local reminder to plan next week, and the offer shown after the first menu.
   static const enablePlanningReminder = 'enable_planning_reminder';
+  static const enableThawReminder = 'enable_thaw_reminder';
 
   // Gradual Rollout Flags
   static const newSearchRolloutPercentage = 'new_search_rollout_percentage';

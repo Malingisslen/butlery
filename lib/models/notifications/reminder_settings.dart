@@ -8,6 +8,7 @@ class ReminderSettings {
     this.hour = 18,
     this.minute = 0,
     this.offerShown = false,
+    this.thawEnabled = false,
   });
 
   final bool planningEnabled;
@@ -20,18 +21,23 @@ class ReminderSettings {
   /// The one-time offer after the first menu has been answered, either way.
   final bool offerShown;
 
+  /// The evening-before note to take something out of the freezer.
+  final bool thawEnabled;
+
   ReminderSettings copyWith({
     bool? planningEnabled,
     int? weekday,
     int? hour,
     int? minute,
     bool? offerShown,
+    bool? thawEnabled,
   }) => ReminderSettings(
     planningEnabled: planningEnabled ?? this.planningEnabled,
     weekday: weekday ?? this.weekday,
     hour: hour ?? this.hour,
     minute: minute ?? this.minute,
     offerShown: offerShown ?? this.offerShown,
+    thawEnabled: thawEnabled ?? this.thawEnabled,
   );
 
   Map<String, Object> toJson() => {
@@ -40,6 +46,7 @@ class ReminderSettings {
     'hour': hour,
     'minute': minute,
     'offerShown': offerShown,
+    'thawEnabled': thawEnabled,
   };
 
   /// A value that is missing or out of range falls back to its default, so a
@@ -59,6 +66,7 @@ class ReminderSettings {
       hour: ranged(json['hour'], 0, 23, defaults.hour),
       minute: ranged(json['minute'], 0, 59, defaults.minute),
       offerShown: json['offerShown'] == true,
+      thawEnabled: json['thawEnabled'] == true,
     );
   }
 
@@ -75,9 +83,16 @@ class ReminderSettings {
       other.weekday == weekday &&
       other.hour == hour &&
       other.minute == minute &&
-      other.offerShown == offerShown;
+      other.offerShown == offerShown &&
+      other.thawEnabled == thawEnabled;
 
   @override
-  int get hashCode =>
-      Object.hash(planningEnabled, weekday, hour, minute, offerShown);
+  int get hashCode => Object.hash(
+    planningEnabled,
+    weekday,
+    hour,
+    minute,
+    offerShown,
+    thawEnabled,
+  );
 }

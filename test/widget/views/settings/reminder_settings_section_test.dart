@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/notifications/reminder_settings.dart';
+import 'package:butlery/services/notifications/thaw_reminder_planner.dart';
+import 'package:butlery/services/notifications/thaw_reminder_sync.dart';
 import 'package:butlery/viewmodels/notifications/reminder_settings_viewmodel.dart';
 import 'package:butlery/views/settings/reminder_settings_section.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
@@ -62,6 +64,32 @@ void main() {
 
     expect(find.byType(ButleryListSection), findsNothing);
     expect(find.byType(Switch), findsNothing);
+  });
+
+  testWidgets('the thaw switch shows with the planning switch off', (
+    tester,
+  ) async {
+    final thawOnly = ReminderSettingsViewModel(
+      service: service,
+      userId: () => 'u1',
+      flagOn: () => false,
+      thawFlagOn: () => true,
+      thawSync: ThawReminderSync(
+        reminders: service,
+        flagOn: () => true,
+        planner: ThawReminderPlanner(
+          freezerItems: () async => null,
+          readWeek: (_) async => throw UnimplementedError(),
+          ingredientNames: (_) => null,
+        ),
+      ),
+    );
+    addTearDown(thawOnly.dispose);
+
+    await pump(tester, using: thawOnly);
+
+    expect(find.text(_sv.reminderThawRow), findsOneWidget);
+    expect(find.text(_sv.reminderPlanWeekRow), findsNothing);
   });
 
   testWidgets('draws nothing where reminders are not supported (web)', (

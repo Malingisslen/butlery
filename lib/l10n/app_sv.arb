@@ -20778,6 +20778,47 @@
   "@planningReminderChannelDescription": {
     "description": "Android channel description for the planning reminder."
   },
+  "thawReminderTitle": "Dags att tina",
+  "@thawReminderTitle": {
+    "description": "Thaw reminder notification title."
+  },
+  "thawReminderBody": "Ta fram {item} till morgondagens {dish} och lägg den i kylen.",
+  "@thawReminderBody": {
+    "description": "Thaw reminder body: freezer item and tomorrow's dish.",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      },
+      "dish": {
+        "type": "String"
+      }
+    }
+  },
+  "thawReminderBoxBody": "Ta fram matlådan {dish} ur frysen och lägg den i kylen.",
+  "@thawReminderBoxBody": {
+    "description": "Thaw reminder body for a frozen meal box.",
+    "placeholders": {
+      "dish": {
+        "type": "String"
+      }
+    }
+  },
+  "thawReminderChannelTitle": "Påminnelser om mat",
+  "@thawReminderChannelTitle": {
+    "description": "Android channel name for the thaw reminder."
+  },
+  "thawReminderChannelDescription": "Påminnelse om att ta fram något ur frysen",
+  "@thawReminderChannelDescription": {
+    "description": "Android channel description for the thaw reminder."
+  },
+  "reminderThawRow": "Tina till morgondagen",
+  "@reminderThawRow": {
+    "description": "Toggle row for the thaw reminder."
+  },
+  "reminderThawSubtitle": "Kl. 20 kvällen före en middag som behöver något ur frysen",
+  "@reminderThawSubtitle": {
+    "description": "Subtitle under the thaw reminder toggle."
+  },
   "reminderSectionTitle": "Påminnelser",
   "@reminderSectionTitle": {
     "description": "Section title in notification settings."

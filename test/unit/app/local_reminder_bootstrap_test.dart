@@ -107,7 +107,10 @@ void main() {
     ).thenAnswer((_) async => launch);
   });
 
-  LocalReminderBootstrap build({bool flag = true}) => LocalReminderBootstrap(
+  LocalReminderBootstrap build({
+    bool flag = true,
+    Future<void> Function(String userId)? thawSync,
+  }) => LocalReminderBootstrap(
     authChanges: auth,
     currentUserId: () => auth.uid,
     reminders: LocalReminderService(
@@ -119,7 +122,40 @@ void main() {
     weekHasMenu: (_) async => false,
     openPayload: opened.add,
     afterFrame: (callback) => frames.add(callback),
+    thawSync: thawSync,
   );
+
+  test(
+    'signing in runs the thaw sync for that account, sign-out does not',
+    () async {
+      final synced = <String>[];
+      final bootstrap = build(
+        thawSync: (id) async => synced.add(id),
+      )..start();
+      addTearDown(bootstrap.dispose);
+      auth.signIn('u1');
+      await pumpEventQueue();
+      expect(synced, ['u1']);
+
+      auth.signOut();
+      await pumpEventQueue();
+      expect(synced, ['u1']);
+    },
+  );
+
+  test('signing out lets the same account fill the thaw queue again', () async {
+    const store = ReminderSettingsStore();
+    await store.writeThawSynced('u1', DateTime(2026, 12, 21, 8));
+    final bootstrap = build()..start();
+    addTearDown(bootstrap.dispose);
+    auth.signIn('u1');
+    await pumpEventQueue();
+
+    auth.signOut();
+    await pumpEventQueue();
+
+    expect(await store.readThawSynced('u1'), isNull);
+  });
 
   test('signing out cancels the planning reminders', () async {
     final bootstrap = build()..start();
@@ -235,13 +271,14 @@ void main() {
     expect(opened, isEmpty);
   });
 
-  test('with the switch off the launch details are never read', () async {
+  test('with the planning switch off the launch details are still read, '
+      'so a tap on a thaw reminder is not lost', () async {
     final bootstrap = build(flag: false)..start();
     addTearDown(bootstrap.dispose);
     auth.signIn('u1');
     await pumpEventQueue();
 
-    verifyNever(() => plugin.getNotificationAppLaunchDetails());
+    verify(() => plugin.getNotificationAppLaunchDetails()).called(1);
   });
 
   test('a sign-out followed at once by another account finishes the cancel '

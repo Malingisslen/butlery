@@ -37271,6 +37271,48 @@ abstract class AppLocalizations {
   /// **'Påminnelse om att planera veckans mat'**
   String get planningReminderChannelDescription;
 
+  /// Thaw reminder notification title.
+  ///
+  /// In sv, this message translates to:
+  /// **'Dags att tina'**
+  String get thawReminderTitle;
+
+  /// Thaw reminder body: freezer item and tomorrow's dish.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta fram {item} till morgondagens {dish} och lägg den i kylen.'**
+  String thawReminderBody(String item, String dish);
+
+  /// Thaw reminder body for a frozen meal box.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta fram matlådan {dish} ur frysen och lägg den i kylen.'**
+  String thawReminderBoxBody(String dish);
+
+  /// Android channel name for the thaw reminder.
+  ///
+  /// In sv, this message translates to:
+  /// **'Påminnelser om mat'**
+  String get thawReminderChannelTitle;
+
+  /// Android channel description for the thaw reminder.
+  ///
+  /// In sv, this message translates to:
+  /// **'Påminnelse om att ta fram något ur frysen'**
+  String get thawReminderChannelDescription;
+
+  /// Toggle row for the thaw reminder.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tina till morgondagen'**
+  String get reminderThawRow;
+
+  /// Subtitle under the thaw reminder toggle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kl. 20 kvällen före en middag som behöver något ur frysen'**
+  String get reminderThawSubtitle;
+
   /// Section title in notification settings.
   ///
   /// In sv, this message translates to:
