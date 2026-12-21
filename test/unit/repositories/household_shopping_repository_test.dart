@@ -101,6 +101,70 @@ void main() {
     });
   });
 
+  group('reads on opening (H-46)', () {
+    // What opening the list costs is the documents its two queries return,
+    // per member who opens it. A row matched by both queries would be read
+    // twice, and a row ticked before the window would be read for nothing.
+    test('three members each read every shown row once and nothing else, '
+        'an unticked row included', () async {
+      await withClock(Clock.fixed(_now), () async {
+        await seed(_item('open-1'));
+        await seed(_item('open-2', name: 'Ägg'));
+        await seed(
+          _item(
+            'recent',
+            name: 'Smör',
+            bought: true,
+            purchasedBy: _a,
+            purchasedAt: _now.subtract(const Duration(days: 13)),
+          ),
+        );
+        await seed(
+          _item(
+            'old',
+            name: 'Mjöl',
+            bought: true,
+            purchasedBy: _a,
+            purchasedAt: _now.subtract(const Duration(days: 15)),
+          ),
+        );
+        // Ticked and unticked again through the app's own write path, so
+        // the untick is what decides whether the row still matches the
+        // ticked-rows query.
+        final repoA = repoFor(_a);
+        final shown = await repoA.watch().first;
+        final ticked = shown
+            .firstWhere((r) => r.id == 'open-2')
+            .togglePurchased(userId: _a, userDisplayName: 'Namn $_a');
+        await repoA.update(
+          ticked,
+          before: shown.firstWhere((r) => r.id == 'open-2'),
+        );
+        await repoA.update(
+          ticked.togglePurchased(userId: _a, userDisplayName: 'Namn $_a'),
+          before: ticked,
+        );
+
+        const expected = {'open-1', 'open-2', 'recent'};
+        for (final uid in const [_a, _b, 'adult-c']) {
+          final repo = repoFor(uid);
+          final queries = repo.listQueries(_now);
+          final open = (await queries.open.get()).docs.map((d) => d.id);
+          final recent = (await queries.recent.get()).docs.map((d) => d.id);
+          final all = [...open, ...recent];
+          expect(all.toSet(), expected, reason: '$uid reads only shown rows');
+          expect(
+            all,
+            hasLength(expected.length),
+            reason: '$uid reads each once',
+          );
+          final list = await repo.watch().first;
+          expect(list.map((r) => r.id).toSet(), expected);
+        }
+      });
+    });
+  });
+
   group('writeSync', () {
     test('creates a new row naming the writer as its creator, stamped with '
         'a server time', () async {

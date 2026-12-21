@@ -27,6 +27,8 @@ import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/shopping/shopping_checkoff_pantry_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
+import 'package:butlery/models/pantry/pantry_checkoff_receipt.dart';
+import 'package:butlery/repositories/interfaces/pantry_repository.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:butlery/viewmodels/collaborative_shopping/updated_by_notice.dart';
@@ -39,6 +41,17 @@ import 'package:butlery/core/utils/validation_utils.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/utils/log_sanitizer.dart';
+
+/// A check-off that put something in the pantry (H-39).
+typedef PantryAdded = ({
+  String itemId,
+  String? listId,
+  bool household,
+  PantryCheckoffReceipt receipt,
+});
+
+/// What Ångra on "Lagt i skafferiet" came to (H-39).
+enum PantryUndoOutcome { done, changedByOther, failed }
 
 /// Unified shopping ViewModel coordinating shopping operations through service delegation.
 class UnifiedShoppingViewModel extends BaseViewModel {
@@ -508,29 +521,27 @@ class UnifiedShoppingViewModel extends BaseViewModel {
             _shoppingService.householdTickCounted(itemId);
         if (toggled != null && userId != null && counted) {
           // Fire-and-forget so the tick never waits on the pantry.
-          unawaited(_addToPantry(userId, toggled, wasBought: wasBought));
+          unawaited(
+            _addToPantry(
+              userId,
+              toggled,
+              wasBought: wasBought,
+              list: activeList,
+            ),
+          );
         }
       }
     }
     return result;
   }
 
-  // ── BUT-1306: auto-add-bought-to-pantry preference (Settings toggle + the
-  //    one-time first-checkoff prompt). Reads/writes the complete user profile
-  //    via UserService, not PermissionService (data-source rule). ──
+  // Reads and writes the complete user profile via UserService, not
+  // PermissionService (data-source rule).
 
-  /// Current value of the "auto-add bought items to pantry" opt-in (default off).
+  /// Whether a check-off puts the item in the pantry: on from the start
+  /// (H-39), off once the person switched it off.
   bool get autoAddBoughtToPantry =>
-      _userService?.currentUserProfile?.autoAddBoughtToPantry ?? false;
-
-  /// Whether the one-time first-checkoff prompt has already been shown.
-  bool get pantryAutoAddPrompted =>
-      _userService?.currentUserProfile?.pantryAutoAddPrompted ?? true;
-
-  /// True only when the first-checkoff prompt should fire: it hasn't been shown
-  /// yet AND the user hasn't already opted in. Drives the one-time dialog.
-  bool get shouldShowFirstCheckoffPrompt =>
-      !pantryAutoAddPrompted && !autoAddBoughtToPantry;
+      _userService?.currentUserProfile?.addsBoughtToPantry ?? false;
 
   /// Persist the Settings toggle. Notifies so a watching settings tile rebuilds.
   Future<void> setAutoAddToPantry(bool enabled) async {
@@ -538,37 +549,30 @@ class UnifiedShoppingViewModel extends BaseViewModel {
     notifyListeners();
   }
 
-  /// "Ja" on the first-checkoff prompt (BUT-2257).
-  ///
-  /// The tick that opened the prompt went through [toggleItemBought] while the
-  /// preference was still off, so the pantry step skipped it. It runs here for
-  /// that row, once the preference is on, unless the row was un-ticked or
-  /// removed while the dialog was open.
-  Future<void> acceptPantryAutoAdd(String itemId) async {
-    await setAutoAddToPantry(true);
-    final item = activeList?.items.where((i) => i.id == itemId).firstOrNull;
-    final userId = currentUserId;
-    if (item == null || !item.bought || userId == null) return;
-    if (activeList?.isHousehold == true &&
-        !_shoppingService.householdTickCounted(itemId)) {
-      return;
-    }
-    await _addToPantry(userId, item, wasBought: false);
-  }
-
   /// A failed pantry write is logged and handed to the view through
-  /// [consumePantryAddError], never left as an unhandled error.
+  /// [consumePantryAddError], never left as an unhandled error. A write that
+  /// put something in the pantry is handed over through [consumePantryAdded],
+  /// for the snackbar with Ångra (H-39).
   Future<void> _addToPantry(
     String userId,
     UnifiedShoppingItem item, {
     required bool wasBought,
+    required UnifiedShoppingList? list,
   }) async {
     try {
-      await _checkoffPantryService?.onItemCheckedOff(
+      final receipt = await _checkoffPantryService?.onItemCheckedOff(
         userId,
         item,
         wasBought: wasBought,
       );
+      if (receipt == null || isDisposed) return;
+      _pantryAdded = (
+        itemId: item.id,
+        listId: list?.id,
+        household: list?.isHousehold == true,
+        receipt: receipt,
+      );
+      notifyListeners();
     } catch (e, st) {
       AppLogger.error(
         'Pantry add after check-off failed for "${item.name}"',
@@ -580,12 +584,6 @@ class UnifiedShoppingViewModel extends BaseViewModel {
       _pantryAddError = item.name;
       notifyListeners();
     }
-  }
-
-  /// Record that the first-checkoff prompt has been shown so it never re-nags.
-  Future<void> markPantryAutoAddPrompted() async {
-    await _userService?.markPantryAutoAddPrompted();
-    notifyListeners();
   }
 
   Future<bool> removeItem(String itemId) async {
@@ -920,6 +918,38 @@ class UnifiedShoppingViewModel extends BaseViewModel {
   String? consumeMutationError() => _shoppingService.consumeMutationError();
 
   String? _pantryAddError;
+  PantryAdded? _pantryAdded;
+
+  /// The last check-off that put something in the pantry, read-once.
+  PantryAdded? consumePantryAdded() {
+    final added = _pantryAdded;
+    _pantryAdded = null;
+    return added;
+  }
+
+  /// Ångra on "Lagt i skafferiet" (H-39): takes back what the check-off put
+  /// in the pantry, then un-ticks the row if it is still ticked on the list
+  /// that is open. A refused or failed take-back leaves the tick, so the list
+  /// and the pantry still agree; someone else's change stands.
+  Future<PantryUndoOutcome> undoPantryAdd(PantryAdded added) async {
+    final userId = currentUserId;
+    final service = _checkoffPantryService;
+    if (userId == null || service == null) return PantryUndoOutcome.failed;
+    try {
+      await service.takeBack(userId, added.receipt);
+    } on PantryRowChangedByOtherException {
+      return PantryUndoOutcome.changedByOther;
+    } catch (e, st) {
+      AppLogger.error('Pantry undo after check-off failed', e, null, st);
+      return PantryUndoOutcome.failed;
+    }
+    if (isDisposed) return PantryUndoOutcome.done;
+    final list = activeList;
+    if (list == null || list.id != added.listId) return PantryUndoOutcome.done;
+    final row = list.items.where((i) => i.id == added.itemId).firstOrNull;
+    if (row != null && row.bought) await toggleItemBought(added.itemId);
+    return PantryUndoOutcome.done;
+  }
 
   /// Name of the item whose pantry write failed after a check-off, read-once.
   String? consumePantryAddError() {

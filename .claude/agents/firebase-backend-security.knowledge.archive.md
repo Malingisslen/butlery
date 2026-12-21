@@ -11917,3 +11917,16 @@ Gate review of the DI wiring for `HouseholdListFeed` and `UnifiedShoppingService
 ## 2026-12-20 — H-56/H-57 household week `variants` (gate review, verified clean)
 
 Repository `toFirestore` stopped stripping `variants`; `weeklyMenuPlanToFirestore` writes household rows only with a `reasonKey`, `personId` forced null (`_withoutPerson`), capped at `kMaxHouseholdWeekVariants` (8); reader drops rows with `personId` or null `reasonKey`. Checked against `householdWeekVariantsOk`/`_householdVariantRowOk`: keys = the eight `EntryVariant.toFirestore` keys, `personId` null passes `get('personId', null) == null`, `chosen` <= 60 via `isWithinBounds`, `reasonKey` allowlist pinned to AllergenConfig/DietaryConfig by `household_variant_reason_keys_test.dart`, and `choicesFor` only yields keys that read `freeWithChoice`, i.e. tagger keys. Art. 15: `family_export_manager` exports weeks as stored minus `contributorUserIds`, so rows (allergen, no person) are exported — consistent with "Ja, som i appen". Erasure: rows name no person; staying after leave/erasure is the accepted SUPERSEDES line. Residual noted Info: `_withVariants` applies the cap to RAW rows before dropping orphans (rows whose dish `_scrubRecipe` removed, since its `update` does not rewrite `variants`), so orphans can crowd out live rows until the next full save.
+
+## 2026-12-21 — telefonprov: auth error copy (admin-restricted-operation, reauth passwordSignIn) — verified clean
+
+Staged: `auth_error_mapper.dart` maps `admin-restricted-operation` to `errorSignupClosed`;
+`AuthAccountChanges.reauthenticateWithPassword` passes `passwordSignIn: true`, so an unmarked
+`blocking-function-error-response` on a password re-check reads "confirm your email".
+Enumeration check per the pii-logging-platform chapter's auth-copy principle: both texts are
+produced only AFTER the credential is proven (reauth verifies the password first; a provider/
+anonymous `admin-restricted-operation` follows a provider credential or carries no identity),
+and the previous fallback `errorAuthenticationWithCode` already exposed the raw code, so no new
+oracle. Logging unchanged (bounded `e.code` only). Onboarding `unfocus()` sits after the age-gate
+verdict switch, so it cannot advance past the gate. Unverified-account reauth refusal is BUT-2590
+(not re-filed). No new principle.

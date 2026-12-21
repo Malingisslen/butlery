@@ -13,7 +13,7 @@ Källor: P = but-2499/plan.md, GP = grundsatt-plan.md, KR = kcal-ratt-plan.md, A
 | N-03 | Ingen visning i vecka, sök eller önskemål | P:275 | BYGGT | näringskod bara i recipe_detail + inställning | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | N-04 | Livsmedelsverket som källa, räknas i telefonen, ingen AI | P:9-11 | BYGGT | Bevisat 2026-12-21 (slutgranskning, kod och tester lästa, inga körda): Räknaren är ren Dart utan AI- eller nätverksimport (nutrition_service.dart:14-15, tabellen assets/data/livsmedel_naring.json); sviterna nutrition_facit_test.dart och nutrition_baths_test.dart läser den riktiga tillgången. Inget test förbjuder AI uttryckligen. | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | N-05 | Hushållets val vinner alltid | GP:16 | BYGGT | Bevisat 2026-12-21 (slutgranskning, kod och tester lästa, inga körda): nutrition_calculator.dart:241-259 (valt livsmedel vinner över kurerad rad); test nutrition_calculator_test.dart:364-460 och nutrition_relative_test.dart:133. Rad som räknas som bortslängd (isPouredAway) rörs inte av valet. | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| N-06 | Standardmängd bara för smak och stekfett | P:10 | EJ BEVISAT | ej sökt | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| N-06 | Standardmängd bara för smak och stekfett | P:10; Malin 2026-12-21 | SKIPPAD | Malin 2026-12-21 "Ja": löftet stryks, N-104 (standardportioner för mängdlösa basvaror, 20 dec) ersätter det | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 
 ## Mål och facit
 | ID | Löfte | Källa | Status | Bevis/Saknas |

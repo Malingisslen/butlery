@@ -36,7 +36,14 @@ abstract class PantryRepository {
   /// devices that each take 2 end with 4 less, not 2.
   Future<void> adjustQuantity(String userId, String itemId, double delta);
 
-  Future<void> remove(String userId, String itemId);
+  /// With [requireOwnLastChange], a household's pantry deletes the row only
+  /// if the caller wrote it last, else throws
+  /// [PantryRowChangedByOtherException] (Ångra after a check-off, H-39).
+  Future<void> remove(
+    String userId,
+    String itemId, {
+    bool requireOwnLastChange = false,
+  });
 
   Future<List<PantryItem>> getAll(String userId);
 

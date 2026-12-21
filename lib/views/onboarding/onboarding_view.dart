@@ -257,6 +257,7 @@ class _OnboardingContentState extends State<_OnboardingContent> {
       }
     }
 
+    FocusManager.instance.primaryFocus?.unfocus();
     viewModel.nextPage();
     if (!context.mounted) return;
     _pageController.nextPage(

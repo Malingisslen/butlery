@@ -15,9 +15,12 @@
 // must not disclose that a block exists. A blocked person learning they were
 // blocked is the notification the whole silent design exists to avoid, and this
 // is the one surface where the server's refusal could leak it.
+//
+// The poll-close cases at the end pin how a close's answer is told (H-23).
 library;
 
 import 'dart:async';
+import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +28,7 @@ import 'package:provider/provider.dart';
 
 import 'package:butlery/models/messaging/conversation.dart';
 import 'package:butlery/models/messaging/message.dart';
+import 'package:butlery/models/messaging/poll.dart';
 import 'package:butlery/services/messaging_service.dart';
 import 'package:butlery/viewmodels/chat_viewmodel.dart';
 import 'package:butlery/views/messaging/chat_view/chat_message_stream.dart';
@@ -60,7 +64,7 @@ void main() {
     memberSince: {currentUserId: createdAt, 'user_2': createdAt},
   );
 
-  Message pollMessage() => Message(
+  Message pollMessage({String creatorId = 'user_2'}) => Message(
     id: 'msg_poll',
     conversationId: conversationId,
     senderId: 'user_2',
@@ -73,7 +77,7 @@ void main() {
       'poll': {
         'id': 'p1',
         'question': 'Vad ska vi äta?',
-        'creatorId': 'user_2',
+        'creatorId': creatorId,
         'isClosed': false,
         'allowMultipleChoices': false,
         'options': [
@@ -107,7 +111,10 @@ void main() {
     await TestServiceLocator.reset();
   });
 
-  Future<StreamController<List<Message>>> pumpChat(WidgetTester tester) async {
+  Future<StreamController<List<Message>>> pumpChat(
+    WidgetTester tester, {
+    String creatorId = 'user_2',
+  }) async {
     tester.view.physicalSize = const Size(800, 2000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -123,7 +130,7 @@ void main() {
         limit: any(named: 'limit'),
         startAfter: any(named: 'startAfter'),
       ),
-    ).thenAnswer((_) async => [pollMessage()]);
+    ).thenAnswer((_) async => [pollMessage(creatorId: creatorId)]);
     when(
       () => messagingService.getConversationMessages(
         conversationId: any(named: 'conversationId'),
@@ -154,7 +161,7 @@ void main() {
     // `votePoll` looks the message up there before it does anything. Without
     // this emit the tap returns at "message not in cache" and the test measures
     // that early return instead of the refusal.
-    controller.add([pollMessage()]);
+    controller.add([pollMessage(creatorId: creatorId)]);
     await tester.pumpAndSettle();
     return controller;
   }
@@ -226,5 +233,41 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(AppLocalizationsSv().pollVoteFailed), findsNothing);
+  });
+
+  // A failure carries the alert role; information does not.
+  final alert = find.byWidgetPredicate(
+    (w) => w is Semantics && w.properties.role == SemanticsRole.alert,
+  );
+
+  Future<void> closeAsCreator(WidgetTester tester, Exception thrown) async {
+    when(
+      () => messagingService.closePoll(messageId: any(named: 'messageId')),
+    ).thenThrow(thrown);
+    await pumpChat(tester, creatorId: currentUserId);
+    final sv = AppLocalizationsSv();
+    await tester.tap(find.text(sv.pollCloseAction));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(sv.pollCloseConfirmAction));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets("a teen's close is told as information, not as a failure", (
+    tester,
+  ) async {
+    await closeAsCreator(tester, const PollWinnerLeftForAdultException());
+
+    expect(
+      find.text(AppLocalizationsSv().pollWinnerLeftForAdult),
+      findsOneWidget,
+    );
+    expect(alert, findsNothing);
+  });
+
+  testWidgets('a close that failed is told as a failure', (tester) async {
+    await closeAsCreator(tester, Exception('network'));
+
+    expect(find.text(AppLocalizationsSv().pollCloseFailed), findsOneWidget);
+    expect(alert, findsOneWidget);
   });
 }

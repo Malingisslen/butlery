@@ -116,6 +116,7 @@ void main() {
 
   /// What the closer's week scope answers, and the household's members.
   String? scopeAnswer;
+  late bool closerIsAdult;
   Set<String>? members;
   late WeeklyMenuPlanRead householdRead;
 
@@ -201,6 +202,7 @@ void main() {
     householdIdAsked = [];
     membersAsked = [];
     scopeAnswer = _hid;
+    closerIsAdult = true;
     members = {_creator, 'user-2', 'user-3', 'user-5'};
     householdRead = WeeklyMenuPlanRead(
       plan: WeeklyMenuPlan.emptyHousehold(
@@ -218,6 +220,7 @@ void main() {
         membersAsked.add(hid);
         return members;
       },
+      closerIsAdult: () => closerIsAdult,
     );
 
     final getIt = GetIt.instance;
@@ -365,6 +368,30 @@ void main() {
         expect(saved.entries.single.votedInBy, ['user-2', 'user-5']);
       },
     );
+
+    test('a teen closer closes the poll, writes no week and is told an adult '
+        'adds the winner (H-23)', () async {
+      closerIsAdult = false;
+      stubConversation(_group([_creator, 'user-2', 'user-3']));
+
+      await expectLater(
+        buildService().closePoll(messageId: _messageId),
+        throwsA(isA<PollWinnerLeftForAdultException>()),
+      );
+
+      verify(
+        () =>
+            messagingRepo.closePoll(messageId: _messageId, closerId: _creator),
+      ).called(1);
+      verifyNever(() => planService.readWeek(any()));
+      verifyNever(() => planService.save(any()));
+      verifyNever(
+        () => groupPlanService.save(
+          plan: any(named: 'plan'),
+          actorId: any(named: 'actorId'),
+        ),
+      );
+    });
   });
 
   group('the group week takes the winner when the chat is not the closer\'s '
@@ -409,6 +436,18 @@ void main() {
       verifyGroupWeekWritten();
       verifyNever(() => planService.readWeek(any()));
       expect(membersAsked, [_hid]);
+    });
+
+    test('when a teen closes a chat with someone outside the household '
+        '(H-23: the adult check only applies to a household week)', () async {
+      closerIsAdult = false;
+      members = {_creator, 'user-2'};
+      stubConversation(_group([_creator, 'user-2', 'user-3']));
+
+      await buildService().closePoll(messageId: _messageId);
+
+      verifyGroupWeekWritten();
+      verifyNever(() => planService.readWeek(any()));
     });
 
     test('when the household cannot be found', () async {

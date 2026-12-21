@@ -8643,6 +8643,26 @@ awaiting Malin" in the del 8 entry above (BUT-2561 del 8).
 
 **RESOLVED 2026-12-21 — Malin:** recipe names (`origins`) on shopping rows that others keep stay after the account is erased ("Ja, de står kvar"). Retires "that half default taken, awaiting Malin" in the BUT-2485 origins entry (BUT-2485, V-111).
 
+### Household pantry check-off on from the start, and teens' meal votes (H-39, H-23, 2026-12-21)
+
+- A pantry check-off fills the pantry from the start (H-39; plan for BUT-2491, Malin
+  2026-12-06): `UserProfile.addsBoughtToPantry` is true unless the person turned the switch off
+  (`pantryAutoAddPrompted` set and `autoAddBoughtToPantry` false). The first-check-off question is
+  gone. A check-off that fills the pantry shows "Lagt i skafferiet" or "Lagt i hushållets
+  skafferi" with Ångra, which unticks the row if it is still ticked and takes back what that
+  check-off did: a created row is deleted, an added amount decremented, a filled amount removed
+  (`PantryCheckoffReceipt`). In a household pantry the take-back runs in a transaction and refuses
+  when another member wrote the row last or it is gone (`PantryRowChangedByOtherException`, shown
+  as "Någon har redan ändrat skafferiet.", Malin 2026-12-21), so offline it fails, as Återställ
+  does (BUT-2561 del 4 line).
+- Any member of a household chat, teens included, may start and close a "Vad ska vi äta?" vote.
+  Malin 2026-12-21: "jag vill bara att det som enligt lag/polcies på google/apple krävs som
+  begränsningar för tonåringar faktiskt ska vara begränsningar". A teen's close locks the poll and
+  writes no week, since household weeks are adult-written (BUT-2561 writer line), and says
+  "Omröstningen är stängd. En vuxen lägger in vinnaren i veckan." (Malin "Nej, en vuxen lägger in
+  den"). Adulthood is read from the loaded profile (`isAccountAdult`); no loaded profile counts as
+  not adult.
+
 ## What an account erasure rewrites on other people's documents (BUT-2514, BUT-2527, BUT-2564, 2026-12-21)
 
 **SUPERSEDES** "Nothing removes another household member's id from the owner's weeks when that

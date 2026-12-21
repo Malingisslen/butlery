@@ -5,6 +5,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/models/pantry/pantry_checkoff_receipt.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
@@ -736,6 +737,84 @@ void main() {
 
       verify(() => mockPantryRepository.remove(userId, 'p1')).called(1);
     });
+
+    test('Ångra on a row the check-off created deletes it, and only if the '
+        'caller wrote it last', () async {
+      when(
+        () => mockPantryRepository.remove(
+          any(),
+          any(),
+          requireOwnLastChange: any(named: 'requireOwnLastChange'),
+        ),
+      ).thenAnswer((_) async {});
+
+      await service.takeBackCheckoff(
+        userId,
+        const PantryCheckoffReceipt(
+          itemId: 'p1',
+          kind: PantryCheckoffKind.created,
+          amount: 2,
+        ),
+      );
+
+      verify(
+        () => mockPantryRepository.remove(
+          userId,
+          'p1',
+          requireOwnLastChange: true,
+        ),
+      ).called(1);
+      verifyNever(
+        () => mockPantryRepository.updateFields(
+          any(),
+          any(),
+          any(),
+          before: any(named: 'before'),
+          requireOwnLastChange: any(named: 'requireOwnLastChange'),
+        ),
+      );
+    });
+
+    for (final kind in [
+      PantryCheckoffKind.added,
+      PantryCheckoffKind.filled,
+    ]) {
+      test('Ångra on a row the check-off ${kind.name} changes its quantity '
+          'and keeps the row', () async {
+        when(
+          () => mockPantryRepository.updateFields(
+            any(),
+            any(),
+            any(),
+            requireOwnLastChange: any(named: 'requireOwnLastChange'),
+          ),
+        ).thenAnswer((_) async {});
+
+        await service.takeBackCheckoff(
+          userId,
+          PantryCheckoffReceipt(itemId: 'p1', kind: kind, amount: 2),
+        );
+
+        final changes =
+            verify(
+                  () => mockPantryRepository.updateFields(
+                    userId,
+                    'p1',
+                    captureAny(),
+                    requireOwnLastChange: true,
+                  ),
+                ).captured.single
+                as Map<String, Object>;
+        expect(changes.keys, ['quantity']);
+        verifyNever(
+          () => mockPantryRepository.remove(
+            any(),
+            any(),
+            requireOwnLastChange: any(named: 'requireOwnLastChange'),
+          ),
+        );
+      });
+    }
 
     test('updateItem throws when the write fails, instead of returning null '
         'as if it were saved', () async {

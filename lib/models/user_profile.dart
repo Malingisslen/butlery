@@ -74,8 +74,7 @@ class UserProfile with JsonSerializableMixin {
   final bool hasSeenActivityFeedHint;
 
   /// BUT-1050: when true, checking off a bought shopping item auto-adds it to
-  /// the pantry. Defaults false (opt-in) — existing accounts keep manual pantry
-  /// management until they turn it on.
+  /// the pantry.
   final bool autoAddBoughtToPantry;
 
   /// BUT-1465: when true (the default), the weekly menu filters by the whole
@@ -105,9 +104,7 @@ class UserProfile with JsonSerializableMixin {
   /// profile. Only applies to recipes saved after it is changed.
   final bool newRecipesShowOnProfile;
 
-  /// BUT-1050: whether the one-time "add bought items to your pantry?" prompt
-  /// has been shown on the first shopping-checkoff. Flipped true after it fires
-  /// once so it never re-nags. Defaults false.
+  /// BUT-1050. Defaults false.
   final bool pantryAutoAddPrompted;
 
   /// BUT-2490: saved weekly rules ("Fasta dagar"). Private, in the settings
@@ -160,14 +157,21 @@ class UserProfile with JsonSerializableMixin {
 
   /// Whether `firestore.rules` `isAccountAdult()` counts this account as an
   /// adult (BUT-2561): by the year count on [birthYear] when it is known, else
-  /// by [isMinor]. Only the UI reads it, to hide what the server would refuse;
-  /// an account missing both fields reads as an adult here and is refused by
+  /// by [isMinor].
+  /// An account missing both fields reads as an adult here and is refused by
   /// the server, because a missing [isMinor] cannot be told from `false`.
   bool get isAccountAdult {
     final year = birthYear;
     if (year != null) return clock.now().year - year >= 18;
     return !isMinor;
   }
+
+  /// Whether a check-off puts the item in the pantry: on from the start
+  /// (Malin, BUT-2491), off only once the person has said no, which the
+  /// settings switch and the old first-check-off question both record in
+  /// [pantryAutoAddPrompted] (H-39).
+  bool get addsBoughtToPantry =>
+      autoAddBoughtToPantry || !pantryAutoAddPrompted;
 
   // Moderation hide flag. Admin-only writeable (rules-enforced). When true,
   // the profile is excluded from search and rendered as a placeholder in

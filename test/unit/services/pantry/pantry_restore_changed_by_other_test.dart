@@ -9,6 +9,7 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/models/pantry/pantry_checkoff_receipt.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/repositories/firebase/firebase_pantry_repository.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
@@ -16,6 +17,8 @@ import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
 import 'package:butlery/repositories/interfaces/pantry_repository.dart';
 import 'package:butlery/services/ingredient_match_service.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
+
+import '../../../test_support/fake_field_value_platform.dart';
 
 class _Auth extends Mock implements AuthRepository {}
 
@@ -34,6 +37,7 @@ void main() {
     await GetIt.instance.reset();
     GetIt.instance.registerSingleton<AuthRepository>(auth);
     ServiceLocator.initialize(DIContainer());
+    installFakeFieldValuePlatform();
     db = FakeFirebaseFirestore();
     final repo = FirebasePantryRepository.household(
       'h1',
@@ -59,6 +63,24 @@ void main() {
   });
 
   tearDown(() => GetIt.instance.reset());
+
+  // H-39: Ångra after a check-off, over the real repository.
+  for (final (kind, left) in [
+    (PantryCheckoffKind.added, 0.5),
+    (PantryCheckoffKind.filled, null),
+  ]) {
+    test('taking back ${kind.name} leaves quantity $left', () async {
+      await service.takeBackCheckoff(
+        'u1',
+        PantryCheckoffReceipt(itemId: 'p1', kind: kind, amount: 1.5),
+      );
+
+      final data = (await db.doc('households/h1/household_pantry/p1').get())
+          .data();
+      expect(data, isNotNull);
+      expect(data!['quantity'], left);
+    });
+  }
 
   test('another member writing last reaches the caller as its own type, and '
       'their change stands', () async {

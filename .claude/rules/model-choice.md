@@ -29,8 +29,9 @@ push reading down to cheaper models.
   alternatives exist, and which control questions she should get. Put those questions to
   her as decision cards, at most three.
 - **Context:** past about 200k tokens, wrap up and hand over in a fresh thread, with
-  what must survive written to memory. Run at most 3 parallel threads (Malin 2026-10-11); further threads queue until one
-  finishes.
+  what must survive written to memory. No fixed number of parallel threads (Malin
+  2026-12-21): builds run side by side as long as they do not touch the same area, and a
+  build that would do so queues until the other one is done.
 - **Reviews:** gate reviewers run one at a time on the final staged diff, only the
   specialists the files require. Never run several agents in parallel in one turn.
 

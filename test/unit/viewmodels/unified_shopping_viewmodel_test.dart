@@ -1,5 +1,6 @@
 // test/unit/viewmodels/unified_shopping_viewmodel_test.dart
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -13,7 +14,9 @@ import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/shopping/shopping_checkoff_pantry_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/unified/types/service_states.dart';
+import 'package:butlery/models/pantry/pantry_checkoff_receipt.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
+import 'package:butlery/repositories/interfaces/pantry_repository.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/core/di/di_container.dart';
@@ -821,12 +824,9 @@ void main() {
           any(),
           wasBought: any(named: 'wasBought'),
         ),
-      ).thenAnswer((_) async {});
+      ).thenAnswer((_) async => null);
       when(
         () => mockUserService.setAutoAddToPantry(any()),
-      ).thenAnswer((_) async {});
-      when(
-        () => mockUserService.markPantryAutoAddPrompted(),
       ).thenAnswer((_) async {});
 
       if (getIt.isRegistered<ShoppingCheckoffPantryService>()) {
@@ -1042,37 +1042,16 @@ void main() {
       },
     );
 
-    test('autoAddBoughtToPantry reflects the user profile', () {
+    test('autoAddBoughtToPantry is on until the person says no', () {
       when(
         () => mockUserService.currentUserProfile,
-      ).thenReturn(_seamProfile(autoAdd: true, prompted: true));
+      ).thenReturn(_seamProfile(autoAdd: false, prompted: false));
       expect(viewModel.autoAddBoughtToPantry, isTrue);
 
       when(
         () => mockUserService.currentUserProfile,
       ).thenReturn(_seamProfile(autoAdd: false, prompted: true));
       expect(viewModel.autoAddBoughtToPantry, isFalse);
-    });
-
-    test('shouldShowFirstCheckoffPrompt is true only when not yet prompted AND '
-        'not already opted in', () {
-      // Never prompted, not opted in -> show.
-      when(
-        () => mockUserService.currentUserProfile,
-      ).thenReturn(_seamProfile(autoAdd: false, prompted: false));
-      expect(viewModel.shouldShowFirstCheckoffPrompt, isTrue);
-
-      // Already opted in -> never prompt even if unprompted.
-      when(
-        () => mockUserService.currentUserProfile,
-      ).thenReturn(_seamProfile(autoAdd: true, prompted: false));
-      expect(viewModel.shouldShowFirstCheckoffPrompt, isFalse);
-
-      // Already prompted -> never prompt again.
-      when(
-        () => mockUserService.currentUserProfile,
-      ).thenReturn(_seamProfile(autoAdd: false, prompted: true));
-      expect(viewModel.shouldShowFirstCheckoffPrompt, isFalse);
     });
 
     test('setAutoAddToPantry persists and notifies listeners', () async {
@@ -1085,13 +1064,21 @@ void main() {
       expect(notified, greaterThanOrEqualTo(1));
     });
 
-    group('acceptPantryAutoAdd (BUT-2257)', () {
-      void seedItem({required bool bought}) {
+    group('what went into the pantry, and Ångra (H-39)', () {
+      const receipt = PantryCheckoffReceipt(
+        itemId: 'p1',
+        kind: PantryCheckoffKind.created,
+        amount: 1,
+      );
+
+      void seed({required bool bought, bool household = false}) {
+        final id = household ? UnifiedShoppingList.householdListId : testListId;
         mockShoppingService.setShoppingState(
           lists: [
             ShoppingListFactory.build(
-              id: testListId,
+              id: id,
               ownerId: testUserId,
+              type: household ? ListType.household : ListType.personal,
               items: [
                 ShoppingListFactory.buildItem(
                   id: 'item-1',
@@ -1101,134 +1088,137 @@ void main() {
               ],
             ),
           ],
-          activeListId: testListId,
+          activeListId: id,
           isInitialized: true,
           currentUserId: testUserId,
         );
       }
 
-      test('turns the preference on, then puts the ticked row in the pantry '
-          'as a fresh check-off', () async {
-        seedItem(bought: true);
-
-        await viewModel.acceptPantryAutoAdd('item-1');
-
-        verifyInOrder([
-          () => mockUserService.setAutoAddToPantry(true),
-          () => mockCheckoff.onItemCheckedOff(
-            testUserId,
-            any(
-              that: isA<UnifiedShoppingItem>().having(
-                (i) => i.id,
-                'id',
-                'item-1',
-              ),
-            ),
-            wasBought: false,
-          ),
-        ]);
-      });
-
-      test('a failed pantry write completes normally and is reported '
-          'once', () async {
-        seedItem(bought: true);
+      setUp(() {
+        registerFallbackValue(receipt);
         when(
-          () => mockCheckoff.onItemCheckedOff(
-            any(),
-            any(),
-            wasBought: any(named: 'wasBought'),
-          ),
-        ).thenAnswer((_) async => throw StateError('pantry write refused'));
-
-        await viewModel.acceptPantryAutoAdd('item-1');
-
-        expect(viewModel.consumePantryAddError(), 'Mjolk');
-        expect(viewModel.consumePantryAddError(), isNull);
+          () => mockShoppingService.householdTickCounted(any()),
+        ).thenReturn(true);
+        when(
+          () => mockCheckoff.takeBack(any(), any()),
+        ).thenAnswer((_) async {});
       });
 
-      test('a row un-ticked while the prompt was open stays out of the '
-          'pantry', () async {
-        seedItem(bought: false);
-
-        await viewModel.acceptPantryAutoAdd('item-1');
-
-        verify(() => mockUserService.setAutoAddToPantry(true)).called(1);
-        verifyNever(
-          () => mockCheckoff.onItemCheckedOff(
-            any(),
-            any(),
-            wasBought: any(named: 'wasBought'),
-          ),
-        );
-      });
-
-      test('a row removed while the prompt was open stays out of the '
-          'pantry', () async {
-        seedItem(bought: true);
-
-        await viewModel.acceptPantryAutoAdd('item-gone');
-
-        verifyNever(
-          () => mockCheckoff.onItemCheckedOff(
-            any(),
-            any(),
-            wasBought: any(named: 'wasBought'),
-          ),
-        );
-      });
-
-      for (final counted in [false, true]) {
-        test('on the household list the row goes to the pantry '
-            '${counted ? 'when' : 'not when'} another phone ticked it '
-            '${counted ? 'after' : 'first'}', () async {
+      for (final household in [false, true]) {
+        test('a check-off on the ${household ? 'household' : 'own'} list '
+            'that added something is handed over once', () async {
+          seed(bought: false, household: household);
           when(
-            () => mockShoppingService.householdTickCounted('item-1'),
-          ).thenReturn(counted);
-          mockShoppingService.setShoppingState(
-            lists: [
-              ShoppingListFactory.build(
-                id: UnifiedShoppingList.householdListId,
-                ownerId: testUserId,
-                type: ListType.household,
-                items: [
-                  ShoppingListFactory.buildItem(
-                    id: 'item-1',
-                    name: 'Mjolk',
-                    bought: true,
-                  ),
-                ],
-              ),
-            ],
-            activeListId: UnifiedShoppingList.householdListId,
-            isInitialized: true,
-            currentUserId: testUserId,
-          );
+            () => mockCheckoff.onItemCheckedOff(
+              any(),
+              any(),
+              wasBought: any(named: 'wasBought'),
+            ),
+          ).thenAnswer((_) async => receipt);
+          var notifications = 0;
+          viewModel.addListener(() => notifications++);
 
-          await viewModel.acceptPantryAutoAdd('item-1');
+          await viewModel.toggleItemBought('item-1');
+          final before = notifications;
+          await pumpEventQueue();
 
-          verify(() => mockUserService.setAutoAddToPantry(true)).called(1);
-          Future<void> pantry() => mockCheckoff.onItemCheckedOff(
-            testUserId,
-            any(),
-            wasBought: false,
+          expect(notifications, greaterThan(before));
+          final added = viewModel.consumePantryAdded();
+          expect(added?.itemId, 'item-1');
+          expect(
+            added?.listId,
+            household ? UnifiedShoppingList.householdListId : testListId,
           );
-          if (counted) {
-            verify(pantry).called(1);
-          } else {
-            verifyNever(pantry);
-          }
+          expect(added?.household, household);
+          expect(added?.receipt, same(receipt));
+          expect(viewModel.consumePantryAdded(), isNull);
         });
       }
-    });
 
-    test('markPantryAutoAddPrompted persists and notifies listeners', () async {
-      var notified = 0;
-      viewModel.addListener(() => notified++);
+      test('a check-off that added nothing hands nothing over', () async {
+        seed(bought: false);
 
-      await viewModel.markPantryAutoAddPrompted();
+        await viewModel.toggleItemBought('item-1');
+        await pumpEventQueue();
 
-      verify(() => mockUserService.markPantryAutoAddPrompted()).called(1);
-      expect(notified, greaterThanOrEqualTo(1));
+        expect(viewModel.consumePantryAdded(), isNull);
+      });
+
+      const PantryAdded added = (
+        itemId: 'item-1',
+        listId: testListId,
+        household: false,
+        receipt: receipt,
+      );
+
+      test('un-ticks the still ticked row only once the take-back is '
+          'through', () async {
+        seed(bought: true);
+        final takenBack = Completer<void>();
+        when(
+          () => mockCheckoff.takeBack(any(), any()),
+        ).thenAnswer((_) => takenBack.future);
+
+        final undo = viewModel.undoPantryAdd(added);
+        await pumpEventQueue();
+        verify(() => mockCheckoff.takeBack(testUserId, receipt)).called(1);
+        verifyNever(() => mockShoppingService.toggleItemBought(any()));
+
+        takenBack.complete();
+        expect(await undo, PantryUndoOutcome.done);
+        verify(
+          () => mockShoppingService.toggleItemBought('item-1'),
+        ).called(1);
+      });
+
+      test(
+        'leaves a row already un-ticked alone and still takes back',
+        () async {
+          seed(bought: false);
+
+          expect(await viewModel.undoPantryAdd(added), PantryUndoOutcome.done);
+
+          verifyNever(() => mockShoppingService.toggleItemBought(any()));
+          verify(() => mockCheckoff.takeBack(testUserId, receipt)).called(1);
+        },
+      );
+
+      test('after a switch to another list it takes back the pantry and '
+          'un-ticks nothing', () async {
+        // The open list holds a ticked row with the same id, so only the
+        // list id tells the two apart.
+        seed(bought: true, household: true);
+
+        expect(await viewModel.undoPantryAdd(added), PantryUndoOutcome.done);
+
+        verify(() => mockCheckoff.takeBack(testUserId, receipt)).called(1);
+        verifyNever(() => mockShoppingService.toggleItemBought(any()));
+      });
+
+      for (final (what, error, outcome) in [
+        (
+          'someone else changed the pantry row',
+          const PantryRowChangedByOtherException() as Object,
+          PantryUndoOutcome.changedByOther,
+        ),
+        (
+          'the take-back fails',
+          StateError('offline') as Object,
+          PantryUndoOutcome.failed,
+        ),
+      ]) {
+        test('when $what the tick stays and the answer is '
+            '${outcome.name}', () async {
+          seed(bought: true);
+          when(
+            () => mockCheckoff.takeBack(any(), any()),
+          ).thenAnswer((_) async => throw error);
+
+          expect(await viewModel.undoPantryAdd(added), outcome);
+
+          verifyNever(() => mockShoppingService.toggleItemBought(any()));
+        });
+      }
     });
   });
 

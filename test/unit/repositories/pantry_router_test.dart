@@ -106,6 +106,26 @@ void main() {
     },
   );
 
+  test(
+    "a household row another member changed last survives Ångra's delete",
+    () async {
+      final id = await router.add('u1', item('Mjölk'));
+      me = 'u2';
+      await router.updateFields('u2', id, {'note': 'öppnad'});
+      me = 'u1';
+
+      await expectLater(
+        router.remove('u1', id, requireOwnLastChange: true),
+        throwsA(isA<PantryRowChangedByOtherException>()),
+      );
+      expect(await householdRows(), hasLength(1));
+
+      me = 'u2';
+      await router.remove('u2', id, requireOwnLastChange: true);
+      expect(await householdRows(), isEmpty);
+    },
+  );
+
   test('a refused household write drops the kept standing', () async {
     final denying = PantryRouter(
       personal: FirebasePantryRepository(firestore: db),
