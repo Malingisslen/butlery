@@ -53,6 +53,96 @@ void main() {
     },
   );
 
+  group('the offer with the thaw switch', () {
+    late FakeLocalReminderService service;
+    late _RecordingThawSync sync;
+    late ReminderSettingsViewModel vm;
+    const offered = ReminderSettings(weekday: DateTime.sunday, hour: 18);
+
+    setUp(() async {
+      service = FakeLocalReminderService();
+      sync = _RecordingThawSync(service);
+      vm = ReminderSettingsViewModel(
+        service: service,
+        userId: () => 'u1',
+        flagOn: () => true,
+        thawFlagOn: () => true,
+        thawSync: sync,
+      );
+      await vm.load();
+    });
+
+    tearDown(() => vm.dispose());
+
+    test('both on: one phone question, both saved, plan worked out', () async {
+      await vm.acceptOffer(offered, thaw: true);
+
+      expect(service.permissionRequests, 1);
+      expect(service.stored.planningEnabled, isTrue);
+      expect(service.stored.thawEnabled, isTrue);
+      expect(service.stored.offerShown, isTrue);
+      expect(sync.forced, [true]);
+    });
+
+    test('thaw only: the week stays off', () async {
+      await vm.acceptOffer(offered, planWeek: false, thaw: true);
+
+      expect(service.stored.planningEnabled, isFalse);
+      expect(service.stored.thawEnabled, isTrue);
+      expect(sync.forced, [true]);
+    });
+
+    test('week only: thaw stays off and nothing is planned', () async {
+      await vm.acceptOffer(offered);
+
+      expect(service.stored.planningEnabled, isTrue);
+      expect(service.stored.thawEnabled, isFalse);
+      expect(sync.forced, isEmpty);
+    });
+
+    test('a thaw reminder already on stays on when the offer is accepted '
+        'without it', () async {
+      final on = FakeLocalReminderService(
+        initial: const ReminderSettings(thawEnabled: true),
+      );
+      final onSync = _RecordingThawSync(on);
+      final onVm = ReminderSettingsViewModel(
+        service: on,
+        userId: () => 'u1',
+        flagOn: () => true,
+        thawFlagOn: () => true,
+        thawSync: onSync,
+      );
+      addTearDown(onVm.dispose);
+      await onVm.load();
+
+      await onVm.acceptOffer(offered);
+
+      expect(on.stored.thawEnabled, isTrue);
+      expect(on.stored.planningEnabled, isTrue);
+      expect(onSync.forced, isEmpty);
+    });
+
+    test('both off asks nothing and ends the offer', () async {
+      await vm.acceptOffer(offered, planWeek: false);
+
+      expect(service.permissionRequests, 0);
+      expect(service.stored.offerShown, isTrue);
+      expect(service.stored.thawEnabled, isFalse);
+    });
+
+    test('a refusal by the phone turns neither on', () async {
+      service.grantsPermission = false;
+
+      await vm.acceptOffer(offered, thaw: true);
+
+      expect(service.stored.planningEnabled, isFalse);
+      expect(service.stored.thawEnabled, isFalse);
+      expect(service.stored.offerShown, isTrue);
+      expect(sync.forced, isEmpty);
+    });
+  });
+
   test('thaw: a refusal by the phone leaves it off', () async {
     final service = FakeLocalReminderService(grantsPermission: false);
     final vm = ReminderSettingsViewModel(

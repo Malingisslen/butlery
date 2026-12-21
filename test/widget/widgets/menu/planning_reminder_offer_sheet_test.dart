@@ -6,6 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/notifications/reminder_settings.dart';
+import 'package:butlery/services/notifications/local_reminder_service.dart';
+import 'package:butlery/services/notifications/thaw_reminder_planner.dart';
+import 'package:butlery/services/notifications/thaw_reminder_sync.dart';
 import 'package:butlery/viewmodels/notifications/reminder_settings_viewmodel.dart';
 import 'package:butlery/widgets/menu/planning_reminder_offer_sheet.dart';
 
@@ -13,6 +16,22 @@ import '../../../helpers/fake_local_reminder_service.dart';
 import '../../../infrastructure/helpers/widget_test_app.dart';
 
 final _sv = AppLocalizationsSv();
+
+class _NoopThawSync extends ThawReminderSync {
+  _NoopThawSync(LocalReminderService service)
+    : super(
+        reminders: service,
+        flagOn: () => true,
+        planner: ThawReminderPlanner(
+          freezerItems: () async => null,
+          readWeek: (_) async => throw UnimplementedError(),
+          ingredientNames: (_) => null,
+        ),
+      );
+
+  @override
+  Future<void> sync(String userId, {bool force = false}) async {}
+}
 
 void main() {
   // Sunday 2026-12-20, 17:50: offered as Sundays at 18.00.
@@ -96,6 +115,67 @@ void main() {
       expect(find.text(_sv.reminderOfferTitle), findsNothing);
     },
   );
+
+  group('with the thaw reminder available', () {
+    late FakeLocalReminderService thawService;
+    late ReminderSettingsViewModel thawVm;
+
+    setUp(() {
+      thawService = FakeLocalReminderService();
+      thawVm = ReminderSettingsViewModel(
+        service: thawService,
+        userId: () => 'u1',
+        flagOn: () => true,
+        thawFlagOn: () => true,
+        thawSync: _NoopThawSync(thawService),
+      );
+    });
+
+    tearDown(() => thawVm.dispose());
+
+    testWidgets('shows a second switch for thaw at 20', (tester) async {
+      await open(tester, using: thawVm);
+
+      expect(find.text(_sv.reminderOfferThawRow('20')), findsOneWidget);
+      expect(find.byType(Switch), findsNWidgets(2));
+    });
+
+    testWidgets('Slå på turns both on after one phone question', (
+      tester,
+    ) async {
+      await open(tester, using: thawVm);
+
+      await tester.tap(find.byKey(const ValueKey('reminder-offer-enable')));
+      await tester.pumpAndSettle();
+
+      expect(thawService.permissionRequests, 1);
+      expect(thawService.stored.planningEnabled, isTrue);
+      expect(thawService.stored.thawEnabled, isTrue);
+      expect(thawService.stored.offerShown, isTrue);
+    });
+
+    testWidgets('the thaw switch off leaves thaw off and the week on', (
+      tester,
+    ) async {
+      await open(tester, using: thawVm);
+
+      await tester.tap(find.text(_sv.reminderOfferThawRow('20')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('reminder-offer-enable')));
+      await tester.pumpAndSettle();
+
+      expect(thawService.stored.planningEnabled, isTrue);
+      expect(thawService.stored.thawEnabled, isFalse);
+    });
+  });
+
+  testWidgets('without the thaw reminder the sheet has the week switch only', (
+    tester,
+  ) async {
+    await open(tester);
+
+    expect(find.byType(Switch), findsOneWidget);
+  });
 
   testWidgets('Inte nu asks nothing and leaves the reminder off', (
     tester,
