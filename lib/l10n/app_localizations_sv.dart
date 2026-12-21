@@ -1890,6 +1890,30 @@ class AppLocalizationsSv extends AppLocalizations {
       'Alla i hushållet får se vilka allergier och kostval du har angett, och att de är dina. Ditt namn visas tillsammans med dem.\n\nDet används så här: veckomenyn planeras runt dem, ”Vilka äter?” visar när en rätt innehåller något du inte tål, och inköpslistan påminner om varor som ofta innehåller något du undviker. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser det, även de som är under 18 och de som går med senare. Påminnelserna på inköpslistan visas bara för hushållets medlemmar, aldrig för andra som har tillgång till listan.\n\nKostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny vegansk.\n\nDu kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.';
 
   @override
+  String get householdAllergenNoneTitle => 'Har du inga allergier?';
+
+  @override
+  String get householdAllergenNoneBody =>
+      'Du har inte valt några allergier. Ska hushållet räkna med att du inte har några?\n\nSvarar du nej räknar hushållet med vanliga allergier åt dig, som för den som inte delar.';
+
+  @override
+  String get householdAllergenNoneYes => 'Ja, jag har inga';
+
+  @override
+  String get householdAllergenNoneNo => 'Nej';
+
+  @override
+  String get householdAllergenNoneNotShared =>
+      'Din lista delas inte. Välj dina allergier under Allergener & kost först.';
+
+  @override
+  String get householdAllergenNoneSubtitle =>
+      'Du har inga allergier valda. Hushållet räknar med vanliga allergier åt dig.';
+
+  @override
+  String get householdAllergenNoneAction => 'Jag har inga allergier';
+
+  @override
   String get householdAllergenShareConfirmAction => 'Dela';
 
   @override

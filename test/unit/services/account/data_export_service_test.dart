@@ -1665,7 +1665,12 @@ void main() {
           await fakeFirestore
               .collection('household_allergen_shares')
               .doc('h1_$testUserId')
-              .set({...share('h1', testUserId), 'nickname': 'x'});
+              .set({
+                ...share('h1', testUserId),
+                'trackedAllergens': <String>[],
+                'noAllergies': true,
+                'nickname': 'x',
+              });
           await fakeFirestore
               .collection('household_allergen_shares')
               .doc('h2_$testUserId')
@@ -1697,7 +1702,8 @@ void main() {
                       )
                       as Map<String, dynamic>)['data']
                   as Map<String, dynamic>;
-          expect(payload['trackedAllergens'], ['gluten']);
+          expect(payload['trackedAllergens'], isEmpty);
+          expect(payload['noAllergies'], isTrue);
           expect(payload['consentVersion'], 'v1');
           expect(
             DateTime.parse(payload['consentGrantedAt'] as String).toUtc(),

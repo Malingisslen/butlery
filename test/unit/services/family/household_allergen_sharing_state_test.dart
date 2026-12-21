@@ -165,6 +165,26 @@ void main() {
       expect(state?.needsRenewal, isFalse);
     });
 
+    for (final (name, allergens, noAllergies, unanswered) in const [
+      ('an empty list and no answer', <String>{}, false, true),
+      ('"no allergies" answered', <String>{}, true, false),
+      ('a listed allergen', {'ägg'}, false, false),
+    ]) {
+      test('allergensUnanswered is $unanswered with $name', () async {
+        stage(
+          household: _household(),
+          own: _share().copyWith(
+            trackedAllergens: allergens,
+            noAllergies: noAllergies,
+          ),
+        );
+
+        final state = await resolveHouseholdAllergenSharingState(links());
+
+        expect(state?.allergensUnanswered, unanswered);
+      });
+    }
+
     for (final version in const ['v1', 'v2']) {
       test('on and due for renewal, with a $version share', () async {
         stage(

@@ -61,12 +61,14 @@ HouseholdAllergenShare _share(
   Set<String> allergens = const {},
   Set<String> dietary = const {},
   bool includeUnknownInMenu = true,
+  bool noAllergies = false,
 }) => HouseholdAllergenShare(
   householdId: 'hh-doc',
   userId: userId,
   trackedAllergens: allergens,
   trackedDietary: dietary,
   includeUnknownInMenu: includeUnknownInMenu,
+  noAllergies: noAllergies,
   consentGranted: true,
   consentVersion: HouseholdAllergenShare.currentConsentVersion,
   consentGrantedAt: DateTime.utc(2026, 8, 12),
@@ -348,20 +350,42 @@ void main() {
     );
 
     test(
-      'sharing an EMPTY list means "I have no allergies", not "unknown"',
+      'an EMPTY list without an answer keeps the floor, and its diets still '
+      'count (BUT-2606)',
       () async {
         stubSelf();
         stubOtherMember('partner');
         stubOtherMember('kid');
-        useShares([_share('partner'), _share('kid')]);
+        useShares([
+          _share('partner', dietary: {'vegansk'}),
+          _share('kid', noAllergies: true),
+        ]);
 
         final aggregate = await service.aggregateAllergenPreferences();
 
         expect(
           aggregate.preferences.trackedAllergens,
-          isEmpty,
-          reason: 'the whole point of the collection: absent is not empty',
+          UserAllergenPreferences.defaults.trackedAllergens,
         );
+        expect(aggregate.preferences.trackedDietary, {'vegansk'});
+        expect(aggregate.isRosterComplete, isTrue);
+      },
+    );
+
+    test(
+      'an EMPTY list with "no allergies" answered removes the floor',
+      () async {
+        stubSelf();
+        stubOtherMember('partner');
+        stubOtherMember('kid');
+        useShares([
+          _share('partner', noAllergies: true),
+          _share('kid', noAllergies: true),
+        ]);
+
+        final aggregate = await service.aggregateAllergenPreferences();
+
+        expect(aggregate.preferences.trackedAllergens, isEmpty);
         expect(aggregate.isRosterComplete, isTrue);
       },
     );
@@ -501,8 +525,8 @@ void main() {
         stubOtherMember('kid');
         useShares([
           _share('owner', allergens: {'ägg'}),
-          _share('partner'),
-          _share('kid'),
+          _share('partner', noAllergies: true),
+          _share('kid', noAllergies: true),
         ]);
         when(() => userService.currentUserProfile).thenReturn(null);
 
@@ -559,8 +583,8 @@ void main() {
         stubOtherMember('kid');
         useShares([
           _share('owner', allergens: {'ägg'}),
-          _share('partner'),
-          _share('kid'),
+          _share('partner', noAllergies: true),
+          _share('kid', noAllergies: true),
         ]);
 
         final aggregate = await service.aggregateAllergenPreferences();
