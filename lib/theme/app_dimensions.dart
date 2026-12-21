@@ -244,8 +244,8 @@ class AppDimensions {
   /// menu / add views) so it stays reachable even when those are present.
   static const double feedbackFabBottomOffset = 208.0;
 
-  /// Lowest bottom offset of the feedback FAB while a snackbar is up, so a
-  /// button dragged low glides up above a snackbar.
+  /// Lowest bottom offset of the feedback FAB while a snackbar is up and not
+  /// yet measured; once measured the button sits just above the snackbar.
   static const double feedbackFabSnackBarClearance = 148.0;
 
   /// Thin border width

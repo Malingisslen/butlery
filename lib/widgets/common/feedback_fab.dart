@@ -106,12 +106,20 @@ class _FeedbackFABState extends State<FeedbackFAB>
   // the user moves it off the content instead. Only the side and the height
   // are kept, so a narrower window or a rotation cannot strand it off screen.
   static const double _edgeGap = 16;
+  static const double _snackBarGap = 8;
   bool _onRight = true;
   double _bottom = AppDimensions.feedbackFabBottomOffset;
   // Where the button is drawn, so a drag that starts while a snackbar holds it
   // lifted continues from there instead of dropping to the resting height.
   double _shownBottom = AppDimensions.feedbackFabBottomOffset;
   double? _dragLeft;
+
+  // How far up the button must sit to clear the snackbar on screen, measured
+  // from the snackbar's own box: its height and the footer under it differ
+  // per page, so a constant cannot say. Null until measured.
+  double? _snackBarLift;
+  int _stableFrames = 0;
+  bool _measuring = false;
 
   // One-off wiggle that tells the person the button can be moved, played the
   // first time it lies over text. Polling stops for good once it has played
@@ -207,11 +215,16 @@ class _FeedbackFABState extends State<FeedbackFAB>
           0.0,
           maxBottom < 0 ? 0.0 : maxBottom,
         );
+        if (snackBarUp) {
+          _watchSnackBar();
+        } else {
+          _snackBarLift = null;
+        }
         _shownBottom = snackBarUp && dragLeft == null
             ? math.min(
                 math.max(
                   restingBottom,
-                  AppDimensions.feedbackFabSnackBarClearance,
+                  _snackBarLift ?? AppDimensions.feedbackFabSnackBarClearance,
                 ),
                 math.max(maxBottom, 0.0),
               )
@@ -294,6 +307,63 @@ class _FeedbackFABState extends State<FeedbackFAB>
         );
       },
     );
+  }
+
+  // The snackbar slides in over several frames, so it is measured each frame
+  // until its box has stopped moving.
+  void _watchSnackBar() {
+    if (_measuring) return;
+    _measuring = true;
+    _stableFrames = 0;
+    _measureNextFrame();
+  }
+
+  void _measureNextFrame() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        _measuring = false;
+        return;
+      }
+      final lift = _liftAboveSnackBar();
+      if (lift == null || lift == _snackBarLift) {
+        _stableFrames++;
+      } else {
+        _stableFrames = 0;
+        setState(() => _snackBarLift = lift);
+      }
+      final stillUp =
+          (FeedbackAwareScaffoldMessenger.openSnackBarsOf(context)?.value ??
+              0) >
+          0;
+      if (stillUp && _stableFrames < 3) {
+        _measureNextFrame();
+        WidgetsBinding.instance.ensureVisualUpdate();
+      } else {
+        _measuring = false;
+      }
+    });
+  }
+
+  double? _liftAboveSnackBar() {
+    final stack = context.findAncestorRenderObjectOfType<RenderStack>();
+    if (stack == null || !stack.hasSize) return null;
+    RenderBox? bar;
+    void visit(Element element) {
+      if (bar != null) return;
+      if (element.widget is SnackBar) {
+        final box = element.renderObject;
+        if (box is RenderBox && box.hasSize) bar = box;
+        return;
+      }
+      element.visitChildren(visit);
+    }
+
+    WidgetsBinding.instance.rootElement?.visitChildren(visit);
+    final found = bar;
+    if (found == null) return null;
+    final barTop = found.localToGlobal(Offset.zero).dy;
+    final stackBottom = stack.localToGlobal(Offset.zero).dy + stack.size.height;
+    return stackBottom - barTop + _snackBarGap;
   }
 
   Size _stackSize() {

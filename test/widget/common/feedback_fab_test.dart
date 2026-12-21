@@ -451,59 +451,34 @@ void main() {
         tester.view.physicalSize.height / tester.view.devicePixelRatio -
         tester.getBottomLeft(find.byType(InkWell)).dy;
 
+    Rect barRect(WidgetTester tester) => tester.getRect(
+      find
+          .descendant(
+            of: find.byType(SnackBar),
+            matching: find.byType(Material),
+          )
+          .first,
+    );
+
+    /// The snackbar slides in and the button measures it frame by frame, so
+    /// a test lets both settle without outliving the snackbar's own timer.
+    Future<void> settle(WidgetTester tester) async {
+      await tester.pump();
+      for (var i = 0; i < 15; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    void expectClear(WidgetTester tester) {
+      expect(
+        tester.getRect(find.byType(InkWell)).bottom,
+        lessThanOrEqualTo(barRect(tester).top + 0.5),
+        reason: 'the "!" must sit above the snackbar, not over it',
+      );
+    }
+
     setUp(() async {
       await _bindAuth(isAuthenticated: true);
-    });
-
-    testWidgets('the "!" stays visible while a snackbar is up', (tester) async {
-      await tester.pumpWidget(app());
-      await tester.pump();
-
-      show('Sparat');
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 750));
-
-      expect(find.text('Sparat'), findsOneWidget);
-      expect(find.text('!'), findsOneWidget);
-    });
-
-    testWidgets('a "!" dragged low glides up above the snackbar and comes '
-        'back down when it is gone', (tester) async {
-      await tester.pumpWidget(app());
-      await tester.pump();
-      await tester.drag(find.text('!'), const Offset(0, 180));
-      await tester.pumpAndSettle();
-      final low = bottomOf(tester);
-      expect(low, lessThan(AppDimensions.feedbackFabSnackBarClearance));
-
-      show('Sparat');
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 2));
-      final lifted = bottomOf(tester);
-      expect(
-        lifted,
-        greaterThanOrEqualTo(
-          AppDimensions.feedbackFabSnackBarClearance,
-        ),
-      );
-
-      ScaffoldMessenger.of(pageContext).hideCurrentSnackBar();
-      await tester.pumpAndSettle();
-      expect(bottomOf(tester), closeTo(low, 0.5));
-    });
-
-    testWidgets('a "!" already above the snackbar does not move', (
-      tester,
-    ) async {
-      await tester.pumpWidget(app());
-      await tester.pump();
-      final before = bottomOf(tester);
-
-      show('Sparat');
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 2));
-
-      expect(bottomOf(tester), closeTo(before, 0.5));
     });
 
     Future<void> dragLow(WidgetTester tester) async {
@@ -513,13 +488,52 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    testWidgets('the "!" stays visible while a snackbar is up', (tester) async {
+      await tester.pumpWidget(app());
+      await tester.pump();
+
+      show('Sparat');
+      await settle(tester);
+
+      expect(find.text('Sparat'), findsOneWidget);
+      expect(find.text('!'), findsOneWidget);
+    });
+
+    testWidgets('a "!" dragged low glides up above the snackbar and comes '
+        'back down when it is gone', (tester) async {
+      await dragLow(tester);
+      final low = bottomOf(tester);
+
+      show('Sparat');
+      await settle(tester);
+      expect(bottomOf(tester), greaterThan(low + 1));
+      expectClear(tester);
+
+      ScaffoldMessenger.of(pageContext).hideCurrentSnackBar();
+      await tester.pumpAndSettle();
+      expect(bottomOf(tester), closeTo(low, 0.5));
+    });
+
+    testWidgets('a "!" already above a short snackbar does not move', (
+      tester,
+    ) async {
+      await tester.pumpWidget(app());
+      await tester.pump();
+      final before = bottomOf(tester);
+
+      show('Sparat');
+      await settle(tester);
+
+      expect(bottomOf(tester), closeTo(before, 0.5));
+      expectClear(tester);
+    });
+
     testWidgets('dragging a lifted "!" continues from where it is drawn', (
       tester,
     ) async {
       await dragLow(tester);
       show('Sparat');
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 2));
+      await settle(tester);
       final lifted = bottomOf(tester);
 
       final gesture = await tester.startGesture(
@@ -543,15 +557,16 @@ void main() {
       final low = bottomOf(tester);
       show('Första');
       show('Andra');
-      await tester.pump();
+      await settle(tester);
 
       ScaffoldMessenger.of(pageContext).hideCurrentSnackBar();
-      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      await tester.pump();
+      for (var i = 0; i < 15; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       expect(find.text('Andra'), findsOneWidget);
-      expect(
-        bottomOf(tester),
-        greaterThanOrEqualTo(AppDimensions.feedbackFabSnackBarClearance),
-      );
+      expect(bottomOf(tester), greaterThan(low + 1));
+      expectClear(tester);
 
       ScaffoldMessenger.of(pageContext).hideCurrentSnackBar();
       await tester.pumpAndSettle();
@@ -560,20 +575,14 @@ void main() {
 
     testWidgets(
       'a low "!" comes back down after clearSnackBars drops a queue',
-      (
-        tester,
-      ) async {
+      (tester) async {
         await dragLow(tester);
         final low = bottomOf(tester);
         show('Första');
         show('Andra');
         show('Tredje');
-        await tester.pump();
-        await tester.pump(const Duration(seconds: 2));
-        expect(
-          bottomOf(tester),
-          greaterThanOrEqualTo(AppDimensions.feedbackFabSnackBarClearance),
-        );
+        await settle(tester);
+        expect(bottomOf(tester), greaterThan(low + 1));
 
         ScaffoldMessenger.of(pageContext).clearSnackBars();
         await tester.pumpAndSettle();
