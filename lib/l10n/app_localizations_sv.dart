@@ -10561,6 +10561,13 @@ class AppLocalizationsSv extends AppLocalizations {
   String get importErrorLoginRequired => 'Sidan kräver inloggning';
 
   @override
+  String get recipePortionsUnknown => 'Portioner saknas';
+
+  @override
+  String get importErrorBotCheck =>
+      'Sidan stoppade appen med en robotkontroll. Klistra in texten från receptet i stället.';
+
+  @override
   String get importErrorNoRecipeFound => 'Vi hittade inget recept på sidan';
 
   @override

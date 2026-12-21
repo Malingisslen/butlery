@@ -55,13 +55,17 @@ class RecipeFactRow extends StatelessWidget {
     const text = ButleryFactButtonStyle.text;
 
     final facts = <Widget>[];
+    // The scale base falls back to 1 for a recipe that never named its
+    // portions; the page must not present that 1 as a fact.
+    final portionsKnown = (recipe.portions ?? 0) > 0;
     if (currentPortions > 0) {
       facts.add(
         ButleryFactButton(
           style: text,
           icon: ButleryIcons.user,
-          label:
-              '$currentPortions ${currentPortions == 1 ? l10n.recipePortionSingular : l10n.recipePortionAbbreviation}',
+          label: !portionsKnown
+              ? l10n.recipePortionsUnknown
+              : '$currentPortions ${currentPortions == 1 ? l10n.recipePortionSingular : l10n.recipePortionAbbreviation}',
           semanticLabel: l10n.nutritionButton,
           onPressed: onOpenNutrition,
         ),

@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/models/nutrition_info.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/parsing/yield_portions.dart';
 import 'package:butlery/utils/recipe_scraper.dart';
 
 /// Extracts Recipe objects from schema.org JSON-LD data.
@@ -118,7 +119,8 @@ class SchemaOrgRecipeExtractor {
     }
 
     if (instructions is String && instructions.trim().isNotEmpty) {
-      final steps = instructions
+      final decoded = decodeHtmlEntities(instructions);
+      final steps = decoded
           .split(RegExp(r'\.\s+(?=[A-Z])'))
           .map((s) => s.trim())
           .where((s) => s.isNotEmpty)
@@ -128,7 +130,7 @@ class SchemaOrgRecipeExtractor {
         return steps.map((s) => s.endsWith('.') ? s : '$s.').toList();
       }
 
-      return [instructions.trim()];
+      return [decoded.trim()];
     }
 
     return [];
@@ -146,13 +148,14 @@ class SchemaOrgRecipeExtractor {
 
   static int? extractYield(Map<String, dynamic> data) {
     final yield_ = data['recipeYield'];
-
-    if (yield_ == null) return null;
-
-    final yieldStr = yield_.toString();
-    final match = RegExp(r'\d+').firstMatch(yieldStr);
-
-    return match != null ? int.tryParse(match.group(0)!) : null;
+    if (yield_ is List) {
+      for (final item in yield_) {
+        final portions = portionsFromYield(item);
+        if (portions != null) return portions;
+      }
+      return null;
+    }
+    return portionsFromYield(yield_);
   }
 
   static int? extractTime(Map<String, dynamic> data) {

@@ -450,9 +450,8 @@ class FormValidators {
   }
 
   /// Content-filter validator (BUT-517). Composes with `combine([...])` to
-  /// block submit at the validator level on every UGC text surface (recipe
-  /// titles + instructions, group names + descriptions, profile displayName +
-  /// bio, cook-snap captions). Empty/whitespace passes — required-ness is the
+  /// block submit at the validator level on every UGC text surface (group
+  /// names + descriptions, profile displayName + bio, cook-snap captions). Empty/whitespace passes — required-ness is the
   /// caller's separate concern. Returns `null` when ContentFilterService isn't
   /// registered (e.g. in narrow widget tests) so unrelated tests don't break.
   ///
@@ -464,6 +463,22 @@ class FormValidators {
     return (value) {
       if (value == null || value.trim().isEmpty) return null;
       final result = filter.ensureClean(value, fieldName: fieldName);
+      return result.isClean ? null : result.reason;
+    };
+  }
+
+  /// The recipe text filter: only the really coarse words, and only while the
+  /// recipe is shared ([isShared] is asked at validation time, since a recipe
+  /// can be made public after the form opened).
+  static FormFieldValidator<String> sharedRecipeContentFilter(
+    String fieldName, {
+    required bool Function() isShared,
+  }) {
+    final filter = ServiceLocator.tryGet<ContentFilterService>();
+    if (filter == null) return (_) => null;
+    return (value) {
+      if (value == null || value.trim().isEmpty || !isShared()) return null;
+      final result = filter.ensureCleanForSharing(value, fieldName: fieldName);
       return result.isClean ? null : result.reason;
     };
   }

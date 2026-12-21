@@ -259,28 +259,30 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppDimensions.space12,
-                    vertical: AppDimensions.space8,
-                  ),
-                  child: Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: AppDimensions.space8,
-                    runSpacing: AppDimensions.space8,
-                    children: [
-                      Text(
-                        context.l10n.recipeAdjustAmount,
-                        style: AppTextStyles.bodyMedium.copyWith(
-                          color: cs.onSurfaceVariant,
+                if ((viewModel.recipe.portions ?? 0) > 0) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppDimensions.space12,
+                      vertical: AppDimensions.space8,
+                    ),
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: AppDimensions.space8,
+                      runSpacing: AppDimensions.space8,
+                      children: [
+                        Text(
+                          context.l10n.recipeAdjustAmount,
+                          style: AppTextStyles.bodyMedium.copyWith(
+                            color: cs.onSurfaceVariant,
+                          ),
                         ),
-                      ),
-                      _buildPortionScaler(context),
-                    ],
+                        _buildPortionScaler(context),
+                      ],
+                    ),
                   ),
-                ),
-                const ButleryDivider(spacing: 1),
+                  const ButleryDivider(spacing: 1),
+                ],
                 _buildIngredientsContent(context),
               ],
             ),

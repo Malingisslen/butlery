@@ -6703,6 +6703,8 @@
   "importErrorInvalidUrl": "Invalid URL",
   "importErrorCouldNotReachPage": "The link could not be read",
   "importErrorLoginRequired": "The page requires sign-in",
+  "recipePortionsUnknown": "Servings missing",
+  "importErrorBotCheck": "The site blocked the app with a robot check. Paste the recipe text instead.",
   "importErrorNoRecipeFound": "We found no recipe on the page",
   "importErrorCouldNotReadImage": "Could not read the text in the image",
   "importErrorCouldNotParseRecipe": "Could not parse the recipe",

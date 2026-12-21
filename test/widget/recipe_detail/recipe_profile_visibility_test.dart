@@ -237,7 +237,7 @@ void main() {
     });
 
     testWidgets('flagged text stops before the dialog', (tester) async {
-      recipe = owned(title: 'Helvete soppa');
+      recipe = owned(title: 'Fuck soppa');
       await pump(tester);
       await openMenu(tester);
       final t = l10n(tester);
@@ -250,6 +250,21 @@ void main() {
       );
       expect(find.text(t.recipeProfileVisibilityConfirmAction), findsNothing);
       verifyNever(() => recipeService.updateRecipe(any()));
+    });
+
+    testWidgets('a mild word goes through to the dialog', (tester) async {
+      recipe = owned(title: 'Helvete soppa');
+      await pump(tester);
+      await openMenu(tester);
+      final t = l10n(tester);
+      await tester.tap(find.text(t.recipeProfileVisibilityShow));
+      await settle(tester);
+
+      expect(find.text(t.recipeProfileVisibilityBlockedContent), findsNothing);
+      expect(
+        find.text(t.recipeProfileVisibilityConfirmAction),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a shown recipe is hidden at once, without a dialog', (

@@ -7,6 +7,7 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'dart:async';
 import 'package:butlery/core/constants/http_constants.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/services/extraction/bot_challenge_page.dart';
 import 'package:butlery/services/extraction/platform_detector.dart' as pd;
 import 'package:butlery/services/social_media_extractor.dart';
 
@@ -79,6 +80,7 @@ class WebScraper {
 
     final completer = Completer<ExtractionResult>();
     bool hasExtracted = false;
+    bool sawBotChallenge = false;
 
     // Set timeout
     late final Timer timeoutTimer;
@@ -87,9 +89,10 @@ class WebScraper {
         completer.complete(
           ExtractionResult(
             success: false,
-            error:
-                'Timeout: Could not load page within ${_extractionTimeout.inSeconds} seconds',
-            metadata: const {'reason': 'network'},
+            error: sawBotChallenge
+                ? 'The site answered with a robot check'
+                : 'Timeout: Could not load page within ${_extractionTimeout.inSeconds} seconds',
+            metadata: {'reason': sawBotChallenge ? 'bot_challenge' : 'network'},
           ),
         );
         Future.delayed(const Duration(milliseconds: 500), () {
@@ -125,6 +128,14 @@ class WebScraper {
                   !_isDisposed &&
                   _headlessWebView != null) {
                 try {
+                  // A robot check settles on progress 100 too; the page the
+                  // user asked for arrives on the next load.
+                  final html = await controller.getHtml();
+                  if (html != null && isBotChallengePage(html)) {
+                    sawBotChallenge = true;
+                    hasExtracted = false;
+                    return;
+                  }
                   final extractedText = await _extractTextForPlatform(
                     controller,
                     platform,
@@ -364,11 +375,14 @@ class WebScraper {
 
     final completer = Completer<String?>();
     bool hasCompleted = false;
+    // Handed out when the wait ends, so the caller can tell a robot check
+    // from a page that never loaded.
+    String? challengeHtml;
 
     final timeoutTimer = Timer(_extractionTimeout, () {
       if (!hasCompleted && !_isDisposed) {
         hasCompleted = true;
-        completer.complete(null);
+        completer.complete(challengeHtml);
         Future.delayed(const Duration(milliseconds: 500), () {
           _safeCleanup();
         });
@@ -392,15 +406,21 @@ class WebScraper {
             // Wait briefly for JS to finish rendering
             Future.delayed(const Duration(milliseconds: 500), () async {
               if (hasCompleted || _isDisposed) return;
+
+              String? html;
+              try {
+                html = await controller.getHtml();
+              } catch (e) {
+                html = null;
+              }
+              if (hasCompleted || _isDisposed) return;
+              if (html != null && isBotChallengePage(html)) {
+                challengeHtml = html;
+                return;
+              }
               hasCompleted = true;
               timeoutTimer.cancel();
-
-              try {
-                final html = await controller.getHtml();
-                completer.complete(html);
-              } catch (e) {
-                completer.complete(null);
-              }
+              completer.complete(html);
 
               await Future.delayed(const Duration(milliseconds: 500));
               _safeCleanup();
