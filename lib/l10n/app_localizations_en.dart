@@ -1598,6 +1598,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuClear => 'Clear the week';
 
   @override
+  String get menuDiscardSuggestion => 'Discard the suggestion';
+
+  @override
   String get menuShared => 'Weekly menu shared.';
 
   @override

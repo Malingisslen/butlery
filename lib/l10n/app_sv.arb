@@ -1097,6 +1097,7 @@
     }
   },
   "menuClear": "Rensa veckan",
+  "menuDiscardSuggestion": "Förkasta förslaget",
   "menuShared": "Veckomenyn är delad.",
   "menuGeneratingOverlay": "Genererar din veckomeny …",
   "menuGeneratingSubtitle": "Hittar recept som passar dina preferenser",

@@ -1,25 +1,27 @@
-/// The week while it is planned (P4-U09).
-///
-/// B-18: the plate line with
-/// text replaces the animated pea pod, and there is no "Fortsätt i
-/// bakgrunden".
+/// The week while it is planned (V-134, P4-U09): the week's places pulse and a
+/// dark row carries the status and "Avbryt planeringen". There is no "Fortsätt
+/// i bakgrunden".
 library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/theme/app_theme.dart';
-import 'package:butlery/widgets/common/indicators/plate_line.dart';
-import 'package:butlery/widgets/menu/veckomeny_selection_widgets.dart';
+import 'package:butlery/widgets/menu/veckomeny_generating_week.dart';
 
 import '../../../infrastructure/helpers/widget_test_app.dart';
 
+Widget _scrolled(VoidCallback onCancel) => SingleChildScrollView(
+  child: VeckomenyGeneratingWeek(onCancel: onCancel),
+);
+
 void main() {
-  testWidgets('shows the plate line with text, never the pea pod', (
-    tester,
-  ) async {
+  testWidgets('shows seven days of places, the status and Avbryt, no pea pod '
+      'and no background choice', (tester) async {
+    var cancels = 0;
     late String title;
     late String subtitle;
     await tester.pumpWidget(
@@ -28,40 +30,92 @@ void main() {
           builder: (context) {
             title = context.l10n.weekMenuPlanningTitle;
             subtitle = context.l10n.menuGeneratingSubtitle;
-            return const VeckomenyGeneratingOverlay();
+            return _scrolled(() => cancels++);
           },
         ),
       ),
     );
     await tester.pump();
 
-    expect(find.byType(PlateLine), findsOneWidget);
+    final places = find.byKey(VeckomenyGeneratingWeek.placesKey);
+    expect(places, findsOneWidget);
     expect(
-      tester.widget<PlateLine>(find.byType(PlateLine)).value,
-      isNull,
-      reason: 'generation is not measured, so the line is indeterminate',
+      find.descendant(of: places, matching: find.byType(Row)),
+      findsNWidgets(7),
     );
+    expect(title, 'Planerar veckan …');
     expect(find.text(title), findsOneWidget);
     expect(find.text(subtitle), findsOneWidget);
-    expect(title, 'Planerar veckan …');
-    // D-03: no long-wait state and no background choice.
     expect(find.textContaining('bakgrund'), findsNothing);
-    expect(find.byType(TextButton), findsNothing);
+
+    await tester.ensureVisible(find.byKey(VeckomenyGeneratingWeek.cancelKey));
+    await tester.pump();
+    await tester.tap(find.byKey(VeckomenyGeneratingWeek.cancelKey));
+    expect(cancels, 1);
   });
 
-  testWidgets('the status is read once, as the line label', (tester) async {
-    final handle = tester.ensureSemantics();
+  testWidgets('Avbryt keeps a touch target of the minimum height', (
+    tester,
+  ) async {
     await tester.pumpWidget(
-      createLocalizedTestApp(child: const VeckomenyGeneratingOverlay()),
+      createLocalizedTestApp(child: _scrolled(() {})),
     );
     await tester.pump();
 
     expect(
-      find.bySemanticsLabel('Planerar veckan …'),
+      tester.getSize(find.byKey(VeckomenyGeneratingWeek.cancelKey)).height,
+      greaterThanOrEqualTo(AppDimensions.minTouchTarget),
+    );
+  });
+
+  testWidgets('the status is read once, as one live region', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      createLocalizedTestApp(child: _scrolled(() {})),
+    );
+    await tester.pump();
+
+    expect(
+      find.bySemanticsLabel(RegExp('^Planerar veckan …')),
       findsOneWidget,
-      reason: 'the title is excluded so the line carries it once',
     );
     handle.dispose();
+  });
+
+  testWidgets('the places pulse, and stand still with reduced motion', (
+    tester,
+  ) async {
+    double firstOpacity() => tester
+        .widget<FadeTransition>(
+          find
+              .descendant(
+                of: find.byKey(VeckomenyGeneratingWeek.placesKey),
+                matching: find.byType(FadeTransition),
+              )
+              .first,
+        )
+        .opacity
+        .value;
+
+    await tester.pumpWidget(
+      createLocalizedTestApp(child: _scrolled(() {})),
+    );
+    final before = firstOpacity();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(firstOpacity(), isNot(before));
+
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: createLocalizedTestApp(
+          child: _scrolled(() {}),
+        ),
+      ),
+    );
+    await tester.pump();
+    final still = firstOpacity();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(firstOpacity(), still);
   });
 
   testWidgets(
@@ -69,7 +123,9 @@ void main() {
     '(TR::FLOW::01::genererar::6-10-s)',
     (tester) async {
       await tester.pumpWidget(
-        createLocalizedTestApp(child: const VeckomenyGeneratingOverlay()),
+        createLocalizedTestApp(
+          child: _scrolled(() {}),
+        ),
       );
       await tester.pump();
       const slow = 'Det tar längre tid än vanligt';
@@ -80,17 +136,12 @@ void main() {
 
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.text(slow), findsOneWidget);
-      expect(find.byType(PlateLine), findsOneWidget);
       expect(find.text('Planerar veckan …'), findsOneWidget);
-      // Still no background choice (D-03).
       expect(find.textContaining('bakgrund'), findsNothing);
 
       final live = tester.widget<Semantics>(
         find
-            .ancestor(
-              of: find.text(slow),
-              matching: find.byType(Semantics),
-            )
+            .ancestor(of: find.text(slow), matching: find.byType(Semantics))
             .first,
       );
       expect(live.properties.liveRegion, isTrue);
@@ -98,7 +149,7 @@ void main() {
   );
 
   for (final dark in [false, true]) {
-    testWidgets('the border is text.primary (${dark ? 'dark' : 'light'})', (
+    testWidgets('the status row is the ink band (${dark ? 'dark' : 'light'})', (
       tester,
     ) async {
       final theme = dark ? AppTheme.darkTheme : AppTheme.lightTheme;
@@ -108,20 +159,21 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           locale: const Locale('sv'),
-          home: const Scaffold(body: VeckomenyGeneratingOverlay()),
+          home: Scaffold(
+            body: _scrolled(() {}),
+          ),
         ),
       );
       await tester.pump();
-      final box = tester.widget<Container>(
+      final band = tester.widget<Container>(
         find
-            .descendant(
-              of: find.byType(VeckomenyGeneratingOverlay),
+            .ancestor(
+              of: find.byKey(VeckomenyGeneratingWeek.statusKey),
               matching: find.byType(Container),
             )
             .first,
       );
-      final border = (box.decoration! as BoxDecoration).border! as Border;
-      expect(border.top.color, theme.colorScheme.onSurface);
+      expect(band.color, theme.colorScheme.primary);
     });
   }
 }

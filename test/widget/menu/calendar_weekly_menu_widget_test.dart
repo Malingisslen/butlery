@@ -6,6 +6,7 @@
 library;
 
 import 'package:clock/clock.dart';
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -46,6 +47,8 @@ import 'package:butlery/widgets/common/dialogs/recipe_selection/menu_recipe_sele
 import 'package:butlery/widgets/menu/calendar/calendar_cells.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_header.dart';
 import 'package:butlery/widgets/menu/calendar/lunchbox_sheet.dart';
+import 'package:butlery/widgets/menu/calendar/meal_actions.dart';
+import 'package:butlery/widgets/menu/calendar/week_copy.dart';
 import 'package:butlery/widgets/menu/calendar_weekly_menu_widget.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
@@ -153,14 +156,22 @@ Widget _host({
   );
 }
 
-Future<void> openWeekMenu(WidgetTester tester) async {
-  await tester.tap(find.byKey(WeekNavHeader.weekActionsKey));
-  await tester.pumpAndSettle();
-}
-
+/// The week actions live in the root bar's ⋮ (V-135); this calls the same
+/// handlers the root menu calls, on the view model the calendar shows.
 Future<void> tapWeekAction(WidgetTester tester, String label) async {
-  await openWeekMenu(tester);
-  await tester.tap(find.text(label));
+  final context = tester.element(find.byType(Scaffold).first);
+  final vm = context.read<WeeklyMenuPlanViewModel>();
+  switch (label) {
+    case 'Välj flera att flytta':
+      vm.beginSelection();
+    case 'Rensa veckan':
+      unawaited(clearWeekWithUndo(context, vm));
+    case 'Kopiera denna vecka → nästa vecka':
+      unawaited(copyWeekToNextWithResult(context, vm));
+    default:
+      fail('unknown week action $label');
+  }
+  await tester.pump();
 }
 
 void main() {
@@ -625,50 +636,6 @@ void main() {
         await tester.pumpAndSettle();
         return vm;
       }
-
-      testWidgets(
-        'copy + select header buttons are hidden on an empty week and '
-        'shown once the week has entries',
-        (tester) async {
-          final weekStart = IsoWeekUtils.weekStartOf(DateTime(2026, 4, 13));
-
-          // Empty week: the calendar shows its empty hint, so neither the nav
-          // header nor its copy/select buttons are present.
-          await pumpPopulated(tester, plan: _plan(weekStart: weekStart));
-          expect(
-            find.byKey(WeekNavHeader.weekActionsKey),
-            findsNothing,
-            reason: 'copy and select are meaningless on an empty week',
-          );
-        },
-      );
-
-      testWidgets(
-        'copy + select header buttons appear once the week has entries',
-        (tester) async {
-          final weekStart = IsoWeekUtils.weekStartOf(DateTime(2026, 4, 13));
-          await pumpPopulated(
-            tester,
-            plan: _plan(
-              weekStart: weekStart,
-              entries: [
-                _entry(
-                  day: DayOfWeek.mon,
-                  slot: MealSlot.middag,
-                  id: 'm',
-                  title: 'Pasta',
-                ),
-              ],
-            ),
-          );
-          await openWeekMenu(tester);
-          expect(
-            find.text('Kopiera denna vecka → nästa vecka'),
-            findsOneWidget,
-          );
-          expect(find.text('Välj flera att flytta'), findsOneWidget);
-        },
-      );
 
       testWidgets(
         'entering selection mode swaps the nav header for the selection '

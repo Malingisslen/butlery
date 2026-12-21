@@ -1,9 +1,6 @@
 /// Presentational widgets extracted from veckomeny_view (BUT-1258): the
-/// view-mode switch, the live cooking-session presence card, and the
-/// generating panel.
+/// view-mode switch and the live cooking-session presence card.
 library;
-
-import 'dart:async';
 
 import 'package:flutter/material.dart';
 
@@ -18,7 +15,6 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
-import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/navigation/underline_tabs.dart';
 import 'package:butlery/widgets/cooking/cooking_session_card.dart';
 import 'package:butlery/widgets/cooking/cooking_session_stream.dart';
@@ -123,94 +119,6 @@ class _VeckomenyCookingSessionCardState
         final sessions = snapshot.data ?? const <CookingSession>[];
         return CookingSessionCard(sessions: sessions);
       },
-    );
-  }
-}
-
-/// The week while it is being planned: the plate line with text, never the
-/// animated pea pod
-///
-/// There is no "Fortsätt i bakgrunden":
-/// generation stays here until it is
-/// done. The line is a live region, so the status is read without moving
-/// focus.
-///
-/// After [slowAfter] (6 s) the status line changes to "Det tar längre tid än
-/// vanligt" in the same view
-class VeckomenyGeneratingOverlay extends StatefulWidget {
-  const VeckomenyGeneratingOverlay({
-    super.key,
-    this.slowAfter = const Duration(seconds: 6),
-  });
-
-  /// When the status line says the planning takes longer than usual.
-  final Duration slowAfter;
-
-  @override
-  State<VeckomenyGeneratingOverlay> createState() =>
-      _VeckomenyGeneratingOverlayState();
-}
-
-class _VeckomenyGeneratingOverlayState
-    extends State<VeckomenyGeneratingOverlay> {
-  Timer? _slowTimer;
-  bool _slow = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _slowTimer = Timer(widget.slowAfter, () {
-      if (mounted) setState(() => _slow = true);
-    });
-  }
-
-  @override
-  void dispose() {
-    _slowTimer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final title = context.l10n.weekMenuPlanningTitle;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.space16,
-        vertical: AppDimensions.space12,
-      ),
-      // text.primary: ink on light, paper on dark (onSurface).
-      decoration: BoxDecoration(border: Border.all(color: cs.onSurface)),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ExcludeSemantics(
-            child: Text(
-              title,
-              style: AppTextStyles.bodySmallBold.copyWith(
-                color: cs.onSurface,
-              ),
-            ),
-          ),
-          const SizedBox(height: AppDimensions.space12),
-          PlateLine(semanticLabel: title),
-          const SizedBox(height: AppDimensions.space12),
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              _slow
-                  ? context.l10n.weekMenuPlanningSlow
-                  : context.l10n.menuGeneratingSubtitle,
-              key: const ValueKey('veckomeny-generating-status'),
-              // No scheme slot carries text.body; the
-              // dark value is onSurface exactly and light is the nearer ink.
-              style: AppTextStyles.captionBase.copyWith(color: cs.onSurface),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

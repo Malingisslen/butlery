@@ -51,7 +51,6 @@ import 'package:butlery/widgets/menu/calendar/eaters_sheet.dart';
 import 'package:butlery/widgets/menu/parsed_extraction_chips.dart';
 import 'package:butlery/widgets/menu/calendar/household_recipe_flow.dart';
 import 'package:butlery/widgets/menu/calendar/meal_actions.dart';
-import 'package:butlery/widgets/menu/calendar/week_copy.dart';
 import 'package:butlery/widgets/menu/calendar/read_household_roster.dart';
 import 'package:butlery/widgets/menu/week_list/week_meal_list.dart';
 
@@ -231,16 +230,6 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
             onToday: isCurrentWeek(vm.currentWeekStart, now)
                 ? null
                 : () => vm.loadWeek(now),
-            onClearWeek: !readOnly && (vm.hasEntries || vm.hasOverflow)
-                ? () => clearWeekWithUndo(context, vm)
-                : null,
-            // Copy + select are only meaningful when the week has entries.
-            onCopyWeek: !readOnly && vm.hasEntries && vm.wholeWeekToolsOn
-                ? () => copyWeekToNextWithResult(context, vm)
-                : null,
-            onSelectMode: !readOnly && vm.hasEntries && vm.wholeWeekToolsOn
-                ? vm.beginSelection
-                : null,
           ),
         if (bulk != null) HouseholdBulkChangeLine(note: bulk),
         chipsWidget,

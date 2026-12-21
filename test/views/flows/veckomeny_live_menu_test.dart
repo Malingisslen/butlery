@@ -179,6 +179,7 @@ void main() {
 
     expect(find.text('Dela veckan'), findsOneWidget);
     expect(find.text('Rensa veckan'), findsNothing);
+    expect(find.text('Förkasta förslaget'), findsNothing);
   });
 
   testWidgets('a live menu offers no "Fasta dagar" and no saved-week '
@@ -567,23 +568,26 @@ void main() {
     );
   });
 
-  testWidgets('"Rensa veckan" empties the menu and opens no save dialog', (
-    tester,
-  ) async {
-    await openGeneratedPersonalWeek(tester);
-    final vm = Provider.of<MenuViewModel>(
-      tester.element(find.byType(VeckomenyBody)),
-      listen: false,
-    );
-    expect(vm.hasMenu, isTrue);
-    await openRootMenu(tester);
+  testWidgets(
+    '"Förkasta förslaget" empties the menu and opens no save dialog',
+    (
+      tester,
+    ) async {
+      await openGeneratedPersonalWeek(tester);
+      final vm = Provider.of<MenuViewModel>(
+        tester.element(find.byType(VeckomenyBody)),
+        listen: false,
+      );
+      expect(vm.hasMenu, isTrue);
+      await openRootMenu(tester);
 
-    await tester.tap(find.text('Rensa veckan'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Förkasta förslaget'));
+      await tester.pumpAndSettle();
 
-    expect(vm.hasMenu, isFalse);
-    expect(find.byType(SaveMenuDialog), findsNothing);
-  });
+      expect(vm.hasMenu, isFalse);
+      expect(find.byType(SaveMenuDialog), findsNothing);
+    },
+  );
 
   testWidgets('"Spara veckan" hides while the calendar is selecting', (
     tester,

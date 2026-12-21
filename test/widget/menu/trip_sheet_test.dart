@@ -15,6 +15,7 @@ import 'package:butlery/models/family/household_trip.dart';
 import 'package:butlery/repositories/interfaces/household_trip_repository.dart';
 import 'package:butlery/services/family/household_trip_service.dart';
 import 'package:butlery/theme/app_theme.dart';
+import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_root_actions.dart';
 import 'package:butlery/widgets/common/dialogs/destructive_confirmation_dialog.dart';
@@ -22,6 +23,8 @@ import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/menu/trip_sheet.dart';
 
 class _MockMenu extends Mock implements MenuViewModel {}
+
+class _MockPlan extends Mock implements WeeklyMenuPlanViewModel {}
 
 class _Repo implements HouseholdTripRepository {
   final saved = <(DateTime, DateTime)>[];
@@ -418,6 +421,11 @@ void main() {
     }) async {
       final menu = _MockMenu();
       when(() => menu.hasMenu).thenReturn(false);
+      final plan = _MockPlan();
+      when(() => plan.plan).thenReturn(null);
+      when(() => plan.hasEntries).thenReturn(false);
+      when(() => plan.hasOverflow).thenReturn(false);
+      when(() => plan.wholeWeekToolsOn).thenReturn(false);
       await tester.pumpWidget(
         app(
           Builder(
@@ -426,6 +434,8 @@ void main() {
                 actions: buildVeckomenyRootActions(
                   context,
                   viewModel: menu,
+                  planViewModel: plan,
+                  weekEditable: !readOnly,
                   isLiveMenu: false,
                   onSave: () {},
                   onClear: () {},

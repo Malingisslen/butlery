@@ -408,9 +408,8 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
               readOnly: teen,
               onShareImage: () =>
                   unawaited(showVeckomenyShareImageSheet(context, planVm)),
-              onOpenDishWishes: VeckomenyDishWishes.offered(context, planVm)
-                  ? () => VeckomenyDishWishes.openPage(context, planVm)
-                  : null,
+              planViewModel: planVm,
+              weekEditable: widget.realtimeMenuId == null && !teen,
               onOpenTrip: planVm.tripHouseholdId != null
                   ? () => unawaited(showTripSheet(context, planVm))
                   : null,

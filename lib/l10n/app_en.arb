@@ -1091,6 +1091,7 @@
     }
   },
   "menuClear": "Clear the week",
+  "menuDiscardSuggestion": "Discard the suggestion",
   "menuShared": "Weekly menu shared.",
   "menuGeneratingOverlay": "Generating your weekly menu …",
   "menuGeneratingSubtitle": "Finding recipes that match your preferences",

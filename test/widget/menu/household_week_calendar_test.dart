@@ -3,6 +3,8 @@
 /// view an account that cannot edit gets.
 library;
 
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,7 +23,7 @@ import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/menu/calendar/calendar_header.dart';
+import 'package:butlery/widgets/menu/calendar/meal_actions.dart';
 import 'package:butlery/widgets/menu/calendar_weekly_menu_widget.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_household_cells.dart';
 import 'package:butlery/widgets/menu/household_week_line.dart';
@@ -269,14 +271,14 @@ void main() {
       expect(find.text('Hushållets vecka · bara vuxna ändrar'), findsOneWidget);
       expect(find.text('Inga rätter ännu'), findsWidgets);
       expect(find.byIcon(ButleryIcons.plus), findsNothing);
-      expect(find.byKey(WeekNavHeader.weekActionsKey), findsNothing);
     });
   });
 
   Future<void> tapClearWeek(WidgetTester tester) async {
-    await tester.tap(find.byKey(WeekNavHeader.weekActionsKey));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Rensa veckan'));
+    final context = tester.element(find.byType(Scaffold).first);
+    unawaited(
+      clearWeekWithUndo(context, context.read<WeeklyMenuPlanViewModel>()),
+    );
     await tester.pumpAndSettle();
   }
 
