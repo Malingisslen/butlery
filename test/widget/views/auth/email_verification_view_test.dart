@@ -29,6 +29,7 @@ import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/views/auth/email_verification_view.dart';
+import 'package:butlery/views/more/account_email_sheet.dart';
 import 'package:butlery/widgets/common/feedback/inline_error.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/status_indicators.dart';
@@ -262,6 +263,26 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+  });
+
+  group('changing the address', () {
+    testWidgets('the screen offers Byt e-postadress', (tester) async {
+      await tester.pumpWidget(buildView());
+      await tester.pump();
+
+      final link = find.byKey(const ValueKey('emailVerification.changeEmail'));
+      expect(link, findsOneWidget);
+      expect(
+        find.descendant(of: link, matching: find.text('Byt e-postadress')),
+        findsOneWidget,
+      );
+
+      await tester.tap(link);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.byType(AccountEmailSheet), findsOneWidget);
     });
   });
 
