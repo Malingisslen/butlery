@@ -25513,4 +25513,15 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get shoppingPantryUndoFailed =>
       'Kunde inte ångra. Varan ligger kvar i skafferiet.';
+
+  @override
+  String get cookingModeSubstitutionNotYours =>
+      'Du kan inte ändra det här receptet, så bytet kan inte sparas.';
+
+  @override
+  String get ingredientSwapUndoFailed => 'Bytet kunde inte ångras';
+
+  @override
+  String get cookingModeSubstitutionUnreadable =>
+      'Den här raden kan inte bytas automatiskt. Ändra den i receptet.';
 }

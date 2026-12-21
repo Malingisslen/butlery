@@ -1,5 +1,6 @@
 // lib/services/unified/unified_recipe_service.dart
 
+import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/friend_category.dart';
 import 'package:butlery/services/ingredients/ingredient_id_resolver.dart';
 import 'package:butlery/services/attribution_source.dart';
@@ -971,6 +972,15 @@ class UnifiedRecipeService
     int index,
     String newIngredient,
   ) async => _contentOps.updateIngredient(recipeId, index, newIngredient);
+
+  /// Ångra after an ingredient swap: the line and its structured entry as
+  /// they were.
+  Future<bool> restoreIngredient(
+    String recipeId,
+    int index,
+    String line,
+    RecipeIngredient? entry,
+  ) async => _contentOps.restoreIngredient(recipeId, index, line, entry);
 
   @override
   Future<bool> removeIngredient(String recipeId, int index) async =>

@@ -30,12 +30,17 @@ class SubstitutionBottomSheet extends StatelessWidget {
   /// callback runs, so callers don't need to manage dismissal.
   final ValueChanged<IngredientSubstitution>? onReplace;
 
+  /// Set when the swap cannot be written: the suggestions are still shown,
+  /// with this text instead of a button that could only fail.
+  final String? cannotReplaceReason;
+
   const SubstitutionBottomSheet({
     super.key,
     required this.ingredientName,
     required this.suggestions,
     this.isOffline = false,
     this.onReplace,
+    this.cannotReplaceReason,
   });
 
   /// Convenience helper: opens the sheet. Returns the selected substitute
@@ -45,6 +50,7 @@ class SubstitutionBottomSheet extends StatelessWidget {
     required String ingredientName,
     required List<IngredientSubstitution> suggestions,
     bool isOffline = false,
+    String? cannotReplaceReason,
   }) {
     return showButlerySheet<IngredientSubstitution>(
       context: context,
@@ -52,6 +58,7 @@ class SubstitutionBottomSheet extends StatelessWidget {
         ingredientName: ingredientName,
         suggestions: suggestions,
         isOffline: isOffline,
+        cannotReplaceReason: cannotReplaceReason,
         onReplace: (chosen) => Navigator.of(ctx).pop(chosen),
       ),
     );
@@ -78,6 +85,15 @@ class SubstitutionBottomSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppDimensions.space16),
+            if (cannotReplaceReason != null && suggestions.isNotEmpty) ...[
+              Text(
+                cannotReplaceReason!,
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: cs.onPrimaryContainer,
+                ),
+              ),
+              const SizedBox(height: AppDimensions.space8),
+            ],
             if (suggestions.isEmpty)
               _NoSuggestionsBody(isOffline: isOffline)
             else
@@ -88,7 +104,9 @@ class SubstitutionBottomSheet extends StatelessWidget {
                   ),
                   child: _SuggestionRow(
                     suggestion: s,
-                    onReplace: () => onReplace?.call(s),
+                    onReplace: cannotReplaceReason == null
+                        ? () => onReplace?.call(s)
+                        : null,
                   ),
                 ),
               ),
@@ -105,7 +123,7 @@ class SubstitutionBottomSheet extends StatelessWidget {
 
 class _SuggestionRow extends StatelessWidget {
   final IngredientSubstitution suggestion;
-  final VoidCallback onReplace;
+  final VoidCallback? onReplace;
 
   const _SuggestionRow({
     required this.suggestion,
@@ -145,25 +163,29 @@ class _SuggestionRow extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: AppDimensions.space8),
-          SizedBox(
-            height: AppDimensions.minTouchTarget,
-            child: Material(
-              color: cs.primary,
-              // Square — sharp corners everywhere.
-              borderRadius: BorderRadius.zero,
-              child: Semantics(
-                label: context.l10n.a11yReplaceWithSubstitute(suggestion.name),
-                button: true,
-                child: PressFill(
-                  surface: PressSurface.ink,
-                  child: InkWell(
-                    onTap: onReplace,
-                    child: Center(
-                      child: Text(
-                        context.l10n.replaceInRecipe,
-                        style: AppTextStyles.titleBold.copyWith(
-                          color: cs.onPrimary,
+          if (onReplace != null) const SizedBox(height: AppDimensions.space8),
+          if (onReplace != null)
+            SizedBox(
+              height: AppDimensions.minTouchTarget,
+              child: Material(
+                color: cs.primary,
+                // Square — sharp corners everywhere.
+                borderRadius: BorderRadius.zero,
+                child: Semantics(
+                  label: context.l10n.a11yReplaceWithSubstitute(
+                    suggestion.name,
+                  ),
+                  button: true,
+                  child: PressFill(
+                    surface: PressSurface.ink,
+                    child: InkWell(
+                      onTap: onReplace,
+                      child: Center(
+                        child: Text(
+                          context.l10n.replaceInRecipe,
+                          style: AppTextStyles.titleBold.copyWith(
+                            color: cs.onPrimary,
+                          ),
                         ),
                       ),
                     ),
@@ -171,7 +193,6 @@ class _SuggestionRow extends StatelessWidget {
                 ),
               ),
             ),
-          ),
         ],
       ),
     );

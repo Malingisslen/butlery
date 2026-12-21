@@ -69,6 +69,49 @@ void main() {
     }
   });
 
+  group('CookingModeViewModel - replaceRecipe', () {
+    Recipe swapped() => testRecipe.copyWith(
+      ingredients: ['2 dl havremjol', '3 st agg', '1 tsk salt'],
+    );
+
+    test('takes the new line at the chosen portions and notifies', () {
+      final vm = CookingModeViewModel(recipe: testRecipe);
+      vm.updatePortions(8);
+      var notified = 0;
+      vm.addListener(() => notified++);
+
+      vm.replaceRecipe(swapped());
+
+      expect(vm.currentPortions, 8);
+      expect(vm.scaledIngredients.first, '4 dl havremjol');
+      expect(
+        (vm.ingredientRows.first as IngredientLineRow).text,
+        '4 dl havremjol',
+      );
+      expect(notified, 1);
+      vm.dispose();
+    });
+
+    test('at the recipe\'s own portions the saved lines are shown', () {
+      final vm = CookingModeViewModel(recipe: testRecipe);
+
+      vm.replaceRecipe(swapped());
+
+      expect(vm.scaledIngredients, swapped().ingredients);
+      vm.dispose();
+    });
+
+    test('a later portion change scales the new line', () {
+      final vm = CookingModeViewModel(recipe: testRecipe);
+      vm.replaceRecipe(swapped());
+
+      vm.updatePortions(8);
+
+      expect(vm.scaledIngredients.first, '4 dl havremjol');
+      vm.dispose();
+    });
+  });
+
   group('CookingModeViewModel - Initial State', () {
     test('should initialize with recipe portions and step 0', () {
       final vm = CookingModeViewModel(recipe: testRecipe);

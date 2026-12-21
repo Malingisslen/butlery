@@ -25727,4 +25727,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get shoppingPantryUndoFailed =>
       'Could not undo. The item is still in the pantry.';
+
+  @override
+  String get cookingModeSubstitutionNotYours =>
+      'You can\'t edit this recipe, so the swap can\'t be saved.';
+
+  @override
+  String get ingredientSwapUndoFailed => 'The swap could not be undone';
+
+  @override
+  String get cookingModeSubstitutionUnreadable =>
+      'This line can\'t be swapped automatically. Edit it in the recipe.';
 }

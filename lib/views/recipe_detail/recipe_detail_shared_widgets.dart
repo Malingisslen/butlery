@@ -267,6 +267,7 @@ abstract final class RecipeDetailSharedWidgets {
       Selector<UserService, UserAllergenPreferences>(
         selector: (_, svc) => svc.allergenPreferences,
         builder: (context, allergenPrefs, _) {
+          actions.syncWithRecipe(viewModel.recipe);
           return RecipeDetailContent(
             viewModel: viewModel,
             scaledIngredients: actions.scaledIngredients,
