@@ -17280,8 +17280,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeAllAtHome => 'Everything is at home';
 
   @override
-  String recipeResumeStep(int step) {
-    return 'You were on step $step';
+  String recipeResumeStep(int step, int total) {
+    return 'You were on step $step of $total';
   }
 
   @override

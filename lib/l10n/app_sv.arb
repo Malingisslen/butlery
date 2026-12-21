@@ -12542,10 +12542,13 @@
     }
   },
   "recipeAllAtHome": "Allt finns hemma",
-  "recipeResumeStep": "Du var på steg {step}",
+  "recipeResumeStep": "Du var på steg {step} av {total}",
   "@recipeResumeStep": {
     "placeholders": {
       "step": {
+        "type": "int"
+      },
+      "total": {
         "type": "int"
       }
     }

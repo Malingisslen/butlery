@@ -26377,8 +26377,8 @@ abstract class AppLocalizations {
   /// No description provided for @recipeResumeStep.
   ///
   /// In sv, this message translates to:
-  /// **'Du var på steg {step}'**
-  String recipeResumeStep(int step);
+  /// **'Du var på steg {step} av {total}'**
+  String recipeResumeStep(int step, int total);
 
   /// No description provided for @recipeResumeAction.
   ///

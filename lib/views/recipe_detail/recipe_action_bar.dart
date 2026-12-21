@@ -8,7 +8,7 @@ import 'package:butlery/widgets/common/buttons/hero_button.dart';
 
 /// "Börja laga" in saffron beside a dark cart button that adds the recipe's
 /// ingredients to the shopping list. The same bar on your own recipe and on
-/// someone else's; saving a copy lives at the top of the page.
+/// someone else's.
 class RecipeActionBar extends StatelessWidget {
   const RecipeActionBar({
     super.key,
@@ -19,7 +19,9 @@ class RecipeActionBar extends StatelessWidget {
     this.allAtHome = false,
     this.hasSteps = true,
     this.onWriteSteps,
+    this.onSaveCopy,
     this.resumeStep,
+    this.resumeTotal,
     this.onResume,
   });
 
@@ -40,12 +42,18 @@ class RecipeActionBar extends StatelessWidget {
   final bool hasSteps;
   final VoidCallback? onWriteSteps;
 
-  /// The step the cook stopped at (1-based). With [onResume] the bar offers
-  /// to pick up there; the cooking-mode memory that fills these is wired in
-  /// by the flow that stores the step.
+  /// LA-10: on someone else's recipe without steps there is nothing to cook
+  /// and nothing of theirs to edit, so the saffron action saves your own copy
+  /// to write the steps in.
+  final VoidCallback? onSaveCopy;
+
+  /// The step the cook stopped at (1-based) out of [resumeTotal]. With
+  /// [onResume] the bar offers to pick up there.
   final int? resumeStep;
+  final int? resumeTotal;
   final VoidCallback? onResume;
 
+  static const saveCopyKey = ValueKey('test-recipe-detail-footer-save-copy');
   static const allAtHomeKey = ValueKey('test-recipe-detail-all-at-home');
   static const allAtHomeTextKey = ValueKey(
     'test-recipe-detail-all-at-home-text',
@@ -57,10 +65,21 @@ class RecipeActionBar extends StatelessWidget {
     final l10n = context.l10n;
 
     final writeSteps = !hasSteps && !isOthersRecipe && onWriteSteps != null;
+    final saveCopy = !hasSteps && isOthersRecipe && onSaveCopy != null;
     final startCooking = Semantics(
-      identifier: writeSteps ? 'btn-write-steps' : 'btn-start-cooking',
+      identifier: writeSteps
+          ? 'btn-write-steps'
+          : saveCopy
+          ? 'btn-save-copy'
+          : 'btn-start-cooking',
       button: true,
-      child: writeSteps
+      child: saveCopy
+          ? HeroButton(
+              key: saveCopyKey,
+              label: l10n.cookingNoStepsSaveCopy,
+              onPressed: onSaveCopy,
+            )
+          : writeSteps
           ? HeroButton(
               key: const ValueKey('test-recipe-detail-write-steps'),
               label: l10n.cookingNoStepsWrite,
@@ -99,14 +118,14 @@ class RecipeActionBar extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (resumeStep != null && onResume != null)
+            if (resumeStep != null && resumeTotal != null && onResume != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppDimensions.space8),
                 child: Row(
                   children: [
                     Expanded(
                       child: Text(
-                        l10n.recipeResumeStep(resumeStep!),
+                        l10n.recipeResumeStep(resumeStep!, resumeTotal!),
                         style: AppTextStyles.bodyMedium.copyWith(
                           color: cs.onSurface,
                         ),

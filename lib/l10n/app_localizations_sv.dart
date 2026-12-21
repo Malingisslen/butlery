@@ -17149,8 +17149,8 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeAllAtHome => 'Allt finns hemma';
 
   @override
-  String recipeResumeStep(int step) {
-    return 'Du var på steg $step';
+  String recipeResumeStep(int step, int total) {
+    return 'Du var på steg $step av $total';
   }
 
   @override
