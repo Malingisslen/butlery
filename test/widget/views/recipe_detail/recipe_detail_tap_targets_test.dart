@@ -1,6 +1,5 @@
-// BUT-2218: three recipe-detail controls no a11y-matrix fixture rendered were
-// under the 48 dp touch target (tokens.json touchTarget.min): the remove-own-
-// rating X, the personal tags' "Visa alla" button and its "+N till" chip. Each
+// BUT-2218: recipe-detail controls no a11y-matrix fixture rendered were
+// under the 48 dp touch target (tokens.json touchTarget.min). Each
 // test renders the control and asserts the size of the tappable itself, and
 // that a press in the added space (not on the glyph or label) still reaches it.
 
@@ -474,7 +473,7 @@ void main() {
     });
   });
 
-  group('personal tags overflow', () {
+  group('ingredient and step rows', () {
     Future<void> pump(WidgetTester tester) async {
       tester.view.physicalSize = const Size(420, 2400);
       tester.view.devicePixelRatio = 1.0;
@@ -484,10 +483,9 @@ void main() {
       });
 
       final recipe = RecipeFactory.build(
-        id: 'tags-1',
+        id: 'rows-1',
         ingredients: ['500 g köttfärs'],
         instructions: ['Stek.'],
-        personalTagIds: ['a', 'b', 'c', 'd'],
       );
       final service = MockUnifiedRecipeService()
         ..setRecipeState(recipes: [recipe], isInitialized: true);
@@ -508,77 +506,16 @@ void main() {
             scaledIngredients: recipe.ingredients,
             currentPortions: 4,
             onPortionChanged: (_, _) {},
-            personalTagNames: const {
-              'a': 'Favorit',
-              'b': 'Vardag',
-              'c': 'Fest',
-              'd': 'Helg',
-            },
           ),
         ),
       );
       await tester.pump();
     }
 
-    testWidgets('the "Visa alla" button is at least 48 dp tall', (
-      tester,
-    ) async {
-      await pump(tester);
-
-      final button = find.ancestor(
-        of: find.text(sv.commonShowAllCount(4)),
-        matching: find.bySubtype<TextButton>(),
-      );
-      expect(button, findsOneWidget);
-      expect(tester.getSize(button).height, greaterThanOrEqualTo(min));
-    });
-
-    testWidgets('the "+1 till" chip hit area is at least 48 x 48 dp and a '
-        'press beside the chip expands the tags', (tester) async {
-      await pump(tester);
-
-      final chip = find.text(sv.commonMoreCount(1));
-      final control = find
-          .ancestor(of: chip, matching: find.byType(GestureDetector))
-          .first;
-      final size = tester.getSize(control);
-      expect(size.width, greaterThanOrEqualTo(min));
-      expect(size.height, greaterThanOrEqualTo(min));
-
-      // 2 dp inside the corner of the 48 dp area is outside the visual chip.
-      final chipBox = tester.getRect(
-        find.ancestor(of: chip, matching: find.byType(Container)).first,
-      );
-      final corner = tester.getTopLeft(control) + const Offset(2, 2);
-      expect(chipBox.contains(corner), isFalse);
-      await tester.tapAt(corner);
-      await tester.pump();
-      expect(find.text(sv.commonMoreCount(1)), findsNothing);
-      expect(find.text('Helg'), findsOneWidget);
-    });
-
-    testWidgets('the "+1 till" chip is a shared tap target', (
-      tester,
-    ) async {
-      await pump(tester);
-
-      expect(
-        find.ancestor(
-          of: find.text(sv.commonMoreCount(1)),
-          matching: find.byType(ButleryTapTarget),
-        ),
-        findsOneWidget,
-      );
-    });
-
     testWidgets('rows name their action once and leave the content to their '
         'text', (tester) async {
       final handle = tester.ensureSemantics();
       await pump(tester);
-
-      final more = find.bySemanticsLabel(RegExp('^Visa fler'));
-      expect(more, findsOneWidget);
-      expect(announcedLines(tester, more), contains(sv.commonMoreCount(1)));
 
       final ingredient = find.bySemanticsLabel(RegExp('^Bocka av'));
       expect(ingredient, findsOneWidget);
@@ -587,10 +524,8 @@ void main() {
       // The swap glyph is gone; its flow is a long-press, so no row of its own.
       expect(find.bySemanticsLabel(RegExp('^Visa substitut')), findsNothing);
 
-      for (final row in [more, ingredient]) {
-        expectNothingAnnouncedTwice(tester, row);
-        expectActivatable(tester, row);
-      }
+      expectNothingAnnouncedTwice(tester, ingredient);
+      expectActivatable(tester, ingredient);
 
       await tester.tap(find.text('Instruktioner'));
       await tester.pumpAndSettle();

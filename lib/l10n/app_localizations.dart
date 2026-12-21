@@ -2414,18 +2414,6 @@ abstract class AppLocalizations {
   /// **'Dölj'**
   String get commonHide;
 
-  /// No description provided for @commonShowAllCount.
-  ///
-  /// In sv, this message translates to:
-  /// **'Visa alla ({count})'**
-  String commonShowAllCount(int count);
-
-  /// No description provided for @commonMoreCount.
-  ///
-  /// In sv, this message translates to:
-  /// **'+{count} till'**
-  String commonMoreCount(int count);
-
   /// No description provided for @commonDismiss.
   ///
   /// In sv, this message translates to:
@@ -11833,12 +11821,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Visa bild'**
   String get a11yShowImage;
-
-  /// No description provided for @a11yShowMore.
-  ///
-  /// In sv, this message translates to:
-  /// **'Visa fler'**
-  String get a11yShowMore;
 
   /// No description provided for @a11yShoppingItemMoreOptions.
   ///

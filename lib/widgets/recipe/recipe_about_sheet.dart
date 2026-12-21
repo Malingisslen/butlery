@@ -1,7 +1,7 @@
 // lib/widgets/recipe/recipe_about_sheet.dart
 //
 // The "Om receptet" sheet: the full allergen and diet assessment, the
-// description and the tags. Both the "Om receptet" row and the red allergen
+// description, the tags and the person's own tags. Both the "Om receptet" row and the red allergen
 // row at the head of the recipe page open it (Malin 2026-12-20).
 library;
 
@@ -19,6 +19,7 @@ import 'package:butlery/widgets/common/feedback/inline_warning.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/recipe/recipe_allergen_row.dart'
     show recipeAllergenStatusOf;
+import 'package:butlery/widgets/recipe/recipe_personal_tags_row.dart';
 import 'package:butlery/widgets/recipe/recipe_tags_row.dart';
 import 'package:butlery/widgets/tagging/allergen_status_badge.dart';
 import 'package:butlery/widgets/tagging/tag_result_display.dart';
@@ -59,13 +60,15 @@ class RecipeAboutSheet extends StatelessWidget {
   static bool hasContent(Recipe recipe, UserAllergenPreferences prefs) =>
       prefs.showOnDetail ||
       recipe.description.isNotEmpty ||
-      RecipeTagsRow.topTags(recipe).isNotEmpty;
+      RecipeTagsRow.topTags(recipe).isNotEmpty ||
+      (recipe.personalTagIds?.isNotEmpty ?? false);
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final hasDescription = recipe.description.isNotEmpty;
     final hasTags = RecipeTagsRow.topTags(recipe).isNotEmpty;
+    final hasPersonalTags = recipe.personalTagIds?.isNotEmpty ?? false;
     final blocks = <Widget>[
       if (prefs.showOnDetail) _assessment(context),
       if (hasDescription)
@@ -74,6 +77,8 @@ class RecipeAboutSheet extends StatelessWidget {
           style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurfaceVariant),
         ),
       if (hasTags) RecipeTagsRow(recipe: recipe),
+      if (hasPersonalTags)
+        RecipePersonalTagsRow(tagIds: recipe.personalTagIds!),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

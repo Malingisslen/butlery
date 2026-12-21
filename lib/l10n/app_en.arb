@@ -1090,22 +1090,6 @@
   },
   "commonSort": "Sort",
   "commonHide": "Hide",
-  "commonShowAllCount": "Show all ({count})",
-  "@commonShowAllCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "commonMoreCount": "+{count} more",
-  "@commonMoreCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "commonDismiss": "Dismiss",
   "errorUnexpected": "An unexpected error occurred",
   "searchClearSearch": "Clear search",
@@ -5216,7 +5200,6 @@
     }
   },
   "a11yShowImage": "Show image",
-  "a11yShowMore": "Show more",
   "a11yShoppingItemMoreOptions": "More options for {name}",
   "@a11yShoppingItemMoreOptions": {
     "placeholders": {
