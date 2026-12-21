@@ -65,6 +65,10 @@
   "authEnterPassword": "Enter your password",
   "authPasswordChoose": "Choose a strong password",
   "passwordRuleHint": "At least twelve characters, or three words you remember. The rule stands here, not as an error after you have typed.",
+  "passwordRuleMet": "Requirement met",
+  "authNewHere": "New here?",
+  "authHaveAccount": "Already have an account?",
+  "authUseEmailInstead": "Use email instead",
   "guestUpgradeNameHint": "What should we call you?",
   "authResetPasswordInstructions": "Enter your email address and we'll send you instructions to reset your password.",
   "imageAddImage": "Add image",
@@ -3428,7 +3432,7 @@
   "sourceTextDeleteFailed": "Could not remove the text from the page",
   "sourceTextDeleteFailedPreserved": "The text is still saved.",
   "recipeSwipeHintText": "Tip: swipe right to edit, left to delete",
-  "cookingStepHintText": "Tip: long-press a step to start a timer",
+  "cookingStepHintText": "Tap the time: start. Long-press the step: change it.",
   "shoppingClaimHintText": "Tip: swipe an item to mark that you'll buy it",
   "recipeTagsUpdated": "Tags updated",
   "recipeTimeMinutes": "Time (min)",
@@ -5599,6 +5603,8 @@
   },
   "onboardingImportLinkCardTitle": "From a link",
   "onboardingImportPhotoCardTitle": "From a photo",
+  "onboardingImportArchiveCardTitle": "From Butlery's archive",
+  "onboardingImportArchiveDescription": "Start with Butlery's own recipes, ready to cook.",
   "onboardingAgeGateBirthYearHint": "Choose a year",
   "onboardingAgeGatePrivacyNote": "The year is saved on your account. It is used for the age limit and is not visible to anyone else.",
   "onboardingAgeGateTooYoungTitle": "Butlery is for ages 15 and up",
@@ -10355,7 +10361,7 @@
   "@a11yRemoveOwnRating": {
     "description": "Semantics label for the close icon next to the user's own recipe rating."
   },
-  "a11yCookingStepLongPressTimer": "Long-press to start timer",
+  "a11yCookingStepLongPressTimer": "Long-press to change the timer time",
   "@a11yCookingStepLongPressTimer": {
     "description": "Semantics label for the cooking-mode instruction text where long-press opens a step timer."
   },
@@ -16858,21 +16864,28 @@
   "@cookbookStatRecipes": {
     "description": "Skiss spår 9 (v71): label under the recipe count in a cookbook's key figures"
   },
-  "cookbookStatSort": "order",
-  "@cookbookStatSort": {
-    "description": "Skiss spår 9 (v71): label under the sort order in a cookbook's key figures"
+  "cookbookMetaSortedAlphabetical": "Sorted A–Z",
+  "@cookbookMetaSortedAlphabetical": {
+    "description": "Cookbook page meta line: the cookbook is sorted alphabetically"
   },
-  "cookbookStatSortAlphabetical": "A–Z",
-  "@cookbookStatSortAlphabetical": {
-    "description": "Skiss spår 9 (v71): the cookbook is sorted alphabetically"
+  "cookbookMetaSortedCustom": "Own order",
+  "@cookbookMetaSortedCustom": {
+    "description": "Cookbook page meta line: the cookbook has the user's own order"
   },
-  "cookbookStatSortCustom": "Own",
-  "@cookbookStatSortCustom": {
-    "description": "Skiss spår 9 (v71): the cookbook has the user's own order"
+  "filterShowResults": "{count, plural, =1{Show 1 recipe} other{Show {count} recipes}}",
+  "@filterShowResults": {
+    "description": "Primary button at the bottom of the library filter sheet; closes it and shows the matching recipes",
+    "placeholders": {
+      "count": {"type": "int", "example": "12"}
+    }
   },
-  "cookbookStatUpdated": "last changed",
-  "@cookbookStatUpdated": {
-    "description": "Skiss spår 9 (v71): label under the date the cookbook last changed"
+  "cookbookMetaLine": "{sort} · last changed {date}",
+  "@cookbookMetaLine": {
+    "description": "Cookbook page meta line under the cover, one line instead of three figures",
+    "placeholders": {
+      "sort": {"type": "String", "example": "Sorted A–Z"},
+      "date": {"type": "String", "example": "3 dec"}
+    }
   },
   "tagDetailNewRule": "+ New rule",
   "@tagDetailNewRule": {

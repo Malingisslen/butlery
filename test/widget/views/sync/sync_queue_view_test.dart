@@ -7,6 +7,8 @@ import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/views/sync/sync_queue_row.dart';
 import 'package:butlery/views/sync/sync_queue_view.dart';
+import 'package:butlery/widgets/common/layout/status_indicators.dart';
+import 'package:butlery/widgets/common/layout_components.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -756,4 +758,50 @@ void main() {
     expect(source.watchCalls, readsBefore + 1);
     expect(find.text(_sv.syncQueueLoadFailed), findsNothing);
   });
+
+  testWidgets(
+    'tapping the offline row opens the queue as a sheet, not a page',
+    (tester) async {
+      offline.setOnline(false);
+      source.set([_change('q1'), _change('q2')]);
+      await withClock(Clock.fixed(_now), () async {
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('sv'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: Column(
+                children: [
+                  const Text('home page'),
+                  LayoutComponents.offlineIndicator(),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(_sv.syncQueueTitle), findsNothing);
+
+        await tester.tap(find.byType(OfflineIndicator));
+        await tester.pumpAndSettle();
+      });
+
+      expect(find.text(_sv.syncQueueTitle), findsOneWidget);
+      expect(find.byType(SyncQueueView), findsOneWidget);
+      // A pushed page takes the home page off stage; a sheet leaves it.
+      expect(find.text('home page'), findsOneWidget);
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(SyncQueueView.countKey)).data,
+        '2',
+      );
+    },
+  );
 }

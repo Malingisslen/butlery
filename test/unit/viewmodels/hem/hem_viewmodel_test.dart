@@ -4,6 +4,8 @@ import 'package:clock/clock.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/family_rating.dart' show HouseholdMemberType;
+import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
@@ -496,6 +498,119 @@ void main() {
       seen.add(vm.hero?.recipe?.id);
       expect(seen, {'a', 'b', 'c'});
       vm.dispose();
+    });
+  });
+
+  group('HemViewModel "Byt rätt" with a cook (del 7)', () {
+    const kid = HouseholdRosterMember(
+      memberId: 'kid',
+      type: HouseholdMemberType.profile,
+      displayName: 'Elsa',
+      isMinor: true,
+    );
+    final adult = HouseholdRosterMember.fromUser(
+      userId: 'adult',
+      displayName: 'Erik',
+    );
+
+    ({HemViewModel vm, List<HemDishSwap> swaps, List<int> reads}) build(
+      String? cookId,
+      List<Recipe> library, {
+      UserAllergenPreferences prefs = UserAllergenPreferences.none,
+    }) {
+      final swaps = <HemDishSwap>[];
+      final reads = <int>[];
+      final entry = _dinner(DayOfWeek.thu, 'cur').withCook(cookId);
+      final vm = HemViewModel(
+        readWeek: (_) async =>
+            WeeklyMenuPlanRead(plan: _plan([entry]), readFailed: false),
+        recipeById: (_) => null,
+        pantryIngredientIds: () async => const {},
+        isOnline: () => true,
+        library: () => library,
+        householdPrefs: () async => prefs,
+        replaceDish: (swap) async {
+          swaps.add(swap);
+          return HemDishWrite.saved;
+        },
+        householdRoster: () async {
+          reads.add(1);
+          return [kid, adult];
+        },
+      );
+      return (vm: vm, swaps: swaps, reads: reads);
+    }
+
+    Future<Set<String>> swapTargets(
+      HemViewModel vm,
+      List<HemDishSwap> swaps,
+    ) async {
+      for (var i = 0; i < 6; i++) {
+        final result = await withClock(
+          Clock.fixed(_thursday),
+          vm.swapPlannedDish,
+        );
+        expect(result.status, HemSwapStatus.swapped);
+      }
+      return {for (final s in swaps) s.to.recipeId};
+    }
+
+    test('a child cook is offered only dishes of at most 30 minutes', () async {
+      final h = build('kid', [
+        _tagged('cur', TriState.free, minutes: 20),
+        _tagged('q20', TriState.free, minutes: 20),
+        _tagged('q30', TriState.free, minutes: 30),
+        _tagged('s31', TriState.free, minutes: 31),
+        _tagged('s40', TriState.free, minutes: 40),
+        _tagged('none', TriState.free),
+      ]);
+      await withClock(Clock.fixed(_thursday), h.vm.load);
+      expect(h.vm.canSwapDish, isTrue);
+      expect(await swapTargets(h.vm, h.swaps), {'q20', 'q30'});
+      expect(h.reads, hasLength(1), reason: 'one roster read per load');
+      h.vm.dispose();
+    });
+
+    test('no quick safe dish for a child cook: no swap, no slower fallback, '
+        'and the allergen filter still holds', () async {
+      final h = build('kid', [
+        _tagged('cur', TriState.free, minutes: 20),
+        _tagged('glutenQuick', TriState.contains, minutes: 15),
+        _tagged('slowFree', TriState.free, minutes: 40),
+      ], prefs: _glutenAllergy);
+      await withClock(Clock.fixed(_thursday), h.vm.load);
+      expect(h.vm.canSwapDish, isFalse);
+      final result = await withClock(
+        Clock.fixed(_thursday),
+        h.vm.swapPlannedDish,
+      );
+      expect(result.status, HemSwapStatus.unchanged);
+      expect(h.swaps, isEmpty);
+      h.vm.dispose();
+    });
+
+    test('an adult cook, or no cook, is offered the whole safe pool', () async {
+      final library = [
+        _tagged('cur', TriState.free, minutes: 20),
+        _tagged('q20', TriState.free, minutes: 20),
+        _tagged('s40', TriState.free, minutes: 40),
+      ];
+      for (final cook in ['adult', null]) {
+        final h = build(cook, library);
+        await withClock(Clock.fixed(_thursday), h.vm.load);
+        expect(h.vm.canSwapDish, isTrue, reason: '$cook');
+        expect(
+          await swapTargets(h.vm, h.swaps),
+          {'q20', 's40'},
+          reason: '$cook',
+        );
+        expect(
+          h.reads,
+          hasLength(cook == null ? 0 : 1),
+          reason: 'the roster is read only for a dish with a cook',
+        );
+        h.vm.dispose();
+      }
     });
   });
 }

@@ -145,6 +145,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'At least twelve characters, or three words you remember. The rule stands here, not as an error after you have typed.';
 
   @override
+  String get passwordRuleMet => 'Requirement met';
+
+  @override
+  String get authNewHere => 'New here?';
+
+  @override
+  String get authHaveAccount => 'Already have an account?';
+
+  @override
+  String get authUseEmailInstead => 'Use email instead';
+
+  @override
   String get guestUpgradeNameHint => 'What should we call you?';
 
   @override
@@ -5259,7 +5271,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeSwipeHintText => 'Tip: swipe right to edit, left to delete';
 
   @override
-  String get cookingStepHintText => 'Tip: long-press a step to start a timer';
+  String get cookingStepHintText =>
+      'Tap the time: start. Long-press the step: change it.';
 
   @override
   String get shoppingClaimHintText =>
@@ -8391,6 +8404,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingImportPhotoCardTitle => 'From a photo';
+
+  @override
+  String get onboardingImportArchiveCardTitle => 'From Butlery\'s archive';
+
+  @override
+  String get onboardingImportArchiveDescription =>
+      'Start with Butlery\'s own recipes, ready to cook.';
 
   @override
   String get onboardingAgeGateBirthYearHint => 'Choose a year';
@@ -14908,7 +14928,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get a11yRemoveOwnRating => 'Remove my rating';
 
   @override
-  String get a11yCookingStepLongPressTimer => 'Long-press to start timer';
+  String get a11yCookingStepLongPressTimer =>
+      'Long-press to change the timer time';
 
   @override
   String get a11yStartTimerForPhrase => 'Start timer';
@@ -21089,16 +21110,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cookbookStatRecipes => 'recipes';
 
   @override
-  String get cookbookStatSort => 'order';
+  String get cookbookMetaSortedAlphabetical => 'Sorted A–Z';
 
   @override
-  String get cookbookStatSortAlphabetical => 'A–Z';
+  String get cookbookMetaSortedCustom => 'Own order';
 
   @override
-  String get cookbookStatSortCustom => 'Own';
+  String filterShowResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show $count recipes',
+      one: 'Show 1 recipe',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get cookbookStatUpdated => 'last changed';
+  String cookbookMetaLine(String sort, String date) {
+    return '$sort · last changed $date';
+  }
 
   @override
   String get tagDetailNewRule => '+ New rule';

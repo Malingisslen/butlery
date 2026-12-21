@@ -217,17 +217,18 @@ void main() {
       '419000',
     );
     await tester.pump();
-    expect(mfa.signInCodes, isEmpty, reason: 'nothing is sent by typing alone');
-    await tester.tap(find.byKey(const ValueKey('mfaChallenge.verify')));
-    await tester.pump();
-
-    expect(mfa.signInCodes, ['419000']);
+    expect(
+      mfa.signInCodes,
+      ['419000'],
+      reason: 'the sixth digit verifies without a tap',
+    );
   });
 
-  testWidgets('Verifiera stays off until six digits are there', (
+  testWidgets('Verifiera stays off and nothing is sent below six digits', (
     tester,
   ) async {
-    await tester.pumpWidget(_host(_FakeMfa(), _FakeAuth(), (_) {}));
+    final mfa = _FakeMfa();
+    await tester.pumpWidget(_host(mfa, _FakeAuth(), (_) {}));
     await _open(tester);
 
     FilledButton verify() => tester.widget<FilledButton>(
@@ -243,13 +244,7 @@ void main() {
     );
     await tester.pump();
     expect(verify().onPressed, isNull);
-
-    await tester.enterText(
-      find.byKey(const ValueKey('mfaChallenge.code')),
-      '419000',
-    );
-    await tester.pump();
-    expect(verify().onPressed, isNotNull);
+    expect(mfa.signInCodes, isEmpty);
   });
 
   testWidgets('a wrong code says so and does not sign in', (tester) async {
@@ -262,9 +257,7 @@ void main() {
       find.byKey(const ValueKey('mfaChallenge.code')),
       '123456',
     );
-    await tester.pump(); // Verifiera turns on at six digits
-    await tester.tap(find.byKey(const ValueKey('mfaChallenge.verify')));
-    await tester.pump();
+    await tester.pump(); // the sixth digit verifies
 
     expect(
       find.text(
@@ -273,6 +266,43 @@ void main() {
       findsOneWidget,
     );
     expect(auth.finishCalls, 0);
+  });
+
+  testWidgets('a wrong code is not sent again until it is edited', (
+    tester,
+  ) async {
+    final mfa = _FakeMfa()..codeOk = false;
+    await tester.pumpWidget(_host(mfa, _FakeAuth(), (_) {}));
+    await _open(tester);
+    final field = find.byKey(const ValueKey('mfaChallenge.code'));
+
+    await tester.enterText(field, '123456');
+    await tester.pumpAndSettle();
+    expect(mfa.signInCodes, ['123456']);
+
+    await tester.enterText(field, '12345');
+    await tester.pumpAndSettle();
+    expect(mfa.signInCodes, ['123456']);
+
+    await tester.enterText(field, '123450');
+    await tester.pumpAndSettle();
+    expect(mfa.signInCodes, ['123456', '123450']);
+  });
+
+  testWidgets('a digit replaced inside a whole code does not send it', (
+    tester,
+  ) async {
+    final mfa = _FakeMfa()..codeOk = false;
+    await tester.pumpWidget(_host(mfa, _FakeAuth(), (_) {}));
+    await _open(tester);
+    final field = find.byKey(const ValueKey('mfaChallenge.code'));
+
+    await tester.enterText(field, '123456');
+    await tester.pumpAndSettle();
+    await tester.enterText(field, '123450');
+    await tester.pumpAndSettle();
+
+    expect(mfa.signInCodes, ['123456']);
   });
 
   testWidgets('a right code signs in', (tester) async {
@@ -286,9 +316,7 @@ void main() {
       find.byKey(const ValueKey('mfaChallenge.code')),
       '419000',
     );
-    await tester.pump(); // Verifiera turns on at six digits
-    await tester.tap(find.byKey(const ValueKey('mfaChallenge.verify')));
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(); // the sixth digit verifies
 
     expect(result, MfaChallengeResult.signedIn);
     expect(auth.finishCalls, 1);
@@ -388,8 +416,6 @@ void main() {
         find.byKey(const ValueKey('mfaChallenge.code')),
         '419000',
       );
-      await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('mfaChallenge.verify')));
       await tester.pumpAndSettle();
     }
 

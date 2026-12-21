@@ -16,6 +16,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/seasonal/seasonal_month.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/offline/queued_change.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
@@ -82,9 +83,11 @@ final StateHost minaReceptShelfHost = minaReceptHostWith(
 
 /// [minaReceptHost], optionally with a never-cooked recipe or a forgotten
 /// favourite, which fill the discovery shelf (one shelf with tabs, one per
-/// kind) above the cards, and optionally in list mode.
+/// kind) above the cards, and optionally in list mode. Without [profile] the
+/// user service has no loaded profile, so Hem draws no "Byt rätt".
 StateHost minaReceptHostWith({
   bool dormantRecipe = false,
+  bool profile = true,
   bool forgottenFavorite = false,
   bool grid = true,
   bool photos = false,
@@ -140,7 +143,9 @@ StateHost minaReceptHostWith({
     TestServiceLocator.registerMock<PersistenceService>(
       _ViewModePersistence(grid: grid),
     );
-    TestServiceLocator.registerMock<UserService>(_SignedInUser());
+    TestServiceLocator.registerMock<UserService>(
+      _SignedInUser(profile: profile),
+    );
 
     TestServiceLocator.registerMock<FriendsViewModel>(
       MockFriendsViewModel(),
@@ -201,14 +206,31 @@ StateHost minaReceptHostWith({
 const _me = 'test-user-123';
 
 class _SignedInUser extends MockUserService {
-  _SignedInUser() {
+  _SignedInUser({required this.profile}) {
     when(() => addListener(any())).thenReturn(null);
     when(() => removeListener(any())).thenReturn(null);
   }
 
+  final bool profile;
+
   @override
   UserAllergenPreferences get allergenPreferences =>
       UserAllergenPreferences.defaults;
+
+  // Hem's "Byt rätt" needs a loaded profile: hemHouseholdPrefs returns null
+  // without one. `none` is declared, so no common-allergen floor is added.
+  @override
+  UserProfile? get currentUserProfile => profile
+      ? UserProfile(
+          uid: _me,
+          displayName: 'Malin',
+          email: 'test@example.com',
+          joinedAt: goldenNow,
+          lastActiveAt: goldenNow,
+          allergenPreferences: UserAllergenPreferences.none,
+          settingsMerged: true,
+        )
+      : null;
 
   @override
   String? get currentUserId => _me;

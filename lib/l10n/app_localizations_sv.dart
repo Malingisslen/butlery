@@ -145,6 +145,18 @@ class AppLocalizationsSv extends AppLocalizations {
       'Tolv eller fler tecken, eller tre ord du minns. Kravet står här – inte som ett fel efter att du skrivit.';
 
   @override
+  String get passwordRuleMet => 'Kravet är uppfyllt';
+
+  @override
+  String get authNewHere => 'Ny här?';
+
+  @override
+  String get authHaveAccount => 'Har du redan ett konto?';
+
+  @override
+  String get authUseEmailInstead => 'Använd e-post i stället';
+
+  @override
   String get guestUpgradeNameHint => 'Vad ska vi kalla dig?';
 
   @override
@@ -5182,7 +5194,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get cookingStepHintText =>
-      'Tips: håll inne ett steg för att starta en timer';
+      'Tryck på tiden: starta. Håll inne steget: ändra tiden.';
 
   @override
   String get shoppingClaimHintText =>
@@ -8297,6 +8309,13 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get onboardingImportPhotoCardTitle => 'Från en bild';
+
+  @override
+  String get onboardingImportArchiveCardTitle => 'Ur Butlerys arkiv';
+
+  @override
+  String get onboardingImportArchiveDescription =>
+      'Börja med Butlerys egna recept, redo att laga.';
 
   @override
   String get onboardingAgeGateBirthYearHint => 'Välj ett år';
@@ -14796,7 +14815,8 @@ class AppLocalizationsSv extends AppLocalizations {
   String get a11yRemoveOwnRating => 'Ta bort mitt betyg';
 
   @override
-  String get a11yCookingStepLongPressTimer => 'Långtryck för att starta timer';
+  String get a11yCookingStepLongPressTimer =>
+      'Långtryck för att ändra tiden på timern';
 
   @override
   String get a11yStartTimerForPhrase => 'Starta timer';
@@ -20914,16 +20934,26 @@ class AppLocalizationsSv extends AppLocalizations {
   String get cookbookStatRecipes => 'recept';
 
   @override
-  String get cookbookStatSort => 'sortering';
+  String get cookbookMetaSortedAlphabetical => 'Sorterad A–Ö';
 
   @override
-  String get cookbookStatSortAlphabetical => 'A–Ö';
+  String get cookbookMetaSortedCustom => 'Egen ordning';
 
   @override
-  String get cookbookStatSortCustom => 'Egen';
+  String filterShowResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Visa $count recept',
+      one: 'Visa 1 recept',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get cookbookStatUpdated => 'senast ändrad';
+  String cookbookMetaLine(String sort, String date) {
+    return '$sort · senast ändrad $date';
+  }
 
   @override
   String get tagDetailNewRule => '+ Ny regel';

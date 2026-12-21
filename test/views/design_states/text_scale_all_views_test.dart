@@ -50,18 +50,28 @@ void main() {
     required double textScale,
     required bool words,
   }) async {
-    final run = await pumpState(
+    // Dates are drawn text: without a fixed clock the widths depend on the
+    // day the suite runs.
+    final (overflows, exceptions, breaks) = await atFixedClock(
       tester,
-      screen.$1,
-      Brightness.light,
-      host: screen.$2,
-      size: size,
-      textScale: textScale,
+      () async {
+        final run = await pumpState(
+          tester,
+          screen.$1,
+          Brightness.light,
+          host: screen.$2,
+          size: size,
+          textScale: textScale,
+        );
+        final result = (
+          run.capture.overflows,
+          run.capture.exceptions,
+          words ? findMidWordBreaks(tester) : const <String>[],
+        );
+        await finishState(tester, run);
+        return result;
+      },
     );
-    final overflows = run.capture.overflows;
-    final exceptions = run.capture.exceptions;
-    final breaks = words ? findMidWordBreaks(tester) : const <String>[];
-    await finishState(tester, run);
     expect(overflows, isEmpty, reason: 'overflow');
     expect(exceptions, isEmpty, reason: 'exception');
     if (words) expect(breaks, isEmpty);
