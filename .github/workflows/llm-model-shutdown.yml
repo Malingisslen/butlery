@@ -1,0 +1,84 @@
+# BUT-2596: warns before Google closes an AI model the server calls. The dates
+# live in functions/src/llm/model-shutdown-dates.ts. A model close to its date
+# opens an issue for Malin (or comments on the open one) and turns this run red.
+name: AI model shutdown dates
+
+on:
+  schedule:
+    - cron: "15 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: functions/package-lock.json
+
+      - working-directory: functions
+        run: npm ci
+
+      - name: Find models close to shutdown
+        id: check
+        working-directory: functions
+        run: |
+          set -euo pipefail
+          warnings="$(npx ts-node src/admin/check-model-shutdown.ts)"
+          echo "$warnings"
+          echo "warnings=$warnings" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update the issue
+        uses: actions/github-script@v7
+        env:
+          WARNINGS: ${{ steps.check.outputs.warnings }}
+        with:
+          script: |
+            const OWNER_HANDLE = 'Malingisslen';
+            const TITLE = 'AI-modell stängs snart';
+            const warnings = JSON.parse(process.env.WARNINGS);
+            const { owner, repo } = context.repo;
+            const open = await github.paginate(github.rest.issues.listForRepo, {
+              owner, repo, state: 'open', creator: 'github-actions[bot]', per_page: 100,
+            });
+            const issue = open.find((i) => i.title === TITLE && !i.pull_request);
+
+            if (warnings.length === 0) {
+              if (issue) {
+                await github.rest.issues.createComment({
+                  owner, repo, issue_number: issue.number,
+                  body: 'Ingen modell är nära sitt slutdatum längre. Stänger ärendet.',
+                });
+                await github.rest.issues.update({
+                  owner, repo, issue_number: issue.number, state: 'closed',
+                });
+              }
+              return;
+            }
+
+            const list = warnings.map((w) => w.daysLeft >= 0
+              ? `- \`${w.modelId}\` kan stängas ${w.shutdownOn}, om ${w.daysLeft} dagar`
+              : `- \`${w.modelId}\` kunde stängas redan ${w.shutdownOn}`).join('\n');
+            const body = `@${OWNER_HANDLE} Google kan snart stänga en AI-modell som läser recept i appen:\n\n${list}\n\n` +
+              'Be Claude välja en ersättare och jämföra den med dagens modell. ' +
+              'Datumen ligger i `functions/src/llm/model-shutdown-dates.ts`, ' +
+              'arbetsgången i `docs/architecture/llm-versions.md`.';
+            if (issue) {
+              await github.rest.issues.createComment({
+                owner, repo, issue_number: issue.number, body,
+              });
+            } else {
+              await github.rest.issues.create({
+                owner, repo, title: TITLE, body, assignees: [OWNER_HANDLE],
+              });
+            }
+            core.setFailed(`Close to shutdown: ${warnings.map((w) => w.modelId).join(', ')}`);

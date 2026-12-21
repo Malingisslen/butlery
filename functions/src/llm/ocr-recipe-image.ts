@@ -19,7 +19,7 @@ import {
 } from "../shared/ocr-url-validator";
 import {
   describeError,
-  geminiErrorStatus,
+  isModelNotFoundError,
   type GeminiModel,
   type GeminiRequest,
   type GeminiResponse,
@@ -287,13 +287,7 @@ export function photoModelFor(profile: ModelProfile): GeminiModel {
 const callVertexProfile: OcrModelCall = (profile, request) =>
   photoModelFor(profile).generateContent(request);
 
-/**
- * True when Vertex answered 404 / NOT_FOUND, which is how it reports a model
- * that this project is not served (or that was retired).
- */
-export function isModelNotFoundError(error: unknown): boolean {
-  return geminiErrorStatus(error) === 404;
-}
+export { isModelNotFoundError };
 
 export async function defaultPerformOcr(
   args: OcrPerformArgs,
@@ -739,8 +733,8 @@ export async function runOcrRecipeImage(
         promptVersion: retryResult.promptVersion ?? promptVersion,
         retryCount: retryResult.retryCount,
         retryOutcome: retryResult.retryOutcome,
-        // The returned recipe came from structureRecipe on the text model.
-        modelId: MODEL_ID,
+        // The returned recipe came from structureRecipe, not the photo call.
+        modelId: retryResult.modelId ?? MODEL_ID,
       };
     }
 

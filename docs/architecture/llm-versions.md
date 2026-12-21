@@ -11,8 +11,18 @@ export const VISION_MODEL = "gemini-3.1-flash-lite";
 ```
 
 Text calls use `TEXT_PROFILE` (`VERTEX_LOCATION`); the recipe-photo call
-(`ocrRecipeImage`) uses `VISION_PROFILE` (`VISION_LOCATION`), and falls back to `TEXT_PROFILE` only when Vertex
-answers NOT_FOUND.
+(`ocrRecipeImage`) uses `VISION_PROFILE` (`VISION_LOCATION`). Each falls back
+to the other profile, once, only when Vertex answers NOT_FOUND. The fallbacks
+log `structure_recipe.text_model_not_found` and
+`ocr_recipe_image.vision_model_not_found`.
+
+## Shutdown dates
+
+`functions/src/llm/model-shutdown-dates.ts` holds the date Google may close
+each model. `.github/workflows/llm-model-shutdown.yml` reads it every Monday
+and opens an issue for Malin from 90 days before. A new model needs a row
+there; a test compares it with the price table. A date that is already known
+while a replacement is being chosen can be snoozed, with a reason.
 
 `MODEL_ID` is exported separately so analytics events stamp the actual model
 used per call rather than a derived name.
@@ -60,7 +70,7 @@ After deploy, every Vertex-fronted call writes `modelId` into the structured
 log:
 
 ```
-{ "event": "structure_recipe.complete", ..., "modelId": "gemini-2.0-flash-001" }
+{ "event": "structure_recipe.complete", ..., "modelId": "<TEXT_MODEL>" }
 ```
 
 Cloud Logging filter to confirm rollout:
@@ -68,7 +78,7 @@ Cloud Logging filter to confirm rollout:
 ```
 resource.type="cloud_function"
 jsonPayload.event="structure_recipe.complete"
-jsonPayload.modelId="gemini-2.0-flash-001"
+jsonPayload.modelId="<TEXT_MODEL>"
 ```
 
 A non-zero count for the new `modelId` within ~5 min of deploy confirms the
@@ -84,7 +94,7 @@ quality / cost regressions to the version the call ran under.
 `gemini-client.ts`. Per-1M-token pricing is co-located with the model
 constant so a version bump that changes pricing is a single-file change.
 
-Pricing source: Vertex AI EU region, gemini-2.0-flash family —
+Pricing source: Vertex AI, non-global (EU) rates —
 [Vertex AI pricing](https://cloud.google.com/vertex-ai/generative-ai/pricing).
 Re-verify on every bump.
 
@@ -96,3 +106,4 @@ Re-verify on every bump.
 | 2026-06-03 | `gemini-2.5-flash-lite` + region `europe-west1`→`eu` | BUT-1187: forced migration — Google retired `gemini-2.0-flash-001` on 2026-06-01 (Vertex returned 404, all imports failing). `gemini-2.5-flash-lite` is the GA cost-parity replacement for the 2.0-flash tier; natively multimodal, drop-in. Region moved europe-west1→`eu` multi-region (still EU-resident) because 2.5-series models aren't reliably served in europe-west1 single-region. Not a quarterly golden-test bump (incident response). **Needs deploy-time live verification + residency ratification (BUT-1187).** |
 | 2026-10-22 | `gemini-2.5-flash-lite` + region `europe-west1`→`europe-west4` | BUT-2431: `butlery-prod` gets NOT_FOUND for both `gemini-2.5-flash-lite` and `gemini-2.5-flash` in `europe-west1`; both answer in `europe-west4` for `butlery-prod` and `butlery-app-staging` (probed 2026-10-22). Still EU-resident. |
 | 2026-11-11 | Photo call (`ocrRecipeImage`) → `gemini-3.1-flash-lite`, location `eu` via `apiEndpoint` `aiplatform.eu.rep.googleapis.com` | Malin's decision 2026-11-11 ("Byt till 3.1 Flash-Lite"), after a measurement on cookbook pages. Text calls stay on `gemini-2.5-flash-lite` in `europe-west4`. The cost delta (about 3x per photo, list price $0.275/$1.65 per 1M in/out read 2026-11-11) deliberately exceeds the 20 % gate above, by her decision. `thinkingLevel: MINIMAL`. A NOT_FOUND falls back to the text profile once. Google lists shutdown of `gemini-3.1-flash-lite` on 2027-05-07. |
+| 2026-12-22 | No bump. Text calls got a NOT_FOUND fallback to `gemini-3.1-flash-lite` in `eu` | BUT-2596: `gemini-2.5-flash-lite` passed its listed shutdown (2026-10-20) but answered in both projects on 2026-12-21. Malin chose to try Claude Haiku before replacing it. The comparison is run with `.github/workflows/model-compare.yml`; its results are in the ticket. |
