@@ -26200,12 +26200,6 @@ abstract class AppLocalizations {
   /// **'Se ditt förslag'**
   String get recipeSuggestionSeeMine;
 
-  /// P5-U27b: the owner's action that opens a suggestion made to their recipe.
-  ///
-  /// In sv, this message translates to:
-  /// **'Se förslaget'**
-  String get recipeSuggestionSee;
-
   /// The owner's row at the top of a recipe: suggestions, a share request and unread comments waiting. Only shown when count >= 1.
   ///
   /// In sv, this message translates to:
@@ -26217,42 +26211,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Visa vad som väntar'**
   String get a11yRecipeWaitingRowOpen;
-
-  /// P5-U27b: owner's notice in recipe detail; name = who suggested it.
-  ///
-  /// In sv, this message translates to:
-  /// **'{name} föreslår en ändring i receptet.'**
-  String recipeSuggestionFromOne(String name);
-
-  /// P5-U27b: owner's notice when the suggester's name is unknown.
-  ///
-  /// In sv, this message translates to:
-  /// **'En medlem föreslår en ändring i receptet.'**
-  String get recipeSuggestionFromOneUnnamed;
-
-  /// P5-U27b: owner's notice when more than one suggestion waits; count >= 2.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 förslag på ändring väntar} other{{count} förslag på ändringar väntar}} på dig.'**
-  String recipeSuggestionFromMany(int count);
-
-  /// P5-U27b: suggester's notice in recipe detail; date = when the 7 days end, written as content-style-guide.md:25.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ditt förslag väntar på ägaren. Det sparas till {date}.'**
-  String recipeSuggestionMinePending(String date);
-
-  /// P5-U27b: suggester's notice after the owner accepted.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ägaren tog in ditt förslag i receptet.'**
-  String get recipeSuggestionMineAccepted;
-
-  /// P5-U27b: suggester's notice after the owner dismissed; date = when the 7 days end.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ägaren avvisade ditt förslag. Det sparas till {date}.'**
-  String recipeSuggestionMineDismissed(String date);
 
   /// P5-U27b: title of the view that shows one suggestion.
   ///
@@ -26901,24 +26859,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Någon annan ändrade samtidigt. Din ändring ersatte ditt förra förslag och sparas i 7 dagar.'**
   String get conflictBannerBodySuggestionReplacedUnnamed;
-
-  /// Q6-12 = B: owner's notice in recipe detail when the one waiting suggestion was replaced by a newer edit; name = who suggested it.
-  ///
-  /// In sv, this message translates to:
-  /// **'{name} har uppdaterat sitt förslag till receptet.'**
-  String recipeSuggestionFromOneUpdated(String name);
-
-  /// Q6-12 = B: recipeSuggestionFromOneUpdated when the suggester's name is unknown.
-  ///
-  /// In sv, this message translates to:
-  /// **'En medlem har uppdaterat sitt förslag till receptet.'**
-  String get recipeSuggestionFromOneUpdatedUnnamed;
-
-  /// Q6-12 = B: owner's notice when more than one suggestion waits and some were replaced by newer edits; count >= 2, updated >= 1.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 förslag på ändring väntar} other{{count} förslag på ändringar väntar}} på dig. {updated, plural, =1{Ett av dem är uppdaterat.} other{{updated} av dem är uppdaterade.}}'**
-  String recipeSuggestionFromManyUpdated(int count, int updated);
 
   /// Intro line for the owner when the suggestion replaced an earlier one.
   ///

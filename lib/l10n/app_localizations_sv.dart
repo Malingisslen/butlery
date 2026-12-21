@@ -17026,9 +17026,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeSuggestionSeeMine => 'Se ditt förslag';
 
   @override
-  String get recipeSuggestionSee => 'Se förslaget';
-
-  @override
   String recipeWaitingRow(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -17041,40 +17038,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get a11yRecipeWaitingRowOpen => 'Visa vad som väntar';
-
-  @override
-  String recipeSuggestionFromOne(String name) {
-    return '$name föreslår en ändring i receptet.';
-  }
-
-  @override
-  String get recipeSuggestionFromOneUnnamed =>
-      'En medlem föreslår en ändring i receptet.';
-
-  @override
-  String recipeSuggestionFromMany(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count förslag på ändringar väntar',
-      one: '1 förslag på ändring väntar',
-    );
-    return '$_temp0 på dig.';
-  }
-
-  @override
-  String recipeSuggestionMinePending(String date) {
-    return 'Ditt förslag väntar på ägaren. Det sparas till $date.';
-  }
-
-  @override
-  String get recipeSuggestionMineAccepted =>
-      'Ägaren tog in ditt förslag i receptet.';
-
-  @override
-  String recipeSuggestionMineDismissed(String date) {
-    return 'Ägaren avvisade ditt förslag. Det sparas till $date.';
-  }
 
   @override
   String get recipeSuggestionTitle => 'Förslag till ändring';
@@ -17513,32 +17476,6 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get conflictBannerBodySuggestionReplacedUnnamed =>
       'Någon annan ändrade samtidigt. Din ändring ersatte ditt förra förslag och sparas i 7 dagar.';
-
-  @override
-  String recipeSuggestionFromOneUpdated(String name) {
-    return '$name har uppdaterat sitt förslag till receptet.';
-  }
-
-  @override
-  String get recipeSuggestionFromOneUpdatedUnnamed =>
-      'En medlem har uppdaterat sitt förslag till receptet.';
-
-  @override
-  String recipeSuggestionFromManyUpdated(int count, int updated) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count förslag på ändringar väntar',
-      one: '1 förslag på ändring väntar',
-    );
-    String _temp1 = intl.Intl.pluralLogic(
-      updated,
-      locale: localeName,
-      other: '$updated av dem är uppdaterade.',
-      one: 'Ett av dem är uppdaterat.',
-    );
-    return '$_temp0 på dig. $_temp1';
-  }
 
   @override
   String recipeSuggestionIntroOwnerUpdated(String name, String title) {
