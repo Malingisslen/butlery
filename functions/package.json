@@ -276,6 +276,7 @@
     "test:finish-guest-upgrade": "ts-node src/__tests__/finish-guest-upgrade.test.ts",
     "test:caller-eligibility-guest": "ts-node src/__tests__/caller-eligibility-guest.test.ts",
     "test:mfa-backup-codes": "ts-node src/__tests__/mfa-backup-codes.test.ts",
+    "test:sign-in-pass": "ts-node src/__tests__/sign-in-pass.test.ts",
     "test:revoke-other-sessions": "ts-node src/__tests__/revoke-other-sessions.test.ts",
     "test:set-profile-searchability": "ts-node src/__tests__/set-profile-searchability.test.ts",
     "test:feedback-email-failure": "ts-node src/__tests__/feedback-email-failure.test.ts",

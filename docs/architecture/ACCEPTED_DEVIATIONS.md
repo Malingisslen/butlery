@@ -6752,6 +6752,17 @@ Decided with the gate (ADR-0034; Malin 2026-10-24, "Lösenord med verifiering").
   on that one device; every later sign-in is refused". `signUpSessionOf` lets an unverified
   sign-in through while the account was created less than `SIGN_UP_SESSION_WINDOW_MS` (two
   minutes) ago; after that every unverified sign-in is refused.
+- **Superseded 2026-12-21 (BUT-2590), "after that every unverified sign-in is refused":**
+  `beforeSignInAllowlist` lets an unverified password sign-in through when `consumeSignInPass`
+  finds a valid pass (`system_rate_limits/{uid}_signInPass`, 60 seconds, deleted when read), or
+  when the account carries the `deletionScheduledFor` claim (Malin 2026-12-21, "Släpp igenom den
+  som redan är inloggad", "Ja, tillåt ångra i 7 dagar"). `issueSignInPass` gives a pass only to a
+  password session that is not revoked, on an account that is not disabled. The pass names the
+  account and not the session: whoever knows the password can use it within the 60 seconds, so a
+  squatter with a live session can admit another device until the owner resets the password.
+- **The pass is not in the Art. 15 export (BUT-2138's line for `system_rate_limits`).** It holds
+  two timestamps. An unspent pass stays until account erasure or `cleanupOldRateLimits`; one
+  written while the account is being erased stays until that cleanup (BUT-2590, 2026-12-21).
 - **An erased admin's uid stays on their invites until the invites expire** (BUT-2474, Malin
   2026-10-28). Each `signup_allowlist` document carries the inviting admin's uid in `invitedBy`,
   and the deletion cascade does not reach the collection. The document goes when it is used, when

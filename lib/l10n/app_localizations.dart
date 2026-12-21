@@ -722,6 +722,12 @@ abstract class AppLocalizations {
   /// **'Autentiseringsfel ({code}). Logga in igen.'**
   String errorAuthenticationWithCode(String code);
 
+  /// No description provided for @errorPasswordRecheckRefused.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att kontrollera lösenordet just nu. Försök igen senare.'**
+  String get errorPasswordRecheckRefused;
+
   /// No description provided for @errorSignupClosed.
   ///
   /// In sv, this message translates to:

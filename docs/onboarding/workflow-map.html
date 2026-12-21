@@ -4204,7 +4204,7 @@
         {
           "from": "ds-auth",
           "to": "cf-signup-allowlist",
-          "payload": "beforeUserCreated släpper bara igenom en adress på gästlistan (signup_allowlist, läst och raderad i en transaktion när adressen är bevisad); beforeUserSignedIn nekar ett obekräftat lösenordskonto efter registreringssessionen; av bara när system/config.signupAllowlistEnabled är exakt false",
+          "payload": "beforeUserCreated släpper bara igenom en adress på gästlistan (signup_allowlist, läst och raderad i en transaktion när adressen är bevisad); beforeUserSignedIn nekar ett obekräftat lösenordskonto efter registreringssessionen, utom vid en lösenordskontroll med engångspass från issueSignInPass och medan kontot väntar på radering; av bara när system/config.signupAllowlistEnabled är exakt false",
           "transport": "Auth trigger",
           "verified": true
         },
