@@ -12756,6 +12756,34 @@
   "@hemSwapSuggestion": {
     "description": "HEM-HERO: changes the suggested recipe to the next safe one."
   },
+  "hemNotTonight": "Not tonight",
+  "@hemNotTonight": {
+    "description": "HEM: moves tonight's dinner to another day."
+  },
+  "hemNotTonightMoved": "{dish} moved to {day}",
+  "@hemNotTonightMoved": {
+    "description": "HEM: band after Inte i kväll.",
+    "placeholders": {
+      "dish": {"type": "String"},
+      "day": {"type": "String"}
+    }
+  },
+  "hemNotTonightUndo": "Undo",
+  "@hemNotTonightUndo": {
+    "description": "HEM: moves the dinner back."
+  },
+  "hemNotTonightChange": "Change",
+  "@hemNotTonightChange": {
+    "description": "HEM: pick another day for the moved dinner."
+  },
+  "hemNotTonightPickDay": "Move to",
+  "@hemNotTonightPickDay": {
+    "description": "HEM: title of the day sheet."
+  },
+  "hemNotTonightNoDay": "No day left this week to move it to",
+  "@hemNotTonightNoDay": {
+    "description": "HEM: nothing to move to."
+  },
   "hemSwapDish": "Change dish",
   "@hemSwapDish": {
     "description": "HEM-HERO: Hem. Opens the week menu to change the planned dish."

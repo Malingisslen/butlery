@@ -35,6 +35,7 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/hem/hem_viewmodel.dart';
+import 'package:butlery/views/hem/hem_not_tonight.dart';
 import 'package:butlery/views/hem/hem_plan_states.dart';
 import 'package:butlery/views/hem/hem_week_review.dart';
 import 'package:butlery/widgets/common/butlery_focus_ring.dart';
@@ -104,7 +105,7 @@ class HemSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: viewModel,
+      listenable: Listenable.merge([viewModel, viewModel.dinnerMover]),
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -146,7 +147,7 @@ class HemSection extends StatelessWidget {
         ];
       case HemPlanStatus.ready:
         final hero = viewModel.hero;
-        if (hero == null) return [HemWeekReview(hem: viewModel)];
+        if (hero == null) return [_place()];
         final fetchedAt = viewModel.fetchedAt;
         return [
           const SizedBox(height: AppDimensions.space8),
@@ -160,13 +161,23 @@ class HemSection extends StatelessWidget {
                 ? viewModel.canSwapSuggestion
                 : viewModel.canSwapDish,
             cooksTonight: viewModel.cooksTonight,
+            onNotTonight: viewModel.dinnerMover.canMove
+                ? () => unawaited(
+                    moveTonightDinner(context, viewModel.dinnerMover),
+                  )
+                : null,
           ),
           if (!isOnline && fetchedAt != null)
             HemFetchedAtLine(fetchedAt: fetchedAt),
-          HemWeekReview(hem: viewModel),
+          _place(),
         ];
     }
   }
+
+  /// The one place under Ikväll: the moved-dinner band, else Hur gick veckan.
+  Widget _place() => viewModel.dinnerMover.moved != null
+      ? HemDinnerMovedBand(mover: viewModel.dinnerMover)
+      : HemWeekReview(hem: viewModel);
 }
 
 /// The date line and the greeting (#hemrecept :128-131; #hemtom :101-102).
@@ -257,6 +268,7 @@ class HemTonightCard extends StatelessWidget {
     required this.onSwap,
     this.canSwap = true,
     this.cooksTonight = false,
+    this.onNotTonight,
     super.key,
   });
 
@@ -270,6 +282,10 @@ class HemTonightCard extends StatelessWidget {
   /// The signed-in person is the cook of tonight's dish.
   final bool cooksTonight;
 
+  /// "Inte i kväll"; null hides the button.
+  final VoidCallback? onNotTonight;
+
+  static const Key notTonightKey = ValueKey('hem-not-tonight');
   static const Key startCookingKey = ValueKey('hem-start-cooking');
   static const Key swapKey = ValueKey('hem-swap-dish');
   static const Key cardKey = ValueKey('hem-tonight-card');
@@ -413,6 +429,14 @@ class HemTonightCard extends StatelessWidget {
                           ),
                           onPressed: () => onStartCooking(recipe),
                         ),
+                      if (onNotTonight != null)
+                        ActionButtons.actionButton(
+                          context,
+                          key: notTonightKey,
+                          label: l10n.hemNotTonight,
+                          style: ActionButtonStyle.outlinedOnInk,
+                          onPressed: onNotTonight,
+                        ),
                       if (hero.allInPantry)
                         Text(
                           l10n.hemAllInPantry,
@@ -444,35 +468,5 @@ class HemTonightCard extends StatelessWidget {
     final day = DateTime(2024, 1, isoWeekday);
     final text = DateFormat('EEEE', locale).format(day);
     return text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
-  }
-}
-
-/// "Planen hämtades 07:12 – kan ha ändrats av någon annan sedan dess."
-class HemFetchedAtLine extends StatelessWidget {
-  const HemFetchedAtLine({required this.fetchedAt, super.key});
-
-  final DateTime fetchedAt;
-
-  @override
-  Widget build(BuildContext context) {
-    final locale = Localizations.localeOf(context).toLanguageTag();
-    final time = DateFormat.Hm(locale).format(fetchedAt);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppDimensions.layoutMargin,
-        AppDimensions.space8,
-        AppDimensions.layoutMargin,
-        0,
-      ),
-      child: Text(
-        context.l10n.hemPlanFetchedAt(time),
-        key: const ValueKey('hem-fetched-at'),
-        // text.secondary on paper, colorScheme.onSurfaceVariant: #5B6959
-        // light, #A9B2A0 dark (tokens.json).
-        style: AppTextStyles.labelMedium.copyWith(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
-      ),
-    );
   }
 }

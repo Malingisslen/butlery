@@ -1,0 +1,80 @@
+// "Inte i kväll" moves tonight's dinner to a free later dinner; with none, it
+// trades places with a later dish that is not fixed; with none of those it
+// answers null rather than guess.
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/services/menu/pick_new_dinner_day.dart';
+
+WeeklyMenuPlanEntry _dinner(DayOfWeek day, {String title = 'Rätt'}) =>
+    WeeklyMenuPlanEntry.create(
+      day: day,
+      slot: MealSlot.middag,
+      recipeId: 'r-${day.name}',
+      recipeTitle: title,
+    );
+
+WeeklyMenuPlan _plan(List<WeeklyMenuPlanEntry> entries) => WeeklyMenuPlan.empty(
+  userId: 'u1',
+  date: DateTime(2026, 7, 9),
+).copyWith(entries: entries);
+
+void main() {
+  test('takes the first free dinner later in the week', () {
+    final plan = _plan([_dinner(DayOfWeek.thu), _dinner(DayOfWeek.fri)]);
+    final pick = pickNewDinnerDay(
+      plan: plan,
+      today: DayOfWeek.thu,
+      fixedDays: const {},
+    );
+    expect(pick?.day, DayOfWeek.sat);
+    expect(pick?.swapWithEntryId, isNull);
+  });
+
+  test('never takes a fixed day, empty or not', () {
+    final plan = _plan([_dinner(DayOfWeek.thu)]);
+    final pick = pickNewDinnerDay(
+      plan: plan,
+      today: DayOfWeek.thu,
+      fixedDays: const {DayOfWeek.fri},
+    );
+    expect(pick?.day, DayOfWeek.sat);
+  });
+
+  test(
+    'trades with the first later dish that is not fixed when none is free',
+    () {
+      final fri = _dinner(DayOfWeek.fri);
+      final sat = _dinner(DayOfWeek.sat);
+      final sun = _dinner(DayOfWeek.sun);
+      final plan = _plan([_dinner(DayOfWeek.thu), fri, sat, sun]);
+      final pick = pickNewDinnerDay(
+        plan: plan,
+        today: DayOfWeek.thu,
+        fixedDays: const {DayOfWeek.fri},
+      );
+      expect(pick?.day, DayOfWeek.sat);
+      expect(pick?.swapWithEntryId, sat.id);
+    },
+  );
+
+  test('answers null on a Sunday and when every later day is fixed', () {
+    final plan = _plan([_dinner(DayOfWeek.sun)]);
+    expect(
+      pickNewDinnerDay(
+        plan: plan,
+        today: DayOfWeek.sun,
+        fixedDays: const {},
+      ),
+      isNull,
+    );
+    expect(
+      pickNewDinnerDay(
+        plan: _plan([_dinner(DayOfWeek.sat)]),
+        today: DayOfWeek.sat,
+        fixedDays: const {DayOfWeek.sun},
+      ),
+      isNull,
+    );
+  });
+}

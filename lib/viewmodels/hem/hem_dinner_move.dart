@@ -1,0 +1,103 @@
+// lib/viewmodels/hem/hem_dinner_move.dart
+//
+// "Inte i kväll" on Hem: tonight's dinner moves to another day of the week,
+// and Ångra moves it back.
+library;
+
+import 'package:collection/collection.dart';
+
+import 'package:butlery/models/menu/lunchbox_plan.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/user_profile.dart';
+import 'package:butlery/services/menu/lunchbox_follow.dart';
+import 'package:butlery/services/menu/own_week_choices.dart';
+import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
+import 'package:butlery/viewmodels/hem/hem_dish_swap.dart';
+
+/// A dinner moved from [from] to [to] in the week of [weekOf].
+class HemDinnerMove {
+  const HemDinnerMove({
+    required this.weekOf,
+    required this.entryId,
+    required this.title,
+    required this.from,
+    required this.to,
+  });
+
+  final DateTime weekOf;
+  final String entryId;
+  final String title;
+  final DayOfWeek from;
+  final DayOfWeek to;
+
+  /// Ångra, or a second move: the same dish from [to] to [newTo].
+  HemDinnerMove movedTo(DayOfWeek newTo) => HemDinnerMove(
+    weekOf: weekOf,
+    entryId: entryId,
+    title: title,
+    from: to,
+    to: newTo,
+  );
+
+  HemDinnerMove get reversed => movedTo(from);
+}
+
+/// [busy]: another move is still being saved; the caller says nothing.
+enum HemMoveStatus { moved, noDay, unchanged, busy, readFailed, saveFailed }
+
+class HemMoveResult {
+  const HemMoveResult(this.status, [this.move]);
+
+  final HemMoveStatus status;
+
+  /// The move made; null unless [status] is [HemMoveStatus.moved].
+  final HemDinnerMove? move;
+}
+
+typedef HemMoveDinner = Future<HemDishWrite> Function(HemDinnerMove move);
+
+/// Writes [move] into the week through the Meny tab's own move
+/// ([WeeklyMenuPlanService.moveEntry]: a free day is taken, an occupied one
+/// trades places), leftover lunchboxes kept on their middag, read fresh and
+/// saved as a new revision of what was read. Throws when the save is refused.
+Future<HemDishWrite> hemMoveDinner(
+  WeeklyMenuPlanService service,
+  HemDinnerMove move, {
+  required Recipe? Function(String recipeId) recipeById,
+  required UserProfile? Function() profile,
+}) async {
+  final read = await service.readWeek(move.weekOf);
+  if (read.readFailed) return HemDishWrite.readFailed;
+  final before = read.plan;
+  final entry = before.entries.firstWhereOrNull((e) => e.id == move.entryId);
+  if (entry == null ||
+      entry.day != move.from ||
+      entry.slot != MealSlot.middag) {
+    return HemDishWrite.changed;
+  }
+  final moved = service.moveEntry(
+    plan: before,
+    entryId: move.entryId,
+    toDay: move.to,
+    toSlot: MealSlot.middag,
+  );
+  if (identical(moved, before)) return HemDishWrite.changed;
+  final followed = LunchboxFollow.apply(
+    before: before,
+    after: moved,
+    suitsLunchbox: (id) {
+      final recipe = recipeById(id);
+      return recipe != null && LunchboxSuitability.suits(recipe);
+    },
+  ).plan;
+  await service.save(
+    OwnWeekChoices.apply(
+      followed,
+      previous: before,
+      profile: profile(),
+      recipeById: recipeById,
+    ),
+  );
+  return HemDishWrite.saved;
+}
