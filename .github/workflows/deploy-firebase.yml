@@ -82,8 +82,8 @@ concurrency:
 jobs:
   # BUT-2425: production waits for a green staging verdict on the same backend
   # code. A red verdict stops the run before anything signs in to production.
-  # Staging runs skip it. While staging is
-  # still settling it waits (scripts/staging_gate.sh) instead of failing.
+  # Staging runs skip it. While staging is still settling it waits
+  # (scripts/staging_gate.sh) instead of failing.
   staging-gate:
     name: Staging must be green
     if: (inputs.environment || 'production') == 'production'
