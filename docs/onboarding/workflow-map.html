@@ -2335,7 +2335,7 @@
     },
     {
       "id": "svc-local-reminder",
-      "label": "LocalReminderService — lokal planeringspåminnelse",
+      "label": "LocalReminderService — lokala påminnelser (planera veckan, tina)",
       "context": "service",
       "path": "lib/services/notifications/local_reminder_service.dart"
     },
@@ -8583,14 +8583,14 @@
         {
           "from": "v-butlery-app",
           "to": "svc-local-reminder-bootstrap",
-          "payload": "startFromLocator() vid första bygget: lyssnar på inloggningen (ny användare → köa påminnelser, utloggning/kontobyte → avboka den gamla användarens) och lämnar en kallstartstryck till routern efter första bildrutan. Bara när flaggan enable_planning_reminder är på",
+          "payload": "startFromLocator() vid första bygget: lyssnar på inloggningen (ny användare → köa påminnelser, utloggning/kontobyte → avboka den gamla användarens) och lämnar en kallstartstryck till routern efter första bildrutan. Planeringspåminnelsen köas bara när flaggan enable_planning_reminder är på; tinapåminnelsen räknas om en gång per dygn för den som slagit på den",
           "transport": "method call",
           "verified": true
         },
         {
           "from": "svc-local-reminder-bootstrap",
           "to": "svc-local-reminder",
-          "payload": "syncOnStart/reschedule/cancelAll — schemalägger lokala notiser fyra veckor framåt, hoppar över veckor som redan har en meny, payload local:planning:<måndag>; ingen server inblandad",
+          "payload": "syncOnStart/reschedule/cancelAll — schemalägger lokala notiser fyra veckor framåt, hoppar över veckor som redan har en meny, payload local:planning:<måndag>, och tinapåminnelser kvällen före en middag (local:thaw:<dag>); ingen server inblandad",
           "transport": "method call",
           "verified": true
         },
