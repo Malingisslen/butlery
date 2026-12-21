@@ -354,7 +354,7 @@ extension RecipeFormLayout on RecipeFormPageState {
           failurePeriod: viewModel.autoSaveFailurePeriod,
           color: cs.onSurface,
         ),
-        if (isEdit && recipe != null) RecipeFormCollabBadge(recipe: recipe),
+        if (isEdit && recipe != null) RecipeFormCollabStatus(recipe: recipe),
       ],
       // iOS has no key to put the keyboard away, and it covers Spara in the
       // bottom bar: a tap outside a field or a drag of the list does.

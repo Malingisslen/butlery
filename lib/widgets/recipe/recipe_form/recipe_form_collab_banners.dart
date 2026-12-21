@@ -54,10 +54,10 @@ class RecipeFormCollabBanners extends StatelessWidget {
   }
 }
 
-/// Shared editing is carried by this badge and the banner, not by a tinted
+/// Shared editing is carried by this label and the banner, not by a tinted
 /// bar.
-class RecipeFormCollabBadge extends StatelessWidget {
-  const RecipeFormCollabBadge({super.key, required this.recipe});
+class RecipeFormCollabStatus extends StatelessWidget {
+  const RecipeFormCollabStatus({super.key, required this.recipe});
 
   final Recipe recipe;
 

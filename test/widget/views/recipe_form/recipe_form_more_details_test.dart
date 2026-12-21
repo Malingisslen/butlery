@@ -439,7 +439,7 @@ void main() {
       expect(find.byType(RecipeFormPage), findsOneWidget);
       expect(tester.takeException(), isNull);
       expect(find.byType(RecipeFormCollabBanners), findsNothing);
-      expect(find.byType(RecipeFormCollabBadge), findsNothing);
+      expect(find.byType(RecipeFormCollabStatus), findsNothing);
     });
 
     testWidgets('an edit of a shared recipe shows the collaboration banner '
