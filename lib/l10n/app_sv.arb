@@ -9285,10 +9285,19 @@
   "weeklyMenuPrevWeek": "Föregående vecka",
   "weeklyMenuNextWeek": "Nästa vecka",
   "weeklyMenuTodayBadge": "I dag",
-  "weeklyMenuNewMark": "ny",
+  "weeklyMenuNewMark": "Ny",
   "weeklyMenuLegendNew": "ny",
   "weeklyMenuLegendAllergen": "tål inte",
   "weeklyMenuLegendPresence": "hemma, om inte alla",
+  "weeklyMenuRowMoreFacts": "+{count}",
+  "@weeklyMenuRowMoreFacts": {
+    "description": "V-49: the list row under a dish shows its first quiet fact and this for the rest, after a dot.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "weeklyMenuCellEaters": "{count} äter",
   "@weeklyMenuCellEaters": {
     "description": "Calendar cell: how many eat this meal.",
@@ -13837,7 +13846,7 @@
   "@mealAllergenScopeOnAction": {
     "description": "BUT-2362: confirm button of the per-meal allergen dialog"
   },
-  "menuAllergenUnsafeAtMeal": "Innehåller något som någon hemma inte tål",
+  "menuAllergenUnsafeAtMeal": "Innehåller något som någon hemma undviker",
   "@menuAllergenUnsafeAtMeal": {
     "description": "BUT-2362: tooltip and screen-reader label of the calendar warning on a lunch or dinner dish"
   },

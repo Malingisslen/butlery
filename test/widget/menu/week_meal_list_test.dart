@@ -244,13 +244,13 @@ void main() {
     });
   });
 
-  testWidgets('a freshly placed dish is marked ny under its name', (
+  testWidgets('a freshly placed dish is marked Ny under its name', (
     tester,
   ) async {
     when(() => vm.isRecentlyPlaced(entries.first.id)).thenReturn(true);
     await tester.pumpWidget(host());
 
-    expect(find.text('· ny'), findsOneWidget);
+    expect(find.text('· Ny'), findsOneWidget);
   });
 
   testWidgets('a dish nobody can eat says so, in words and not only by icon', (
@@ -260,7 +260,7 @@ void main() {
     await tester.pumpWidget(host());
 
     expect(
-      find.text('Innehåller något som någon hemma inte tål'),
+      find.text('Innehåller något som någon hemma undviker'),
       findsOneWidget,
     );
   });
@@ -281,7 +281,7 @@ void main() {
 
     expect(find.text('Ej bedömd för allergier'), findsNothing);
     expect(
-      find.text('Innehåller något som någon hemma inte tål'),
+      find.text('Innehåller något som någon hemma undviker'),
       findsOneWidget,
     );
   });
@@ -325,8 +325,8 @@ void main() {
           .toList();
     }
 
-    testWidgets('says what it replaced, after the safety line and before ny '
-        'and who eats', (tester) async {
+    testWidgets('says what it replaced after the safety line, and folds the '
+        'rest into +N', (tester) async {
       when(() => vm.isAllergenUnsafe(swapped.id)).thenReturn(true);
       when(() => vm.isRecentlyPlaced(swapped.id)).thenReturn(true);
       const me = HouseholdRosterMember(
@@ -344,10 +344,9 @@ void main() {
       await tester.pumpWidget(host(roster: const [me, ester]));
 
       expect(metaLine(tester), [
-        'Innehåller något som någon hemma inte tål',
+        'Innehåller något som någon hemma undviker',
         '· Bytt från Tacos',
-        '· ny',
-        '· 2 äter',
+        '· +2',
       ]);
     });
 

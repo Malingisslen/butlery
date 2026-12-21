@@ -37,7 +37,12 @@ Widget? weekMealRowMeta(
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
       ?allergen,
-      for (final fact in facts) Text('· $fact', style: quiet),
+      if (facts.isNotEmpty) Text('· ${facts.first}', style: quiet),
+      if (facts.length > 1)
+        Text(
+          '· ${l10n.weeklyMenuRowMoreFacts(facts.length - 1)}',
+          style: quiet,
+        ),
     ],
   );
 }

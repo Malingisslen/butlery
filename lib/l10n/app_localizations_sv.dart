@@ -13761,7 +13761,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get weeklyMenuTodayBadge => 'I dag';
 
   @override
-  String get weeklyMenuNewMark => 'ny';
+  String get weeklyMenuNewMark => 'Ny';
 
   @override
   String get weeklyMenuLegendNew => 'ny';
@@ -13771,6 +13771,11 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get weeklyMenuLegendPresence => 'hemma, om inte alla';
+
+  @override
+  String weeklyMenuRowMoreFacts(int count) {
+    return '+$count';
+  }
 
   @override
   String weeklyMenuCellEaters(int count) {
@@ -18106,7 +18111,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get menuAllergenUnsafeAtMeal =>
-      'Innehåller något som någon hemma inte tål';
+      'Innehåller något som någon hemma undviker';
 
   @override
   String get menuFixedDayAllergenBroken =>

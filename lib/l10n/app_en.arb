@@ -9201,10 +9201,19 @@
   "weeklyMenuPrevWeek": "Previous week",
   "weeklyMenuNextWeek": "Next week",
   "weeklyMenuTodayBadge": "Today",
-  "weeklyMenuNewMark": "new",
+  "weeklyMenuNewMark": "New",
   "weeklyMenuLegendNew": "new",
   "weeklyMenuLegendAllergen": "can't eat",
   "weeklyMenuLegendPresence": "home, if not everyone",
+  "weeklyMenuRowMoreFacts": "+{count}",
+  "@weeklyMenuRowMoreFacts": {
+    "description": "V-49: the list row under a dish shows its first quiet fact and this for the rest, after a dot.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "weeklyMenuCellEaters": "{count} eating",
   "@weeklyMenuCellEaters": {
     "description": "Calendar cell: how many eat this meal.",
@@ -13271,7 +13280,7 @@
   "@mealAllergenScopeOnAction": {
     "description": "BUT-2362: confirm button of the per-meal allergen dialog"
   },
-  "menuAllergenUnsafeAtMeal": "Contains something someone at home can't eat",
+  "menuAllergenUnsafeAtMeal": "Contains something someone at home avoids",
   "@menuAllergenUnsafeAtMeal": {
     "description": "BUT-2362: tooltip and screen-reader label of the calendar warning on a lunch or dinner dish"
   },
