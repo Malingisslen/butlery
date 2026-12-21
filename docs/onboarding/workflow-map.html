@@ -3010,7 +3010,7 @@
         {
           "from": "vm-smart-import",
           "to": "svc-import-manager",
-          "payload": "url → vattenfall med hastighetsgräns och parse-telemetri",
+          "payload": "url → vattenfall med hastighetsgräns och parse-telemetri. Robotkontrollsida (ImportErrorCode.botCheck, bot_challenge_page.dart) och uteblivet nät (HtmlFetch.lostConnection) ger egna felkoder; botCheck leder till klistra-in-text",
           "transport": "method call",
           "verified": true
         },
@@ -3677,6 +3677,13 @@
           "to": "ds-recipes",
           "payload": "ORIGINALET muteras på plats: memberPermissions{userId}, type → collaborative (samma doc-id). Samma tjänst bär den ANDRA gruppdelningsvägen (universal-delningsdialogen → shareRecipeWithGroups); sedan BUT-1797 skriver även den socialData.grants och categoryIds, så en gruppdelning är återkallelsebar oavsett vilken dialog användaren öppnade. Unionen av medlemmar inuti shareRecipeWithGroups slänger gruppstillhörigheten, så den fångas före unionen — den som nås via två grupper bär båda och överlever att den ena återkallas.",
           "transport": "Firestore update",
+          "verified": true
+        },
+        {
+          "from": "svc-social-sharing",
+          "to": "svc-content-filter",
+          "payload": "ensureCleanForSharing på titel, beskrivning, ingredienser och steg innan delning till användare/grupper; grova ord stoppar delningen (RecipeShareResult.failed). Privata recept hålls aldrig tillbaka",
+          "transport": "method call",
           "verified": true
         },
         {

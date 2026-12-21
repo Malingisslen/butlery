@@ -535,7 +535,7 @@
   "wprm-fan-i-steg": {
     "url": "https://wprm-blogg.example/platshallarratt-sju/",
     "source": "file:wprm-fan-i-steg.html",
-    "defect": "a step holds the word the content filter flags (\"fan\"): Spara refused with no row named",
+    "defect": "a step holds a mild word (\"fan\"): it no longer stops Spara (Malin 2026-12-21)",
     "capture": {
       "structureFrom": "https://www.recipetineats.com/shepherds-pie/",
       "pageRead": "2026-12-20 (helhetstest omgång 1), not stored in the repo",
@@ -589,10 +589,7 @@
         "allergen": "mjölk"
       }
     ],
-    "headings": [],
-    "saveBlockers": [
-      "RecipeSaveBlocker.stepNotAllowed(2)"
-    ]
+    "headings": []
   },
   "langa-steg-falafel": {
     "url": "https://koksblogg.example/platshallarratt-atta/",

@@ -1,5 +1,6 @@
 // lib/services/unified/modules/social_recipe/social_recipe_sharing_service.dart
 
+import 'package:butlery/services/moderation/content_filter_service.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'dart:async';
 import 'package:butlery/models/recipe_unified.dart';
@@ -50,6 +51,7 @@ class SocialRecipeSharingService extends BaseService with UserContextMixin {
   /// write. Attempts include the first try; backoff grows linearly per attempt.
   static const int _maxSecondaryWriteAttempts = 3;
   static const Duration _secondaryWriteBackoff = Duration(milliseconds: 150);
+  static final ContentFilterService _wordFilter = ContentFilterService();
 
   final String? Function() _getCurrentUserId;
   final String? Function() _getCurrentUserDisplayName;
@@ -125,6 +127,22 @@ class SocialRecipeSharingService extends BaseService with UserContextMixin {
       if (recipe.createdBy != currentUserId &&
           recipe.socialData?.ownerId != currentUserId) {
         _setError(AppLocale.current.errorNoPermissionToShare);
+        return RecipeShareResult.failed;
+      }
+
+      // Malin 2026-12-21: sharing is where the word filter applies, with the
+      // really coarse words only. A private recipe is never held back.
+      final sharedText = [
+        recipe.title,
+        recipe.description,
+        ...recipe.ingredients,
+        ...recipe.instructions,
+      ];
+      if (!sharedText.every(
+        (t) =>
+            _wordFilter.ensureCleanForSharing(t, fieldName: 'recipe').isClean,
+      )) {
+        _setError(AppLocale.current.contentFilterWarning);
         return RecipeShareResult.failed;
       }
 

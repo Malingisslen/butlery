@@ -306,6 +306,9 @@ enum ImportErrorCode {
   /// Platform blocked (requires login, geo-restricted)
   platformBlocked,
 
+  /// The site answered with a robot check instead of the page
+  botCheck,
+
   /// No recipe content detected
   noRecipeContent,
 
@@ -342,6 +345,8 @@ extension ImportErrorCodeExtension on ImportErrorCode {
         return l.importErrorCouldNotReachPage;
       case ImportErrorCode.platformBlocked:
         return l.importErrorLoginRequired;
+      case ImportErrorCode.botCheck:
+        return l.importErrorBotCheck;
       case ImportErrorCode.noRecipeContent:
         return l.importErrorNoRecipeFound;
       case ImportErrorCode.ocrFailed:

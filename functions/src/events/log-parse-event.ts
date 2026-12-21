@@ -69,6 +69,7 @@ export const VALID_ERROR_CODES = [
   "invalidUrl",
   "urlNotAccessible",
   "platformBlocked",
+  "botCheck",
   "noRecipeContent",
   "ocrFailed",
   "parsingFailed",

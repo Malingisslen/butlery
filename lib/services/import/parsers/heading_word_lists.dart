@@ -255,6 +255,12 @@ class HeadingWordLists {
     'annons:',
     'följ',
     'gilla',
+    'början på sidans innehåll',
+    'hoppa till innehåll',
+    'hoppa till innehållet',
+    'hoppa till huvudinnehåll',
+    'gå till innehållet',
+    'skip to content',
   };
 
   // "Dela   Spara   Skriv ut", "Spara · Skriv ut".

@@ -24,6 +24,26 @@ class RecipeTitlePicker {
 
   static const int _maxTitleWords = 6;
 
+  /// A title label some pages print before the name ("Veckans recept: ...").
+  static final _titleLabel = RegExp(
+    r'^(?:(?:veckans|dagens|månadens|helgens|vårt)\s+)?recept\s*:\s*',
+    caseSensitive: false,
+  );
+
+  /// The title a recipe should carry, or '' when [raw] is no title at all: a
+  /// sentence cut off mid-way ("Och här kommer ännu ett...") or page furniture
+  /// ("Början på sidans innehåll"). A leading "Veckans recept:" is dropped.
+  static String cleanedTitle(String raw) {
+    final t = raw.trim().replaceFirst(_titleLabel, '').trim();
+    if (t.endsWith('...') || t.endsWith('…')) return '';
+    final lower = t.toLowerCase();
+    if (HeadingWordLists.isPageFurniture(t) ||
+        HeadingWordLists.pageFurniture.contains(lower)) {
+      return '';
+    }
+    return t;
+  }
+
   /// How far down a page the first method heading may sit when the page
   /// opens on ingredient rows.
   static const int _maxListLines = 45;

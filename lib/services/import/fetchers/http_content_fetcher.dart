@@ -119,7 +119,7 @@ class HttpContentFetcher {
         AppLogger.warning(
           'HttpContentFetcher: DNS resolution failed for ${uri.host}: $e',
         );
-        return const HtmlFetch.unreached();
+        return const HtmlFetch.unreached(lostConnection: true);
       }
 
       // BUT-427: when the caller didn't inject a client, build a pinned one.
@@ -183,7 +183,20 @@ class HttpContentFetcher {
       AppLogger.warning(
         'HttpContentFetcher: Failed to fetch HTML from $url: $e',
       );
-      return const HtmlFetch.unreached();
+      return const HtmlFetch.unreached(lostConnection: true);
+    }
+  }
+
+  /// Whether the device reaches the internet at all: one name lookup of a
+  /// well-known host, asked only after a fetch has already failed.
+  Future<bool> hasNetwork() async {
+    try {
+      final found = await _dnsLookup(
+        'one.one.one.one',
+      ).timeout(const Duration(seconds: 3));
+      return found.isNotEmpty;
+    } catch (_) {
+      return false;
     }
   }
 
@@ -378,9 +391,19 @@ class HtmlFetch {
   /// The HTTP status when the server answered with something other than 200.
   final int? statusCode;
 
-  const HtmlFetch.ok(String this.html) : statusCode = null;
-  const HtmlFetch.status(int this.statusCode) : html = null;
+  /// True when the failure could be a missing network (DNS failure, timeout,
+  /// connection error), as opposed to an address refused before sending.
+  final bool lostConnection;
+
+  const HtmlFetch.ok(String this.html)
+    : statusCode = null,
+      lostConnection = false;
+  const HtmlFetch.status(int this.statusCode)
+    : html = null,
+      lostConnection = false;
 
   /// Blocked before sending, DNS failure, timeout or connection error.
-  const HtmlFetch.unreached() : html = null, statusCode = null;
+  const HtmlFetch.unreached({this.lostConnection = false})
+    : html = null,
+      statusCode = null;
 }

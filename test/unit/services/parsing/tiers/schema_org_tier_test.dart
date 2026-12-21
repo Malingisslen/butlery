@@ -494,6 +494,17 @@ void main() {
       expect(p!.value, 4);
     });
 
+    test('a count of pieces is no portions', () async {
+      final p = await portionsFor('"Cirka 26 stycken"');
+      expect(p!.value, isNull);
+      expect(p.confidence, ParseConfidence.failed);
+    });
+
+    test('a list skips a piece count and takes the next usable item', () async {
+      final p = await portionsFor('["26 stycken","12"]');
+      expect(p!.value, 12);
+    });
+
     /// `recipeYield: "0"` is meaningless ("makes 0 servings"). The
     /// `num > 0` guard MUST reject it.
     /// Off-by-one (`>= 0`) would let 0 through and produce a broken recipe.

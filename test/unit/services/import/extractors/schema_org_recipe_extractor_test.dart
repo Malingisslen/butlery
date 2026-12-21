@@ -199,7 +199,27 @@ void main() {
     });
   });
 
+  group('extractInstructions entities', () {
+    test('a string of steps is decoded like the list form', () {
+      expect(
+        SchemaOrgRecipeExtractor.extractInstructions({
+          'recipeInstructions': 'Mix flour &amp; sugar. Bake at 200&deg;C.',
+        }),
+        ['Mix flour & sugar.', 'Bake at 200°C.'],
+      );
+    });
+  });
+
   group('extractYield', () {
+    test('a list takes the first item that gives portions', () {
+      expect(
+        SchemaOrgRecipeExtractor.extractYield({
+          'recipeYield': ['26 stycken', '12'],
+        }),
+        12,
+      );
+    });
+
     test('parses leading number from string', () {
       expect(
         SchemaOrgRecipeExtractor.extractYield({'recipeYield': '4 servings'}),

@@ -31,7 +31,7 @@ class ContentFilterResult {
 /// Server-side filtering is deferred — this is baseline trust & safety.
 ///
 /// Use `ensureClean(text, fieldName)` as the canonical pre-publish gate on
-/// every UGC surface (recipe titles, group names, profile bios, comments,
+/// every UGC surface (group names, profile bios, comments,
 /// chat messages, cook-snap captions). Validators and services should call
 /// this BEFORE the network/Firebase write, not after.
 class ContentFilterService extends BaseService {
@@ -40,9 +40,34 @@ class ContentFilterService extends BaseService {
 
   // Word-boundary regex pattern cache
   late final RegExp _filterPattern;
+  late final RegExp _sharingPattern;
 
   ContentFilterService() {
-    _filterPattern = _buildPattern();
+    _filterPattern = _buildPattern(_allWords);
+    _sharingPattern = _buildPattern(
+      _allWords.where((w) => !mildWords.contains(w)).toList(),
+    );
+  }
+
+  static final List<String> _allWords = [
+    ...swedishProfanity,
+    ...englishProfanity,
+  ];
+
+  /// The gate for a recipe that is shared: only the really coarse words (the
+  /// list without [mildWords]). A private recipe is not checked at all.
+  ContentFilterResult ensureCleanForSharing(
+    String text, {
+    required String fieldName,
+  }) {
+    if (text.trim().isEmpty) return ContentFilterResult.clean();
+    if (!_sharingPattern.hasMatch(_normalize(text))) {
+      return ContentFilterResult.clean();
+    }
+    return ContentFilterResult.rejected(
+      reason: AppLocale.current.contentFilterWarning,
+      fieldName: fieldName,
+    );
   }
 
   /// Check if text contains profanity. Case-insensitive, word-boundary
@@ -96,8 +121,7 @@ class ContentFilterService extends BaseService {
     );
   }
 
-  RegExp _buildPattern() {
-    final allWords = [...swedishProfanity, ...englishProfanity];
+  static RegExp _buildPattern(List<String> allWords) {
     // BUT-525: each character is expanded to `c+` so the regex catches
     // run-collapse variants (`fuuuck`, `shitt`, `fffan`) without needing
     // a length-changing normalization step. Word boundaries still anchor

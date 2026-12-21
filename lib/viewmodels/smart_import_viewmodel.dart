@@ -605,6 +605,7 @@ class SmartImportViewModel extends BaseViewModel with AsyncOperationMixin {
     ];
     final first = switch (errorCode) {
       ImportErrorCode.urlNotAccessible ||
+      ImportErrorCode.botCheck ||
       ImportErrorCode.platformBlocked => ImportRoute.pasteText,
       ImportErrorCode.noRecipeContent => ImportRoute.manual,
       _ => null,

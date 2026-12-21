@@ -18,6 +18,27 @@
 /// brute-force LDNOOBW dump on a Swedish-first cooking app.
 library;
 
+/// Words that can sit in ordinary recipe text ("till slut", "fan oven") or
+/// are only mild. A shared recipe's text is not held back for these; they stay
+/// blocked on chat, comments, names and bios (Malin 2026-12-21).
+const Set<String> mildWords = {
+  'fan',
+  'javla',
+  'javlar',
+  'javel',
+  'helvete',
+  'satans',
+  'forbannad',
+  'blansen',
+  'skit',
+  'karring',
+  'shit',
+  'bastard',
+  'wanker',
+  'slut',
+  'bitch',
+};
+
 /// Swedish profanity + targeted-harassment terms (canonical form).
 ///
 /// Note: `bog` collides with the English word "bog" (marsh / British slang

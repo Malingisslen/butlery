@@ -57,8 +57,8 @@ ButleryMenuChoice<T>? profileVisibilityChoice<T>(
 bool _viewerIsMinor() =>
     ServiceLocator.get<OwnProfileReader>().currentUserProfile?.isMinor ?? false;
 
-/// Whether [recipe]'s public text passes the same profanity filter as every
-/// other user-generated surface. The text is what a stranger will read.
+/// Whether [recipe]'s public text passes the sharing word filter. The text is
+/// what a stranger will read.
 bool recipeTextIsPublishable(Recipe recipe) {
   final filter = ServiceLocator.tryGet<ContentFilterService>();
   if (filter == null) return true;
@@ -69,7 +69,7 @@ bool recipeTextIsPublishable(Recipe recipe) {
     'instructions': recipe.instructions.join('\n'),
   };
   return fields.entries.every(
-    (f) => filter.ensureClean(f.value, fieldName: f.key).isClean,
+    (f) => filter.ensureCleanForSharing(f.value, fieldName: f.key).isClean,
   );
 }
 

@@ -107,19 +107,27 @@ void main() {
       ServiceLocator.reset();
     });
 
+    // The word filter only applies to a recipe that is shown on the profile
+    // or shared, so those cases load the recipe as an edit, not a template.
     RecipeFormState stateWith({
       List<String> ingredients = const ['1 lök'],
       List<String> steps = const ['Koka.'],
-    }) => RecipeFormState(
-      initialRecipe: RecipeFactory.createPersonal(
+      bool onProfile = false,
+    }) {
+      final recipe = RecipeFactory.createPersonal(
         title: 'Soppa',
         description: '',
         ingredients: ingredients,
         instructions: steps,
         mealType: 'Middag',
-      ),
-      isTemplate: true,
-    );
+      );
+      return RecipeFormState(
+        initialRecipe: onProfile
+            ? recipe.copyWith(showOnProfile: true)
+            : recipe,
+        isTemplate: !onProfile,
+      );
+    }
 
     final cases = <String, (RecipeFormState Function(), RecipeSaveBlocker?)>{
       'complete': (() => stateWith(), null),
@@ -133,9 +141,17 @@ void main() {
       ),
       'step with a filtered word': (
         () => stateWith(
-          steps: const ['Preheat oven to 180°C (both fan and standard).'],
+          onProfile: true,
+          steps: const ['Preheat oven to 180°C (both fuck and standard).'],
         ),
         const RecipeSaveBlocker.stepNotAllowed(0),
+      ),
+      'a mild word in a shared recipe is no blocker': (
+        () => stateWith(
+          onProfile: true,
+          steps: const ['Preheat oven to 180°C (both fan and standard).'],
+        ),
+        null,
       ),
     };
 

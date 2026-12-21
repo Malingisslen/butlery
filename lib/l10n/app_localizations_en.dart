@@ -10590,6 +10590,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importErrorLoginRequired => 'The page requires sign-in';
 
   @override
+  String get recipePortionsUnknown => 'Servings missing';
+
+  @override
+  String get importErrorBotCheck =>
+      'The site blocked the app with a robot check. Paste the recipe text instead.';
+
+  @override
   String get importErrorNoRecipeFound => 'We found no recipe on the page';
 
   @override

@@ -16658,6 +16658,18 @@ abstract class AppLocalizations {
   /// **'Sidan kräver inloggning'**
   String get importErrorLoginRequired;
 
+  /// No description provided for @recipePortionsUnknown.
+  ///
+  /// In sv, this message translates to:
+  /// **'Portioner saknas'**
+  String get recipePortionsUnknown;
+
+  /// No description provided for @importErrorBotCheck.
+  ///
+  /// In sv, this message translates to:
+  /// **'Sidan stoppade appen med en robotkontroll. Klistra in texten från receptet i stället.'**
+  String get importErrorBotCheck;
+
   /// No description provided for @importErrorNoRecipeFound.
   ///
   /// In sv, this message translates to:

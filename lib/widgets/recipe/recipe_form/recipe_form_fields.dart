@@ -167,9 +167,7 @@ class RecipeFormFields extends StatelessWidget {
               FormValidators.required(l10n.recipeTitle),
               FormValidators.minLength(3, l10n.recipeTitle),
               FormValidators.maxLength(100, l10n.recipeTitle),
-              // BUT-517: block profanity at validator level (BEFORE the API
-              // call).
-              FormValidators.contentFilter(l10n.recipeTitle),
+              viewModel.state.recipeTextCheck(l10n.recipeTitle),
             ]),
           ),
           const SizedBox(height: AppDimensions.formBlockGap),
@@ -216,8 +214,7 @@ class RecipeFormFields extends StatelessWidget {
             onChanged: viewModel.setDescription,
             validator: FormValidators.combine([
               FormValidators.maxLength(500, l10n.recipeDescription),
-              // BUT-517
-              FormValidators.contentFilter(l10n.recipeDescription),
+              viewModel.state.recipeTextCheck(l10n.recipeDescription),
             ]),
           ),
           const SizedBox(height: AppDimensions.formBlockGap),

@@ -6741,6 +6741,8 @@
   "importErrorInvalidUrl": "Ogiltig URL",
   "importErrorCouldNotReachPage": "Länken kunde inte läsas",
   "importErrorLoginRequired": "Sidan kräver inloggning",
+  "recipePortionsUnknown": "Portioner saknas",
+  "importErrorBotCheck": "Sidan stoppade appen med en robotkontroll. Klistra in texten från receptet i stället.",
   "importErrorNoRecipeFound": "Vi hittade inget recept på sidan",
   "importErrorCouldNotReadImage": "Kunde inte läsa texten i bilden",
   "importErrorCouldNotParseRecipe": "Kunde inte tolka receptet",

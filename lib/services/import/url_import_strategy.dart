@@ -14,6 +14,7 @@ import 'package:butlery/services/import/import_strategy.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/text_import_strategy.dart';
+import 'package:butlery/services/extraction/bot_challenge_page.dart';
 import 'package:butlery/services/extraction/web_scraper.dart';
 import 'package:butlery/services/extraction/site_parsers/site_parser_registry.dart';
 import 'package:butlery/services/parsing/recipe_parser_service.dart';
@@ -32,6 +33,7 @@ import 'package:butlery/services/parsing/sanitizers/html_sanitizer.dart';
 import 'package:butlery/services/import/fetchers/http_content_fetcher.dart';
 import 'package:butlery/services/import/fallbacks/llm_extraction_fallback.dart';
 import 'package:butlery/services/import/source_text_capture.dart';
+import 'package:butlery/services/import/recipe_title_picker.dart';
 import 'package:butlery/services/import/step_splitter.dart';
 
 /// Imports recipes from web URLs using multi-tier extraction (structured data, scraping, LLM fallback).
@@ -135,7 +137,10 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
     final result = await _importFromPage(input, options);
     final read = result.recipe;
     if (read == null) return result;
-    final recipe = recipeWithStepsSplit(read);
+    final cleanTitle = RecipeTitlePicker.cleanedTitle(read.title);
+    final recipe = recipeWithStepsSplit(
+      cleanTitle == read.title ? read : read.copyWith(title: cleanTitle),
+    );
     final pageText = result.metadata?['pageText'];
     final sourceText = pageText is String ? captureSourceText(pageText) : null;
     if (sourceText == null) {
@@ -166,6 +171,18 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       // end (never a regression: the old code shipped exactly this parse).
       ImportResult? belowThresholdEnhanced;
 
+      // A fetch that failed for want of a connection ends here: no tier below
+      // can read a page the phone cannot reach.
+      if (httpHtml == null &&
+          httpFetch.lostConnection &&
+          !await _fetcher.hasNetwork()) {
+        return ImportResult.failure(
+          'No internet connection.',
+          errorCode: ImportErrorCode.network,
+          metadata: {'strategy': strategyName, 'url': url},
+        );
+      }
+
       // Tier 1: Enhanced parser on HTTP HTML
       final parserOutcome = await _tryEnhancedParser(url, httpHtml, options);
       if (parserOutcome != null) {
@@ -191,6 +208,15 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       AppLogger.debug(
         'UrlImportStrategy: WebScraper HTML for $domain → ${scraperHtml == null ? "null" : "${scraperHtml.length} chars"}',
       );
+      // A robot check holds no recipe, and Tier 4 would read the blog text
+      // around it as one.
+      final challenged = isBotChallengePage(
+        (scraperHtml ?? httpHtml).orEmpty(),
+      );
+      if (challenged) {
+        return belowThresholdEnhanced ??
+            _createFailureResult(url, scraperHtml ?? httpHtml, httpFetch);
+      }
       if (scraperHtml != null) {
         // BUT-1650: same quality gate for the scraper-HTML enhanced parse — a
         // JS-rendered page can beat the HTTP parse, but a still-weak result is
@@ -569,6 +595,8 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       switch (code) {
         ImportErrorCode.urlNotAccessible => 'Could not reach the page.',
         ImportErrorCode.platformBlocked => 'The page requires login.',
+        ImportErrorCode.botCheck =>
+          'The site blocked the app with a robot check.',
         _ => 'No recipe found on the page.',
       },
       errorCode: code,
@@ -586,6 +614,9 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
   /// page that WAS read held no structured recipe and no ingredient lines.
   @visibleForTesting
   static ImportErrorCode failureCodeFor(String? html, HtmlFetch httpFetch) {
+    if (html != null && isBotChallengePage(html)) {
+      return ImportErrorCode.botCheck;
+    }
     if (html == null) {
       final status = httpFetch.statusCode;
       return status == 401 || status == 403
