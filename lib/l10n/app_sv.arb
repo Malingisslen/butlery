@@ -12104,6 +12104,7 @@
     }
   },
   "profileDeleteNoRecallWindow": "Kontot raderas efter 7 dagar. Loggar du in innan dess kan du ångra raderingen.",
+  "profileDeleteFetchData": "Hämta mina uppgifter först",
   "profileDeleteReasonLabel": "Varför raderar du kontot?",
   "profileDeleteReasonHint": "Till exempel: använder appen inte längre",
   "profileDeleteReasonHelp": "Skälet följer med till revisionsraden. Det är det enda spåret som finns efteråt, därför frågar vi före.",

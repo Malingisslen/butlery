@@ -11798,6 +11798,7 @@
     }
   },
   "profileDeleteNoRecallWindow": "The account is deleted after 7 days. If you sign in before then, you can undo the deletion.",
+  "profileDeleteFetchData": "Get my data first",
   "profileDeleteReasonLabel": "Why are you deleting your account?",
   "profileDeleteReasonHint": "For example: no longer using the app",
   "profileDeleteReasonHelp": "The reason goes into the audit record. It is the only trace left afterwards, which is why we ask before.",
