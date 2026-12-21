@@ -112,12 +112,10 @@ void main() {
       expect((flattened.first as Map)['text'], equals('Djupt.'));
     });
 
-    test('returns an empty list for anything that is not a list', () {
-      // The string form of `recipeInstructions` is the caller's to handle;
-      // all current callers stand behind an `is List` check.
+    test('returns an empty list for anything that is neither list nor map', () {
+      // The string form of `recipeInstructions` is the caller's to handle.
       expect(flattenRecipeInstructions('Ett stycke text.'), isEmpty);
       expect(flattenRecipeInstructions(null), isEmpty);
-      expect(flattenRecipeInstructions(<String, dynamic>{}), isEmpty);
     });
   });
 }

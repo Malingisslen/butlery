@@ -45,15 +45,56 @@ import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
 import 'package:butlery/services/import/text_import_strategy.dart';
 import 'package:butlery/services/import/url_import_strategy.dart';
 import 'package:butlery/services/llm/llm_service.dart';
+import 'package:butlery/services/moderation/content_filter_service.dart';
 import 'package:butlery/services/ocr/text_layout.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
 import 'package:butlery/services/parsing/recipe_parser_service.dart';
+import 'package:butlery/viewmodels/recipe_form/recipe_form_state.dart';
 
 import '../unit/services/parsing/_fake_local_recipe_cache.dart';
 import 'gate_scoring.dart';
 import 'site_pages.dart';
 
 const _gateDir = 'test/import_gate';
+
+const _noBrowserFetch = {'html-steg-paella', 'mikrodata-linsbiffar'};
+
+/// The imported recipe as the form opens it. Spara is refused exactly when
+/// the form names a blocker, and every row a field validator refuses is
+/// named (helhetstest omgång 1); returns the blockers as their names.
+List<String> _formSaveBlockers(Recipe recipe) {
+  final state = RecipeFormState(initialRecipe: recipe, isTemplate: true)
+    ..applyImportFractions();
+  try {
+    final blockers = state.saveBlockers;
+    expect(state.isValid, blockers.isEmpty, reason: recipe.title);
+    final iv = state.ingredientsManager.validator!;
+    final sv = state.instructionsManager.validator!;
+    final ingredients = state.ingredientsManager.values;
+    final steps = state.instructionsManager.values;
+    for (var i = 0; i < ingredients.length; i++) {
+      if (ingredients[i].trim().isNotEmpty && iv(ingredients[i]) != null) {
+        expect(
+          blockers.where((b) => !b.isStep && b.index == i),
+          isNotEmpty,
+          reason: '${recipe.title}: ingredient $i',
+        );
+      }
+    }
+    for (var i = 0; i < steps.length; i++) {
+      if (steps[i].trim().isNotEmpty && sv(steps[i]) != null) {
+        expect(
+          blockers.where((b) => b.isStep && b.index == i),
+          isNotEmpty,
+          reason: '${recipe.title}: step $i',
+        );
+      }
+    }
+    return [for (final b in blockers) b.toString()];
+  } finally {
+    state.dispose();
+  }
+}
 
 /// Counts every method call except the availability probe, so a fallback that
 /// asks "may I?" and is told yes but then calls nothing still reads as zero.
@@ -117,6 +158,8 @@ void main() {
     app_provider.ServiceLocator.initialize(DIContainer());
     final getIt = GetIt.instance;
     await getIt.reset();
+    // The recipe form's row check reads the content filter from here.
+    getIt.registerSingleton<ContentFilterService>(ContentFilterService());
 
     final ingredientStrategy = IngredientParsingStrategy();
     final parser = RecipeParserService(
@@ -187,6 +230,7 @@ void main() {
         dnsLookup: (host) async => [InternetAddress('8.8.8.8')],
       );
       final before = llmCallsNow();
+      final scraperBefore = webScraperCalls;
       final result = await strategy.import(url);
       scores.add(
         scoreRecipe(
@@ -194,6 +238,19 @@ void main() {
           produced(result, before),
         ),
       );
+      // Pages whose steps or ingredients the structured readers used to
+      // miss: the fill happens in Tier 1/2, so no browser fetch (Tier 3).
+      if (_noBrowserFetch.contains(entry.key)) {
+        expect(webScraperCalls, scraperBefore, reason: entry.key);
+      }
+      final recipe = result.recipe;
+      if (recipe != null) {
+        expect(
+          _formSaveBlockers(recipe),
+          [for (final b in j['saveBlockers'] as List? ?? const []) b],
+          reason: '${entry.key}: what stops Spara on the imported recipe',
+        );
+      }
     }
     corpora.add(CorpusScore('sites', scores));
   });
