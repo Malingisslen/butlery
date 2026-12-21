@@ -14,12 +14,16 @@ import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/meal_box.dart';
+import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/menu_service.dart';
+import 'package:butlery/services/tagging/tag_generator.dart'
+    show kTagGeneratorVersion;
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
 import 'package:butlery/services/shopping/week_list_follower.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
@@ -117,6 +121,23 @@ List<Recipe> _pool(int n) => [
   for (var i = 0; i < n; i++)
     RecipeFactory.build(id: 'r$i', title: 'Rätt $i', mealType: 'middag'),
 ];
+
+Recipe _fishDish(String id) {
+  final base = RecipeFactory.build(id: id, title: id, mealType: 'middag');
+  return Recipe(
+    core: base.core.copyWith(
+      tagResult: TagResult(
+        tags: const {'fisk'},
+        allergenStatus: const {},
+        dietaryStatus: const {},
+        coverage: 1.0,
+        generatedAt: DateTime(2026, 4, 1),
+        generatorVersion: kTagGeneratorVersion,
+      ),
+    ),
+    type: base.type,
+  );
+}
 
 /// Monday to Wednesday cooked, Thursday to Sunday open.
 WeeklyMenuPlan _thursdayWeek() => _week(
@@ -251,6 +272,39 @@ void main() {
         expect(ids.toSet(), hasLength(ids.length), reason: 'no dish twice');
         expect(vm.hasOverflow, isFalse);
         expect(repo.saves, hasLength(1), reason: 'one save per action');
+      });
+    });
+
+    test('a fixed day is kept: the fish rule for Friday lands on Friday, '
+        'and the filled days stay', () async {
+      menus = MenuService(
+        lexiconProvider: const CodeLexiconProvider(),
+        random: Random(3),
+        recurringRules: () => [
+          RecurringDayRule(
+            day: DayOfWeek.fri,
+            meal: MealSlot.middag,
+            text: 'Fisk',
+          ),
+        ],
+      );
+      await onThursday(() async {
+        final before = _thursdayWeek();
+        vm.adoptPlan(before);
+
+        await act(WeekAction.fillRest, [..._pool(12), _fishDish('fish-a')]);
+
+        final week = vm.plan!;
+        final friday = week.entries.singleWhere(
+          (e) => e.day == DayOfWeek.fri && e.slot == MealSlot.middag,
+        );
+        expect(friday.recipeId, 'fish-a');
+        for (final kept in before.entries) {
+          final now = week.entries.singleWhere((e) => e.id == kept.id);
+          expect(now.recipeId, kept.recipeId);
+        }
+        final ids = week.entries.map((e) => e.recipeId).toList();
+        expect(ids.toSet(), hasLength(ids.length), reason: 'no dish twice');
       });
     });
 
