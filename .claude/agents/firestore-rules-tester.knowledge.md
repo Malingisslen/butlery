@@ -34,6 +34,7 @@ chapter over 20,000.
 | BUT-920 guest mode: every `!isGuest()` limb, `isAgeCompliant()`'s guest clause, `/guest_quotas` | `guest-mode-rules.test.ts` | `test:rules:guest-mode` |
 | `/ingredient_change_requests` (admin read/create, withdraw-only update), **and `/admin_data/naring_lv`** | `ingredient-change-requests-rules.test.ts` | `test:rules:ingredient-change-requests` |
 | `users/{uid}/meal_boxes` (owner-only, guest's own uid) | `meal-boxes-rules.test.ts` | `test:rules:meal-boxes` |
+| `review`/`cooked` on household + own weeks (del 8) | `week-review-rules.test.ts` | `test:rules:week-review` |
 | Export/cleanup LIST-query shapes across collections (BUT-2581) | `export-queries-rules.test.ts` | `test:rules:export-queries` |
 | All of the above                      | (sequence)                 | `test:rules:all`          |
 
