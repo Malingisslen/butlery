@@ -17512,6 +17512,26 @@ class AppLocalizationsSv extends AppLocalizations {
   String get hemSwapSuggestion => 'Byt förslag';
 
   @override
+  String get hemNotTonight => 'Inte i kväll';
+
+  @override
+  String hemNotTonightMoved(String dish, String day) {
+    return '$dish flyttad till $day';
+  }
+
+  @override
+  String get hemNotTonightUndo => 'Ångra';
+
+  @override
+  String get hemNotTonightChange => 'Ändra';
+
+  @override
+  String get hemNotTonightPickDay => 'Flytta till';
+
+  @override
+  String get hemNotTonightNoDay => 'Hittade ingen dag i veckan att flytta till';
+
+  @override
   String get hemSwapDish => 'Byt rätt';
 
   @override

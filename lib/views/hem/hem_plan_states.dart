@@ -5,6 +5,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -72,6 +73,36 @@ class HemPlanLoading extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// "Planen hämtades 07:12 – kan ha ändrats av någon annan sedan dess."
+class HemFetchedAtLine extends StatelessWidget {
+  const HemFetchedAtLine({required this.fetchedAt, super.key});
+
+  final DateTime fetchedAt;
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final time = DateFormat.Hm(locale).format(fetchedAt);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppDimensions.layoutMargin,
+        AppDimensions.space8,
+        AppDimensions.layoutMargin,
+        0,
+      ),
+      child: Text(
+        context.l10n.hemPlanFetchedAt(time),
+        key: const ValueKey('hem-fetched-at'),
+        // text.secondary on paper, colorScheme.onSurfaceVariant: #5B6959
+        // light, #A9B2A0 dark (tokens.json).
+        style: AppTextStyles.labelMedium.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
       ),
     );
   }

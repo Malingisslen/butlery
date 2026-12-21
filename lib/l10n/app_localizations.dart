@@ -26908,6 +26908,42 @@ abstract class AppLocalizations {
   /// **'Byt förslag'**
   String get hemSwapSuggestion;
 
+  /// HEM: moves tonight's dinner to another day.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inte i kväll'**
+  String get hemNotTonight;
+
+  /// HEM: band after Inte i kväll.
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} flyttad till {day}'**
+  String hemNotTonightMoved(String dish, String day);
+
+  /// HEM: moves the dinner back.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ångra'**
+  String get hemNotTonightUndo;
+
+  /// HEM: pick another day for the moved dinner.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändra'**
+  String get hemNotTonightChange;
+
+  /// HEM: title of the day sheet.
+  ///
+  /// In sv, this message translates to:
+  /// **'Flytta till'**
+  String get hemNotTonightPickDay;
+
+  /// HEM: nothing to move to.
+  ///
+  /// In sv, this message translates to:
+  /// **'Hittade ingen dag i veckan att flytta till'**
+  String get hemNotTonightNoDay;
+
   /// HEM-HERO: Hem. Opens the week menu to change the planned dish.
   ///
   /// In sv, this message translates to:

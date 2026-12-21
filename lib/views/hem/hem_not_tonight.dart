@@ -1,0 +1,153 @@
+// lib/views/hem/hem_not_tonight.dart
+//
+// "Inte i kväll": the button's action, the band that says where the dinner
+// went (with Ändra and Ångra), and the sheet Ändra opens.
+library;
+
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/utils/snackbar_utils.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/viewmodels/hem/hem_dinner_mover.dart';
+import 'package:butlery/widgets/common/buttons/butlery_close_button.dart';
+import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
+
+String hemDayName(BuildContext context, DayOfWeek day) {
+  final locale = Localizations.localeOf(context).toLanguageTag();
+  // 2024-01-01 is a Monday.
+  return DateFormat('EEEE', locale).format(DateTime(2024, 1, day.isoWeekday));
+}
+
+void _report(BuildContext context, HemMoveResult result) {
+  final l10n = context.l10n;
+  switch (result.status) {
+    case HemMoveStatus.noDay:
+      SnackBarUtils.showFailure(context, what: l10n.hemNotTonightNoDay);
+    case HemMoveStatus.readFailed:
+      SnackBarUtils.showFailure(context, what: l10n.weeklyPlanReadFailed);
+    case HemMoveStatus.saveFailed:
+    case HemMoveStatus.unchanged:
+      SnackBarUtils.showFailure(context, what: l10n.weeklyMenuSaveFailed);
+    case HemMoveStatus.moved:
+    case HemMoveStatus.busy:
+      break;
+  }
+}
+
+/// The button: the app picks the day; the band then offers Ändra and Ångra.
+Future<void> moveTonightDinner(
+  BuildContext context,
+  HemDinnerMover mover,
+) async {
+  final result = await mover.moveTonight();
+  if (context.mounted) _report(context, result);
+}
+
+class HemDinnerMovedBand extends StatelessWidget {
+  const HemDinnerMovedBand({required this.mover, super.key});
+
+  final HemDinnerMover mover;
+
+  static const Key bandKey = ValueKey('hem-not-tonight-band');
+  static const Key undoKey = ValueKey('hem-not-tonight-undo');
+  static const Key changeKey = ValueKey('hem-not-tonight-change');
+
+  @override
+  Widget build(BuildContext context) {
+    final move = mover.moved;
+    if (move == null) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      key: bandKey,
+      padding: const EdgeInsets.fromLTRB(
+        AppDimensions.layoutMargin,
+        AppDimensions.space12,
+        AppDimensions.layoutMargin,
+        0,
+      ),
+      child: ButleryCardSurface(
+        padding: const EdgeInsetsDirectional.only(
+          start: AppDimensions.space16,
+          end: AppDimensions.space4,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                l10n.hemNotTonightMoved(
+                  move.title,
+                  hemDayName(context, move.to),
+                ),
+                style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurface),
+              ),
+            ),
+            ButleryTextButton(
+              key: changeKey,
+              label: l10n.hemNotTonightChange,
+              onPressed: () => _change(context),
+            ),
+            ButleryTextButton(
+              key: undoKey,
+              label: l10n.hemNotTonightUndo,
+              onPressed: () async {
+                final result = await mover.undo();
+                if (context.mounted) _report(context, result);
+              },
+            ),
+            ButleryCloseButton(
+              semanticLabel: l10n.commonClose,
+              onPressed: mover.dismiss,
+              color: cs.onSurfaceVariant,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _change(BuildContext context) async {
+    final days = mover.otherDays;
+    if (days.isEmpty) return;
+    final picked = await showButlerySheet<DayOfWeek>(
+      context: context,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                vertical: AppDimensions.space8,
+              ),
+              child: ButlerySheetHeader(title: sheet.l10n.hemNotTonightPickDay),
+            ),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final d in days)
+                    ButleryItemRow(
+                      key: ValueKey('hem-not-tonight-day-${d.name}'),
+                      title: hemDayName(sheet, d),
+                      onTap: () => Navigator.of(sheet).pop(d),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || !context.mounted) return;
+    final result = await mover.moveTo(picked);
+    if (context.mounted) _report(context, result);
+  }
+}
