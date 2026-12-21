@@ -28,7 +28,6 @@
  * for our beta size.
  */
 
-import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions/logger";
 import { Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { sendPushToUserRespectingPreferences } from "../shared/preference-aware-push";
@@ -177,12 +176,8 @@ export async function runDeliverScheduledNotifications(
   return { delivered, skipped, failed, parked, total: dueSnap.size };
 }
 
-/** The body of `deliverScheduledNotifications`, called by its schedule and by `deliverScheduledNotificationsTask`. */
+/** The body of `deliverScheduledNotificationsTask`. */
 export async function deliverScheduledNotificationsJob(): Promise<void> {
   await runDeliverScheduledNotifications();
 }
 
-export const deliverScheduledNotifications = onSchedule(
-  { schedule: "every 5 minutes", timeZone: "UTC" },
-  deliverScheduledNotificationsJob,
-);

@@ -347,6 +347,11 @@ jobs:
       #
       # Production only. The list is a record of what production once ran; a
       # `--force` delete loop has no business in any other project.
+      #
+      # The second half (from drainAggregations) is the 19 retired onSchedule
+      # exports: `schedulerTick` publishes to their `<name>Task` subscribers, and
+      # their Cloud Scheduler jobs were paused before this. `functions:delete`
+      # takes one function and its job at a time.
       - name: Retire the merged scheduler functions and finished one-shots (idempotent)
         if: env.DEPLOY_ENV == 'production' && env.BRING_UP != 'true' && (env.DEPLOY_TARGET == 'functions' || env.DEPLOY_TARGET == 'all')
         run: |
@@ -357,7 +362,16 @@ jobs:
                    snapshotOpsDaily snapshotFeedbackDaily detectAnomalies \
                    correlateNotificationEffectiveness northStarWeekly \
                    drainRatingAggregations drainPooledRatingAggregations \
-                   cleanupExpiredCache backfillSharedListContributors; do
+                   cleanupExpiredCache backfillSharedListContributors \
+                   drainAggregations deliverScheduledNotifications pingSweeper \
+                   cleanupInactiveGuests runDueAccountDeletions \
+                   cleanupExpiredDeepLinks dailyAnalytics cleanupOldAuditLogs \
+                   cleanupOldRateLimits suppressLowPerformers \
+                   purgeDormantFamilyData cleanupOldNotifications \
+                   cleanupOldSystemEvents cleanupExpiredSocialRequests \
+                   purgeExpiredAuditLogs cleanupDeletedIngredients \
+                   activateHouseholdRecipeAccess weeklyReports \
+                   cleanupSharedContentMetadata; do
             echo "Retiring $f (no-op if already gone)"
             firebase functions:delete "$f" \
               --region europe-west1 \
@@ -498,8 +512,8 @@ jobs:
       #   - onUserDeleted                     — GDPR cascade; critical correctness.
       #   - verifySignupAge                   — ADR-0002 age-gate; gates UGC paths.
       #   - requestAccountDeletion            — account family; GDPR Article 17.
-      #   - cleanupOldAuditLogs               — cleanup scheduler anchor.
-      #   - drainRatingAggregations           — rating aggregation scheduler anchor.
+      #   - schedulerTick                     — the clock job.
+      #   - cleanupOldAuditLogsTask etc.      — scheduled-task anchors.
       #   (Migration function backfillRecipeCommentsDenorm deliberately excluded —
       #    it is lifecycle-bound and may be removed; checking it would cause false
       #    fails after planned removal.)
@@ -539,15 +553,15 @@ jobs:
             "requestAccountDeletion"
             "scheduleAccountDeletion"
             "cancelAccountDeletion"
-            "runDueAccountDeletions"
-            "cleanupOldAuditLogs"
-            # Was "drainRatingAggregations" until the scheduler merge: the two
-            # rating drains and the ten daily analytics jobs now run inside
-            # `drainAggregations` / `dailyAnalytics` (one Cloud Scheduler job per
-            # chain instead of one per job). A stale name here fails the smoke
-            # gate and triggers the BUT-1424 auto-rollback of a good deploy.
-            "drainAggregations"
-            "dailyAnalytics"
+            # The scheduled tasks run as Pub/Sub subscribers of `schedulerTick`;
+            # their old onSchedule names are retired. A stale name here fails
+            # the smoke gate and triggers the BUT-1424 auto-rollback of a good
+            # deploy.
+            "schedulerTick"
+            "runDueAccountDeletionsTask"
+            "cleanupOldAuditLogsTask"
+            "drainAggregationsTask"
+            "dailyAnalyticsTask"
           )
 
           # Control-plane lag: a freshly-deployed function can take 15-30s to appear

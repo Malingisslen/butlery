@@ -1,17 +1,19 @@
 /**
  * scheduled-task-subscribers tests — pure unit level, no emulator.
  *
- * Stage 1 of the scheduler-tick plan adds a Pub/Sub twin (`<task>Task`) for
- * every `onSchedule` export. What must hold before a clock publishes to them:
+ * Each scheduled task is a Pub/Sub subscriber (`<task>Task`) that the single
+ * clock job `schedulerTick` publishes to. Its `onSchedule` export is retired;
+ * `RETIRED_SCHEDULES` holds what those exports declared, dumped from their
+ * `__endpoint`s before they were removed. What must hold:
  *
- * 1. COVERAGE. The topic registry names every `onSchedule` export the entry
- *    point ships, and nothing else, so the clock cannot leave a task behind.
- * 2. WIRING. Each twin subscribes to its own registry topic with retry off.
- * 3. PARITY. Each twin has the timeout, memory and region of the schedule it
- *    replaces. Compared as JSON because an unset option is a sentinel object.
+ * 1. COVERAGE. `schedulerTick` is the only `onSchedule` export, and the topic  claim-lint:ok asserted by testRegistryCoversEveryScheduleExport
+ *    registry names exactly the retired schedules, so no task was left behind.
+ * 2. WIRING. Each task subscribes to its own registry topic with retry off.
+ * 3. PARITY. Each task has the timeout, memory and region of the schedule it
+ *    replaced. Compared as JSON because an unset option is a sentinel object.
  * 4. NO INPUT. A message's payload never reaches the body.
  * 5. SAME TIMES. The clock's table gives every task the cron and time zone
- *    of the schedule it replaces (an interval keeps its step; its offset is
+ *    of the schedule it replaced (an interval keeps its step; its offset is
  *    the production job's, read from the console).
  * 6. ONCE A DAY. The two tasks whose repeat a user would see claim their day
  *    by the publish time, so a redelivery or a double publish runs once.
@@ -38,6 +40,9 @@ const { SCHEDULED_TASK_TOPICS } = require("../scheduled/scheduled-topics") as
 const { SCHEDULED_TASKS } = require("../scheduled/scheduled-tasks") as
   typeof import("../scheduled/scheduled-tasks");
 // eslint-disable-next-line @typescript-eslint/no-var-requires
+const { CHAIN_DEADLINE_MS } = require("../scheduled/task-chain") as
+  typeof import("../scheduled/task-chain");
+// eslint-disable-next-line @typescript-eslint/no-var-requires
 const { claimDay, claimInFirestore, taskSubscriber } = require("../scheduled/scheduled-task-subscribers") as
   typeof import("../scheduled/scheduled-task-subscribers");
 
@@ -52,6 +57,37 @@ interface Endpoint {
     retry?: unknown;
   };
 }
+
+interface RetiredSchedule {
+  schedule: string;
+  timeZone: string | null;
+  timeoutSeconds: number | null;
+  availableMemoryMb: number | null;
+}
+
+/** The retired exports' declarations; every region was ["europe-west1"]. */
+const RETIRED_SCHEDULES: Record<string, RetiredSchedule> = {
+  activateHouseholdRecipeAccess: { schedule: "0 3 * * 1", timeZone: "Europe/Stockholm", timeoutSeconds: 540, availableMemoryMb: null },
+  cleanupDeletedIngredients: { schedule: "0 4 * * 1", timeZone: "UTC", timeoutSeconds: null, availableMemoryMb: null },
+  cleanupExpiredDeepLinks: { schedule: "30 3 * * *", timeZone: "UTC", timeoutSeconds: 540, availableMemoryMb: null },
+  cleanupExpiredSocialRequests: { schedule: "0 4 * * 0", timeZone: "Europe/Stockholm", timeoutSeconds: null, availableMemoryMb: null },
+  cleanupInactiveGuests: { schedule: "every 60 minutes", timeZone: "Europe/Stockholm", timeoutSeconds: 540, availableMemoryMb: 512 },
+  cleanupOldAuditLogs: { schedule: "0 3 * * 0", timeZone: "UTC", timeoutSeconds: null, availableMemoryMb: null },
+  cleanupOldNotifications: { schedule: "0 4 * * 0", timeZone: "UTC", timeoutSeconds: null, availableMemoryMb: null },
+  cleanupOldRateLimits: { schedule: "0 3 * * 0", timeZone: "UTC", timeoutSeconds: null, availableMemoryMb: null },
+  cleanupOldSystemEvents: { schedule: "0 4 * * 0", timeZone: "UTC", timeoutSeconds: 540, availableMemoryMb: null },
+  cleanupSharedContentMetadata: { schedule: "0 4 * * 6", timeZone: "UTC", timeoutSeconds: 540, availableMemoryMb: null },
+  dailyAnalytics: { schedule: "0 6 * * *", timeZone: "UTC", timeoutSeconds: 540, availableMemoryMb: 512 },
+  deliverScheduledNotifications: { schedule: "every 5 minutes", timeZone: "UTC", timeoutSeconds: null, availableMemoryMb: null },
+  drainAggregations: { schedule: "every 1 minutes", timeZone: null, timeoutSeconds: 120, availableMemoryMb: null },
+  pingSweeper: { schedule: "every 10 minutes", timeZone: null, timeoutSeconds: 120, availableMemoryMb: null },
+  purgeDormantFamilyData: { schedule: "30 3 * * 0", timeZone: "UTC", timeoutSeconds: 300, availableMemoryMb: null },
+  purgeExpiredAuditLogs: { schedule: "0 5 * * 0", timeZone: "UTC", timeoutSeconds: null, availableMemoryMb: null },
+  runDueAccountDeletions: { schedule: "every 60 minutes", timeZone: "Europe/Stockholm", timeoutSeconds: 540, availableMemoryMb: 512 },
+  suppressLowPerformers: { schedule: "0 3 * * 0", timeZone: "UTC", timeoutSeconds: null, availableMemoryMb: null },
+  weeklyReports: { schedule: "0 8 * * 1", timeZone: "UTC", timeoutSeconds: 540, availableMemoryMb: null },
+};
+const RETIRED_REGION = ["europe-west1"];
 
 let totalRun = 0;
 let totalFailed = 0;
@@ -77,20 +113,20 @@ const registry = Object.keys(SCHEDULED_TASK_TOPICS) as
 function testRegistryCoversEveryScheduleExport(): void {
   const scheduled = Object.keys(entryPoint)
     .filter((name) => endpointOf(name)?.scheduleTrigger !== undefined)
-    // The clock publishes to the registry; it is not a task in it.
-    .filter((name) => name !== "schedulerTick")
     .sort();
   record(
-    "the entry point ships schedule exports at all",
-    scheduled.length > 0,
+    "schedulerTick is the only onSchedule export",
+    scheduled.length === 1 && scheduled[0] === "schedulerTick",
+    `schedule exports: [${scheduled.join(", ")}]`,
   );
-  const missing = scheduled.filter((n) => !registry.includes(n as never));
-  const extra = registry.filter((n) => !scheduled.includes(n));
+  const retired = Object.keys(RETIRED_SCHEDULES);
+  const missing = retired.filter((n) => !registry.includes(n as never));
+  const extra = registry.filter((n) => !retired.includes(n));
   record(
-    "the topic registry names every onSchedule export and nothing else",
+    "the topic registry names every retired schedule and nothing else",
     missing.length === 0 && extra.length === 0,
     `missing from registry: [${missing.join(", ")}], `
-      + `not a schedule export: [${extra.join(", ")}]`,
+      + `not a retired schedule: [${extra.join(", ")}]`,
   );
 }
 
@@ -119,10 +155,10 @@ function testEveryTwinSubscribesToItsTopic(): void {
 function testTwinsMatchTheirSchedules(): void {
   const differ: string[] = [];
   for (const name of registry) {
-    const old = endpointOf(name);
+    const old = { ...RETIRED_SCHEDULES[name], region: RETIRED_REGION };
     const twin = endpointOf(`${name}Task`);
     for (const key of ["timeoutSeconds", "availableMemoryMb", "region"] as const) {
-      const a = JSON.stringify(old?.[key]);
+      const a = JSON.stringify(old[key]);
       const b = JSON.stringify(twin?.[key]);
       if (a !== b) differ.push(`${name}.${key}: schedule ${a}, twin ${b}`);
     }
@@ -132,6 +168,17 @@ function testTwinsMatchTheirSchedules(): void {
     differ.length === 0,
     differ.join("; "),
   );
+}
+
+function testChainDeadlineBelowDeployedTimeout(): void {
+  for (const name of ["dailyAnalyticsTask", "weeklyReportsTask"]) {
+    const seconds = endpointOf(name)?.timeoutSeconds;
+    record(
+      `${name}: the chain deadline sits below its declared timeout`,
+      typeof seconds === "number" && CHAIN_DEADLINE_MS < seconds * 1000,
+      `timeoutSeconds=${JSON.stringify(seconds)}`,
+    );
+  }
 }
 
 async function testMessageNeverReachesTheBody(): Promise<void> {
@@ -164,8 +211,7 @@ type Runnable = { run: (event: unknown) => Promise<unknown> };
 function testClockTableMatchesEverySchedule(): void {
   const differ: string[] = [];
   for (const name of registry) {
-    const trigger = endpointOf(name)?.scheduleTrigger as
-      { schedule?: string; timeZone?: string } | undefined;
+    const trigger = RETIRED_SCHEDULES[name];
     const when = SCHEDULED_TASKS[name];
     if (when.kind === "interval") {
       const want = `every ${when.everyMinutes} minutes`;
@@ -314,6 +360,7 @@ async function main(): Promise<void> {
   testRegistryCoversEveryScheduleExport();
   testEveryTwinSubscribesToItsTopic();
   testTwinsMatchTheirSchedules();
+  testChainDeadlineBelowDeployedTimeout();
   testClockTableMatchesEverySchedule();
   await testMessageNeverReachesTheBody();
   await testOncePerDayClaimsTheDayOfThePublishTime();

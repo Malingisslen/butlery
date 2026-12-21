@@ -1,19 +1,12 @@
 /**
- * Maintenance dispatchers — one Cloud Scheduler job per CHAIN, not per job.
- *
- * Cloud Scheduler bills ~$0.10 per job per month (3 free per BILLING ACCOUNT,
- * shared across every project) regardless of how often it fires. Frequency is
- * therefore cost-neutral and only the JOB COUNT matters. Butlery had 26
- * `onSchedule` functions ≈ 24 kr/month; the analytics half of those is merged
- * here into three, and the run-seams they call are unchanged.
+ * Maintenance dispatchers.
  *
  * STANDING RULE FOR THIS FILE — it is a composition root, exactly like
  * `index.ts` and the DI modules. A `MaintenanceTask` entry is
  * `{ name, run, timeoutMs }` and NOTHING ELSE. No inline queries, no shared db
  * handles beyond `deps`, no "while we're here" logic. The moment a task body
  * lives in this file it becomes a god-function. New maintenance work is added
- * as a task in an existing chain by default; a standalone `onSchedule` only
- * when frequency or failure-isolation genuinely requires it.
+ * as a task in an existing chain by default.
  *
  * SPLIT RULE: if this file passes 400 lines, split the registries from
  * `runTaskChain` into two files. Do not reach for ACCEPTED_LARGE_FILES.md.
@@ -24,12 +17,10 @@
  * anomaly series — that merge is its own piece of work.
  */
 
-import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions/logger";
 import {
   runTaskChain,
   MaintenanceTask,
-  CHAIN_TIMEOUT_SECONDS,
   TASK_TIMEOUT_MS,
 } from "./task-chain";
 
@@ -153,10 +144,9 @@ export const SNAPSHOT_PRODUCER_TASKS = [
  * ACCEPTED COUPLING: the digest pages 100 users at a time with a per-user push
  * and has no internal wall-clock cap. If it races out, the chain aborts by
  * design and `northStarWeekly` is skipped — and since `isoWeek` derives from
- * `now` and `retryCount` is 0, that week's snapshot doc is never written and no
+ * `now`, that week's snapshot doc is never written and no
  * later run revisits it. Before the merge a slow digest cost only the digest.
- * This is a real, deliberate trade for one Cloud Scheduler job (~1 kr/month);
- * the clean fix is a catch-up in `runNorthStarWeekly` (compute the previous ISO
+ * The clean fix is a catch-up in `runNorthStarWeekly` (compute the previous ISO
  * week too when its doc is missing — it already takes `deps.now` and writes
  * idempotently by week), tracked separately.
  */
@@ -167,9 +157,8 @@ export const WEEKLY_REPORT_TASKS: MaintenanceTask[] = [
   // BUT-1917. The block mirror is a safety control whose failure is SILENT: a
   // missing entry lets a blocked person keep acting and nothing on any screen
   // says so, so `retry: true` on the trigger is not the whole story. A task
-  // rather than its own `onSchedule` per this file's standing rule — it needs
-  // neither its own frequency nor failure isolation, and Scheduler bills per
-  // job.
+  // rather than its own scheduled task per this file's standing rule — it
+  // needs neither its own frequency nor failure isolation.
   {
     name: "reconcileBlockMirrors",
     run: () => runReconcileBlockMirrors(),
@@ -179,43 +168,15 @@ export const WEEKLY_REPORT_TASKS: MaintenanceTask[] = [
   { name: "quarantineSweep", run: () => runQuarantineSweep(), timeoutMs: TASK_TIMEOUT_MS },
 ];
 
-/** The body of `dailyAnalytics`, called by its schedule and by `dailyAnalyticsTask`. */
+/** The body of `dailyAnalyticsTask`. */
 export async function dailyAnalyticsJob(): Promise<void> {
   await runTaskChain(DAILY_ANALYTICS_TASKS, "dailyAnalytics");
 }
 
-export const dailyAnalytics = onSchedule(
-  {
-    schedule: "0 6 * * *",
-    timeZone: "UTC",
-    timeoutSeconds: CHAIN_TIMEOUT_SECONDS,
-    retryCount: 0,
-    // 512MiB, not the 256MiB default these jobs each had alone. Peak RSS is no
-    // longer one task's — `runRecipeMethodSnapshot` materialises up to
-    // RECIPE_SCAN_CAP (5000) recipe documents into `snap.docs` in the SAME
-    // process that `runDetectLapsedUsers` just paged `users` in. An OOM kill
-    // produces NO error log, takes the whole day's chain with it, and leaves
-    // nothing to diagnose. ~4,500 GB-s/month against a 400,000 GB-s free tier
-    // — the insurance is free.
-    memory: "512MiB",
-  },
-  dailyAnalyticsJob,
-);
-
-/** The body of `weeklyReports`, called by its schedule and by `weeklyReportsTask`. */
+/** The body of `weeklyReportsTask`. */
 export async function weeklyReportsJob(): Promise<void> {
   await runTaskChain(WEEKLY_REPORT_TASKS, "weeklyReports");
 }
-
-export const weeklyReports = onSchedule(
-  {
-    schedule: "0 8 * * 1",
-    timeZone: "UTC",
-    timeoutSeconds: CHAIN_TIMEOUT_SECONDS,
-    retryCount: 0,
-  },
-  weeklyReportsJob,
-);
 
 /**
  * Rating + pool aggregation drains, and the household recipe index pass
@@ -228,7 +189,7 @@ export const weeklyReports = onSchedule(
  * carried before; the index pass starts no owner after its own
  * `REFRESH_BUDGET_MS` and defers a full build when time runs short.
  */
-/** The body of `drainAggregations`, called by its schedule and by `drainAggregationsTask`. */
+/** The body of `drainAggregationsTask`. */
 export async function drainAggregationsJob(): Promise<void> {
   let ratingDocsRead = 0;
   const [rating, pool, household] = await Promise.allSettled([
@@ -287,11 +248,6 @@ export async function drainAggregationsJob(): Promise<void> {
   }
 }
 
-export const drainAggregations = onSchedule(
-  { schedule: "every 1 minutes", timeoutSeconds: 120, retryCount: 0 },
-  drainAggregationsJob,
-);
-
 /**
  * Which drain queues rejected — the seam that decides whether the run is
  * recorded as failed.
@@ -302,8 +258,7 @@ export const drainAggregations = onSchedule(
  * of its stats collection — a persistently failing rating drain returning HTTP
  * 200 every minute is exactly the silence this merge must not introduce.
  *
- * Extracted rather than inlined so the decision is testable — the `onSchedule`
- * wrapper around it cannot be invoked from a unit test.
+ * Extracted rather than inlined so the decision is testable.
  */
 export function deadDrainQueues(
   ratingStatus: "fulfilled" | "rejected",

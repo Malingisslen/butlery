@@ -17,7 +17,6 @@
  */
 
 import { onCall, HttpsError } from "firebase-functions/v2/https";
-import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions/logger";
 import { Timestamp, getFirestore } from "firebase-admin/firestore";
 import { Auth, getAuth } from "firebase-admin/auth";
@@ -358,10 +357,10 @@ export const cancelAccountDeletion = onCall(
   },
 );
 
-// Its own Scheduler job rather than a task in `maintenance-dispatchers.ts`:
+// Its own function rather than a task in `maintenance-dispatchers.ts`:
 // erasure is a GDPR guarantee and needs its own time budget and failure
 // isolation, the reasons that file gives for keeping the cleanup jobs out.
-/** The body of `runDueAccountDeletions`, called by its schedule and by `runDueAccountDeletionsTask`. */
+/** The body of `runDueAccountDeletionsTask`. */
 export async function runDueAccountDeletionsJob(): Promise<void> {
   await runDueAccountDeletionsWithDeps(
     {
@@ -373,13 +372,3 @@ export async function runDueAccountDeletionsJob(): Promise<void> {
   );
 }
 
-export const runDueAccountDeletions = onSchedule(
-  {
-    schedule: "every 60 minutes",
-    timeZone: "Europe/Stockholm",
-    timeoutSeconds: 540,
-    memory: "512MiB",
-    retryCount: 0,
-  },
-  runDueAccountDeletionsJob,
-);

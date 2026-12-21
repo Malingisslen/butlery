@@ -15,7 +15,6 @@
  * `reason` says why it was erased.
  */
 
-import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions/logger";
 import { Timestamp, getFirestore } from "firebase-admin/firestore";
 import { Auth, getAuth } from "firebase-admin/auth";
@@ -175,7 +174,7 @@ export async function cleanupInactiveGuestsWithDeps(
   return summary;
 }
 
-/** The body of `cleanupInactiveGuests`, called by its schedule and by `cleanupInactiveGuestsTask`. */
+/** The body of `cleanupInactiveGuestsTask`. */
 export async function cleanupInactiveGuestsJob(): Promise<void> {
   await cleanupInactiveGuestsWithDeps(
     productionGuestSweepDeps({
@@ -187,13 +186,3 @@ export async function cleanupInactiveGuestsJob(): Promise<void> {
   );
 }
 
-export const cleanupInactiveGuests = onSchedule(
-  {
-    schedule: "every 60 minutes",
-    timeZone: "Europe/Stockholm",
-    timeoutSeconds: 540,
-    memory: "512MiB",
-    retryCount: 0,
-  },
-  cleanupInactiveGuestsJob,
-);

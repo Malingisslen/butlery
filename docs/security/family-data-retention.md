@@ -186,7 +186,7 @@ already-consented stored data; it introduces no new consent collection).
 
 ## Sweep (BUILT — `purgeDormantFamilyData`)
 
-Weekly `onSchedule` Cloud Function (region `europe-west1`), two-pass so data is
+Weekly scheduled task (`purgeDormantFamilyDataTask`, region `europe-west1`), two-pass so data is
 never purged the instant it becomes eligible:
 1. **Dormancy signal** = newest of the household's `updatedAt`, its diner
    profiles' `updatedAt`, its family ratings' `lastUpdatedAt`, its weeks'

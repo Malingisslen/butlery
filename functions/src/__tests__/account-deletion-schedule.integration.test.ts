@@ -36,8 +36,9 @@ const {
   DELETION_CLAIM,
   MAX_ATTEMPTS,
   RUN_BUDGET_MS,
-  runDueAccountDeletions,
 } = require("../account/account-deletion-schedule");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const tasks = require("../scheduled/scheduled-task-subscribers");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { resolveDeletionReason } = require("../account/request-account-deletion");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -312,7 +313,7 @@ test("cancel: refused after an incomplete run put the request back", async () =>
 });
 
 test("runDue: the run budget ends before the function timeout", async () => {
-  const timeoutSeconds = runDueAccountDeletions.__endpoint?.timeoutSeconds;
+  const timeoutSeconds = tasks.runDueAccountDeletionsTask.__endpoint?.timeoutSeconds;
   assert(typeof timeoutSeconds === "number", `timeoutSeconds must be set, got ${String(timeoutSeconds)}`);
   assert(
     RUN_BUDGET_MS < timeoutSeconds * 1000,

@@ -13,7 +13,6 @@
  * CRIT-7: Uses batched deletes + delete-by-query paging to prevent timeouts.
  */
 
-import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions/logger";
 import { Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
 
@@ -21,27 +20,7 @@ import { Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
 const BATCH_SIZE = 500; // Firestore maximum per batch commit
 const MAX_EXECUTION_TIME_MS = 8 * 60 * 1000; // 8 minutes (Cloud Functions timeout is 9 min)
 
-/**
- * Weekly cleanup of old rate limit records
- *
- * Schedule: 0 3 * * 0 (Weekly on Sundays at 3 AM UTC)
- *
- * CRIT-7: Processing with safety limits:
- * - Processes users in chunks of 1000
- * - Uses batched deletes (500 per batch)
- * - Has timeout protection (8 minutes)
- *
- * The scheduler wrapper just delegates to `cleanupOldRateLimitsCore` so the
- * logic can be exercised against a real Firestore emulator in integration
- * tests (the `onSchedule` callback can't be invoked directly). Behaviour is a
- * byte-for-byte lift of the former inline body — no logic change.
- */
-export const cleanupOldRateLimits = onSchedule(
-  { schedule: "0 3 * * 0", timeZone: "UTC" },
-  cleanupOldRateLimitsJob,
-);
-
-/** The body of `cleanupOldRateLimits`, called by its schedule and by `cleanupOldRateLimitsTask`. */
+/** The body of `cleanupOldRateLimitsTask`. */
 export async function cleanupOldRateLimitsJob(): Promise<void> {
   await cleanupOldRateLimitsCore(getFirestore());
 }

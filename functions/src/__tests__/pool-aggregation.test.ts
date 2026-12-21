@@ -424,13 +424,16 @@ async function productionWiringGuard(): Promise<void> {
   // that injected its own aggregate).
   const indexSrc = fs.readFileSync(path.join(__dirname, "..", "index.ts"), "utf8");
   // The DRAIN half moved out of index.ts when the scheduler merge collapsed the
-  // two per-minute rating drains into one `drainAggregations` job (Cloud
-  // Scheduler bills per job, not per run). The trigger half still lives in
+  // two per-minute rating drains into one `drainAggregations` job. The trigger half still lives in
   // index.ts. Same guard, two files — the thing being guarded is unchanged: a
   // scheduler that forgets to pass `updatePooledRatingStats` throws in prod but
   // would pass any test that injected its own aggregate.
   const dispatcherSrc = fs.readFileSync(
     path.join(__dirname, "..", "scheduled", "maintenance-dispatchers.ts"),
+    "utf8",
+  );
+  const subscribersSrc = fs.readFileSync(
+    path.join(__dirname, "..", "scheduled", "scheduled-task-subscribers.ts"),
     "utf8",
   );
 
@@ -444,13 +447,13 @@ async function productionWiringGuard(): Promise<void> {
   // only reads the dispatcher proves the code exists while the whole family
   // could be undeployed by deleting one re-export line from index.ts.
   const dispatcherExported =
-    /export\s*\{[\s\S]*?\bdrainAggregations\b[\s\S]*?\}\s*from\s*["']\.\/scheduled\/maintenance-dispatchers["']/.test(
+    /export\s*\{[\s\S]*?\bdrainAggregationsTask\b[\s\S]*?\}\s*from\s*["']\.\/scheduled\/scheduled-task-subscribers["']/.test(
       indexSrc,
     );
 
   const schedulerWired =
     dispatcherExported &&
-    /export\s+const\s+drainAggregations\s*=\s*onSchedule\(/.test(dispatcherSrc) &&
+    /drainAggregationsTask\s*=\s*taskSubscriber\(\s*"drainAggregations",\s*drainAggregationsJob\b/.test(subscribersSrc) &&
     // `[^}]*?` not `[\s\S]*?`: the lazy span must stay inside THIS call's own
     // object literal. Unbounded, a swapped aggregator just scans forward into
     // the sibling drain call and the guard goes false-green.

@@ -15,7 +15,6 @@
  * Region pinned via `setGlobalOptions` in index.ts.
  */
 
-import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions/logger";
 import { Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { batchDeleteDocs } from "../shared/batch-delete";
@@ -57,7 +56,7 @@ export async function runPingSweeper(
   return { deleted, durationMs: Date.now() - start };
 }
 
-/** The body of `pingSweeper`, called by its schedule and by `pingSweeperTask`. */
+/** The body of `pingSweeperTask`. */
 export async function pingSweeperJob(): Promise<void> {
   const { deleted, durationMs } = await runPingSweeper();
   logger.info("ping_sweeper.complete", {
@@ -67,7 +66,3 @@ export async function pingSweeperJob(): Promise<void> {
   });
 }
 
-export const pingSweeper = onSchedule(
-  { schedule: "every 10 minutes", timeoutSeconds: 120 },
-  pingSweeperJob,
-);

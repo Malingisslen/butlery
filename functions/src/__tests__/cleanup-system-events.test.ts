@@ -31,9 +31,10 @@ if (!getApps().length) {
 const {
   pruneRateLimitViolations,
   runSystemEventsCleanup,
-  cleanupOldSystemEvents,
   MAX_EXECUTION_TIME_MS,
 } = require("../cleanup/cleanup-system-events");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const tasks = require("../scheduled/scheduled-task-subscribers");
 
 interface SeedDoc {
   id: string;
@@ -346,15 +347,13 @@ async function receiptKeySetIsExact(): Promise<void> {
 }
 
 async function timeoutSecondsIsDeclared(): Promise<void> {
-  // The module header claims the 8-minute self-budget "is real because of this
-  // line", against two siblings whose budgets are inert for lack of it.
   // `deploy-manifest.test.ts` enumerates exports for region and maxInstances
-  // only, so nothing else reddens if the option is dropped — pin it here, and
+  // only — pin it here, and
   // pin that the self-budget actually fits inside it. Both sides are READ, not
   // re-typed: raising MAX_EXECUTION_TIME_MS past the declared timeout must turn
   // this red, which re-typing the arithmetic would not do.
   const endpoint = (
-    cleanupOldSystemEvents as { __endpoint?: { timeoutSeconds?: unknown } }
+    tasks.cleanupOldSystemEventsTask as { __endpoint?: { timeoutSeconds?: unknown } }
   ).__endpoint;
   const declared = endpoint?.timeoutSeconds;
   const ok =
@@ -362,7 +361,7 @@ async function timeoutSecondsIsDeclared(): Promise<void> {
     typeof declared === "number" &&
     MAX_EXECUTION_TIME_MS < declared * 1000;
   record(
-    "cleanupOldSystemEvents declares timeoutSeconds 540, and the self-budget fits inside it",
+    "cleanupOldSystemEventsTask declares timeoutSeconds 540, and the self-budget fits inside it",
     ok,
     `__endpoint.timeoutSeconds=${String(declared)} ` +
       `MAX_EXECUTION_TIME_MS=${String(MAX_EXECUTION_TIME_MS)}`

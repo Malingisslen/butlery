@@ -162,19 +162,8 @@ export {
   onCookSnapDeleted,
 } from "./cleanup/cleanup-row-images";
 
-// Cleanup Functions - Scheduled
-export { cleanupOldAuditLogs, getAuditLogStats } from "./cleanup/cleanup-audit-logs";
-export { purgeExpiredAuditLogs } from "./audit_logs/purge-expired";
-export { cleanupDeletedIngredients, getDeletedIngredientStats } from "./cleanup/cleanup-deleted-ingredients";
-export { cleanupOldNotifications } from "./cleanup/cleanup-old-notifications";
-export { cleanupOldRateLimits } from "./cleanup/cleanup-rate-limits";
-export { cleanupExpiredSocialRequests } from "./cleanup/cleanup-expired-social-requests";
-export { cleanupSharedContentMetadata } from "./cleanup/cleanup-shared-content-metadata";
-export { cleanupOldSystemEvents } from "./cleanup/cleanup-system-events";
-// BUT-2463: short links older than 14 days are deleted with their clicks.
-export { cleanupExpiredDeepLinks } from "./cleanup/cleanup-deep-links";
-// BUT-920: guest accounts unused for 30 days are erased with everything in them.
-export { cleanupInactiveGuests } from "./cleanup/cleanup-inactive-guests";
+export { getAuditLogStats } from "./cleanup/cleanup-audit-logs";
+export { getDeletedIngredientStats } from "./cleanup/cleanup-deleted-ingredients";
 
 // Social Cleanup - User deletion and moderation
 export { onUserDeleted } from "./cleanup/on-user-deleted";
@@ -187,7 +176,6 @@ export { requestAccountDeletion } from "./account/request-account-deletion";
 export {
   scheduleAccountDeletion,
   cancelAccountDeletion,
-  runDueAccountDeletions,
 } from "./account/account-deletion-schedule";
 
 // BUT-1386 (ADR-0002): authoritative server-side age enforcement. Only writer
@@ -263,7 +251,6 @@ export { onHouseholdWeekWritten } from "./family/on-household-week-written";
 // Hushållet del 6: a new dish wish that takes its household over the cap is
 // deleted.
 export { onHouseholdDishWishCreated } from "./family/on-household-dish-wish-created";
-export { activateHouseholdRecipeAccess } from "./family/activate-household-recipe-access";
 // Hushållet del 3b: an adult shares their recipe collection with a household;
 // `drainAggregations` keeps the shared index in step with their edits.
 export { setHouseholdRecipeShare } from "./family/set-household-recipe-share";
@@ -314,7 +301,6 @@ export { backfillCanonicalRatings } from "./migrations/backfill-canonical-rating
 
 // Notification Functions - FCM push notifications
 export { sendNotification, sendNotificationBatch } from "./notifications/send-notification";
-export { deliverScheduledNotifications } from "./notifications/deliver-scheduled-notifications";
 export { recordNotificationOpened } from "./notifications/record-notification-opened";
 
 // Ingredient Functions - Cascade updates
@@ -327,34 +313,18 @@ export { onSuggestionCreated, onSuggestionStatusChanged } from "./ingredients/on
 // Analytics Functions - Ingredient tracking
 export { trackUnmatchedIngredients, getUnmatchedIngredientStats } from "./analytics/track-unmatched-ingredients";
 
-// Analytics Functions - the ten daily analytics jobs and the two weekly
-// reports no longer own a Cloud Scheduler job each. They run as tasks inside
-// `dailyAnalytics` (06:00 UTC) and `weeklyReports` (Mon 08:00 UTC) — see
-// `./scheduled/maintenance-dispatchers`. Their `runX(deps)` seams are
-// unchanged and remain the contract for tests.
-export { suppressLowPerformers } from "./analytics/suppress-low-performers";
-
 // BUT-1997: anonymous per-day acquisition tally, consent-gated on the server.
 export { onAcquisitionCreated } from "./analytics/acquisition-counter";
 
-// Maintenance dispatchers — one Cloud Scheduler job per chain. Cloud Scheduler
-// bills per JOB per month (3 free per billing account), not per run, so the
-// analytics jobs above are merged into these three.
+// The scheduled tasks as Pub/Sub subscribers, and below them the clock job
+// that publishes to them.
 //
-// DO NOT hoist this into a top-of-file `import`. `onSchedule` reads
+// DO NOT hoist these into a top-of-file `import`. `onSchedule` reads
 // `getGlobalOptions()` EAGERLY at module-eval time (firebase-functions 7.2.5),
 // and `export … from` compiles to a `require` at this source position — i.e.
 // AFTER the `setGlobalOptions(...)` call above. Moving it above that line
-// silently deploys all three dispatchers to us-central1.
+// silently deploys to us-central1.
 // Verify against `functions/lib/index.js`, not the TypeScript source.
-export {
-  dailyAnalytics,
-  weeklyReports,
-  drainAggregations,
-} from "./scheduled/maintenance-dispatchers";
-
-// The scheduled tasks as Pub/Sub subscribers, ahead of the single clock job
-// that will publish to them. Below `setGlobalOptions` for the reason above.
 // Named one by one: the deploy workflow's `functions_only` check greps this
 // file for each name.
 export {
@@ -379,15 +349,11 @@ export {
   cleanupSharedContentMetadataTask,
 } from "./scheduled/scheduled-task-subscribers";
 
-// The single clock job that publishes to the subscribers above.
 export { schedulerTick } from "./scheduled/scheduler-tick";
 
 // BUT-627: Ping moderation
-export { pingSweeper } from "./scheduled/ping_sweeper";
 export { onPingCreated } from "./triggers/ping_onCreate";
 
-// Family-rating storage limitation (GDPR Art. 5(1)(e), DPO-confirmed 24mo)
-export { purgeDormantFamilyData } from "./family/purge-dormant-family-data";
 
 // Correction Analytics - Alias learning and domain stats
 export { analyzeCorrections, getCorrectionStats } from "./analytics/analyze-corrections";
@@ -571,7 +537,7 @@ export const onFamilyRatingDeleted = onDocumentDeleted(
 /**
  * BUT-482: pending rating-aggregation markers are drained every minute by
  * `drainAggregations` in `./scheduled/maintenance-dispatchers`, which runs this
- * queue and the pooled-rating queue CONCURRENTLY under one Cloud Scheduler job.
+ * queue and the pooled-rating queue CONCURRENTLY in one run.
  *
  * The trigger handlers above only WRITE markers; that drainer is the single
  * producer of `recipe_social_stats` writes. Per-recipe latency is unchanged at

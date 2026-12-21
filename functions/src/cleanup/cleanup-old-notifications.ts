@@ -6,7 +6,6 @@
  * short-term analytics and deduplication — not needed after 90 days.
  */
 
-import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions/logger";
 import { FieldValue, Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { batchDeleteDocs } from "../shared/batch-delete";
@@ -87,17 +86,7 @@ export async function cleanupCollection(
   return { collection: collectionName, deletedCount };
 }
 
-/**
- * Weekly cleanup of old notification tracking data
- *
- * Schedule: 0 4 * * 0 (Weekly on Sunday at 4 AM UTC)
- */
-export const cleanupOldNotifications = onSchedule(
-  { schedule: "0 4 * * 0", timeZone: "UTC" },
-  cleanupOldNotificationsJob,
-);
-
-/** The body of `cleanupOldNotifications`, called by its schedule and by `cleanupOldNotificationsTask`. */
+/** The body of `cleanupOldNotificationsTask`. */
 export async function cleanupOldNotificationsJob(): Promise<void> {
   const db = getFirestore();
 

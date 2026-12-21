@@ -1,10 +1,9 @@
 /**
  * The scheduled tasks as Pub/Sub subscribers (scheduler-tick plan, stage 1).
  *
- * Each `<task>Task` runs the same `<task>Job` body as the `onSchedule` export
- * of the same name, with the same timeout and memory; a parity test compares
- * the two endpoints. Nothing publishes to these topics until the clock job
- * (stage 2) is deployed, so adding them changes nothing that runs.
+ * Each `<task>Task` runs its `<task>Job` body when the clock job
+ * (`scheduler-tick.ts`) publishes to its topic, with the timeout and memory
+ * the retired `onSchedule` export of the same name had.
  *
  * The handlers take nothing from the message: the payload a publisher sends
  * cannot steer a retention or erasure run, and holds no personal data.
@@ -28,6 +27,7 @@ import { logger } from "firebase-functions/logger";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { SCHEDULED_TASK_TOPICS, type ScheduledTaskName } from "./scheduled-topics";
 import { drainAggregationsJob, dailyAnalyticsJob, weeklyReportsJob } from "./maintenance-dispatchers";
+import { CHAIN_TIMEOUT_SECONDS } from "./task-chain";
 import { pingSweeperJob } from "./ping_sweeper";
 import { deliverScheduledNotificationsJob } from "../notifications/deliver-scheduled-notifications";
 import { cleanupInactiveGuestsJob } from "../cleanup/cleanup-inactive-guests";
@@ -122,9 +122,12 @@ export const runDueAccountDeletionsTask = taskSubscriber(
   { timeoutSeconds: 540, memory: "512MiB" });
 export const cleanupExpiredDeepLinksTask = taskSubscriber(
   "cleanupExpiredDeepLinks", cleanupExpiredDeepLinksJob, { timeoutSeconds: 540 });
+// 512MiB: `runRecipeMethodSnapshot` materialises up to RECIPE_SCAN_CAP (5000)
+// recipe documents in the same process that `runDetectLapsedUsers` paged
+// `users` in, and an OOM kill logs no error and loses the whole day's chain.
 export const dailyAnalyticsTask = taskSubscriber(
   "dailyAnalytics", dailyAnalyticsJob,
-  { timeoutSeconds: 540, memory: "512MiB", oncePerDay: true });
+  { timeoutSeconds: CHAIN_TIMEOUT_SECONDS, memory: "512MiB", oncePerDay: true });
 export const cleanupOldAuditLogsTask = taskSubscriber(
   "cleanupOldAuditLogs", cleanupOldAuditLogsJob);
 export const cleanupOldRateLimitsTask = taskSubscriber(
@@ -143,11 +146,14 @@ export const purgeExpiredAuditLogsTask = taskSubscriber(
   "purgeExpiredAuditLogs", purgeExpiredAuditLogsJob);
 export const cleanupDeletedIngredientsTask = taskSubscriber(
   "cleanupDeletedIngredients", cleanupDeletedIngredientsJob);
+// Two budgets run one after the other: ACTIVATE_BUDGET_MS and
+// SHARE_RECONCILE_BUDGET_MS, each with a page's room to finish.
 export const activateHouseholdRecipeAccessTask = taskSubscriber(
   "activateHouseholdRecipeAccess", activateHouseholdRecipeAccessJob,
   { timeoutSeconds: 540 });
 export const weeklyReportsTask = taskSubscriber(
-  "weeklyReports", weeklyReportsJob, { timeoutSeconds: 540, oncePerDay: true });
+  "weeklyReports", weeklyReportsJob,
+  { timeoutSeconds: CHAIN_TIMEOUT_SECONDS, oncePerDay: true });
 export const cleanupSharedContentMetadataTask = taskSubscriber(
   "cleanupSharedContentMetadata", cleanupSharedContentMetadataJob,
   { timeoutSeconds: 540 });

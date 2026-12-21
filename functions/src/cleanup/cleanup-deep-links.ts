@@ -15,7 +15,6 @@
  * Timestamp never matches; only the account-deletion cascade reaches it.
  */
 
-import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions/logger";
 import { Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { Collections } from "../shared/collections";
@@ -97,13 +96,7 @@ export async function pruneExpiredDeepLinks(
   return { deleted, stoppedBy };
 }
 
-/** Daily at 03:30 UTC. */
-export const cleanupExpiredDeepLinks = onSchedule(
-  { schedule: "30 3 * * *", timeZone: "UTC", timeoutSeconds: 540 },
-  cleanupExpiredDeepLinksJob,
-);
-
-/** The body of `cleanupExpiredDeepLinks`, called by its schedule and by `cleanupExpiredDeepLinksTask`. */
+/** The body of `cleanupExpiredDeepLinksTask`. */
 export async function cleanupExpiredDeepLinksJob(): Promise<void> {
   try {
     await pruneExpiredDeepLinks(getFirestore());
