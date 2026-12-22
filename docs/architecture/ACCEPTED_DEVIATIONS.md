@@ -8717,6 +8717,15 @@ account of a failed dish scrub.
 - A scheduled erasure counts an attempt when it starts, keeps its request until it is done, and
   gives up with the alert after three attempts, a run that threw or timed out included.
   "Radera nu" has no automatic retry; it raises the alert when a run it finished was incomplete.
+### SUPERSEDES the row fields and the size figure in the BUT-2485 origins entry (V-104, 2026-12-21)
+
+- A dish in `origins` may also carry `insteadOf`: what the recipe names first, when the dish's
+  chosen alternative is another. At most 60 UTF-16 code units; a longer value is dropped and the
+  dish kept. It travels with the row as the dish's name does, and holds no reason and no person.
+  Retires: "recipe id, recipe name, day, meal, amount and unit per dish".
+- Measured 2026-12-21 by `shopping_item_origin_test.dart`: a shared list of 200 rows with 8 dishes
+  each at every bound, `insteadOf` included, is 969 097 B. Retires: "a shared list of 200 rows with
+  8 dishes each at every bound is 759 497 B".
 
 **2026-12-21 — the user's own allergy list needs a consent record (BUT-2569, Malin "Ja, bygg allt i rekommendationen").** The list in `users/{uid}/settings/preferences.allergenPreferences` is stored only together with `consentVersion` and `consentGrantedAt` in the same map. The app asks before the first choice, in onboarding and on Allergener & kost, and `FirebaseUserRepository.updateAllergenPreferences` and `completeOnboardingWithPreferences` refuse a list without the record. `firestore.rules` does not check it: only the owner reads or writes the document, so a hand-rolled client can only skip its owner's own question. A list stored without the record reads as nothing chosen (`UserAllergenPreferences.fromOwnSettings`) and filters nothing until its owner chooses again; there are no users before the test group (Malin 2026-12-21). Withdrawal deletes every household share first, since an emptied share reads as "no allergies", then the list and the record. A week's already chosen alternatives keep their `reasonKey` until the week is deleted (Malin 2026-12-21, "Ja, godkänn alla tre"). A save on Allergener & kost is a transaction that throws `AllergenConsentChangedException` when the stored consent is neither the one the edit was built on nor the one being written, so an old copy on another device cannot undo a withdrawal; it needs the server and fails offline. Two devices under the same consent still overwrite each other's list, last writer wins. The event `menu_recipes_hidden_by_household` and `allergen_count` on `onboarding_completed` are gone. Assessment: `docs/legal/dpia-own-allergens.md`.
 

@@ -9455,7 +9455,6 @@
     }
   },
   "weeklyMenuEmptyTitle": "Ingen planering än",
-  "weeklyMenuEmptyHint": "Skapa en veckomeny från prompten ovan så fyller vi i dagarna åt dig.",
   "weeklyMenuOvrigtSheetTitle": "Övrigt på {day}",
   "@weeklyMenuOvrigtSheetTitle": {
     "placeholders": {
@@ -12086,6 +12085,13 @@
   "shoppingMergeMarkMaybeHome": "Kanske hemma",
   "@shoppingMergeMarkMaybeHome": {
     "description": "P6-U02: row mark."
+  },
+  "shoppingRowInsteadOf": "I stället för {original}",
+  "@shoppingRowInsteadOf": {
+    "description": "BUT-2483, V-104: badge on a shopping row bought as another alternative than the one the recipe names first (margarine where the recipe says butter or margarine). {original} is the recipe's first alternative. States the swap only, never that the item is safe.",
+    "placeholders": {
+      "original": {"type": "String"}
+    }
   },
   "shoppingMergeMarkCheckDate": "Kolla datum",
   "@shoppingMergeMarkCheckDate": {
@@ -21565,5 +21571,17 @@
   "cookingModeSubstitutionUnreadable": "Den här raden kan inte bytas automatiskt. Ändra den i receptet.",
   "@cookingModeSubstitutionUnreadable": {
     "description": "Substitution sheet: the ingredient line has a shape a swap would garble"
+  },
+  "usualWeekSummaryAllDays": "alla dagar",
+  "usualWeekSummaryNoDay": "ingen dag",
+  "usualWeekSummaryDinner": "Middag {days}",
+  "@usualWeekSummaryDinner": {
+    "description": "V-74: middag days in the Fasta dagar row's summary.",
+    "placeholders": { "days": { "type": "String" } }
+  },
+  "usualWeekSummaryLunchbox": "matlåda {days}",
+  "@usualWeekSummaryLunchbox": {
+    "description": "V-74: lunchbox days in the Fasta dagar row's summary.",
+    "placeholders": { "days": { "type": "String" } }
   }
 }

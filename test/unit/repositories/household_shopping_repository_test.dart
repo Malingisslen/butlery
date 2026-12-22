@@ -12,6 +12,7 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/core/constants/firestore_collections.dart';
+import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/repositories/firebase/household_shopping_repository.dart';
 
@@ -209,6 +210,31 @@ void main() {
         expect(data['bought'], isTrue);
         expect(data['purchasedByUserId'], _a);
       });
+    });
+
+    test('a dish that is no longer a swap loses the mark: the merge write '
+        'does not keep the old one (V-104)', () async {
+      ShoppingItemOrigins origins(String? insteadOf) => ShoppingItemOrigins.of([
+        ShoppingItemOrigin(
+          recipeId: 'kaka',
+          recipeName: 'Kaka',
+          insteadOf: insteadOf,
+        ),
+      ]).withWeek('2026-W51');
+      final row = _item('hh-1', name: 'margarin', addedBy: _a);
+      await seed(row.copyWith(origins: origins('smör')));
+      final repo = repoFor(_b);
+      final shown = (await repo.watch().first).single;
+      expect(shown.origins!.insteadOf, 'smör');
+
+      await repo.writeSync(
+        add: const [],
+        update: [row.copyWith(origins: origins(null))],
+        remove: const [],
+      );
+
+      final data = await stored('hh-1');
+      expect(ShoppingItemOrigins.fromMap(data!['origins']), origins(null));
     });
 
     test(

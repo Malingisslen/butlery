@@ -13909,10 +13909,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get weeklyMenuEmptyTitle => 'Ingen planering än';
 
   @override
-  String get weeklyMenuEmptyHint =>
-      'Skapa en veckomeny från prompten ovan så fyller vi i dagarna åt dig.';
-
-  @override
   String weeklyMenuOvrigtSheetTitle(String day) {
     return 'Övrigt på $day';
   }
@@ -16372,6 +16368,11 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get shoppingMergeMarkMaybeHome => 'Kanske hemma';
+
+  @override
+  String shoppingRowInsteadOf(String original) {
+    return 'I stället för $original';
+  }
 
   @override
   String get shoppingMergeMarkCheckDate => 'Kolla datum';
@@ -25576,4 +25577,20 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get cookingModeSubstitutionUnreadable =>
       'Den här raden kan inte bytas automatiskt. Ändra den i receptet.';
+
+  @override
+  String get usualWeekSummaryAllDays => 'alla dagar';
+
+  @override
+  String get usualWeekSummaryNoDay => 'ingen dag';
+
+  @override
+  String usualWeekSummaryDinner(String days) {
+    return 'Middag $days';
+  }
+
+  @override
+  String usualWeekSummaryLunchbox(String days) {
+    return 'matlåda $days';
+  }
 }

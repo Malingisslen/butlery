@@ -9371,7 +9371,6 @@
     }
   },
   "weeklyMenuEmptyTitle": "No plan yet",
-  "weeklyMenuEmptyHint": "Generate a weekly menu from the prompt above and we'll lay out the days for you.",
   "weeklyMenuOvrigtSheetTitle": "Other dishes on {day}",
   "@weeklyMenuOvrigtSheetTitle": {
     "placeholders": {
@@ -11784,6 +11783,13 @@
   "shoppingMergeUndoFailed": "The undo could not be completed",
   "shoppingMergeUndoFailedKept": "The items are still on the list.",
   "shoppingMergeMarkMaybeHome": "Maybe at home",
+  "shoppingRowInsteadOf": "Instead of {original}",
+  "@shoppingRowInsteadOf": {
+    "description": "BUT-2483, V-104: badge on a shopping row bought as another alternative than the one the recipe names first (margarine where the recipe says butter or margarine). {original} is the recipe's first alternative. States the swap only, never that the item is safe.",
+    "placeholders": {
+      "original": {"type": "String"}
+    }
+  },
   "shoppingMergeMarkCheckDate": "Check the date",
   "signOutPendingTitle": "{count, plural, =1{1 change has not been saved} other{{count} changes have not been saved}}",
   "@signOutPendingTitle": {
@@ -21553,5 +21559,17 @@
   "cookingModeSubstitutionUnreadable": "This line can't be swapped automatically. Edit it in the recipe.",
   "@cookingModeSubstitutionUnreadable": {
     "description": "Substitution sheet: the ingredient line has a shape a swap would garble"
+  },
+  "usualWeekSummaryAllDays": "every day",
+  "usualWeekSummaryNoDay": "no day",
+  "usualWeekSummaryDinner": "Dinner {days}",
+  "@usualWeekSummaryDinner": {
+    "description": "V-74: middag days in the Fasta dagar row's summary.",
+    "placeholders": { "days": { "type": "String" } }
+  },
+  "usualWeekSummaryLunchbox": "lunchbox {days}",
+  "@usualWeekSummaryLunchbox": {
+    "description": "V-74: lunchbox days in the Fasta dagar row's summary.",
+    "placeholders": { "days": { "type": "String" } }
   }
 }

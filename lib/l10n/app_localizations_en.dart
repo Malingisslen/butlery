@@ -14022,10 +14022,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weeklyMenuEmptyTitle => 'No plan yet';
 
   @override
-  String get weeklyMenuEmptyHint =>
-      'Generate a weekly menu from the prompt above and we\'ll lay out the days for you.';
-
-  @override
   String weeklyMenuOvrigtSheetTitle(String day) {
     return 'Other dishes on $day';
   }
@@ -16498,6 +16494,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shoppingMergeMarkMaybeHome => 'Maybe at home';
+
+  @override
+  String shoppingRowInsteadOf(String original) {
+    return 'Instead of $original';
+  }
 
   @override
   String get shoppingMergeMarkCheckDate => 'Check the date';
@@ -25790,4 +25791,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get cookingModeSubstitutionUnreadable =>
       'This line can\'t be swapped automatically. Edit it in the recipe.';
+
+  @override
+  String get usualWeekSummaryAllDays => 'every day';
+
+  @override
+  String get usualWeekSummaryNoDay => 'no day';
+
+  @override
+  String usualWeekSummaryDinner(String days) {
+    return 'Dinner $days';
+  }
+
+  @override
+  String usualWeekSummaryLunchbox(String days) {
+    return 'lunchbox $days';
+  }
 }
