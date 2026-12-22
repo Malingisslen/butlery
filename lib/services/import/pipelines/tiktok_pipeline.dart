@@ -111,6 +111,10 @@ class TikTokPipeline extends ImportStrategy with ImportValidationMixin {
        _rules = rules ?? CaptionRulesReader(),
        _enabled = enabled;
 
+  /// The server refuses a shorter text, and a refusal counts towards pausing
+  /// AI reading in the app.
+  static const _minAiChars = 20;
+
   static bool _always() => true;
 
   static final _betweenSentences = RegExp(r'(?<=[.!?:])\s+');
@@ -222,7 +226,8 @@ class TikTokPipeline extends ImportStrategy with ImportValidationMixin {
       );
     }
 
-    if (options?['skipLlm'] == true) {
+    if (options?['skipLlm'] == true ||
+        (emojiInput ?? caption).trim().length < _minAiChars) {
       return _withoutRecipe(caption, input, video, const {});
     }
 

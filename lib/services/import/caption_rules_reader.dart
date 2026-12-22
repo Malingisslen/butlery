@@ -69,8 +69,7 @@ class CaptionRulesReader {
     return most >= _amountsInOneRow && most * 2 > all;
   }
 
-  /// The recipe the rules find in [text], or null when they find none or the
-  /// text says that the whole recipe is somewhere else.
+  /// The recipe the rules find in [text], or null.
   ///
   /// The recipe keeps the RAW [text] as its [artefactType] artefact, so a
   /// later re-read starts from what was fetched, and links back to

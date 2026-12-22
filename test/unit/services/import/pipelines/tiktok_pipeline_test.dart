@@ -928,6 +928,28 @@ Pannkakor receptet jag lovat! ✨
       expect((result as ImportNeedsAssistance).extractedText, caption);
     });
 
+    for (final (short, asked) in [
+      ('Middag på bara tio', false), // 18
+      ('Middag på tio minut', false), // 19
+      ('Middag på tio minuts', true), // 20
+    ]) {
+      test(
+        'a caption of ${short.length} characters is '
+        '${asked ? 'read by the AI' : 'refused by the server, so not sent'}',
+        () async {
+          final pipeline = _pipelineWith(
+            llm: llm,
+            responder: (_) async => _videoPage(short),
+          );
+
+          final result = await pipeline.importV2(input);
+
+          expect(llm.seenTexts, asked ? [short] : isEmpty);
+          expect(result, isA<ImportNeedsScreenshot>());
+        },
+      );
+    }
+
     test('a call that found nothing still reports its cost', () async {
       llm.responses.add(
         const ImportNeedsAssistance(

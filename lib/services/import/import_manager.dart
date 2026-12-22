@@ -638,8 +638,7 @@ class ImportManager {
   /// link is fetched again, a YouTube link by the strategy that asks for the
   /// video's text; every other capture is parsed as text. Only a
   /// caption or a video transcript, whose loose wording the rules often miss,
-  /// may then be read with AI, when the rules found no recipe by
-  /// [CaptionRulesReader.holdsRecipe]; a re-read they manage costs nothing.
+  /// may then be read with AI; a re-read the rules manage costs nothing.
   /// [sourceUrl] is the post or video it came from.
   Future<ImportManagerResult> reimportFromArtefact(
     SourceArtefact artefact, {
