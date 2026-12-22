@@ -193,6 +193,31 @@ void main() {
         },
       );
 
+      // YouTube's text and pictures are never kept, so a re-read of a video
+      // comes back without either.
+      test('a re-read without description or pictures keeps the ones the '
+          'recipe has', () async {
+        Recipe? persisted;
+        when(() => recipeService.updateRecipe(any())).thenAnswer((inv) async {
+          persisted = inv.positionalArguments.first as Recipe;
+          return true;
+        });
+        reimportAnswers(
+          () async => ImportManagerResult.success(
+            extracted.copyWith(description: ' ', imageUrls: const []),
+          ),
+        );
+        final vm = buildViewModel();
+        addTearDown(vm.dispose);
+
+        await vm.reextractFromSource(originalArtefact);
+
+        expect(persisted!.title, 'Re-extracted Title');
+        expect(persisted!.ingredients, ['500 g extracted']);
+        expect(persisted!.description, 'Original description');
+        expect(persisted!.imageUrls, ['original.jpg']);
+      });
+
       test('overwrites all parsed fields from the re-extraction', () async {
         Recipe? persisted;
         when(() => recipeService.updateRecipe(any())).thenAnswer((inv) async {

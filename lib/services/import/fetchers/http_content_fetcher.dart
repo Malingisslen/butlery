@@ -1,18 +1,26 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/constants/http_constants.dart';
 import 'package:butlery/services/extraction/web_scraper.dart';
 import 'package:butlery/services/extraction/platform_detector.dart' as pd;
+import 'package:butlery/services/import/fetchers/html_fetch.dart';
+import 'package:butlery/services/import/youtube/youtube_link.dart';
 import 'package:butlery/services/security/pinned_http_client_factory.dart';
+
+export 'package:butlery/services/import/fetchers/html_fetch.dart';
 
 /// Handles HTTP fetching and web scraping for URL imports.
 class HttpContentFetcher {
   static const _fetchTimeout = Duration(seconds: 10);
   static const _maxResponseBytes = 5 * 1024 * 1024; // 5 MB
+  static const _maxRedirects = 5;
+  static const _redirectStatuses = {301, 302, 303, 307, 308};
   static const _allowedSchemes = {'http', 'https'};
   static const _userAgent = HttpConstants.mobileUserAgent;
 
@@ -86,64 +94,49 @@ class HttpContentFetcher {
   /// response exceeds the 5 MB size limit.
   Future<HtmlFetch> fetchHtml(String url) async {
     try {
-      final uri = Uri.parse(url);
-
-      if (!_allowedSchemes.contains(uri.scheme.toLowerCase())) {
-        AppLogger.warning(
-          'HttpContentFetcher: Blocked non-HTTP scheme: ${uri.scheme}',
-        );
-        return const HtmlFetch.unreached();
-      }
-
-      if (isBlockedHost(uri.host)) {
-        AppLogger.warning(
-          'HttpContentFetcher: Blocked request to private/internal host: ${uri.host}',
-        );
-        return const HtmlFetch.unreached();
-      }
-
-      // DNS rebinding protection: resolve hostname and check resolved IPs
-      try {
-        final addresses = await _dnsLookup(uri.host);
-        for (final addr in addresses) {
-          if (isBlockedHost(addr.address)) {
-            AppLogger.warning(
-              'HttpContentFetcher: DNS resolved to blocked IP '
-              '${addr.address} for host ${uri.host}',
-            );
-            return const HtmlFetch.unreached();
-          }
-        }
-      } catch (e) {
-        // DNS resolution failure — block the request (fail-closed)
-        AppLogger.warning(
-          'HttpContentFetcher: DNS resolution failed for ${uri.host}: $e',
-        );
-        return const HtmlFetch.unreached(lostConnection: true);
-      }
+      var uri = Uri.parse(url);
+      final refusal = await _refusalOf(uri);
+      if (refusal != null) return refusal;
 
       // BUT-427: when the caller didn't inject a client, build a pinned one.
       // Pinning is per-host via CertPinConfig (no-op for hosts without pins).
       final client = _httpClient ?? PinnedHttpClientFactory.create();
       final shouldCloseClient = _httpClient == null;
+      final clock = Stopwatch()..start();
+      final asked = {uri.removeFragment()};
 
       try {
-        final request = http.Request('GET', Uri.parse(url));
-        request.headers.addAll({
-          'User-Agent': _userAgent,
-          'Accept':
-              'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-          'Accept-Language': HttpConstants.acceptLanguage,
-          'Upgrade-Insecure-Requests': '1',
-          'Sec-Fetch-Dest': 'document',
-          'Sec-Fetch-Mode': 'navigate',
-          'Sec-Fetch-Site': 'none',
-          'Sec-Fetch-User': '?1',
-        });
-
-        final streamedResponse = await client
-            .send(request)
-            .timeout(_fetchTimeout);
+        // The client would follow a redirect without telling anyone where it
+        // leads, past the address check and the certificate pins, so each hop
+        // is followed here and put through the same check as the first.
+        var streamedResponse = await _send(client, uri, _fetchTimeout);
+        for (var hop = 0; _isRedirect(streamedResponse); hop++) {
+          unawaited(streamedResponse.stream.listen(null).cancel());
+          final next = _resolved(uri, streamedResponse.headers['location']!);
+          if (hop == _maxRedirects || next == null) {
+            AppLogger.warning('HttpContentFetcher: Redirect not followed');
+            return const HtmlFetch.refused();
+          }
+          uri = next;
+          final refusal = await _refusalOf(uri);
+          if (refusal != null) {
+            // Also when the name could not be looked up: the headless browser
+            // would follow the first address to a host nobody has checked.
+            return refusal.refused
+                ? refusal
+                : const HtmlFetch.refused(lostConnection: true);
+          }
+          // Every address in a loop has been checked. The site wants
+          // something only a browser has, a cookie for instance.
+          if (!asked.add(uri.removeFragment())) {
+            return const HtmlFetch.unreached();
+          }
+          streamedResponse = await _send(
+            client,
+            uri,
+            _fetchTimeout - clock.elapsed,
+          );
+        }
 
         if (streamedResponse.statusCode != 200) {
           return HtmlFetch.status(streamedResponse.statusCode);
@@ -181,10 +174,100 @@ class HttpContentFetcher {
       rethrow;
     } catch (e) {
       AppLogger.warning(
-        'HttpContentFetcher: Failed to fetch HTML from $url: $e',
+        'HttpContentFetcher: Failed to fetch HTML (${_causeOf(e)})',
       );
       return const HtmlFetch.unreached(lostConnection: true);
     }
+  }
+
+  static bool _isRedirect(http.StreamedResponse response) =>
+      _redirectStatuses.contains(response.statusCode) &&
+      response.headers['location'].orEmptyTrimmed().isNotEmpty;
+
+  static Uri? _resolved(Uri from, String location) {
+    try {
+      return from.resolve(location.trim());
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Future<http.StreamedResponse> _send(
+    http.Client client,
+    Uri uri,
+    Duration timeout,
+  ) {
+    final request = http.Request('GET', uri)..followRedirects = false;
+    request.headers.addAll({
+      'User-Agent': _userAgent,
+      'Accept':
+          'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      'Accept-Language': HttpConstants.acceptLanguage,
+      'Upgrade-Insecure-Requests': '1',
+      'Sec-Fetch-Dest': 'document',
+      'Sec-Fetch-Mode': 'navigate',
+      'Sec-Fetch-Site': 'none',
+      'Sec-Fetch-User': '?1',
+    });
+    return client.send(request).timeout(timeout);
+  }
+
+  /// Why [uri] may not be requested, or null when it may: only http(s), only
+  /// a public host that also resolves to public addresses, and never YouTube,
+  /// whose terms forbid reading its pages.
+  Future<HtmlFetch?> _refusalOf(Uri uri) async {
+    if (!_allowedSchemes.contains(uri.scheme.toLowerCase())) {
+      AppLogger.warning(
+        'HttpContentFetcher: Blocked non-HTTP scheme: ${uri.scheme}',
+      );
+      return const HtmlFetch.refused();
+    }
+
+    if (isBlockedHost(uri.host)) {
+      AppLogger.warning(
+        'HttpContentFetcher: Blocked request to a private/internal host',
+      );
+      return const HtmlFetch.refused();
+    }
+
+    if (YouTubeLink.isYouTube('$uri')) {
+      return const HtmlFetch.refused(leadsToYouTube: true);
+    }
+
+    // DNS rebinding protection: resolve hostname and check resolved IPs
+    try {
+      final addresses = await _dnsLookup(uri.host);
+      for (final addr in addresses) {
+        if (isBlockedHost(addr.address)) {
+          AppLogger.warning(
+            'HttpContentFetcher: DNS resolved to a private/internal IP',
+          );
+          return const HtmlFetch.refused();
+        }
+      }
+    } catch (e) {
+      // DNS resolution failure — block the request (fail-closed)
+      AppLogger.warning(
+        'HttpContentFetcher: DNS resolution failed (${_causeOf(e)})',
+      );
+      return const HtmlFetch.unreached(lostConnection: true);
+    }
+    return null;
+  }
+
+  /// What went wrong, for the log. The error's own text can quote the
+  /// address, which says what the user reads.
+  static String _causeOf(Object error) => switch (error) {
+    SocketException(osError: final os?) =>
+      'SocketException, OS error ${os.errorCode}',
+    _ => '${error.runtimeType}',
+  };
+
+  /// Whether the headless browser may be sent to [url]. It is not asked again
+  /// about where the page itself leads from there.
+  Future<bool> _mayBrowse(String url) async {
+    final uri = Uri.tryParse(url);
+    return uri != null && await _refusalOf(uri) == null;
   }
 
   /// Whether the device reaches the internet at all: one name lookup of a
@@ -323,6 +406,7 @@ class HttpContentFetcher {
       final detector = pd.PlatformDetector();
       final platform = detector.detectPlatform(url);
       final webUrl = detector.convertToWebUrl(url);
+      if (!await _mayBrowse(webUrl)) return null;
 
       final webScraper = _webScraperFactory?.call() ?? WebScraper();
 
@@ -337,7 +421,7 @@ class HttpContentFetcher {
       }
     } catch (e) {
       AppLogger.warning(
-        'HttpContentFetcher: WebScraper HTML fetch failed for $url: $e',
+        'HttpContentFetcher: WebScraper HTML fetch failed (${_causeOf(e)})',
       );
       return null;
     }
@@ -349,6 +433,7 @@ class HttpContentFetcher {
       final detector = pd.PlatformDetector();
       final platform = detector.detectPlatform(url);
       final webUrl = detector.convertToWebUrl(url);
+      if (!await _mayBrowse(webUrl)) return null;
 
       final webScraper = _webScraperFactory?.call() ?? WebScraper();
 
@@ -368,42 +453,10 @@ class HttpContentFetcher {
         webScraper.dispose();
       }
     } catch (e) {
-      AppLogger.warning('HttpContentFetcher: WebScraper failed for $url: $e');
+      AppLogger.warning(
+        'HttpContentFetcher: WebScraper failed (${_causeOf(e)})',
+      );
       return null;
     }
   }
-}
-
-/// Exception for HTTP fetch errors with user-facing messages.
-class HttpFetchException implements Exception {
-  final String message;
-  const HttpFetchException(this.message);
-
-  @override
-  String toString() => message;
-}
-
-/// The outcome of one page fetch: the body, or why there is none.
-class HtmlFetch {
-  /// The decoded page on a 200; null otherwise.
-  final String? html;
-
-  /// The HTTP status when the server answered with something other than 200.
-  final int? statusCode;
-
-  /// True when the failure could be a missing network (DNS failure, timeout,
-  /// connection error), as opposed to an address refused before sending.
-  final bool lostConnection;
-
-  const HtmlFetch.ok(String this.html)
-    : statusCode = null,
-      lostConnection = false;
-  const HtmlFetch.status(int this.statusCode)
-    : html = null,
-      lostConnection = false;
-
-  /// Blocked before sending, DNS failure, timeout or connection error.
-  const HtmlFetch.unreached({this.lostConnection = false})
-    : html = null,
-      statusCode = null;
 }

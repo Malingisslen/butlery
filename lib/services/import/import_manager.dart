@@ -24,6 +24,7 @@ import 'package:butlery/services/import/url_import_strategy.dart';
 import 'package:butlery/services/import/photo_import_strategy.dart';
 import 'package:butlery/services/import/file_import_strategy.dart';
 import 'package:butlery/services/import/youtube/youtube_import_strategy.dart';
+import 'package:butlery/services/import/youtube/youtube_link.dart';
 import 'package:butlery/services/import/pipelines/tiktok_pipeline.dart';
 import 'package:butlery/services/import/pipelines/instagram_pipeline.dart';
 import 'package:butlery/services/import/import_event.dart';
@@ -329,19 +330,25 @@ class ImportManager {
           options,
         );
 
-        // Handle all YouTube results - don't fall back to WebScraper for YouTube URLs
         if (result.isSuccess || result.needsAssistance) {
           onProgress?.call('creating');
           return result;
         }
 
         if (result.needsScreenshot) {
-          return _screenshotAnswer(result, 'youtube').withLlmUse(spent);
+          return _screenshotAnswer(result, 'youtube');
         }
 
-        // YouTube strategy failed, continue with other strategies
-        noteCall(result);
-        failure = _keepBetterFailure(failure, result);
+        // YouTube is read by its own strategy, so a failure ends here.
+        return _noRecipeResult(result);
+      }
+      if (YouTubeLink.isYouTube(input)) {
+        return _noRecipeResult(
+          ImportManagerResult.failure(
+            ImportErrorCode.urlNotAccessible.swedishMessage,
+            errorCode: ImportErrorCode.urlNotAccessible,
+          ),
+        );
       }
 
       final tiktokPipeline = _tiktokPipeline;
@@ -628,7 +635,8 @@ class ImportManager {
   );
 
   /// BUT-2279: re-reads a saved recipe from the capture it was made from. A
-  /// link is fetched again; every other capture is parsed as text. Only a
+  /// link is fetched again, a YouTube link by the strategy that asks for the
+  /// video's text; every other capture is parsed as text. Only a
   /// caption or a video transcript, whose loose wording the rules often miss,
   /// may then be read with AI, when the rules found no recipe by
   /// [CaptionRulesReader.holdsRecipe]; a re-read they manage costs nothing.
@@ -643,11 +651,17 @@ class ImportManager {
       artefact.payload,
       () async {
         final parsed = await _rateLimitedParse(
-          isLink
-              ? _strategies.whereType<UrlImportStrategy>().firstOrNull
-              : _strategies.whereType<TextImportStrategy>().firstOrNull,
+          !isLink
+              ? _strategies.whereType<TextImportStrategy>().firstOrNull
+              : YouTubeLink.isYouTube(artefact.payload)
+              ? _youtubeStrategy
+              : _strategies.whereType<UrlImportStrategy>().firstOrNull,
           artefact.payload,
-          null,
+          // Read as the first time, so a re-read does not lose the food rows
+          // a post's text got then.
+          _spokenText.contains(artefact.type)
+              ? const {TextImportStrategy.postTextOption: true}
+              : null,
           missing: 'No ${artefact.type.name} import strategy is available',
         );
         if (!_spokenText.contains(artefact.type) ||

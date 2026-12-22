@@ -11,6 +11,9 @@ documented here.
   `system/config.aiEnabled = false`. Effective in <1 minute.
 - **Recipe-parse kill only** (OCR vision and other future LLM features
   remain live): set `system/config.llmParserEnabled = false`.
+- **YouTube reading only** (not an AI feature, same config doc): set
+  `system/config.youtubeFetchEnabled = false`. See "Stopping the YouTube
+  reading" below.
 - **Client-side mirror** for fast UI short-circuit: Remote Config booleans
   `ai_enabled` and `llm_parser_enabled`. Slower propagation (12 h default
   fetch interval).
@@ -111,6 +114,25 @@ live. Use when:
 - Selective ingredient-line parsing is misbehaving.
 
 Same flip pattern as above with field name `llmParserEnabled`.
+
+### Stopping the YouTube reading (`youtubeFetchEnabled=false`)
+
+`fetchYoutubeVideo` reads a video's title and description through the YouTube
+Data API. Set the field when YouTube asks us to stop, the key leaks or the
+quota is eaten. It is read on every call, with no caching, so it takes effect
+on the next import. The app then says that YouTube is not answering and offers
+a new try; nothing else is affected, and no deploy is needed. A missing field
+or doc means on. If the doc cannot be read the function answers as if switched
+off. The setting has no Remote Config mirror. A leaked key is rotated or
+deleted under API credentials in Google Cloud. Leave the secret version
+`YOUTUBE_API_KEY` enabled: a functions deploy that includes
+`fetchYoutubeVideo` stops on a disabled one. After a rotation, add the new key
+as a new version and deploy the function again.
+
+Separate from the switch: at most 30 videos per account and day, and 4 500 requests
+per UTC day for everyone together, retries included (`rate_limiter.ts`,
+`fetchYoutubeVideo` and `fetchYoutubeVideoGlobal`). Neither draws on the AI
+budget.
 
 ### Re-enabling
 

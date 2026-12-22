@@ -6,6 +6,7 @@
 
 // lib/viewmodels/recipe_form_viewmodel.dart
 
+import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/utils/borrowed_image.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -46,6 +47,7 @@ import 'package:butlery/services/parsing/cache/parsed_recipe_cache.dart';
 import 'package:butlery/services/import/heirloom_bridge.dart';
 import 'package:butlery/services/import/voice_transcript_assembler.dart';
 import 'package:butlery/services/import/parsers/unread_line_detector.dart';
+import 'package:butlery/services/import/youtube/youtube_link.dart';
 import 'package:butlery/services/parsing/feedback/import_correction_snapshot.dart';
 
 // Import for per-ingredient confidence review (BUT-925)
@@ -254,6 +256,15 @@ class RecipeFormViewModel extends BaseViewModel
             '📊 Retrieved parse snapshot for feedback loop: ${initialRecipe.id}',
           );
         }
+      }
+      // A recipe read from a YouTube video has no snapshot, since its text may
+      // not be kept. It is reviewed like any other import; a copy of a saved
+      // one, which has an owner, is not.
+      if (!_isImportReview &&
+          initialRecipe.createdBy.isNullOrEmpty &&
+          YouTubeLink.isYouTube(initialRecipe.sourceUrl.orEmpty())) {
+        _isImportReview = true;
+        _state.applyImportFractions();
       }
     }
   }

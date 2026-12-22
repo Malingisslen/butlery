@@ -3,7 +3,7 @@
 /// This service integrates LLM capabilities into the import pipeline:
 /// - Enhances partial extractions from rule-based methods
 /// - Extracts recipes from images when OCR returns raw text
-/// - Structures transcripts from YouTube/TikTok
+/// - Structures captions and transcripts from TikTok and Instagram
 library;
 
 import 'dart:typed_data';
@@ -19,6 +19,7 @@ import 'package:butlery/services/parsing/ingredient_conversion.dart';
 import 'package:butlery/services/llm/llm_service.dart';
 import 'package:butlery/services/import/models/photo_ai_recipes.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
+import 'package:butlery/services/import/post_text/post_allergen_rows.dart';
 import 'package:butlery/services/import/import_rate_limiter.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
 import 'package:butlery/services/parsing/tiers/parsing_tier.dart';
@@ -81,6 +82,9 @@ class LlmEnhancementService extends BaseService {
       final response = await _llmService.structureRecipe(
         text: text,
         mode: StructureMode.enhance,
+        // The server keeps no sample of an answer about a YouTube video, and
+        // knows one by its address.
+        sourceUrl: partial.partialData['sourceUrl'] as String?,
         partialData: partial.partialData,
       );
 
@@ -304,7 +308,7 @@ class LlmEnhancementService extends BaseService {
     }
   }
 
-  /// Extract recipe from video transcript (YouTube, TikTok).
+  /// Extract a recipe from a post's caption or a video's transcript.
   Future<ImportResultV2> extractFromTranscript(
     String transcript,
     String url, {
@@ -337,7 +341,10 @@ class LlmEnhancementService extends BaseService {
       );
 
       if (response.success && response.recipe != null) {
-        final recipe = _extractedToRecipe(response.recipe!);
+        final recipe = PostAllergenRows.keep(
+          _extractedToRecipe(response.recipe!),
+          transcript,
+        ).recipe;
         return ImportSuccess(
           recipe: recipe,
           confidence: 0.75, // Transcripts are harder to parse

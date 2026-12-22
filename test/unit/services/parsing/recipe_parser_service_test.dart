@@ -27,7 +27,9 @@
 /// after the first successful parse.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:butlery/models/parsing/field_result.dart';
 import 'package:butlery/models/parsing/parse_metadata.dart';
+import 'package:butlery/models/parsing/parsed_ingredient.dart';
 import 'package:butlery/models/parsing/parsed_recipe.dart';
 import 'package:butlery/models/parsing/tier_result.dart';
 import 'package:butlery/services/llm/llm_models.dart';
@@ -35,6 +37,7 @@ import 'package:butlery/services/llm/llm_service.dart';
 import 'package:butlery/services/parsing/recipe_parser_service.dart';
 
 import 'package:butlery/services/analytics/trackers/parse_events_tracker.dart';
+import 'package:butlery/services/parsing/tiers/llm_tier.dart';
 import 'package:butlery/services/parsing/tiers/parsing_tier.dart';
 
 import '_fake_local_recipe_cache.dart';
@@ -49,6 +52,7 @@ class StubLlmService implements LlmService {
   int parseIngredientCallCount = 0;
   StructureRecipeResponse? structureResponse;
   StructureRecipeResponse? parseIngredientResponse;
+  String? parseIngredientSourceUrl;
 
   @override
   Future<StructureRecipeResponse> structureRecipe({
@@ -65,8 +69,10 @@ class StubLlmService implements LlmService {
   @override
   Future<StructureRecipeResponse> parseIngredientLines({
     required List<String> lines,
+    String? sourceUrl,
   }) async {
     parseIngredientCallCount++;
+    parseIngredientSourceUrl = sourceUrl;
     return parseIngredientResponse ??
         const StructureRecipeResponse(success: false, estimatedCost: 0.0);
   }
@@ -927,6 +933,53 @@ void main() {
       );
       expect(stubLlm.structureCallCount, 0);
     });
+  });
+
+  test('uncertain ingredient lines go to the AI with the page they are from, '
+      'so the server can tell whether to keep a sample (BUT-2609)', () async {
+    final stubLlm = StubLlmService();
+    ParsedIngredient line(String name, ParseConfidence confidence) =>
+        ParsedIngredient(
+          name: name,
+          originalLine: name,
+          confidence: confidence,
+        );
+    final read = buildRecipeAtConfidenceBucket(0.3).copyWith(
+      ingredients: FieldResult(
+        value: [
+          line('salt', ParseConfidence.high),
+          line('peppar', ParseConfidence.high),
+          line('något gott', ParseConfidence.low),
+        ],
+        confidence: ParseConfidence.low,
+      ),
+    );
+    final service = RecipeParserService(
+      getCurrentUserId: () => 'u',
+      llmService: stubLlm,
+      tiers: [
+        StubParsingTier(
+          name: 'T1',
+          result: TierResult(
+            tierName: 'T1',
+            success: true,
+            quality: 0.3,
+            recipe: read,
+            duration: Duration.zero,
+          ),
+        ),
+        LlmTier(llmService: stubLlm, getFeatureFlags: () => null),
+      ],
+    );
+
+    await service.parseFromUrl(
+      url: 'https://www.ica.se/recept/x/',
+      htmlContent: '<html></html>',
+      useCache: false,
+    );
+
+    expect(stubLlm.parseIngredientCallCount, 1);
+    expect(stubLlm.parseIngredientSourceUrl, 'https://www.ica.se/recept/x/');
   });
 
   group('Construction & isolation', () {

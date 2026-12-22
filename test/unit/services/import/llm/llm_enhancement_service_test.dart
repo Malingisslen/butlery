@@ -1128,6 +1128,29 @@ void main() {
       expectStructuredWired(result.recipe);
     });
 
+    test('extractFromTranscript puts back a food the AI left out of the rows '
+        '(BUT-2609)', () async {
+      llm.structureResponse = StructureRecipeResponse(
+        success: true,
+        recipe: _extracted(ingredients: structuredInput),
+        estimatedCost: 0,
+      );
+
+      final result =
+          await service.extractFromTranscript(
+                'Kan innehålla spår av jordnötter',
+                'https://www.tiktok.com/@chef/video/1',
+              )
+              as ImportSuccess;
+
+      expect(result.recipe.ingredients, hasLength(structuredInput.length + 1));
+      expect(result.recipe.ingredients.last, contains('jordnötter'));
+      expect(
+        result.recipe.structuredIngredients,
+        hasLength(structuredInput.length + 1),
+      );
+    });
+
     test('extractFromImage (photo LLM fallback) recipe carries '
         'index-aligned structuredIngredients', () async {
       llm.ocrResponse = OcrRecipeImageResponse(

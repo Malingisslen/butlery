@@ -656,18 +656,27 @@ class RecipeDetailViewModel extends BaseViewModel {
       return ReextractOutcome.failure;
     }
 
+    // A source whose text and pictures may not be kept, as YouTube's, reads
+    // back without them. What is there now is the owner's own.
+    final description = extracted.description.trim().isEmpty
+        ? _recipe.description
+        : extracted.description;
+    final imageUrls = extracted.imageUrls.isEmpty
+        ? _recipe.imageUrls
+        : extracted.imageUrls;
+
     // Overwrite only the parsed fields; copyWith keeps id + createdAt, and we
     // re-pass the ORIGINAL sourceArtefact so the capture metadata is preserved.
     final updated = _recipe.copyWith(
       title: extracted.title,
-      description: extracted.description,
+      description: description,
       ingredients: extracted.ingredients,
       structuredIngredients: extracted.core.structuredIngredients,
       instructions: extracted.instructions,
       instructionSections: extracted.core.instructionSections,
       portions: extracted.core.portions,
       timeMinutes: extracted.core.timeMinutes,
-      imageUrls: extracted.imageUrls,
+      imageUrls: imageUrls,
       sourceArtefact: artefact,
     );
 

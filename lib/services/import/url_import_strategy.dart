@@ -36,9 +36,13 @@ import 'package:butlery/services/import/fallbacks/llm_extraction_fallback.dart';
 import 'package:butlery/services/import/source_text_capture.dart';
 import 'package:butlery/services/import/recipe_title_picker.dart';
 import 'package:butlery/services/import/step_splitter.dart';
+import 'package:butlery/services/import/youtube/youtube_link.dart';
 
 /// Imports recipes from web URLs using multi-tier extraction (structured data, scraping, LLM fallback).
 class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
+  /// Reads the page without the headless browser.
+  static const plainHttpOnlyOption = 'plainHttpOnly';
+
   static const _uuid = Uuid();
 
   final HttpContentFetcher _fetcher;
@@ -118,7 +122,8 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
           (uri.scheme == 'http' || uri.scheme == 'https') &&
           uri.hasAuthority &&
           uri.host.isNotEmpty &&
-          !HttpContentFetcher.isBlockedHost(uri.host);
+          !HttpContentFetcher.isBlockedHost(uri.host) &&
+          !YouTubeLink.isYouTube(trimmed);
     } catch (e) {
       return false;
     }
@@ -126,6 +131,20 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
 
   @override
   bool validateInput(String input) => canHandle(input);
+
+  // YouTube's terms forbid reading its pages, and a recipe made here would
+  // keep the page's text. A caller can reach [import] without [canHandle].
+  ImportResult _youTubeRefused() => ImportResult.failure(
+    ImportErrorCode.platformBlocked.swedishMessage,
+    errorCode: ImportErrorCode.platformBlocked,
+    metadata: {'strategy': strategyName},
+  );
+
+  static final _youTubePage = RegExp(
+    r'''<link[^>]{1,200}rel=["']?canonical["']?[^>]{1,200}href=["']https?://(?:www\.|m\.)?(?:youtube\.com|youtu\.be)/|'''
+    r'''<meta[^>]{1,200}property=["']?og:site_name["']?[^>]{1,200}content=["']YouTube["']''',
+    caseSensitive: false,
+  );
 
   /// Every tier that answers with a recipe carries the page text it read as
   /// `pageText`; the recipe keeps it, captured, so the owner can compare the
@@ -156,6 +175,7 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
   ) async {
     try {
       final url = input.trim();
+      if (YouTubeLink.isYouTube(url)) return _youTubeRefused();
       final domain = _extractDomain(url);
 
       // Fetch HTML — try simple HTTP first
@@ -164,6 +184,11 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       AppLogger.debug(
         'UrlImportStrategy: HTTP fetch for $domain → ${httpHtml == null ? "null" : "${httpHtml.length} chars"}',
       );
+
+      // A page can be YouTube's without the address saying so.
+      if (httpHtml != null && _youTubePage.hasMatch(httpHtml)) {
+        return _youTubeRefused();
+      }
 
       // BUT-1650: a below-threshold enhanced parse (real ingredients but weak
       // overall) is held here as a floor rather than shipped immediately, so the
@@ -182,6 +207,14 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
           errorCode: ImportErrorCode.network,
           metadata: {'strategy': strategyName, 'url': url},
         );
+      }
+
+      // Before any other tier: the headless browser would follow the same
+      // address to where the check just stopped.
+      if (httpFetch.refused) {
+        return httpFetch.leadsToYouTube
+            ? _youTubeRefused()
+            : _createFailureResult(url, null, httpFetch);
       }
 
       // Tier 1: Enhanced parser on HTTP HTML
@@ -205,10 +238,16 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
 
       // Tier 3: Headless browser HTML — retry parser + structured extraction
       // Covers JS-rendered pages and sites blocking simple HTTP
-      final scraperHtml = await _fetcher.tryWebScraperHtml(url);
+      final mayBrowse = options?[plainHttpOnlyOption] != true;
+      final scraperHtml = mayBrowse
+          ? await _fetcher.tryWebScraperHtml(url)
+          : null;
       AppLogger.debug(
         'UrlImportStrategy: WebScraper HTML for $domain → ${scraperHtml == null ? "null" : "${scraperHtml.length} chars"}',
       );
+      if (scraperHtml != null && _youTubePage.hasMatch(scraperHtml)) {
+        return _youTubeRefused();
+      }
       // A robot check holds no recipe, and Tier 4 would read the blog text
       // around it as one.
       final challenged = isBotChallengePage(
@@ -248,7 +287,9 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       }
 
       // Tier 4: Web scraper text extraction fallback
-      final scraperResult = await _tryWebScraperFallback(url);
+      final scraperResult = mayBrowse
+          ? await _tryWebScraperFallback(url)
+          : null;
       if (scraperResult != null) {
         return _atTier(
           _withPageImage(scraperResult, scraperHtml ?? httpHtml, url),

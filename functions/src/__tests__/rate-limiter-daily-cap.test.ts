@@ -47,6 +47,10 @@ import { RATE_LIMIT_KEY as FREEZE_REPORT_EVIDENCE_KEY } from "../moderation/free
 import { RATE_LIMIT_KEY as REOPEN_REPORT_KEY } from "../moderation/reopen-report";
 import { RATE_LIMIT_KEY as SUBMIT_APPEAL_KEY } from "../moderation/submit-appeal";
 import { RATE_LIMIT_KEY as QUARANTINED_IMAGES_KEY } from "../storage/quarantine-review";
+import {
+  GLOBAL_RATE_LIMIT_KEY as YOUTUBE_GLOBAL_KEY,
+  RATE_LIMIT_KEY as YOUTUBE_KEY,
+} from "../import/fetch-youtube-video";
 import { SHADOW_OPERATION } from "../llm/shadow-compare-import";
 import { assertEqual, runTests, UnitCase } from "./_unit-runner";
 
@@ -527,6 +531,23 @@ const cases: UnitCase[] = [
       assertEqual(cfg.maxTokens, 20, "reportContentMisattribution.maxTokens");
     },
   },
+  // BUT-2609. The shared cap must stay under half of YouTube's 10 000 a day,
+  // because two UTC days can fall inside one of YouTube's.
+  {
+    name: "RATE_LIMIT_CONFIGS: fetchYoutubeVideo is thirty a day, 4 500 across all callers",
+    fn: async () => {
+      const own = RATE_LIMIT_CONFIGS[YOUTUBE_KEY];
+      assertEqual(own.maxTokens, 10, "fetchYoutubeVideo.maxTokens");
+      assertEqual(own.refillRate, 5, "fetchYoutubeVideo.refillRate");
+      assertEqual(own.refillIntervalMs, 60000, "fetchYoutubeVideo.refillIntervalMs");
+      assertEqual(own.dailyLimit, 30, "fetchYoutubeVideo.dailyLimit");
+      const shared = RATE_LIMIT_CONFIGS[YOUTUBE_GLOBAL_KEY];
+      assertEqual(shared.maxTokens, 300, "fetchYoutubeVideoGlobal.maxTokens");
+      assertEqual(shared.refillRate, 300, "fetchYoutubeVideoGlobal.refillRate");
+      assertEqual(shared.refillIntervalMs, 60000, "fetchYoutubeVideoGlobal.refillIntervalMs");
+      assertEqual(shared.dailyLimit, 4500, "fetchYoutubeVideoGlobal.dailyLimit");
+    },
+  },
   // The coverage promise itself, rather than a count of the entries that keep
   // it. Every previous wording quantified ("three", then "FOUR") and went stale
   // by ADDITION with its own bytes untouched — twice. This case fails on the
@@ -570,6 +591,8 @@ const cases: UnitCase[] = [
         "reportContentMisattribution",
         "revokeOtherSessions",
         "issueSignInPass",
+        "fetchYoutubeVideo",
+        "fetchYoutubeVideoGlobal",
       ];
       const capped = Object.entries(RATE_LIMIT_CONFIGS)
         .filter(([, cfg]) => cfg.dailyLimit !== undefined)

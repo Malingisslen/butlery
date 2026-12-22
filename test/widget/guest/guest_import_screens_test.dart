@@ -143,6 +143,19 @@ void main() {
       expect(session.currentId, isNot(before));
     });
 
+    testWidgets('as the next step of a link import it is the same import '
+        '(BUT-2609)', (tester) async {
+      final before = session.currentId;
+
+      await tester.pumpWidget(
+        guestApp(const PhotoImportView(continuesImport: true)),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(session.currentId, before);
+    });
+
     testWidgets('the server limit opens the account sheet on it', (
       tester,
     ) async {

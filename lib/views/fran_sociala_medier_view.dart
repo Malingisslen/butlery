@@ -68,6 +68,7 @@ class FranSocialaMedierView extends StatefulWidget {
     if (arguments is Map<String, dynamic>) {
       return FranSocialaMedierView(
         initialText: arguments['text'] as String?,
+        sourceUrl: arguments['sourceUrl'] as String?,
         // BUT-928: overall OCR confidence from the photo-import preview.
         ocrConfidence: arguments['ocrConfidence'] as double?,
         continuesImport: true,

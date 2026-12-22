@@ -6,6 +6,7 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:butlery/services/import/youtube/youtube_import_strategy.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/core/di/di_container.dart';
@@ -33,6 +34,8 @@ import '../../../test_support/base_unit_test.dart';
 import '../../../infrastructure/factories/recipe_factory.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../infrastructure/di/test_service_locator.dart';
+
+class _YouTube extends Mock implements YouTubeImportStrategy {}
 
 class _SpyParseEventLogger extends ParseEventLogger {
   final List<ImportEvent> events = [];
@@ -82,6 +85,7 @@ class _CannedTextStrategy extends TextImportStrategy {
   _CannedTextStrategy(this._result);
   final ImportResult _result;
   final List<String> inputs = [];
+  final List<Map<String, dynamic>?> options = [];
 
   @override
   Future<ImportResult> import(
@@ -89,6 +93,7 @@ class _CannedTextStrategy extends TextImportStrategy {
     Map<String, dynamic>? options,
   }) async {
     inputs.add(input);
+    this.options.add(options);
     return _result;
   }
 }
@@ -525,6 +530,37 @@ void main() {
       expect(limiter.recorded.single.sourceType, 'link');
     });
 
+    test(
+      'a YouTube link is asked for again, never fetched as a page',
+      () async {
+        installLimiter();
+        const video = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+        final youtube = _YouTube();
+        when(
+          () => youtube.strategyName,
+        ).thenReturn('youtube');
+        when(
+          () => youtube.import(any(), options: any(named: 'options')),
+        ).thenAnswer((_) async => ImportResult.success(recipe));
+
+        final r = await ImportManager.withStrategies(
+          ops,
+          [_CannedUrlStrategy(ImportResult.failure('fel väg'))],
+          eventLogger: spy,
+          links: ImportLinks(
+            rateLimiter: () => linkedLimiter,
+            youtube: () => youtube,
+          ),
+        ).reimportFromArtefact(artefact(SourceArtefactType.url, video));
+
+        expect(r.isSuccess, isTrue);
+        verify(
+          () => youtube.import(video, options: any(named: 'options')),
+        ).called(1);
+        expect(spy.events.single.channel, ImportChannel.link);
+      },
+    );
+
     test('every other capture is parsed as text and counted as a text '
         'import', () async {
       for (final type in SourceArtefactType.values.where(
@@ -541,6 +577,17 @@ void main() {
 
         expect(r.isSuccess, isTrue, reason: '$type');
         expect(text.inputs, ['Pannkakor\n3 ägg'], reason: '$type');
+        // A post's text is cleaned, and its food rows put back, as it was the
+        // first time it was read; other text is read as it stands.
+        expect(
+          text.options.single?[TextImportStrategy.postTextOption] == true,
+          const {
+            SourceArtefactType.youtubeTranscript,
+            SourceArtefactType.tiktokCaption,
+            SourceArtefactType.instagramCaption,
+          }.contains(type),
+          reason: '$type',
+        );
         expect(spy.events.single.channel, ImportChannel.text, reason: '$type');
         expect(limiter.recorded.single.sourceType, 'text', reason: '$type');
       }

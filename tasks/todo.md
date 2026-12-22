@@ -18,6 +18,10 @@ Se `tasks/but-2631-plan.md`.
 
 Se `tasks/but-2629-page-text-plan.md`.
 
+# Aktiv plan (2026-12-22): BUT-2609 recept från YouTube via officiella tjänsten
+
+Se `tasks/but-2609-plan.md`.
+
 # Aktiv plan (2026-12-22): BUT-2625 AI läser inklistrad text utan ingredienser
 
 Se `tasks/but-2625-paste-ai-plan.md`.

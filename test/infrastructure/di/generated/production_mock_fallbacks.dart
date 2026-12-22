@@ -286,8 +286,6 @@ import 'package:butlery/services/analytics/winback_attribution_service.dart'
     as p193;
 import 'package:butlery/services/import/youtube/youtube_import_strategy.dart'
     as p194;
-import 'package:butlery/services/import/youtube/youtube_transcript_service.dart'
-    as p195;
 
 class _M0 extends Mock implements p0.AccountDeletionService {}
 
@@ -678,8 +676,6 @@ class _M192 extends Mock implements p192.WhisperModelManager {}
 class _M193 extends Mock implements p193.WinbackAttributionService {}
 
 class _M194 extends Mock implements p194.YouTubeImportStrategy {}
-
-class _M195 extends Mock implements p195.YouTubeTranscriptService {}
 
 void registerProductionMockFallbacks(GetIt getIt) {
   if (!getIt.isRegistered<p0.AccountDeletionService>()) {
@@ -1278,8 +1274,5 @@ void registerProductionMockFallbacks(GetIt getIt) {
   }
   if (!getIt.isRegistered<p194.YouTubeImportStrategy>()) {
     getIt.registerLazySingleton<p194.YouTubeImportStrategy>(_M194.new);
-  }
-  if (!getIt.isRegistered<p195.YouTubeTranscriptService>()) {
-    getIt.registerLazySingleton<p195.YouTubeTranscriptService>(_M195.new);
   }
 }

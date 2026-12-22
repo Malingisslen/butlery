@@ -131,8 +131,8 @@ import 'package:butlery/services/guest/guest_import_session.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
 
 // YouTube import services
-import 'package:butlery/services/import/youtube/youtube_transcript_service.dart';
 import 'package:butlery/services/import/youtube/youtube_import_strategy.dart';
+import 'package:butlery/repositories/firebase/firebase_youtube_video_repository.dart';
 
 // TikTok import pipeline
 import 'package:butlery/services/import/pipelines/tiktok_pipeline.dart';
@@ -243,7 +243,6 @@ class ContentModule implements DIModule {
     LlmService,
     LlmEnhancementService,
     // YouTube import services
-    YouTubeTranscriptService,
     YouTubeImportStrategy,
     // TikTok import pipeline
     TikTokPipeline,
@@ -453,8 +452,15 @@ class ContentModule implements DIModule {
     // YouTube import strategy for video recipe imports
     container.registerLazySingleton<YouTubeImportStrategy>(
       () => YouTubeImportStrategy(
-        transcriptService: app<YouTubeTranscriptService>(),
+        videos: FirebaseYouTubeVideoRepository(
+          authRepository: app<auth.AuthRepository>(),
+        ),
         llmService: container<LlmEnhancementService>(),
+        importPage: ImportRegistrations.linkedPage(container),
+        parsedRecipeCache: ImportRegistrations.links(
+          container,
+        ).parsedRecipeCache,
+        guestSession: () => ImportRegistrations.guestSession(container),
         rules: ImportRegistrations.captionRules(container),
       ),
     );
@@ -595,11 +601,6 @@ class ContentModule implements DIModule {
       // LlmService, LlmEnhancementService, YouTubeImportStrategy,
       // TikTokPipeline, InstagramPipeline: registered in configureUserScope
       // (depend on ConsentService which is user-scoped)
-
-      // YouTube transcript service for fetching video transcripts
-      container.registerLazySingleton<YouTubeTranscriptService>(
-        () => YouTubeTranscriptService(client: container<http.Client>()),
-      );
 
       // Site config repository for dynamic CSS selectors from Firestore
       container.registerLazySingleton<SiteConfigRepository>(
@@ -1080,8 +1081,6 @@ class ContentModule implements DIModule {
         services['RecipeParserService'] = container<RecipeParserService>();
         services['LlmService'] = container<LlmService>();
         services['LlmEnhancementService'] = container<LlmEnhancementService>();
-        services['YouTubeTranscriptService'] =
-            container<YouTubeTranscriptService>();
         services['YouTubeImportStrategy'] = container<YouTubeImportStrategy>();
         services['TikTokPipeline'] = container<TikTokPipeline>();
         services['InstagramPipeline'] = container<InstagramPipeline>();

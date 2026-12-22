@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:butlery/widgets/recipe/missing_part_view_band.dart';
 import 'package:butlery/widgets/recipe/recipe_about_section.dart';
 import 'package:butlery/widgets/recipe/recipe_allergen_row.dart';
+import 'package:butlery/widgets/recipe/recipe_source_card.dart';
 import 'package:provider/provider.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/recipe_completeness.dart';
@@ -24,7 +25,6 @@ import 'package:butlery/views/recipe_detail/recipe_detail_content.dart';
 import 'package:butlery/views/recipe_detail/nutrition/recipe_nutrition_section.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_metadata.dart';
 import 'package:butlery/views/recipe_detail/recipe_profile_visibility.dart';
-import 'package:butlery/views/recipe_detail/recipe_source_card.dart';
 import 'package:butlery/views/family/family_rating_breakdown.dart';
 import 'package:butlery/views/recipe_detail/fullscreen_image_viewer.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
@@ -41,7 +41,6 @@ import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/tagging/tagging_service.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
-import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/constants/routes.dart';
 
 /// Shared widget builders for recipe detail layouts (mobile + tablet).
@@ -402,49 +401,6 @@ abstract final class RecipeDetailSharedWidgets {
         ],
       ),
     );
-  }
-
-  /// BUT-1041: platform-aware icon for the recipe source link. Sniffs the
-  /// host (no schema/enum migration needed) so YouTube/TikTok video imports
-  /// read as media and generic web imports read as an external link.
-  static IconData sourceIcon(String url) {
-    final host = (Uri.tryParse(url)?.host.toLowerCase()).orEmpty();
-    if (host.contains('youtube.') || host.contains('youtu.be')) {
-      return ButleryIcons.video;
-    }
-    if (host.contains('tiktok.')) {
-      return ButleryIcons.video;
-    }
-    return ButleryIcons.externalLink;
-  }
-
-  /// Launches an external URL, telling the user when it does not open.
-  ///
-  /// BUT-1819: routed through `openExternalLink`, which refuses anything that
-  /// is not http/https with a host. `buildSourceRow` draws the tap target ONLY
-  /// for values that predicate accepts, so a `false` here means the OS refused
-  /// a link the user could see and reasonably expect to work. This used to
-  /// fail silently, which made that case a dead tap with no explanation — the
-  /// same shape of lie the render guard was built to remove. Mirrors
-  /// `RecipeDetailActions.handleSourceUrlClick`, which had the message already.
-  static Future<void> launchSourceUrl(
-    BuildContext context,
-    String url, {
-    bool inAppBrowser = false,
-  }) async {
-    try {
-      if (await openExternalLink(Uri.parse(url), inAppBrowser: inAppBrowser)) {
-        return;
-      }
-      if (!context.mounted) return;
-      SnackBarUtils.showFailure(
-        context,
-        what: context.l10n.errorCouldNotOpenLink,
-      );
-    } catch (_) {
-      if (!context.mounted) return;
-      SnackBarUtils.showFailure(context, what: context.l10n.errorInvalidLink);
-    }
   }
 
   /// Opens fullscreen image viewer for the given image URLs.

@@ -590,6 +590,7 @@ class RecipeParserService extends BaseService {
       final stopwatch = Stopwatch()..start();
       final response = await _llmService.parseIngredientLines(
         lines: uncertainLines.values.toList(),
+        sourceUrl: context.sourceUrl,
       );
 
       if (!response.success ||

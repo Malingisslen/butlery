@@ -20,6 +20,7 @@ import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/import/input_detector.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
+import 'package:butlery/services/import/youtube/youtube_link.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:butlery/viewmodels/import_progress_tracker.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
@@ -203,6 +204,25 @@ class SmartImportViewModel extends BaseViewModel with AsyncOperationMixin {
         ? AppLocale.current.importFailurePreservedLink
         : AppLocale.current.importFailurePreservedText;
   }
+
+  /// The cause of the failure on screen, when the import reported one.
+  ImportErrorCode? get failureCode => _phase == ImportPhase.error
+      ? switch (_lastResult) {
+          ImportFailed(:final errorCode) => errorCode,
+          _ => null,
+        }
+      : null;
+
+  /// The YouTube video whose text held no recipe, so that a screenshot is the
+  /// way forward; null in every other state.
+  String? get youTubeNeedingScreenshot => _phase == ImportPhase.needsHelp
+      ? switch (_lastResult) {
+          ImportNeedsUserHelp(needsScreenshot: true, :final sourceUrl?)
+              when YouTubeLink.isYouTube(sourceUrl) =>
+            sourceUrl,
+          _ => null,
+        }
+      : null;
 
   bool _savedForLater = false;
 

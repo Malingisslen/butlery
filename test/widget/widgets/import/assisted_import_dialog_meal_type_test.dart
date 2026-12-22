@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 
 import 'package:butlery/viewmodels/assisted_import_viewmodel.dart';
 import 'package:butlery/viewmodels/recipe_form/recipe_form_state.dart';
+import 'package:butlery/widgets/import/youtube_logo_link.dart';
 import 'package:butlery/widgets/import/assisted_import_dialog.dart';
 import 'package:butlery/widgets/import/text_line_selector.dart';
 
@@ -87,4 +88,27 @@ void main() {
       }
     },
   );
+
+  testWidgets('text from a YouTube video is shown under the YouTube logo', (
+    tester,
+  ) async {
+    Future<void> show(String sourceUrl) => tester.pumpWidget(
+      createLocalizedTestApp(
+        child: AssistedImportDialog(
+          key: ValueKey(sourceUrl),
+          extractedText: _extractedText,
+          sourceUrl: sourceUrl,
+        ),
+      ),
+    );
+
+    await show('https://youtu.be/dQw4w9WgXcQ');
+    expect(
+      tester.widget<YouTubeLogoLink>(find.byType(YouTubeLogoLink)).videoUrl,
+      'https://youtu.be/dQw4w9WgXcQ',
+    );
+
+    await show('https://www.ica.se/recept/x/');
+    expect(find.byType(YouTubeLogoLink), findsNothing);
+  });
 }

@@ -19,7 +19,7 @@
 library;
 
 import 'package:butlery/views/recipe_detail/recipe_detail_shared_widgets.dart';
-import 'package:butlery/views/recipe_detail/recipe_source_card.dart';
+import 'package:butlery/widgets/recipe/recipe_source_card.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

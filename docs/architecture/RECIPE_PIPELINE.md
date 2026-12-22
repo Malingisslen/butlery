@@ -69,6 +69,22 @@
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
+**YouTube** (BUT-2609): the app sends the video id to `fetchYoutubeVideo`, which returns the
+title and the text under the video from YouTube's own API; subtitles are not read.
+`YouTubeImportStrategy` then tries rules → the recipe page the text links to → AI (with consent) →
+a screenshot from the user. Every answer is final: a YouTube address never reaches
+`UrlImportStrategy` or the headless browser. The text is stored nowhere, so a recipe read from it has
+no correction snapshot, page text or AI sample. The linked page goes through `UrlImportStrategy` over
+plain HTTP only (`plainHttpOnlyOption`) and without AI, since a stranger chose the address; its recipe
+is kept like any web import, with the page as source, plus the foods the video's text states outright
+("Innehåller jordnötter", `PostFoodStatements`). Off switch: `system/config.youtubeFetchEnabled`
+(`docs/ops/llm-kill-switch-runbook.md`).
+
+**Redirects on web imports** (BUT-2609): `HttpContentFetcher` follows them itself, at most five, and
+every address passes the same scheme, host and DNS checks before it is asked. A refused address is
+not handed to the headless browser. What a page does inside that browser once opened is not
+checked.
+
 ## Stage guide (key files)
 
 | Stage | Orchestrator | The one file to read first |

@@ -25836,4 +25836,59 @@ class AppLocalizationsEn extends AppLocalizations {
   String usualWeekSummaryLunchbox(String days) {
     return 'lunchbox $days';
   }
+
+  @override
+  String get youtubeNoRecipeTitle => 'The recipe isn\'t under the video';
+
+  @override
+  String get youtubeNoRecipeBody =>
+      'If the video shows it, you can take a screenshot:';
+
+  @override
+  String get youtubeNoRecipeStepPause =>
+      'Pause the video where the recipe is shown.';
+
+  @override
+  String get youtubeNoRecipeStepShot =>
+      'Take a screenshot. If it doesn\'t all fit, take several.';
+
+  @override
+  String get youtubeNoRecipeStepShare =>
+      'Share the picture to Butlery, or choose it here.';
+
+  @override
+  String get youtubeNoRecipeSourceKept =>
+      'The link to the video is saved as the source';
+
+  @override
+  String get youtubeNoRecipePickShot => 'Choose screenshot';
+
+  @override
+  String get youtubeOpenApp => 'Open YouTube';
+
+  @override
+  String get youtubeVideoMissingTitle => 'The video can\'t be opened';
+
+  @override
+  String get youtubeVideoMissingBody =>
+      'It may have been removed or be private.';
+
+  @override
+  String get youtubeUnavailableTitle => 'YouTube isn\'t responding';
+
+  @override
+  String get youtubeUnavailableBody =>
+      'Try again in a while, or share a screenshot of the recipe.';
+
+  @override
+  String get importStepReadingVideoText => 'Reading the text under the video';
+
+  @override
+  String get recipeSourceFromYoutube => 'From YouTube';
+
+  @override
+  String get recipeSourceOpenVideo => 'Open the video';
+
+  @override
+  String get a11yOpenVideoOnYoutube => 'Open the video on YouTube';
 }

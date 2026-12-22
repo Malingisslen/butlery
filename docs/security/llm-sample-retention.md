@@ -91,3 +91,14 @@ user has consented to, and the app sends these calls only after
 New purpose and path: `shadowCompareImport` (planned, `tasks/parser-shadow-plan.md`) sends text
 from an import the parser already handled, originated by the client, and writes one row with
 `mode: 'shadow'`. The server re-reads AI consent before the call. Same scrubbing, same TTL.
+
+## 2026-12-22 — text fetched through YouTube's service is never sampled (BUT-2609)
+
+Narrows "Capture: … written best-effort from `structureRecipe`": when the source address is
+YouTube's (`isYoutubeSource`, `functions/src/llm/llm-sample-capture.ts`), `structureRecipe`
+writes no sample, whatever `llmSampleCaptureEnabled` says. The server decides this from
+`sourceUrl`, which the app sends with every YouTube text. A hand-rolled client can leave the
+address out, and its call is then sampled like pasted text. A screenshot of a video is read by
+`ocrRecipeImage` and sampled like any photo. Reason: YouTube's developer policies do
+not let us keep its text to improve our own reading. Pinned by
+`functions/src/__tests__/youtube-sample-stop.test.ts`.

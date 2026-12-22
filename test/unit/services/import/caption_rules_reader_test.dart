@@ -78,6 +78,31 @@ void main() {
     },
   );
 
+  test('a caption that sends the reader elsewhere for the whole recipe is not '
+      'read as one', () async {
+    expect(
+      await read('$_structured\n\nHela receptet finns på bloggen'),
+      isNull,
+    );
+  });
+
+  test(
+    'a food named only in a heading is put back, and junk is gone',
+    () async {
+      final recipe = await read(
+        _structured.replaceFirst(
+          '1 vitlöksklyfta',
+          '1 vitlöksklyfta\n200 g @philadelphiasverige\n\nJordnötssås\n'
+              '1 dl vatten\nFölj mig för mer!',
+        ),
+      );
+      final rows = recipe!.ingredients.join('\n').toLowerCase();
+      expect(rows, contains('jordnötssås'));
+      expect(rows, contains('200 g @philadelphiasverige'));
+      expect(recipe.ingredients.join(), isNot(contains('Följ')));
+    },
+  );
+
   group('holdsRecipe', () {
     Recipe recipeWith(List<String> ingredients, List<String> steps) =>
         Recipe.personal(

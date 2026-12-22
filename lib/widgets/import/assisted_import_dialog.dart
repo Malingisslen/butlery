@@ -13,6 +13,8 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:butlery/services/import/youtube/youtube_link.dart';
+import 'package:butlery/widgets/import/youtube_logo_link.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog_frame.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
@@ -130,7 +132,10 @@ class _AssistedImportDialogContent extends StatelessWidget {
               currentStep: viewModel.stepNumber,
               totalSteps: viewModel.totalSteps,
             ),
-            if (viewModel.thumbnailUrl != null)
+            if (viewModel.sourceUrl case final source?
+                when YouTubeLink.isYouTube(source))
+              YouTubeLogoLink(videoUrl: source)
+            else if (viewModel.thumbnailUrl != null)
               _ThumbnailBanner(url: viewModel.thumbnailUrl!),
             Expanded(
               child: _buildContent(context, viewModel),

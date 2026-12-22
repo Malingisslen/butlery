@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import 'package:butlery/models/recipe_unified.dart';
 
 /// `settings.arguments` for `Routes.photoImport` when it reads one missing
@@ -8,6 +10,40 @@ class PhotoPartRouteArgs {
 
   final String name;
   final String dish;
+}
+
+/// `settings.arguments` for `Routes.photoImport` when a photo is the next step
+/// of an import already begun, so that it does not count as a guest's second.
+class PhotoContinuesImportRouteArgs {
+  const PhotoContinuesImportRouteArgs({this.sourceUrl});
+
+  /// The video the picture is taken from: it becomes the recipe's source, and
+  /// the photo picker opens at once.
+  final String? sourceUrl;
+}
+
+/// The video a screenshot is being taken of, while the screen that asked for
+/// it is open. Pictures shared into the app then open on top of that screen
+/// and carry nothing but their paths. Only the first of them get the video:
+/// a later picture may be of anything.
+abstract final class AwaitedScreenshot {
+  static String? _videoUrl;
+
+  @visibleForTesting
+  static String? get videoUrl => _videoUrl;
+
+  /// The awaited video, given to one set of pictures and then forgotten.
+  static String? take() {
+    final videoUrl = _videoUrl;
+    _videoUrl = null;
+    return videoUrl;
+  }
+
+  static void expect(String videoUrl) => _videoUrl = videoUrl;
+
+  static void end(String videoUrl) {
+    if (_videoUrl == videoUrl) _videoUrl = null;
+  }
 }
 
 /// What the photo screen hands back when it was opened for a part. No answer

@@ -11,6 +11,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/core/constants/routes.dart';
+import 'package:butlery/core/router/photo_part_route.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/router/manual_entry_route.dart';
 import 'package:butlery/core/providers/application_provider.dart'
@@ -19,9 +20,12 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/import/import_manager.dart';
+import 'package:butlery/services/import/models/import_result_v2.dart'
+    show ImportErrorCode;
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/views/smart_import_view.dart';
+import 'package:butlery/widgets/import/youtube_logo_link.dart';
 
 import '../infrastructure/di/test_service_locator.dart';
 
@@ -210,6 +214,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(pushed.single.name, Routes.photoImport);
+    expect(pushed.single.arguments, isA<PhotoContinuesImportRouteArgs>());
     expect(find.text('photo import'), findsOneWidget);
   });
 
@@ -271,5 +276,108 @@ void main() {
 
     expect(pushed, isEmpty);
     expect(find.text('editor'), findsNothing);
+  });
+
+  group('a YouTube link', () {
+    const video = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+
+    Future<void> importAnswering(
+      WidgetTester tester,
+      ImportManagerResult answer,
+    ) async {
+      when(
+        () => importManager.autoImport(
+          video,
+          onProgress: any(named: 'onProgress'),
+        ),
+      ).thenAnswer((_) async => answer);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('sv'),
+          home: const SmartImportView(initialUrl: video),
+          onGenerateRoute: (settings) {
+            pushed.add(settings);
+            return MaterialPageRoute<void>(
+              settings: settings,
+              builder: (_) => const Scaffold(body: Text('photo import')),
+            );
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('test-smart-import-url')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('without a recipe in its text shows how to take a screenshot, '
+        'and goes to the photo import with the video', (tester) async {
+      await importAnswering(
+        tester,
+        ImportManagerResult.assistance(
+          extractedText: '',
+          sourceUrl: video,
+          metadata: const {'needsScreenshot': true},
+        ),
+      );
+
+      expect(find.text('Receptet står inte under videon'), findsOneWidget);
+      expect(find.text('Videon saknar text'), findsNothing);
+      expect(find.byType(YouTubeLogoLink), findsOneWidget);
+      expect(AwaitedScreenshot.videoUrl, video);
+
+      await tester.tap(find.byKey(const ValueKey('youtube-pick-screenshot')));
+      await tester.pumpAndSettle();
+
+      expect(pushed.single.name, Routes.photoImport);
+      expect(
+        (pushed.single.arguments! as PhotoContinuesImportRouteArgs).sourceUrl,
+        video,
+      );
+      expect(AwaitedScreenshot.videoUrl, isNull);
+    });
+
+    testWidgets('to a missing or private video says so', (tester) async {
+      await importAnswering(
+        tester,
+        ImportManagerResult.failure(
+          'x',
+          errorCode: ImportErrorCode.videoNotFound,
+        ),
+      );
+
+      expect(find.text('Videon går inte att öppna'), findsOneWidget);
+      expect(find.text('YouTube svarar inte'), findsNothing);
+      expect(find.byKey(const ValueKey('test-smart-import-url')), findsNothing);
+    });
+
+    testWidgets('while YouTube is silent can be tried again', (tester) async {
+      await importAnswering(
+        tester,
+        ImportManagerResult.failure(
+          'x',
+          errorCode: ImportErrorCode.youtubeUnavailable,
+        ),
+      );
+      expect(find.text('YouTube svarar inte'), findsOneWidget);
+
+      when(
+        () => importManager.autoImport(
+          video,
+          onProgress: any(named: 'onProgress'),
+        ),
+      ).thenAnswer(
+        (_) async => ImportManagerResult.failure(
+          'x',
+          errorCode: ImportErrorCode.videoNotFound,
+        ),
+      );
+      await tester.tap(find.text('Försök igen'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Videon går inte att öppna'), findsOneWidget);
+    });
   });
 }

@@ -8860,3 +8860,33 @@ A suggestion offered after the week was made needs a trusted FREE for the wish's
   recipe then loses the photo.
 - Copies of the deleted recipe in shares, menus, week plans, polls and the feed do not keep the
   file. They lose the picture with the recipe, as before.
+
+## BUT-2609 — foods named in a video's text (2026-12-22, default taken, awaiting Malin)
+
+**2026-12-22 — which foods in a video's text are added, and which are not (BUT-2609, default taken, awaiting Malin).** `PostFoodStatements` reads sentence by sentence. Every food the app knows in a sentence is added when the sentence has:
+- a contents word ("innehåller", "may contain", "allergener"),
+- an allergy or sensitivity word, compounds included ("nötallergiker", "laktoskänsliga", "intolerant"),
+- an alert ("OBS", "Varning", "Viktigt:", "Warning", "Note:"), or
+- an existence word ("finns", "there is/are", "har … i sig").
+
+Two things are left out: a food in a denial explained word for word ("innehåller inga nötter"), and a claim explained word for word that the food suits someone with an allergy ("passar dig med nötallergi").
+
+An "X-fri"/"X free"/"free from X" is a claim and adds nothing by itself. X is added when the claim is taken back in one of three ways (`PostFreeClaims`), whatever words stand between:
+- it is a question or a label, and the answer, up to the end of the next sentence, has a negation or a doubt ("Nötfri? Tyvärr, nej.", "Nötfri: nej"). "Inga problem" is none. The answer may stand on a later line, also under a label such as "Allergener:", past blank lines, emoji and an aside of at most three words ("Glutenfri? 🤔", "Bra fråga!"); past an aside only a plain reply counts, not "Vispa inte för länge". With no question mark or colon, X counts only when the "no" follows at once ("Nötfri - nej", "Nötfri" with "Nej" on the next line, "Nötfri ❌"). After "ja" only a plain "nej" or a doubt counts, and after a question about something else ("Letar du efter glutenfria bullar?") the negation has to be the answer itself;
+- a negation stands before it in the same clause, and the clause says what the food is or is promised to be ("är inte nötfri", "kan inte garanteras nötfri"), or nothing but words of degree stand between ("Inte helt nötfri", "Not completely nut free", "Ej nötfri"), or it is a cross ("❌ Glutenfri"). "Inte bara", "not your average", "no fuss gluten free bread", "you won't believe these are gluten free" and "it's not hard to bake gluten free" take nothing back;
+- it is fronted, with the negation later in the clause ("Nötfri är kakan inte", "Gluten free it is not").
+
+"Utan" and "without" take nothing back.
+
+An answer that depends ("beror på", "depends"), and a yes with a condition or an exception ("Ja, om du byter smöret", "Yes, except the butter"), is a doubt: X and the named food are both added.
+
+An answer word ("nej", "nix", "tyvärr", "nope", "sadly") never denies the food after it: "Nötfri? Nej mandel i botten" adds nuts and almonds. "No", "inga" and "inte" do: "Nut free? No almonds in the base" adds nothing, but "Inga mandlar men valnötter" adds walnuts.
+
+Not added, so the allergen check does not see it:
+- a food named only in open prose, with none of the words above ("Jag har gömt jordnötter i såsen"), and in no ingredient row;
+- a food in a sentence with only an existence word, when it stands in the phrase of a blog, recipe, video, book or link that is the thing that exists (`PostFoodExistence`): "Receptet på pasta finns på bloggen", "There is a video about bread". The phrase is what the recipe or link is about, and ends at the next comma, bracket or "och"/"men"/"and"/"but". A list goes on only when the blog, book, video or link is named after it ("recept på pasta och bröd på bloggen"). One food outside the phrase, and every food in the sentence is added: "Det finns länk i bio och nötter i kakan". One that is only mentioned hides nothing ("Det finns nötter i, länk i bio"). "I receptet", "in this recipe" and "the recipe in my book has nuts" mean the dish, and count. "Bok choy", "korvlänkar" and "breakfast links" are foods (`PostPublishedWords`);
+- X where a negation stands near the claim but not in one of the three ways ("I wouldn't call this nut free"), a question with no question mark ("Är den glutenfri 🤔", "Är den äggfri, undrar många. Nej"), and an answer after a longer aside than three words on a line of its own. It is left unread, and the ingredient rows are still checked.
+
+**Why:** any food in any sentence would count otherwise, and a video's text also names food in greetings, adverts and tips for other recipes. The words between are not judged, since a word the code does not know once hid the food. A negation anywhere near a claim was tried and dropped the same day: it put gluten on ordinary gluten-free recipes ("Glutenfria bullar som inte blir torra").
+
+**Known rows too many:** a food named in a tip that opens with an alert, one in "nothing better than X", and one in a pointer to another recipe that the phrase does not reach ("There is also my book about bread and butter", "If you like tofu there's a recipe in my book"). "OBS! Alla glutenfria mjölmixer suger olika, så börja med mindre mjöl" adds "mjöl", and the gluten-free recipe then shows gluten. "There's nothing better than fresh naan" adds naan, which shows gluten and milk. Skipping either would also skip real warnings, so they stay. A question that ends in the claim takes any negation in the next sentence as its answer, so "Vill du baka glutenfritt? Missa inte detta" adds gluten. The user can delete a row.
