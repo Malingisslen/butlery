@@ -13,9 +13,12 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
+import 'package:butlery/services/ingredients/ingredient_identity.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
+import 'package:butlery/services/pantry/pantry_unit_factor.dart';
 import 'package:butlery/services/shopping/menu_shopping_aggregator.dart';
 import 'package:butlery/services/shopping/menu_shopping_merge.dart';
+import 'package:butlery/services/shopping/shopping_line_cleaner.dart';
 
 /// Q4-03: what a recipe's items come to against the pantry.
 @immutable
@@ -65,6 +68,119 @@ class RecipePantryCheck {
       lessened: pass.lessened,
     );
   }
+
+  /// Whether everything [recipe] needs is in [pantry] ("allt i skafferiet").
+  /// A shortage or a passed date says no. Stock in an amount nobody can count
+  /// (a bag of flour against 2 dl) says yes, since nothing shows it is short.
+  /// Water is not asked for.
+  static bool allAtHome(Recipe recipe, List<PantryItem> pantry) {
+    if (pantry.isEmpty) return false;
+    final pass = MenuShoppingMergePlanner.againstPantry([
+      for (final row in _rows(recipe)) ..._perAmount(row),
+    ], pantry);
+    var found = pass.atHomeCount > 0;
+    for (final line in pass.lines) {
+      if (line.mark == MenuShoppingPantryMark.maybeAtHome) continue;
+      if (IngredientIdentity.nameKey(line.name) == _water) continue;
+      if (!_bothAtHome(line, pantry)) return false;
+      found = true;
+    }
+    return found;
+  }
+
+  /// A row in two units ("200 g" and "2 msk" of butter) as one row each: the
+  /// planner compares no amount on a row that has several.
+  /// Amounts that do convert ("2" and "1 st") are added together, so the same
+  /// stock is not counted against each.
+  static List<AggregatedShoppingItem> _perAmount(AggregatedShoppingItem row) {
+    final amounts = [(amount: row.amount, unit: row.unit)];
+    for (final extra in row.extraAmounts) {
+      final at = amounts.indexWhere(
+        (a) => PantryUnitFactor.unitsOfToPerFrom(extra.unit, a.unit) != null,
+      );
+      if (at < 0) {
+        amounts.add((amount: extra.amount, unit: extra.unit));
+        continue;
+      }
+      final into = amounts[at];
+      final factor = PantryUnitFactor.unitsOfToPerFrom(extra.unit, into.unit)!;
+      amounts[at] = (
+        amount: (into.amount ?? 0) + extra.amount * factor,
+        unit: into.unit,
+      );
+    }
+    return [
+      for (final (:amount, :unit) in amounts)
+        AggregatedShoppingItem(
+          name: row.name,
+          amount: amount,
+          unit: unit,
+          category: row.category,
+          sourceCount: row.sourceCount,
+          ingredientId: row.ingredientId,
+        ),
+    ];
+  }
+
+  static final String _water = IngredientIdentity.nameKey('vatten');
+
+  /// "salt och peppar" is one row in the recipe and two in the pantry.
+  static bool _bothAtHome(MenuShoppingMergeLine line, List<PantryItem> pantry) {
+    final parts = line.name.split(' och ');
+    if (parts.length < 2 ||
+        line.amount != null ||
+        line.mark != MenuShoppingPantryMark.none) {
+      return false;
+    }
+    final keys = {
+      for (final item in pantry)
+        if (item.expiryStatus != PantryExpiryStatus.expired) _keyOf(item),
+    };
+    return parts.every(
+      (part) => keys.contains(IngredientIdentity.nameKey(part)),
+    );
+  }
+
+  static String _keyOf(PantryItem item) => IngredientIdentity.nameKey(
+    ShoppingLineCleaner.clean(item.ingredientName).name,
+  );
+
+  /// The fewest days left among the items of [expiring] that a recipe uses,
+  /// or null when it uses none of them.
+  static int? Function(Recipe) soonestExpiryIn(List<PantryItem> expiring) {
+    final items = [
+      for (final item in expiring)
+        if (item.daysUntilExpiry case final int days)
+          (item: item, key: _keyOf(item), days: days),
+    ]..sort((a, b) => a.days.compareTo(b.days));
+    return (recipe) {
+      if (items.isEmpty) return null;
+      final rows = [
+        for (final row in _rows(recipe))
+          (row: row, key: IngredientIdentity.nameKey(row.name)),
+      ];
+      for (final (:item, :key, :days) in items) {
+        // [IngredientIdentity.sameItem], with each key computed once.
+        final used = rows.any(
+          (r) =>
+              r.key == key ||
+              IngredientIdentity.sameId(
+                r.row.name,
+                r.row.ingredientId,
+                item.ingredientName,
+                item.ingredientId,
+              ),
+        );
+        if (used) return days;
+      }
+      return null;
+    };
+  }
+
+  static List<AggregatedShoppingItem> _rows(Recipe recipe) =>
+      MenuShoppingAggregator.aggregateForMerge([
+        (recipe: recipe, factor: 1.0),
+      ]).items;
 
   /// The amounts follow the portions the recipe shows. A recipe without a
   /// portion count is scaled from 1, as its screen scales it

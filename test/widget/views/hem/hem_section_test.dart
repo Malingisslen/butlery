@@ -41,6 +41,7 @@ import 'package:butlery/widgets/common/navigation/add_sheet.dart';
 import 'package:butlery/widgets/image/simple_image_widget.dart';
 
 import '../../../infrastructure/builders/recipe_builder.dart';
+import '../../../test_support/pantry_rows.dart';
 
 // Thursday 9 July 2026 at 18:00: "God kväll".
 final _now = DateTime(2026, 7, 9, 18);
@@ -55,9 +56,9 @@ Recipe _recipe() {
             ..id = 'r1'
             ..title = 'Krämig svamppasta med timjan'
             ..timeMinutes = 45
-            ..portions = 4)
+            ..portions = 4
+            ..ingredients = ['400 g svamp', '300 g pasta'])
           .build();
-  r.core.ingredientsNormalized = ['svamp', 'pasta'];
   return r;
 }
 
@@ -103,7 +104,9 @@ Future<HemViewModel> _vm(
       );
     },
     recipeById: (id) => id == 'r1' ? _recipe() : null,
-    pantryIngredientIds: () async => {'svamp', 'pasta', 'salt'},
+    pantry: () async => [
+      for (final name in ['svamp', 'pasta', 'salt']) pantryRow(name),
+    ],
     isOnline: () => online,
     library: () => [_recipe(), _other()],
     householdPrefs: () async => UserAllergenPreferences.none,
@@ -304,7 +307,7 @@ void main() {
         readWeek: (_) async =>
             WeeklyMenuPlanRead(plan: _plan(const []), readFailed: false),
         recipeById: (_) => null,
-        pantryIngredientIds: () async => const {},
+        pantry: () async => const [],
         isOnline: () => true,
         library: () => [pick('a'), pick('b')],
         householdPrefs: () async => UserAllergenPreferences.none,
@@ -346,7 +349,9 @@ void main() {
               readFailed: false,
             ),
             recipeById: (id) => id == 'r1' ? withThumb() : null,
-            pantryIngredientIds: () async => {'svamp', 'pasta', 'salt'},
+            pantry: () async => [
+              for (final name in ['svamp', 'pasta', 'salt']) pantryRow(name),
+            ],
             isOnline: () => true,
             library: () => [withThumb(), _other()],
             householdPrefs: () async => UserAllergenPreferences.none,
@@ -361,7 +366,7 @@ void main() {
           readWeek: (_) async =>
               WeeklyMenuPlanRead(plan: _plan(const []), readFailed: false),
           recipeById: (_) => null,
-          pantryIngredientIds: () async => const {},
+          pantry: () async => const [],
           isOnline: () => true,
           library: () => [withThumb()],
           householdPrefs: () async => UserAllergenPreferences.none,
@@ -759,7 +764,7 @@ void main() {
           readFailed: false,
         ),
         recipeById: (id) => id == 'r1' ? _recipe() : null,
-        pantryIngredientIds: () async => {'svamp'},
+        pantry: () async => [pantryRow('svamp')],
         isOnline: () => true,
         currentUserId: () => me,
       );

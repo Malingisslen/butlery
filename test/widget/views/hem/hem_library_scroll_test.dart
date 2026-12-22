@@ -47,7 +47,7 @@ Future<HemViewModel> _vm() async {
       readFailed: false,
     ),
     recipeById: (id) => id == 'r1' ? recipe : null,
-    pantryIngredientIds: () async => const {},
+    pantry: () async => const [],
     isOnline: () => true,
   );
   await withClock(Clock.fixed(_now), vm.load);

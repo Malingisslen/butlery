@@ -76,7 +76,7 @@ void main() {
       final viewModel = HemViewModel(
         readWeek: (_) => throw StateError('library is empty, no plan read'),
         recipeById: (_) => null,
-        pantryIngredientIds: () async => {},
+        pantry: () async => const [],
         isOnline: () => true,
       );
       await tester.pumpWidget(
