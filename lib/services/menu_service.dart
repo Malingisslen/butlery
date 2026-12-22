@@ -753,7 +753,11 @@ class MenuService extends BaseService {
                 .where(
                   (r) =>
                       !usedIds.contains(r.id) &&
-                      _allTrustedFree(r, sub.allergenFree, const []),
+                      _allTrustedFree(
+                        r,
+                        sub.allergenFree,
+                        parsed.globalDietaryRequire,
+                      ),
                 )
                 .toList(),
             sub.count,
@@ -781,12 +785,15 @@ class MenuService extends BaseService {
         seasonTag: season,
         recentlyUsedIds: recentlyUsedRecipeIds,
         context: scoringContext,
-        // A swap for variety keeps what the swapped-out dish was chosen to
-        // avoid: "5 nötfria middagar" stays nut-free after the swap.
+        // A swap for variety keeps what the swapped-out dish was chosen for:
+        // "5 nötfria middagar max 30 min" stays both after the swap. A soft
+        // wish's stand-in meets less, so only allergens and diets bind there.
         keepsDemands: (outgoing, candidate) {
           final sub = pickedFor[outgoing.id];
-          return sub == null ||
-              _allTrustedFree(candidate, sub.allergenFree, sub.dietaryFree);
+          if (sub == null) return true;
+          return _matchesConstraint(outgoing, sub)
+              ? _matchesConstraint(candidate, sub)
+              : _allTrustedFree(candidate, sub.allergenFree, sub.dietaryFree);
         },
       );
       for (final r in diversified) {
@@ -829,12 +836,14 @@ class MenuService extends BaseService {
           final status = MenuAllergenTrust.effectiveDietaryStatus(r, d);
           if (status == TriState.contains) return false;
         }
-        return true;
-      }
-      // BUT-1464: trust-guarded reads — manual overrides win, stale FREE is
-      // not trusted for an explicit "utan X" prompt constraint. Shared with
-      // the per-slot filter via _allTrustedFree so the two never diverge.
-      if (!_allTrustedFree(r, p.globalAllergenAvoid, p.globalDietaryRequire)) {
+      } else if (!_allTrustedFree(
+        r,
+        p.globalAllergenAvoid,
+        p.globalDietaryRequire,
+      )) {
+        // BUT-1464: trust-guarded reads — manual overrides win, stale FREE is
+        // not trusted for an explicit "utan X" prompt constraint. Shared with
+        // the per-slot filter via _allTrustedFree so the two never diverge.
         if (choiceAllergens == null ||
             !_wishFreeWithChoice(r, p, choiceAllergens)) {
           return false;
@@ -914,6 +923,11 @@ class MenuService extends BaseService {
   /// uses. Placement asks it to find a saved rule's dish (BUT-2490).
   static bool matchesConstraint(Recipe r, RecipeConstraint c) =>
       _matchesConstraint(r, c);
+
+  /// Whether [r] passes what [p] says about every dish of the week, as
+  /// generation reads it.
+  static bool passesWeekWide(Recipe r, ParsedMenuRequest p) =>
+      _passesGlobals(r, p);
 
   static bool _matchesConstraint(Recipe r, RecipeConstraint c) {
     if (c.isUnconstrained) return true;

@@ -13,11 +13,13 @@ import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/day_suggestion_picker.dart';
+import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/common/dialogs/recipe_selection_dialogs.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/free_place_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/move_picker.dart';
+import 'package:butlery/widgets/menu/calendar/week_wish_of.dart';
 import 'package:butlery/widgets/menu/day_suggestion_sheet.dart';
 
 /// [place] puts the picked dishes on the place after the usual allergen
@@ -45,15 +47,30 @@ Future<void> showEmptyCellFlow(
 
   if (slot.isMulti || plan == null) return search();
 
+  // What the person types here wins over the week's diet and time, never over
+  // what the week was to be without.
+  var wish = WeekWish.none;
+  Future<List<Recipe>> loadPool() async {
+    wish = await weekWishOf(plan);
+    final pool = await (readPool ?? DaySuggestionSheet.readPool)();
+    return [
+      for (final r in pool)
+        if (wish.keepsOut(r)) r,
+    ];
+  }
+
   final result = await showButlerySheet<EmptyCellResult>(
     context: context,
     builder: (_) => FreePlaceSheet(
       title: context.l10n.weeklyMealEmptyTitle(meal),
       subtitle: context.l10n.weeklyMealSheetSubtitle(day.displayLabel, meal),
       showLunchbox: slot == MealSlot.lunch,
-      loadPool: readPool ?? DaySuggestionSheet.readPool,
+      loadPool: loadPool,
       defaultPicks: (pool) => DaySuggestionPicker.pick(
-        pool: pool,
+        pool: [
+          for (final r in pool)
+            if (wish.fits(r, slot)) r,
+        ],
         plan: plan,
         day: day,
         slot: slot,

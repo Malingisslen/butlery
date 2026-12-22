@@ -44,25 +44,43 @@ abstract final class UsualWeek {
 
   /// [parsed] with the usual week's middagar when the wish only changes the
   /// week ("utan nötter", "vi blir 8 på lördag", "max 20 min") and names no
-  /// dishes, so it gets that week rather than nothing; they keep the wish's
-  /// week-wide time limit. Any other wish is returned as is.
+  /// dishes, so it gets that week rather than nothing, or names a dish or two
+  /// in a wish about the whole week ([ParsedMenuRequest.fillsWeek]); they keep
+  /// the wish's week-wide diets and time limit. Any other wish is returned as
+  /// is.
   static ParsedMenuRequest withDinnersIfNoneAsked(
     ParsedMenuRequest parsed,
     Set<int> usualDinnerDays, {
     required int todayWeekday,
   }) {
-    if (!parsed.onlyChangesTheWeek) return parsed;
+    if (!parsed.onlyChangesTheWeek && !parsed.fillsWeek) return parsed;
+    bool isDinner(String mealType) => menuMealKey(mealType) == 'middag';
+    final asked = [
+      for (final slot in parsed.slotRequests)
+        if (isDinner(slot.mealType)) slot.totalCount,
+      for (final pin in parsed.dayPins)
+        if (isDinner(pin.mealType)) 1,
+    ].fold(0, (a, b) => a + b);
+    final left =
+        dinnersLeft(usualDinnerDays, todayWeekday: todayWeekday) - asked;
+    if (left <= 0) return parsed;
+    final week = RecipeConstraint(
+      count: left,
+      dietaryFree: parsed.globalDietaryRequire,
+      maxTimeMinutes: parsed.weekMaxTimeMinutes,
+    );
+    final at = parsed.slotRequests.indexWhere((s) => isDinner(s.mealType));
     return parsed.copyWith(
+      fillsWeek: false,
       slotRequests: [
-        SlotRequest(
-          mealType: 'middag',
-          subRequests: [
-            RecipeConstraint(
-              count: dinnersLeft(usualDinnerDays, todayWeekday: todayWeekday),
-              maxTimeMinutes: parsed.weekMaxTimeMinutes,
-            ),
-          ],
-        ),
+        for (final (i, slot) in parsed.slotRequests.indexed)
+          i == at
+              ? SlotRequest(
+                  mealType: slot.mealType,
+                  subRequests: [...slot.subRequests, week],
+                )
+              : slot,
+        if (at < 0) SlotRequest(mealType: 'middag', subRequests: [week]),
       ],
     );
   }

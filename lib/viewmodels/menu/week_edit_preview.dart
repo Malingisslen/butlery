@@ -19,6 +19,7 @@ import 'package:butlery/services/menu/day_suggestion_picker.dart';
 import 'package:butlery/services/menu/meal_dislikes.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
 import 'package:butlery/services/menu/parser/text_normalizer.dart';
+import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/menu_service.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
 import 'package:butlery/viewmodels/menu/manual_add_check.dart';
@@ -37,6 +38,8 @@ abstract final class WeekEditPreviewer {
   /// The preview of [request] on [plan]. [scope] is null while the allergen
   /// state is not in memory: candidates then carry no verdict and there are
   /// no suggestions, since a suggestion without a verdict would be a guess.
+  /// [wish] binds the suggestions; a dish the user names follows only what
+  /// the wish was to be without.
   static WeekEditPreview build({
     required WeekEditRequest request,
     required WeeklyMenuPlan plan,
@@ -44,6 +47,7 @@ abstract final class WeekEditPreviewer {
     required Recipe? Function(String recipeId) recipeFor,
     required MealAllergenScope? scope,
     required DateTime now,
+    WeekWish wish = WeekWish.none,
     Random? random,
   }) {
     return switch (request) {
@@ -54,6 +58,7 @@ abstract final class WeekEditPreviewer {
         recipeFor: recipeFor,
         scope: scope,
         now: now,
+        wish: wish,
         random: random,
       ),
       RemoveRequest(:final day, :final slot) => _remove(
@@ -143,6 +148,7 @@ abstract final class WeekEditPreviewer {
     required Recipe? Function(String recipeId) recipeFor,
     required MealAllergenScope? scope,
     required DateTime now,
+    required WeekWish wish,
     Random? random,
   }) {
     final entry = _entryFor(plan, request);
@@ -166,7 +172,7 @@ abstract final class WeekEditPreviewer {
       plan: plan,
       recipes: [
         for (final r in recipes)
-          if (MenuService.matchesConstraint(r, demand)) r,
+          if (MenuService.matchesConstraint(r, demand) && wish.fits(r, slot)) r,
       ],
       scope: scope,
       day: day,
@@ -198,6 +204,7 @@ abstract final class WeekEditPreviewer {
       for (final r in recipes)
         if (!taken.contains(r.id) &&
             MenuService.matchesConstraint(r, want) &&
+            wish.keepsOut(r) &&
             (words.isEmpty || _titleHasAll(r.title, words)))
           _judge(r, scope, day, slot),
     ];
