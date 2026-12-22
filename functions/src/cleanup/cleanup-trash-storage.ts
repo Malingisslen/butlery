@@ -5,7 +5,8 @@
  * TTL policy after 30 days, by "Radera för gott" or "Töm", by a restore, by a
  * moderator, or by the account deletion cascade. The photos of a recipe in the
  * trash were left in place by `onRecipeDeleted`; this removes them, unless the
- * recipe came back. The recipe's stored page text goes with them.
+ * recipe came back. The recipe's stored page text goes with them, and so do the
+ * owner's fields parked while it was shared (`parked-owner-fields`).
  *
  * Trigger path: users/{userId}/trash/{itemId}
  * Event: onDelete
@@ -16,6 +17,7 @@ import { logger } from "firebase-functions/logger";
 import { getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { CleanupDb, deleteRecipeSourceText } from "./cleanup-recipe-storage";
+import { deleteParkedOwnerFields } from "./parked-owner-fields";
 import {
   deleteRecipePhotos,
   PhotoBucket,
@@ -31,6 +33,8 @@ export interface TrashCleanupDeps {
   bucket: PhotoBucket;
   /** Share events whose copied picture goes with the photos. */
   feed: SharedEventDb;
+  /** BUT-2619: deletes the owner's parked fields. Logs, never throws. */
+  dropParkedFields?: (userId: string, recipeId: string) => Promise<unknown>;
 }
 
 export type TrashCleanupOutcome =
@@ -77,6 +81,7 @@ export async function handleTrashItemDeleted(
   }
 
   await deleteRecipeSourceText(deps.db, userId, sourceId, "onTrashItemDeleted");
+  await deps.dropParkedFields?.(userId, sourceId);
   const urls = recipePhotoUrls(data.payload);
   if (typeof data.thumbnailUrl === "string") urls.push(data.thumbnailUrl);
   const result = await deleteRecipePhotos(
@@ -95,11 +100,14 @@ export const onTrashItemDeleted = onDocumentDeleted(
   async (event) => {
     const { userId, itemId } = event.params;
     const db = getFirestore();
+    const bucket = getStorage().bucket();
     await handleTrashItemDeleted(
       {
         db: db as unknown as CleanupDb,
-        bucket: getStorage().bucket(),
+        bucket,
         feed: db,
+        dropParkedFields: (owner, recipe) =>
+          deleteParkedOwnerFields(db, bucket, owner, recipe, "onTrashItemDeleted"),
       },
       userId,
       itemId,
