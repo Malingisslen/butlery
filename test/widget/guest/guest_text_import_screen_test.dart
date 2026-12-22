@@ -25,6 +25,7 @@ class _MockTextImportViewModel extends Mock implements TextImportViewModel {}
 
 void main() {
   late GuestImportSession session;
+  late _MockTextImportViewModel vm;
 
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -36,7 +37,7 @@ void main() {
     production.ServiceLocator.initialize(DIContainer());
     SharedPreferences.setMockInitialValues(<String, Object>{});
 
-    final vm = _MockTextImportViewModel();
+    vm = _MockTextImportViewModel();
     when(() => vm.canParse).thenReturn(false);
     when(() => vm.error).thenReturn(null);
     when(() => vm.hasError).thenReturn(false);
@@ -92,6 +93,17 @@ void main() {
     await open(tester, {'text': '2 dl mjölk', 'ocrConfidence': 0.9});
 
     expect(session.currentId, photoImport);
+  });
+
+  testWidgets('only the photo import\'s text is marked as read from a photo', (
+    tester,
+  ) async {
+    await open(tester, {'text': '2 dl mjölk', 'ocrConfidence': 0.9});
+    verify(() => vm.textIsFromPhoto = true).called(1);
+
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, 'Pannkakor med sylt');
+    verify(() => vm.textIsFromPhoto = false).called(1);
   });
 
   testWidgets('the server limit opens the account sheet on it', (

@@ -94,7 +94,8 @@ class _FranSocialaMedierViewState extends State<FranSocialaMedierView> {
   @override
   void initState() {
     super.initState();
-    _viewModel = ServiceLocator.get<TextImportViewModel>();
+    _viewModel = ServiceLocator.get<TextImportViewModel>()
+      ..textIsFromPhoto = widget.continuesImport;
   }
 
   @override
@@ -107,8 +108,8 @@ class _FranSocialaMedierViewState extends State<FranSocialaMedierView> {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider.value(
       value: _viewModel,
-      // A pasted link reaches the AI structuring, which a guest's import
-      // count covers; pasted text alone is parsed on the device.
+      // A pasted link, or text the rules find no ingredients in, can reach the
+      // AI structuring, which a guest's import count covers.
       child: GuestImportLimitListener(
         startsImport: !widget.continuesImport,
         child: _FranSocialaMedierViewContent(

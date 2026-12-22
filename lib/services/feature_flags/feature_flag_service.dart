@@ -108,9 +108,8 @@ class FeatureFlagService {
     // and writes. Off until the policy text, the DPIA screening and a try-out
     // with two accounts are done; the server side stands without it.
     'enable_household_week': false,
-    // Hushållet del 8 "Hur gick veckan": off until Malin has walked the
-    // promise ledgers (rule 12).
-    'enable_week_review': false,
+    // Hushållet del 8 "Hur gick veckan" (Malin 2026-12-22, "Slå på nu").
+    'enable_week_review': true,
     // The household's shared list and pantry (BUT-2561 del 4). Off until the
     // policy text is published; the merge callable has its own server switch.
     'enable_household_list': false,
