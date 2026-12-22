@@ -76,9 +76,9 @@ a screenshot from the user. Every answer is final: a YouTube address never reach
 `UrlImportStrategy` or the headless browser. The text is stored nowhere, so a recipe read from it has
 no correction snapshot, page text or AI sample. The linked page goes through `UrlImportStrategy` over
 plain HTTP only (`plainHttpOnlyOption`) and without AI, since a stranger chose the address; its recipe
-is kept like any web import, with the page as source, plus the foods the video's text states outright
-("Innehåller jordnötter", `PostFoodStatements`). Off switch: `system/config.youtubeFetchEnabled`
-(`docs/ops/llm-kill-switch-runbook.md`).
+is kept like any web import, with the page as source. Foods the video's text only mentions ("Innehåller
+jordnötter") are not added to the ingredients (Malin 2026-12-22). Off switch:
+`system/config.youtubeFetchEnabled` (`docs/ops/llm-kill-switch-runbook.md`).
 
 **Redirects on web imports** (BUT-2609): `HttpContentFetcher` follows them itself, at most five, and
 every address passes the same scheme, host and DNS checks before it is asked. A refused address is

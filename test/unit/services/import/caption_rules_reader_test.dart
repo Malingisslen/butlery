@@ -87,17 +87,16 @@ void main() {
   });
 
   test(
-    'a food named only in a heading is put back, and junk is gone',
+    'junk is gone, and an amount of something sold under a name stays',
     () async {
       final recipe = await read(
         _structured.replaceFirst(
           '1 vitlöksklyfta',
-          '1 vitlöksklyfta\n200 g @philadelphiasverige\n\nJordnötssås\n'
-              '1 dl vatten\nFölj mig för mer!',
+          '1 vitlöksklyfta\n200 g @philadelphiasverige\n'
+              'Följ mig för mer!',
         ),
       );
       final rows = recipe!.ingredients.join('\n').toLowerCase();
-      expect(rows, contains('jordnötssås'));
       expect(rows, contains('200 g @philadelphiasverige'));
       expect(recipe.ingredients.join(), isNot(contains('Följ')));
     },

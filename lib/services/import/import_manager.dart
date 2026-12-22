@@ -657,8 +657,7 @@ class ImportManager {
               ? _youtubeStrategy
               : _strategies.whereType<UrlImportStrategy>().firstOrNull,
           artefact.payload,
-          // Read as the first time, so a re-read does not lose the food rows
-          // a post's text got then.
+          // Cleaned as the first time it was read.
           _spokenText.contains(artefact.type)
               ? const {TextImportStrategy.postTextOption: true}
               : null,

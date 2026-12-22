@@ -457,9 +457,6 @@ class ContentModule implements DIModule {
         ),
         llmService: container<LlmEnhancementService>(),
         importPage: ImportRegistrations.linkedPage(container),
-        parsedRecipeCache: ImportRegistrations.links(
-          container,
-        ).parsedRecipeCache,
         guestSession: () => ImportRegistrations.guestSession(container),
         rules: ImportRegistrations.captionRules(container),
       ),

@@ -23,13 +23,10 @@ import 'package:butlery/services/import/fetchers/http_content_fetcher.dart';
 import 'package:butlery/services/import/import_strategy.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
-import 'package:butlery/services/import/post_text/post_allergen_rows.dart';
 import 'package:butlery/services/import/post_text/post_text_cleaner.dart';
 import 'package:butlery/services/import/post_text/recipe_link_finder.dart';
 import 'package:butlery/services/import/recipe_title_picker.dart';
 import 'package:butlery/services/import/youtube/youtube_link.dart';
-import 'package:butlery/services/parsing/cache/parsed_recipe_cache.dart';
-import 'package:butlery/services/parsing/feedback/import_correction_snapshot.dart';
 
 class YouTubeImportStrategy extends ImportStrategy with ImportValidationMixin {
   YouTubeImportStrategy({
@@ -37,19 +34,16 @@ class YouTubeImportStrategy extends ImportStrategy with ImportValidationMixin {
     required LlmEnhancementService llmService,
     required Future<ImportResult> Function(String url) importPage,
     CaptionRulesReader? rules,
-    ParsedRecipeCache? Function() parsedRecipeCache = _noCache,
     GuestImportSession? Function() guestSession = _notAGuest,
     Future<bool> Function()? hasNetwork,
   }) : _videos = videos,
        _llmService = llmService,
        _importPage = importPage,
        _rules = rules ?? CaptionRulesReader(),
-       _lookUpParsedRecipeCache = parsedRecipeCache,
        _guestSession = guestSession,
        _hasNetwork = hasNetwork ?? HttpContentFetcher().hasNetwork;
 
   static GuestImportSession? _notAGuest() => null;
-  static ParsedRecipeCache? _noCache() => null;
 
   /// The server refuses a shorter text, and three refusals in a row pause
   /// all AI calls.
@@ -61,7 +55,6 @@ class YouTubeImportStrategy extends ImportStrategy with ImportValidationMixin {
   /// Reads the recipe page a description links to, without AI.
   final Future<ImportResult> Function(String url) _importPage;
   final CaptionRulesReader _rules;
-  final ParsedRecipeCache? Function() _lookUpParsedRecipeCache;
 
   /// The signed-in guest's session, or null for an account.
   final GuestImportSession? Function() _guestSession;
@@ -163,11 +156,7 @@ class YouTubeImportStrategy extends ImportStrategy with ImportValidationMixin {
     if (link != null) {
       final page = await _recipeAt(link.url);
       if (page != null) {
-        return _success(
-          _withStatedAllergens(page, text),
-          tier: 2,
-          method: 'description-link',
-        );
+        return _success(page, tier: 2, method: 'description-link');
       }
     }
 
@@ -177,17 +166,6 @@ class YouTubeImportStrategy extends ImportStrategy with ImportValidationMixin {
       return _screenshot(url);
     }
     return _readWithAi(PostTextCleaner.clean(text), title, url);
-  }
-
-  /// [page] with what the video's text says outright is in the food. The
-  /// person who cooked it may use something the page does not name.
-  Recipe _withStatedAllergens(Recipe page, String text) {
-    final kept = PostAllergenRows.keep(page, text, onlyOutright: true);
-    if (kept.added.isEmpty) return page;
-    ImportCorrectionSnapshot.addRows(page.id, [
-      for (final at in kept.added) kept.recipe.ingredients[at],
-    ], cache: _lookUpParsedRecipeCache());
-    return kept.recipe;
   }
 
   Future<Recipe?> _recipeAt(String page) async {
@@ -225,9 +203,8 @@ class YouTubeImportStrategy extends ImportStrategy with ImportValidationMixin {
         !CaptionRulesReader.holdsRecipe(answer.recipe)) {
       return _screenshot(url, llmUse: answer.llmUse);
     }
-    final kept = PostAllergenRows.keep(answer.recipe, text).recipe;
     return _success(
-      CaptionRulesReader.linkedOnly(kept, title, url),
+      CaptionRulesReader.linkedOnly(answer.recipe, title, url),
       tier: 3,
       method: 'description-llm',
       llmUse: answer.llmUse,

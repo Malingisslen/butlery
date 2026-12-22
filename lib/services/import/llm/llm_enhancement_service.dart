@@ -19,7 +19,6 @@ import 'package:butlery/services/parsing/ingredient_conversion.dart';
 import 'package:butlery/services/llm/llm_service.dart';
 import 'package:butlery/services/import/models/photo_ai_recipes.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
-import 'package:butlery/services/import/post_text/post_allergen_rows.dart';
 import 'package:butlery/services/import/import_rate_limiter.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
 import 'package:butlery/services/parsing/tiers/parsing_tier.dart';
@@ -341,10 +340,7 @@ class LlmEnhancementService extends BaseService {
       );
 
       if (response.success && response.recipe != null) {
-        final recipe = PostAllergenRows.keep(
-          _extractedToRecipe(response.recipe!),
-          transcript,
-        ).recipe;
+        final recipe = _extractedToRecipe(response.recipe!);
         return ImportSuccess(
           recipe: recipe,
           confidence: 0.75, // Transcripts are harder to parse

@@ -90,13 +90,10 @@ These services intentionally don't extend `BaseService` because they're pure-com
   no Firebase)
 - `lib/services/import/youtube/youtube_link.dart` (pure function — whether a link is
   YouTube's and which video it names; no async, no Firebase)
-- `lib/services/import/post_text/post_text_cleaner.dart`, `recipe_link_finder.dart`,
-  `post_food_words.dart`, `post_food_tokens.dart`, `post_food_contains.dart`,
-  `post_food_warnings.dart`, `post_free_claims.dart`, `post_free_words.dart`, `post_food_existence.dart`, `post_published_words.dart`, `post_food_sentence.dart`,
-  `post_food_statements.dart` and
-  `post_allergen_rows.dart` in the same folder (pure functions —
-  what is junk in a post's text, which link is the recipe's, and which named food goes back
-  among the ingredients; no async, no Firebase)
+- `lib/services/import/post_text/post_text_cleaner.dart`, `post_food_words.dart` and
+  `recipe_link_finder.dart` in the same folder (pure functions — what is junk in a post's
+  text, whether a line names something to eat, and which link is the recipe's; no async,
+  no Firebase)
 - `lib/services/recipe/embedded_part_baker.dart` (pure functions — which rows a baked-in
   part brings, how its amounts scale, and the three-way update from a changed original;
   no async, no Firebase)

@@ -17,6 +17,7 @@ void main() {
 200 g pasta
 #middag #vardagsmat #foodtok
 Följ mig för mer vardagsmat!
+Följ mig för fler enkla middagar
 Använd koden KOCK15 för 15% rabatt
 Subscribe for more videos
 Instagram: @testkocken
@@ -42,6 +43,16 @@ Insta @kock99 och TikTok @kock99
       'Glöm inte att spara receptet och ha i 2 msk sojasås',
       'Följ gärna och tillsätt grädden',
       'Tahini och citron',
+      'Smör, använd koden KOCK15',
+      '2 eggs, use code KOCK15',
+      '1 egg (follow me for more)',
+      '1 jar peanut sauce, use my code NUTTY',
+      'Nut butter - use code NUTTY',
+      'Buttermilk, use code BAKE10',
+      '200 gram soybeans, use code X',
+      '1 packet crab sticks, use code X',
+      '2 råg, följ mig för mer',
+      'Cashewsås, spara receptet',
       '200 g @philadelphiasverige',
       '1 l @oatly',
       '½ @avokadobolaget',

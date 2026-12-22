@@ -5,7 +5,6 @@ library;
 
 import 'dart:convert';
 
-import 'package:butlery/models/parsing/parse_metadata.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/youtube_video_repository.dart';
@@ -17,8 +16,6 @@ import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/text_import_strategy.dart';
 import 'package:butlery/services/import/youtube/youtube_import_strategy.dart';
 import 'package:butlery/services/parsing/cache/parsed_recipe_cache.dart';
-import 'package:butlery/services/parsing/feedback/import_correction_snapshot.dart';
-import 'package:butlery/services/parsing/feedback/recipe_diff_calculator.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -134,7 +131,6 @@ void main() {
       pages.add(url);
       return page(url);
     },
-    parsedRecipeCache: () => cache,
     rules: CaptionRulesReader(
       text: TextImportStrategy(parsedRecipeCache: () => cache),
     ),
@@ -187,71 +183,6 @@ void main() {
         expect(llm.asked, isEmpty);
       },
     );
-
-    group('and what the video says is in the food goes with it', () {
-      setUp(() {
-        page = (url) async => ImportResult.success(
-          _recipe().copyWith(sourceUrl: url),
-        );
-      });
-
-      Future<List<String>> rowsWith(String line) async {
-        describe('Hela receptet: $_page\n$line\n$_loose');
-        return (await strategy().importV2(_watch) as ImportSuccess)
-            .recipe
-            .ingredients;
-      }
-
-      for (final (line, rows) in [
-        ('Innehåller jordnötter', ['jordnötter']),
-        ('Kan innehålla spår av sesam', ['sesam (spår)']),
-        ('Contains peanuts, so not for nut allergies', ['peanuts', 'nuts']),
-        ('OBS! Ej för dig med jordnötsallergi.', ['jordnötter']),
-        ('Kan inte garanteras nötfritt', ['nötter']),
-        (
-          'Allergisk mot mjölk? Använd cashewgrädde',
-          ['mjölk', 'cashewgrädde'],
-        ),
-        ('There is sesame in the oil', ['sesame', 'oil']),
-      ]) {
-        test(line, () async {
-          expect(await rowsWith(line), ['300 g pasta', '2 dl grädde', ...rows]);
-        });
-      }
-
-      for (final line in [
-        'Jag älskar jordnötter',
-        'Jordnötssås\n2 dl vatten',
-        'Innehåller inga nötter',
-      ]) {
-        test('but not a food only mentioned: $line', () async {
-          expect(await rowsWith(line), ['300 g pasta', '2 dl grädde']);
-        });
-      }
-
-      test('and saving it unedited is no correction', () async {
-        final recipe = _recipe().copyWith(sourceUrl: _page);
-        ImportCorrectionSnapshot.capture(
-          recipe,
-          source: ImportSource.url,
-          cache: cache,
-        );
-        page = (_) async => ImportResult.success(recipe);
-        describe('Hela receptet: $_page\nInnehåller jordnötter\n$_loose');
-
-        final found = await strategy().importV2(_watch) as ImportSuccess;
-
-        expect(found.recipe.ingredients, contains('jordnötter'));
-        expect(
-          RecipeDiffCalculator().calculateDiff(
-            original: cache.retrieve(recipe.id)!,
-            corrected: found.recipe,
-            userId: 'u',
-          ),
-          isNull,
-        );
-      });
-    });
 
     test('a text with two ingredients and a step does not pass for the whole '
         'recipe it links to', () async {
@@ -358,10 +289,33 @@ void main() {
     });
   });
 
-  test('a food the AI left out of the rows is put back', () async {
-    describe('$_loose\nKan innehålla spår av jordnötter');
-    final found = await strategy().importV2(_watch) as ImportSuccess;
-    expect(found.recipe.ingredients, contains(contains('jordnötter')));
+  // Malin 2026-12-22: only the recipe's own rows count (BUT-2609).
+  group('what the text says is in the food adds no row', () {
+    const said = 'Innehåller jordnötter. Kan inte garanteras nötfri.';
+    const own = ['300 g pasta', '2 dl grädde'];
+
+    test('to a recipe the rules read', () async {
+      final before = await strategy().importV2(_watch) as ImportSuccess;
+      describe('$said\n\n$_whole\n\n$said');
+      final found = await strategy().importV2(_watch) as ImportSuccess;
+      expect(found.method, 'description-rules');
+      expect(found.recipe.ingredients, before.recipe.ingredients);
+    });
+
+    test('to the page the text links to', () async {
+      describe('Hela receptet: $_page\n$said\n$_loose');
+      page = (url) async => ImportResult.success(_recipe());
+      final found = await strategy().importV2(_watch) as ImportSuccess;
+      expect(found.method, 'description-link');
+      expect(found.recipe.ingredients, own);
+    });
+
+    test('to a recipe the AI read', () async {
+      describe('$_loose\n$said');
+      final found = await strategy().importV2(_watch) as ImportSuccess;
+      expect(found.method, 'description-llm');
+      expect(found.recipe.ingredients, own);
+    });
   });
 
   test('the title is the video\'s, without its hashtags', () {

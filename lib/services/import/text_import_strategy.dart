@@ -25,7 +25,6 @@ import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
 import 'package:butlery/services/import/parsers/page_text_rows.dart';
 import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
 import 'package:butlery/services/import/parsers/recipe_time_extractor.dart';
-import 'package:butlery/services/import/post_text/post_allergen_rows.dart';
 import 'package:butlery/services/import/post_text/post_text_cleaner.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
 import 'package:butlery/utils/text/ingredient_alternatives.dart';
@@ -37,7 +36,7 @@ import 'package:butlery/utils/text/structured_ingredient_deriver.dart';
 /// Uses TextImportNormalizer for text preprocessing and RecipeSectionDetector for section classification.
 class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
   /// Import option: the text stands under a post or a video, so its junk is
-  /// taken out first and food named outside the rows is put back.
+  /// taken out first.
   static const String postTextOption = 'postText';
 
   /// Import option: nothing of the text itself may be kept (YouTube's terms).
@@ -48,10 +47,6 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
   /// Import option: the recipe's title, when it stands outside the text. No
   /// line of the text is then read as one.
   static const String titleOption = 'title';
-
-  /// Result metadata: how many ingredient rows were read, before any row was
-  /// put back for its food.
-  static const String rowsReadKey = 'ingredientRowsRead';
 
   static const _uuid = Uuid();
 
@@ -148,20 +143,11 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         );
       }
 
-      final rowsRead = result.recipe.ingredients.length;
-      final kept = post
-          ? PostAllergenRows.keep(result.recipe, text)
-          : (recipe: result.recipe, added: const <int>[]);
-      final confidences = result.confidences?.toList();
-      for (final at in kept.added) {
-        confidences?.insert(at, ParseConfidence.medium);
-      }
-
       // BUT-922: persist the original pasted text as the source artefact
       // so re-extract can reparse without asking the user to repaste.
       final recipe = unstored
-          ? kept.recipe.copyWith(description: '')
-          : kept.recipe.copyWith(
+          ? result.recipe.copyWith(description: '')
+          : result.recipe.copyWith(
               sourceArtefact: SourceArtefact(
                 type: SourceArtefactType.textPaste,
                 payload: input,
@@ -189,7 +175,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         ImportCorrectionSnapshot.capture(
           recipe,
           source: ImportSource.text,
-          confidences: confidences,
+          confidences: result.confidences,
           cache: _lookUpParsedRecipeCache(),
         );
       }
@@ -201,7 +187,6 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
           'strategy': strategyName,
           'textLength': input.length,
           'preprocessedLength': preprocessed.length,
-          rowsReadKey: rowsRead,
         },
       );
     } catch (e) {

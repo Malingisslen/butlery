@@ -24,14 +24,9 @@ class CaptionRulesReader {
   static const _minIngredients = 2;
   static const _maxTitleLength = 100;
 
-  /// Whether a rules read holds a recipe worth keeping without AI. A row put
-  /// back only for the food it names ([TextImportStrategy.rowsReadKey]) does
-  /// not make two ingredients of one.
-  static bool foundRecipe(ImportResult result) {
-    if (!result.isSuccess || !holdsRecipe(result.recipe)) return false;
-    final read = result.metadata?[TextImportStrategy.rowsReadKey];
-    return read is! int || read >= _minIngredients;
-  }
+  /// Whether a rules read holds a recipe worth keeping without AI.
+  static bool foundRecipe(ImportResult result) =>
+      result.isSuccess && holdsRecipe(result.recipe);
 
   /// The bar itself, for a caller that holds the recipe without its result.
   static bool holdsRecipe(Recipe? recipe) {

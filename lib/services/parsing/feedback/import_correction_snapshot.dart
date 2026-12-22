@@ -81,33 +81,6 @@ class ImportCorrectionSnapshot {
     }
   }
 
-  /// Adds [rows], put last in the recipe after it was read, to its cached
-  /// snapshot, so that saving it unedited does not record them as the user's
-  /// corrections.
-  static void addRows(
-    String recipeId,
-    List<String> rows, {
-    required ParsedRecipeCache? cache,
-  }) {
-    final previous = cache?.retrieve(recipeId);
-    final read = previous?.ingredients.value;
-    if (cache == null || previous == null || read == null) return;
-    cache.store(
-      recipeId,
-      previous.copyWith(
-        ingredients: FieldResult(
-          value: [
-            ...read,
-            for (final row in rows)
-              _toParsedIngredient(row, ParseConfidence.medium),
-          ],
-          confidence: previous.ingredients.confidence,
-          failureReason: previous.ingredients.failureReason,
-        ),
-      ),
-    );
-  }
-
   /// Build a [ParsedRecipe] anchor from a produced [Recipe]. Public for tests.
   @visibleForTesting
   static ParsedRecipe build(

@@ -577,8 +577,8 @@ void main() {
 
         expect(r.isSuccess, isTrue, reason: '$type');
         expect(text.inputs, ['Pannkakor\n3 ägg'], reason: '$type');
-        // A post's text is cleaned, and its food rows put back, as it was the
-        // first time it was read; other text is read as it stands.
+        // A post's text is cleaned, as it was the first time it was read;
+        // other text is read as it stands.
         expect(
           text.options.single?[TextImportStrategy.postTextOption] == true,
           const {
