@@ -417,6 +417,23 @@ void main() {
       // removeMetadata use FieldValue.serverTimestamp) — see
       // firebase_shared_recipe_repository_integration_test.dart (BUT-1151).
       // The read-side hasViewed/hasEngaged/hasDismissed tests stay here.
+      // BUT-2642: the mark is all that is left of an import after a restart.
+      test('the import mark gives back the id of the copy it made', () async {
+        await seedSharedRecipe(
+          createSharedRecipe(sharedByUserId: testOtherUserId),
+          memberUserIds: [testUserId],
+        );
+        expect(await repository.savedCopyId(testRecipeId), isNull);
+
+        await repository.markAsImported(
+          testRecipeId,
+          testUserId,
+          copyId: 'my-copy',
+        );
+
+        expect(await repository.savedCopyId(testRecipeId), 'my-copy');
+      });
+
       test('should check if user has viewed via hasViewed()', () async {
         final sharedRecipe = createSharedRecipe(
           sharedByUserId: testOtherUserId,
