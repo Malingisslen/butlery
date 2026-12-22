@@ -5,6 +5,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
@@ -14,6 +15,7 @@ import 'package:butlery/services/tagging/tag_generator.dart';
 import 'package:butlery/viewmodels/hem/hem_viewmodel.dart';
 
 import '../../../infrastructure/builders/recipe_builder.dart';
+import '../../../test_support/pantry_rows.dart';
 
 // Friday 10 July 2026, evening: a day whose rotation does not pick the
 // ranked top, so a test can tell the two orders apart.
@@ -33,7 +35,8 @@ WeeklyMenuPlanRead _emptyWeek() => WeeklyMenuPlanRead(
 Recipe _uses(String id, List<String> ingredients, {TriState? gluten}) {
   final builder = RecipeBuilder()
     ..id = id
-    ..title = 'Recept $id';
+    ..title = 'Recept $id'
+    ..ingredients = ingredients;
   if (gluten != null) {
     builder.withTagResult(
       TagResult(
@@ -47,21 +50,24 @@ Recipe _uses(String id, List<String> ingredients, {TriState? gluten}) {
       ),
     );
   }
-  final recipe = builder.build();
-  recipe.core.ingredientsNormalized = ingredients;
-  return recipe;
+  return builder.build();
 }
+
+/// The pantry with each named item expiring in that many days.
+Future<List<PantryItem>> Function() _expiring(Map<String, int> days) =>
+    () async => [
+      for (final MapEntry(:key, :value) in days.entries)
+        pantryRow(key, expiry: DateTime(2026, 7, 10 + value, 12)),
+    ];
 
 HemViewModel _vm(
   List<Recipe> library, {
   UserAllergenPreferences prefs = UserAllergenPreferences.none,
-  Future<Map<String, int>> Function()? expiring,
-  Future<Set<String>> Function()? pantryIds,
+  Future<List<PantryItem>> Function()? pantry,
 }) => HemViewModel(
   readWeek: (_) async => _emptyWeek(),
   recipeById: (_) => null,
-  pantryIngredientIds: pantryIds ?? () async => const {},
-  pantryExpiringSoon: expiring,
+  pantry: pantry ?? () async => const [],
   isOnline: () => true,
   library: () => library,
   householdPrefs: () async => prefs,
@@ -79,14 +85,14 @@ Future<String?> _next(HemViewModel vm) async {
 
 void main() {
   final library = [
-    _uses('a', ['flour']),
-    _uses('b', ['milk']),
-    _uses('c', ['egg']),
+    _uses('a', ['vetemjöl']),
+    _uses('b', ['mjölk']),
+    _uses('c', ['ägg']),
   ];
 
   test('the recipe using what expires soonest is suggested first, and '
       '"Byt förslag" goes down the ranking', () async {
-    final vm = _vm(library, expiring: () async => {'milk': 2, 'egg': 0});
+    final vm = _vm(library, pantry: _expiring({'mjölk': 2, 'ägg': 0}));
     expect(await _shown(vm), 'c');
     expect(vm.hero?.isSuggestion, isTrue);
     expect(await _next(vm), 'b');
@@ -100,12 +106,13 @@ void main() {
     // What the day rotation shows on _day, and after one "Byt förslag".
     const rotated = 'b';
     const rotatedNext = 'c';
-    for (final source in <Future<Map<String, int>> Function()?>[
+    for (final source in <Future<List<PantryItem>> Function()?>[
       null,
       () async => throw StateError('pantry'),
-      () async => {'cream': 0},
+      _expiring({'grädde': 0}),
+      _expiring({'ägg': -1, 'vetemjöl': 9}),
     ]) {
-      final vm = _vm(library, expiring: source);
+      final vm = _vm(library, pantry: source);
       expect(await _shown(vm), rotated);
       expect(await _next(vm), rotatedNext);
       vm.dispose();
@@ -116,13 +123,13 @@ void main() {
       'its ingredient expires today', () async {
     final vm = _vm(
       [
-        _uses('gluten', ['milk'], gluten: TriState.contains),
-        _uses('unknown', ['milk'], gluten: TriState.unknown),
-        _uses('free', ['flour'], gluten: TriState.free),
-        _uses('freeEgg', ['egg'], gluten: TriState.free),
+        _uses('gluten', ['mjölk'], gluten: TriState.contains),
+        _uses('unknown', ['mjölk'], gluten: TriState.unknown),
+        _uses('free', ['vetemjöl'], gluten: TriState.free),
+        _uses('freeEgg', ['ägg'], gluten: TriState.free),
       ],
       prefs: _glutenAllergy,
-      expiring: () async => {'milk': 0, 'egg': 3},
+      pantry: _expiring({'mjölk': 0, 'ägg': 3}),
     );
     expect(await _shown(vm), 'freeEgg');
     final seen = <String?>{'freeEgg'};
@@ -140,13 +147,25 @@ void main() {
       reads++;
       return const [];
     });
-    final vm = _vm(
-      library,
-      expiring: pantry.expiringSoon,
-      pantryIds: pantry.ingredientIds,
-    );
+    final vm = _vm(library, pantry: pantry.items);
     expect(await _shown(vm), isNotNull);
     expect(reads, 1);
     vm.dispose();
+  });
+
+  test('a suggestion says "allt i skafferiet" only when nothing is '
+      'missing', () async {
+    final both = [
+      _uses('both', ['2 dl vetemjöl', '2 ägg']),
+    ];
+    for (final (names, all) in [
+      (['vetemjöl'], false),
+      (['vetemjöl', 'ägg'], true),
+    ]) {
+      final vm = _vm(both, pantry: () async => names.map(pantryRow).toList());
+      expect(await _shown(vm), 'both');
+      expect(vm.hero?.allInPantry, all);
+      vm.dispose();
+    }
   });
 }

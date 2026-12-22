@@ -35,6 +35,7 @@ import 'package:butlery/widgets/common/layout_components.dart';
 
 import '../../../infrastructure/builders/recipe_builder.dart';
 import '../state_host.dart';
+import '../../../test_support/pantry_rows.dart';
 
 /// Thursday 9 July 2026, 18:00: "God kväll".
 final hemNow = DateTime(2026, 7, 9, 18);
@@ -45,9 +46,9 @@ Recipe _recipe() {
             ..id = 'r1'
             ..title = 'Krämig svamppasta med timjan'
             ..timeMinutes = 45
-            ..portions = 4)
+            ..portions = 4
+            ..ingredients = ['400 g svamp', '300 g pasta'])
           .build();
-  r.core.ingredientsNormalized = ['svamp', 'pasta'];
   return r;
 }
 
@@ -94,7 +95,9 @@ Future<HemViewModel> _vm(
         ? pending.future
         : WeeklyMenuPlanRead(plan: _plan(), readFailed: false),
     recipeById: (id) => id == 'r1' ? _recipe() : null,
-    pantryIngredientIds: () async => {'svamp', 'pasta', 'salt'},
+    pantry: () async => [
+      for (final name in ['svamp', 'pasta', 'salt']) pantryRow(name),
+    ],
     isOnline: () => online,
   );
   if (!loading) await withClock(Clock.fixed(hemNow), vm.load);
