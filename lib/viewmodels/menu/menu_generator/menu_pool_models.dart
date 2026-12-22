@@ -50,24 +50,18 @@ class MenuPoolStats {
   /// these with an "allergener okända" chip.
   final Set<String> unknownSoftRecipeIds;
 
-  /// How many allergens were tracked by the preferences used for filtering
-  /// (analytics context for the hidden count).
-  final int trackedAllergenCount;
-
   /// Which preference set did the filtering — drives the hint wording.
   final MenuPrefSource prefSource;
 
   const MenuPoolStats({
     required this.hiddenByAllergenFilter,
     required this.unknownSoftRecipeIds,
-    required this.trackedAllergenCount,
     required this.prefSource,
   });
 
   static const empty = MenuPoolStats(
     hiddenByAllergenFilter: 0,
     unknownSoftRecipeIds: {},
-    trackedAllergenCount: 0,
     prefSource: MenuPrefSource.singleUser,
   );
 }

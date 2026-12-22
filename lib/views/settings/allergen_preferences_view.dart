@@ -14,13 +14,14 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/views/more/more_area_scaffold.dart';
-import 'package:butlery/widgets/common/dialogs/confirmation_dialogs.dart';
 import 'package:butlery/widgets/common/dialogs/retag_progress_dialog.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_checkbox_grid.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/navigation/underline_tabs.dart';
+import 'package:butlery/widgets/common/state_widget.dart';
+import 'package:butlery/widgets/consent/own_allergen_consent.dart';
 import 'package:butlery/widgets/tagging/tag_result_display.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
@@ -102,8 +103,29 @@ class _AllergenPreferencesContentState
     final l10n = context.l10n;
     final cs = Theme.of(context).colorScheme;
 
+    if (viewModel.settingsUnread) {
+      return MoreAreaScaffold.backTo(
+        widget.backTo,
+        title: l10n.moreAllergens,
+        sections: [
+          Padding(
+            padding: const EdgeInsets.only(top: AppDimensions.space24),
+            child: StateWidget.error(
+              message: l10n.ownAllergenUnread,
+              onAction: viewModel.reload,
+            ),
+          ),
+        ],
+      );
+    }
+
     Future<void> change(VoidCallback apply) async {
       apply();
+      if (viewModel.needsConsentToSave &&
+          !await _askForConsent(context, viewModel)) {
+        viewModel.discardChanges();
+        return;
+      }
       final success = await viewModel.save();
       if (success && context.mounted) {
         SnackBarUtils.showSuccess(context, l10n.allergenSettingsSaved);
@@ -228,8 +250,8 @@ class _AllergenPreferencesContentState
             title: l10n.allergenSectionMaintenance,
             rows: [
               ButleryListRow.danger(
-                label: l10n.allergenResetToDefaults,
-                onTap: () => _confirmReset(context, viewModel, change),
+                label: l10n.ownAllergenRemoveRow,
+                onTap: () => _confirmRemoval(context, viewModel),
               ),
             ],
           ),
@@ -270,20 +292,38 @@ class _AllergenPreferencesContentState
     );
   }
 
-  Future<void> _confirmReset(
+  /// Whether the change may be saved.
+  Future<bool> _askForConsent(
     BuildContext context,
     AllergenPreferencesViewModel viewModel,
-    Future<void> Function(VoidCallback apply) change,
   ) async {
-    final l10n = context.l10n;
-    final confirmed =
-        await ConfirmationDialogs.showDestructiveConfirmationDialog(
-          context,
-          title: l10n.allergenResetTitle,
-          message: l10n.allergenResetBody,
-          confirmText: l10n.allergenReset,
-        );
-    if (confirmed) await change(viewModel.resetToDefaults);
+    if (!await OwnAllergenConsent.ask(context)) return false;
+    viewModel.grantConsent();
+    return true;
+  }
+
+  Future<void> _confirmRemoval(
+    BuildContext context,
+    AllergenPreferencesViewModel viewModel,
+  ) async {
+    if (!await OwnAllergenConsent.confirmRemoval(context)) return;
+    if (context.mounted) await _remove(context, viewModel);
+  }
+
+  Future<void> _remove(
+    BuildContext context,
+    AllergenPreferencesViewModel viewModel,
+  ) async {
+    final removed = await viewModel.removeAll();
+    if (!context.mounted) return;
+    if (removed) {
+      SnackBarUtils.showSuccess(context, context.l10n.ownAllergenRemoved);
+    } else {
+      SnackBarUtils.showFailure(
+        context,
+        what: context.l10n.errorCouldNotUpdateAllergenSettings,
+      );
+    }
   }
 }
 

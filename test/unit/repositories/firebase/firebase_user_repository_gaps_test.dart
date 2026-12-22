@@ -16,18 +16,41 @@
 /// - deletePublicProfile / deleteUserRootDoc
 library;
 
+// ignore_for_file: subtype_of_sealed_class
+
+import 'dart:async';
+
 import 'package:butlery/models/profile_field.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/models/household_allergen_share.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/models/user_profile.dart';
+import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_user_repository.dart';
+import 'package:butlery/repositories/interfaces/user_repository.dart'
+    show AllergenConsentChangedException;
 
 import '../../../infrastructure/mocks/production_mocks.dart';
+
+class _MockFirestore extends Mock implements FirebaseFirestore {}
+
+class _MockCollection extends Mock
+    implements CollectionReference<Map<String, dynamic>> {}
+
+class _MockDoc extends Mock
+    implements DocumentReference<Map<String, dynamic>> {}
+
+class _FakeSettingsDoc extends Fake
+    implements DocumentReference<Map<String, dynamic>> {}
+
+class _MockTransaction extends Mock implements Transaction {}
+
+Future<void> _noTransaction(Transaction transaction) async {}
 
 const _alice = 'user-alice';
 const _bob = 'user-bob';
@@ -214,7 +237,7 @@ void main() {
               'allergenPreferences': const UserAllergenPreferences(
                 trackedAllergens: {'ägg'},
                 trackedDietary: {},
-              ).toFirestore(),
+              ).withOwnConsent(DateTime.utc(2026, 12, 21)).toFirestore(),
             });
 
         final got = await repo.fetchProfile(_alice);
@@ -223,6 +246,33 @@ void main() {
         expect(got.settingsMerged, isTrue);
       },
     );
+
+    test('BUT-2569: your own list stored without a consent record reads as '
+        'nothing tracked', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repo = _repo(firestore, authedUserId: _alice);
+      await _seedProfile(firestore, _profile());
+      await firestore
+          .collection('users')
+          .doc(_alice)
+          .collection('settings')
+          .doc('preferences')
+          .set({
+            'allergenPreferences': {
+              'trackedAllergens': ['ägg'],
+              'trackedDietary': ['vegansk'],
+              'showCoverage': false,
+            },
+          });
+
+      final got = await repo.fetchProfile(_alice);
+
+      // Read, so "nothing tracked" is not a failed merge.
+      expect(got!.settingsMerged, isTrue);
+      expect(got.allergenPreferences!.trackedAllergens, isEmpty);
+      expect(got.allergenPreferences!.trackedDietary, isEmpty);
+      expect(got.allergenPreferences!.showCoverage, isFalse);
+    });
 
     test(
       'BUT-1663: a settings read that THROWS is flagged, not silently '
@@ -405,11 +455,15 @@ void main() {
       final firestore = FakeFirebaseFirestore();
       final repo = _repo(firestore);
 
-      const prefs = UserAllergenPreferences(
+      final prefs = const UserAllergenPreferences(
         trackedAllergens: {'gluten'},
         trackedDietary: {'vegansk'},
+      ).withOwnConsent(DateTime.utc(2026, 12, 21));
+      await repo.updateAllergenPreferences(
+        _alice,
+        prefs,
+        replaces: UserAllergenPreferences.none,
       );
-      await repo.updateAllergenPreferences(_alice, prefs);
 
       final s = await firestore
           .collection('users')
@@ -418,6 +472,66 @@ void main() {
           .doc('preferences')
           .get();
       expect(s.data()?['allergenPreferences'], isNotNull);
+    });
+
+    test('BUT-2569: a list without a consent record is refused and nothing is '
+        'written', () async {
+      final firestore = FakeFirebaseFirestore();
+
+      await expectLater(
+        _repo(firestore).updateAllergenPreferences(
+          _alice,
+          const UserAllergenPreferences(
+            trackedAllergens: {'gluten'},
+            trackedDietary: {},
+          ),
+          replaces: UserAllergenPreferences.none,
+        ),
+        throwsA(isA<SecurityViolationException>()),
+      );
+
+      final settings = await firestore
+          .collection('users')
+          .doc(_alice)
+          .collection('settings')
+          .doc('preferences')
+          .get();
+      expect(settings.exists, isFalse);
+    });
+
+    test('BUT-2569: a withdrawal clears the stored consent record, not only '
+        'the list', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repo = _repo(firestore);
+      final given = const UserAllergenPreferences(
+        trackedAllergens: {'gluten'},
+        trackedDietary: {'vegansk'},
+      ).withOwnConsent(DateTime.utc(2026, 12, 21));
+      await repo.updateAllergenPreferences(
+        _alice,
+        given,
+        replaces: UserAllergenPreferences.none,
+      );
+
+      await repo.updateAllergenPreferences(
+        _alice,
+        given.withoutChoices(),
+        replaces: null,
+      );
+
+      final stored =
+          (await firestore
+                      .collection('users')
+                      .doc(_alice)
+                      .collection('settings')
+                      .doc('preferences')
+                      .get())
+                  .data()!['allergenPreferences']
+              as Map<String, dynamic>;
+      expect(stored['trackedAllergens'], isEmpty);
+      expect(stored['trackedDietary'], isEmpty);
+      expect(stored['consentVersion'], isNull);
+      expect(stored['consentGrantedAt'], isNull);
     });
 
     group('carries the member\'s own shares in the same write (BUT-2267)', () {
@@ -435,10 +549,12 @@ void main() {
         consentGrantedAt: DateTime.utc(2026, 8, 12),
         updatedAt: DateTime.utc(2026, 10, 6),
       );
-      const prefs = UserAllergenPreferences(
+      // Consented, so a refusal below comes from the share guard and not from
+      // the list's own consent check.
+      final prefs = const UserAllergenPreferences(
         trackedAllergens: {'jordnötter'},
         trackedDietary: {},
-      );
+      ).withOwnConsent(DateTime.utc(2026, 8, 12));
       Future<Map<String, dynamic>?> settingsOf(
         FakeFirebaseFirestore fs,
       ) async =>
@@ -462,7 +578,12 @@ void main() {
 
         await _repo(
           firestore,
-        ).updateAllergenPreferences(_alice, prefs, sharedCopies: [share()]);
+        ).updateAllergenPreferences(
+          _alice,
+          prefs,
+          replaces: UserAllergenPreferences.none,
+          sharedCopies: [share()],
+        );
 
         final stored = await firestore
             .collection('household_allergen_shares')
@@ -480,13 +601,24 @@ void main() {
 
       test('a share revoked before the write is not re-created', () async {
         final firestore = FakeFirebaseFirestore();
+        final refusals = <Object>[];
+        final done = Completer<void>();
 
-        await expectLater(
-          _repo(
-            firestore,
-          ).updateAllergenPreferences(_alice, prefs, sharedCopies: [share()]),
-          throwsA(anything),
-        );
+        // The fake's transaction does not await its writes, so the refusal of
+        // an update on a missing document arrives in the zone, not the future.
+        runZonedGuarded(() async {
+          await _repo(firestore).updateAllergenPreferences(
+            _alice,
+            prefs,
+            replaces: UserAllergenPreferences.none,
+            sharedCopies: [share()],
+          );
+          await pumpEventQueue();
+          done.complete();
+        }, (error, _) => refusals.add(error));
+        await done.future;
+
+        expect(refusals.single.toString(), contains('not-found'));
         final stored = await firestore
             .collection('household_allergen_shares')
             .doc(share().id)
@@ -503,6 +635,7 @@ void main() {
             _repo(firestore).updateAllergenPreferences(
               _alice,
               prefs,
+              replaces: UserAllergenPreferences.none,
               sharedCopies: [share(userId: _bob)],
             ),
             throwsA(isA<SecurityViolationException>()),
@@ -520,6 +653,7 @@ void main() {
             _repo(firestore).updateAllergenPreferences(
               _alice,
               prefs,
+              replaces: UserAllergenPreferences.none,
               sharedCopies: [share(consent: false)],
             ),
             throwsA(isA<SecurityViolationException>()),
@@ -532,6 +666,233 @@ void main() {
         },
       );
     });
+  });
+
+  group('the consent on the server decides a save (BUT-2569)', () {
+    final given = DateTime.utc(2026, 12, 1, 8);
+    final consented = const UserAllergenPreferences(
+      trackedAllergens: {'gluten'},
+      trackedDietary: {},
+    ).withOwnConsent(given);
+
+    late FakeFirebaseFirestore firestore;
+    late FirebaseUserRepository repo;
+
+    setUp(() {
+      firestore = FakeFirebaseFirestore();
+      repo = _repo(firestore);
+    });
+
+    DocumentReference<Map<String, dynamic>> settingsDoc() => firestore
+        .collection('users')
+        .doc(_alice)
+        .collection('settings')
+        .doc('preferences');
+
+    Future<void> seed(UserAllergenPreferences list) =>
+        settingsDoc().set({'allergenPreferences': list.toOwnSettings()});
+
+    Future<Object?> storedList() async =>
+        (await settingsDoc().get()).data()!['allergenPreferences'];
+
+    test('withdrawn elsewhere: an old copy under the old consent is refused '
+        'and nothing is written', () async {
+      await seed(consented.withoutChoices());
+      final before = await storedList();
+
+      await expectLater(
+        repo.updateAllergenPreferences(
+          _alice,
+          consented.copyWith(trackedAllergens: {'gluten', 'ägg'}),
+          replaces: consented,
+        ),
+        throwsA(
+          isA<AllergenConsentChangedException>().having(
+            (e) => e.stored.hasAnyPreferences,
+            'stored',
+            isFalse,
+          ),
+        ),
+      );
+
+      expect(await storedList(), before);
+    });
+
+    test('consented elsewhere: an old copy without consent is refused and '
+        'neither the list nor the share changes', () async {
+      final share = HouseholdAllergenShare(
+        householdId: 'hh-1',
+        userId: _alice,
+        trackedAllergens: const {'gluten'},
+        trackedDietary: const {},
+        includeUnknownInMenu: true,
+        consentGranted: true,
+        consentVersion: HouseholdAllergenShare.currentConsentVersion,
+        consentGrantedAt: given,
+        updatedAt: given,
+      );
+      final shareDoc = firestore
+          .collection('household_allergen_shares')
+          .doc(share.id);
+      await shareDoc.set(share.toFirestore());
+      await seed(consented);
+      final before = await storedList();
+
+      await expectLater(
+        repo.updateAllergenPreferences(
+          _alice,
+          UserAllergenPreferences.none,
+          replaces: UserAllergenPreferences.none,
+          sharedCopies: [share.copyWith(trackedAllergens: const {})],
+        ),
+        throwsA(
+          isA<AllergenConsentChangedException>().having(
+            (e) => e.stored,
+            'stored',
+            consented,
+          ),
+        ),
+      );
+
+      expect(await storedList(), before);
+      expect((await shareDoc.get()).data()!['trackedAllergens'], ['gluten']);
+    });
+
+    test('two saves in a row under a first consent both land', () async {
+      await repo.updateAllergenPreferences(
+        _alice,
+        consented,
+        replaces: UserAllergenPreferences.none,
+      );
+      // The second is built before the first has reached the profile.
+      await repo.updateAllergenPreferences(
+        _alice,
+        consented.copyWith(trackedAllergens: {'gluten', 'ägg'}),
+        replaces: UserAllergenPreferences.none,
+      );
+
+      final stored = await storedList() as Map<String, dynamic>;
+      expect(stored['trackedAllergens'], unorderedEquals(['gluten', 'ägg']));
+    });
+
+    test('a withdrawal overwrites whatever consent is stored', () async {
+      await seed(consented);
+
+      await repo.updateAllergenPreferences(
+        _alice,
+        UserAllergenPreferences.none,
+        replaces: null,
+      );
+
+      final stored = await storedList() as Map<String, dynamic>;
+      expect(stored['trackedAllergens'], isEmpty);
+      expect(stored['consentVersion'], isNull);
+    });
+  });
+
+  // The fake's transaction drops SetOptions and overwrites the document, so
+  // only the arguments show what a merge write on the server would keep.
+  test('BUT-2569: a withdrawal merges explicit nulls over the stored consent '
+      'record', () async {
+    registerFallbackValue(_FakeSettingsDoc());
+    registerFallbackValue(SetOptions(merge: true));
+    registerFallbackValue(<String, dynamic>{});
+    registerFallbackValue(_noTransaction);
+    registerFallbackValue(Duration.zero);
+    final firestore = _MockFirestore();
+    final collection = _MockCollection();
+    final doc = _MockDoc();
+    final transaction = _MockTransaction();
+    when(() => firestore.collection(any())).thenReturn(collection);
+    when(() => collection.doc(any())).thenReturn(doc);
+    when(() => doc.collection(any())).thenReturn(collection);
+    when(
+      () => transaction.set<Map<String, dynamic>>(any(), any(), any()),
+    ).thenReturn(transaction);
+    when(
+      () => firestore.runTransaction<void>(
+        any(),
+        timeout: any(named: 'timeout'),
+        maxAttempts: any(named: 'maxAttempts'),
+      ),
+    ).thenAnswer(
+      (i) => (i.positionalArguments.first as TransactionHandler<void>)(
+        transaction,
+      ),
+    );
+    final auth = FakeAuthRepository()
+      ..setAuthState(
+        user: FakeUser(uid: _alice),
+        userId: _alice,
+        isAuthenticated: true,
+      );
+
+    await FirebaseUserRepository(
+      firestore: firestore,
+      authRepository: auth,
+    ).updateAllergenPreferences(
+      _alice,
+      UserAllergenPreferences.none,
+      replaces: null,
+    );
+
+    final captured = verify(
+      () => transaction.set<Map<String, dynamic>>(
+        any(),
+        captureAny(),
+        captureAny(),
+      ),
+    ).captured;
+    final map =
+        (captured[0] as Map<String, dynamic>)['allergenPreferences']
+            as Map<String, dynamic>;
+    expect(map.containsKey('consentVersion'), isTrue);
+    expect(map.containsKey('consentGrantedAt'), isTrue);
+    expect(map['consentVersion'], isNull);
+    expect(map['consentGrantedAt'], isNull);
+    expect((captured[1] as SetOptions).merge, isTrue);
+  });
+
+  group('logOwnAllergenConsent (BUT-2569)', () {
+    for (final (granted, operation) in [
+      (true, 'consent_granted'),
+      (false, 'consent_revoked'),
+    ]) {
+      test(
+        'writes one $operation row naming the version and no allergens',
+        () async {
+          final firestore = FakeFirebaseFirestore();
+          final auth = FakeAuthRepository()
+            ..setAuthState(
+              user: FakeUser(uid: _alice),
+              userId: _alice,
+              isAuthenticated: true,
+            );
+          final repo = FirebaseUserRepository(
+            firestore: firestore,
+            authRepository: auth,
+            consentAudit: FirebaseAuditRepository(firestore),
+          );
+
+          await repo.logOwnAllergenConsent(
+            _alice,
+            granted: granted,
+            version: 'v1',
+          );
+
+          final row = (await firestore.collection('audit_logs').get())
+              .docs
+              .single
+              .data();
+          expect(row['userId'], _alice);
+          expect(row['operation'], operation);
+          expect(row['resourceType'], 'own_allergen_preferences');
+          expect(row['resourceId'], _alice);
+          // The whole metadata map: an allergen has nowhere else to ride along.
+          expect(row['metadata'], {'consentVersion': 'v1'});
+        },
+      );
+    }
   });
 
   group('searchProfiles', () {

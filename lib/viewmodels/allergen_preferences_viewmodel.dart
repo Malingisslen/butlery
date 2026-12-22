@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
@@ -13,10 +14,44 @@ class AllergenPreferencesViewModel extends BaseViewModel {
 
   late UserAllergenPreferences _preferences;
   bool _hasChanges = false;
+  bool _readWhenTaken = false;
 
   AllergenPreferencesViewModel({UserService? userService})
     : _userService = userService ?? ServiceLocator.get<UserService>() {
-    _preferences = _userService.allergenPreferences;
+    _preferences = stored;
+    _readWhenTaken = _settingsRead;
+  }
+
+  /// What the user has chosen, or nothing. Not `UserService.allergenPreferences`:
+  /// that falls back to general defaults the user never ticked, and a save from
+  /// this page would store them as the user's own.
+  UserAllergenPreferences get stored =>
+      _userService.currentUserProfile?.allergenPreferences ??
+      UserAllergenPreferences.none;
+
+  /// The stored choices could not be read, so "nothing chosen" would be a
+  /// guess; nothing is saved until [reload] has read them. True also when
+  /// [preferences] was taken before the read: a tick on that empty list would
+  /// replace the real one.
+  bool get settingsUnread => !_readWhenTaken || !_settingsRead;
+
+  bool get _settingsRead =>
+      _userService.currentUserProfile?.settingsMerged ?? false;
+
+  /// A list, or a consent left standing after the last box was unticked.
+  bool get hasStoredChoices => stored.hasAnyPreferences || stored.hasOwnConsent;
+
+  /// Saving now would store choices the user has not consented to storing.
+  bool get needsConsentToSave => _preferences.needsOwnConsent;
+
+  void grantConsent() {
+    _preferences = _preferences.withOwnConsent(clock.now());
+  }
+
+  Future<void> reload() async {
+    await _userService.retryLoadProfile();
+    if (isDisposed) return;
+    discardChanges();
   }
 
   // Getters
@@ -83,12 +118,19 @@ class AllergenPreferencesViewModel extends BaseViewModel {
   Future<bool> save() async {
     return executeAsyncVoid(
       () async {
+        final before = stored;
         final success = await _userService.updateAllergenPreferences(
           _preferences,
         );
         if (success) {
           _hasChanges = false;
         } else {
+          // Refused because another device changed the consent: show what is
+          // stored, or the next tap would write the old list again.
+          if (!isDisposed && !stored.hasSameConsentAs(before)) {
+            _preferences = stored;
+            _hasChanges = false;
+          }
           throw Exception(
             AppLocale.current.errorCouldNotUpdate(
               AppLocale.current.nounSettings,
@@ -100,16 +142,17 @@ class AllergenPreferencesViewModel extends BaseViewModel {
     );
   }
 
-  /// Resets preferences to defaults.
-  void resetToDefaults() {
-    _preferences = UserAllergenPreferences.defaults;
-    _hasChanges = true;
-    notifyListeners();
+  /// Removes every choice, the consent behind them and the household shares.
+  Future<bool> removeAll() async {
+    final removed = await _userService.withdrawAllergenConsent();
+    if (!isDisposed) discardChanges();
+    return removed;
   }
 
   /// Discards changes and reloads from service.
   void discardChanges() {
-    _preferences = _userService.allergenPreferences;
+    _preferences = stored;
+    _readWhenTaken = _settingsRead;
     _hasChanges = false;
     notifyListeners();
   }

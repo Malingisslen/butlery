@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -155,7 +156,9 @@ void main() {
       test(
         'calls completeOnboardingWithPreferences with the chosen allergens',
         () async {
-          viewModel.toggleAllergen('gluten');
+          viewModel
+            ..grantAllergenConsent()
+            ..toggleAllergen('gluten');
 
           final result = await viewModel.completeOnboarding();
 
@@ -170,6 +173,46 @@ void main() {
           final prefs = captured.first as UserAllergenPreferences;
           expect(prefs.trackedAllergens, contains('gluten'));
           expect(prefs.trackedDietary, isEmpty);
+        },
+      );
+
+      test('BUT-2569: nothing is ticked before consent is given', () {
+        viewModel.toggleAllergen('gluten');
+
+        expect(viewModel.selectedAllergens, isEmpty);
+        expect(viewModel.hasAllergenConsent, isFalse);
+      });
+
+      test(
+        'BUT-2569: the completion write carries the consent record, dated '
+        'when it was given',
+        () async {
+          final given = DateTime.utc(2026, 12, 21, 9);
+          withClock(Clock.fixed(given), viewModel.grantAllergenConsent);
+          // A second grant must not re-date the first.
+          withClock(
+            Clock.fixed(given.add(const Duration(days: 1))),
+            viewModel.grantAllergenConsent,
+          );
+          viewModel.toggleAllergen('gluten');
+
+          await viewModel.completeOnboarding();
+
+          final prefs =
+              verify(
+                    () => mockUserService.completeOnboardingWithPreferences(
+                      captureAny(),
+                      onboardingSkippedAt: any(named: 'onboardingSkippedAt'),
+                      isMinor: any(named: 'isMinor'),
+                    ),
+                  ).captured.single
+                  as UserAllergenPreferences;
+          expect(prefs.consentGrantedAt, given);
+          expect(
+            prefs.consentVersion,
+            UserAllergenPreferences.currentConsentVersion,
+          );
+          expect(prefs.needsOwnConsent, isFalse);
         },
       );
 
@@ -212,7 +255,9 @@ void main() {
 
       test('says whether allergens were chosen, for the setup screen', () {
         expect(viewModel.hasAllergens, isFalse);
-        viewModel.toggleAllergen('gluten');
+        viewModel
+          ..grantAllergenConsent()
+          ..toggleAllergen('gluten');
         expect(viewModel.hasAllergens, isTrue);
       });
 
@@ -243,12 +288,7 @@ void main() {
         await viewModel.completeOnboarding();
 
         verify(
-          () => mockAnalyticsService.logEvent(
-            name: 'onboarding_completed',
-            parameters: {
-              'allergen_count': 0,
-            },
-          ),
+          () => mockAnalyticsService.logEvent(name: 'onboarding_completed'),
         ).called(1);
       });
 
@@ -1371,7 +1411,9 @@ void main() {
           return recipeWith(id, 'Middag');
         });
         wireRealAdderOnEmptyWeek();
-        viewModel.toggleAllergen('gluten');
+        viewModel
+          ..grantAllergenConsent()
+          ..toggleAllergen('gluten');
 
         await viewModel.completeOnboarding();
 
@@ -1405,7 +1447,9 @@ void main() {
         ),
       );
       wireRealAdderOnEmptyWeek();
-      viewModel.toggleAllergen('gluten');
+      viewModel
+        ..grantAllergenConsent()
+        ..toggleAllergen('gluten');
 
       await viewModel.completeOnboarding();
 

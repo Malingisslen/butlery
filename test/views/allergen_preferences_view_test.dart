@@ -1,5 +1,5 @@
 // Intention: the allergens page saves every choice at once and offers no Spara;
-// reset asks first; the tabs and groups leave every allergen and diet
+// removal asks first; the tabs and groups leave every allergen and diet
 // reachable, the summary names whatever is tracked, and the label note and
 // disclaimer stay in view on each tab. Drives the real view over a mocked
 // UserService.
@@ -15,20 +15,22 @@ import 'package:butlery/core/providers/application_provider.dart' as prod;
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/views/settings/allergen_preferences_view.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/navigation/underline_tabs.dart';
 
+import '../infrastructure/helpers/own_preferences_stub.dart';
 import '../infrastructure/mocks/production_mocks.dart';
 
-const _seedPrefs = UserAllergenPreferences(
+final _seedPrefs = const UserAllergenPreferences(
   trackedAllergens: {'gluten', 'mjölk'},
   trackedDietary: {'vegansk'},
   showOnDetail: true,
   showCoverage: true,
-);
+).withOwnConsent(DateTime.utc(2026, 10, 1));
 
 void main() {
   final sv = AppLocalizationsSv();
@@ -38,7 +40,7 @@ void main() {
     await GetIt.instance.reset();
     registerFallbackValue(UserAllergenPreferences.defaults);
     userService = MockUserService();
-    when(() => userService.allergenPreferences).thenReturn(_seedPrefs);
+    stubOwnPreferences(userService, _seedPrefs);
     when(
       () => userService.updateAllergenPreferences(any()),
     ).thenAnswer((_) async => true);
@@ -188,14 +190,14 @@ void main() {
       AppLocalizationsSv().allergenRetagRow,
     );
     expect(retag, findsNothing);
-    expect(find.text(sv.allergenResetToDefaults), findsNothing);
+    expect(find.text(sv.ownAllergenRemoveRow), findsNothing);
 
     await openTab(tester, sv.allergenTabDisplay);
     await tester.ensureVisible(retag);
     expect(retag, findsOneWidget);
     expect(
       tester.getTopLeft(retag).dy,
-      lessThan(tester.getTopLeft(find.text(sv.allergenResetToDefaults)).dy),
+      lessThan(tester.getTopLeft(find.text(sv.ownAllergenRemoveRow)).dy),
     );
   });
 
@@ -228,7 +230,8 @@ void main() {
 
   testWidgets('the summary names each chosen allergen and diet on every tab, '
       'a stored key outside the option list included', (tester) async {
-    when(() => userService.allergenPreferences).thenReturn(
+    stubOwnPreferences(
+      userService,
       UserAllergenPreferences(
         trackedAllergens: {
           ...AllergenPreferenceOptions.allergens.keys,
@@ -272,9 +275,7 @@ void main() {
   });
 
   testWidgets('with nothing chosen the summary says so', (tester) async {
-    when(() => userService.allergenPreferences).thenReturn(
-      const UserAllergenPreferences(trackedAllergens: {}, trackedDietary: {}),
-    );
+    stubOwnPreferences(userService, UserAllergenPreferences.none);
     await pumpView(tester);
 
     expect(
@@ -287,7 +288,8 @@ void main() {
   testWidgets('the summary lowers the labels it lists', (
     tester,
   ) async {
-    when(() => userService.allergenPreferences).thenReturn(
+    stubOwnPreferences(
+      userService,
       const UserAllergenPreferences(
         trackedAllergens: {'gluten', 'mjölk'},
         trackedDietary: {'vegansk'},
@@ -366,31 +368,162 @@ void main() {
     expect(lastSaved().showOnDetail, isFalse);
   });
 
-  testWidgets('reset asks first, then saves the defaults', (tester) async {
+  testWidgets('removing all choices asks first, then withdraws', (
+    tester,
+  ) async {
+    when(userService.withdrawAllergenConsent).thenAnswer((_) async => true);
     await pumpView(tester);
     await openTab(tester, sv.allergenTabDisplay);
 
-    await tester.tap(find.text(sv.allergenResetToDefaults));
+    await tester.tap(find.text(sv.ownAllergenRemoveRow));
     await tester.pumpAndSettle();
-    expect(find.text(sv.allergenResetTitle), findsOneWidget);
+    expect(find.text(sv.ownAllergenRemoveTitle), findsOneWidget);
+    verifyNever(userService.withdrawAllergenConsent);
+
+    await tester.tap(find.text(sv.commonDelete));
+    await tester.pumpAndSettle();
+
+    verify(userService.withdrawAllergenConsent).called(1);
+    expect(find.text(sv.ownAllergenRemoved), findsOneWidget);
     verifyNever(() => userService.updateAllergenPreferences(any()));
-
-    await tester.tap(find.text(sv.allergenReset));
-    await tester.pumpAndSettle();
-
-    expect(lastSaved(), UserAllergenPreferences.defaults);
   });
 
-  testWidgets('cancelling the reset keeps the choices', (tester) async {
+  testWidgets('a failed removal says so, not that the choices are gone', (
+    tester,
+  ) async {
+    when(userService.withdrawAllergenConsent).thenAnswer((_) async => false);
     await pumpView(tester);
     await openTab(tester, sv.allergenTabDisplay);
 
-    await tester.tap(find.text(sv.allergenResetToDefaults));
+    await tester.tap(find.text(sv.ownAllergenRemoveRow));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(sv.commonDelete));
+    await tester.pumpAndSettle();
+
+    expect(find.text(sv.ownAllergenRemoved), findsNothing);
+    expect(
+      find.textContaining(sv.errorCouldNotUpdateAllergenSettings),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('cancelling the removal keeps the choices', (tester) async {
+    await pumpView(tester);
+    await openTab(tester, sv.allergenTabDisplay);
+
+    await tester.tap(find.text(sv.ownAllergenRemoveRow));
     await tester.pumpAndSettle();
     await tester.tap(find.text(sv.commonCancel));
     await tester.pumpAndSettle();
 
+    verifyNever(userService.withdrawAllergenConsent);
     verifyNever(() => userService.updateAllergenPreferences(any()));
+  });
+
+  group('consent before the first stored choice (BUT-2569)', () {
+    final egg = AllergenPreferenceOptions.allergens['ägg']!;
+
+    bool eggTicked(WidgetTester tester) => tester
+        .widget<ButleryCheckboxGrid>(
+          find.ancestor(
+            of: gridCell(egg),
+            matching: find.byType(ButleryCheckboxGrid),
+          ),
+        )
+        .isSelected('ägg');
+
+    Future<void> tapEgg(WidgetTester tester) async {
+      await tester.tap(gridCell(egg));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the first tick asks, and "Inte nu" leaves it unticked and '
+        'saves nothing', (tester) async {
+      stubOwnPreferences(userService, UserAllergenPreferences.none);
+      await pumpView(tester);
+
+      await tapEgg(tester);
+      expect(find.text(sv.ownAllergenConsentTitle), findsOneWidget);
+      await tester.tap(find.text(sv.ownAllergenConsentNotNow));
+      await tester.pumpAndSettle();
+
+      expect(eggTicked(tester), isFalse);
+      verifyNever(() => userService.updateAllergenPreferences(any()));
+    });
+
+    testWidgets('agreeing saves the tick with its record, and the next tick '
+        'does not ask again', (tester) async {
+      stubOwnPreferences(userService, UserAllergenPreferences.none);
+      await pumpView(tester);
+
+      await tapEgg(tester);
+      await tester.tap(find.text(sv.ownAllergenConsentAgree));
+      await tester.pumpAndSettle();
+
+      final saved = lastSaved();
+      expect(saved.trackedAllergens, {'ägg'});
+      expect(saved.hasOwnConsent, isTrue);
+
+      await tester.tap(
+        gridCell(AllergenPreferenceOptions.allergens['gluten']!),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(sv.ownAllergenConsentTitle), findsNothing);
+      expect(lastSaved().trackedAllergens, {'ägg', 'gluten'});
+    });
+
+    testWidgets('a list stored without a record shows nothing ticked, and '
+        'ticking asks the ordinary question', (tester) async {
+      stubOwnPreferences(
+        userService,
+        UserAllergenPreferences.fromOwnSettings(const {
+          'trackedAllergens': ['ägg', 'gluten'],
+          'trackedDietary': ['vegansk'],
+        }),
+      );
+      await pumpView(tester);
+
+      expect(eggTicked(tester), isFalse);
+      expect(
+        summaryText(tester),
+        '${sv.allergenSummaryAllergens} ${sv.allergenSummaryNone}.\n'
+        '${sv.allergenSummaryDietary} ${sv.allergenSummaryNone}.',
+      );
+
+      await tapEgg(tester);
+      expect(find.text(sv.ownAllergenConsentTitle), findsOneWidget);
+      await tester.tap(find.text(sv.ownAllergenConsentAgree));
+      await tester.pumpAndSettle();
+
+      final saved = lastSaved();
+      expect(saved.trackedAllergens, {'ägg'});
+      expect(saved.hasOwnConsent, isTrue);
+    });
+
+    testWidgets('unread settings show no checkboxes and nothing to save', (
+      tester,
+    ) async {
+      when(() => userService.currentUserProfile).thenReturn(
+        UserProfile(
+          uid: 'u1',
+          displayName: 'Test',
+          email: 'test@example.com',
+          joinedAt: DateTime(2026),
+          lastActiveAt: DateTime(2026),
+        ),
+      );
+      when(userService.retryLoadProfile).thenAnswer((_) async {});
+      await pumpView(tester);
+
+      expect(find.text(sv.ownAllergenUnread), findsOneWidget);
+      expect(find.byType(ButleryCheckboxGrid), findsNothing);
+
+      await tester.tap(find.text(sv.commonRetry));
+      await tester.pumpAndSettle();
+
+      verify(userService.retryLoadProfile).called(1);
+      verifyNever(() => userService.updateAllergenPreferences(any()));
+    });
   });
 
   testWidgets('the settings are rows, not switch tiles', (tester) async {

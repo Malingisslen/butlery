@@ -84,6 +84,7 @@ class OnboardingViewModel extends BaseViewModel {
 
   int _currentPage;
   final Set<String> _selectedAllergens = {};
+  DateTime? _allergenConsentAt;
   int? _selectedBirthYear;
   bool _started = false;
   // BUT-1386 (ADR-0002): set when the verifySignupAge CF rejected the account
@@ -305,7 +306,14 @@ class OnboardingViewModel extends BaseViewModel {
     }
   }
 
+  /// Whether the user has agreed to their allergies being stored (BUT-2569);
+  /// the page asks before the first one is chosen.
+  bool get hasAllergenConsent => _allergenConsentAt != null;
+
+  void grantAllergenConsent() => _allergenConsentAt ??= clock.now();
+
   void toggleAllergen(String allergen) {
+    if (!hasAllergenConsent) return;
     if (_selectedAllergens.contains(allergen)) {
       _selectedAllergens.remove(allergen);
     } else {
@@ -373,7 +381,7 @@ class OnboardingViewModel extends BaseViewModel {
           ? UserAllergenPreferences(
               trackedAllergens: _selectedAllergens,
               trackedDietary: const {},
-            )
+            ).withOwnConsent(_allergenConsentAt!)
           : null;
       final isSkip = _currentPage < _lastPageIndex;
       // BUT-33: bound the critical completion write — a hung call must surface
@@ -434,9 +442,6 @@ class OnboardingViewModel extends BaseViewModel {
       } else {
         _analytics?.logEvent(
           name: AnalyticsEvents.onboardingCompleted,
-          parameters: {
-            'allergen_count': _selectedAllergens.length,
-          },
         );
       }
 

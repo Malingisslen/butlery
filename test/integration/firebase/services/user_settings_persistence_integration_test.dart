@@ -134,7 +134,7 @@ void main() {
                   trackedDietary: {'vegansk'},
                   showOnDetail: false,
                   showCoverage: false,
-                ),
+                ).withOwnConsent(DateTime.utc(2026, 12, 21)),
               ),
               isTrue,
             ),
@@ -143,6 +143,10 @@ void main() {
               expect(a.allergenPreferences?.trackedDietary, {'vegansk'});
               expect(a.allergenPreferences?.showOnDetail, isFalse);
               expect(a.allergenPreferences?.showCoverage, isFalse);
+              expect(
+                a.allergenPreferences?.consentGrantedAt,
+                DateTime.utc(2026, 12, 21),
+              );
             },
           ),
           'auto-add bought items to pantry': (
@@ -279,13 +283,14 @@ void main() {
         const UserAllergenPreferences(
           trackedAllergens: {'fisk'},
           trackedDietary: {},
-        ),
+        ).withOwnConsent(DateTime.utc(2026, 12, 21)),
       );
 
       final after = await loadedProfile(buildService());
 
       expect(after.hasCompletedOnboarding, isTrue);
       expect(after.allergenPreferences?.trackedAllergens, {'fisk'});
+      expect(after.allergenPreferences?.hasOwnConsent, isTrue);
     });
   });
 }

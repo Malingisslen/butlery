@@ -1314,6 +1314,54 @@
   "@householdAllergenRosterIncomplete": {
     "description": "BUT-1663/BUT-1820: warning shown when at least one household member's profile could not be read, so the named allergens cannot be trusted. It appears appended to the household-filter opt-out dialog, as a row above the generated menu, and under the menu generation error"
   },
+  "ownAllergenConsentTitle": "Får vi spara dina allergier och kostval?",
+  "@ownAllergenConsentTitle": {
+    "description": "Question before the user's first own allergy or diet is stored (BUT-2569)"
+  },
+  "ownAllergenConsentBody": "Allergier och kostval kan säga något om din hälsa. Säger du ja sparar Butlery dina val för att anpassa recept, veckomeny och inköpslista. Bara du ser dem, om du inte väljer att dela dem med ditt hushåll.\n\nSäger du nej sparas inget, och du kan använda appen ändå. Du kan ta tillbaka ditt ja när som helst under Samtycken.",
+  "@ownAllergenConsentBody": {
+    "description": "The explicit consent text (GDPR Art. 9(2)(a)); a wording that asks for more raises UserAllergenPreferences.currentConsentVersion"
+  },
+  "ownAllergenConsentAgree": "Jag samtycker",
+  "@ownAllergenConsentAgree": {
+    "description": "Gives the consent to storing own allergies"
+  },
+  "ownAllergenConsentNotNow": "Inte nu",
+  "@ownAllergenConsentNotNow": {
+    "description": "Declines or puts off the own-allergy question"
+  },
+  "ownAllergenRemoveRow": "Ta bort alla mina val",
+  "@ownAllergenRemoveRow": {
+    "description": "Row on Allergener & kost that empties the list"
+  },
+  "ownAllergenRemoveTitle": "Ta bort dina allergier och kostval?",
+  "@ownAllergenRemoveTitle": {
+    "description": "Title of the confirmation before the list and the consent are removed"
+  },
+  "ownAllergenRemoveBody": "Dina val och ditt samtycke tas bort, och hushållet ser dem inte längre. Recept, veckomeny och inköpslista anpassas inte efter dem mer. Rätter som redan ligger i en vecka ändras inte.",
+  "@ownAllergenRemoveBody": {
+    "description": "Body of the confirmation before the list and the consent are removed"
+  },
+  "ownAllergenRemoved": "Dina allergier och kostval är borttagna",
+  "@ownAllergenRemoved": {
+    "description": "Confirmation after the removal"
+  },
+  "ownAllergenRowTitle": "Mina allergier och kostval",
+  "@ownAllergenRowTitle": {
+    "description": "Row on Samtycken for the own list"
+  },
+  "ownAllergenRowStored": "Sparade. Tryck för att ta bort dem.",
+  "@ownAllergenRowStored": {
+    "description": "Samtycken row subtitle when a list is saved"
+  },
+  "ownAllergenRowNone": "Inget sparat. Du väljer dem under Allergener & kost.",
+  "@ownAllergenRowNone": {
+    "description": "Samtycken row subtitle when nothing is saved"
+  },
+  "ownAllergenUnread": "Dina allergier och kostval kunde inte hämtas.",
+  "@ownAllergenUnread": {
+    "description": "The stored list could not be read, so nothing is shown or changed"
+  },
   "householdAllergenShareTitle": "Dela mina allergier med hushållet",
   "@householdAllergenShareTitle": {
     "description": "BUT-1693: settings toggle that shares the member's own allergen list with their household (GDPR Art. 9 consent)"
@@ -1625,7 +1673,6 @@
   "allergenDisplayOnDetailSubtitle": "Visa fullständig allergenstatus på receptsidan",
   "allergenDisplayCoverageSubtitle": "Visa hur stor andel ingredienser som är kända",
   "allergenSaveSettings": "Spara inställningar",
-  "allergenResetToDefaults": "Återställ till standard",
   "allergenSettingsSaved": "Inställningarna sparades",
   "notificationSettingsSaved": "Inställningarna sparades",
   "tierFailureRateLimited": "Daglig gräns nådd. Försök igen i morgon.",
@@ -1638,7 +1685,6 @@
   "tierFailureSecurityBlocked": "Innehållet blockerades av säkerhetsskäl.",
   "tierFailureInputTooLarge": "Texten är för lång för bearbetning.",
   "tierFailureDeadlineExceeded": "Bearbetningen tog för lång tid.",
-  "allergenReset": "Återställ",
   "personalTagCouldNotLoad": "Kunde inte ladda taggar",
   "personalTagManage": "Hantera",
   "personalTagChipSelectedA11y": "{name}, vald. Dubbeltryck för att ta bort.",
@@ -2498,7 +2544,7 @@
   "consentPushNotificationsDescription": "Systemets tillåtelse styrs separat, i inställningarna.",
   "consentSaved": "Samtycken har sparats",
   "consentRevokeAllTitle": "Återkalla alla valfria samtycken?",
-  "consentRevokeAllMessage": "Detta kommer att inaktivera alla valfria funktioner som analysdata, sociala funktioner och push-notiser. Du kan aktivera dem igen när som helst. Allergier i hushållet påverkas inte – dem ändrar du under Mitt hushåll.",
+  "consentRevokeAllMessage": "Detta kommer att inaktivera alla valfria funktioner som analysdata, sociala funktioner och push-notiser. Du kan aktivera dem igen när som helst. Allergier påverkas inte: dina egna tar du bort under Mina allergier och kostval, hushållets ändrar du under Mitt hushåll.",
   "consentRevokeAll": "Återkalla alla",
   "consentAllRevoked": "Valen på den här sidan har återkallats",
   "consentHouseholdAllergiesTitle": "Allergier i hushållet",
@@ -14458,14 +14504,6 @@
   "allergenRetagRow": "Uppdatera märkningen på alla recept",
   "@allergenRetagRow": {
     "description": "Row that starts retagging all recipes"
-  },
-  "allergenResetTitle": "Återställ till standard?",
-  "@allergenResetTitle": {
-    "description": "Title of the reset confirmation dialog on the allergens page"
-  },
-  "allergenResetBody": "Dina val av allergener och specialkost återställs till standardvalen.",
-  "@allergenResetBody": {
-    "description": "Body of the reset confirmation dialog on the allergens page"
   },
   "notifAllowRow": "Tillåt notiser",
   "@notifAllowRow": {

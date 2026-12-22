@@ -16,6 +16,7 @@ import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/repositories/interfaces/user_repository.dart';
 import 'package:butlery/models/search/search_result.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
+import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 import 'package:butlery/repositories/firebase/modules/user_root_deletion_mixin.dart';
 import 'package:butlery/repositories/firebase/modules/firestore_transaction_boundary.dart';
 import 'package:butlery/repositories/firebase/queued_write.dart';
@@ -81,8 +82,15 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
     super.auditRepository,
     super.timestampProvider,
     FirebaseFunctions? functions,
+    FirebaseAuditRepository? consentAudit,
   }) : _injectedFunctions = functions,
+       _consentAudit = consentAudit,
        super(authRepository: authRepository ?? FirebaseAuthRepository());
+
+  /// Only for [logOwnAllergenConsent]. Apart from the inherited
+  /// `auditRepository`, which the app leaves unset here because every profile
+  /// write would then cost an audit row.
+  final FirebaseAuditRepository? _consentAudit;
 
   // Resolved lazily so constructing the repo in a unit test without Firebase
   // never calls `FirebaseFunctions.instanceFor`.
@@ -297,7 +305,7 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
             notificationsEnabled: s['notificationsEnabled'] as bool? ?? true,
             preferredLocale: s['preferredLocale'] as String?,
             allergenPreferences: s['allergenPreferences'] != null
-                ? UserAllergenPreferences.fromFirestore(
+                ? UserAllergenPreferences.fromOwnSettings(
                     s['allergenPreferences'] as Map<String, dynamic>,
                   )
                 : null,
@@ -827,11 +835,32 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
 
   // Profile propagation is handled by Cloud Function (on-profile-updated.ts)
 
+  /// `resourceType` of the user's own allergen consent in `audit_logs`, apart
+  /// from the household share's and the account consent's rows.
+  static const ownAllergenConsentResourceType = 'own_allergen_preferences';
+
+  @override
+  Future<void> logOwnAllergenConsent(
+    String userId, {
+    required bool granted,
+    String? version,
+  }) async {
+    await _consentAudit?.logPermissionCheck(
+      userId: userId,
+      operation: granted ? 'consent_granted' : 'consent_revoked',
+      resourceType: ownAllergenConsentResourceType,
+      resourceId: userId,
+      granted: true,
+      metadata: {'consentVersion': ?version},
+    );
+  }
+
   /// Update allergen preferences for a user
   @override
   Future<void> updateAllergenPreferences(
     String userId,
     UserAllergenPreferences preferences, {
+    required UserAllergenPreferences? replaces,
     List<HouseholdAllergenShare> sharedCopies = const [],
   }) async {
     final currentUser = requireCurrentUserId();
@@ -840,6 +869,11 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
       targetUserId: userId,
       operation: 'update allergen preferences',
     );
+    if (preferences.needsOwnConsent) {
+      throw SecurityViolationException(
+        'An allergen list may only be stored under its owner\'s consent',
+      );
+    }
     for (final share in sharedCopies) {
       // The share repository's own write guard, repeated because this write
       // does not go through it: only a consented statement about oneself.
@@ -851,22 +885,33 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
       }
     }
 
-    final batch = firestore.batch();
-    batch.set(_settingsDoc(userId), {
-      'allergenPreferences': preferences.toFirestore(),
-    }, SetOptions(merge: true));
-    for (final share in sharedCopies) {
-      batch.update(
-        firestore
-            .collection(FirestoreCollections.householdAllergenShares)
-            .doc(share.id),
-        share.toFirestore(),
-      );
-    }
-    // Strict on purpose: the batch also updates household shares, which the
+    // Strict on purpose: the write also updates household shares, which the
     // server refuses once the household changed, and a refusal after the 2 s
     // would drop the allergen declaration itself.
-    await batch.commit();
+    await runTransactionWithNativeErrors<void>(firestore, (tx) async {
+      if (replaces != null) {
+        final snapshot = await tx.get(_settingsDoc(userId));
+        final map = snapshot.data()?['allergenPreferences'];
+        final stored = map is Map<String, dynamic>
+            ? UserAllergenPreferences.fromOwnSettings(map)
+            : UserAllergenPreferences.none;
+        if (!stored.hasSameConsentAs(replaces) &&
+            !stored.hasSameConsentAs(preferences)) {
+          throw AllergenConsentChangedException(stored);
+        }
+      }
+      tx.set(_settingsDoc(userId), {
+        'allergenPreferences': preferences.toOwnSettings(),
+      }, SetOptions(merge: true));
+      for (final share in sharedCopies) {
+        tx.update(
+          firestore
+              .collection(FirestoreCollections.householdAllergenShares)
+              .doc(share.id),
+          share.toFirestore(),
+        );
+      }
+    });
 
     logPermissionCheck(
       userId: currentUser,

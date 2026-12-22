@@ -12,6 +12,27 @@ void main() {
       includesAllergenConsent: true,
     );
 
+    test('a diner list needs no own consent record to be read (BUT-2569)', () {
+      final stored = DinerProfile.create(
+        householdId: 'hh-1',
+        name: 'Liv',
+        ageBand: DinerAgeBand.values.first,
+        createdBy: 'u1',
+        allergenPreferences: const UserAllergenPreferences(
+          trackedAllergens: {'nötter'},
+          trackedDietary: {},
+        ),
+        guardianConsent: consentWithAllergens(),
+      );
+
+      for (final read in [
+        DinerProfile.fromMap(stored.id, stored.toFirestore()),
+        DinerProfile.fromJson(stored.toJson()),
+      ]) {
+        expect(read.allergenPreferences!.trackedAllergens, {'nötter'});
+      }
+    });
+
     group('DinerAgeBand', () {
       test('minor bands are minors, adult is not', () {
         // Intent: the consent gate keys off isMinor, so this mapping is the
