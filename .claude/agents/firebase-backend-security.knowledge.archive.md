@@ -11942,6 +11942,14 @@ the cascade's `{uid}_` range on `system_rate_limits`, and `updatedAt` puts it un
 `cleanupOldRateLimits`. Production `AuthService` gets the registered `AuthRepository`, the only
 construction that passes `requestSignInPass`. No new principle.
 
+## 2026-12-22 — BUT-2623 spent friend request (gate review, 0 blocking)
+
+`acceptFriendRequestWithDeps` returns success for an accepted row only while both friend docs
+exist. Traced: `social_requests` create binds `fromUserId` to the caller, the recipient update limb
+allows only accepted/rejected/expired, `users/{uid}/friends` create/update is owner-only,
+`onProfileUpdated` reaches the counterpart friend doc through `batchUpdateRefs` (`update`, so a
+missing doc is not created), the group and list accept callables read friend docs only.
+
 ## 2026-12-22 — BUT-2618 `RecipePhotoCopier` (gate review, pass, no blocking)
 
 `copyFor` fetches only URLs that pass `isOwnStorageUrl` (https, exact host, exact bucket) and whose

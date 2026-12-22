@@ -28,6 +28,7 @@ import 'package:butlery/widgets/menu/calendar/move_picker.dart';
 import 'package:butlery/widgets/menu/calendar/move_with_undo.dart';
 import 'package:butlery/widgets/menu/week_list/week_meal_row_meta.dart';
 import 'package:butlery/widgets/menu/calendar/undo_or_offer.dart';
+import 'package:butlery/widgets/menu/calendar/week_wish_of.dart';
 import 'package:butlery/widgets/menu/day_suggestion_sheet.dart';
 import 'package:butlery/widgets/menu/manual_add_confirm.dart';
 
@@ -170,7 +171,8 @@ Future<void> _pickCook(
 }
 
 /// Three dishes from the allergen-safe pool, picked by the same rules as the
-/// empty-cell suggestions; quick ones when a child cooks the dish.
+/// empty-cell suggestions, all within the week's wish; quick ones when a child
+/// cooks the dish.
 Future<List<Recipe>> _swapSuggestions(
   WeeklyMenuPlanViewModel vm,
   DayOfWeek day,
@@ -178,10 +180,14 @@ Future<List<Recipe>> _swapSuggestions(
   WeeklyMenuPlanEntry entry,
   HouseholdWeekViewModel? household,
 ) async {
+  final wish = await weekWishOf(vm.plan);
   final pool = await DaySuggestionSheet.readPool();
   return DaySuggestionPicker.pick(
     pool: cookQuickPool(
-      pool: pool,
+      pool: [
+        for (final r in pool)
+          if (wish.fits(r, slot)) r,
+      ],
       cookId: household?.active == true ? entry.cookId : null,
       roster: household?.roster ?? const [],
     ),

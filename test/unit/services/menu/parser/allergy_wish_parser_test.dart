@@ -205,10 +205,7 @@ void main() {
 
       final diet = parse('utan lök, vegetariskt');
       expect(diet.globalExcludedTags, {'lök'});
-      expect(
-        diet.slotRequests.expand((s) => s.subRequests).single.dietaryFree,
-        {'vegetarisk'},
-      );
+      expect(diet.globalDietaryRequire, {'vegetarisk'});
     });
 
     test('a two-word item keeps the list going', () {

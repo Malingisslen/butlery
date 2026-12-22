@@ -233,3 +233,10 @@ class HemExpiryRanking {
     return ranked;
   }
 }
+
+/// The day's place in the pool: the same dish all day, a new one tomorrow.
+int hemDayNumber(DateTime today) => DateTime.utc(
+  today.year,
+  today.month,
+  today.day,
+).difference(DateTime.utc(2026)).inDays;

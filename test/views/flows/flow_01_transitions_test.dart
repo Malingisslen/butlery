@@ -43,6 +43,9 @@ import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/shared_menu.dart';
 import 'package:butlery/repositories/firestore_repository.dart';
+import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
+import 'package:butlery/services/menu/week_wish_store.dart';
+import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/services/persistence_service.dart';
 import 'package:butlery/services/unified/operations/social_menu_operations.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
@@ -374,6 +377,15 @@ void main() {
       tester,
     ) async {
       await runOnMonday(() async {
+        TestServiceLocator.registerMock<WeekWishes>(
+          WeekWishes(
+            currentUserId: () => flowUserId,
+            loadLexicon: () => const CodeLexiconProvider().load(),
+          ),
+        );
+        await const WeekWishStore().write(flowUserId, flowMonday, [
+          'vegetariskt',
+        ], now: flowMonday);
         await h.pump(tester);
         await tester.tap(find.text(_sv.weeklyMenuToggleList));
         await tester.pumpAndSettle();
@@ -407,6 +419,11 @@ void main() {
           findsOneWidget,
         );
         expect(h.repository.saves, isEmpty);
+        // The week's later swaps follow this wish too (BUT-2628).
+        expect(await const WeekWishStore().read(flowUserId, flowMonday), [
+          'vegetariskt',
+          'tre middagar',
+        ]);
 
         CalendarEmptyCell cell(String day, String slot) =>
             tester.widget<CalendarEmptyCell>(

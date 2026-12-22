@@ -365,7 +365,8 @@ void main() {
       final byName = {for (final i in items) i.name: i};
       expect(byName['salt']?.amount, 1);
       expect(byName['salt']?.unit, 'nypa');
-      expect(byName['vitlöksklyftor']?.amount, 2);
+      expect(byName['vitlök']?.amount, 2);
+      expect(byName['vitlök']?.unit, 'klyfta');
     });
 
     test('amount-less duplicates collapse to one line by name', () {

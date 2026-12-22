@@ -71,16 +71,18 @@ class HemSwapResult {
 typedef HemReplaceDish = Future<HemDishWrite> Function(HemDishSwap swap);
 
 /// The recipes "Byt rätt" may change a dish holding [currentRecipeId] to:
-/// [pool] without that recipe, and without the recipes already in the week
-/// ([inWeek]) when any other is left.
+/// [pool] without that recipe and those the week's wish keeps out ([fits]),
+/// and without the recipes already in the week ([inWeek]) when any other is
+/// left.
 List<Recipe> hemSwapCandidates(
   List<Recipe> pool, {
   required String currentRecipeId,
   required Set<String> inWeek,
+  required bool Function(Recipe) fits,
 }) {
   final others = [
     for (final r in pool)
-      if (r.id != currentRecipeId) r,
+      if (r.id != currentRecipeId && fits(r)) r,
   ];
   final notPlanned = [
     for (final r in others)

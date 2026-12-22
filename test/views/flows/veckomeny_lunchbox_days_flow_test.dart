@@ -20,6 +20,10 @@ import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
+import 'package:butlery/services/menu/lunchbox_days_store.dart';
+import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
+import 'package:butlery/services/menu/week_wish_store.dart';
+import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/viewmodels/menu/stock_lunch_fill.dart';
 import 'package:butlery/widgets/menu/veckomeny_lunchbox_days.dart';
 
@@ -109,6 +113,37 @@ void main() {
         'dinner-5',
       );
       expect(find.text(_sv.menuAutoPlacedWithBoxesToast(3, 1)), findsOneWidget);
+    });
+  });
+
+  testWidgets('a week with only lunchboxes left to fill places the box and '
+      'keeps the week\'s wish as it was (BUT-2628)', (tester) async {
+    await start(switchOn: true);
+    await runOnMonday(() async {
+      h.seedWeek(7);
+      await const LunchboxDaysStore().write(flowUserId, {DayOfWeek.wed});
+      TestServiceLocator.registerMock<WeekWishes>(
+        WeekWishes(
+          currentUserId: () => flowUserId,
+          loadLexicon: () => const CodeLexiconProvider().load(),
+        ),
+      );
+      await const WeekWishStore().write(flowUserId, flowMonday, [
+        'utan nötter',
+      ], now: flowMonday);
+      await h.pump(tester);
+      await tester.pumpAndSettle();
+
+      await tester.tap(h.generateButton);
+      await tester.pumpAndSettle();
+
+      expect(h.menu.generations, 0, reason: 'premise: boxes only');
+      expect(h.repository.saves.single.lunchboxes.keys, [
+        BoxSlots.lunch(DayOfWeek.wed),
+      ]);
+      expect(await const WeekWishStore().read(flowUserId, flowMonday), [
+        'utan nötter',
+      ]);
     });
   });
 
