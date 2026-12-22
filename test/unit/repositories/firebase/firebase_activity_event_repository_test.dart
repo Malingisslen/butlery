@@ -19,6 +19,7 @@
 ///     match returns 0 without touching the batch path.
 library;
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -30,6 +31,7 @@ import 'package:butlery/repositories/firebase/firebase_activity_event_repository
 import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 
 import '../../../infrastructure/mocks/production_mocks.dart';
+import '../../../infrastructure/mocks/recording_query.dart';
 
 const _alice = 'user-alice';
 const _bob = 'user-bob';
@@ -37,7 +39,7 @@ const _bob = 'user-bob';
 class MockAuditRepository extends Mock implements FirebaseAuditRepository {}
 
 FirebaseActivityEventRepository _repo(
-  FakeFirebaseFirestore firestore, {
+  FirebaseFirestore firestore, {
   String authedUserId = _alice,
   FirebaseAuditRepository? audit,
 }) {
@@ -205,10 +207,9 @@ void main() {
       return actorIds;
     }
 
-    test('merges across two whereIn batches and returns the globally newest, '
+    test('merges across whereIn batches and returns the globally newest, '
         'descending, limit-capped page', () async {
       final firestore = FakeFirebaseFirestore();
-      // 31 actors → two whereIn batches (30 + 1) under kFirestoreWhereInLimit.
       final actorIds = await seedOnePerActor(firestore, 31);
       final repo = _repo(firestore);
 
@@ -238,6 +239,38 @@ void main() {
       expect(
         returnedIds,
         [for (var i = 30; i > 30 - limit; i--) 'evt-$i'],
+      );
+    });
+
+    test('ten friends are asked for at a time, whatever the limit', () async {
+      // The rules look up one friendship per actor named, ten at most.
+      final firestore = RecordingFirestore();
+      final ids = [for (var i = 0; i < 25; i++) 'f$i'];
+
+      await _repo(firestore).fetchFriendActivity(friendIds: ids, limit: 20);
+      expect(firestore.whereIns.map((c) => c.length), [10, 10, 5]);
+
+      firestore.whereIns.clear();
+      await _repo(firestore).fetchFriendActivity(friendIds: ids, limit: 5);
+      expect(firestore.whereIns.map((c) => c.length), [10, 10, 5]);
+    });
+
+    test('one refused query leaves the others standing', () async {
+      final firestore = RecordingFirestore(
+        refuse: (actors) => actors.contains('ex-friend'),
+      );
+      final repo = _repo(firestore);
+      final ids = ['ex-friend', for (var i = 0; i < 12; i++) 'f$i'];
+
+      expect(
+        await repo.fetchFriendActivity(friendIds: ids, limit: 20),
+        isEmpty,
+      );
+      expect(firestore.whereIns, hasLength(2));
+      await expectLater(
+        repo.fetchFriendActivity(friendIds: ['ex-friend'], limit: 20),
+        throwsA(isA<FirebaseException>()),
+        reason: 'nothing could be read, and the feed must be able to say so',
       );
     });
 

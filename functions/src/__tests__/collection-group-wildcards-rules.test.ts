@@ -16,7 +16,7 @@
  *   {path=**}/likes/{likeId}        → allow read  if resource.data.userId == auth.uid (BUT-2114)
  *   {path=**}/votes/{voteId}        → allow read  if resource.data.userId == auth.uid (BUT-2118)
  *   {path=**}/poll_votes/{voterId}  → allow read  if resource.data.voterId == auth.uid (BUT-2413)
- *   {path=**}/pings/{pingId}        → allow read,delete if resource.data.fromUserId == auth.uid
+ *   {path=**}/pings/{pingId}        → allow read  if resource.data.fromUserId == auth.uid
  *                                                          || resource.data.toUserId == auth.uid
  *
  * Each wildcard is exercised on a NOVEL parent path so that ONLY the catch-all
@@ -537,7 +537,7 @@ test("likes: get of an ABSENT own comment like is still allowed (nested rule)", 
   await assertSucceeds(ctx.firestore().doc(p).get());
 });
 
-// ── pings: gate is fromUserId == uid OR toUserId == uid (read, delete) ──
+// ── pings: gate is fromUserId == uid OR toUserId == uid (read) ──
 
 test("pings: sender (fromUserId) reads their own row", async () => {
   await seed(`cg_wild/p1/pings/x`, { fromUserId: OWNER, toUserId: OTHER });
@@ -563,10 +563,14 @@ test("pings: uninvolved user (neither party) is denied", async () => {
   await assertFails(ctx.firestore().doc(`cg_wild/p4/pings/x`).get());
 });
 
-test("pings: a party can DELETE their own row", async () => {
+test("pings: the recipient can DELETE a row, the sender cannot", async () => {
   await seed(`cg_wild/p5/pings/x`, { fromUserId: OWNER, toUserId: OTHER });
-  const ctx = env.authenticatedContext(OWNER);
-  await assertSucceeds(ctx.firestore().doc(`cg_wild/p5/pings/x`).delete());
+  await assertFails(
+    env.authenticatedContext(OWNER).firestore().doc(`cg_wild/p5/pings/x`).delete()
+  );
+  await assertSucceeds(
+    env.authenticatedContext(OTHER).firestore().doc(`cg_wild/p5/pings/x`).delete()
+  );
 });
 
 test("pings: an uninvolved user CANNOT delete a row", async () => {

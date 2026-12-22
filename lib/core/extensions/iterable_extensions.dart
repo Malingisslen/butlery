@@ -5,6 +5,12 @@
 /// queries.
 const int kFirestoreWhereInLimit = 30;
 
+/// How many people one `whereIn` may name when the read rule looks up a
+/// friendship per person: the rules may make ten document lookups per query
+/// (firebase.google.com/docs/firestore/quotas), counted per name whatever the
+/// `limit`. The emulator allows twenty.
+const int kFriendGatedWhereInLimit = 10;
+
 /// Firestore's max ops per `WriteBatch` (the SDK rejects batches larger
 /// than this). Use as a boundary check; for chunking, prefer
 /// [kFirestoreBatchSafeChunkSize] which leaves headroom.

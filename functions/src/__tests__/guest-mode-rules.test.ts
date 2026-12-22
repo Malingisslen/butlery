@@ -468,13 +468,16 @@ guestPair("H6", "pings create", (uid, db) =>
     {
       groupId: `${uid}-grp`,
       fromUserId: uid,
+      toUserId: `${uid}-to`,
       type: "nudge",
-      createdAt: new Date(),
-      expiresAt: new Date(Date.now() + DAY_MS),
+      message: null,
+      createdAt: serverTimestamp(),
+      expiresAt: new Date(Date.now() + 10 * 60 * 1000),
       acknowledged: false,
     },
     `${uid}-grp/${uid}-ping`
-  )
+  ),
+  (uid) => seedDoc(`users/${uid}-to/friends/${uid}`, { friendId: uid })
 );
 
 // ====================================================================

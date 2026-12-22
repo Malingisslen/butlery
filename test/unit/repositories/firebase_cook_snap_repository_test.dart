@@ -20,6 +20,7 @@ import 'package:butlery/models/cook_snap.dart';
 import 'package:butlery/repositories/firebase/firebase_cook_snap_repository.dart';
 
 import '../../infrastructure/mocks/production_mocks.dart';
+import '../../infrastructure/mocks/recording_query.dart';
 import '../../test_support/base_unit_test.dart';
 
 void main() {
@@ -84,6 +85,19 @@ void main() {
         expect(result, isEmpty);
       },
     );
+
+    test('friends are asked for ten at a time', () async {
+      final firestore = RecordingFirestore();
+      await FirebaseCookSnapRepository(
+        firestore: firestore,
+        authRepository: mockAuthRepository,
+      ).getCookSnapsForRecipe(
+        'r1',
+        viewerId: viewer,
+        friendIds: {for (var i = 0; i < 25; i++) 'f$i'},
+      );
+      expect(firestore.whereIns.map((c) => c.length), [10, 10, 5]);
+    });
 
     test(
       'viewer sees own snaps — including own onlyMe — with no friends',
@@ -175,7 +189,6 @@ void main() {
       'getCookSnapsForRecipe with >30 friendIds chunks the query and '
       'merges results across chunks (plus own snaps)',
       () async {
-        // 35 friends → 2 whereIn chunks (30 + 5) + 1 own query.
         final friends = List.generate(35, (i) => 'friend-$i');
         await seedSnaps(recipeId: 'r1', userIds: friends);
         await seedSnaps(recipeId: 'r1', userIds: [viewer], indexOffset: 40);

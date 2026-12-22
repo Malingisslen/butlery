@@ -32,7 +32,7 @@ class Ping {
   final String groupId;
   final String fromUserId;
 
-  /// Target user — null means broadcast to whole group.
+  /// The recipient. Null only on a malformed document.
   final String? toUserId;
 
   final PingType type;
@@ -63,7 +63,7 @@ class Ping {
   factory Ping.create({
     required String groupId,
     required String fromUserId,
-    String? toUserId,
+    required String toUserId,
     required PingType type,
     String? message,
     DateTime? expiresAt,
@@ -143,9 +143,6 @@ class Ping {
   /// pings from the in-app feed even if Cloud Functions hasn't cleaned them
   /// up yet.
   bool get isExpired => clock.now().isAfter(expiresAt);
-
-  /// True when this is a broadcast ping (toUserId == null).
-  bool get isBroadcast => toUserId == null;
 
   static String? _truncateMessage(String? message) {
     if (message == null) return null;

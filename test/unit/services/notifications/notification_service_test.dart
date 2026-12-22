@@ -5,6 +5,7 @@
 library;
 
 import 'dart:async';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart' show VoidCallback;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -45,6 +46,13 @@ class _MockDeviceRepo extends Mock implements DeviceRepository {}
 
 class _MockAnalyticsRepo extends Mock
     implements NotificationAnalyticsRepository {}
+
+class _MockFunctions extends Mock implements FirebaseFunctions {}
+
+class _MockCallable extends Mock implements HttpsCallable {}
+
+class _MockResult extends Mock
+    implements HttpsCallableResult<Map<String, dynamic>> {}
 
 class _MockTokenManager extends Mock implements FCMTokenManager {}
 
@@ -212,6 +220,70 @@ void main() {
           completes,
         );
       });
+
+      test(
+        'one refused recipient does not stop the push to the rest',
+        () async {
+          final callable = _MockCallable();
+          final functions = _MockFunctions();
+          when(
+            () => functions.httpsCallable('sendNotification'),
+          ).thenReturn(callable);
+          final result = _MockResult();
+          when(() => result.data).thenReturn({'successCount': 1});
+          final sentTo = <String>[];
+          when(() => callable.call<Map<String, dynamic>>(any())).thenAnswer((
+            call,
+          ) async {
+            final target =
+                (call.positionalArguments.single as Map)['targetUserId']
+                    as String;
+            if (target == 'not-a-friend') {
+              throw FirebaseFunctionsException(
+                code: 'permission-denied',
+                message: 'refused',
+              );
+            }
+            sentTo.add(target);
+            return result;
+          });
+          final analytics = _MockAnalyticsRepo();
+          final groupService = NotificationService(
+            notificationsRepository: mockNotificationsRepo,
+            authRepository: mockAuthRepo,
+            historyRepository: mockHistoryRepo,
+            batchRepository: mockBatchRepo,
+            deviceRepository: mockDeviceRepo,
+            analyticsRepository: analytics,
+            fcmService: _MockFcm(),
+            getConsentService: () => null,
+            functions: functions,
+          );
+
+          await groupService.sendImmediateNotification(
+            targetUserIds: ['friend-1', 'not-a-friend', 'friend-2'],
+            strategy: NotificationStrategy(
+              notificationType: 'test',
+              destination: NotificationDestination(NotificationRoutes.home),
+              // Not held back by quiet hours, which read the real clock.
+              type: NotificationType.immediate,
+              priority: NotificationPriority.medium,
+              category: NotificationCategory.messaging,
+            ),
+            variables: {'title': 'Test', 'body': 'Hej'},
+          );
+
+          expect(sentTo, ['friend-1', 'friend-2']);
+          verify(
+            () => mockHistoryRepo.recordNotification(
+              notificationId: any(named: 'notificationId'),
+              category: any(named: 'category'),
+              type: any(named: 'type'),
+              data: any(named: 'data'),
+            ),
+          ).called(2);
+        },
+      );
 
       test('should complete for empty target list', () async {
         final strategy = NotificationStrategy(

@@ -41,3 +41,5 @@ same drift tripwire as the core digest (`knowledge.digestFiles`).
 - En handskriven raderingslista mot en UPPRÄKNANDE sond gör en död namnändring till permanent `gdprCompliant: false` (BUT-2040, 2026-09-08)
 - En buggklass ingen kod kan hitta (en död namnändring har inga skrivare) stängs genom att lägga jämförelsen i VERKTYGET, inte i en rutin (BUT-2043, 2026-09-08)
 - En vakt kan vara bredare än sin raderare genom TIMING … Fråga alltid var raderaren körs i förhållande till sonden. (BUT-2044, 2026-09-08)
+- Emulatorn nekar varken en fråga utan index eller 11–20 regeluppslag per fråga (produktionen tillåter 10): ge varje ny listfråga ett fall i `app-list-queries-rules.test.ts` och högst tio författare när regeln slår upp vänskap (BUT-2616, BUT-2617, 2026-12-22)
+- Ett behörighetsbevis måste ligga där bara MOTPARTEN kan skriva: fråga vem som kan skriva dokumentet kontrollen läser (BUT-2616, 2026-12-22)
