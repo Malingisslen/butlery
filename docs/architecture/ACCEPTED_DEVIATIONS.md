@@ -8755,3 +8755,20 @@ account of a failed dish scrub.
 **2026-12-22 — an empty household share is not an answer (BUT-2606, Malin "Fråga om hen saknar allergier").** Offered: refusing to share an empty list, or leaving it as it was. `household_allergen_shares` has the optional bool `noAllergies`, which the app writes as `true` only after a yes to "Har du inga allergier?", asked after the consent text when the list has no allergens, before a renewal removes the old share, and from the row "Jag har inga allergier" for a member whose shared list became empty. A no shares nothing and leaves an old share as it is. Without the yes, `HouseholdService` keeps the common-allergen floor for that member and `MealEaterAllergenReader` answers `unknown`; their diets still count. An edit that adds an allergen writes `false`, so unticking it later does not revive an old yes. Consent version `v3` is unchanged: it names the purposes and who sees the list, and the question is an act of its own.
 `firestore.rules` refuses `noAllergies: true` beside a listed allergen. That refuses the whole settings save when an app from before the field adds an allergen for someone who answered yes. Such an app also still reads an unanswered share as "no allergies". Both accepted: there are no users before the test group. The rules must be in production before an app that writes the field.
 SUPERSEDES, in the BUT-2569 entry above, "since an emptied share reads as "no allergies"": the order (shares first) stands.
+
+## BUT-2618 — a saved copy of a shared recipe keeps its photos (2026-12-22)
+
+- **Malin's call, 2026-12-22, "Ja, de behålls"**, to "Ska en väns sparade kopia behålla bilderna
+  när du raderar ditt recept?". The card said that it also applies when she deletes the account,
+  and that the policy gets a sentence about it (1.60, section 8).
+- When a recipe is saved as the user's own, `RecipePhotoCopier` copies the photos that lie in
+  another user's `users/{uid}/recipes/` into the saver's folder. Erasing the owner's recipe or
+  account deletes the owner's files and leaves the copy, text and photos. Refused: the server
+  looking for copies before it deletes, since the owner's own files would then stay.
+- **A moderator's delete of the original leaves the copies too.** `ReportTakedowns` removes the
+  reported recipe and its trash copy; nothing looks for saved copies.
+  This part was not asked on the card; it is the default taken.
+- **A photo that could not be copied keeps the old link.** Offline, an error, a file over the
+  upload limit or more than 20 seconds for the recipe: the recipe is saved anyway, there is no
+  later attempt, and the photo disappears when the original's file is deleted.
+- Recipes saved before this change are not rewritten.

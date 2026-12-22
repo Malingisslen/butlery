@@ -1,7 +1,7 @@
 # Integritetspolicy för Butlery
 
 **Senast uppdaterad:** 22 december 2026
-**Version:** 1.59
+**Version:** 1.60
 
 ---
 
@@ -323,7 +323,7 @@ Loggar du in med Google eller Apple går inloggningen genom Firebase Authenticat
 | E-postadress på gästlistan (inbjudan att skapa konto) | Tills kontot är skapat och e-postadressen bekräftad. En oanvänd inbjudan slutar gälla efter 30 dagar och raderas automatiskt kort därefter | Berättigat intresse |
 | Inloggningssätt från Google eller Apple (användar-id, e-postadress och namn därifrån, och från Google en länk till profilbilden som inte visas) | Tills du tar bort inloggningssättet under Konto och säkerhet → Inloggningssätt eller raderar kontot | Fullgörande av avtal |
 | Gästkonto och allt du sparat som gäst, med räknaren för AI-importer | Tills du skapar ett konto, loggar ut, eller 30 dagar efter att du senast använde appen | Fullgörande av avtal |
-| Recept och menyer | Tills du raderar dem eller kontot | Fullgörande av avtal |
+| Recept och menyer | Tills du raderar dem eller kontot. Om någon du har delat ett recept med har sparat en egen kopia finns kopian kvar, med bilderna, även när du raderar receptet eller kontot | Fullgörande av avtal |
 | Texten från sidan du importerade ett recept från | Tills du tar bort texten, raderar receptet för gott eller raderar kontot. Ligger receptet i papperskorgen finns texten kvar lika länge som receptet | Berättigat intresse (att du ska kunna jämföra receptet med originalet) |
 | Dina allergier och kostval, och när du samtyckte | Tills du tar bort dem eller raderar kontot | Uttryckligt samtycke (Art. 6.1.a och 9.2.a) |
 | Lagade recept, med betyg och anteckning efter lagningen | Tills du raderar kontot | Fullgörande av avtal |
