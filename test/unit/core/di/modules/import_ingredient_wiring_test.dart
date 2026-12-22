@@ -7,6 +7,7 @@ library;
 
 import 'dart:typed_data';
 
+import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
@@ -30,6 +31,7 @@ import 'package:butlery/services/import/youtube/youtube_import_strategy.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
 import 'package:butlery/services/unified/operations/personal_recipe_operations.dart';
 import 'package:http/http.dart' as http;
+import '../../../../test_support/fake_headless_webview.dart';
 
 class _CountingReader extends IngredientParsingStrategy {
   int calls = 0;
@@ -255,4 +257,40 @@ void main() {
       verifyZeroInteractions(client);
     },
   );
+
+  for (final on in [false, true]) {
+    test(
+      'the switch enable_instagram_caption ${on ? 'on' : 'off'} '
+      '${on ? 'loads' : 'does not load'} the Instagram page',
+      () async {
+        // A platform without a browser: asking for one is counted, and the
+        // load ends at once.
+        final browser = FakeWebViewPlatform(unavailable: true);
+        InAppWebViewPlatform.instance = browser;
+        final flags = _Flags();
+        when(
+          () => flags.isEnabled(FeatureFlags.enableInstagramCaption),
+        ).thenReturn(on);
+        GetIt.instance
+          ..registerSingleton<AuthRepository>(_Auth())
+          ..registerSingleton<http.Client>(_Client());
+        final scope = GetIt.asNewInstance();
+        addTearDown(scope.reset);
+        await ContentModule().configureUserScope(scope);
+        if (scope.isRegistered<LlmEnhancementService>()) {
+          scope.unregister<LlmEnhancementService>();
+        }
+        scope
+          ..registerSingleton<LlmEnhancementService>(_Llm())
+          ..registerSingleton<FeatureFlagService>(flags);
+
+        final result = await scope<InstagramPipeline>().importV2(
+          'https://www.instagram.com/p/ABC/',
+        );
+
+        expect(result, isA<ImportNeedsScreenshot>());
+        expect(browser.attempts, on ? 1 : 0);
+      },
+    );
+  }
 }

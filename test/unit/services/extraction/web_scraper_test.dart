@@ -14,18 +14,26 @@
 /// without requiring actual WebView functionality.
 library;
 
+import 'package:fake_async/fake_async.dart';
+import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 // Production imports
+import 'package:butlery/core/constants/http_constants.dart';
+import 'package:butlery/services/extraction/platform_detector.dart' as pd;
 import 'package:butlery/services/social_media_extractor.dart'; // For SourcePlatform and ExtractionResult
 
 // Test infrastructure
+import '../../../test_support/fake_headless_webview.dart';
 import '../../../test_support/base_unit_test.dart';
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 
 void main() {
+  _appLinks();
+  _loadingAPage();
+
   group('WebScraper', () {
     late MockWebScraper mockWebScraper;
 
@@ -725,6 +733,170 @@ void main() {
         // Assert
         expect(result.success, isFalse);
         verify(() => mockWebScraper.dispose()).called(1);
+      });
+    });
+  });
+}
+
+void _appLinks() {
+  group('isAppLink', () {
+    for (final url in [
+      'instagram://media?id=1',
+      'intent://p/ABC/#Intent;end',
+      'tiktok://video/71',
+    ]) {
+      test('$url opens an app', () {
+        expect(WebScraper.isAppLink(Uri.parse(url)), isTrue);
+      });
+    }
+
+    for (final url in [
+      'https://www.instagram.com/p/ABC/',
+      'http://example.com',
+      'about:blank',
+    ]) {
+      test('$url is a page', () {
+        expect(WebScraper.isAppLink(Uri.parse(url)), isFalse);
+      });
+    }
+
+    test('no address is not an app link', () {
+      expect(WebScraper.isAppLink(null), isFalse);
+    });
+  });
+}
+
+void _loadingAPage() {
+  group('loading an Instagram page', () {
+    const url = 'https://www.instagram.com/p/ABC/';
+    late FakeWebViewPlatform platform;
+
+    setUp(() {
+      platform = FakeWebViewPlatform();
+      InAppWebViewPlatform.instance = platform;
+    });
+
+    /// Starts a fetch; [answer] holds what came back, once it has.
+    FakeHeadlessWebView start(FakeAsync async, List<String?> answer) {
+      WebScraper()
+          .fetchInstagramPage(url, isLoaded: (html) => html == 'ready')
+          .then(answer.add);
+      async.flushMicrotasks();
+      return platform.created.single;
+    }
+
+    test('asks as a phone does', () {
+      fakeAsync((async) {
+        final view = start(async, []);
+
+        expect(
+          view.params.initialSettings?.userAgent,
+          HttpConstants.mobileUserAgent,
+        );
+        async.elapse(const Duration(seconds: 20));
+      });
+    });
+
+    test('waits until what is wanted is there', () {
+      fakeAsync((async) {
+        platform.pages = ['shell', 'shell', 'ready'];
+        final answer = <String?>[];
+
+        start(async, answer).finishLoading();
+        async.elapse(const Duration(milliseconds: 1000));
+        expect(answer, isEmpty);
+        async.elapse(const Duration(seconds: 2));
+
+        expect(answer, ['ready']);
+        expect(platform.reads, 3);
+      });
+    });
+
+    test('hands out the page as it stands when the 15 seconds are up', () {
+      fakeAsync((async) {
+        platform.pages = ['shell'];
+        final answer = <String?>[];
+
+        start(async, answer).finishLoading();
+        async.elapse(const Duration(milliseconds: 14999));
+        expect(answer, isEmpty);
+        async.elapse(const Duration(seconds: 2));
+
+        expect(answer, ['shell']);
+      });
+    });
+
+    test('a failed picture does not fail the page', () {
+      fakeAsync((async) {
+        platform.pages = ['ready'];
+        final answer = <String?>[];
+        final view = start(async, answer);
+
+        view.failRequest(mainFrame: false);
+        view.finishLoading();
+        async.elapse(const Duration(seconds: 2));
+
+        expect(answer, ['ready']);
+      });
+    });
+
+    test('a failed page gives nothing', () {
+      fakeAsync((async) {
+        final answer = <String?>[];
+
+        start(async, answer).failRequest(mainFrame: true);
+        async.elapse(const Duration(seconds: 1));
+
+        expect(answer, [null]);
+      });
+    });
+
+    test('the page after a robot check is the one handed out', () {
+      fakeAsync((async) {
+        const challenge = '<title>Just a moment...</title>';
+        platform.pages = [challenge, 'ready'];
+        final answer = <String?>[];
+        final view = start(async, answer);
+
+        view.finishLoading();
+        async.elapse(const Duration(seconds: 1));
+        expect(answer, isEmpty);
+        view.finishLoading();
+        async.elapse(const Duration(seconds: 2));
+
+        expect(answer, ['ready']);
+      });
+    });
+
+    test('a jump to the app is stopped, a page is followed', () {
+      fakeAsync((async) {
+        final view = start(async, []);
+        final policies = <NavigationActionPolicy?>[];
+
+        view.navigate('instagram://media?id=1').then(policies.add);
+        view.navigate(url).then(policies.add);
+        async.elapse(const Duration(seconds: 20));
+
+        expect(policies, [
+          NavigationActionPolicy.CANCEL,
+          NavigationActionPolicy.ALLOW,
+        ]);
+      });
+    });
+
+    test('fetchRawHtml takes the first read of the page', () {
+      fakeAsync((async) {
+        platform.pages = ['shell'];
+        final answer = <String?>[];
+        WebScraper()
+            .fetchRawHtml(url, pd.SourcePlatform.recipesite)
+            .then(answer.add);
+        async.flushMicrotasks();
+
+        platform.created.single.finishLoading();
+        async.elapse(const Duration(seconds: 2));
+
+        expect(answer, ['shell']);
       });
     });
   });

@@ -5450,11 +5450,11 @@ class AppLocalizationsSv extends AppLocalizations {
   String get importTakePhoto => 'Ta ett foto';
 
   @override
-  String get importVideoNoText => 'Videon saknar text';
+  String get importPostNoRecipe => 'Inget recept att läsa';
 
   @override
-  String get importVideoNoTextDescription =>
-      'Den här videon har inga undertexter som vi kan läsa.\n\nDu kan ta en skärmbild av receptet i videon och importera den i stället.';
+  String get importPostNoRecipeDescription =>
+      'Vi hittade inget recept som vi kan läsa i inlägget.\n\nDu kan ta en skärmbild av receptet och importera den i stället.';
 
   @override
   String get groupAddMembers => 'Lägg till medlemmar';

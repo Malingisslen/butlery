@@ -1273,7 +1273,7 @@
     },
     {
       "id": "ext-social-platforms",
-      "label": "Instagram (WebView-skrapning) / TikTok (videons öppna sida)",
+      "label": "Instagram (inläggets öppna sida i WebView) / TikTok (videons öppna sida)",
       "context": "external",
       "path": "lib/services/extraction/web_scraper.dart"
     },
@@ -5457,14 +5457,14 @@
         {
           "from": "svc-instagram-pipeline",
           "to": "svc-web-scraper",
-          "payload": "Tier 1: hämta bildtext (headless WebView)",
+          "payload": "Tier 1: hämta inläggets sida (headless WebView)",
           "transport": "method-call",
           "verified": true
         },
         {
           "from": "svc-web-scraper",
           "to": "ext-social-platforms",
-          "payload": "Skrapa Instagram-inläggets bildtext",
+          "payload": "Hämta inläggets öppna sida; bildtexten står i dess beskrivningstagg",
           "transport": "https",
           "verified": true
         },
