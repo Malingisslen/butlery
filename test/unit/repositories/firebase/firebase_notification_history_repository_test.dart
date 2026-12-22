@@ -48,6 +48,7 @@ import 'package:butlery/repositories/firebase/firebase_notification_history_repo
 import 'package:butlery/services/notifications/notification_types.dart';
 
 import '../../../infrastructure/mocks/production_mocks.dart';
+import '../../../test_support/failing_firestore.dart';
 
 const _alice = 'user-alice';
 const _bob = 'user-bob';
@@ -793,6 +794,32 @@ void main() {
 
       expect(await repo.deleteByIds([], _alice), 0);
       expect(await _doc(firestore, 'a1'), isNotNull);
+    });
+  });
+
+  group('permission and sent check', () {
+    test('a history row may only be created for oneself', () async {
+      final repo = _repo(FakeFirebaseFirestore());
+
+      expect(
+        await repo.validateCreatePermission(_alice, {'userId': _alice}),
+        isTrue,
+      );
+      expect(
+        await repo.validateCreatePermission(_alice, {'userId': _bob}),
+        isFalse,
+      );
+    });
+
+    test('an unreadable history does not count as already sent', () async {
+      final auth = FakeAuthRepository()..setAuthState(userId: _alice);
+      final repo = FirebaseNotificationHistoryRepository(
+        firestore: FailingFirestore(),
+        authRepository: auth,
+        timestampProvider: const TestTimestampProvider(),
+      );
+
+      expect(await repo.wasNotificationSent('n1'), isFalse);
     });
   });
 }

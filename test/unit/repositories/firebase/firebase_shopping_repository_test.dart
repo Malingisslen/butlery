@@ -312,6 +312,31 @@ void main() {
       },
     );
   });
+
+  group('FirebaseShoppingRepository permission rules', () {
+    test('a stranger may neither read nor update a personal list', () async {
+      final repo = FirebaseShoppingRepository(
+        firestore: FakeFirebaseFirestore(),
+        authRepository: FakeAuthRepository(),
+      );
+      final list = UnifiedShoppingList(
+        name: 'Min lista',
+        ownerId: 'owner',
+        ownerDisplayName: 'Malin',
+        items: const [],
+      );
+
+      expect(
+        await repo.validateReadPermission('stranger', list.id, list),
+        isFalse,
+      );
+      expect(
+        await repo.validateUpdatePermission('stranger', list.id, list),
+        isFalse,
+      );
+      expect(await repo.validateReadPermission('owner', list.id, list), isTrue);
+    });
+  });
 }
 
 /// Counts every reference built to the shared-list collection, which is the

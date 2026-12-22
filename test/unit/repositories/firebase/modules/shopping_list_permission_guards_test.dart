@@ -21,6 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/repositories/firebase/modules/shopping_list_permission_guards.dart';
+import 'package:butlery/repositories/interfaces/shopping_repository.dart';
 
 void main() {
   group('ShoppingListPermissionGuards.requireNoPrivilegeEscalation', () {
@@ -406,6 +407,113 @@ void main() {
           'admin attempted to rewrite memberPermissions',
         );
       });
+    });
+  });
+
+  group('who may create, edit and leave a shared list', () {
+    late ShoppingListPermissionGuards guards;
+
+    setUp(() {
+      guards = ShoppingListPermissionGuards(
+        logPermissionCheck:
+            ({
+              required String userId,
+              required String resource,
+              required String operation,
+              required bool granted,
+              String? details,
+            }) async {},
+        validateUpdatePermission: (userId, _, list) async =>
+            list.memberPermissions.containsKey(userId),
+        validateRequiredFields:
+            ({
+              required Map<String, dynamic> data,
+              required List<String> requiredFields,
+              required String resourceType,
+            }) {},
+      );
+    });
+
+    UnifiedShoppingList shared({String name = 'Helgmat'}) =>
+        UnifiedShoppingList(
+          id: 'l1',
+          name: name,
+          ownerId: 'owner',
+          ownerDisplayName: 'Ägaren',
+          items: const [],
+          memberPermissions: const {
+            'owner': SharedListPermission.admin,
+            'editor': SharedListPermission.edit,
+            'viewer': SharedListPermission.view,
+          },
+          createdAt: DateTime.utc(2026, 7, 1),
+          updatedAt: DateTime.utc(2026, 7, 1),
+        );
+
+    UnifiedShoppingList without(String uid, UnifiedShoppingList list) =>
+        list.copyWith(
+          memberPermissions: {...list.memberPermissions}..remove(uid),
+          updatedAt: list.updatedAt,
+        );
+
+    final refused = throwsA(isA<PermissionDeniedException>());
+
+    test('a list is created only by the person who will own it', () async {
+      await guards.requireSelfOwnedCreate('owner', shared());
+      await expectLater(
+        guards.requireSelfOwnedCreate('editor', shared()),
+        refused,
+      );
+    });
+
+    test('an editor may edit and a view-only member may not', () async {
+      await guards.requireEditRights('editor', 'l1', shared());
+      await expectLater(
+        guards.requireEditRights('viewer', 'l1', shared()),
+        refused,
+      );
+    });
+
+    test('a view-only member may leave but not rewrite the list', () async {
+      final stored = shared();
+
+      final written = await guards.resolveMembershipWrite(
+        'viewer',
+        without('viewer', stored),
+        stored,
+        MembershipWriteIntent.selfRemoval,
+        declaresAccessControlBase: false,
+      );
+      expect(written.memberPermissions.keys, ['owner', 'editor']);
+
+      await expectLater(
+        guards.resolveMembershipWrite(
+          'viewer',
+          shared(name: 'Nytt namn'),
+          stored,
+          MembershipWriteIntent.ordinary,
+          declaresAccessControlBase: false,
+        ),
+        refused,
+      );
+    });
+
+    test('leaving may change nothing but the member list', () async {
+      final stored = shared();
+
+      await guards.requireSelfRemovalOnly(
+        'editor',
+        without('editor', stored),
+        stored,
+      );
+      await expectLater(
+        guards.requireSelfRemovalOnly(
+          'editor',
+          without('editor', shared(name: 'Nytt namn')),
+          stored,
+        ),
+        refused,
+      );
     });
   });
 }

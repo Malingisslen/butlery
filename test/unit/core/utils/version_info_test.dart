@@ -14,14 +14,6 @@ import 'package:butlery/core/utils/version_info.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('defaults are "unknown" before initialize', () {
-    // Note: static state may be polluted by a previous test run within
-    // the same isolate. We don't assert against any current value here,
-    // only the fallback shape produced by initialize() failing.
-    expect(VersionInfo.appVersion, isA<String>());
-    expect(VersionInfo.buildNumber, isA<String>());
-  });
-
   test('fullVersion concatenates appVersion + "+" + buildNumber', () {
     final composed = VersionInfo.fullVersion;
     expect(composed, contains('+'));

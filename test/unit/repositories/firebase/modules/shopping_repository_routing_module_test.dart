@@ -2358,6 +2358,46 @@ void main() {
       );
     });
   });
+
+  test('offline, a declared membership change against a cached list is '
+      'refused', () async {
+    final firestore = FakeFirebaseFirestore();
+    final saved = await _routing(
+      firestore,
+    ).createCollaborativeList(_collabList());
+    final data = (await firestore.collection(_sharedPath).doc(saved.id).get())
+        .data()!;
+
+    final lists = _MockLists();
+    final doc = _MockListDoc();
+    final snapshot = _MockListSnapshot();
+    when(() => lists.doc(any())).thenReturn(doc);
+    when(doc.get).thenAnswer((_) async => snapshot);
+    when(() => snapshot.exists).thenReturn(true);
+    when(() => snapshot.id).thenReturn(saved.id);
+    when(snapshot.data).thenReturn(data);
+    when(() => snapshot.metadata).thenReturn(_Cached());
+
+    final offline = _routing(
+      firestore,
+      sharedListsRef: lists,
+      fromFirestore: (_) => saved,
+    );
+
+    await expectLater(
+      offline.updateCollaborativeListMembership(
+        saved.copyWith(
+          memberPermissions: {
+            ...saved.memberPermissions,
+            'cecilia': SharedListPermission.view,
+          },
+        ),
+        saved,
+        intent: MembershipWriteIntent.ordinary,
+      ),
+      throwsA(isA<OfflineAccessControlChangeException>()),
+    );
+  });
 }
 
 class _MockCollectionRef extends Mock
@@ -2365,3 +2405,17 @@ class _MockCollectionRef extends Mock
 
 class _MockDocRef extends Mock
     implements DocumentReference<Map<String, dynamic>> {}
+
+class _MockLists extends Mock
+    implements CollectionReference<Map<String, dynamic>> {}
+
+class _MockListDoc extends Mock
+    implements DocumentReference<Map<String, dynamic>> {}
+
+class _MockListSnapshot extends Mock
+    implements DocumentSnapshot<Map<String, dynamic>> {}
+
+class _Cached extends Fake implements SnapshotMetadata {
+  @override
+  bool get isFromCache => true;
+}

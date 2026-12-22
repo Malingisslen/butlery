@@ -14,6 +14,9 @@ import 'package:butlery/models/feedback_entry.dart';
 import 'package:butlery/repositories/firebase/firebase_feedback_repository.dart';
 
 import '../../../infrastructure/mocks/production_mocks.dart';
+import 'dart:typed_data';
+import 'package:firebase_storage_mocks/firebase_storage_mocks.dart';
+import 'package:butlery/core/constants/upload_constants.dart';
 
 FeedbackEntry _entry({required String userId}) => FeedbackEntry(
   id: 'fb1',
@@ -86,6 +89,46 @@ void main() {
           reason: 'a denied create must not persist anything',
         );
       },
+    );
+  });
+
+  group('permission rules', () {
+    test('a person reads their own feedback and nobody else\'s', () async {
+      final repo = _repo(FakeFirebaseFirestore());
+      final mine = _entry(userId: 'alice');
+
+      expect(await repo.validateReadPermission('alice', 'fb1', mine), isTrue);
+      expect(await repo.validateReadPermission('bob', 'fb1', mine), isFalse);
+      expect(await repo.validateReadPermission('alice', 'fb1', null), isFalse);
+    });
+
+    test('feedback cannot be deleted by users', () async {
+      final repo = _repo(FakeFirebaseFirestore());
+
+      expect(await repo.validateDeletePermission('alice', 'fb1'), isFalse);
+    });
+  });
+
+  test('a screenshot of exactly the size limit is accepted', () async {
+    final auth = FakeAuthRepository()..setAuthState(userId: 'alice');
+    final repo = FirebaseFeedbackRepository(
+      firestore: FakeFirebaseFirestore(),
+      authRepository: auth,
+      storage: MockFirebaseStorage(),
+    );
+
+    final url = await repo.uploadScreenshot(
+      'alice',
+      Uint8List(UploadConstants.maxScreenshotBytes),
+    );
+
+    expect(url, isNotEmpty);
+    await expectLater(
+      repo.uploadScreenshot(
+        'alice',
+        Uint8List(UploadConstants.maxScreenshotBytes + 1),
+      ),
+      throwsArgumentError,
     );
   });
 }
