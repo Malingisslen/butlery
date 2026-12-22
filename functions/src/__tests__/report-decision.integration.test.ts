@@ -14,7 +14,7 @@ const PROJECT_ID = "butlery-report-decision-integration";
 process.env.FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080";
 process.env.GCLOUD_PROJECT = PROJECT_ID;
 
-import { DocumentData, Timestamp, getFirestore } from "firebase-admin/firestore";
+import { DocumentData, FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { getApps, initializeApp } from "firebase-admin/app";
 if (!getApps().length) {
   initializeApp({ projectId: PROJECT_ID });
@@ -141,6 +141,47 @@ async function contents(): Promise<void> {
   const stored = (await db.collection("reports").doc(id).get()).data();
   check("the close takes moderatorAction off the report", stored !== undefined && !("moderatorAction" in stored));
   check("the rest of the report is left alone", stored?.reporterId === REPORTER);
+  check(
+    "BUT-2566: the closed report expires with its record",
+    row !== undefined && stored?.expireAt?.isEqual(row.expireAt) === true,
+  );
+
+  // A redelivery repairs a closed report that lacks the date.
+  await db.collection("reports").doc(id).update({ expireAt: FieldValue.delete() });
+  await recordModerationDecision(db, {
+    reportId: id, report: data, decidedAt: new Date(NOW.getTime() + 86_400_000),
+    authType: "api_key", authId: MODERATOR,
+  });
+  const repaired = (await db.collection("reports").doc(id).get()).data();
+  check(
+    "BUT-2566: a redelivery takes the date from the record",
+    row !== undefined && repaired?.expireAt?.isEqual(row.expireAt) === true,
+  );
+
+  await db.collection("reports").doc(id).update({ expireAt: Timestamp.fromMillis(0) });
+  await decide(id, data);
+  const overwritten = (await db.collection("reports").doc(id).get()).data();
+  check(
+    "BUT-2566: a date from elsewhere is replaced by the record's",
+    row !== undefined && overwritten?.expireAt?.isEqual(row.expireAt) === true,
+  );
+
+  const disowned = await closedReport({ reason: "misattribution", contentType: "menu_dish" });
+  await decide(disowned.id, disowned.data);
+  const kept = (await db.collection("reports").doc(disowned.id).get()).data();
+  check(
+    "BUT-2566: a misattribution report never expires",
+    kept !== undefined && !("expireAt" in kept),
+  );
+
+  const open = await closedReport({ moderatorAction: "content_removed" });
+  await db.collection("reports").doc(open.id).update({ status: "actioned", reviewRound: 1 });
+  await decide(open.id, open.data);
+  const stillOpen = (await db.collection("reports").doc(open.id).get()).data();
+  check(
+    "BUT-2566: a late close event puts no expiry on a report open again",
+    stillOpen?.status === "actioned" && !("expireAt" in stillOpen),
+  );
 }
 
 async function decisions(): Promise<void> {
