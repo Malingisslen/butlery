@@ -286,6 +286,52 @@ const withAuth = (env, w) => Object.assign(env.auth, {
     assert.match(r.detail, /forged name still on the menu/);
   });
 
+  const teenFor = (env, { hides = true, releasesAt = 19 } = {}) => {
+    const year = new Date().getFullYear();
+    const mark = async (uid, v) => {
+      const user = env.db.collection("users").doc(uid);
+      await user.update(v);
+      await user.collection("settings").doc("preferences").update(v);
+    };
+    return {
+      hashUid: (uid) => `h-${uid}`,
+      verifyAge: async (uid, birthYear) => {
+        await mark(uid, { birthYear, isMinor: true });
+        if (hides) await env.db.collection("public_profiles").doc(uid).update({ isSearchable: false });
+        await env.db.collection("audit_logs").doc(`consent_age_verification_h-${uid}`).set({});
+        return { compliant: true, isMinor: true };
+      },
+      releaseGrownUps: async () => {
+        for (const uid of env.users.keys()) {
+          const { birthYear } = env.docs.get(`users/${uid}`);
+          if (year - birthYear >= releasesAt) await mark(uid, { isMinor: false });
+        }
+      },
+    };
+  };
+  const teenRun = async (over) => {
+    const env = makeEnv();
+    const out = await run(env, { teen: teenFor(env, over) });
+    return { env, r: out.find((x) => x.name === "teen-profile") };
+  };
+
+  await test("teen-profile: green when hidden and released a year later, nothing left", async () => {
+    const { env, r } = await teenRun();
+    assert.ok(r.ok, r.detail);
+    assert.strictEqual(env.docs.size, 0, [...env.docs.keys()].join());
+  });
+
+  await test("teen-profile: red when the profile stays searchable", async () => {
+    const { r } = await teenRun({ hides: false });
+    assert.strictEqual(r.ok, false);
+    assert.match(r.detail, /still searchable/);
+  });
+
+  await test("teen-profile: red when released too early or never", async () => {
+    assert.match((await teenRun({ releasesAt: 18 })).r.detail, /before the year was over/);
+    assert.match((await teenRun({ releasesAt: 20 })).r.detail, /still a minor on the account/);
+  });
+
   await test("--inject-failure ends red even when everything else is green", async () => {
     const out = await run(makeEnv(), { injectFailure: true });
     assert.ok(out.some((r) => !r.ok));
