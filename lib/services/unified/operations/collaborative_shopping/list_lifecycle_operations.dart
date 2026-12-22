@@ -48,6 +48,9 @@ class ListLifecycleOperations {
   )
   _inviteMembers;
   final Future<bool> Function(String listId) _deleteList;
+
+  /// Opens the second list if the first is the open one (BUT-2643).
+  final Future<void> Function(String fromListId, String toListId) _moveOpenList;
   final Future<String?> Function(
     String name, {
     List<UnifiedShoppingItem>? items,
@@ -78,6 +81,8 @@ class ListLifecycleOperations {
     )
     inviteMembers,
     required Future<bool> Function(String listId) deleteList,
+    required Future<void> Function(String fromListId, String toListId)
+    moveOpenList,
     required Future<String?> Function(
       String name, {
       List<UnifiedShoppingItem>? items,
@@ -89,6 +94,7 @@ class ListLifecycleOperations {
        _getPersonalLists = getPersonalLists,
        _createCollaborativeList = createCollaborativeList,
        _deleteList = deleteList,
+       _moveOpenList = moveOpenList,
        _createPersonalList = createPersonalList,
        _inviteMembers = inviteMembers,
        _confirmPersistedItemCount = confirmPersistedItemCount,
@@ -201,7 +207,10 @@ class ListLifecycleOperations {
       collaborativeId,
       personalList.items.length,
     );
-    if (!keepOriginal) await _deleteList(personalListId);
+    if (!keepOriginal) {
+      await _moveOpenList(personalListId, collaborativeId);
+      await _deleteList(personalListId);
+    }
     return (
       newListId: collaborativeId,
       originalKept: keepOriginal,
@@ -268,6 +277,7 @@ class ListLifecycleOperations {
     }
 
     if (await _copyIsSafeToTrust(personalId, collaborativeList.items.length)) {
+      await _moveOpenList(collaborativeListId, personalId);
       await _deleteList(collaborativeListId);
       return (
         newListId: personalId,

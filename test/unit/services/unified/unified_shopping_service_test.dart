@@ -160,6 +160,11 @@ class _FakeShoppingRepository extends Fake implements ShoppingRepository {
     _lists.remove(id);
   }
 
+  /// What a server read of the list's rows would count.
+  @override
+  Future<int?> confirmPersistedItemCount(String listId) async =>
+      _lists[listId]?.items.length;
+
   /// BUT-1718. `intent` is CAPTURED rather than ignored: it is the whole
   /// decision the departure path exists to carry, and a fake that dropped it
   /// would let the service ask for the wrong one invisibly.
@@ -597,6 +602,82 @@ void main() {
       );
       expect(result, isFalse);
       expect(fakeRepo.addedItems, isEmpty);
+    });
+  });
+
+  // BUT-2643: sharing the open list left no list open, so the shopping tab
+  // showed its empty state and the list looked deleted.
+  group('the open list', () {
+    UnifiedShoppingList shared(String id) => UnifiedShoppingList(
+      id: id,
+      name: id,
+      ownerId: 'test-user-123',
+      ownerDisplayName: 'U',
+      type: ListType.collaborative,
+      items: const [],
+    );
+
+    test('is the shared copy, with its items, after a conversion', () async {
+      await service.initialize();
+      final personalId = (await service.createPersonalList(
+        'Veckohandling',
+        items: [UnifiedShoppingItem.basic(name: 'Mjölk', amount: 1)],
+      ))!;
+      await service.createPersonalList('En annan lista');
+      await service.setActiveList(personalId);
+
+      final outcome = await service.collaborative
+          .convertPersonalToCollaborative(
+            personalListId: personalId,
+            memberIds: const ['friend'],
+          );
+
+      expect(outcome.originalKept, isFalse);
+      expect(service.activeListId, outcome.newListId);
+      final open = service.lists.singleWhere((l) => l.id == outcome.newListId);
+      expect(open.isCollaborative, isTrue);
+      expect(open.items.map((i) => i.name), ['Mjölk']);
+      expect(service.lists.map((l) => l.id), isNot(contains(personalId)));
+    });
+
+    test('stays the same when another list is converted', () async {
+      await service.initialize();
+      final toShare = (await service.createPersonalList('Delas'))!;
+      final open = (await service.createPersonalList('Öppen'))!;
+      await service.setActiveList(open);
+
+      await service.collaborative.convertPersonalToCollaborative(
+        personalListId: toShare,
+        memberIds: const ['friend'],
+      );
+
+      expect(service.activeListId, open);
+    });
+
+    test('moves on when it disappears from the shared lists', () async {
+      await service.initialize();
+      final own = await service.createPersonalList('Min lista');
+      fakeRepo.emitCollab([shared('s1')]);
+      await pumpEventQueue();
+      await service.setActiveList('s1');
+
+      fakeRepo.emitCollab([]);
+      await pumpEventQueue();
+
+      expect(service.activeListId, own);
+    });
+
+    test('stays open while a new shared list has not reached the stream '
+        'yet', () async {
+      await service.initialize();
+      await service.createPersonalList('Min lista');
+      final fresh = (await service.createCollaborativeList(name: 'Ny'))!;
+      await service.setActiveList(fresh);
+
+      fakeRepo.emitCollab([shared('s1')]);
+      await pumpEventQueue();
+
+      expect(service.activeListId, fresh);
     });
   });
 
@@ -1465,6 +1546,21 @@ void main() {
         UnifiedShoppingList.householdListId,
         'own',
       ]);
+    });
+
+    /// Proves: a person whose household goes away while its list is open lands
+    /// on a list they still have (BUT-2643).
+    test('another list opens when the open household list goes away', () async {
+      await withHousehold.initialize();
+      final own = await withHousehold.createPersonalList('Egen');
+      fromFeed.add(household());
+      await pumpEventQueue();
+      await withHousehold.setActiveList(UnifiedShoppingList.householdListId);
+
+      fromFeed.add(null);
+      await pumpEventQueue();
+
+      expect(withHousehold.activeListId, own);
     });
 
     /// Proves: signing out takes the household's list out of memory and

@@ -41,6 +41,8 @@ void main() {
   late List<UnifiedShoppingList> lists;
   late String? activeListId;
   late int notifyCount;
+  late List<String?> savedActiveIds;
+  late bool saveThrows;
 
   setUpAll(() {
     registerFallbackValue(_list());
@@ -55,7 +57,10 @@ void main() {
     notifyListeners: () => notifyCount++,
     getCurrentUserId: () => 'bob',
     getCurrentUserDisplayName: () => 'Bob',
-    saveActiveListId: () async {},
+    saveActiveListId: () async {
+      savedActiveIds.add(activeListId);
+      if (saveThrows) throw StateError('disk full');
+    },
   );
 
   setUp(() {
@@ -63,6 +68,9 @@ void main() {
     lists = [_list(), _list(id: 'other')];
     activeListId = 'list-1';
     notifyCount = 0;
+    savedActiveIds = [];
+    saveThrows = false;
+    when(() => repository.delete(any())).thenAnswer((_) async {});
     when(
       () => repository.updateCollaborativeListMembership(
         any(),
@@ -108,23 +116,60 @@ void main() {
     expect(intent, MembershipWriteIntent.ordinary);
   });
 
-  test('a departure drops the list locally and clears the active id', () async {
-    // The other half of the dead body: the list is gone from this user's view
-    // the moment the write lands (the stream filters on
-    // `memberPermissions.<uid>`), so a stale copy left in `lists` keeps a list
-    // on screen whose next snapshot is a permission denial.
+  test(
+    'a departure drops the list locally and opens a list that is left',
+    () async {
+      // The other half of the dead body: the list is gone from this user's view
+      // the moment the write lands (the stream filters on
+      // `memberPermissions.<uid>`), so a stale copy left in `lists` keeps a list
+      // on screen whose next snapshot is a permission denial.
+      await build().leaveList(_list(), _list());
+
+      expect(lists.map((l) => l.id), ['other']);
+      // BUT-2643: no open list hides every list that is left.
+      expect(activeListId, 'other');
+      expect(savedActiveIds, ['other']);
+      expect(notifyCount, 1);
+    },
+  );
+
+  test('leaving the only list leaves none open', () async {
+    lists = [_list()];
+
     await build().leaveList(_list(), _list());
 
-    expect(lists.map((l) => l.id), ['other']);
     expect(activeListId, isNull);
-    expect(notifyCount, 1);
+  });
+
+  test('deleting the open list opens a list that is left', () async {
+    expect(await build().deleteList('list-1'), isTrue);
+
+    expect(lists.map((l) => l.id), ['other']);
+    expect(activeListId, 'other');
+  });
+
+  test('deleting a list that is not open changes nothing about which is '
+      'open', () async {
+    activeListId = 'other';
+
+    expect(await build().deleteList('list-1'), isTrue);
+
+    expect(activeListId, 'other');
+    expect(savedActiveIds, isEmpty);
+  });
+
+  test('a choice that cannot be saved does not turn a done delete into a '
+      'failure', () async {
+    saveThrows = true;
+
+    expect(await build().deleteList('list-1'), isTrue);
+
+    expect(activeListId, 'other');
   });
 
   test(
     'leaving a list that is NOT the active one leaves the active id alone',
     () async {
-      // Control for the line above: without it, `setActiveListId(null)` could be
-      // unconditional and every assertion here would still pass.
       activeListId = 'other';
 
       await build().leaveList(_list(), _list());

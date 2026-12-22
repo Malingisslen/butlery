@@ -2995,13 +2995,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get socialShared => 'Shared';
 
   @override
-  String get socialEditingTogether => 'You are editing together with others';
-
-  @override
-  String get socialChangesSyncAutomatically =>
-      'Changes sync automatically with other participants';
-
-  @override
   String get socialActive => 'Active';
 
   @override

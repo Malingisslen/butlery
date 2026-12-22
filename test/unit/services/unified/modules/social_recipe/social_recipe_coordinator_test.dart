@@ -4,6 +4,8 @@
 // validation.
 library;
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:get_it/get_it.dart';
@@ -504,6 +506,85 @@ void main() {
 
         final recipe = await coordinator.getSharedRecipeById('nonexistent');
         expect(recipe, isNull);
+      });
+    });
+
+    // BUT-2642: each press of Acceptera used to add another recipe.
+    group('copyShareOnce', () {
+      late Set<String> own;
+      late int made;
+
+      setUp(() {
+        own = {};
+        made = 0;
+      });
+
+      Future<String?> copy(
+        String shareId, {
+        Future<String?> Function()? makeCopy,
+      }) => coordinator.copyShareOnce(
+        shareId,
+        makeCopy:
+            makeCopy ??
+            () async {
+              final id = 'copy-${++made}';
+              own.add(id);
+              return id;
+            },
+        stillThere: (id) => own.contains(id),
+      );
+
+      test('saving the same share again gives the copy it already gave, and '
+          'another share gives its own', () async {
+        expect(await copy('share-1'), 'copy-1');
+        expect(await copy('share-1'), 'copy-1');
+        expect(await copy('share-2'), 'copy-2');
+      });
+
+      test('two presses at once make one copy', () async {
+        final ids = await Future.wait([copy('share-1'), copy('share-1')]);
+
+        expect(ids, ['copy-1', 'copy-1']);
+        expect(made, 1);
+      });
+
+      test('a copy the user has deleted is made again, once', () async {
+        await copy('share-1');
+        own.clear();
+
+        final ids = await Future.wait([copy('share-1'), copy('share-1')]);
+
+        expect(ids, ['copy-2', 'copy-2']);
+      });
+
+      test('a save that failed can be tried again', () async {
+        expect(await copy('share-1', makeCopy: () async => null), isNull);
+        await expectLater(
+          copy('share-1', makeCopy: () async => throw StateError('offline')),
+          throwsStateError,
+        );
+
+        expect(await copy('share-1'), 'copy-1');
+      });
+
+      test(
+        'a press waiting on a save that fails makes the copy itself',
+        () async {
+          final slow = Completer<String?>();
+          final first = copy('share-1', makeCopy: () => slow.future);
+          final second = copy('share-1');
+          slow.complete(null);
+
+          expect(await first, isNull);
+          expect(await second, 'copy-1');
+        },
+      );
+
+      test('another account on the same phone gets its own copy', () async {
+        await copy('share-1');
+        currentUserId = 'someone-else';
+
+        expect(await copy('share-1'), 'copy-2');
       });
     });
 

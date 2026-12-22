@@ -49,16 +49,23 @@ import 'package:butlery/core/utils/log_sanitizer.dart';
 class SharedRecipeViewModel extends BaseSharedContentViewModel<SharedRecipe> {
   late final SocialRecipeCoordinator _socialRecipeCoordinator;
   final Future<RecipeOperationResult> Function(Recipe) _addPersonalRecipe;
+  final bool Function(String recipeId) _hasOwnRecipe;
 
   SharedRecipeViewModel({
     SocialRecipeCoordinator? socialRecipeCoordinator,
     Future<RecipeOperationResult> Function(Recipe)? addPersonalRecipe,
+    bool Function(String recipeId)? hasOwnRecipe,
     super.permissionService,
     super.friendsService,
   }) : _addPersonalRecipe =
            addPersonalRecipe ??
            ((recipe) => ServiceLocator.get<UnifiedRecipeService>().personal
-               .addUnifiedRecipe(recipe)) {
+               .addUnifiedRecipe(recipe)),
+       _hasOwnRecipe =
+           hasOwnRecipe ??
+           ((id) =>
+               ServiceLocator.get<UnifiedRecipeService>().getRecipeById(id) !=
+               null) {
     _socialRecipeCoordinator =
         socialRecipeCoordinator ??
         ServiceLocator.get<SocialRecipeCoordinator>();
@@ -235,24 +242,12 @@ class SharedRecipeViewModel extends BaseSharedContentViewModel<SharedRecipe> {
     return await executeOperation(
       'Import recipe "${getContentTitle(sharedRecipe)}"',
       () async {
-        final source = await _socialRecipeCoordinator.getSharedRecipeSource(
-          sharedRecipe,
+        final copyId = await _socialRecipeCoordinator.copyShareOnce(
+          sharedRecipe.id,
+          makeCopy: () => _copyToOwnRecipes(sharedRecipe, newTitle),
+          stillThere: _hasOwnRecipe,
         );
-        if (source == null) return null;
-
-        final saved = await _addPersonalRecipe(
-          RecipeFactory.newPersonalFrom(
-            source.copyWith(
-              title: newTitle,
-              personalTagIds: const <String>[],
-              personalTags: const <RecipePersonalTag>[],
-              rating: null,
-            ),
-            ownerId: currentUserId.orEmpty(),
-            id: const Uuid().v4(),
-          ),
-        );
-        if (!saved.isSuccess) return null;
+        if (copyId == null) return null;
 
         // The copy exists now, so a failed mark only leaves the share listed;
         // reporting failure would invite a second copy.
@@ -263,6 +258,32 @@ class SharedRecipeViewModel extends BaseSharedContentViewModel<SharedRecipe> {
         return sharedRecipe.id;
       },
     );
+  }
+
+  /// The new recipe's id, or null when nothing was saved.
+  Future<String?> _copyToOwnRecipes(
+    SharedRecipe sharedRecipe,
+    String? newTitle,
+  ) async {
+    final source = await _socialRecipeCoordinator.getSharedRecipeSource(
+      sharedRecipe,
+    );
+    if (source == null) return null;
+
+    final copyId = const Uuid().v4();
+    final saved = await _addPersonalRecipe(
+      RecipeFactory.newPersonalFrom(
+        source.copyWith(
+          title: newTitle,
+          personalTagIds: const <String>[],
+          personalTags: const <RecipePersonalTag>[],
+          rating: null,
+        ),
+        ownerId: currentUserId.orEmpty(),
+        id: copyId,
+      ),
+    );
+    return saved.isSuccess ? copyId : null;
   }
 
   /// Start collaborative editing (triggers copy-on-write)

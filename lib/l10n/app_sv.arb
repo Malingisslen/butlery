@@ -2074,8 +2074,6 @@
   "menuShareMessageLabel": "Delningsmeddelande",
   "menuShareMessageHint": "Meddelande som skickas med menyn",
   "socialShared": "Delat",
-  "socialEditingTogether": "Du redigerar tillsammans med andra",
-  "socialChangesSyncAutomatically": "Ändringar synkas automatiskt med andra deltagare",
   "socialActive": "Aktiv",
   "socialParticipants": "Deltagare",
   "socialViewAll": "Visa alla",
