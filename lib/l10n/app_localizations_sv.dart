@@ -21235,6 +21235,33 @@ class AppLocalizationsSv extends AppLocalizations {
   String get allergenOverrideReset => 'Återställ';
 
   @override
+  String allergenCorrectionOkBy(String sender, String allergen) {
+    return '$sender har markerat $allergen som ok. Appen hittade $allergen.';
+  }
+
+  @override
+  String allergenCorrectionFreeBy(String sender, String allergen) {
+    return '$sender har markerat receptet som fritt från $allergen.';
+  }
+
+  @override
+  String allergenCorrectionContainsBy(String sender, String allergen) {
+    return '$sender har markerat att receptet innehåller $allergen.';
+  }
+
+  @override
+  String get allergenCorrectionOwner => 'Receptets ägare';
+
+  @override
+  String get allergenCorrectionGiver => 'Den du fick receptet av';
+
+  @override
+  String get allergenCorrectionConfirm => 'Ja, det stämmer';
+
+  @override
+  String get allergenCorrectionConfirmed => 'Du har bekräftat det.';
+
+  @override
   String shareAllergensOverridden(String names) {
     return 'Appen hittade $names, men ägaren har markerat det som ok.';
   }

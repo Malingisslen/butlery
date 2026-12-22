@@ -21,8 +21,11 @@ import '../../test_support/base_unit_test.dart';
 import '../../test_support/week_wish_fixtures.dart';
 import '../../infrastructure/factories/recipe_factory.dart';
 import '../../infrastructure/di/test_service_locator.dart';
+import '../../infrastructure/helpers/correction_reader.dart';
 
 void main() {
+  setUp(() => readRecipesAs(kViewerId));
+
   group('MenuService', () {
     late MenuService menuService;
     late List<Recipe> testRecipes;
@@ -355,7 +358,7 @@ void main() {
         return Recipe(
           core: base.core.copyWith(tagResult: tagResult),
           type: base.type,
-        ).copyWith(tagOverrides: overrides);
+        ).copyWith(tagOverrides: overrides).correctedBy();
       }
 
       TagResult glutenTag(
@@ -382,6 +385,31 @@ void main() {
         dayPins: const [],
         trace: const ExtractionTrace(),
         rawPrompt: 'utan gluten',
+      );
+
+      test(
+        "another person's free from is not trusted until the reader says yes",
+        () async {
+          final reader = readRecipesAs('member');
+          final shared = taggedRecipe(
+            'shared',
+            tagResult: glutenTag(TriState.contains),
+            overrides: const TagOverrides(
+              allergenOverrides: {'gluten': TriState.free},
+            ),
+          ).correctedBy('owner');
+          Future<Iterable<String>> picked() async {
+            final menu = await menuService.generateMenuFromParsedRequest(
+              utanGluten(),
+              [shared],
+            );
+            return (menu['middag'] ?? const <Recipe>[]).map((r) => r.id);
+          }
+
+          expect(await picked(), isEmpty);
+          reader.confirm(shared, 'gluten');
+          expect(await picked(), ['shared']);
+        },
       );
 
       test(
@@ -465,7 +493,7 @@ void main() {
         return Recipe(
           core: base.core.copyWith(tagResult: tagResult),
           type: base.type,
-        ).copyWith(tagOverrides: overrides, embeddedParts: parts);
+        ).copyWith(tagOverrides: overrides, embeddedParts: parts).correctedBy();
       }
 
       TagResult freeTag() => TagResult(
@@ -676,7 +704,7 @@ void main() {
         return Recipe(
           core: base.core.copyWith(tagResult: tagResult),
           type: base.type,
-        ).copyWith(tagOverrides: overrides);
+        ).copyWith(tagOverrides: overrides).correctedBy();
       }
 
       TagResult glutenTag(

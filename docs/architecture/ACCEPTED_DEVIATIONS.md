@@ -8762,6 +8762,83 @@ SUPERSEDES, in the BUT-2569 entry above, "since an emptied share reads as "no al
 
 **2026-12-22 — who may push to whom (BUT-2616).** Both callables looked for the target in the CALLER's friend list, which the caller can write, and never read a block, so any account could push any text to any other. `mayNotify` reads the target's list and both block documents. A request the target sent still counts whatever its status, since the answer to a share request is itself a push; a request from the caller counts only while pending. Left as it was: the title and body come from the caller's app and are not filtered, so somebody who may send a friend request can push text with it until it is answered. That includes a stranger to a minor who chose to be findable. An answered request row outlives the friendship, so a former friend the target once sent a request can still push until the target blocks them. Both are narrower than before; default taken, awaiting Malin.
 
+**2026-12-22 — the owner's allergen corrections follow a shared recipe (BUT-2607, Malin "Alla rättningar").** The decision card asked "Ska dina allergirättningar följa med när ett recept delas?", and the chosen option read "Även det du markerat som fritt från något följer med, så andra ser din bedömning." `TagOverrides.splitForSharing` therefore leaves every `allergenOverrides` entry, CONTAINS, FREE and UNKNOWN, on the recipe when "Samarbete" is turned on. Sharing a personal recipe with a group makes a new recipe, and it gets the same corrections (`SocialRecipeCreationService`).
+Consequence: where the owner marked an allergen as free, members see "free from" even when the tagger found the allergen, and everything that reads `AllergenVerdict.effective` for them, menu suggestions included, uses the owner's judgement. A missing baked-in part still reads UNKNOWN (`MissingPartGuard`).
+A copy another user saves (`RecipeFactory.newPersonalFrom`) carries the allergen corrections, without `lastEditedBy` and `lastEditedAt`. Their judgement then decides the verdict on that user's own recipe until the user changes it.
+Not covered by the card, and unchanged: diet corrections, which the app has no way to make (the tag editor offers "Allergener" only), stay with members when they say CONTAINS and are otherwise kept for the owner; added and removed tags are kept for the owner. A correction taken off while the recipe is shared does not come back when sharing stops.
+
+**2026-12-22 — another person's "free from" counts only after a yes (BUT-2607, Malin "Först när de bekräftat").** The decision card asked "Ska ditt ”fritt från” räknas som säkert för dem du delar med?", and the chosen option read "De ser att du markerat det, men menyförslagen litar på det först när de själva tryckt ja. Kräver en ny knapp." The reason on the card: a mistake can give someone else an allergic reaction.
+SUPERSEDES, in the BUT-2607 entry above, "members see "free from" even when the tagger found the allergen, and everything that reads `AllergenVerdict.effective` for them, menu suggestions included, uses the owner's judgement" and "Their judgement then decides the verdict on that user's own recipe until the user changes it". What follows a shared recipe or a copy is unchanged; what it counts for is not.
+- `CorrectionTrust`, which `AllergenVerdict` asks, lets a FREE or UNKNOWN count only for a reader who made it (they own the recipe and `TagOverrides.allergenEditedAt` has a time for that allergen) or has confirmed it. With no known reader nothing but CONTAINS counts.
+- For anyone else a correction can only make the verdict more cautious: CONTAINS counts, FREE leaves the app's own answer, UNKNOWN takes away a FREE and never a CONTAINS. A diet correction other than CONTAINS counts only for the recipe's owner and cannot be confirmed.
+- The time says whose the correction is, and no uid is stored for it. Every copy made for another person loses it. A correction without a time therefore reads as someone else's, also on one's own recipe when it was made before this change: it is shown as "Den du fick receptet av har markerat …" and needs one confirmation. No migration, there being no users before the test group.
+- A confirmation is one person's, for one recipe and one allergen, stored in `users/{uid}/settings/allergen_confirmations` as a fingerprint of the correction, its time, the ingredient lines and whether the app finds the allergen. When any of them changes the confirmation no longer counts. `settings` was already owner-only in `firestore.rules`, erased with the account and exported under `other_settings`, so none of those changed. A confirmation of a recipe that has since been deleted or unshared stays until account erasure. It is kept in Firestore's queue when offline and counts on the phone at once.
+- A recipe read from another person's collection gets that person as `createdBy`, whatever the document says, so a hand-rolled client cannot make its own "free from" pass as the reader's. A dish inside a shared menu, and the recipe stored inside a share from before the snapshot was dropped, keep the `createdBy` the sharer's client wrote, which is forgeable as before (BUT-2339, BUT-2352).
+- An app from before this change does not know the rule and still trusts a shared "free from".
+- The household's shared recipes (BUT-2561 del 3b) and the household week follow the same rule: a dish the owner marked as free joins another adult's suggestions only when that adult has confirmed it.
+**2026-12-22 — a colon heading like "Räkor:" stays a heading (BUT-2626, Malin "Nej, låt den vara rubrik").** Asked: "Ska en kolonrubrik som 'Räkor:' stå kvar som ingrediens för allergikontrollen?" In pasted text, "Räkor:" over "1 citron" and "2 msk dill" becomes the heading of those rows and no ingredient, so a food named only in the heading is not read by the allergen check. Accepted. The one-word labels BUT-1714 and BUT-2242 keep as ingredients ("Mjölk:") stand.
+
+## BUT-2618 — a saved copy of a shared recipe keeps its photos (2026-12-22)
+
+- **Malin's call, 2026-12-22, "Ja, de behålls"**, to "Ska en väns sparade kopia behålla bilderna
+  när du raderar ditt recept?". The card said that it also applies when she deletes the account,
+  and that the policy gets a sentence about it (1.63, section 8).
+- When a recipe is saved as the user's own, `RecipePhotoCopier` copies the photos that lie in
+  another user's `users/{uid}/recipes/` into the saver's folder. Erasing the owner's recipe or
+  account deletes the owner's files and leaves the copy, text and photos. Refused: the server
+  looking for copies before it deletes, since the owner's own files would then stay.
+- **A moderator's delete of the original leaves the copies too.** `ReportTakedowns` removes the
+  reported recipe and its trash copy; nothing looks for saved copies.
+  This part was not asked on the card; it is the default taken.
+- **A photo that could not be copied keeps the old link.** Offline, an error, a file over the
+  upload limit or more than 20 seconds for the recipe: the recipe is saved anyway, there is no
+  later attempt, and the photo disappears when the original's file is deleted.
+- **A photo copied from another user never enters the saver's public profile copy**, as before. Its
+  file is named `shared_*`, also when that copy is copied again, and `isOwnStorageImage` drops the
+  name. A copy of the user's own photo is named `copy_*` and may be shown.
+- Recipes saved before this change are not rewritten.
+
+## SUPERSEDES "it is 2.4.7" in the BUT-2571 entry and extends the BUT-2573 one: a match that does not account for the whole name proves nothing free (BUT-2483, Malin 2026-12-21)
+
+- `kTagGeneratorVersion` is 2.4.8.
+- `MatchCertainty.unexplained` judges each registry match against the recipe line. A match that
+  leaves part of the name unread ("kexchoklad" as "kex", "geisha choklad" as "choklad", "chili
+  cheese" as "chili") adds what it contains, and the name counts as unmatched, as a BUT-2234 dish
+  row does.
+- Malin approved the correction (card "Ja, rätta märkesvarorna"). The word lists in the class are a
+  default taken.
+- A shopping row matched in part still gives its allergy reminder.
+- The saved name (`ingredientsNormalized`) is unchanged. Tagging drops it when it was cut out of a
+  describing word or a brand ("mal" from "mald spiskummin", "ris" from "Risenta müsli").
+- An exact registry name keeps full verdict authority, so an entry that lacks a property still
+  reads free ("blodpudding" of gluten, "potatismos" of milk).
+
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.8" in the BUT-2483 entry above: plant drinks, "free of" claims and rows run together (BUT-2608, BUT-2612, 2026-12-22, default taken)
+
+- `kTagGeneratorVersion` is 2.4.9.
+- A row that says its food is made without what the match is made of ("vegansk mjölk", "dairy-free
+  milk", "äggfri majonnäs") loses what the claim rules out and keeps the rest (`FreeOfClaim`):
+  "vegansk smördeg" still contains gluten. The row is unknown, not free: the app does not know what
+  the product holds instead. "Mjölk eller vegansk mjölk" is milk and unknown for the rest. An entry the registry itself names so ("vegokorv") is read as it stands. "Laktosfri" is no such word, since
+  lactose-free milk still holds milk protein.
+- A row in which several ingredients ran together ("1 kg potatis 2 dl mjölk 1 klick smör") is read
+  piece by piece (`MergedRow`), adds what each piece contains and is never fully known.
+- `FirebaseIngredientRepository` tries the longest ending of the line's name, never under two
+  words, that is itself a registry name ("almond milk" in "unsweetened almond milk") before the
+  fuzzy match, and the last word as an exact name before it is matched fuzzily. The registry's
+  English names count as a food before the last word. Aliases that only describe ("fryst",
+  "färdig", "mix") are not indexed.
+- A shopping row that names a plant version beside the food still gives the food's allergy reminder.
+- A row whose words are also the name of another registry food with an allergen the match lacks
+  ("pannkaka", matched to the pancake mix) is unknown (`RivalName`), unless they are the match's own
+  name. Kinds of meat are left out: "köttfärs" is read as beef mince and stays free of pork. So
+  are sulfites: "torkad frukt" is read as fruit, with the package warning of the BUT-2483 entry.
+- "or" splits a choice and "and" splits an addition, as "eller" and "och" do.
+- The shopping list's own word forms (`swedish_pluralization.dart`) are not changed: saved rows and
+  the server's pantry keys are built from them, so a change would split rows people already have.
+- An exact registry name keeps full verdict authority, as in the entry above. A plant product whose
+  registry entry lacks soy, gluten or nuts still reads free of them until the registry is corrected.
+
 **2026-12-22 — the week's wish lives on the phone that made the week (BUT-2628, default taken, awaiting Malin).** `WeekWishStore` keeps, per account and week in SharedPreferences, the wishes a saved week was built from, at most seven, cleared on an explicit sign-out. The swap suggestions and the default picks for an empty day read them through `WeekWish.fits`. Another device, and another member of a household week, has no wish to read and suggests by the household's allergens and diets only. The alternative, a field on the week document, would put a free-text wish, which can name an allergy, where every household member reads it.
 A suggestion offered after the week was made needs a trusted FREE for the wish's "utan X", also on a recipe with no `tagResult`. That is stricter than `_passesGlobals`, which lets an unlabelled recipe into the generated week (2026-12-04) and stands. A dish the person names (typed search in an empty day, "byt tisdag till pasta") follows only what the wish was to be without, allergens and single ingredients, not its diet or time.
 "Fyll i resten av veckan" draws only recipes the week's wish lets in (`WeekWish.joins`): with something typed only what the wish was to be without binds, with an empty field its diet and time too. An unlabelled recipe passes "utan X" there as in generation, never a diet.

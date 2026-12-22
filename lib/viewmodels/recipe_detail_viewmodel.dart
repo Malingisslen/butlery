@@ -65,6 +65,8 @@ import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
 import 'package:butlery/services/import/import_manager.dart';
+import 'package:butlery/services/tagging/allergen_confirmation_service.dart';
+import 'package:butlery/services/tagging/correction_trust.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/analytics/user_property_bootstrap.dart';
@@ -142,6 +144,7 @@ class RecipeDetailViewModel extends BaseViewModel {
     _recipeServiceSubscription = _recipeService.stateStream.listen(
       (_) => _onRecipeServiceUpdate(),
     );
+    CorrectionTrust.changes.addListener(notifyListeners);
 
     if (logView) {
       _analyticsService.recipe.logRecipeViewed(
@@ -164,6 +167,7 @@ class RecipeDetailViewModel extends BaseViewModel {
   @override
   void dispose() {
     _recipeServiceSubscription?.cancel();
+    CorrectionTrust.changes.removeListener(notifyListeners);
     super.dispose();
   }
 
@@ -564,6 +568,20 @@ class RecipeDetailViewModel extends BaseViewModel {
     );
   }
 
+  /// Stores the user's yes to someone else's "free from" for [allergenKey],
+  /// or takes it back. It counts for this user only and is not written on the
+  /// recipe (BUT-2607). False when it could not be stored.
+  Future<bool> setAllergenConfirmed(
+    String allergenKey, {
+    required bool confirmed,
+  }) async =>
+      await ServiceLocator.tryGet<AllergenConfirmationService>()?.setConfirmed(
+        _recipe,
+        allergenKey,
+        confirmed: confirmed,
+      ) ??
+      false;
+
   /// BUT-678: trigger in-app review prompt at the happy moment.
   /// Best-effort — never propagates failures back into the rating flow.
   Future<void> _maybeRequestInAppReview(double rating) async {
@@ -630,6 +648,11 @@ class RecipeDetailViewModel extends BaseViewModel {
 
     final extracted = result.recipe;
     if (!result.isSuccess || extracted == null) {
+      return ReextractOutcome.failure;
+    }
+    // A pasted text the AI read is re-read by the rules alone, which found no
+    // ingredients in it then either.
+    if (extracted.ingredients.isEmpty && _recipe.ingredients.isNotEmpty) {
       return ReextractOutcome.failure;
     }
 

@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:butlery/services/recipe/recipe_photo_copier.dart';
 import 'package:butlery/services/offline/queued_recipe_writer.dart';
 import 'package:butlery/core/storage/drift/tables/sync_queue.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
@@ -66,6 +67,8 @@ class _MockFeatureFlags extends Mock implements FeatureFlagService {}
 class _MockAuditRepository extends Mock implements FirebaseAuditRepository {}
 
 class MockTaggingService extends Mock implements TaggingService {}
+
+class _MockPhotoCopier extends Mock implements RecipePhotoCopier {}
 
 class _FakeQueuedRecipeWriter extends Fake implements QueuedRecipeWriter {}
 
@@ -226,6 +229,7 @@ void main() {
       NotificationService? Function()? getNotificationService,
       FeatureFlagService? Function()? getFeatureFlags,
       FirebaseAuditRepository? Function()? getAuditRepository,
+      RecipePhotoCopier? Function()? getPhotoCopier,
     }) => UnifiedRecipeService(
       authRepository: mockAuthRepository,
       recipeRepository: mockRecipeRepository,
@@ -248,6 +252,7 @@ void main() {
       getPersonalTagService: () => mockPersonalTagService,
       getFeatureFlags: getFeatureFlags,
       getAuditRepository: getAuditRepository,
+      getPhotoCopier: getPhotoCopier,
     );
 
     setUp(() async {
@@ -897,9 +902,121 @@ void main() {
       );
     });
 
+    // BUT-2607: the toggle goes through the service's own wiring, which the
+    // module's and the helper's suites replace.
+    group('"Samarbete" changes the recipe in place', () {
+      late bool unsent;
+
+      Recipe stored(RecipeType type) => Recipe(
+        core: RecipeFactory.build(
+          id: 'r1',
+          createdBy: 'test_user_123',
+        ).core,
+        type: type,
+        socialData: type == RecipeType.collaborative
+            ? const RecipeSocialData(
+                ownerId: 'test_user_123',
+                memberPermissions: {
+                  'test_user_123': ResourcePermission.admin,
+                  'friend': ResourcePermission.editor,
+                },
+              )
+            : null,
+      );
+
+      Future<void> load(RecipeType type) async {
+        await service.initialize();
+        service.optimisticRestore(stored(type));
+      }
+
+      setUp(() {
+        unsent = false;
+        registerFallbackValue(const RecipeSocialData(ownerId: 'x'));
+        (TestServiceLocator.get<PermissionService>()
+                as mocks.FakePermissionService)
+            .setPermissionState(
+              defaultHasPermission: true,
+              currentUserId: 'test_user_123',
+            );
+        when(
+          () => mockOfflineService.hasUnsentRecipeWrite(any(), any()),
+        ).thenAnswer((_) async => unsent);
+      });
+
+      test('on starts sharing on the server', () async {
+        await load(RecipeType.personal);
+        when(
+          () => mockRecipeRepository.startSharing('r1', any()),
+        ).thenAnswer((_) async => stored(RecipeType.collaborative));
+
+        expect(
+          await service.collaboration.enableCollaborativeEditing('r1', [
+            'friend',
+          ]),
+          isTrue,
+        );
+        expect(service.getRecipeById('r1')!.isCollaborative, isTrue);
+      });
+
+      test('on is refused while the recipe has an unsent edit', () async {
+        await load(RecipeType.personal);
+        unsent = true;
+
+        expect(
+          await service.collaboration.enableCollaborativeEditing('r1', [
+            'friend',
+          ]),
+          isFalse,
+        );
+        verifyNever(() => mockRecipeRepository.startSharing(any(), any()));
+      });
+
+      test('off stops sharing on the server and saves nothing else', () async {
+        await load(RecipeType.collaborative);
+        when(
+          () => mockRecipeRepository.stopSharing('r1'),
+        ).thenAnswer((_) async => stored(RecipeType.personal));
+
+        expect(
+          await service.collaboration.disableCollaborativeEditing('r1'),
+          isTrue,
+        );
+        verify(() => mockRecipeRepository.stopSharing('r1')).called(1);
+        verifyNever(() => mockRecipeRepository.update(any()));
+        expect(service.getRecipeById('r1')!.isPersonal, isTrue);
+      });
+    });
+
     group('Personal Recipe Operations', () {
       setUp(() async {
         await service.initialize();
+      });
+
+      // The copier is asked with the recipes in memory, which is how a
+      // duplicate's photo is told from one just uploaded.
+      test('BUT-2618: a new recipe goes through the photo copier with the '
+          'other recipes in memory', () async {
+        final copier = _MockPhotoCopier();
+        final asked = <List<String>>[];
+        when(
+          () => copier.copyFor(
+            any(),
+            userId: any(named: 'userId'),
+            others: any(named: 'others'),
+          ),
+        ).thenAnswer((call) async {
+          final others = call.namedArguments[#others] as Iterable<Recipe>;
+          asked.add([for (final r in others) r.title]);
+          return RecipePhotoCopies.none;
+        });
+        final fresh = buildService(getPhotoCopier: () => copier);
+        addTearDown(fresh.dispose);
+        await fresh.initialize();
+        fresh.optimisticRestore(RecipeFactory.build(title: 'Original'));
+
+        await fresh.createPersonalRecipe(title: 'Kopia');
+
+        expect(asked.single, contains('Original'));
       });
 
       test(
@@ -1118,7 +1235,11 @@ void main() {
             sourceAuthor: 'Anna Källström',
             relatedRecipeIds: ['owners-other-recipe'],
             tagOverrides: TagOverrides(
-              allergenOverrides: {'gluten': TriState.free},
+              allergenOverrides: {
+                'gluten': TriState.free,
+                'nötter': TriState.contains,
+              },
+              addedTags: {'egen'},
             ),
             personalTags: [
               RecipePersonalTag.manual(tagId: 'tag-1', name: 'Fredagsmys'),
@@ -1145,7 +1266,11 @@ void main() {
           expect(core.hasMissingParts, isTrue);
 
           expect(core.embeddedParts!.single.sourceRecipeId, isNull);
-          expect(core.tagOverrides, isNull);
+          expect(core.tagOverrides!.allergenOverrides, {
+            'gluten': TriState.free,
+            'nötter': TriState.contains,
+          });
+          expect(core.tagOverrides!.addedTags, isEmpty);
           expect(core.relatedRecipeIds, isNull);
           expect(core.personalTags, isNull);
           expect(core.rating, isNull);

@@ -1,3 +1,15 @@
+# Aktiv plan (2026-12-22): BUT-2631 allergivaror hålls isär
+
+Se `tasks/but-2631-plan.md`.
+
+# Aktiv plan (2026-12-22): BUT-2629 sidtext som blev ingredienser
+
+Se `tasks/but-2629-page-text-plan.md`.
+
+# Aktiv plan (2026-12-22): BUT-2625 AI läser inklistrad text utan ingredienser
+
+Se `tasks/but-2625-paste-ai-plan.md`.
+
 # Aktiv plan (2026-12-22): BUT-2625 loggning av inläsning utan ingredienser
 
 Se `tasks/but-2625-logging-plan.md`.

@@ -1,7 +1,7 @@
 # Privacy Policy for Butlery
 
 **Last updated:** December 22, 2026
-**Version:** 1.60
+**Version:** 1.63
 
 ---
 
@@ -156,14 +156,14 @@ We use your personal data for the following purposes:
 - Remind about activity
 
 **AI-assisted features (if you have consented):**
-- Extract and structure recipes from photos and web links
+- Extract and structure recipes from photos and web links, and from text you paste or share to the app when the app itself finds no ingredients in it
 - Suggest weekly menus and recipe enhancements
 
 **Photos of recipes.** A photo of a recipe is first read on your phone, with text recognition from Google (ML Kit) that runs on the phone. The photo is not sent anywhere for that. If the phone cannot read the photo, finds no recipe in it, or it is handwritten, the app asks: “Do you want AI to read the photo? The photo will then be sent to Google to be read.” Only when you say yes is the photo sent to the AI, and your yes is recorded as consent to AI processing. Without that consent our server does not accept the photo.
 
 These features use AI (Google Cloud Vertex AI / Gemini, processed within the EU — see section 6). Content produced with AI assistance — such as a recipe read from a photo or a suggested menu — is generated to help you and is always presented for your review and editing before it is saved; you decide what to keep. In line with the EU AI Act (Regulation (EU) 2024/1689, Article 50), we tell you here when you receive AI-assisted content. Butlery does not use AI chatbots, emotion recognition, or AI-generated media presented as real.
 
-**Samples from AI recipe reading.** When AI reads a recipe from a photo or a web page, we store the text sent to the AI and the AI's answer, but never the image itself. Email addresses, phone numbers, personal identity numbers, street addresses and names are removed first. For a small share of the recipes you import by photo, link or pasted text, we may also let the AI read the recipe when our own parsing has already succeeded, to compare the two. The comparison does not change your recipe. We only do this if you have consented to AI processing. We use the samples to improve Butlery's own recipe reading. They are labelled with a code derived from your user id, never with your name or email. No one can read them in the app, and they are deleted automatically after 30 days, even if you have deleted your account. The AI runs in Google Cloud Vertex AI within the EU (Google's EU multi-region for photos, otherwise europe-west4; europe-west4/the Netherlands for text, otherwise the EU multi-region). Legal basis: your consent. If you withdraw your AI consent, no further comparisons are made.
+**Samples from AI recipe reading.** When AI reads a recipe from a photo, a web page or text you have pasted, we store the text sent to the AI and the AI's answer, but never the image itself. Email addresses, phone numbers, personal identity numbers, street addresses and names are removed first. For a small share of the recipes you import by photo, link or pasted text, we may also let the AI read the recipe when our own parsing has already succeeded, to compare the two. The comparison does not change your recipe. We only do this if you have consented to AI processing. We use the samples to improve Butlery's own recipe reading. They are labelled with a code derived from your user id, never with your name or email. No one can read them in the app, and they are deleted automatically after 30 days, even if you have deleted your account. The AI runs in Google Cloud Vertex AI within the EU (Google's EU multi-region for photos, otherwise europe-west4; europe-west4/the Netherlands for text, otherwise the EU multi-region). Legal basis: your consent. If you withdraw your AI consent, no further comparisons are made.
 
 **Your own allergies and dietary choices (if you have consented):**
 
@@ -322,7 +322,7 @@ If you sign in with Google or Apple, sign-in goes through Firebase Authenticatio
 | Email address on the guest list (an invitation to create an account) | Until the account is created and the email address confirmed. An unused invitation stops being valid after 30 days and is deleted automatically shortly after | Legitimate interest |
 | Sign-in methods from Google or Apple (user ID, email address and name from there, and from Google a link to the profile picture, which is not shown) | Until you remove the sign-in method under Account and security → Sign-in methods or delete the account | Performance of contract |
 | Guest account and everything you saved as a guest, with the AI import counter | Until you create an account, sign out, or 30 days after you last used the app | Performance of contract |
-| Recipes and menus | Until you delete them or the account | Performance of contract |
+| Recipes and menus | Until you delete them or the account. If someone you shared a recipe with has saved their own copy, that copy remains, with the photos, even when you delete the recipe or the account | Performance of contract |
 | The text from the page you imported a recipe from | Until you remove the text, delete the recipe for good or delete the account. While the recipe is in the trash, the text is kept as long as the recipe | Legitimate interest (so that you can compare the recipe with the original) |
 | Your allergies and dietary choices, and when you consented | Until you remove them or delete the account | Explicit consent (Art. 6.1.a and 9.2.a) |
 | Cooked recipes, with the rating and note you add after cooking | Until you delete the account | Performance of contract |
@@ -486,7 +486,7 @@ We may update this policy when:
 For significant changes:
 - We may request renewed consent (if applicable)
 
-**Last change:** December 21, 2026
+**Last change:** December 22, 2026
 **Version history:** Available upon request
 
 ---

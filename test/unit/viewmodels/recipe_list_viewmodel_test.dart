@@ -23,6 +23,7 @@ import '../../infrastructure/factories/mock_factory.dart';
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/mocks/production_mocks.dart';
 import '../../infrastructure/mocks/service_mocks.dart';
+import '../../infrastructure/helpers/correction_reader.dart';
 import 'package:get_it/get_it.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/repositories/interfaces/ratings_repository.dart';
@@ -34,6 +35,8 @@ import 'package:butlery/services/unified/types/service_states.dart';
 class _MockFeatureFlagService extends Mock implements FeatureFlagService {}
 
 void main() {
+  setUp(() => readRecipesAs(kViewerId));
+
   group('RecipeListViewModel', () {
     late RecipeListViewModel viewModel;
     late MockUnifiedRecipeService mockRecipeService;
@@ -1290,10 +1293,13 @@ void main() {
         TagResult t, {
         TagOverrides? overrides,
         String? createdBy,
-      }) => RecipeFactory.build(
-        id: id,
-        createdBy: createdBy,
-      ).copyWith(tagResult: t, tagOverrides: overrides);
+      }) {
+        final recipe = RecipeFactory.build(
+          id: id,
+          createdBy: createdBy,
+        ).copyWith(tagResult: t, tagOverrides: overrides);
+        return overrides == null ? recipe : recipe.correctedBy();
+      }
 
       List<String> ids() => viewModel.recipes.map((r) => r.id).toList();
 
@@ -1349,6 +1355,28 @@ void main() {
               'Adding a second allergen filter must drop the recipe that '
               'contains it, however clean it is for the first one.',
         );
+      });
+
+      test("another person's free from passes the filter once the reader "
+          'confirms it, without a new recipe list', () {
+        final shared = recipeWith(
+          'shared',
+          tagged(allergen: {'gluten': TriState.contains}),
+          overrides: const TagOverrides(
+            allergenOverrides: {'gluten': TriState.free},
+          ),
+        ).correctedBy('owner');
+        final reader = readRecipesAs('member');
+        mockRecipeService.setRecipeState(recipes: [shared]);
+
+        viewModel.toggleAllergenFilter('gluten-free');
+        expect(ids(), isEmpty);
+
+        var told = 0;
+        viewModel.addListener(() => told++);
+        reader.confirm(shared, 'gluten');
+        expect(told, 1);
+        expect(ids(), ['shared']);
       });
 
       test(

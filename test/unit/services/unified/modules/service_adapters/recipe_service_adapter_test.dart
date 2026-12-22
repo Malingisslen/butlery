@@ -80,6 +80,19 @@ void main() {
       await BaseUnitTest.teardownUnit();
     });
 
+    test('a failed sharing change answers null, on and off', () async {
+      const social = RecipeSocialData(ownerId: 'u1');
+      when(
+        () => mockRecipeRepository.startSharing('r1', social),
+      ).thenAnswer((_) async => throw StateError('offline'));
+      when(
+        () => mockRecipeRepository.stopSharing('r1'),
+      ).thenAnswer((_) async => throw StateError('offline'));
+
+      expect(await adapter.startSharing('r1', social), isNull);
+      expect(await adapter.stopSharing('r1'), isNull);
+    });
+
     group('Recipe Operations', () {
       test('should create recipe successfully', () async {
         // Arrange

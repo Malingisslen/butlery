@@ -3246,7 +3246,7 @@
         {
           "from": "vm-menu-generator",
           "to": "svc-user",
-          "payload": ".allergenPreferences — fallback för singelanvändare utan hushåll; varje väg landar i SAMMA MenuAllergenTrust-filter (manuella korrigeringar respekteras, otaggat = UNKNOWN med opt-out)",
+          "payload": ".allergenPreferences — fallback för singelanvändare utan hushåll; varje väg landar i SAMMA MenuAllergenTrust-filter (manuella korrigeringar respekteras; någon annans ”fritt från” först när användaren själv bekräftat det, BUT-2607 CorrectionTrust, otaggat = UNKNOWN med opt-out)",
           "transport": "method call",
           "verified": true
         },
@@ -4706,7 +4706,7 @@
         {
           "from": "vm-recipe-list",
           "to": "svc-tag-editing",
-          "payload": "getEffectiveAllergenStatus(recipe, allergen) per valt filter (AND-logik; FREE läses som UNKNOWN medan ett inbakat delrecept saknas, så receptet exkluderas); recept med taggtäckning <100% eller needsRetagging exkluderas alltid. BUT-2483: allergen- och kostfiltren går som EN mängd genom RecipeChoiceFilter (lib/viewmodels/recipe_list/recipe_choice_filter.dart): ett recept passerar när det är fritt från varje nyckel, eller när ett enda AllergenVerdict.forHousehold-anrop läser varje nyckel som fri eller fri med ett val; receptkortet visar då ”Blir {adjektiv} om du väljer {val}”. Fritextsökningen är oförändrad",
+          "payload": "getEffectiveAllergenStatus(recipe, allergen) per valt filter (AND-logik; någon annans ”fritt från” räknas först när användaren bekräftat det på receptsidan, BUT-2607; FREE läses som UNKNOWN medan ett inbakat delrecept saknas, så receptet exkluderas); recept med taggtäckning <100% eller needsRetagging exkluderas alltid. BUT-2483: allergen- och kostfiltren går som EN mängd genom RecipeChoiceFilter (lib/viewmodels/recipe_list/recipe_choice_filter.dart): ett recept passerar när det är fritt från varje nyckel, eller när ett enda AllergenVerdict.forHousehold-anrop läser varje nyckel som fri eller fri med ett val; receptkortet visar då ”Blir {adjektiv} om du väljer {val}”. Fritextsökningen är oförändrad",
           "transport": "method call",
           "verified": true
         },
@@ -5236,7 +5236,7 @@
     {
       "id": "flow-imp-2",
       "label": "Text/klistra in-import",
-      "description": "Inklistrad text (från extern app, klippbord eller efter social/URL-extraktion) körs genom samma regelbaserade textparser som fotoimporten — ingen skillnad mot foto-vägens parsning bortsett från att OCR-steget saknas.",
+      "description": "Inklistrad text (från extern app, klippbord eller efter social/URL-extraktion) körs genom samma regelbaserade textparser som fotoimporten — ingen skillnad mot foto-vägens parsning bortsett från att OCR-steget saknas. Hittar reglerna inga ingredienser i texten läser AI den en gång, om användaren har samtyckt till AI (BUT-2625).",
       "features": [
         "IMP-05"
       ],
@@ -5258,7 +5258,7 @@
         {
           "from": "vm-text-import",
           "to": "svc-import-manager",
-          "payload": "parseText() → autoParseMulti",
+          "payload": "parseText() → autoParseMulti (aiWhenNoIngredients, utom för text från fotoimporten)",
           "transport": "method-call",
           "verified": true
         },
@@ -5287,6 +5287,13 @@
           "from": "svc-text-import-strategy",
           "to": "svc-import-manager",
           "payload": "Recipe(s) med källartefakt (textPaste). Tillagningstiden kommer från `RecipeTimeExtractor` med strategins `_extractTime` som fallback (2026-08-05).",
+          "transport": "method-call",
+          "verified": true
+        },
+        {
+          "from": "svc-import-manager",
+          "to": "svc-llm-enhancement",
+          "payload": "Hela texten (PastedTextAiStrategy → structureRecipe), högst en gång per text och bara när reglerna läste den som ett enda recept utan ingredienser, med AI-samtycke. Inte för flera recept, text från fotoimporten eller en ensam länk. Hittar AI inga ingredienser står reglernas resultat kvar",
           "transport": "method-call",
           "verified": true
         },
@@ -5417,7 +5424,7 @@
         {
           "from": "v-smart-import",
           "to": "svc-import-manager",
-          "payload": "autoImport(url/text) via SmartImportViewModel",
+          "payload": "autoImport(url/text) via SmartImportViewModel; för inklistrad text med aiWhenNoIngredients, så att AI läser den en gång när reglerna inte hittar några ingredienser (som i flow-imp-2)",
           "transport": "method-call",
           "verified": true
         },
@@ -6601,7 +6608,7 @@
         {
           "from": "vm-shopping-dietary-hints",
           "to": "svc-ingredient-lookup",
-          "payload": "varje varunamn slås upp en gång (hela träffar)",
+          "payload": "varje varunamn slås upp en gång (det raden säkert innehåller, inga gissningar ur ett rättnamn)",
           "transport": "method call",
           "verified": true
         },
@@ -6946,7 +6953,7 @@
     {
       "id": "flow-soc-public-recipes",
       "label": "recept på profilen",
-      "description": "Steg 10E. Ägaren väljer \"Visa på min profil\" i receptets ⋯-meny (eller inställningen \"Nya recept är publika\" för recept hen skriver själv). Appen skriver bara flaggan core.showOnProfile på det egna receptet; reglerna låter bara en verifierad vuxen slå på den. Funktionen syncPublicRecipe läser om receptet, kontot och kopian i en transaktion och skriver en kopia med en vitlista av visningsfält (där ingår receptets instruktionssektioner och inbakade delrecept, de senare bara med rubrik, namn, mängd och status) i users/{uid}/public_recipes, med egna bildkopior i Storage, och flyttar public_profiles.publicRecipeCount med ±1. Andra inloggade läser bara kopian, 20 åt gången; själva receptet förblir stängt för dem.",
+      "description": "Steg 10E. Ägaren väljer \"Visa på min profil\" i receptets ⋯-meny (eller inställningen \"Nya recept är publika\" för recept hen skriver själv). Appen skriver bara flaggan core.showOnProfile på det egna receptet; reglerna låter bara en verifierad vuxen slå på den. Funktionen syncPublicRecipe läser om receptet, kontot och kopian i en transaktion och skriver en kopia med en vitlista av visningsfält (där ingår receptets instruktionssektioner och inbakade delrecept, de senare bara med rubrik, namn, mängd och status) i users/{uid}/public_recipes, med egna bildkopior i Storage (foton som sparats från någon annans recept, filnamn shared_*, tas aldrig med), och flyttar public_profiles.publicRecipeCount med ±1. Andra inloggade läser bara kopian, 20 åt gången; själva receptet förblir stängt för dem.",
       "features": [
         "SOC-06",
         "SOC-21"

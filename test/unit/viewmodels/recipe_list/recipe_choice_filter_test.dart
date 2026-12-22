@@ -11,6 +11,7 @@ import 'package:butlery/viewmodels/recipe_list/recipe_choice_filter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../services/menu/entry_choice_fixtures.dart';
+import '../../../infrastructure/helpers/correction_reader.dart';
 
 /// [butterAndCream] where the cream line's alternatives split the two keys:
 /// grädde carries milk, havregrädde gluten, and the recipe's own verdict is
@@ -34,6 +35,8 @@ Recipe _creamSplitsMilkAndGluten() {
 }
 
 void main() {
+  setUp(() => readRecipesAs(kViewerId));
+
   const milk = RecipeChoiceFilter(allergens: {'mjölk'}, diets: {});
 
   test('a choice recipe passes dairy-free and names the pick', () {
@@ -59,11 +62,13 @@ void main() {
   });
 
   test('a manual "fri" is a plain pass with no name', () {
-    final corrected = butterOrMargarine().copyWith(
-      tagOverrides: const TagOverrides(
-        allergenOverrides: {'mjölk': TriState.free},
-      ),
-    );
+    final corrected = butterOrMargarine()
+        .copyWith(
+          tagOverrides: const TagOverrides(
+            allergenOverrides: {'mjölk': TriState.free},
+          ),
+        )
+        .correctedBy();
 
     final match = milk.match(corrected);
     expect(match, isNotNull);

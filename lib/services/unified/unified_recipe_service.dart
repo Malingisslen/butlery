@@ -56,6 +56,7 @@ import 'package:butlery/services/unified/helpers/personal_recipe_crud.dart';
 import 'package:butlery/services/unified/helpers/recipe_utility_operations.dart';
 import 'package:butlery/services/tagging/tagging_service.dart';
 import 'package:butlery/services/tagging/personal_tag_service.dart';
+import 'package:butlery/services/recipe/recipe_photo_copier.dart';
 
 /// Unified recipe service coordinating personal, social, and real-time recipe operations.
 ///
@@ -98,6 +99,7 @@ class UnifiedRecipeService
   final Future<void> Function(String recipeId, List<String> userIds)?
   _removeRecipientsFromOwnShares;
   final Future<void> Function(String recipeId)? _removeFromWeeklyMenus;
+  final RecipePhotoCopier? Function()? _getPhotoCopier;
   final NotificationService? Function()? _getNotificationService;
   // User-scoped and optional: read when the modules are built, not when the
   // service is constructed.
@@ -258,7 +260,9 @@ class UnifiedRecipeService
     Future<void> Function(String recipeId, List<String> userIds)?
     removeRecipientsFromOwnShares,
     Future<void> Function(String recipeId)? removeFromWeeklyMenus,
+    RecipePhotoCopier? Function()? getPhotoCopier,
   }) : _removeRecipientsFromOwnShares = removeRecipientsFromOwnShares,
+       _getPhotoCopier = getPhotoCopier,
        _removeFromWeeklyMenus = removeFromWeeklyMenus,
        _ingredientIdResolver = ingredientIdResolver,
        _getTaggingService = getTaggingService,
@@ -375,6 +379,8 @@ class UnifiedRecipeService
       getFeatureFlags: () => _getFeatureFlags?.call(),
       getRealtimeSync: () => _getRealtimeSync?.call(),
       getAuditRepository: () => _getAuditRepository?.call(),
+      getPhotoCopier: _getPhotoCopier,
+      getRecipes: () => _recipes,
     );
     _tryGetOfflineService()?.attachRecipeWriter(
       LazyQueuedRecipeWriter(_getServiceAdapter),
@@ -411,12 +417,7 @@ class UnifiedRecipeService
       // after the first sync, so a fresh install would stay empty.
       onRecipeUpdated: _handleDirectRecipeUpdate,
       onRecipeRemoved: _handleDirectRecipeRemoval,
-      hasUnsentWrite: (recipeId) async {
-        final userId = currentUserId;
-        final queue = _tryGetOfflineService();
-        if (userId == null || queue == null) return false;
-        return queue.hasUnsentRecipeWrite(recipeId, userId);
-      },
+      hasUnsentWrite: _hasUnsentWrite,
       readRecipe: (recipeId) => _getRecipeRepository().read(recipeId),
     );
     unawaited(_queueSentSubscription?.cancel());
@@ -461,9 +462,17 @@ class UnifiedRecipeService
       setError: _setError,
       setLoading: (loading) => _isLoading = loading,
       notifyListeners: notifyListeners,
+      hasUnsentWrite: _hasUnsentWrite,
     );
 
     _modulesInitialized = true;
+  }
+
+  Future<bool> _hasUnsentWrite(String recipeId) async {
+    final userId = currentUserId;
+    final queue = _tryGetOfflineService();
+    if (userId == null || queue == null) return false;
+    return queue.hasUnsentRecipeWrite(recipeId, userId);
   }
 
   String? _userIdGetter() => currentUserId;
@@ -513,9 +522,10 @@ class UnifiedRecipeService
     personal = PersonalRecipeOperations(this);
     collaboration = CollaborationManagementModule(
       getRecipes: _recipesGetter,
-      createCollaborativeRecipe: createCollaborativeRecipe,
-      createPersonalRecipe: createRecipeFrom,
-      deleteRecipe: deleteRecipe,
+      startSharing: (recipeId, socialData) =>
+          _utilityOps.startSharing(recipeId, socialData),
+      stopSharing: unshareRecipe,
+      getOwnerDisplayName: _displayNameGetter,
       permissionService: _permissionService,
     );
 

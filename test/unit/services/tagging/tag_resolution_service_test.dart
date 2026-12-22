@@ -9,7 +9,11 @@ import 'package:butlery/services/tagging/tag_resolution_service.dart';
 import 'package:butlery/services/tagging/tag_generator.dart'
     show kTagGeneratorVersion;
 
+import '../../../infrastructure/helpers/correction_reader.dart';
+
 void main() {
+  setUp(() => readRecipesAs(kViewerId));
+
   late TagResolutionService service;
 
   setUp(() {
@@ -35,21 +39,23 @@ void main() {
       createdBy: 'user1',
     );
 
-    return recipe.copyWith(
-      tagResult: autoTags != null
-          ? TagResult(
-              tags: autoTags,
-              allergenStatus: allergenStatus ?? {},
-              dietaryStatus: dietaryStatus ?? {},
-              coverage: coverage,
-              unknownIngredients: [],
-              generatedAt: DateTime.now(),
-              generatorVersion: kTagGeneratorVersion,
-            )
-          : null,
-      tagOverrides: overrides,
-      personalTagIds: personalTagIds,
-    );
+    return recipe
+        .copyWith(
+          tagResult: autoTags != null
+              ? TagResult(
+                  tags: autoTags,
+                  allergenStatus: allergenStatus ?? {},
+                  dietaryStatus: dietaryStatus ?? {},
+                  coverage: coverage,
+                  unknownIngredients: [],
+                  generatedAt: DateTime.now(),
+                  generatorVersion: kTagGeneratorVersion,
+                )
+              : null,
+          tagOverrides: overrides,
+          personalTagIds: personalTagIds,
+        )
+        .correctedBy();
   }
 
   group('TagResolutionService', () {

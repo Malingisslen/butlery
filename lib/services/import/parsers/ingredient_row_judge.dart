@@ -150,7 +150,7 @@ abstract final class IngredientRowJudge {
 
   // A row that names any known food is never dropped on its shape alone: the
   // allergen it carries would go with it.
-  static bool _namesFood(String text) {
+  static bool namesFood(String text) {
     final lower = text.toLowerCase();
     return _allergenCarrier.hasMatch(lower) ||
         _foodWord.hasMatch(lower) ||
@@ -168,7 +168,7 @@ abstract final class IngredientRowJudge {
     final text = _unwrap(line);
     return text.split(_whitespace).length >= 4 &&
         _endsMidSentence.hasMatch(text) &&
-        !_namesFood(text);
+        !namesFood(text);
   }
 
   /// Whether a row with no amount can stay in the ingredient list: a short

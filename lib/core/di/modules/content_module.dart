@@ -63,6 +63,7 @@ import 'package:butlery/repositories/interfaces/ratings_repository.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/unified/unified_menu_service.dart';
 import 'package:butlery/services/recipe/recipe_cooking_service.dart';
+import 'package:butlery/services/recipe/recipe_photo_copier.dart';
 import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/import/spoken_text_reimport_strategy.dart';
 import 'package:butlery/services/import/parser_shadow_sampler.dart';
@@ -216,6 +217,7 @@ class ContentModule implements DIModule {
     ImportManager,
     ParserShadowSampler,
     RecipeCookingService,
+    RecipePhotoCopier,
     MenuService,
     WeeklyMenuPlanRepository,
     WeeklyMenuPlanService,
@@ -350,8 +352,20 @@ class ContentModule implements DIModule {
           if (!app.isRegistered<WeeklyMenuPlanService>()) return;
           await app<WeeklyMenuPlanService>().removeRecipeFromAllPlans(recipeId);
         },
+        getPhotoCopier: () => container<RecipePhotoCopier>(),
       ),
       dispose: (s) => s.dispose(),
+    );
+
+    // BUT-2618: a copied recipe gets its own photo files.
+    container.registerLazySingleton<RecipePhotoCopier>(
+      () => RecipePhotoCopier(
+        storage: app<StorageRepository>(),
+        client: app<http.Client>(),
+        isOnline: () => container.isRegistered<OfflineService>()
+            ? container<OfflineService>().isOnline
+            : true,
+      ),
     );
 
     container.registerLazySingleton<ImportManager>(
@@ -362,6 +376,7 @@ class ContentModule implements DIModule {
         spokenTextReimport: SpokenTextReimportStrategy(
           llm: container<LlmEnhancementService>(),
         ),
+        pastedTextAi: ImportRegistrations.pastedTextAi(container),
       ),
     );
 

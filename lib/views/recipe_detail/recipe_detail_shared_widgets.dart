@@ -244,6 +244,17 @@ abstract final class RecipeDetailSharedWidgets {
         prefs: allergenPrefs,
         choices: _choiceReading(recipe, viewModel, allergenPrefs),
         onResetAllergenOverride: viewModel.resetAllergenOverride,
+        onConfirmAllergen: (key, {required confirmed}) async {
+          final stored = await viewModel.setAllergenConfirmed(
+            key,
+            confirmed: confirmed,
+          );
+          if (stored || !context.mounted) return;
+          SnackBarUtils.showFailure(
+            context,
+            what: context.l10n.commonErrorOccurred,
+          );
+        },
         isTaggingDegraded:
             ServiceLocator.tryGet<TaggingService>()?.isInDegradedMode ?? false,
       ),

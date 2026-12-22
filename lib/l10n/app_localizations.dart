@@ -32577,6 +32577,48 @@ abstract class AppLocalizations {
   /// **'Återställ'**
   String get allergenOverrideReset;
 
+  /// Recipe detail line when someone else marked an allergen as ok that the tagger found. sender is that person's name, or allergenCorrectionOwner / allergenCorrectionGiver.
+  ///
+  /// In sv, this message translates to:
+  /// **'{sender} har markerat {allergen} som ok. Appen hittade {allergen}.'**
+  String allergenCorrectionOkBy(String sender, String allergen);
+
+  /// Recipe detail line when someone else marked the recipe as free from an allergen the tagger could not settle.
+  ///
+  /// In sv, this message translates to:
+  /// **'{sender} har markerat receptet som fritt från {allergen}.'**
+  String allergenCorrectionFreeBy(String sender, String allergen);
+
+  /// Recipe detail line when someone else marked a recipe as containing an allergen the tagger did not find.
+  ///
+  /// In sv, this message translates to:
+  /// **'{sender} har markerat att receptet innehåller {allergen}.'**
+  String allergenCorrectionContainsBy(String sender, String allergen);
+
+  /// Stands in for the name of a shared recipe's owner at the start of a sentence.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptets ägare'**
+  String get allergenCorrectionOwner;
+
+  /// Stands in for the name of whoever a copied recipe came from, at the start of a sentence.
+  ///
+  /// In sv, this message translates to:
+  /// **'Den du fick receptet av'**
+  String get allergenCorrectionGiver;
+
+  /// Button under someone else's free-from correction. Until it is pressed the correction does not count as free for the reader.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ja, det stämmer'**
+  String get allergenCorrectionConfirm;
+
+  /// Added after someone else's free-from correction once the reader has confirmed it.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du har bekräftat det.'**
+  String get allergenCorrectionConfirmed;
+
   /// Allergen line in a shared recipe text when the owner overrode what the tagger found. names is a comma-separated list.
   ///
   /// In sv, this message translates to:

@@ -7,6 +7,8 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/di/modules/content_module.dart';
@@ -15,6 +17,8 @@ import 'package:butlery/repositories/interfaces/comments_repository.dart';
 import 'package:butlery/repositories/interfaces/cook_snap_repository.dart';
 import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
 import 'package:butlery/repositories/interfaces/messaging_repository.dart';
+import 'package:butlery/repositories/interfaces/storage_repository.dart';
+import 'package:butlery/services/recipe/recipe_photo_copier.dart';
 import 'package:butlery/services/cook_snap_service.dart';
 import 'package:butlery/services/offline/sync_queue_source.dart';
 import 'package:butlery/services/offline_service.dart';
@@ -43,6 +47,8 @@ class _Tagging extends Mock implements TaggingService {}
 class _Realtime extends Mock implements RealtimeSyncService {}
 
 class _IngredientRepo extends Mock implements IngredientRepository {}
+
+class _StorageRepo extends Mock implements StorageRepository {}
 
 void main() {
   late GetIt userScope;
@@ -132,7 +138,23 @@ void main() {
     expect(source.messaging(), same(messaging));
   });
 
-  test('a user who signs in again gives the offline store their own '
+  test('the sync queue source copies photos with the signed-in container\'s '
+      'copier, and has none where none is registered', () async {
+    GetIt.instance
+      ..registerSingleton<StorageRepository>(_StorageRepo())
+      ..registerSingleton<http.Client>(
+        MockClient((_) async => http.Response('', 404)),
+      );
+    await offlineService();
+    final source = SyncQueueSource.appSource as OfflineSyncQueueSource;
+
+    expect(source.photoCopier(), same(userScope<RecipePhotoCopier>()));
+
+    await userScope.unregister<RecipePhotoCopier>();
+    expect(source.photoCopier(), isNull);
+  });
+
+  test('a user who signs in again gives the offline store their own'
       'container', () async {
     final first = await offlineService();
     final firstLinks = first.links;

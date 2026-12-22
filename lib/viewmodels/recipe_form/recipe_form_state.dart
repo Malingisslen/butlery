@@ -3,7 +3,9 @@
 import 'dart:convert';
 
 import 'package:butlery/viewmodels/recipe_form/clip_description.dart';
+import 'package:butlery/models/recipe/recipe_owner_fields.dart';
 import 'package:butlery/models/recipe/recipe_ownership.dart';
+import 'package:butlery/services/tagging/correction_trust.dart';
 import 'package:butlery/models/recipe/meal_types.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
@@ -90,6 +92,10 @@ class RecipeFormState extends ChangeNotifier {
   List<String> _imageUrls = [];
   String? _sourceUrl;
   TagOverrides? _tagOverrides;
+
+  /// The signed-in person, when the form was opened as a copy of their own
+  /// recipe.
+  String? _templateOwnerId;
   // No field shows it, but an import's provenance stamp (voice, photo, link)
   // must reach the saved recipe, and an edit must not erase it.
   SourceArtefact? _sourceArtefact;
@@ -316,7 +322,15 @@ class RecipeFormState extends ChangeNotifier {
     _rating = recipe.rating;
     _imageUrls = List<String>.from(recipe.imageUrls);
     _sourceUrl = recipe.sourceUrl;
-    _tagOverrides = recipe.tagOverrides;
+    // A copy of someone else's recipe keeps their corrections as theirs, and
+    // a copy of one's own keeps them as one's own (BUT-2607).
+    final viewerId = CorrectionTrust.viewerId;
+    _tagOverrides = isTemplate
+        ? RecipeOwnerFields.correctionsFor(recipe.core, viewerId)
+        : recipe.tagOverrides;
+    _templateOwnerId = isTemplate && recipe.createdBy == viewerId
+        ? viewerId
+        : null;
     _sourceArtefact = recipe.core.sourceArtefact;
     _sourceAuthor = recipe.core.sourceAuthor;
     _sourceText = recipe.core.sourceText;
@@ -865,6 +879,7 @@ class RecipeFormState extends ChangeNotifier {
       _imageUrls = List<String>.from(
         (draftData['imageUrls'] as List?).orEmpty(),
       );
+      _templateOwnerId = null;
       _tagOverrides = draftData['tagOverrides'] != null
           ? TagOverrides.fromJson(draftData['tagOverrides'])
           : null;
@@ -1034,7 +1049,7 @@ class RecipeFormState extends ChangeNotifier {
         sourceUrl: _sourceUrl?.trim(),
         sourceAuthor: _sourceAuthor,
         sourceText: _sourceText,
-        createdBy: _originalRecipe?.core.createdBy,
+        createdBy: _originalRecipe?.core.createdBy ?? _templateOwnerId,
         createdAt: (_originalRecipe?.createdAt).orNow(),
         updatedAt: clock.now(),
         tagResult: _originalRecipe?.tagResult,
@@ -1072,6 +1087,7 @@ class RecipeFormState extends ChangeNotifier {
     _imageUrls = [];
     _sourceUrl = null;
     _tagOverrides = null;
+    _templateOwnerId = null;
     _sourceArtefact = null;
     _parts.clear();
     _sourceAuthor = null;

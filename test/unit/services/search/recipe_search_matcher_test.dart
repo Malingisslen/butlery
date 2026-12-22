@@ -13,6 +13,8 @@ import 'package:butlery/services/search/recipe_search_matcher.dart';
 import 'package:butlery/services/tagging/tag_generator.dart'
     show kTagGeneratorVersion;
 
+import '../../../infrastructure/helpers/correction_reader.dart';
+
 TagResult _tagResult({
   Set<String> tags = const {},
   Map<String, TriState> dietary = const {},
@@ -64,12 +66,14 @@ Recipe _recipe({
       embeddedParts: embeddedParts,
     ),
     type: RecipeType.personal,
-  );
+  ).correctedBy();
 }
 
 bool _finds(Recipe r, String q) => RecipeSearchMatcher.matches(r, q);
 
 void main() {
+  setUp(() => readRecipesAs(kViewerId));
+
   group('fields', () {
     test(
       'title',
@@ -319,6 +323,20 @@ void main() {
       expect(_finds(untouched, 'glutenfri'), isFalse);
       expect(_finds(corrected, 'vegetarisk'), isTrue);
       expect(_finds(corrected, 'glutenfri'), isTrue);
+    });
+
+    test("another person's free from is findable only once confirmed", () {
+      final shared = _recipe(
+        tagResult: _tagResult(allergen: {'gluten': TriState.contains}),
+        tagOverrides: const TagOverrides(
+          allergenOverrides: {'gluten': TriState.free},
+        ),
+      ).correctedBy('owner');
+      final reader = readRecipesAs('member');
+
+      expect(_finds(shared, 'glutenfri'), isFalse);
+      reader.confirm(shared, 'gluten');
+      expect(_finds(shared, 'glutenfri'), isTrue);
     });
 
     test('a CONTAINS override on a fresh FREE is not findable', () {
