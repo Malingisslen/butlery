@@ -1760,12 +1760,6 @@ abstract class AppLocalizations {
   /// **'Radera meddelandet'**
   String get chatDeleteMessage;
 
-  /// No description provided for @statusConnecting.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ansluter …'**
-  String get statusConnecting;
-
   /// No description provided for @statusSaving.
   ///
   /// In sv, this message translates to:
@@ -15056,12 +15050,6 @@ abstract class AppLocalizations {
   /// **'Ingen redigeringsbehörighet'**
   String get errorNoEditPermission;
 
-  /// No description provided for @errorNoInternetConnection.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ingen internetanslutning'**
-  String get errorNoInternetConnection;
-
   /// No description provided for @errorNoRecipesAvailable.
   ///
   /// In sv, this message translates to:
@@ -15769,18 +15757,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Frånkopplad'**
   String get statusDisconnected;
-
-  /// No description provided for @statusCheckingConnection.
-  ///
-  /// In sv, this message translates to:
-  /// **'Kontrollerar anslutning …'**
-  String get statusCheckingConnection;
-
-  /// No description provided for @statusReconnecting.
-  ///
-  /// In sv, this message translates to:
-  /// **'Återansluter …'**
-  String get statusReconnecting;
 
   /// No description provided for @statusDone.
   ///

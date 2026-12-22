@@ -1123,9 +1123,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatDeleteMessage => 'Delete message';
 
   @override
-  String get statusConnecting => 'Connecting …';
-
-  @override
   String get statusSaving => 'Saving …';
 
   @override
@@ -9577,9 +9574,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorNoEditPermission => 'No edit permission';
 
   @override
-  String get errorNoInternetConnection => 'No internet connection';
-
-  @override
   String get errorNoRecipesAvailable =>
       'No recipes available. Add recipes first.';
 
@@ -10002,12 +9996,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get statusDisconnected => 'Disconnected';
-
-  @override
-  String get statusCheckingConnection => 'Checking connection …';
-
-  @override
-  String get statusReconnecting => 'Reconnecting …';
 
   @override
   String get statusDone => 'Done.';
