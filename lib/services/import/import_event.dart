@@ -3,7 +3,7 @@ import 'package:butlery/services/import/import_manager_result.dart';
 
 /// How the raw material came in. Stored on the parse event, and validated
 /// against the same list by the `logParseEvent` Cloud Function.
-enum ImportChannel { link, text, photo, voice, file }
+enum ImportChannel { link, text, photo, file }
 
 /// The one parse event an import writes (BUT-2238), built from the
 /// [ImportManager]'s final answer so every channel is measured the same way.
@@ -54,9 +54,12 @@ class ImportEvent {
     required Duration elapsed,
   }) {
     final meta = result.metadata ?? const <String, dynamic>{};
-    final outcome = result.isSuccess && result.recipe != null
+    // A recipe without a single ingredient is not a successful reading: the
+    // user has to fill it in.
+    final recipe = result.isSuccess ? result.recipe : null;
+    final outcome = recipe != null && recipe.ingredients.isNotEmpty
         ? 'recipe'
-        : result.needsAssistance
+        : recipe != null || result.needsAssistance
         ? 'assistance'
         : 'failure';
     final quality = meta['overallQuality'];
@@ -91,7 +94,6 @@ class ImportEvent {
     'instagram',
     'url',
     'photo',
-    'voice',
     'text',
     'archive',
     'file',

@@ -36,7 +36,7 @@
         │   to hold more recipes than found, and on request after a good read)
         ▼
 ┌── CLOUD LLM (functions/src/llm/) ────────────────────────────────────────────┐
-│ structureRecipe → Gemini 2.5 Flash Lite (Vertex, europe-west4);              │
+│ structureRecipe → Gemini 2.5 Flash Lite (Vertex, europe-west4), on 404 → 3.1;│
 │ ocrRecipeImage → Gemini 3.1 Flash Lite (Vertex, EU multi-region `eu`).       │
 │ ocrRecipeImage returns every recipe on the page (`recipes[]`, flagged with   │
 │ `continuesFromPreviousPage`; `recipe` stays as the first for old apps) and   │

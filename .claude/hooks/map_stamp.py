@@ -168,6 +168,17 @@ def staged():
 
 
 def self_test():
+    """Drops the GIT_* variables a git hook hands down, which would point the throwaway
+    repo's git calls at the caller's. staged() keeps them: a pathspec commit's index is
+    named by GIT_INDEX_FILE."""
+    saved = {k: os.environ.pop(k) for k in list(os.environ) if k.startswith("GIT_")}
+    try:
+        _self_test_cases()
+    finally:
+        os.environ.update(saved)
+
+
+def _self_test_cases():
     import shutil
     import subprocess
     import tempfile

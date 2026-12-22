@@ -20,7 +20,7 @@ import {
   calculateGeminiCost,
   MAX_TOKENS,
   MODEL_ID,
-  pricingForModel,
+  PRICING_BY_MODEL,
 } from "../llm/gemini-client";
 import { runStructureRecipe } from "../llm/structure-recipe";
 import {
@@ -36,11 +36,15 @@ import {
 // The system prompt and schema ride on every call.
 const PROMPT_OVERHEAD_TOKENS = 4000;
 
+// The dearest model the call could end up on: the text call may fall back.
 function ceilingFor(input: GoldenInput): number {
-  return calculateGeminiCost({
+  const usage = {
     promptTokenCount: Math.ceil(input.text.length / 3) + PROMPT_OVERHEAD_TOKENS,
     candidatesTokenCount: MAX_TOKENS,
-  }, undefined, pricingForModel(MODEL_ID));
+  };
+  return Math.max(
+    ...Object.values(PRICING_BY_MODEL).map((p) => calculateGeminiCost(usage, undefined, p))
+  );
 }
 
 async function main(): Promise<void> {
@@ -63,6 +67,7 @@ async function main(): Promise<void> {
     const inputs = JSON.parse(fs.readFileSync(inputsPath, "utf8")) as GoldenInput[];
     const outcomes: GoldenOutcome[] = [];
     let spent = 0;
+    let otherModel: string | undefined;
 
     for (const input of inputs) {
       if (!mayCall(spent, ceilingFor(input), capUsd)) {
@@ -75,6 +80,7 @@ async function main(): Promise<void> {
           GOLDEN_CI_UID_HASH
         );
         spent += res.estimatedCost;
+        if (res.modelId && res.modelId !== MODEL_ID) otherModel = res.modelId;
         outcomes.push({
           id: input.id,
           title: res.recipe?.title,
@@ -100,6 +106,11 @@ async function main(): Promise<void> {
     }
     console.log(`recipe_from_url: ${summary.calls} calls, $${summary.total_cost_usd.toFixed(5)}`);
     if (summary.over_cap) process.exitCode = 1;
+    if (otherModel) {
+      // The app still works, on the fallback, so nothing else turns red.
+      console.error(`recipe_from_url: ${MODEL_ID} is no longer served; ${otherModel} answered`);
+      process.exitCode = 1;
+    }
   } finally {
     await deleteApp(getApp());
   }

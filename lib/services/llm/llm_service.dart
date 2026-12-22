@@ -319,8 +319,8 @@ class LlmService extends BaseService {
   ///   - `ai_enabled` (master) — kills every LLM-fronted feature.
   ///   - `llm_parser_enabled` (per-feature) — kills only recipe parsing.
   ///
-  /// Both Remote Config keys default to true via the server `defaults`
-  /// map. We fail open if Remote Config is unreachable: the server-side
+  /// Both keys default to true in `FeatureFlagService`, which hands the
+  /// defaults to Remote Config at startup. We fail open: the server-side
   /// gate inside `structureRecipe` / `ocrRecipeImage` is the authoritative
   /// enforcement layer; the client check exists to short-circuit UI
   /// before the user spends rate-limit tokens.

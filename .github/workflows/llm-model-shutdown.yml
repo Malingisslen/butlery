@@ -1,0 +1,134 @@
+# BUT-2596: warns before Google closes an AI model the server calls. The dates
+# live in functions/src/llm/model-shutdown-dates.ts. It also reads the
+# production log for the fallback's own warning, which means a model is closed
+# already. Either one opens an issue for Malin (or comments on the open one)
+# and turns this run red.
+name: AI model shutdown dates
+
+on:
+  schedule:
+    - cron: "15 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  closed:
+    name: Models production no longer reaches
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      models: ${{ steps.logs.outputs.models }}
+    env:
+      FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud (WIF)
+        id: wif
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2.1.13 — BUT-790 SHA-pin
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Guard — project matches the environment
+        env:
+          WIF_PROJECT_ID: ${{ steps.wif.outputs.project_id }}
+        run: |
+          # The environment's variable, the `.firebaserc` production alias and
+          # the WIF token must all name the same project before anything runs.
+          [ -n "$FIREBASE_PROJECT_ID" ] || { echo "::error::vars.FIREBASE_PROJECT_ID is empty for the production environment." >&2; exit 1; }
+          [ "$FIREBASE_PROJECT_ID" = "$(jq -r '.projects.production // empty' .firebaserc)" ]             || { echo "::error::vars.FIREBASE_PROJECT_ID ($FIREBASE_PROJECT_ID) is not the production alias in .firebaserc." >&2; exit 1; }
+          [ "$WIF_PROJECT_ID" = "$FIREBASE_PROJECT_ID" ]             || { echo "::error::The WIF token belongs to '$WIF_PROJECT_ID', not '$FIREBASE_PROJECT_ID'." >&2; exit 1; }
+          echo "GOOGLE_CLOUD_PROJECT=$FIREBASE_PROJECT_ID" >> "$GITHUB_ENV"
+
+      - name: Read the fallback warnings
+        id: logs
+        run: |
+          set -euo pipefail
+          # Model ids only; these log rows carry no user id and no recipe text.
+          gcloud logging read \
+            'jsonPayload.event=("structure_recipe.text_model_not_found" OR "ocr_recipe_image.vision_model_not_found")' \
+            --project "$FIREBASE_PROJECT_ID" --freshness=8d --limit=1000 \
+            --format='value(jsonPayload.failedModelId)' > "$RUNNER_TEMP/models.txt"
+          # A model already replaced has no row in the dates file any more.
+          models="$(sort -u "$RUNNER_TEMP/models.txt" | jq -Rnc \
+            --rawfile dates functions/src/llm/model-shutdown-dates.ts \
+            '[inputs | select(length > 0) | select(. as $id | $dates | contains("\"\($id)\":"))]')"
+          echo "$models"
+          echo "models=$models" >> "$GITHUB_OUTPUT"
+
+  check:
+    needs: closed
+    # A failed log read must not silence the date check.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: functions/package-lock.json
+
+      - working-directory: functions
+        run: npm ci
+
+      - name: Find models close to shutdown
+        id: check
+        working-directory: functions
+        run: |
+          set -euo pipefail
+          warnings="$(npx ts-node src/admin/check-model-shutdown.ts)"
+          echo "$warnings"
+          echo "warnings=$warnings" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update the issue
+        uses: actions/github-script@v7
+        env:
+          WARNINGS: ${{ steps.check.outputs.warnings }}
+          CLOSED: ${{ needs.closed.outputs.models }}
+        with:
+          script: |
+            const OWNER_HANDLE = 'Malingisslen';
+            const TITLE = 'AI-modell behöver bytas';
+            const warnings = JSON.parse(process.env.WARNINGS);
+            const closed = JSON.parse(process.env.CLOSED || '[]');
+            const { owner, repo } = context.repo;
+            const open = await github.paginate(github.rest.issues.listForRepo, {
+              owner, repo, state: 'open', creator: 'github-actions[bot]', per_page: 100,
+            });
+            const issue = open.find((i) => i.title === TITLE && !i.pull_request);
+
+            // An open issue stays open: a week without imports logs nothing, so
+            // silence does not prove that a closed model answers again.
+            if (warnings.length === 0 && closed.length === 0) return;
+
+            const list = [
+              ...closed.map((id) => `- \`${id}\` svarar inte längre. Appen läser med reservmodellen.`),
+              ...warnings.filter((w) => !closed.includes(w.modelId)).map((w) => w.daysLeft >= 0
+                ? `- \`${w.modelId}\` kan stängas ${w.shutdownOn}, om ${w.daysLeft} dagar`
+                : `- \`${w.modelId}\` kunde stängas redan ${w.shutdownOn}`),
+            ].join('\n');
+            const body = `@${OWNER_HANDLE} En AI-modell som läser recept i appen behöver bytas:\n\n${list}\n\n` +
+              'Be Claude välja en ersättare och jämföra den med dagens modell. ' +
+              'Datumen ligger i `functions/src/llm/model-shutdown-dates.ts`, ' +
+              'arbetsgången i `docs/architecture/llm-versions.md`. Stäng ärendet när bytet är klart.';
+            if (issue) {
+              await github.rest.issues.createComment({
+                owner, repo, issue_number: issue.number, body,
+              });
+            } else {
+              await github.rest.issues.create({
+                owner, repo, title: TITLE, body, assignees: [OWNER_HANDLE],
+              });
+            }
+            core.setFailed(`Needs replacing: ${[...new Set([...closed, ...warnings.map((w) => w.modelId)])].join(', ')}`);
