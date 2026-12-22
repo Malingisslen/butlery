@@ -9011,7 +9011,7 @@ abstract class AppLocalizations {
   /// Subtitle explaining what the activity-broadcast toggle controls (BUT-906)
   ///
   /// In sv, this message translates to:
-  /// **'När detta är på ser dina vänner när du lagar och delar recept, och när du knuffar dem.'**
+  /// **'När detta är på ser dina vänner vilka recept du lagar. De kan också se när du delar ett recept med en grupp.'**
   String get privacyShareActivitySubtitle;
 
   /// Header above the per-event-type activity-feed toggles (BUT-1220)
@@ -9497,7 +9497,7 @@ abstract class AppLocalizations {
   /// No description provided for @feedEmptyDescription.
   ///
   /// In sv, this message translates to:
-  /// **'När dina vänner lagar mat eller delar recept dyker det upp här.'**
+  /// **'När dina vänner lagar mat dyker det upp här. Recept de delar med en grupp kan också synas.'**
   String get feedEmptyDescription;
 
   /// No description provided for @feedEmptyNoFriendsTitle.
@@ -9509,7 +9509,7 @@ abstract class AppLocalizations {
   /// No description provided for @feedEmptyNoFriendsSubtitle.
   ///
   /// In sv, this message translates to:
-  /// **'När du följer vänner ser du deras matlagning och delade recept här.'**
+  /// **'När du har vänner i Butlery ser du här vad de lagar. Recept de delar med en grupp kan också synas.'**
   String get feedEmptyNoFriendsSubtitle;
 
   /// No description provided for @feedEmptyNoFriendsCta.

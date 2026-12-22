@@ -9,6 +9,7 @@ import 'package:butlery/core/utils/notification_helper.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
 import 'package:butlery/services/notifications/notification_types.dart';
 import 'package:butlery/services/permission_service.dart';
+import 'package:butlery/services/recipe/recipe_photo_copier.dart';
 import 'package:butlery/services/parsing/sanitizers/recipe_sanitizer.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/repositories/firebase/rate_limit_stamp.dart';
@@ -265,28 +266,32 @@ class RecipeSharingManager {
         memberDisplayNames: memberDisplayNames,
       );
 
-      // Emit activity event (fire-and-forget)
-      try {
-        // The feed shows the dish for a share, which has no cook-snap photo.
-        // A re-shared collaborative recipe may belong to someone else, and
-        // the event reaches every friend of the sharer, so only the sharer's
-        // own photo goes out.
-        final List<String> shareImages = isAlreadyCollaborative
-            ? const []
-            : recipeToShare.imageUrls;
-        final firstImage = shareImages
-            .where((u) => u.trim().isNotEmpty)
-            .firstOrNull;
-        _activityFeedService.emitEvent(
-          ActivityEventType.shared,
-          finalRecipeId,
-          recipeToShare.title,
-          extraData: {
-            'memberCount': memberIds.length,
-            'recipeImageUrl': ?firstImage,
-          },
-        );
-      } catch (_) {}
+      // Emit activity event (fire-and-forget). It reaches every friend of the
+      // sharer, so only a share with a group makes one: a share with chosen
+      // friends stays between them (BUT-2647, Malin 2026-12-22).
+      if (categoryIds != null && categoryIds.isNotEmpty) {
+        try {
+          // The feed shows the dish for a share, which has no cook-snap photo.
+          // A re-shared collaborative recipe may belong to someone else, so
+          // only the sharer's own photo goes out.
+          final userId = _getCurrentUserId();
+          final firstImage = isAlreadyCollaborative || userId == null
+              ? null
+              : RecipePhotoCopier.firstOwnPhoto(
+                  recipeToShare.imageUrls,
+                  userId,
+                );
+          _activityFeedService.emitEvent(
+            ActivityEventType.shared,
+            finalRecipeId,
+            recipeToShare.title,
+            extraData: {
+              'memberCount': memberIds.length,
+              'recipeImageUrl': ?firstImage,
+            },
+          );
+        } catch (_) {}
+      }
 
       AppLogger.success('✅ Recipe sharing completed successfully');
       return finalRecipeId;

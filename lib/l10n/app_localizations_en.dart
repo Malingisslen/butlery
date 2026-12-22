@@ -5821,7 +5821,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyShareActivitySubtitle =>
-      'When on, your friends see when you cook and share recipes, and when you nudge them.';
+      'When on, your friends see which recipes you cook. They can also see when you share a recipe with a group.';
 
   @override
   String get privacyActivityTypesTitle => 'What\'s shared';
@@ -6124,14 +6124,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get feedEmptyDescription =>
-      'When your friends cook or share recipes, it will show up here.';
+      'When your friends cook, it shows up here. Recipes they share with a group can show too.';
 
   @override
   String get feedEmptyNoFriendsTitle => 'Add friends to get started';
 
   @override
   String get feedEmptyNoFriendsSubtitle =>
-      'When you follow friends, you\'ll see their cooking and shared recipes here.';
+      'Once you have friends in Butlery, you see here what they cook. Recipes they share with a group can show too.';
 
   @override
   String get feedEmptyNoFriendsCta => 'Find friends';

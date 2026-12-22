@@ -24,9 +24,9 @@ import 'package:butlery/repositories/interfaces/cook_snap_repository.dart';
 import 'package:butlery/repositories/interfaces/friends_repository.dart';
 import 'package:butlery/services/connectivity_monitoring_service.dart';
 import 'package:butlery/services/cook_snap_service.dart';
+import 'package:butlery/services/moderation/content_filter_service.dart';
 import 'package:butlery/services/image_picker_service.dart';
 import 'package:butlery/services/social/activity_feed_service.dart';
-import 'package:butlery/models/social/activity_event.dart';
 import 'package:butlery/services/upload/image_upload_service.dart';
 import 'package:butlery/services/user_service.dart';
 
@@ -56,19 +56,25 @@ class _FakeFriendsRepository extends Fake implements FriendsRepository {}
 class _MockImageUploadService extends Mock implements ImageUploadService {}
 
 /// Captures the fire-and-forget activity-feed broadcast so the test can assert
-/// the cooked-event extraData carries the full album. Only [emitEvent] is hit.
+/// the feed is handed the full album.
 class _CapturingActivityFeedService extends Fake
     implements ActivityFeedService {
-  final List<Map<String, dynamic>?> emittedExtraData = [];
+  final List<({List<String> photoUrls, DateTime cookedAt, String? caption})>
+  emitted = [];
 
   @override
-  Future<void> emitEvent(
-    ActivityEventType type,
-    String recipeId,
-    String recipeTitle, {
-    Map<String, dynamic>? extraData,
+  Future<void> emitCookedPhotos({
+    required String recipeId,
+    required String recipeTitle,
+    required DateTime cookedAt,
+    required List<String> photoUrls,
+    String? caption,
   }) async {
-    emittedExtraData.add(extraData);
+    emitted.add((
+      photoUrls: photoUrls,
+      cookedAt: cookedAt,
+      caption: caption,
+    ));
   }
 }
 
@@ -142,13 +148,16 @@ void main() {
 
   // recipeAuthorId == current user → the author-notification branch (and its
   // NotificationService resolution) stays out of the flow under test.
-  Future<CookSnapAddResult?> addSnap({CookSnapVisibility? visibility}) {
+  Future<CookSnapAddResult?> addSnap({
+    CookSnapVisibility? visibility,
+    String? caption,
+  }) {
     return service.addCookSnap(
       recipeId: 'recipe-1',
       recipeAuthorId: _testUserId,
       recipeName: 'Köttbullar',
       source: ImageSource.gallery,
-      caption: null,
+      caption: caption,
       visibility: visibility ?? CookSnapVisibility.sameAsRecipe,
     );
   }
@@ -198,6 +207,37 @@ void main() {
         );
       },
     );
+  });
+
+  group('CookSnapService and the friends feed (BUT-2647)', () {
+    late _CapturingActivityFeedService activityFeed;
+
+    setUp(() {
+      activityFeed = _CapturingActivityFeedService();
+      TestServiceLocator.registerMock<ActivityFeedService>(activityFeed);
+      TestServiceLocator.registerMock<ContentFilterService>(
+        ContentFilterService(),
+      );
+    });
+
+    test('an onlyMe photo is saved but never put in the feed', () async {
+      await addSnap(visibility: CookSnapVisibility.onlyMe);
+
+      expect(repository.saved, hasLength(1));
+      expect(activityFeed.emitted, isEmpty);
+    });
+
+    test("a photo with the recipe's audience is put in the feed, dated when "
+        'the snap was made', () async {
+      await addSnap(caption: 'Mums');
+
+      expect(activityFeed.emitted, hasLength(1));
+      expect(activityFeed.emitted.single.caption, 'Mums');
+      expect(
+        activityFeed.emitted.single.cookedAt,
+        repository.saved.single.createdAt,
+      );
+    });
   });
 
   group('CookSnapService — multi-photo album write-chain (BUT-949)', () {
@@ -282,16 +322,14 @@ void main() {
         );
 
         expect(
-          activityFeed.emittedExtraData,
+          activityFeed.emitted,
           hasLength(1),
           reason: 'exactly one cooked event is broadcast',
         );
         expect(
-          activityFeed.emittedExtraData.single?['photoUrls'],
+          activityFeed.emitted.single.photoUrls,
           equals(saved.photoUrls),
-          reason:
-              'the feed carousel renders from extraData[photoUrls]; dropping '
-              'it blanks the carousel',
+          reason: 'the feed carousel draws these; dropping one blanks it',
         );
       },
     );

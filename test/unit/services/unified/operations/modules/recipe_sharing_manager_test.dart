@@ -315,21 +315,25 @@ void main() {
           ).thenAnswer((_) async {});
         }
 
-        test('a share is announced on the injected activity feed', () async {
-          mockParentService.setCollaborativeState(shouldSucceed: true);
-          stubNotifications();
+        test(
+          'a group share is announced on the injected activity feed',
+          () async {
+            mockParentService.setCollaborativeState(shouldSucceed: true);
+            stubNotifications();
 
-          final sharedId = await sharingManager.shareRecipe(
-            recipeId: 'personal_1',
-            memberIds: ['user_456'],
-            memberDisplayNames: {'user_456': 'Member One'},
-          );
+            final sharedId = await sharingManager.shareRecipe(
+              recipeId: 'personal_1',
+              memberIds: ['user_456'],
+              memberDisplayNames: {'user_456': 'Member One'},
+              categoryIds: ['group_1'],
+            );
 
-          expect(sharedId, isNotNull);
-          expect(activityFeed.events, [
-            (type: ActivityEventType.shared, recipeId: sharedId!),
-          ]);
-        });
+            expect(sharedId, isNotNull);
+            expect(activityFeed.events, [
+              (type: ActivityEventType.shared, recipeId: sharedId!),
+            ]);
+          },
+        );
 
         test('shareRecipient drops a blocked friend before anything is '
             'written', () async {

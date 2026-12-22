@@ -3670,6 +3670,13 @@
           "verified": false
         },
         {
+          "from": "svc-social-share",
+          "to": "svc-activity-feed",
+          "payload": "emitEvent(shared, receptid, titel, extraData:{memberCount, recipeImageUrl}) bara när en grupp är vald (categoryIds); en delning med en enda vän skriver inget",
+          "transport": "method call",
+          "verified": true
+        },
+        {
           "from": "v-feed",
           "to": "svc-social-request",
           "payload": "requestRecipeShare {ownerId, recipeId, recipeTitle}",
@@ -7322,21 +7329,21 @@
         {
           "from": "svc-cook-snap",
           "to": "svc-activity-feed",
-          "payload": "emitEvent(cooked, recipeId, recipeName, extraData:{photoUrls,caption}) — fire-and-forget, respekterar master- och per-typ-opt-out",
+          "payload": "emitCookedPhotos(recipeId, recipeTitle, cookedAt, photoUrls, caption): aldrig för ett foto med “Bara jag”; respekterar master- och per-typ-opt-out; ett köat foto räknas till dagen det köades",
           "transport": "method call",
           "verified": true
         },
         {
           "from": "svc-activity-feed",
           "to": "repo-activity-event",
-          "payload": "addEvent(ActivityEvent)",
+          "payload": "updateExtraData på dagens rad för rätten (cooked_<uid>_<receptid>_<dag>); finns ingen sådan rad → addEvent(ActivityEvent)",
           "transport": "method call",
           "verified": true
         },
         {
           "from": "repo-activity-event",
           "to": "ds-activity-events",
-          "payload": "activity_events-dokument skapas + stämpeln users/{uid}/rate_limits/activity_events i samma batch",
+          "payload": "extraData på raden uppdateras, eller activity_events-dokument skapas + stämpeln users/{uid}/rate_limits/activity_events i samma batch",
           "transport": "Firestore create",
           "verified": true
         },
@@ -7395,7 +7402,7 @@
     {
       "id": "flow-soc-5",
       "label": "aktivitetsflöde",
-      "description": "Flödesfliken visar vänners cook-snaps och receptdelningar, paginerat och filtrerbart. Läser samma activity_events-samling som cook-snap-flödet skriver till. Ett flödeskort visar receptbilden (activity_event.recipeImageUrl, som recipe_sharing_manager skriver vid delning) när inget foto finns.",
+      "description": "Flödesfliken visar vad vänner har lagat, med eller utan foto (BUT-2647), och recept de delat från en grupps sida, paginerat och filtrerbart. En delning med en enda vän skriver ingen händelse. Läser samma activity_events-samling som Klart- och cook-snap-flödena skriver till. Ett flödeskort utan foto visar receptbilden (activity_event.recipeImageUrl, bara avsändarens egen); en lagad rätt utan bild får en tom bildruta.",
       "features": [
         "SOC-17"
       ],
@@ -9523,6 +9530,27 @@
           "verified": true
         },
         {
+          "from": "vm-cook-record",
+          "to": "svc-activity-feed",
+          "payload": "emitCooked(recept, cookedAt) när kokningen är sparad, eller efter 2 s utan svar (köas då bredvid den); titel och egen receptbild, aldrig betyg eller anteckning; ett fel här stoppar inte kokningen",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-activity-feed",
+          "to": "repo-activity-event",
+          "payload": "addEvent med fast id cooked_<uid>_<receptid>_<dag>: en rad per rätt och dag; finns en fotorad redan nekar reglerna skrivningen och fotoraden står kvar",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "repo-activity-event",
+          "to": "ds-activity-events",
+          "payload": "activity_events-dokument skapas + stämpeln users/{uid}/rate_limits/activity_events i samma batch",
+          "transport": "Firestore create",
+          "verified": true
+        },
+        {
           "from": "v-cooked-finish-flow",
           "to": "v-cooked-leftovers",
           "payload": "efter registreringen: offerCookedPantry → CookedPantryFlow.offer(recept, portioner)",
@@ -9562,6 +9590,20 @@
           "to": "ds-cook-events",
           "payload": "batch: radera händelsen + cookCount −1 (och återställ lastCookedAt när det fortfarande är denna kokning); reglerna kräver undoneCookEventId",
           "transport": "Firestore write",
+          "verified": true
+        },
+        {
+          "from": "vm-cook-record",
+          "to": "svc-activity-feed",
+          "payload": "Ångra: retractCooked(recipeId, cookedAt), även efter 2 s utan svar; inte när raden aldrig skrevs",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-activity-feed",
+          "to": "repo-activity-event",
+          "payload": "removeEvent(id) → raden raderas, med ett foto som lagts till efteråt",
+          "transport": "method call",
           "verified": true
         },
         {

@@ -129,7 +129,10 @@ void main() {
     BaseUnitTest.resetMocks();
   });
 
-  Future<void> share(Recipe recipe) async {
+  Future<void> share(
+    Recipe recipe, {
+    List<String>? groupIds = const ['group-1'],
+  }) async {
     parent.setRecipeState(
       currentUserId: 'user_123',
       currentUserDisplayName: 'Current User',
@@ -140,6 +143,7 @@ void main() {
       recipeId: recipe.id,
       memberIds: ['user_456'],
       memberDisplayNames: {'user_456': 'Member One'},
+      categoryIds: groupIds,
     );
     expect(id, isNotNull);
   }
@@ -179,4 +183,24 @@ void main() {
       expect(feed.extraData.single!.containsKey('recipeImageUrl'), isFalse);
     },
   );
+
+  test('a share with one chosen friend never reaches the feed, which every '
+      'friend reads (BUT-2647)', () async {
+    await share(_personal('r3', const []), groupIds: null);
+    await share(_personal('r4', const []), groupIds: const []);
+
+    expect(feed.extraData, isEmpty);
+  });
+
+  test("a photo copied from another user is not sent as the sharer's own "
+      '(BUT-2618)', () async {
+    const own =
+        'https://firebasestorage.googleapis.com/v0/b/'
+        'butlery-prod.firebasestorage.app/o/users%2Fuser_123%2Frecipes%2F';
+    await share(
+      _personal('r5', ['${own}shared_a.jpg?alt=media', '${own}b.jpg']),
+    );
+
+    expect(feed.extraData.single!['recipeImageUrl'], '${own}b.jpg');
+  });
 }

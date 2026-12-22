@@ -5736,7 +5736,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get privacyShareActivitySubtitle =>
-      'När detta är på ser dina vänner när du lagar och delar recept, och när du knuffar dem.';
+      'När detta är på ser dina vänner vilka recept du lagar. De kan också se när du delar ett recept med en grupp.';
 
   @override
   String get privacyActivityTypesTitle => 'Vad som delas';
@@ -6032,14 +6032,14 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get feedEmptyDescription =>
-      'När dina vänner lagar mat eller delar recept dyker det upp här.';
+      'När dina vänner lagar mat dyker det upp här. Recept de delar med en grupp kan också synas.';
 
   @override
   String get feedEmptyNoFriendsTitle => 'Lägg till vänner för att komma igång';
 
   @override
   String get feedEmptyNoFriendsSubtitle =>
-      'När du följer vänner ser du deras matlagning och delade recept här.';
+      'När du har vänner i Butlery ser du här vad de lagar. Recept de delar med en grupp kan också synas.';
 
   @override
   String get feedEmptyNoFriendsCta => 'Hitta vänner';

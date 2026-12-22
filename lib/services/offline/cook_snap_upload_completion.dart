@@ -84,6 +84,9 @@ class CookSnapUploadCompletion extends GroupedUploadCompletion<CookSnap> {
       photoUrls: [for (final r in photos) r.uploadedUrl!],
       thumbnailUrl: photos.first.uploadedThumbnailUrl,
       caption: meta['caption'] as String?,
+      // When it was cooked, not when the connection came back: the feed keeps
+      // one row per dish and day.
+      createdAt: photos.first.queuedAt,
       visibility: CookSnapVisibility.values.firstWhere(
         (v) => v.name == meta['visibility'],
         orElse: () => CookSnapVisibility.sameAsRecipe,

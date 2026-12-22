@@ -1,6 +1,9 @@
 # Aktiv plan (2026-12-22): BUT-2643 och BUT-2642 delning av listor och recept <!-- claim-lint:ok ticket ids, not a count -->
 
 Se `tasks/but-2643-sharing-plan.md`.
+# Aktiv plan (2026-12-22): BUT-2647 lagat utan foto i vänners flöde
+
+Se `tasks/but-2647-plan.md`.
 
 # Aktiv plan (2026-12-22): BUT-2636 korta ingrediensrader som försvinner vid import
 
