@@ -19,6 +19,12 @@ class IngredientLine {
   /// Every name on the line matched a database row.
   final bool known;
 
+  /// The name when a row was found but does not account for all of
+  /// it ("kexchoklad" matched to "kex"): [ingredients] then say what it
+  /// contains and nothing about what it is free of, so it is not [known].
+  /// For a line of several names, the first such name.
+  final String? partialName;
+
   final double? grams;
 
   /// The lookup of each of [names] on its own, so a part of the line can be
@@ -35,6 +41,7 @@ class IngredientLine {
     required this.names,
     required this.ingredients,
     required this.known,
+    this.partialName,
     this.grams,
     this.parts = const [],
     this.choice,
@@ -44,6 +51,7 @@ class IngredientLine {
     names: names,
     ingredients: ingredients,
     known: known,
+    partialName: partialName,
     grams: grams,
     parts: parts,
     choice: choice,

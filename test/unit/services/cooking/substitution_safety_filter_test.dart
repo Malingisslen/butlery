@@ -155,9 +155,30 @@ void main() {
       );
 
       expect(kept.map((s) => s.name), ['havregrädde']);
-      // Premise: without the whole-name rule this candidate reads clear.
-      expect(rowReading, isA<IngredientAllergenClear>());
+      expect(rowReading, isA<IngredientAllergenUnknown>());
     });
+
+    test(
+      'a name the lookup shortens is excluded though its row is clear',
+      () async {
+        when(() => repo.findByName('blomkal')).thenAnswer(
+          (_) async => _row('cauliflower', 'blomkål', {'plant-based'}),
+        );
+
+        final kept = await filter().safeFor(
+          candidates: [_sub('hackad blomkål'), _sub('havregrädde')],
+          allergenKeys: {'mjölk'},
+        );
+        final rowReading = await filter().containedKeys(
+          ingredientName: 'hackad blomkål',
+          allergenKeys: {'mjölk'},
+        );
+
+        expect(kept.map((s) => s.name), ['havregrädde']);
+        // Premise: as a row the name reads clear.
+        expect(rowReading, isA<IngredientAllergenClear>());
+      },
+    );
 
     test('a substitute offering alternatives is excluded', () async {
       final kept = await filter().safeFor(

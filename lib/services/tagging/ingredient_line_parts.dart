@@ -1,6 +1,8 @@
+import 'package:butlery/constants/grocery_brands.dart';
 import 'package:butlery/constants/known_ingredients.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/tagging/ingredient_line.dart';
+import 'package:butlery/services/tagging/match_certainty.dart';
 import 'package:butlery/utils/text/ingredient_alternatives.dart';
 import 'package:butlery/utils/text/ingredient_normalizer.dart';
 import 'package:butlery/utils/text/ingredient_parser.dart';
@@ -76,6 +78,31 @@ abstract final class IngredientLineParts {
 
     final alternatives = IngredientAlternatives.split(raw, isKnown: isKnown);
     final seen = <String>{};
+    // The saved name can be cut out of another word. Out of a describing word
+    // or a brand it is no food of the line ("mal", a fish, in "mald
+    // spiskummin"; "ris" in "Risenta müsli"); out of a food's name the food
+    // itself is still to be read ("kex" in "kexchoklad") (BUT-2483).
+    var savedNameCut = false;
+    bool isOfLine(({String parsed, String normalized}) part) {
+      final from = _word
+          .allMatches(raw.toLowerCase())
+          .map((m) => m[0]!)
+          .where((w) => w.startsWith(part.normalized));
+      final onlyDescribed =
+          from.isNotEmpty &&
+          from.every(
+            (w) => MatchCertainty.describes(w) || GroceryBrands.isBrand(w),
+          );
+      if (!onlyDescribed &&
+          (!isKnown(part.normalized) ||
+              _names((parsed: raw, normalized: part.normalized), isKnown) ||
+              from.any((w) => MatchCertainty.isFormOf(w, part.normalized)))) {
+        return true;
+      }
+      savedNameCut = true;
+      return !onlyDescribed;
+    }
+
     // What tagging read before: the saved name, built without the registry
     // as on save. On a line with a choice it is the last alternative as the
     // normalizer cut it ("jordnött"); unknown, it gives way to the
@@ -85,6 +112,7 @@ abstract final class IngredientLineParts {
         IngredientProcessor.parseAndNormalize(raw).normalizedName,
       ))
         if ((alternatives.length < 2 || isKnown(part.normalized)) &&
+            isOfLine(part) &&
             seen.add(part.normalized))
           part,
     ];
@@ -170,7 +198,10 @@ abstract final class IngredientLineParts {
           .replaceAll(RegExp(r'\s*\([^()]*\)\s*'), ' ')
           .replaceAll(RegExp(r'\s+'), ' ')
           .trim();
-      if (whole.length > 1 || single != described || _comma.hasMatch(single)) {
+      if (savedNameCut ||
+          whole.length > 1 ||
+          single != described ||
+          _comma.hasMatch(single)) {
         add(namesIn(whole));
       }
     }
@@ -179,6 +210,7 @@ abstract final class IngredientLineParts {
     return (names: parts.isEmpty ? partsOf(raw) : parts, choice: choice);
   }
 
+  static final _word = RegExp('[a-zåäöéü]+');
   static final _comma = RegExp('[,;]');
 
   /// The known foods in the pieces of [parsed] after its first comma: a piece
@@ -228,17 +260,18 @@ abstract final class IngredientLineParts {
         .any(
           (word) =>
               word == name ||
-              (word.startsWith(name) &&
-                  (_endings.contains(word.substring(name.length)) ||
-                      _pieces.contains(
-                        word
-                            .substring(name.length)
-                            .replaceFirst(RegExp('^s'), ''),
-                      ))) ||
-              (word.startsWith(stem) &&
-                  _endings.contains(word.substring(stem.length))),
+              // "mager" is no form of "mage".
+              (!MatchCertainty.describes(word) && _isFormOf(word, name, stem)),
         );
   }
+
+  static bool _isFormOf(String word, String name, String stem) =>
+      (word.startsWith(name) &&
+          (_endings.contains(word.substring(name.length)) ||
+              _pieces.contains(
+                word.substring(name.length).replaceFirst(RegExp('^s'), ''),
+              ))) ||
+      (word.startsWith(stem) && _endings.contains(word.substring(stem.length)));
 
   // "hasselnötskärnor" is hazelnuts, "dillkvistar" is dill.
   static const _pieces = {
@@ -260,6 +293,8 @@ abstract final class IngredientLineParts {
     'fileer',
     'flingor',
     'pulver',
+    'frukt',
+    'frukter',
   };
 
   static const _endings = {

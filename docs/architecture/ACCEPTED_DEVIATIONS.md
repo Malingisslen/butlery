@@ -8696,3 +8696,18 @@ account of a failed dish scrub.
 - A scheduled erasure counts an attempt when it starts, keeps its request until it is done, and
   gives up with the alert after three attempts, a run that threw or timed out included.
   "Radera nu" has no automatic retry; it raises the alert when a run it finished was incomplete.
+
+## SUPERSEDES "it is 2.4.7" in the BUT-2571 entry and extends the BUT-2573 one: a match that does not account for the whole name proves nothing free (BUT-2483, Malin 2026-12-21)
+
+- `kTagGeneratorVersion` is 2.4.8.
+- `MatchCertainty.unexplained` judges each registry match against the recipe line. A match that
+  leaves part of the name unread ("kexchoklad" as "kex", "geisha choklad" as "choklad", "chili
+  cheese" as "chili") adds what it contains, and the name counts as unmatched, as a BUT-2234 dish
+  row does. `IngredientLine.partialName` holds the name as written.
+- Malin approved the correction (card "Ja, rätta märkesvarorna"). The word lists in the class are a
+  default taken.
+- A shopping row matched in part still gives its allergy reminder.
+- The saved name (`ingredientsNormalized`) is unchanged. Tagging drops it when it was cut out of a
+  describing word or a brand ("mal" from "mald spiskummin", "ris" from "Risenta müsli").
+- An exact registry name keeps full verdict authority, so an entry that lacks a property still
+  reads free ("blodpudding" of gluten, "potatismos" of milk).

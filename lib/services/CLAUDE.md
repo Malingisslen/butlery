@@ -18,6 +18,9 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/parsing/line_classifier/onnx_line_classifier_service.dart`
 - `lib/services/parsing/ner/onnx_ner_service.dart`
 - `lib/services/tagging/tag_resolution_service.dart`
+- `lib/services/tagging/match_certainty.dart` and `lib/services/tagging/certified_lookup.dart`
+  (pure functions — whether a registry match accounts for all a recipe line names, and what a
+  lookup result then says; no async, no Firebase)
 - `lib/services/search/recipe_search_matcher.dart` (pure function — the one text-search rule
   every recipe search box uses; no async, no Firebase)
 - `lib/services/shopping/ingredient_categorizer.dart` (pure-compute rule engine — no async, no Firebase)

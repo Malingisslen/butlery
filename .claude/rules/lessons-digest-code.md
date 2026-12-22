@@ -38,3 +38,4 @@ same drift tripwire as the core digest (`knowledge.digestFiles`).
 - En hårdkodad REGION (eller bucket, plats, prefix) är en handlista ett steg upp … Uppräkna dimensionen som avgör VAR man letar (BUT-2036, 2026-09-10)
 - En plattformsflagga som testerna själva sätter testar ingenting: pröva fältet genom omslaget (`.run`) med emulatorns riktiga händelse, och skicka skrivvägens exakta map mot reglerna innan du säger vad den innehåller (BUT-2502, 2026-11-03)
 - En samtyckesversion som stämplas om vid varje sparning är inget bevis: när versionen höjs, grepa varje skrivare av fältet och för vidare den tidigare versionen utom vid ny ruta, uppgradering eller uttrycklig förnyelse (BUT-2494, 2026-11-24)
+- En träff i registret bevisar inte hela namnet: döm den mot raden som den skrevs, aldrig mot ett redan kapat namn, och låt en oförklarad rest ge INNEHÅLLER men aldrig FRI; pröva regeln på en ny lista skriven efteråt (BUT-2483, 2026-12-21)

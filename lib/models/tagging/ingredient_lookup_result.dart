@@ -74,6 +74,20 @@ class IngredientLookupResult {
     );
   }
 
+  /// One key per ingredient for comparing ingredient lists: the row's id, or
+  /// the name where there is none. A name matched in part counts once, by its
+  /// row.
+  Set<String> get matchKeys {
+    final partial = {
+      for (final line in lines)
+        for (final part in line.parts) ?part.partialName,
+    };
+    return {
+      ...matched.map((m) => m.id),
+      ...unmatched.where((name) => !partial.contains(name)),
+    };
+  }
+
   /// Returns true if any ingredients are unknown.
   bool get hasUnknowns => unmatched.isNotEmpty;
 

@@ -153,6 +153,8 @@ abstract final class CompoundHead {
   /// last word and its head, so "korv" never becomes "korvbröd" or "färsk
   /// körvel" and a lone "thailändsk" never becomes "thailändsk fisksås".
   static bool inputNamesKeyHead(String input, String key) {
+    // "philadelphia" is not "mjölkfri philadelphia" (BUT-2483).
+    if (_freeOfWords(key) && !_freeOfWords(input)) return false;
     for (var i = key.indexOf(input); i >= 0; i = key.indexOf(input, i + 1)) {
       final end = i + input.length;
       final rest = _lettersAfter(key, end);
@@ -179,6 +181,9 @@ abstract final class CompoundHead {
     }
     return false;
   }
+
+  static bool _freeOfWords(String name) =>
+      name.split(RegExp('[^a-zåäöéü]+')).any(_freeOf.hasMatch);
 
   /// The last word of a name of several words, when it is long enough to
   /// look up on its own.

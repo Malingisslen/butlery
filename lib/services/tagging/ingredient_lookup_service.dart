@@ -6,6 +6,7 @@ import 'package:butlery/models/tagging/ingredient_line.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
 import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
 import 'package:butlery/services/parsing/ingredient_registry_service.dart';
+import 'package:butlery/services/tagging/certified_lookup.dart';
 import 'package:butlery/services/tagging/config/compound_suffixes.dart';
 import 'package:butlery/services/tagging/ingredient_line_parts.dart';
 import 'package:butlery/utils/text/compound_splitter.dart';
@@ -70,6 +71,18 @@ class IngredientLookupService extends BaseService {
   ///
   /// Returns matched ingredients with their properties and any unknowns.
   Future<IngredientLookupResult> lookupIngredients(
+    List<String> normalizedNames, {
+    String? userId,
+  }) async => certifiedLookup(
+    await _lookupNames(normalizedNames, userId: userId),
+    [
+      for (final name in normalizedNames)
+        (raw: name, names: [(parsed: name, normalized: name)], choice: null),
+    ],
+    _registry()?.allIngredients,
+  );
+
+  Future<IngredientLookupResult> _lookupNames(
     List<String> normalizedNames, {
     String? userId,
   }) async {
@@ -434,7 +447,7 @@ class IngredientLookupService extends BaseService {
     final enrichedKnown = _registry()?.allIngredients;
     final reads = [
       for (final raw in rawIngredients)
-        IngredientLineParts.read(raw, additionalKnown: enrichedKnown),
+        readIngredientLine(raw, additionalKnown: enrichedKnown),
     ];
     for (final read in reads) {
       for (final part in read.names) {
@@ -442,23 +455,12 @@ class IngredientLookupService extends BaseService {
       }
     }
 
-    final result = await lookupIngredients(normalized, userId: userId);
-    final byName = {for (final line in result.lines) line.names.single: line};
     // One line per raw line, so a line's weight can be read beside it.
-    return result.withLines([
-      for (final read in reads)
-        IngredientLine(
-          names: [for (final p in read.names) p.normalized],
-          ingredients: [
-            for (final p in read.names) ...?byName[p.normalized]?.ingredients,
-          ],
-          known:
-              read.names.isNotEmpty &&
-              read.names.every((p) => byName[p.normalized]?.known ?? false),
-          parts: [for (final p in read.names) ?byName[p.normalized]],
-          choice: read.choice,
-        ),
-    ]);
+    return certifiedLookup(
+      await _lookupNames(normalized, userId: userId),
+      reads,
+      enrichedKnown,
+    );
   }
 
   /// The ingredient names in one raw line; see [IngredientLineParts.of].
