@@ -14147,9 +14147,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pantryShowRecipes => 'Show recipes';
 
   @override
-  String get pantryRecipesPromptExpiring => 'Want recipe ideas that use them?';
-
-  @override
   String get pantryRecipesTitle => 'Recipes with what you have';
 
   @override
@@ -21467,6 +21464,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeSaveNeedsInstruction => 'Add at least one step to save.';
+
+  @override
+  String get saveBlockedTitleTooShort => 'The title is too short';
+
+  @override
+  String get saveBlockedTitleTooLong => 'The title is too long';
+
+  @override
+  String get saveBlockedTitleNotAllowed =>
+      'The title has a word that is not allowed';
+
+  @override
+  String get saveBlockedDescriptionTooLong => 'The description is too long';
+
+  @override
+  String get saveBlockedDescriptionNotAllowed =>
+      'The description has a word that is not allowed';
 
   @override
   String saveBlockedStepTooLong(int n) {

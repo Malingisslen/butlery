@@ -72,7 +72,8 @@ extension RecipeFormSaveFlow on RecipeFormPageState {
     }
 
     final currentState = formKey.currentState;
-    if (currentState == null || !currentState.validate()) return;
+    if (currentState == null || !await _fieldsPass(currentState)) return;
+    if (!mounted) return;
 
     // Saving state also blocks navigation (PopScope).
     update(() => isSaving = true);
@@ -162,6 +163,16 @@ extension RecipeFormSaveFlow on RecipeFormPageState {
     if (fieldsOk) await scrollToFirstSaveBlocker(viewModel);
   }
 
+  /// Validates the form and, when a field refuses, scrolls to it so its error
+  /// text is read. Catches the fields the save blockers do not know, such as
+  /// portions and time.
+  Future<bool> _fieldsPass(FormState form) async {
+    final invalid = form.validateGranularly();
+    if (invalid.isEmpty) return true;
+    await _ensureVisible(invalid.first.context);
+    return false;
+  }
+
   /// Brings the first thing that stops the save into view: its section, then
   /// the row itself, looked up a frame later so it is found where the section
   /// now lays it out.
@@ -169,7 +180,13 @@ extension RecipeFormSaveFlow on RecipeFormPageState {
     final blocker = viewModel.saveBlockers.firstOrNull;
     if (blocker == null) return;
     final section = switch (blocker.kind) {
-      RecipeSaveBlockerKind.title || RecipeSaveBlockerKind.internal => null,
+      RecipeSaveBlockerKind.title ||
+      RecipeSaveBlockerKind.titleTooShort ||
+      RecipeSaveBlockerKind.titleTooLong ||
+      RecipeSaveBlockerKind.titleNotAllowed ||
+      RecipeSaveBlockerKind.descriptionTooLong ||
+      RecipeSaveBlockerKind.descriptionNotAllowed ||
+      RecipeSaveBlockerKind.internal => null,
       _ => blocker.isStep ? stepsKey : ingredientsKey,
     };
     final sectionContext = section?.currentContext;
@@ -213,10 +230,11 @@ extension RecipeFormSaveFlow on RecipeFormPageState {
     if (await blockSaveOnMoreDetailsProblem()) return;
     if (!context.mounted) return;
     final currentState = formKey.currentState;
-    if (currentState == null || !currentState.validate()) {
+    if (currentState == null || !await _fieldsPass(currentState)) {
       AppLogger.warning('Form validation failed for recipe save');
       return;
     }
+    if (!context.mounted) return;
 
     AppLogger.info('Form validation passed, proceeding with recipe save');
     final viewModel = context.read<RecipeFormViewModel>();
@@ -289,10 +307,11 @@ extension RecipeFormSaveFlow on RecipeFormPageState {
     if (await blockSaveOnMoreDetailsProblem()) return;
     if (!context.mounted) return;
     final currentState = formKey.currentState;
-    if (currentState == null || !currentState.validate()) {
+    if (currentState == null || !await _fieldsPass(currentState)) {
       AppLogger.warning('Form validation failed for recipe fork');
       return;
     }
+    if (!context.mounted) return;
 
     AppLogger.info('Form validation passed, proceeding with recipe fork');
     final viewModel = context.read<RecipeFormViewModel>();

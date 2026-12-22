@@ -1,6 +1,11 @@
 /// Why Spara cannot save yet.
 enum RecipeSaveBlockerKind {
   title,
+  titleTooShort,
+  titleTooLong,
+  titleNotAllowed,
+  descriptionTooLong,
+  descriptionNotAllowed,
   ingredients,
   instructions,
   ingredientTooLong,
@@ -23,6 +28,21 @@ class RecipeSaveBlocker {
   const RecipeSaveBlocker._(this.kind, [this.index]);
 
   static const title = RecipeSaveBlocker._(RecipeSaveBlockerKind.title);
+  static const titleTooShort = RecipeSaveBlocker._(
+    RecipeSaveBlockerKind.titleTooShort,
+  );
+  static const titleTooLong = RecipeSaveBlocker._(
+    RecipeSaveBlockerKind.titleTooLong,
+  );
+  static const titleNotAllowed = RecipeSaveBlocker._(
+    RecipeSaveBlockerKind.titleNotAllowed,
+  );
+  static const descriptionTooLong = RecipeSaveBlocker._(
+    RecipeSaveBlockerKind.descriptionTooLong,
+  );
+  static const descriptionNotAllowed = RecipeSaveBlocker._(
+    RecipeSaveBlockerKind.descriptionNotAllowed,
+  );
   static const ingredients = RecipeSaveBlocker._(
     RecipeSaveBlockerKind.ingredients,
   );

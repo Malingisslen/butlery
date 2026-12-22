@@ -2,6 +2,7 @@
 
 import 'dart:convert';
 
+import 'package:butlery/viewmodels/recipe_form/clip_description.dart';
 import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/models/recipe/meal_types.dart';
 import 'package:clock/clock.dart';
@@ -304,7 +305,11 @@ class RecipeFormState extends ChangeNotifier {
     _originalRecipe = isTemplate ? null : recipe;
 
     _title = recipe.title;
-    _description = recipe.description;
+    // An imported text is often longer than the field takes. A saved recipe is
+    // loaded as it is.
+    _description = isTemplate
+        ? clipDescription(recipe.description)
+        : recipe.description;
     _mealType = recipe.mealType;
     _portions = recipe.portions;
     _timeMinutes = recipe.timeMinutes;
@@ -471,6 +476,9 @@ class RecipeFormState extends ChangeNotifier {
   /// Everything that stops a save, in the order the form shows it.
   List<RecipeSaveBlocker> get saveBlockers => recipeSaveBlockers(
     title: _title,
+    description: _description,
+    titleCleanCheck: recipeTextCheck('title'),
+    descriptionCleanCheck: recipeTextCheck('description'),
     ingredients: _ingredientsManager.values,
     steps: _instructionsManager.values,
     ingredientCleanCheck: _ingredientCleanCheck,
@@ -579,9 +587,9 @@ class RecipeFormState extends ChangeNotifier {
     final trimmedTitle = title.trim();
 
     // Validate title length and content
-    if (trimmedTitle.length > 100) {
+    if (trimmedTitle.length > RecipeLineLimits.title) {
       // Don't allow titles that are too long - truncate to prevent validation issues
-      _title = trimmedTitle.substring(0, 100);
+      _title = trimmedTitle.substring(0, RecipeLineLimits.title);
     } else {
       _title = trimmedTitle;
     }

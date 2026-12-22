@@ -48,6 +48,13 @@ class SaveBlockedHint extends StatelessWidget {
     final n = (blocker.index ?? 0) + 1;
     return switch (blocker.kind) {
       RecipeSaveBlockerKind.title => l10n.recipeSaveNeedsTitle,
+      RecipeSaveBlockerKind.titleTooShort => l10n.saveBlockedTitleTooShort,
+      RecipeSaveBlockerKind.titleTooLong => l10n.saveBlockedTitleTooLong,
+      RecipeSaveBlockerKind.titleNotAllowed => l10n.saveBlockedTitleNotAllowed,
+      RecipeSaveBlockerKind.descriptionTooLong =>
+        l10n.saveBlockedDescriptionTooLong,
+      RecipeSaveBlockerKind.descriptionNotAllowed =>
+        l10n.saveBlockedDescriptionNotAllowed,
       RecipeSaveBlockerKind.ingredients => l10n.recipeSaveNeedsIngredient,
       RecipeSaveBlockerKind.instructions => l10n.recipeSaveNeedsInstruction,
       RecipeSaveBlockerKind.ingredientTooLong =>
