@@ -14,6 +14,7 @@ import 'package:butlery/services/offline/offline_service_links.dart';
 import 'package:butlery/services/offline/sync_queue_source.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/realtime_sync_service.dart';
+import 'package:butlery/services/recipe/recipe_photo_copier.dart';
 import 'package:butlery/services/storage_service.dart';
 import 'package:butlery/services/tagging/tagging_service.dart';
 import 'package:butlery/services/user_service.dart';
@@ -42,6 +43,9 @@ abstract final class OfflineRegistrations {
           ? container<AuthRepository>()
           : null,
       messaging: () => container<MessagingRepository>(),
+      photoCopier: () => container.isRegistered<RecipePhotoCopier>()
+          ? container<RecipePhotoCopier>()
+          : null,
     );
   }
 }

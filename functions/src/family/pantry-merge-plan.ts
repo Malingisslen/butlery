@@ -47,7 +47,9 @@ export function viewOf(id: string, data: DocumentData | undefined): PantryRowVie
   const q = data?.quantity;
   return {
     id,
-    name,
+    // An own row's name has no bound in the rules, and nameKey's patterns take
+    // quadratic time on it.
+    name: clipText(name, PANTRY_NAME_MAX),
     ingredientId: typeof data?.ingredientId === "string" ? data.ingredientId : null,
     unit: typeof data?.unit === "string" ? data.unit : "",
     quantity: typeof q === "number" && Number.isFinite(q) ? q : null,

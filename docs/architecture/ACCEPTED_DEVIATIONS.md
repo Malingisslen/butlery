@@ -8784,6 +8784,26 @@ SUPERSEDES, in the BUT-2607 entry above, "members see "free from" even when the 
 
 **2026-12-22 — a colon heading like "Räkor:" stays a heading (BUT-2626, Malin "Nej, låt den vara rubrik").** Asked: "Ska en kolonrubrik som 'Räkor:' stå kvar som ingrediens för allergikontrollen?" In pasted text, "Räkor:" over "1 citron" and "2 msk dill" becomes the heading of those rows and no ingredient, so a food named only in the heading is not read by the allergen check. Accepted. The one-word labels BUT-1714 and BUT-2242 keep as ingredients ("Mjölk:") stand.
 
+## BUT-2618 — a saved copy of a shared recipe keeps its photos (2026-12-22)
+
+- **Malin's call, 2026-12-22, "Ja, de behålls"**, to "Ska en väns sparade kopia behålla bilderna
+  när du raderar ditt recept?". The card said that it also applies when she deletes the account,
+  and that the policy gets a sentence about it (1.63, section 8).
+- When a recipe is saved as the user's own, `RecipePhotoCopier` copies the photos that lie in
+  another user's `users/{uid}/recipes/` into the saver's folder. Erasing the owner's recipe or
+  account deletes the owner's files and leaves the copy, text and photos. Refused: the server
+  looking for copies before it deletes, since the owner's own files would then stay.
+- **A moderator's delete of the original leaves the copies too.** `ReportTakedowns` removes the
+  reported recipe and its trash copy; nothing looks for saved copies.
+  This part was not asked on the card; it is the default taken.
+- **A photo that could not be copied keeps the old link.** Offline, an error, a file over the
+  upload limit or more than 20 seconds for the recipe: the recipe is saved anyway, there is no
+  later attempt, and the photo disappears when the original's file is deleted.
+- **A photo copied from another user never enters the saver's public profile copy**, as before. Its
+  file is named `shared_*`, also when that copy is copied again, and `isOwnStorageImage` drops the
+  name. A copy of the user's own photo is named `copy_*` and may be shown.
+- Recipes saved before this change are not rewritten.
+
 ## SUPERSEDES "it is 2.4.7" in the BUT-2571 entry and extends the BUT-2573 one: a match that does not account for the whole name proves nothing free (BUT-2483, Malin 2026-12-21)
 
 - `kTagGeneratorVersion` is 2.4.8.
