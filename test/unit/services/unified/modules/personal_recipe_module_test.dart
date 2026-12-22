@@ -24,9 +24,11 @@ import 'package:butlery/models/recipe/heirloom_metadata.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
 
 import '../../../../test_support/base_unit_test.dart';
 import '../../../../infrastructure/factories/recipe_factory.dart';
+import '../../../../infrastructure/helpers/correction_reader.dart';
 import '../../../../infrastructure/mocks/production_mocks.dart';
 import '../../../../infrastructure/di/test_service_locator.dart';
 
@@ -886,6 +888,28 @@ void main() {
         final ids = await module.importRecipesFromData([testRecipe.toJson()]);
         expect(ids, hasLength(1));
         expect(notifyListenersCalled, equals(1));
+      });
+
+      test("another person's free from stays theirs (BUT-2607)", () async {
+        Recipe corrected(String id, String owner) => RecipeFactory.build(id: id)
+            .copyWith(
+              tagOverrides: const TagOverrides(
+                allergenOverrides: {'gluten': TriState.free},
+              ),
+            )
+            .correctedBy(owner);
+
+        await module.importRecipesFromData([
+          corrected('theirs', 'someone-else').toJson(),
+          corrected('own', currentUserId!).toJson(),
+        ]);
+
+        Future<Map<String, DateTime>> madeAt(String id) async =>
+            Recipe.fromJson(
+              (await mockCacheHelper.loadJson(id))!,
+            ).tagOverrides!.allergenEditedAt;
+        expect(await madeAt('theirs'), isEmpty);
+        expect((await madeAt('own')).keys, ['gluten']);
       });
     });
 

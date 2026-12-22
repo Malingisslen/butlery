@@ -4,14 +4,15 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/tagging/tag_decision.dart';
-import 'package:butlery/models/tagging/tag_overrides.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
+import 'package:butlery/services/tagging/allergen_correction.dart';
 import 'package:butlery/services/tagging/config/dietary_config.dart';
 import 'package:butlery/widgets/common/feedback/inline_warning.dart';
+import 'package:butlery/widgets/tagging/allergen_correction_line.dart';
 import 'package:butlery/widgets/tagging/allergen_status_badge.dart';
 import 'package:butlery/models/tagging/choice_display.dart';
 import 'package:butlery/widgets/tagging/tag_result_display/choice_key_row.dart';
@@ -96,12 +97,16 @@ class TagResultDisplay extends StatelessWidget {
   /// Status to show per diet; on a recipe, `AllergenVerdict.effective`.
   final AllergenStatusOf dietaryStatusOf;
 
-  /// The user's manual corrections. Each one that changes the tagger's answer
-  /// gets a line saying so, so a correction is never invisible.
-  final TagOverrides? tagOverrides;
+  /// The manual corrections that change the tagger's answer, or would once
+  /// confirmed. Each gets a line saying so, so a correction is never invisible.
+  final List<AllergenCorrection> corrections;
 
   /// Removes the user's override for one allergen. Null hides the button.
   final ValueChanged<String>? onResetAllergenOverride;
+
+  /// Stores the user's yes to someone else's "free from", or takes it back.
+  /// Null hides the buttons.
+  final ConfirmAllergen? onConfirmAllergen;
 
   /// False where the page shows [AllergenDisclaimer] itself, so it is read
   /// once.
@@ -123,8 +128,9 @@ class TagResultDisplay extends StatelessWidget {
     this.isDegraded = false,
     required this.allergenStatusOf,
     required this.dietaryStatusOf,
-    this.tagOverrides,
+    this.corrections = const [],
     this.onResetAllergenOverride,
+    this.onConfirmAllergen,
     this.showDisclaimer = true,
     this.choiceOf,
   });
@@ -156,7 +162,13 @@ class TagResultDisplay extends StatelessWidget {
 
         // All badges inline in a single Wrap
         _buildInlineBadges(context),
-        if (!compact) ..._buildOverrideLines(context),
+        if (!compact)
+          for (final correction in corrections)
+            AllergenCorrectionLine(
+              correction: correction,
+              onReset: onResetAllergenOverride,
+              onConfirm: onConfirmAllergen,
+            ),
         if (!compact && _hasUnchecked) ...[
           const SizedBox(height: AppDimensions.space4),
           Text(
@@ -192,48 +204,6 @@ class TagResultDisplay extends StatelessWidget {
         ],
       ],
     );
-  }
-
-  List<Widget> _buildOverrideLines(BuildContext context) {
-    final overrides = tagOverrides?.allergenOverrides;
-    if (overrides == null || overrides.isEmpty) return const [];
-    final cs = Theme.of(context).colorScheme;
-    final lines = <Widget>[];
-    for (final entry in overrides.entries) {
-      final auto = tagResult.getAllergenStatus(entry.key);
-      final String text;
-      if (auto == TriState.contains && entry.value == TriState.free) {
-        text = context.l10n.allergenOverrideOk(entry.key);
-      } else if (entry.value == TriState.contains &&
-          auto != TriState.contains) {
-        text = context.l10n.allergenOverrideContains(entry.key);
-      } else {
-        continue;
-      }
-      lines.add(
-        Padding(
-          padding: const EdgeInsets.only(top: AppDimensions.space4),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  text,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: cs.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              if (onResetAllergenOverride != null)
-                ButleryTextButton(
-                  label: context.l10n.allergenOverrideReset,
-                  onPressed: () => onResetAllergenOverride!(entry.key),
-                ),
-            ],
-          ),
-        ),
-      );
-    }
-    return lines;
   }
 
   /// Renders allergen and dietary badges inline without card wrapper.

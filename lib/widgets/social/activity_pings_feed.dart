@@ -143,17 +143,16 @@ class _ActivityPingsFeedState extends State<ActivityPingsFeed>
   }
 
   Future<void> _refreshActivity() async {
-    final memberIds = _resolveGroupMemberIds();
-    if (memberIds.isEmpty) {
+    final friendIds = _resolveGroupFriendIds();
+    if (friendIds.isEmpty) {
       if (!mounted) return;
       setState(() => _activities = const []);
       return;
     }
     try {
       final events = await _activityRepo.fetchFriendActivity(
-        friendIds: memberIds,
-        // Oversample so the merge with pings still yields a full top-5.
-        limit: _kMaxItems * 2,
+        friendIds: friendIds,
+        limit: _kMaxItems,
       );
       if (!mounted) return;
       setState(() {
@@ -166,8 +165,10 @@ class _ActivityPingsFeedState extends State<ActivityPingsFeed>
   }
 
   // Empty list = group not found or service unavailable → feed renders pings
-  // only.
-  List<String> _resolveGroupMemberIds() {
+  // only. Members who are not the viewer's friends are left out: the rules let
+  // only friends read an activity event, and one unreadable event refuses the
+  // whole query.
+  List<String> _resolveGroupFriendIds() {
     final friends = _friendsService;
     if (friends == null) return const [];
     final group = friends.categoriesList.firstWhereOrNull(
@@ -175,9 +176,10 @@ class _ActivityPingsFeedState extends State<ActivityPingsFeed>
     );
     if (group == null) return const [];
     final ids = group.allMemberIds.toSet();
-    final myId = friends.currentUserId;
-    if (myId != null) ids.remove(myId);
-    return ids.toList(growable: false);
+    return [
+      for (final f in friends.friends)
+        if (ids.contains(f.uid) && f.uid != friends.currentUserId) f.uid,
+    ];
   }
 
   Map<String, UserProfile> _buildProfileMap() {

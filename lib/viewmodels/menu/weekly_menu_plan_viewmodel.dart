@@ -35,6 +35,7 @@ import 'package:butlery/viewmodels/menu/stock_lunch_fill.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/viewmodels/menu/week_trip_overlay_manager.dart';
 import 'package:butlery/viewmodels/menu/week_trip_view.dart';
+import 'package:butlery/services/tagging/correction_trust.dart';
 import 'package:butlery/viewmodels/menu/fixed_day_allergen_marks.dart';
 import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/viewmodels/menu/weekly_lunchboxes.dart';
@@ -155,6 +156,8 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     _recipesForMarksSub = _recipeService.stateStream.listen((_) {
       if (!isDisposed) notifyListeners();
     });
+    // So does a "free from" the person confirms on the recipe page.
+    CorrectionTrust.changes.addListener(notifyListeners);
   }
 
   static bool _never() => false;
@@ -2100,6 +2103,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     _allergenMarks?.dispose();
     _fixedDayMarks?.dispose();
     unawaited(_recipesForMarksSub?.cancel());
+    CorrectionTrust.changes.removeListener(notifyListeners);
     _stopPendingTray();
     unawaited(_weekWritesSub.cancel());
     _conflicts.dispose();

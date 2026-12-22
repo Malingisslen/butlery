@@ -18,6 +18,7 @@ void main() {
         final ping = Ping.create(
           groupId: 'group-1',
           fromUserId: 'user-1',
+          toUserId: 'user-2',
           type: PingType.nudge,
         );
         final after = DateTime.now();
@@ -25,7 +26,6 @@ void main() {
         expect(ping.id, isNotEmpty);
         expect(ping.id.length, equals(36), reason: 'UUID v4 format');
         expect(ping.acknowledged, isFalse);
-        expect(ping.toUserId, isNull);
         expect(ping.message, isNull);
 
         // createdAt is within the test window
@@ -76,18 +76,17 @@ void main() {
     });
 
     test(
-      'broadcast ping (toUserId null) serializes and restores correctly',
+      'a ping without a recipient restores without one',
       () {
-        final broadcast = Ping.create(
+        final ping = Ping(
+          id: 'p1',
           groupId: 'g1',
           fromUserId: 'sender',
           type: PingType.timerAlert,
+          createdAt: DateTime.utc(2026),
         );
 
-        expect(broadcast.isBroadcast, isTrue);
-
-        final restored = Ping.fromMap(broadcast.id, broadcast.toMap());
-        expect(restored.isBroadcast, isTrue);
+        final restored = Ping.fromMap(ping.id, ping.toMap());
         expect(restored.toUserId, isNull);
         expect(restored.type, equals(PingType.timerAlert));
       },
@@ -112,6 +111,7 @@ void main() {
       final ping = Ping.create(
         groupId: 'g',
         fromUserId: 'u',
+        toUserId: 'v',
         type: PingType.nudge,
         message: longMsg,
       );
@@ -125,6 +125,7 @@ void main() {
       final ping = Ping.create(
         groupId: 'g',
         fromUserId: 'u',
+        toUserId: 'v',
         type: PingType.nudge,
       );
 
@@ -160,6 +161,7 @@ void main() {
         id: 'p1',
         groupId: 'g',
         fromUserId: 'u',
+        toUserId: 'v',
         type: PingType.nudge,
         createdAt: now,
         expiresAt: now.add(const Duration(minutes: 1)),
@@ -168,6 +170,7 @@ void main() {
         id: 'p2',
         groupId: 'g',
         fromUserId: 'u',
+        toUserId: 'v',
         type: PingType.nudge,
         createdAt: now.subtract(const Duration(minutes: 20)),
         expiresAt: now.subtract(const Duration(minutes: 10)),

@@ -15,6 +15,7 @@ import 'package:butlery/services/tagging/tag_generator.dart'
 import 'package:butlery/viewmodels/menu/manual_add_check.dart';
 
 import '../../../infrastructure/factories/recipe_factory.dart';
+import '../../../infrastructure/helpers/correction_reader.dart';
 
 const _glutenPrefs = UserAllergenPreferences(
   trackedAllergens: {'gluten'},
@@ -32,19 +33,21 @@ Recipe _recipe(
     title: id,
     ingredients: ingredients,
   );
-  return base.copyWith(
-    tagResult: gluten == null
-        ? null
-        : TagResult(
-            tags: const {},
-            allergenStatus: {'gluten': gluten},
-            dietaryStatus: const {},
-            coverage: 1.0,
-            generatedAt: DateTime(2026),
-            generatorVersion: kTagGeneratorVersion,
-          ),
-    tagOverrides: overrides,
-  );
+  return base
+      .copyWith(
+        tagResult: gluten == null
+            ? null
+            : TagResult(
+                tags: const {},
+                allergenStatus: {'gluten': gluten},
+                dietaryStatus: const {},
+                coverage: 1.0,
+                generatedAt: DateTime(2026),
+                generatorVersion: kTagGeneratorVersion,
+              ),
+        tagOverrides: overrides,
+      )
+      .correctedBy();
 }
 
 List<ManualAddFinding> _check(
@@ -57,6 +60,8 @@ List<ManualAddFinding> _check(
 );
 
 void main() {
+  setUp(() => readRecipesAs(kViewerId));
+
   test('a recipe that contains a tracked allergen needs confirmation', () {
     final findings = _check([_recipe('bread', gluten: TriState.contains)]);
 

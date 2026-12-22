@@ -95,6 +95,20 @@ class RecipeOwnerFields {
     );
   }
 
+  /// [core]'s corrections on a recipe [ownerId] is to own. Only corrections on
+  /// a recipe that already names [ownerId] stay their own; any other loses the
+  /// times that say so, and one that names someone else brings its allergen
+  /// corrections alone.
+  static TagOverrides? correctionsFor(RecipeCore core, String? ownerId) {
+    final creator = core.createdBy;
+    if (creator == null || creator.isEmpty) {
+      return core.tagOverrides?.copyWith(allergenEditedAt: const {});
+    }
+    return creator == ownerId
+        ? core.tagOverrides
+        : core.tagOverrides?.forAnotherOwner;
+  }
+
   static ({TagOverrides? shared, TagOverrides? kept}) _split(
     TagOverrides? all,
   ) => all?.splitForSharing() ?? (shared: null, kept: null);

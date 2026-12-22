@@ -17,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
+import 'package:butlery/services/tagging/correction_trust.dart';
 import 'package:butlery/services/tagging/tag_editing_service.dart';
 import 'package:butlery/viewmodels/onboarding_banner_decision.dart';
 import 'package:butlery/viewmodels/recipe_list/recipe_selection_manager.dart';
@@ -186,6 +187,7 @@ class RecipeListViewModel extends BaseViewModel {
     _recipeServiceSubscription = _recipeService.stateStream.listen(
       (_) => _onRecipesChanged(),
     );
+    CorrectionTrust.changes.addListener(_onCorrectionTrustChanged);
     _recipeService.initialize();
     _loadDisplayPreferences();
     _loadOnboardingBannerState();
@@ -1234,6 +1236,13 @@ class RecipeListViewModel extends BaseViewModel {
     _displayLimit = _initialPageSize;
   }
 
+  /// A confirmed "free from" changes which recipes the allergen and diet
+  /// filters let through, though no recipe changed.
+  void _onCorrectionTrustChanged() {
+    _cachedFilteredRecipes = null;
+    notifyListeners();
+  }
+
   void _onRecipesChanged() {
     _invalidateCache();
     // Once a first recipe exists the greeting is spent for good, not just
@@ -1320,6 +1329,7 @@ class RecipeListViewModel extends BaseViewModel {
     _selectionManager.removeListener(notifyListeners);
     _selectionManager.dispose();
     _recipeServiceSubscription?.cancel();
+    CorrectionTrust.changes.removeListener(_onCorrectionTrustChanged);
     super.dispose();
   }
 }

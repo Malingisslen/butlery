@@ -21418,6 +21418,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get allergenOverrideReset => 'Reset';
 
   @override
+  String allergenCorrectionOkBy(String sender, String allergen) {
+    return '$sender marked $allergen as fine. The app found $allergen.';
+  }
+
+  @override
+  String allergenCorrectionFreeBy(String sender, String allergen) {
+    return '$sender marked this recipe as free from $allergen.';
+  }
+
+  @override
+  String allergenCorrectionContainsBy(String sender, String allergen) {
+    return '$sender marked this recipe as containing $allergen.';
+  }
+
+  @override
+  String get allergenCorrectionOwner => 'The recipe\'s owner';
+
+  @override
+  String get allergenCorrectionGiver => 'The person you got the recipe from';
+
+  @override
+  String get allergenCorrectionConfirm => 'Yes, that\'s right';
+
+  @override
+  String get allergenCorrectionConfirmed => 'You have confirmed it.';
+
+  @override
   String shareAllergensOverridden(String names) {
     return 'The app found $names, but the owner has marked it as fine.';
   }

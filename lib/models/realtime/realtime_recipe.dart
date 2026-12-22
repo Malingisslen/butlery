@@ -4,6 +4,7 @@ import 'package:clock/clock.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/utils/serialization_utils.dart';
+import 'package:butlery/models/recipe/recipe_owner_fields.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/recipe_personal_tag.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
@@ -541,7 +542,10 @@ class RealtimeRecipe extends RealtimeResource {
         isPublic: false,
         lastCookedAt: null,
         tagResult: recipe.core.tagResult,
-        tagOverrides: recipe.core.tagOverrides,
+        tagOverrides: RecipeOwnerFields.correctionsFor(
+          recipe.core,
+          newOwnerId,
+        ),
         ingredientsNormalized: recipe.core.ingredientsNormalized != null
             ? [...recipe.core.ingredientsNormalized!]
             : null,

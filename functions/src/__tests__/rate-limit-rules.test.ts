@@ -63,7 +63,25 @@ interface Kind {
   body: (uid: string, tag: string) => Record<string, unknown>;
   /** The key the rule compares `lastDocId` against, when it is not the doc id. */
   key?: (path: string) => string;
+  /** What the write needs in place besides the stamp. */
+  seed?: (uid: string) => Promise<void>;
 }
+
+const PING_FRIEND = `rl-ping-friend-${RUN}`;
+
+const pingBody = (uid: string, groupId: string): Record<string, unknown> => ({
+  groupId,
+  fromUserId: uid,
+  toUserId: PING_FRIEND,
+  type: "nudge",
+  message: null,
+  createdAt: serverTimestamp(),
+  expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+  acknowledged: false,
+});
+
+const seedPingFriend = (uid: string): Promise<void> =>
+  seed(`users/${PING_FRIEND}/friends/${uid}`, { friendId: uid });
 
 const lastSegment = (p: string): string => p.split("/").pop() as string;
 
@@ -140,14 +158,8 @@ const KINDS: Kind[] = [
     windowSeconds: 60,
     path: (_uid, tag) => `pings/group-${RUN}/pings/p-${tag}-${RUN}`,
     key: (p) => `group-${RUN}/${lastSegment(p)}`,
-    body: (uid) => ({
-      groupId: `group-${RUN}`,
-      fromUserId: uid,
-      type: "nudge",
-      createdAt: new Date(),
-      expiresAt: new Date(Date.now() + DAY_MS),
-      acknowledged: false,
-    }),
+    body: (uid) => pingBody(uid, `group-${RUN}`),
+    seed: seedPingFriend,
   },
   {
     type: "cook_snaps",
@@ -247,6 +259,7 @@ const keyOf = (k: Kind, p: string): string => (k.key ? k.key(p) : lastSegment(p)
 for (const k of KINDS) {
   test(`${k.type}: a first write stamped in the same request is allowed`, async () => {
     const uid = `rl-${k.type}-first-${RUN}`;
+    await k.seed?.(uid);
     const p = k.path(uid, "first");
     await assertSucceeds(
       commit(uid, k.type, [{ path: p, body: k.body(uid, "first") }], keyOf(k, p))
@@ -255,6 +268,7 @@ for (const k of KINDS) {
 
   test(`${k.type}: a first write WITHOUT a stamp is denied`, async () => {
     const uid = `rl-${k.type}-nostamp-${RUN}`;
+    await k.seed?.(uid);
     const p = k.path(uid, "nostamp");
     await assertFails(
       commit(uid, k.type, [{ path: p, body: k.body(uid, "nostamp") }])
@@ -263,6 +277,7 @@ for (const k of KINDS) {
 
   test(`${k.type}: a stamped write after the window is allowed`, async () => {
     const uid = `rl-${k.type}-after-${RUN}`;
+    await k.seed?.(uid);
     await seedStamp(uid, k.type, (k.windowSeconds + 5) * 1000);
     const p = k.path(uid, "after");
     await assertSucceeds(
@@ -272,6 +287,7 @@ for (const k of KINDS) {
 
   test(`${k.type}: a stamped write inside the window is denied`, async () => {
     const uid = `rl-${k.type}-inside-${RUN}`;
+    await k.seed?.(uid);
     await seedStamp(uid, k.type, 0);
     const p = k.path(uid, "inside");
     await assertFails(
@@ -346,14 +362,8 @@ test("a stamp written in this request, seeded bucket 60 s old, is allowed (contr
 test("pings: one stamp does not cover pings in two groups", async () => {
   const uid = `rl-ping-fanout-${RUN}`;
   const pingId = `p-fanout-${RUN}`;
-  const body = (group: string) => ({
-    groupId: group,
-    fromUserId: uid,
-    type: "nudge",
-    createdAt: new Date(),
-    expiresAt: new Date(Date.now() + DAY_MS),
-    acknowledged: false,
-  });
+  await seedPingFriend(uid);
+  const body = (group: string) => pingBody(uid, group);
   const docs = [
     { path: `pings/g1-${RUN}/pings/${pingId}`, body: body(`g1-${RUN}`) },
     { path: `pings/g2-${RUN}/pings/${pingId}`, body: body(`g2-${RUN}`) },
@@ -365,14 +375,8 @@ test("pings: one stamp does not cover pings in two groups", async () => {
 
 test("pings: one stamp does not cover a group/ping split of the same characters", async () => {
   const uid = `rl-ping-split-${RUN}`;
-  const body = (group: string) => ({
-    groupId: group,
-    fromUserId: uid,
-    type: "nudge",
-    createdAt: new Date(),
-    expiresAt: new Date(Date.now() + DAY_MS),
-    acknowledged: false,
-  });
+  await seedPingFriend(uid);
+  const body = (group: string) => pingBody(uid, group);
   const a = `a${RUN}`;
   const docs = [
     { path: `pings/${a}/pings/b_c`, body: body(a) },

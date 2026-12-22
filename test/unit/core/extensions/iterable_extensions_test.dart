@@ -82,6 +82,12 @@ void main() {
       expect(kFirestoreWhereInLimit, equals(30));
     });
 
+    test('kFriendGatedWhereInLimit pins to 10', () {
+      // Firestore's cap on rule lookups per query. The emulator allows 20, so
+      // no emulator test catches a raised number.
+      expect(kFriendGatedWhereInLimit, equals(10));
+    });
+
     test('kFirestoreBatchOpLimit pins to 500', () {
       expect(kFirestoreBatchOpLimit, equals(500));
     });

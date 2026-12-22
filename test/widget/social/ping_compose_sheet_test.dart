@@ -32,7 +32,7 @@ class _FakePingService implements PingService {
   @override
   Future<Ping> sendPing({
     required String groupId,
-    String? toUserId,
+    required String toUserId,
     required PingType type,
     String? message,
   }) async {

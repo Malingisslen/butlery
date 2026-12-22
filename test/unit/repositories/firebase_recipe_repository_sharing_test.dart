@@ -30,6 +30,7 @@ import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_recipe_repository.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
 
+import '../../infrastructure/helpers/correction_reader.dart';
 import '../../infrastructure/mocks/production_mocks.dart';
 import '../../test_support/base_unit_test.dart';
 
@@ -141,6 +142,7 @@ RecipeCore _fullCore() => RecipeCore(
     },
     addedTags: const {'egen'},
     removedTags: const {'gryta'},
+    allergenEditedAt: {'nuts': _t0, 'gluten': _t0, 'dairy': _t0},
     lastEditedAt: _t0,
     lastEditedBy: _uid,
   ),
@@ -475,6 +477,12 @@ void main() {
       );
       // The fixture's missing part would hold any FREE at UNKNOWN.
       final whole = shared.copyWith(embeddedParts: const []);
+      final member = readRecipesAs('member');
+      expect(
+        AllergenVerdict.forAllergen(whole, 'gluten').effective,
+        TriState.unknown,
+      );
+      member.confirm(whole, 'gluten');
       expect(
         AllergenVerdict.forAllergen(whole, 'gluten').effective,
         TriState.free,

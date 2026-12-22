@@ -930,7 +930,7 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
         (_) async {
           final doc = await getCollectionForUser(ownerId).doc(recipeId).get();
           if (!doc.exists) return null;
-          return fromFirestore(doc);
+          return _ownedBy(ownerId, doc);
         },
         collection: 'recipes',
         resultCount: null,
@@ -951,9 +951,17 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
       getCollectionForUser(ownerId)
           .doc(recipeId)
           .snapshots()
-          .map((doc) => doc.exists ? fromFirestore(doc) : null),
+          .map((doc) => doc.exists ? _ownedBy(ownerId, doc) : null),
     );
   }
+
+  /// A recipe read from [ownerId]'s collection is theirs, whatever the
+  /// document says: a `createdBy` that names the reader would make the owner's
+  /// "free from" count as the reader's own (BUT-2607).
+  Recipe _ownedBy(
+    String ownerId,
+    DocumentSnapshot<Map<String, dynamic>> doc,
+  ) => fromFirestore(doc)..core.createdBy = ownerId;
 
   /// A denied read (removed from the share) arrives as null; any other
   /// error passes on unchanged.

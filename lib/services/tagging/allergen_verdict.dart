@@ -3,6 +3,7 @@
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
+import 'package:butlery/services/tagging/correction_trust.dart';
 import 'package:butlery/services/tagging/household_choice_verdict.dart';
 import 'package:butlery/services/tagging/missing_part_guard.dart';
 
@@ -15,7 +16,11 @@ import 'package:butlery/services/tagging/missing_part_guard.dart';
 ///   may know ingredients the old one missed, and unmatched ingredients cannot
 ///   prove absence.
 /// * `CONTAINS` is never downgraded: it came from a positive ingredient match.
-/// * A manual override is applied last and replaces the auto verdict entirely.
+/// * A manual override is applied last and replaces the auto verdict entirely,
+///   when the reader made it or has confirmed it ([CorrectionTrust]).
+/// * Anyone else's override can only make the verdict more cautious: their
+///   CONTAINS counts, their FREE leaves the tagger's answer, and their UNKNOWN
+///   takes away a FREE but never a CONTAINS (BUT-2607).
 /// * While a baked-in part is missing, neither the tagger's FREE nor a manual
 ///   FREE is shown; both read UNKNOWN ([MissingPartGuard]).
 class AllergenVerdict {
@@ -40,7 +45,7 @@ class AllergenVerdict {
     required this.overridden,
   });
 
-  /// The user marked an allergen as ok that the tagger found. Anything that
+  /// An allergen the tagger found counts as ok for the reader. Anything that
   /// repeats the verdict to someone else has to say so.
   bool get overrideHidesContains =>
       overridden && auto == TriState.contains && effective != TriState.contains;
@@ -50,6 +55,7 @@ class AllergenVerdict {
         recipe,
         autoStatus: recipe.tagResult?.getAllergenStatus(allergenKey),
         override: recipe.tagOverrides?.allergenOverrides[allergenKey],
+        counts: () => CorrectionTrust.allergenCounts(recipe, allergenKey),
       );
 
   static AllergenVerdict forDietary(Recipe recipe, String dietaryKey) =>
@@ -57,6 +63,9 @@ class AllergenVerdict {
         recipe,
         autoStatus: recipe.tagResult?.getDietaryStatus(dietaryKey),
         override: recipe.tagOverrides?.dietaryOverrides[dietaryKey],
+        // A diet correction stays with its owner when the recipe is shared or
+        // copied, so there is none of someone else's to confirm.
+        counts: () => CorrectionTrust.viewerOwns(recipe),
       );
 
   /// Every allergen and diet a household avoids, read together, with the
@@ -90,6 +99,7 @@ class AllergenVerdict {
     Recipe recipe, {
     required TriState? autoStatus,
     required TriState? override,
+    required bool Function() counts,
   }) {
     final tagResult = recipe.tagResult;
     final auto = autoStatus ?? TriState.unknown;
@@ -100,11 +110,17 @@ class AllergenVerdict {
       trusted = TriState.unknown;
     }
     trusted = MissingPartGuard.cap(recipe, trusted);
+    final applied = switch (override) {
+      null || TriState.contains => override,
+      _ when counts() => override,
+      TriState.free => null,
+      TriState.unknown => trusted == TriState.contains ? null : override,
+    };
     return AllergenVerdict(
-      effective: MissingPartGuard.cap(recipe, override ?? trusted),
+      effective: MissingPartGuard.cap(recipe, applied ?? trusted),
       auto: auto,
       trusted: trusted,
-      overridden: override != null,
+      overridden: applied != null,
     );
   }
 }

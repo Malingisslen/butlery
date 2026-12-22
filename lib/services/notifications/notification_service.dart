@@ -100,6 +100,7 @@ class NotificationService extends BaseService {
     required FCMService fcmService,
     required ConsentService? Function() getConsentService,
     FCMTokenManager Function(String userId)? createTokenManager,
+    FirebaseFunctions? functions,
   }) : _notificationsRepository = notificationsRepository,
        _authRepository = authRepository,
        _historyRepository = historyRepository,
@@ -108,9 +109,15 @@ class NotificationService extends BaseService {
        _analyticsRepository = analyticsRepository,
        _fcmService = fcmService,
        _getConsentService = getConsentService,
-       _createTokenManager = createTokenManager;
+       _createTokenManager = createTokenManager,
+       _injectedFunctions = functions;
 
   final FCMTokenManager Function(String userId)? _createTokenManager;
+
+  final FirebaseFunctions? _injectedFunctions;
+  FirebaseFunctions get _functions =>
+      _injectedFunctions ??
+      FirebaseFunctions.instanceFor(region: 'europe-west1');
 
   /// Initialize modules for the current authenticated user.
   /// Called on first [onInitialize] or after [resetForLogout].
@@ -286,6 +293,7 @@ class NotificationService extends BaseService {
             return;
           }
 
+          var sent = 0;
           for (final targetUserId in filteredUserIds) {
             // Generate unique notification ID
             final notificationId = _contentManager.generateNotificationId(
@@ -315,7 +323,19 @@ class NotificationService extends BaseService {
             );
 
             // Send via FCM
-            await _sendFCMNotification(targetUserId, template, notificationId);
+            try {
+              await _sendFCMNotification(
+                targetUserId,
+                template,
+                notificationId,
+              );
+            } on FirebaseFunctionsException catch (e) {
+              // The server refuses a recipient who is not a friend, or across
+              // a block. The rest of the group still gets theirs.
+              if (e.code != 'permission-denied') rethrow;
+              continue;
+            }
+            sent++;
 
             // Record analytics
             await _analyticsManager.recordNotificationSent(
@@ -336,7 +356,7 @@ class NotificationService extends BaseService {
           }
 
           AppLogger.success(
-            '✅ Immediate notification sent to ${filteredUserIds.length} users',
+            '✅ Immediate notification sent to $sent users',
           );
         },
         operationName: 'Send Immediate Notification',
@@ -582,9 +602,7 @@ class NotificationService extends BaseService {
         '🔔 Sending FCM notification to: ${targetUserId.maskedUserId}',
       );
 
-      final callable = FirebaseFunctions.instanceFor(
-        region: 'europe-west1',
-      ).httpsCallable('sendNotification');
+      final callable = _functions.httpsCallable('sendNotification');
 
       final result = await callable.call<Map<String, dynamic>>({
         'targetUserId': targetUserId,
@@ -635,9 +653,7 @@ class NotificationService extends BaseService {
         '🔔 Sending silent FCM notification to: ${targetUserId.maskedUserId}',
       );
 
-      final callable = FirebaseFunctions.instanceFor(
-        region: 'europe-west1',
-      ).httpsCallable('sendNotification');
+      final callable = _functions.httpsCallable('sendNotification');
 
       await callable.call<Map<String, dynamic>>({
         'targetUserId': targetUserId,

@@ -1589,6 +1589,31 @@ void main() {
       expect(row['core']['tagOverrides']['lastEditedAt'], utc);
     });
 
+    test('confirmed allergen corrections are exported (BUT-2607)', () async {
+      final manager = PreferencesExportManager(
+        dataExportRepository: _FakeAccountSubsRepository(
+          settings: [
+            {
+              'id': 'allergen_confirmations',
+              'data': <String, dynamic>{
+                'recipes': {
+                  'r1': {'gluten': 'abc'},
+                },
+              },
+            },
+          ],
+        ),
+      );
+
+      final result = await manager.exportPreferences('user-uid');
+
+      final row = (result['other_settings'] as List).single as Map;
+      expect(row['setting_id'], 'allergen_confirmations');
+      expect(row['recipes'], {
+        'r1': {'gluten': 'abc'},
+      });
+    });
+
     test('no settings at all is reported as absent, not invented', () async {
       final manager = PreferencesExportManager(
         dataExportRepository: _FakeAccountSubsRepository(),

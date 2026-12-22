@@ -1,6 +1,7 @@
 import 'package:clock/clock.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
+import 'package:butlery/models/recipe/recipe_owner_fields.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
 
@@ -308,9 +309,7 @@ class RecipeFactory {
         createdBy: ownerId,
         ingredientsNormalized: core.ingredientsNormalized,
         tagResult: core.tagResult,
-        tagOverrides: foreign
-            ? core.tagOverrides?.forAnotherOwner
-            : core.tagOverrides,
+        tagOverrides: RecipeOwnerFields.correctionsFor(core, ownerId),
         // A copy under a new id would share the scan file with its source,
         // and deleting either recipe deletes that file (BUT-2286).
         heirloom: heirloom?.addedByUserId == ownerId && id == null
@@ -371,7 +370,10 @@ class RecipeFactory {
         imageUrls: [...sourceRecipe.core.imageUrls],
         isPublic: false, // Personal copies are private by default
         tagResult: sourceRecipe.core.tagResult,
-        tagOverrides: sourceRecipe.core.tagOverrides,
+        tagOverrides: RecipeOwnerFields.correctionsFor(
+          sourceRecipe.core,
+          newOwnerId,
+        ),
         ingredientsNormalized: sourceRecipe.core.ingredientsNormalized != null
             ? [...sourceRecipe.core.ingredientsNormalized!]
             : null,

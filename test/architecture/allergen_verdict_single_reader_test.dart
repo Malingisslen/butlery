@@ -28,6 +28,10 @@ const _allowed = {
   // statuses come from the verdict.
   'lib/services/tagging/tag_editing_service.dart',
   'lib/services/tagging/tag_resolution_service.dart',
+  // Whose correction counts, which the verdict asks, and the lines that say who
+  // made each one (BUT-2607).
+  'lib/services/tagging/correction_trust.dart',
+  'lib/services/tagging/allergen_correction.dart',
   // Only list WHICH allergens a recipe has an answer for; each answer is read
   // through the verdict.
   'lib/services/tagging/allergen_mismatch.dart',

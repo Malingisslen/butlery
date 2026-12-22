@@ -8,6 +8,7 @@ import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/services/unified/operations/modules/recipe_share_grants.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/base/base_service.dart';
+import 'package:butlery/models/recipe/recipe_owner_fields.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/services/unified/types/recipe_types.dart';
@@ -189,7 +190,10 @@ class SocialRecipeCreationService extends BaseService with UserContextMixin {
         cuisine: source.cuisine,
         difficulty: source.difficulty,
         nutritionInfo: source.nutritionInfo,
-        tagOverrides: source.tagOverrides?.splitForSharing().shared,
+        tagOverrides: RecipeOwnerFields.correctionsFor(
+          source,
+          recipe.core.createdBy,
+        )?.splitForSharing().shared,
       ),
       type: recipe.type,
       socialData: recipe.socialData,

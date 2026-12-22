@@ -80,6 +80,8 @@ class FirebaseDeviceRepository
   Future<void> updateTokenTimestamp(String docId) async {
     await collection.doc(docId).update({
       'lastUpdated': timestampProvider.serverTimestamp(),
+      // `cleanupOldDevices` goes by this one.
+      'lastSeen': timestampProvider.serverTimestamp(),
     });
   }
 
@@ -113,6 +115,7 @@ class FirebaseDeviceRepository
     final cutoffTimestamp = Timestamp.fromDate(olderThan);
     final query = await collection
         .where('userId', isEqualTo: userId)
+        .where('isActive', isEqualTo: true)
         .where('lastSeen', isLessThan: cutoffTimestamp)
         .limit(100)
         .get();
