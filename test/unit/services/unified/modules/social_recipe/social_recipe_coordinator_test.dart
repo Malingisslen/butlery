@@ -367,12 +367,26 @@ void main() {
           ),
         );
         when(
-          () => mockSharedRecipeRepo.markAsImported(any(), any()),
+          () => mockSharedRecipeRepo.markAsImported(
+            any(),
+            any(),
+            copyId: any(named: 'copyId'),
+          ),
         ).thenAnswer((_) async {});
 
-        await coordinator.joinSharedRecipe(sharedRecipeId: 'shared-1');
+        await coordinator.joinSharedRecipe(
+          sharedRecipeId: 'shared-1',
+          copyId: 'my-copy',
+        );
 
         expect(coordinator.isRecipeImported('shared-1'), isTrue);
+        verify(
+          () => mockSharedRecipeRepo.markAsImported(
+            'shared-1',
+            currentUserId,
+            copyId: 'my-copy',
+          ),
+        ).called(1);
       });
     });
 
@@ -517,6 +531,9 @@ void main() {
       setUp(() {
         own = {};
         made = 0;
+        when(
+          () => mockSharedRecipeRepo.savedCopyId(any()),
+        ).thenAnswer((_) async => null);
       });
 
       Future<String?> copy(
@@ -531,7 +548,7 @@ void main() {
               own.add(id);
               return id;
             },
-        stillThere: (id) => own.contains(id),
+        stillThere: (id) async => own.contains(id),
       );
 
       test('saving the same share again gives the copy it already gave, and '
@@ -579,6 +596,52 @@ void main() {
           expect(await second, 'copy-1');
         },
       );
+
+      // After a restart nothing is remembered and only the mark is left.
+      group('with only the import mark left', () {
+        void stubMark(String copyId) => when(
+          () => mockSharedRecipeRepo.savedCopyId('share-1'),
+        ).thenAnswer((_) async => copyId);
+
+        test('the copy the mark names is given back', () async {
+          stubMark('before-restart');
+          own.add('before-restart');
+
+          final ids = await Future.wait([copy('share-1'), copy('share-1')]);
+
+          expect(ids, ['before-restart', 'before-restart']);
+          expect(made, 0);
+        });
+
+        test('a marked copy the user has deleted is made again', () async {
+          stubMark('deleted');
+
+          expect(await copy('share-1'), 'copy-1');
+        });
+
+        test('a mark that cannot be read does not stop the save', () async {
+          when(
+            () => mockSharedRecipeRepo.savedCopyId(any()),
+          ).thenAnswer((_) async => throw StateError('offline'));
+
+          expect(await copy('share-1'), 'copy-1');
+        });
+
+        test('a marked copy that cannot be looked up fails the save instead of '
+            'making a second one', () async {
+          stubMark('unknown');
+
+          await expectLater(
+            coordinator.copyShareOnce(
+              'share-1',
+              makeCopy: () async => 'copy-${++made}',
+              stillThere: (_) async => throw StateError('offline'),
+            ),
+            throwsStateError,
+          );
+          expect(made, 0);
+        });
+      });
 
       test('another account on the same phone gets its own copy', () async {
         await copy('share-1');
