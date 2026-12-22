@@ -8848,3 +8848,15 @@ SUPERSEDES, in the BUT-2607 entry above, "members see "free from" even when the 
 **2026-12-22 — the week's wish lives on the phone that made the week (BUT-2628, default taken, awaiting Malin).** `WeekWishStore` keeps, per account and week in SharedPreferences, the wishes a saved week was built from, at most seven, cleared on an explicit sign-out. The swap suggestions and the default picks for an empty day read them through `WeekWish.fits`. Another device, and another member of a household week, has no wish to read and suggests by the household's allergens and diets only. The alternative, a field on the week document, would put a free-text wish, which can name an allergy, where every household member reads it.
 A suggestion offered after the week was made needs a trusted FREE for the wish's "utan X", also on a recipe with no `tagResult`. That is stricter than `_passesGlobals`, which lets an unlabelled recipe into the generated week (2026-12-04) and stands. A dish the person names (typed search in an empty day, "byt tisdag till pasta") follows only what the wish was to be without, allergens and single ingredients, not its diet or time.
 "Fyll i resten av veckan" draws only recipes the week's wish lets in (`WeekWish.joins`): with something typed only what the wish was to be without binds, with an empty field its diet and time too. An unlabelled recipe passes "utan X" there as in generation, never a diet.
+
+## BUT-2635 — a photo two of the owner's recipes show, and an open report (2026-12-22, default taken, awaiting Malin)
+
+- `deleteUnsharedRecipePhotos` keeps a file that another of the owner's recipes, trash copies or
+  parked owner fields shows. The last of them to go takes the file along.
+- **An open report on the recipe skips the check, in `onRecipeDeleted` and `onTrashItemDeleted`.**
+  The file is deleted although another of the owner's recipes shows it, as before the check
+  existed. Keeping it would leave a photo a moderator removed readable through its old link.
+  Cost: anyone who knows a recipe id can file a report (BUT-907, risk R4), and the owner's other
+  recipe then loses the photo.
+- Copies of the deleted recipe in shares, menus, week plans, polls and the feed do not keep the
+  file. They lose the picture with the recipe, as before.

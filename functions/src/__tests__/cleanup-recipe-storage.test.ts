@@ -6,7 +6,8 @@
  * report sends recipe, copy and photos away together; everything else deletes
  * as before. The guard cases pin that a URL the user wrote can only reach
  * their own `users/{uid}/recipes/` files. The recipe's stored page text
- * (källtext) goes where the photos go and stays where they stay.
+ * (källtext) goes where the photos go and stays where they stay. A photo
+ * another of the owner's records shows is kept (BUT-2635).
  *
  * Run: npx ts-node src/__tests__/cleanup-recipe-storage.test.ts
  */
@@ -70,7 +71,28 @@ interface Report {
   status: string;
 }
 
+/** The records in [docs] directly under [name] that match one photo-link query. */
+function photoRecords(
+  docs: Map<string, Record<string, unknown>>,
+  name: string,
+  [field, op, value]: [string, string, unknown],
+) {
+  const at = (row: unknown) =>
+    field.split(".").reduce<unknown>((v, k) => (v as Record<string, unknown> | undefined)?.[k], row);
+  const wanted = value as unknown[];
+  return [...docs]
+    .filter(([path]) => path.startsWith(`${name}/`) && !path.slice(name.length + 1).includes("/"))
+    .filter(([, row]) => {
+      const actual = at(row);
+      return op === "array-contains-any"
+        ? Array.isArray(actual) && actual.some((v) => wanted.includes(v))
+        : wanted.includes(actual);
+    })
+    .map(([, row]) => ({ data: () => row }));
+}
+
 class FakeDb {
+  queries = 0;
   docs = new Map<string, Record<string, unknown>>();
   reports: Report[] = [];
   doc(path: string) {
@@ -90,6 +112,10 @@ class FakeDb {
   collection(name: string) {
     const filters: [string, string, unknown][] = [];
     const reports = this.reports;
+    const records = () => {
+      this.queries++;
+      return photoRecords(this.docs, name, filters[0]);
+    };
     const query = {
       where(field: string, op: string, value: unknown) {
         filters.push([field, op, value]);
@@ -99,14 +125,17 @@ class FakeDb {
         return query;
       },
       async get() {
-        if (name !== "reports") return { empty: true };
+        if (name !== "reports") {
+          const docs = records();
+          return { empty: docs.length === 0, docs };
+        }
         const hit = reports.filter((r) =>
           filters.every(([f, op, v]) => {
             const actual = (r as unknown as Record<string, unknown>)[f];
             return op === "in" ? (v as unknown[]).includes(actual) : actual === v;
           }),
         );
-        return { empty: hit.length === 0 };
+        return { empty: hit.length === 0, docs: [] };
       },
     };
     return { where: query.where };
@@ -165,11 +194,18 @@ class RestoreInsideCopyCall extends FakeDb {
 class FakeBucket {
   files: Set<string>;
   deleted: string[] = [];
+  tokens = "t";
   constructor(files: string[]) {
     this.files = new Set(files);
   }
   file(path: string) {
     return {
+      getMetadata: async () => {
+        if (!this.files.has(path)) {
+          throw Object.assign(new Error("not found"), { code: 404 });
+        }
+        return [{ metadata: { firebaseStorageDownloadTokens: this.tokens } }];
+      },
       delete: async () => {
         if (!this.files.has(path)) {
           const e = new Error("not found") as Error & { code: number };
@@ -395,6 +431,143 @@ async function main(): Promise<void> {
     const out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, withScan, NOW);
     check("a fresh trash copy keeps the heirloom scan too",
       out === "kept-for-trash" && bucket.deleted.length === 0,
+      `outcome=${out} deleted=${bucket.deleted}`);
+  }
+
+  // ── a photo another of the owner's records shows (BUT-2635) ──
+  const otherToken = (p: string) => url(p).replace("token=t", "token=t2");
+  const withPort = (p: string) => url(p).replace(".com/", ".com:443/");
+  const run = async (
+    seed: Record<string, Record<string, unknown>>,
+    data: Record<string, unknown> = recipeData,
+    files = [PHOTO, THUMB],
+  ) => {
+    const db = new FakeDb();
+    for (const [path, row] of Object.entries(seed)) db.docs.set(path, row);
+    const bucket = new FakeBucket(files);
+    bucket.tokens = "t,t2";
+    const out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, data, NOW);
+    return { out, db, bucket, detail: `outcome=${out} deleted=${bucket.deleted}` };
+  };
+  const holders: [string, string, Record<string, unknown>][] = [
+    ["a recipe's photo", "recipes/b", { core: { imageUrls: ["https://x/1.jpg", url(PHOTO)] } }],
+    ["a legacy flat recipe's photo", "recipes/b", { imageUrls: [url(PHOTO)] }],
+    ["a recipe's thumbnail field", "recipes/b", { core: { thumbnailUrl: url(PHOTO) } }],
+    ["a legacy flat thumbnail field", "recipes/b", { thumbnailUrl: url(PHOTO) }],
+    ["a recipe's heirloom scan", "recipes/b", { core: { heirloom: { sourceImageUrl: url(PHOTO) } } }],
+    ["a recipe with both shapes", "recipes/b", { core: { imageUrls: [] }, imageUrls: [url(PHOTO)] }],
+    ["a trash copy's photo", "trash/b", { payload: { core: { imageUrls: [url(PHOTO)] } } }],
+    ["a trash copy's flat payload", "trash/b", { payload: { imageUrls: [url(PHOTO)] } }],
+    ["a trash copy's own thumbnail", "trash/b", { thumbnailUrl: url(PHOTO) }],
+    ["the recipe's own old trash copy", `trash/${RECIPE}`,
+      { payload: { core: { imageUrls: [url(PHOTO)] } }, deletedAt: ts(NOW - 5 * 86_400_000) }],
+    ["a parked scan", "settings/shared_recipe_b", { core: { heirloom: { sourceImageUrl: url(PHOTO) } } }],
+    ["a link with another token", "recipes/b", { core: { imageUrls: ["https://x/1.jpg", otherToken(PHOTO)] } }],
+    ["a link with the port written out", "recipes/b", { core: { imageUrls: [withPort(PHOTO)] } }],
+  ];
+  for (const [name, path, row] of holders) {
+    const r = await run({ [`users/${UID}/${path}`]: row });
+    check(`kept with its thumbnail: ${name}`,
+      r.out === "deleted" && r.bucket.deleted.length === 0, r.detail);
+  }
+  {
+    const r = await run({ [`users/${UID}/recipes/b`]: { core: { thumbnailUrl: url(THUMB) } } });
+    check("a thumbnail alone is kept, and the photo nobody shows goes",
+      r.bucket.deleted.length === 1 && r.bucket.deleted[0] === PHOTO, r.detail);
+  }
+  {
+    const own = `users/${UID}/recipes/own.jpg`;
+    const r = await run(
+      { [`users/${UID}/recipes/b`]: { core: { imageUrls: [url(PHOTO)] } } },
+      { core: { imageUrls: [url(PHOTO), url(own)] } },
+      [PHOTO, THUMB, own],
+    );
+    check("only the shared photo is kept", r.bucket.deleted.length === 1 &&
+      r.bucket.deleted[0] === own, r.detail);
+  }
+  {
+    const r = await run({
+      [`users/${OTHER}/recipes/b`]: { core: { imageUrls: [url(PHOTO)] } },
+      [`users/${UID}/recipes/c`]: { core: { imageUrls: [url(`users/${UID}/recipes/c.jpg`)] } },
+    });
+    check("another user's record, or one with another photo, keeps nothing",
+      r.bucket.deleted.includes(PHOTO) && r.bucket.deleted.includes(THUMB), r.detail);
+  }
+  {
+    const seed = { [`users/${UID}/recipes/b`]: { core: { imageUrls: [url(PHOTO)] } } };
+    const { db, bucket } = await run(seed);
+    db.docs.clear();
+    await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, "b", seed[`users/${UID}/recipes/b`], NOW);
+    check("the last recipe showing the photo takes it along",
+      bucket.deleted.includes(PHOTO) && bucket.deleted.includes(THUMB), `deleted=${bucket.deleted}`);
+  }
+  {
+    const db = new FakeDb();
+    db.docs.set(`users/${UID}/recipes/b`, { core: { imageUrls: [url(PHOTO)] } });
+    db.reports.push({ contentType: "recipe", contentId: RECIPE, status: "actioned" });
+    const bucket = new FakeBucket([PHOTO, THUMB]);
+    const out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, recipeData, NOW);
+    check("an open report deletes the photo although another recipe shows it",
+      out === "reported" && bucket.deleted.includes(PHOTO) && bucket.deleted.includes(THUMB),
+      `outcome=${out} deleted=${bucket.deleted}`);
+  }
+  {
+    const many = Object.fromEntries(Array.from({ length: 50 }, (_, i) =>
+      [`users/${UID}/recipes/m${i}`, { core: { imageUrls: [url(`users/${UID}/recipes/x.jpg`)] } }]));
+    const x = `users/${UID}/recipes/x.jpg`;
+    const r = await run(many, { core: { imageUrls: [url(PHOTO), url(x)] } }, [PHOTO, THUMB, x]);
+    check("more records than one page can hold: every file is kept",
+      r.bucket.deleted.length === 0, r.detail);
+  }
+  {
+    // 6 photos with 2 thumbnails, 2 tokens and 2 host forms each is over 30 links.
+    const paths = Array.from({ length: 6 }, (_, i) => `users/${UID}/recipes/p${i}.png`);
+    const last = otherToken(paths[5]);
+    const r = await run(
+      { [`users/${UID}/recipes/b`]: { core: { imageUrls: [last] } } },
+      { core: { imageUrls: paths.map(url) } },
+      paths.flatMap((p) => [p, ...(recipeThumbnailPaths(p) as string[])]),
+    );
+    check("more links than one query takes: the shared one is found",
+      !r.bucket.deleted.includes(paths[5]) &&
+        paths.slice(0, 5).every((p) => r.bucket.deleted.includes(p)), r.detail);
+  }
+  {
+    const r = await run({}, recipeData, []);
+    check("files already gone cost no reads (a redelivery)",
+      r.out === "deleted" && r.db.queries === 0, `queries=${r.db.queries}`);
+  }
+  {
+    const r = await run({}, { core: { imageUrls: ["https://example.com/a.jpg"] } });
+    check("a recipe without own photos costs no reads", r.db.queries === 0, `queries=${r.db.queries}`);
+  }
+  for (const broken of ["Storage", "Firestore"]) {
+    const db = new FakeDb();
+    db.docs.set(TEXT, { text: "Sidtext" });
+    const bucket = new FakeBucket([PHOTO, THUMB]);
+    if (broken === "Firestore") {
+      const collection = db.collection.bind(db);
+      db.collection = (name: string) => {
+        if (name !== "reports") throw new Error("unavailable");
+        return collection(name);
+      };
+    } else {
+      const file = bucket.file.bind(bucket);
+      bucket.file = (path: string) => ({
+        ...file(path),
+        getMetadata: async () => {
+          throw Object.assign(new Error("boom"), { code: 503 });
+        },
+      });
+    }
+    let out = "threw";
+    try {
+      out = await handleRecipeDeleted({ db, bucket, feed: NO_FEED }, UID, RECIPE, recipeData, NOW);
+    } catch {
+      // `out` stays "threw".
+    }
+    check(`${broken} fails during the check: every file is kept, the rest goes on`,
+      out === "deleted" && bucket.deleted.length === 0 && !db.docs.has(TEXT),
       `outcome=${out} deleted=${bucket.deleted}`);
   }
 

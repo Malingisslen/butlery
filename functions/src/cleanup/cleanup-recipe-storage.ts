@@ -6,7 +6,8 @@
  * files do not accumulate, except while the recipe sits in the trash
  * (BUT-907): the app moves a deleted recipe to `users/{uid}/trash/{recipeId}`
  * in the same batch that deletes it, and the photos stay for "Återställ".
- * `onTrashItemDeleted` removes them once that copy is gone. Other people's
+ * `onTrashItemDeleted` removes them once that copy is gone. A photo another of
+ * the owner's records shows stays too (`photo-references`). Other people's
  * comments, ratings, cook snaps and shares go too (`recipe-reference-cleanup`).
  * The recipe's stored page text (`users/{uid}/recipe_source_texts/{recipeId}`)
  * follows the photos: kept while the recipe is in the trash, deleted when
@@ -26,10 +27,11 @@ import { markRecipeDirty } from "../family/household-recipe-index-store";
 import { OPEN_REPORT_STATUSES, REPORTS } from "../moderation/report-status";
 import { deleteParkedOwnerFields } from "./parked-owner-fields";
 import {
-  deleteRecipePhotos,
-  PhotoBucket,
-  recipePhotoUrls,
-} from "./storage-path-guard";
+  deleteUnsharedRecipePhotos,
+  PhotoReferenceDb,
+  ReadablePhotoBucket,
+} from "./photo-references";
+import { deleteRecipePhotos, recipePhotoUrls } from "./storage-path-guard";
 import {
   cleanupRecipeReferences,
   ReferenceCleanupDb,
@@ -65,8 +67,8 @@ export interface CleanupQuery {
 }
 
 export interface CleanupDeps {
-  db: CleanupDb;
-  bucket: PhotoBucket;
+  db: CleanupDb & PhotoReferenceDb;
+  bucket: ReadablePhotoBucket;
   /** Share events whose copied picture goes with the photos. */
   feed: SharedEventDb;
 }
@@ -133,14 +135,17 @@ export type RecipeCleanupOutcome =
 
 /**
  * (a) An open report: the recipe does not go to the trash. Any copy is
- *     deleted and the photos with it, as before BUT-907.
+ *     deleted and the photos with it, as before BUT-907, also a photo another
+ *     of the owner's recipes shows.
  * (b) A trash copy whose `deletedAt` lies within FRESH_COPY_WINDOW_MS of the
  *     deletion: the photos stay.
- * (c) Otherwise (no copy, or an old one): the photos are deleted.
+ * (c) Otherwise (no copy, or an old one): the photos nothing else of the
+ *     owner's shows are deleted.
  * The page text goes wherever the photos go, (a) and (c), and stays in (b).
  * A copy older than the window, from an earlier delete of the same recipe,
- * reads as (c): the photos and the text go although that copy is still in the
- * trash, and a restore from it brings the recipe back without them.
+ * reads as (c): the text goes although that copy is still in the trash, and a
+ * restore from it brings the recipe back without it. The photos that copy
+ * shows stay until it goes.
  * Before either delete the recipe is read again: a restore that won the race
  * (or a redelivery after one) means the photos belong to the live recipe. A
  * restore needs the copy (restoreRecipe's transaction), so the read comes
@@ -204,7 +209,8 @@ export async function handleRecipeDeleted(
 
   if (await liveAgain()) return "restored";
   await deleteRecipeSourceText(deps.db, userId, recipeId, "onRecipeDeleted");
-  const result = await deleteRecipePhotos(
+  const result = await deleteUnsharedRecipePhotos(
+    deps.db,
     deps.bucket,
     userId,
     urls,
@@ -293,7 +299,7 @@ export const onRecipeDeleted = onDocumentDeleted(
     const bucket = getStorage().bucket();
     await onRecipeDeletedEvent(
       {
-        db: db as unknown as CleanupDb,
+        db: db as unknown as CleanupDeps["db"],
         bucket,
         feed: db,
         refs: db as unknown as ReferenceCleanupDb,

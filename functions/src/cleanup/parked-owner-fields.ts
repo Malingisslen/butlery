@@ -7,7 +7,11 @@
 
 import { Firestore } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/logger";
-import { deleteRecipePhotos, PhotoBucket } from "./storage-path-guard";
+import {
+  deleteUnsharedRecipePhotos,
+  PhotoReferenceDb,
+  ReadablePhotoBucket,
+} from "./photo-references";
 
 /** `none`: nothing was parked. `kept`: the recipe or a trash copy still exists. */
 export type ParkedFieldsOutcome = "none" | "kept" | "deleted" | "failed";
@@ -27,7 +31,7 @@ export type ParkedFieldsOutcome = "none" | "kept" | "deleted" | "failed";
  */
 export async function deleteParkedOwnerFields(
   db: Firestore,
-  bucket: PhotoBucket,
+  bucket: ReadablePhotoBucket,
   userId: string,
   recipeId: string,
   caller: string,
@@ -60,13 +64,18 @@ export async function deleteParkedOwnerFields(
     if (outcome === "none") return outcome;
     logger.info(`[${caller}] parked owner fields: ${outcome}`, { recipeId });
     if (result.scan === null) return outcome;
-    if (await scanShownElsewhere(db, userId, result.scan)) {
-      logger.info(`[${caller}] heirloom scan kept, another recipe shows it`, {
-        recipeId,
-      });
-      return outcome;
+    // A copy of a recipe can keep the original's link when its own file could
+    // not be made (BUT-2618).
+    const { kept } = await deleteUnsharedRecipePhotos(
+      db as unknown as PhotoReferenceDb,
+      bucket,
+      userId,
+      [result.scan],
+      caller,
+    );
+    if (kept > 0) {
+      logger.info(`[${caller}] heirloom scan kept`, { recipeId });
     }
-    await deleteRecipePhotos(bucket, userId, [result.scan], caller);
   } catch (err) {
     logger.error(`[${caller}] parked owner fields not fully deleted`, {
       recipeId,
@@ -76,26 +85,4 @@ export async function deleteParkedOwnerFields(
     });
   }
   return outcome;
-}
-
-/**
- * Whether one of the owner's recipes, trash copies or other parked fields has
- * the scan [url]. A copy of a recipe can keep the original's link when its
- * own file could not be made (BUT-2618).
- */
-async function scanShownElsewhere(
-  db: Firestore,
-  userId: string,
-  url: string,
-): Promise<boolean> {
-  const field = "core.heirloom.sourceImageUrl";
-  const found = await Promise.all([
-    db.collection("users").doc(userId).collection("recipes")
-      .where(field, "==", url).limit(1).get(),
-    db.collection("users").doc(userId).collection("trash")
-      .where(`payload.${field}`, "==", url).limit(1).get(),
-    db.collection("users").doc(userId).collection("settings")
-      .where(field, "==", url).limit(1).get(),
-  ]);
-  return found.some((snap) => !snap.empty);
 }
