@@ -8654,6 +8654,16 @@ awaiting Malin" in the del 8 entry above (BUT-2561 del 8).
 
 **RESOLVED 2026-12-21 — Malin:** recipe names (`origins`) on shopping rows that others keep stay after the account is erased ("Ja, de står kvar"). Retires "that half default taken, awaiting Malin" in the BUT-2485 origins entry (BUT-2485, V-111).
 
+### When a teen account's limits end (BUT-2600, 2026-12-21)
+
+- `isMinor` is true through the calendar year the person turns 18 and false from the next New Year,
+  because the app asks only for the birth year (Malin, card "Nyåret efter 18-årsåret"). The verdict
+  is `ageVerdict` in `verify-signup-age.ts`; `releaseGrownUpMinors` re-decides stored accounts
+  weekly and never touches `isSearchable`. The household-week adult count (`isAccountAdult` in
+  `firestore.rules` and the app, `start-household-week.ts`) still starts at the New Year of the year
+  the person turns 18 (Malin 2026-12-07). Someone whose `isMinor` is true can still opt in to
+  search (BUT-1454).
+
 ### Household pantry check-off on from the start, and teens' meal votes (H-39, H-23, 2026-12-21)
 
 - A pantry check-off fills the pantry from the start (H-39; plan for BUT-2491, Malin

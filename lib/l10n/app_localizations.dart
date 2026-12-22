@@ -27817,7 +27817,7 @@ abstract class AppLocalizations {
   /// BUT-2221: subtitle in place of the description when the account is a minor; the toggle is disabled.
   ///
   /// In sv, this message translates to:
-  /// **'Inte tillgängligt för konton under 18 år.'**
+  /// **'Går att slå på från nyåret efter att du fyllt 18.'**
   String get privacyShowNameOnDishesMinor;
 
   /// Privacy toggle title: whether recipes the user saves from now on start public. Off by default.
@@ -27835,7 +27835,7 @@ abstract class AppLocalizations {
   /// Subtitle in place of the description when the account is a minor; the toggle is disabled and off.
   ///
   /// In sv, this message translates to:
-  /// **'Publika recept kräver att du är 18 år'**
+  /// **'Publika recept går att slå på från nyåret efter att du fyllt 18'**
   String get privacyPublicRecipesMinor;
 
   /// Snackbar when saving the new-recipes-are-public setting fails.
@@ -31902,7 +31902,7 @@ abstract class AppLocalizations {
   /// Second line under the disabled menu row for a minor
   ///
   /// In sv, this message translates to:
-  /// **'Publika recept kräver att du är 18 år'**
+  /// **'Publika recept går att slå på från nyåret efter att du fyllt 18'**
   String get recipeProfileVisibilityMinorHint;
 
   /// Title of the confirmation before a recipe is published on the profile

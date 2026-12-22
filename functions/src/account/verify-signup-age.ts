@@ -53,7 +53,7 @@ const db = getFirestore();
  *  `UserProfile`'s birthYear invariant. */
 export const MIN_AGE_YEARS = 15;
 
-/** BUT-674: a compliant user (≥15) who is still under 18 is a "minor" and gets
+/** BUT-674: a compliant user (≥15) who `ageVerdict` calls a minor gets
  *  extra protections downstream (default-private profile, DM restrictions,
  *  analytics minimization). 18 is the age-of-majority line, independent of the
  *  15-year service-eligibility floor above. */
@@ -76,11 +76,9 @@ export interface VerifySignupAgeResponse {
   /** True when the caller is ≥15. When false, the caller's Auth account has
    *  been deleted server-side. */
   compliant: boolean;
-  /** BUT-1454: true when the caller is a compliant 15–17-year-old. Threaded
-   *  back to the onboarding client so it can stamp the profile as a minor at
-   *  completion — which makes `public_profiles.isSearchable` serialize false
-   *  (default-private search-suppression) without waiting for the private
-   *  settings doc to be re-read. Always false on the rejected (deleted) path. */
+  /** BUT-1454: true when the caller is a compliant minor. Lets the onboarding
+   *  client hold the right profile without re-reading the private settings doc.
+   *  Always false on the rejected (deleted) path. */
   isMinor: boolean;
 }
 
@@ -228,7 +226,7 @@ export async function runVerifySignupAgeWithDeps(
     // the claim then stays closed to a guest with no list of exceptions. This
     // branch returns above the retry branch, so a guest's retry never reaches
     // a claim write either.
-    const settled = await writeComplianceArtifacts(database, uid, effectiveYear);
+    const settled = await writeComplianceArtifacts(database, uid, effectiveYear, mode);
     logger.info("[verifySignupAge] admitted ≥15 guest, claim deferred", {
       uid_prefix: hashUid(uid),
     });
@@ -245,7 +243,7 @@ export async function runVerifySignupAgeWithDeps(
     // birthYear / consent-audit row. Re-assert the artifacts idempotently
     // (merge-sets + a deterministic-id audit → no duplicates) so a
     // partial-failure retry converges, then return success.
-    const settled = await writeComplianceArtifacts(database, uid, effectiveYear);
+    const settled = await writeComplianceArtifacts(database, uid, effectiveYear, mode);
     logger.info("[verifySignupAge] idempotent retry — artifacts re-ensured", {
       uid_prefix: hashUid(uid),
     });
@@ -257,7 +255,7 @@ export async function runVerifySignupAgeWithDeps(
   // idempotent compliance artifacts (a partial failure here is recovered by the
   // retry branch above).
   await auth.setCustomUserClaims(uid, { ...existingClaims, ageCompliant: true });
-  const settled = await writeComplianceArtifacts(database, uid, effectiveYear);
+  const settled = await writeComplianceArtifacts(database, uid, effectiveYear, mode);
 
   logger.info("[verifySignupAge] admitted ≥15 + claim set", {
     uid_prefix: hashUid(uid),
@@ -265,12 +263,15 @@ export async function runVerifySignupAgeWithDeps(
   return { compliant: true, isMinor: settled.isMinor };
 }
 
-/** Jan-1 cutoff on a self-declared year: a borderline year counts as the
- *  lower age for the 15 gate. */
-function ageVerdict(birthYear: number): { compliant: boolean; isMinor: boolean } {
-  const age = new Date().getFullYear() - birthYear;
+export function ageVerdict(
+  birthYear: number,
+  currentYear: number = new Date().getFullYear(),
+): { compliant: boolean; isMinor: boolean } {
+  const age = currentYear - birthYear;
   const compliant = age >= MIN_AGE_YEARS;
-  return { compliant, isMinor: compliant && age < AGE_OF_MAJORITY_YEARS };
+  // BUT-2600 (Malin 2026-12-21): only the year is known, so a minor's
+  // protection lasts out the year the person turns 18.
+  return { compliant, isMinor: compliant && age <= AGE_OF_MAJORITY_YEARS };
 }
 
 function storedYearOf(data: Record<string, unknown> | undefined): number | null {
@@ -297,7 +298,7 @@ async function readStoredBirthYear(
  * copy (read by the GDPR export). The client no longer writes either; this CF
  * is the sole writer of both.
  *
- * BUT-674: also writes `isMinor` (a compliant 15–17-year-old), server-authoritative,
+ * BUT-674: also writes `isMinor` (a compliant account not yet past the year it turns 18), server-authoritative,
  * to BOTH locations for two different consumers:
  *  - `users/{uid}` (root) — read by `firestore.rules` via `get()` to gate 1:1
  *    DMs to a minor. The root doc is owner/admin-read only, so it is NOT loaded
@@ -309,28 +310,35 @@ async function readStoredBirthYear(
  *    client's `isMinor` would always be false and the minimization would be inert.
  * Both writes are idempotent-retry-safe (derived value, merge-set).
  *
- * NOTE — this CF still never writes `public_profiles.isSearchable`. BUT-1454
- * threads `isMinor` back through the CF RESPONSE (not a new write here) so the
- * onboarding client stamps the profile as a minor at completion; the client's
- * `UserProfile.toFirestore` then serializes `isSearchable:false` for any minor,
- * which is where default-private search-suppression is enforced. The remaining
- * BUT-674 follow-ups (a searchable opt-in toggle, a group-DM CF gate,
- * `setLifecycleStage` defense-in-depth) stay tracked separately.
+ * BUT-2600: the call that first settles the age also takes a minor's or a
+ * guest's profile out of people-search in the same transaction, so an
+ * interrupted onboarding cannot leave a teen in search. An adult's value is
+ * left alone: the app holds its own copy and would show the opposite. A retry
+ * leaves `isSearchable` alone; by then it may be the person's own choice.
  */
 async function writeComplianceArtifacts(
   database: Firestore,
   uid: string,
   birthYear: number,
+  mode: VerifySignupAgeMode,
 ): Promise<{ birthYear: number; isMinor: boolean }> {
   // Write-once in a transaction: two first calls racing with different years
   // settle on whichever landed first.
   const userRef = database.doc(`users/${uid}`);
+  const profileRef = database.doc(`public_profiles/${uid}`);
   const settledYear = await database.runTransaction(async (tx) => {
     const snap = await tx.get(userRef);
     const data = snap.data();
-    const year = storedYearOf(data) ?? birthYear;
+    const storedYear = storedYearOf(data);
+    const year = storedYear ?? birthYear;
     const { isMinor } = ageVerdict(year);
-    if (storedYearOf(data) === null || data?.isMinor !== isMinor) {
+    if (storedYear === null && (isMinor || mode.guest)) {
+      const profile = await tx.get(profileRef);
+      if (profile.exists && profile.data()?.isSearchable !== false) {
+        tx.set(profileRef, { isSearchable: false }, { merge: true });
+      }
+    }
+    if (storedYear === null || data?.isMinor !== isMinor) {
       tx.set(userRef, { birthYear: year, isMinor }, { merge: true });
     }
     return year;

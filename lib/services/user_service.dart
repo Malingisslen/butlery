@@ -454,10 +454,12 @@ class UserService extends ChangeNotifier
     UserAllergenPreferences? preferences, {
     DateTime? onboardingSkippedAt,
     bool isMinor = false,
+    bool isVerifiedAdult = false,
   }) => _status.completeOnboardingWithPreferences(
     preferences,
     onboardingSkippedAt: onboardingSkippedAt,
     isMinor: isMinor,
+    isVerifiedAdult: isVerifiedAdult,
   );
 
   @override

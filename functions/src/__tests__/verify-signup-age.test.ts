@@ -300,16 +300,12 @@ test("idempotent retry: re-ensures birthYear + one consent row, does NOT re-set 
 });
 
 /**
- * BUT-674 — a compliant ADULT (age ≥18) gets `isMinor:false` on BOTH
+ * BUT-674 — a compliant ADULT gets `isMinor:false` on BOTH
  * `users/{uid}` (rules-read, DM gate) and `users/{uid}/settings/preferences`
- * (client hydrates its UserProfile from this private doc), and NO `isSearchable`
- * field anywhere (search-suppression is a deferred follow-up; this CF must never
- * touch `isSearchable`). Proves the derivation `age < 18` and that no removed
- * dead write resurfaces.
+ * (client hydrates its UserProfile from this private doc).
  */
-test("BUT-674 compliant adult: both docs get isMinor:false and NO isSearchable anywhere", async () => {
-  // 30-year-old — comfortably ≥18.
-  for (const birthYear of [1990, CURRENT_YEAR - 18]) {
+test("BUT-674 compliant adult: both docs get isMinor:false", async () => {
+  for (const birthYear of [1990, CURRENT_YEAR - 19]) {
     const dbState: FakeDbState = { auditRows: [], setWrites: [] };
     const authState = freshAuthState(undefined);
     const uid = "uid-adult-674";
@@ -338,7 +334,6 @@ test("BUT-674 compliant adult: both docs get isMinor:false and NO isSearchable a
       `adult must get isMinor:false on settings/preferences (birthYear ${birthYear})`,
     );
 
-    // No isSearchable written by the CF on ANY path (dead write removed post-review).
     assert(
       dbState.setWrites.every((w) => !("isSearchable" in w.data)),
       `no CF write may carry isSearchable for an adult (birthYear ${birthYear})`,
@@ -347,16 +342,14 @@ test("BUT-674 compliant adult: both docs get isMinor:false and NO isSearchable a
 });
 
 /**
- * BUT-674 — a compliant MINOR (age 15–17) gets `isMinor:true` on BOTH
+ * BUT-674 — a compliant MINOR gets `isMinor:true` on BOTH
  * `users/{uid}` (read by firestore.rules to gate 1:1 DMs) and
  * `users/{uid}/settings/preferences` (client hydrates its UserProfile from this
  * private doc, so this is how the app learns it's a minor account for analytics
- * minimization). NO `isSearchable` is written anywhere — search-suppression was
- * removed as a dead write and deferred to a follow-up.
+ * minimization).
  */
-test("BUT-674 compliant minor: both docs get isMinor:true and NO isSearchable anywhere", async () => {
-  // 15, 16, 17 — all compliant (≥15) but under the 18 age-of-majority line.
-  for (const age of [15, 16, 17]) {
+test("BUT-674 compliant minor: both docs get isMinor:true and no profile is created", async () => {
+  for (const age of [15, 16, 17, 18]) {
     const dbState: FakeDbState = { auditRows: [], setWrites: [] };
     const authState = freshAuthState(undefined);
     const uid = "uid-minor-674";
@@ -386,10 +379,10 @@ test("BUT-674 compliant minor: both docs get isMinor:true and NO isSearchable an
       `age ${age} must get isMinor:true on settings/preferences (client hydrates minor status from here)`,
     );
 
-    // No isSearchable written by the CF on ANY path.
+    // BUT-2600: with no profile yet, none may be made from a bare flag.
     assert(
       dbState.setWrites.every((w) => !("isSearchable" in w.data)),
-      `no CF write may carry isSearchable for age ${age}`,
+      `no profile may be written when none exists, age ${age}`,
     );
   }
 });
@@ -840,6 +833,59 @@ test("race: a year stored by another call after the first read wins inside the t
     { guest: false },
   );
   assertStillMinor(dbState, uid, result);
+});
+
+// BUT-2600: the profile is made before the age is known, so the call that
+// settles the age also takes a minor or a guest out of people-search.
+async function searchAfterAgeCheck(opts: {
+  year: number;
+  before: boolean;
+  guest?: boolean;
+  settledYear?: number;
+}): Promise<boolean> {
+  const uid = "uid-search-2600";
+  const docs: Record<string, Record<string, unknown>> = {
+    [`public_profiles/${uid}`]: { displayName: "Test", isSearchable: opts.before },
+  };
+  if (opts.settledYear !== undefined) {
+    docs[`users/${uid}`] = { birthYear: opts.settledYear, isMinor: true };
+  }
+  await runVerifySignupAgeWithDeps(
+    {
+      db: makeFakeDb({ auditRows: [], setWrites: [], docs }),
+      auth: makeFakeAuth(freshAuthState(undefined)),
+    },
+    uid,
+    opts.year,
+    { guest: opts.guest ?? false },
+  );
+  assert(docs[`public_profiles/${uid}`].displayName === "Test", "the name must be kept");
+  return docs[`public_profiles/${uid}`].isSearchable as boolean;
+}
+
+test("BUT-2600 a teen's searchable profile leaves search with the age check", async () => {
+  for (const age of [15, 16, 17, 18]) {
+    const after = await searchAfterAgeCheck({ year: CURRENT_YEAR - age, before: true });
+    assert(after === false, `age ${age} must not be searchable`);
+  }
+});
+
+test("BUT-2600 an adult's value is left alone, a guest's profile leaves search", async () => {
+  const year = CURRENT_YEAR - 30;
+  for (const before of [true, false]) {
+    const after = await searchAfterAgeCheck({ year, before });
+    assert(after === before, `an adult's isSearchable ${before} must be left alone`);
+  }
+  assert(
+    (await searchAfterAgeCheck({ year, before: true, guest: true })) === false,
+    "a guest must be out of search",
+  );
+});
+
+test("BUT-2600 a retry leaves a teen's own opt-in alone", async () => {
+  const year = CURRENT_YEAR - 16;
+  const after = await searchAfterAgeCheck({ year, before: true, settledYear: year });
+  assert(after === true, "a choice made after the age was settled must survive");
 });
 
 async function run(): Promise<void> {
