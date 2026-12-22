@@ -89,6 +89,19 @@ void main() {
       verify(() => llm.shadowCompareImport(captureAny())).captured.single
           as Map<String, dynamic>;
 
+  test('a paste the AI has been asked about gets no second call, also when it '
+      'opens with a link', () async {
+    for (final channel in [ImportChannel.text, ImportChannel.link]) {
+      final took = await sampler().sample(
+        channel,
+        _ok(_recipe(SourceArtefactType.textPaste), {'usedLlm': true}),
+      );
+
+      expect(took, isFalse, reason: '$channel');
+    }
+    verifyNever(() => llm.shadowCompareImport(any()));
+  });
+
   group('sends', () {
     test('a pasted text: its text, the parser output and its labels', () async {
       final took = await sampler().sample(
@@ -144,12 +157,15 @@ void main() {
     );
 
     test('the import channel names the sample, not the capture type', () async {
-      for (final (channel, type, expected) in [
-        (ImportChannel.photo, SourceArtefactType.textPaste, 'photo'),
-        (ImportChannel.text, SourceArtefactType.photoOcr, 'text'),
+      for (final (channel, type, usedLlm, expected) in [
+        (ImportChannel.photo, SourceArtefactType.textPaste, true, 'photo'),
+        (ImportChannel.text, SourceArtefactType.photoOcr, false, 'text'),
       ]) {
         clearInteractions(llm);
-        await sampler().sample(channel, _ok(_recipe(type), {'usedLlm': true}));
+        await sampler().sample(
+          channel,
+          _ok(_recipe(type), {'usedLlm': usedLlm}),
+        );
         final p = sentPayload();
         expect(p['channel'], expected, reason: '$channel / $type');
         expect(p.containsKey('photoAiFallback'), expected == 'photo');

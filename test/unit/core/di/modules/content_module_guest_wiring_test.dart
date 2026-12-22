@@ -4,12 +4,14 @@
 /// real FirebaseFunctions front, with only the platform underneath replaced.
 library;
 
-// FirebaseFunctions' platform seam is not exported by cloud_functions.
+// The platform seams are not exported by cloud_functions and
+// firebase_remote_config.
 // ignore_for_file: depend_on_referenced_packages
 
 import 'package:cloud_functions_platform_interface/cloud_functions_platform_interface.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_core_platform_interface/test.dart';
+import 'package:firebase_remote_config_platform_interface/firebase_remote_config_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
@@ -17,21 +19,32 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/core/di/modules/content_module.dart';
+import 'package:butlery/core/di/modules/import_registrations.dart';
 import 'package:butlery/models/account/user_consent.dart';
 import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
 import 'package:butlery/services/account/consent_service.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/guest/guest_import_session.dart';
+import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/import/import_rate_limiter.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
 import 'package:butlery/services/llm/llm_service.dart';
 import 'package:butlery/services/parsing/ingredient_registry_service.dart';
+import 'package:butlery/services/unified/operations/personal_recipe_operations.dart';
+import 'package:butlery/services/unified/unified_recipe_service.dart';
 
 import '../../../../widget/guest/guest_test_support.dart';
 
 class _MockIngredientRepository extends Mock implements IngredientRepository {}
 
+class _Recipes extends Mock implements UnifiedRecipeService {}
+
+class _Personal extends Mock implements PersonalRecipeOperations {}
+
 class _Limiter extends Fake implements ImportRateLimiter {
+  @override
+  Future<bool> isLlmAvailable() async => true;
+
   @override
   Future<RateLimitResult> checkLimit(ImportOperation operation) async =>
       const RateLimitAllowed(
@@ -44,8 +57,10 @@ class _Limiter extends Fake implements ImportRateLimiter {
 }
 
 class _Consent extends Fake implements ConsentService {
+  bool ai = true;
+
   @override
-  Future<bool> hasConsent(ConsentPurpose purpose) async => true;
+  Future<bool> hasConsent(ConsentPurpose purpose) async => ai;
 }
 
 class _Callable extends HttpsCallablePlatform {
@@ -84,16 +99,32 @@ class _FunctionsPlatform extends FirebaseFunctionsPlatform
   ) => _Callable(this, origin, name, options, null);
 }
 
+/// Both AI switches on, as `FeatureFlagService` sets them at startup.
+class _RemoteConfigPlatform extends FirebaseRemoteConfigPlatform {
+  @override
+  FirebaseRemoteConfigPlatform delegateFor({required FirebaseApp app}) => this;
+
+  @override
+  FirebaseRemoteConfigPlatform setInitialValues({
+    required Map<dynamic, dynamic> remoteConfigValues,
+  }) => this;
+
+  @override
+  bool getBool(String key) => true;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   final platform = _FunctionsPlatform();
   late GetIt userScope;
+  late _Consent consent;
 
   setUpAll(() async {
     setupFirebaseCoreMocks();
     await Firebase.initializeApp();
     FirebaseFunctionsPlatform.instance = platform;
+    FirebaseRemoteConfigPlatform.instance = _RemoteConfigPlatform();
   });
 
   Future<void> signInAs({required bool anonymous}) async {
@@ -110,7 +141,7 @@ void main() {
       ..registerSingleton<AuthService>(
         FakeAuthService(FakeUser(isAnonymous: anonymous)),
       )
-      ..registerSingleton<ConsentService>(_Consent());
+      ..registerSingleton<ConsentService>(consent = _Consent());
     await ContentModule().configureUserScope(userScope);
     await pumpEventQueue();
   }
@@ -139,5 +170,70 @@ void main() {
     await userScope<LlmService>().structureRecipe(text: 'Pannkakor');
 
     expect(platform.sent.single as Map, isNot(contains('guestImportId')));
+  });
+
+  group('the AI read of a paste (BUT-2625)', () {
+    const paste = 'Räksallad som mormor gjorde den på midsommar';
+
+    Future<void> read() async =>
+        ImportRegistrations.pastedTextAi(userScope).import(paste);
+
+    test('goes to the server with AI consent', () async {
+      await signInAs(anonymous: false);
+      await read();
+      expect((platform.sent.single as Map)['text'], paste);
+    });
+
+    test('sends nothing without AI consent', () async {
+      await signInAs(anonymous: false);
+      consent.ai = false;
+      await read();
+      expect(platform.sent, isEmpty);
+    });
+
+    test('the import manager the module builds sends it too', () async {
+      await signInAs(anonymous: false);
+      final recipes = _Recipes();
+      when(() => recipes.personal).thenReturn(_Personal());
+      await userScope.unregister<UnifiedRecipeService>();
+      userScope.registerSingleton<UnifiedRecipeService>(recipes);
+
+      await userScope<ImportManager>().autoParseMulti(
+        paste,
+        aiWhenNoIngredients: true,
+      );
+
+      expect(
+        platform.sent.whereType<Map>().where((m) => m['text'] == paste),
+        hasLength(1),
+      );
+    });
+
+    test('sends nothing for a guest whose three imports were used before the '
+        'app started', () async {
+      await signInAs(anonymous: true);
+      SharedPreferences.setMockInitialValues({
+        'guest_imports_used_uid-1': ['a', 'b', 'c'],
+      });
+
+      await read();
+
+      expect(platform.sent, isEmpty);
+    });
+
+    test('sends a guest\'s paste until the three imports are used', () async {
+      await signInAs(anonymous: true);
+      await read();
+      expect(platform.sent, hasLength(1));
+
+      final session = userScope<GuestImportSession>();
+      for (var i = 0; i < GuestImportSession.maxImports; i++) {
+        session.begin();
+        await session.recordSuccess();
+      }
+      platform.sent.clear();
+      await read();
+      expect(platform.sent, isEmpty);
+    });
   });
 }

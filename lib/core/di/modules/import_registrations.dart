@@ -6,11 +6,17 @@ library;
 import 'package:get_it/get_it.dart';
 import 'package:http/http.dart' as http;
 
+import 'package:butlery/models/account/user_consent.dart';
+import 'package:butlery/services/account/consent_service.dart';
 import 'package:butlery/services/analytics_service.dart';
+import 'package:butlery/services/auth_service.dart';
+import 'package:butlery/services/guest/guest_status.dart';
+import 'package:butlery/services/guest/guest_import_session.dart';
 import 'package:butlery/services/import/caption_rules_reader.dart';
 import 'package:butlery/services/import/import_links.dart';
 import 'package:butlery/services/import/import_rate_limiter.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
+import 'package:butlery/services/import/pasted_text_ai_strategy.dart';
 import 'package:butlery/services/import/pipelines/instagram_pipeline.dart';
 import 'package:butlery/services/import/pipelines/tiktok_pipeline.dart';
 import 'package:butlery/services/import/text_import_strategy.dart';
@@ -43,6 +49,24 @@ abstract final class ImportRegistrations {
       parsedRecipeCache: links(container).parsedRecipeCache,
     ),
   );
+
+  /// The AI read of pasted text the rules found no ingredients in. A guest
+  /// with no AI import left is not sent on to a refusal from the server, which
+  /// would open the account sheet over a paste that works without AI.
+  static PastedTextAiStrategy pastedTextAi(GetIt container) =>
+      PastedTextAiStrategy(
+        llmEnhancement: links(container).llmEnhancement,
+        mayUseAi: () async {
+          final consented = await container<ConsentService>().hasConsent(
+            ConsentPurpose.aiProcessing,
+          );
+          if (!consented) return false;
+          if (!container<AuthService>().isGuest) return true;
+          final session = container<GuestImportSession>();
+          await session.load();
+          return session.remaining > 0;
+        },
+      );
 
   static T? _ifRegistered<T extends Object>(GetIt container) =>
       container.isRegistered<T>() ? container<T>() : null;
