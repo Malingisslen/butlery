@@ -23,14 +23,16 @@ class _MockAge extends Mock implements AgeVerificationService {}
 
 class _MockUsers extends Mock implements UserService {}
 
-UserProfile _profile({required bool isMinor}) => UserProfile(
-  uid: 'uid-1',
-  displayName: 'Gäst',
-  email: 'malin@exempel.se',
-  joinedAt: DateTime(2026, 6, 1),
-  lastActiveAt: DateTime(2026, 6, 1),
-  isMinor: isMinor,
-);
+UserProfile _profile({required bool isMinor, bool settingsRead = true}) =>
+    UserProfile(
+      uid: 'uid-1',
+      displayName: 'Gäst',
+      email: 'malin@exempel.se',
+      joinedAt: DateTime(2026, 6, 1),
+      lastActiveAt: DateTime(2026, 6, 1),
+      isMinor: isMinor,
+      settingsMerged: settingsRead,
+    );
 
 void main() {
   late _MockGuestAuth guestAuth;
@@ -51,6 +53,7 @@ void main() {
     guestAuth = _MockGuestAuth();
     age = _MockAge();
     users = _MockUsers();
+    when(() => users.hasError).thenReturn(false);
     registerAuth(FakeAuthService(FakeUser(isAnonymous: true)));
     GetIt.instance
       ..registerSingleton<GuestAuthService>(guestAuth)
@@ -142,6 +145,35 @@ void main() {
         isSearchable: null,
       ),
     ]);
+  });
+
+  testWidgets('an account whose settings could not be read is not made '
+      'searchable, since they hold the age (BUT-2600)', (tester) async {
+    stubProfile(after: _profile(isMinor: false, settingsRead: false));
+
+    await upgrade(tester);
+
+    verify(
+      () => users.createOrUpdateProfile(
+        displayName: 'Malin',
+        isSearchable: null,
+      ),
+    ).called(1);
+  });
+
+  testWidgets('a failed reload keeps the old profile, which says nothing '
+      'about the age, so it is not made searchable (BUT-2600)', (tester) async {
+    stubProfile(after: _profile(isMinor: false));
+    when(() => users.hasError).thenReturn(true);
+
+    await upgrade(tester);
+
+    verify(
+      () => users.createOrUpdateProfile(
+        displayName: 'Malin',
+        isSearchable: null,
+      ),
+    ).called(1);
   });
 
   testWidgets('an account whose profile is still missing after the reload is '

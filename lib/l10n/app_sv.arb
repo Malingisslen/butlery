@@ -13827,7 +13827,7 @@
   "@privacyShowNameOnDishesSubtitle": {
     "description": "BUT-2339: toggle subtitle. States that every shared menu holding the user's dishes shows the name, forwarded ones included, and the 30-minute profile cache."
   },
-  "privacyShowNameOnDishesMinor": "Inte tillgängligt för konton under 18 år.",
+  "privacyShowNameOnDishesMinor": "Går att slå på från nyåret efter att du fyllt 18.",
   "@privacyShowNameOnDishesMinor": {
     "description": "BUT-2221: subtitle in place of the description when the account is a minor; the toggle is disabled."
   },
@@ -13839,7 +13839,7 @@
   "@privacyNewRecipesPublicSubtitle": {
     "description": "Toggle subtitle: the setting is not retroactive."
   },
-  "privacyPublicRecipesMinor": "Publika recept kräver att du är 18 år",
+  "privacyPublicRecipesMinor": "Publika recept går att slå på från nyåret efter att du fyllt 18",
   "@privacyPublicRecipesMinor": {
     "description": "Subtitle in place of the description when the account is a minor; the toggle is disabled and off."
   },
@@ -17253,7 +17253,7 @@
   "@recipeProfileVisibilityHide": {
     "description": "Menu row that removes a recipe from the owner's public profile"
   },
-  "recipeProfileVisibilityMinorHint": "Publika recept kräver att du är 18 år",
+  "recipeProfileVisibilityMinorHint": "Publika recept går att slå på från nyåret efter att du fyllt 18",
   "@recipeProfileVisibilityMinorHint": {
     "description": "Second line under the disabled menu row for a minor"
   },

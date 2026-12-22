@@ -2,13 +2,13 @@
 
 ## Safety
 
-- Never run destructive git operations (`checkout`, `reset`, `clean`) with uncommitted changes.
-- `git status` first; `git stash` if uncommitted work exists.
-- Ask before any operation that could lose work.
-- **Never `--no-verify`/`-n`, never `--amend`.** Both are refused by the commit gate. The
+- Commands that throw work away (`reset --hard`, `clean -f`, `checkout .`, forced pushes) are
+  stopped by a hook, because uncommitted work has no copy. Save the work first, and ask Malin before
+  anything else that could lose it (`git restore <file>`, `git stash drop`).
+- `--no-verify` and `--amend` are refused by the commit gate. The
   only legitimate way to skip a single hung gate is `LEFTHOOK_EXCLUDE=<gate>`, and only
   when a standalone analyze ran clean AND the staged diff has no `.dart` files — state
-  both facts in the commit body. `LEFTHOOK=0` is never the answer.
+  both facts in the commit body.
 
 ## Parallel sessions
 
@@ -26,10 +26,7 @@ Another session may be running in a worktree, on another branch, or in this very
 
 ## When the commit itself is stuck
 
-Lefthook may reformat files as part of the commit — that is normal and it re-stages them
-within the same run.
-
 If the analyze gate hangs, times out, or reports findings that look wrong, the analyzer is
 usually the problem rather than the code: `docs/ops/analyzer-recovery.md` has the ordered
 recovery ladder (memory first, then zombies, contention, cache, and the one legitimate
-bypass). The gate names that runbook when it fires.
+bypass).

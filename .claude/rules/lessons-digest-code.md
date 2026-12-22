@@ -38,3 +38,6 @@ same drift tripwire as the core digest (`knowledge.digestFiles`).
 - En hårdkodad REGION (eller bucket, plats, prefix) är en handlista ett steg upp … Uppräkna dimensionen som avgör VAR man letar (BUT-2036, 2026-09-10)
 - En plattformsflagga som testerna själva sätter testar ingenting: pröva fältet genom omslaget (`.run`) med emulatorns riktiga händelse, och skicka skrivvägens exakta map mot reglerna innan du säger vad den innehåller (BUT-2502, 2026-11-03)
 - En samtyckesversion som stämplas om vid varje sparning är inget bevis: när versionen höjs, grepa varje skrivare av fältet och för vidare den tidigare versionen utom vid ny ruta, uppgradering eller uttrycklig förnyelse (BUT-2494, 2026-11-24)
+- En handskriven raderingslista mot en UPPRÄKNANDE sond gör en död namnändring till permanent `gdprCompliant: false` (BUT-2040, 2026-09-08)
+- En buggklass ingen kod kan hitta (en död namnändring har inga skrivare) stängs genom att lägga jämförelsen i VERKTYGET, inte i en rutin (BUT-2043, 2026-09-08)
+- En vakt kan vara bredare än sin raderare genom TIMING … Fråga alltid var raderaren körs i förhållande till sonden. (BUT-2044, 2026-09-08)

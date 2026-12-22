@@ -57,13 +57,13 @@ When creating a new view or significantly redesigning an existing one:
 ## Promoting Previews to Permanent Mockups
 After a preview is approved and successfully implemented:
 1. Screenshot the HTML preview via Chrome MCP (375x812 phone frame)
-2. Save to `docs/design/mockups/butlery-{NN}-{screen-name}.png` (continue sequence from existing 7)
+2. Save to `docs/design/mockups/butlery-{NN}-{screen-name}.png` (next free number)
 3. The preview HTML can then be deleted — the PNG is the permanent reference
 
 ## Design Token Sync
 The HTML template (`_butlery-template.html`) hardcodes CSS custom properties that mirror the Flutter theme.
 - If theme tokens change (colors, spacing, fonts), update the template CSS to match
-- Source of truth: Flutter theme files in `lib/theme/`
+- Source of truth: `design/tokens.json`, which generates `lib/theme/`
 - The component library (`_butlery-components.html`) inherits from the template — one update covers both
 
 ## When NOT to Generate Previews

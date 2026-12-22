@@ -440,14 +440,14 @@ void main() {
         expect(userService.currentUserProfile?.uid, 'guest-1');
       });
 
-      test('an e-mail account still starts with onboarding to do and '
-          'searchable', () async {
+      test('an e-mail account starts with onboarding to do and out of '
+          'search until the age is known (BUT-2600)', () async {
         await signIn(
           firebase_mocks.MockUser(uid: 'u-1', email: 'ny@exempel.se'),
         );
 
         expect(saved.single.hasCompletedOnboarding, isFalse);
-        expect(saved.single.isSearchable, isTrue);
+        expect(saved.single.isSearchable, isFalse);
       });
     });
 
@@ -701,6 +701,49 @@ void main() {
           });
         });
 
+        test('an adult checked in this session joins search when the '
+            'introduction ends, a minor never does (BUT-2600)', () async {
+          await userService.createOrUpdateProfile(
+            displayName: 'Test User',
+            isSearchable: false,
+          );
+          expect(userService.currentUserProfile!.isSearchable, isFalse);
+          written.clear();
+
+          await userService.completeOnboardingWithPreferences(
+            null,
+            isVerifiedAdult: true,
+          );
+
+          expect(written.single, {
+            ProfileField.hasCompletedOnboarding,
+            ProfileField.isSearchable,
+          });
+          expect(userService.currentUserProfile!.isSearchable, isTrue);
+
+          await userService.createOrUpdateProfile(
+            displayName: 'Test User',
+            isSearchable: false,
+          );
+          await userService.completeOnboardingWithPreferences(
+            null,
+            isMinor: true,
+            isVerifiedAdult: true,
+          );
+          expect(userService.currentUserProfile!.isSearchable, isFalse);
+
+          expect(userService.currentUserProfile!.isMinor, isTrue);
+          await userService.completeOnboardingWithPreferences(
+            null,
+            isVerifiedAdult: true,
+          );
+          expect(
+            userService.currentUserProfile!.isSearchable,
+            isFalse,
+            reason: 'the stored minor flag wins',
+          );
+        });
+
         test('a minor finishing the introduction writes searchability, so '
             'the profile starts out of search (BUT-1454)', () async {
           await userService.createOrUpdateProfile(displayName: 'Test User');
@@ -730,6 +773,11 @@ void main() {
             await userService.createOrUpdateProfile(displayName: 'Ny');
 
             expect(written.single, ProfileField.all);
+            expect(
+              userService.currentUserProfile!.isSearchable,
+              isFalse,
+              reason: 'nobody said whether the account may be found (BUT-2600)',
+            );
           },
         );
 
