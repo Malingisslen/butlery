@@ -149,7 +149,8 @@ async function journeyRevokeOtherSessions({ db, auth, uid, email, revoke, fetchF
 /**
  * BUT-2590, against the DEPLOYED sign-in gate: an old unverified account is
  * refused, a pass admits one password re-check, that session can move the
- * address, and an account waiting for deletion can sign in to undo it.
+ * address, an account waiting for deletion can sign in to undo it, and a
+ * password reset lets the owner in (BUT-2613).
  */
 async function journeyUnverifiedReauth({ db, auth, uid, email, runId, writePass, deletionClaim, fetchFn, pauseMs, apiKey }) {
   const name = "unverified-reauth";
@@ -177,13 +178,13 @@ async function journeyUnverifiedReauth({ db, auth, uid, email, runId, writePass,
   if (!refused(again)) problems.push(`second use of the pass: ${again.error || "signed in"}`);
 
   const newEmail = syntheticEmail(`${runId}-unverified-new`);
+  const post = async (method, body) => {
+    const res = await fetchFn(`https://identitytoolkit.googleapis.com/v1/accounts:${method}?key=${apiKey}`,
+      { method: "POST", headers: { "content-type": "application/json", referer: STAGING_REFERER }, body: JSON.stringify(body) });
+    const json = await res.json();
+    return { json, error: res.ok ? null : (json.error && json.error.message) || `http ${res.status}` };
+  };
   if (withPass.s) {
-    const post = async (method, body) => {
-      const res = await fetchFn(`https://identitytoolkit.googleapis.com/v1/accounts:${method}?key=${apiKey}`,
-        { method: "POST", headers: { "content-type": "application/json", referer: STAGING_REFERER }, body: JSON.stringify(body) });
-      const json = await res.json();
-      return { json, error: res.ok ? null : (json.error && json.error.message) || `http ${res.status}` };
-    };
     // A password change revokes the older sessions; the one that made it must
     // still count as live, or the next re-check gets no pass.
     // Token validity is counted in whole seconds, hence the pause.
@@ -212,7 +213,17 @@ async function journeyUnverifiedReauth({ db, auth, uid, email, runId, writePass,
   await auth.setCustomUserClaims(uid, {});
   const after = await attempt(current);
   if (!refused(after)) problems.push(`after the undo: ${after.error || "signed in"}`);
-  return { name, ok: problems.length === 0, detail: problems.join("; ") || "refused without a pass, one re-check with it, address changed, undo possible" };
+
+  // BUT-2613: a refused owner whose verification mail is lost gets in through
+  // "Glömt lösenord", as the app's refusal text says.
+  const reset = new URL(await auth.generatePasswordResetLink(current.email));
+  const renewed = { ...current, password: `${current.password}3` };
+  const { error: resetError } = await post("resetPassword", { oobCode: reset.searchParams.get("oobCode"), newPassword: renewed.password });
+  if (resetError) problems.push(`choosing a new password: ${resetError}`);
+  if (!(await auth.getUser(uid)).emailVerified) problems.push("a password reset did not verify the address");
+  const recovered = await attempt(renewed);
+  if (!recovered.s) problems.push(`sign-in after a password reset: ${recovered.error}`);
+  return { name, ok: problems.length === 0, detail: problems.join("; ") || "refused without a pass, one re-check with it, address changed, undo possible, password reset lets the owner in" };
 }
 
 /** A plain JS value as a Firestore REST `Value`. */
