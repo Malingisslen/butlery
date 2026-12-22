@@ -123,7 +123,7 @@ Already modular services or well-organized modules within service facades. Furth
 | `social_menu_operations.dart` | 570 | SRP module: social menu sharing only (explicit "does not contain" comment) |
 | `text_import_viewmodel.dart` | 509 | Thin VM extending base + mixin; actual logic is in ImportManager |
 | `social_engagement_metrics.dart` | 509 | SRP module: engagement calculation only (explicit "does not contain" comment) |
-| `url_import_strategy.dart` | 757 | Single multi-tier URL extraction strategy; coherent pipeline |
+| `url_import_strategy.dart` | 761 | Single multi-tier URL extraction strategy; coherent pipeline |
 | `recipe_auto_save_manager.dart` | 649 | Single-concern auto-save + draft management for recipe form |
 | `recipe_member_manager.dart` | 652 | Focused module for collaborative membership only. The grant algebra behind BUT-1797's real group revoke lives in its own file (`recipe_share_grants.dart`) rather than here, so the decided behaviour is testable without this module's five injected seams. |
 | `weekly_menu_plan_service.dart` | 1407 | Single-algorithm service: today-anchored menu auto-distribution; coherent domain |
@@ -136,7 +136,7 @@ Already modular services or well-organized modules within service facades. Furth
 | `universal_share_dialog_viewmodel.dart` | 566 | Dialog VM for multi-content sharing (recipes, menus, lists); single dialog scope |
 | `recipe_detail_viewmodel.dart` | 663 | Detail VM with explicit "does not handle" SRP doc comment; analytics+display only |
 | `tag_generator.dart` | 556 | Orchestrator for the five tagging phases, which already live in their own files under `phases/`. Resolves config once per run and invokes the phases in order with a per-phase failure fallback; `TagResult` is constructed at the end of a run, not accumulated across phases |
-| `feature_flag_service.dart` | 544 | Remote Config wrapper holding `FeatureFlagService` and the `FeatureFlags` constant roster: per-flag defaults, typed accessors, a rollout hash, per-session analytics dedup and a real-time config listener |
+| `feature_flag_service.dart` | 563 | Remote Config wrapper holding `FeatureFlagService` and the `FeatureFlags` constant roster: per-flag defaults, typed accessors, a rollout hash, per-session analytics dedup and a real-time config listener |
 | `schema_org_tier.dart` | 593 | Tier 1 of the parsing ladder — normalises the JSON-LD and Microdata output of `recipe_scraper.dart` into one contract; the two formats share every normaliser below them, with no format branch in the file |
 | `optimized_image_loader.dart` | 531 | A widget (`OptimizedImageLoader`) plus its ~280-line State, with `ImageOptimizationParams`, `ImageMemoryCacheManager` and `ImageLoadCacheRecorder` helpers and one extension. The State is over half the file and is the split candidate if this is ever revisited |
 | `clause_parser.dart` | 522 | Per-clause Swedish menu parsing — count, meal-type and subdivision detection over one grammar |
