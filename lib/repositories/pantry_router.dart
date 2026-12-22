@@ -1,10 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:rxdart/rxdart.dart';
 
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/repositories/firebase/firebase_pantry_repository.dart';
 import 'package:butlery/repositories/household_pantry_scope.dart';
 import 'package:butlery/repositories/interfaces/pantry_repository.dart';
+import 'package:butlery/repositories/pantry_follow.dart';
 
 /// The one [PantryRepository] the app is given: every call goes to the
 /// person's own pantry or their household's, as [HouseholdPantryScope]
@@ -47,32 +47,26 @@ class PantryRouter implements PantryRepository {
     }
   }
 
-  Future<PantryRepository> _for(String userId) async {
+  Future<FirebasePantryRepository> _for(String userId) async {
     final householdId = await _scope()?.householdIdFor(userId);
     if (householdId == null) return _personal;
     return _households.putIfAbsent(householdId, () => _household(householdId));
   }
 
   /// [watch] on whichever pantry is in scope, started again when the scope
-  /// changes (a merge, a join).
-  Stream<T> _follow<T>(
+  /// changes (a merge, a join). See [PantryFollow] for a refused listener.
+  Stream<PantrySnapshot> _follow(
     String userId,
-    Stream<T> Function(PantryRepository repo) watch,
-  ) {
-    return (_scope()?.changes ?? const Stream<void>.empty())
-        .startWith(null)
-        .switchMap((_) => Stream.fromFuture(_for(userId)))
-        .switchMap(
-          (repo) => watch(repo).handleError((Object e) {
-            if (e is FirebaseException &&
-                e.code == 'permission-denied' &&
-                !identical(repo, _personal)) {
-              _scope()?.invalidate();
-            }
-            throw e;
-          }),
-        );
-  }
+    Stream<PantrySnapshot> Function(FirebasePantryRepository repo) watch,
+  ) => Stream.multi(
+    (out) => PantryFollow(
+      out: out,
+      scope: _scope,
+      personal: _personal,
+      route: () => _for(userId),
+      watch: watch,
+    ).start(),
+  );
 
   @override
   Future<String> add(String userId, PantryItem item) async =>
@@ -122,8 +116,10 @@ class PantryRouter implements PantryRepository {
       _guard(userId, (r) => r.getAll(userId));
 
   @override
-  Stream<List<PantryItem>> watchAll(String userId) =>
-      _follow(userId, (repo) => repo.watchAll(userId));
+  Stream<List<PantryItem>> watchAll(String userId) => watchAllWithSource(userId)
+      // The server confirming the cached rows is for [PantryFollow] only.
+      .distinct((a, b) => identical(a.items, b.items))
+      .map((s) => s.items);
 
   @override
   Stream<PantrySnapshot> watchAllWithSource(String userId) =>

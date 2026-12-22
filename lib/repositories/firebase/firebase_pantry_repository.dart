@@ -10,6 +10,7 @@ import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 import 'package:butlery/repositories/firebase/queued_write.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/repositories/mixins/permission_validation_mixin.dart';
+import 'package:butlery/repositories/firebase/same_rows.dart';
 import 'package:butlery/repositories/interfaces/pantry_repository.dart';
 
 /// Firebase implementation of [PantryRepository].
@@ -289,16 +290,20 @@ class FirebasePantryRepository
     );
   }
 
+  /// A snapshot that changes only where the copy came from carries the same
+  /// `items` list as the one before, so a reader can tell it apart.
   @override
   Stream<PantrySnapshot> watchAllWithSource(String userId) {
-    return _col(userId)
-        .snapshots(includeMetadataChanges: true)
-        .map(
-          (snapshot) => (
-            items: snapshot.docs.map(PantryItem.fromFirestore).toList(),
-            fromCache: snapshot.metadata.isFromCache,
-          ),
-        );
+    QuerySnapshot<Map<String, dynamic>>? last;
+    var items = const <PantryItem>[];
+    return _col(userId).snapshots(includeMetadataChanges: true).map((snapshot) {
+      final before = last;
+      last = snapshot;
+      if (before == null || !sameRows(before, snapshot)) {
+        items = snapshot.docs.map(PantryItem.fromFirestore).toList();
+      }
+      return (items: items, fromCache: snapshot.metadata.isFromCache);
+    });
   }
 
   @override

@@ -90,6 +90,7 @@ class HouseholdListFeed {
       // refused listener is already gone while its list is still shown.
       if (_showing) _out?.add(null);
       _showing = false;
+      _denied = null;
       return;
     }
     final repository = _repositoryFor(householdId);
@@ -98,7 +99,6 @@ class HouseholdListFeed {
     late final StreamSubscription<Object?> sub;
     sub = repository.watch().listen(
       (items) {
-        _denied = null;
         _out?.add(_listOf(repository.householdId, items));
       },
       onError: (Object e) {
@@ -109,7 +109,9 @@ class HouseholdListFeed {
         // the person is still a member. Refused twice in a row for the same
         // household: take the list away rather than ask forever.
         _detach();
-        if (_denied == householdId) {
+        // Cached rows can come before the server's refusal, so only an answer
+        // from the server counts as let in between (BUT-2615).
+        if (_denied == householdId && !repository.answeredByServer) {
           _showing = false;
           _out?.add(null);
           return;

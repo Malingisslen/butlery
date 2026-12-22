@@ -90,8 +90,21 @@ class HouseholdPantryScope {
     return null;
   }
 
+  /// Counts how often the kept standing was dropped, so a listener refused
+  /// after someone else already dropped it does not cause another read.
+  int get drops => _drops;
+  int _drops = 0;
+
   void invalidate() {
-    _known.clear();
+    forget();
     _changes.add(null);
+  }
+
+  /// Drops the kept standing without telling [changes]: for a reader refused
+  /// again after a new standing, since telling would start the readers that
+  /// were just refused once more (BUT-2615).
+  void forget() {
+    _known.clear();
+    _drops++;
   }
 }
