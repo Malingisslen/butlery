@@ -7003,7 +7003,7 @@
         {
           "from": "ds-recipes",
           "to": "cf-sync-public-recipe",
-          "payload": "onDocumentWritten users/{uid}/recipes/{id}, retry:true",
+          "payload": "onDocumentWritten users/{uid}/recipes/{id}, retry:true; har receptet removedPhotoUrls raderar samma körning de filer inget annat av ägarens recept eller papperskorgen visar och tar bort länkarna ur fältet",
           "transport": "Firestore trigger",
           "verified": true
         },

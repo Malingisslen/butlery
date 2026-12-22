@@ -113,6 +113,7 @@ void main() {
     when(() => mockImageManager.pendingImages).thenReturn(const []);
     when(() => mockImageManager.validImageUrls).thenReturn(const []);
     when(() => mockImageManager.firstThumbnailUrl).thenReturn(null);
+    when(() => mockImageManager.beginSave(any())).thenReturn(const []);
     when(
       () => mockImageManager.commitPendingStorageDeletes(),
     ).thenAnswer((_) async {});
@@ -161,6 +162,96 @@ void main() {
 
       expect(result, isNull, reason: 'failed save returns null');
       verifyNever(() => mockImageManager.commitPendingStorageDeletes());
+    });
+  });
+
+  group('a removed photo is named to the server (BUT-2640)', () {
+    String own(String path) =>
+        'https://firebasestorage.googleapis.com/v0/b/'
+        'butlery-prod.firebasestorage.app/o/'
+        '${Uri.encodeComponent('users/u1/recipes/$path')}?alt=media&token=t';
+
+    Future<RecipeCore> saveWith({
+      required String? thumbnail,
+      required List<String> removed,
+    }) async {
+      final updatedAt = DateTime(2026, 12, 20);
+      when(
+        () => mockState.createRecipe(
+          recipeId: any(named: 'recipeId'),
+          imageUrls: any(named: 'imageUrls'),
+          thumbnailUrl: any(named: 'thumbnailUrl'),
+        ),
+      ).thenAnswer((invocation) {
+        final built = RecipeFactory.build(
+          id: invocation.namedArguments[#recipeId] as String,
+        );
+        return Recipe(
+          core: built.core.copyWith(
+            thumbnailUrl: thumbnail,
+            updatedAt: updatedAt,
+          ),
+          type: built.type,
+          rev: 7,
+        );
+      });
+      when(() => mockImageManager.validImageUrls).thenReturn([own('b.jpg')]);
+      when(() => mockImageManager.beginSave(any())).thenReturn(removed);
+      when(() => mockPersonalOps.addUnifiedRecipe(any())).thenAnswer(
+        (_) async => RecipeOperationResult.success('Recipe saved'),
+      );
+
+      await manager.saveRecipe(onNotify: () {});
+
+      // Named before the write: afterwards the photos may be on the server.
+      final saved =
+          verifyInOrder([
+                () => mockImageManager.beginSave([own('b.jpg')]),
+                () => mockPersonalOps.addUnifiedRecipe(captureAny()),
+                () => mockImageManager.commitPendingStorageDeletes(),
+              ])[1].captured.single
+              as Recipe;
+      expect(saved.rev, 7);
+      expect(saved.core.updatedAt, updatedAt);
+      return saved.core;
+    }
+
+    test('the save carries it, and drops its thumbnail', () async {
+      final core = await saveWith(
+        thumbnail: own('thumbnails/a_thumb.jpg'),
+        removed: [own('a.jpg')],
+      );
+
+      expect(core.removedPhotoUrls, [own('a.jpg')]);
+      expect(core.thumbnailUrl, isNull);
+    });
+
+    test('a thumbnail that is the removed photo itself goes too', () async {
+      final core = await saveWith(
+        thumbnail: own('a.jpg'),
+        removed: [own('a.jpg')],
+      );
+
+      expect(core.thumbnailUrl, isNull);
+    });
+
+    test('the thumbnail of a photo still there stays', () async {
+      final core = await saveWith(
+        thumbnail: own('thumbnails/b_thumb.jpg'),
+        removed: [own('a.jpg')],
+      );
+
+      expect(core.thumbnailUrl, own('thumbnails/b_thumb.jpg'));
+    });
+
+    test('a save that removes nothing names nothing', () async {
+      final core = await saveWith(
+        thumbnail: own('thumbnails/a_thumb.jpg'),
+        removed: const [],
+      );
+
+      expect(core.removedPhotoUrls, isNull);
+      expect(core.thumbnailUrl, own('thumbnails/a_thumb.jpg'));
     });
   });
 
@@ -614,12 +705,12 @@ void main() {
         RecipeFactory.build(id: 'r1', imageUrls: ['a', 'b']),
       );
       when(() => mockPermissionManager.canDelete).thenReturn(true);
-      when(() => mockImageManager.clearAllImages()).thenAnswer((_) async {});
 
       final deleted = await manager.deleteRecipe();
 
       expect(deleted, isTrue);
-      verifyNever(() => mockImageManager.clearAllImages());
+      verifyNever(() => mockImageManager.beginSave(any()));
+      verifyNever(() => mockImageManager.commitPendingStorageDeletes());
     });
   });
 

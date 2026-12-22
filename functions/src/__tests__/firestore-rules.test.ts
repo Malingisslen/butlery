@@ -26,7 +26,7 @@ import {
   assertFails,
   assertSucceeds,
 } from "@firebase/rules-unit-testing";
-import { deleteField, increment, serverTimestamp } from "firebase/firestore";
+import { arrayUnion, deleteField, increment, serverTimestamp } from "firebase/firestore";
 
 const PROJECT_ID = "butlery-rules-recipes-users";
 const RULES_PATH = path.resolve(__dirname, "../../../firestore.rules");
@@ -258,6 +258,17 @@ async function writeChoices(id: string, lineChoices: unknown): Promise<void> {
     .doc(`users/${OWNER_UID}/recipes/${id}-${RUN}`)
     .set(recipeWithChoices(lineChoices));
 }
+
+// BUT-2640: the app names the photos the user removed beside `core`.
+test("recipes: the owner's save may name removed photos, on create and update", async () => {
+  const ref = env
+    .authenticatedContext(OWNER_UID)
+    .firestore()
+    .doc(`users/${OWNER_UID}/recipes/r-removed-${RUN}`);
+  const removed = (link: string) => ({ removedPhotoUrls: arrayUnion(link) });
+  await assertSucceeds(ref.set(validRecipeBody(removed("https://a"))));
+  await assertSucceeds(ref.update({ ...validRecipeBody(removed("https://b")), rev: increment(1) }));
+});
 
 // The shape `LineChoices.toFirestore` writes, margarine's package flag included.
 test("recipes: a tagResult with lineChoices as the app writes it is accepted", async () => {

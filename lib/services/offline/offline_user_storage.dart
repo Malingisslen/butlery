@@ -418,12 +418,8 @@ class OfflineUserStorage {
     final stored = row == null
         ? null
         : jsonDecode(row.recipeJson) as Map<String, dynamic>;
-    // A page text the server has not confirmed yet stays on the row when an
-    // edit read back without it is saved over it.
-    const textKey = RecipeSerialization.deviceSourceTextKey;
-    final unsentText = stored?[textKey];
-    if ((row?.needsSync).orFalse() && unsentText is String) {
-      json.putIfAbsent(textKey, () => unsentText);
+    if (stored != null && (row?.needsSync).orFalse()) {
+      RecipeSerialization.keepUnsent(json, stored);
     }
     final base = RecipeRevisionRecord.baseFor(recipe.rev, stored);
     if (base == null) {

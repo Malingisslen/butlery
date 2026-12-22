@@ -16,6 +16,7 @@ import 'package:butlery/viewmodels/recipe_form/new_recipe_profile_default.dart';
 import 'package:butlery/viewmodels/recipe_form/recipe_image_manager.dart';
 import 'package:butlery/viewmodels/recipe_form/image_management/offline_image_handoff.dart';
 import 'package:butlery/services/offline_service.dart';
+import 'package:butlery/services/recipe/recipe_photo_copier.dart';
 import 'package:butlery/core/constants/upload_constants.dart';
 import 'package:butlery/viewmodels/recipe_form/recipe_permission_manager.dart';
 import 'package:butlery/services/parsing/feedback/recipe_diff_calculator.dart';
@@ -240,11 +241,14 @@ class RecipePersistenceManager with ErrorHandlingMixin {
             '📝 Creating recipe with ${validImageUrls.length} validated image URLs',
           );
 
-          final recipe = _state.createRecipe(
-            recipeId: recipeId,
-            imageUrls: validImageUrls,
-            thumbnailUrl: images.thumbnailUrl,
-            heirloom: heirloom,
+          final recipe = _withRemovedPhotos(
+            _state.createRecipe(
+              recipeId: recipeId,
+              imageUrls: validImageUrls,
+              thumbnailUrl: images.thumbnailUrl,
+              heirloom: heirloom,
+            ),
+            _imageManager.beginSave(validImageUrls),
           );
 
           Recipe savedRecipe;
@@ -300,9 +304,8 @@ class RecipePersistenceManager with ErrorHandlingMixin {
             '✅ Recipe saved atomically with ${savedRecipe.imageUrls.length} images: ${savedRecipe.id}',
           );
 
-          // BUT-932: commit deferred Storage deletions now that the recipe
-          // write has landed. If this fails per-URL, the orphan bytes stay
-          // in Storage but the save is preserved.
+          // BUT-932: after the write has landed. A failed delete leaves the
+          // bytes in Storage; the save stands.
           await _imageManager.commitPendingStorageDeletes();
 
           return savedRecipe;
@@ -489,6 +492,34 @@ class RecipePersistenceManager with ErrorHandlingMixin {
     }
 
     return result;
+  }
+
+  /// BUT-2640: [recipe] naming the photos the user [removed], for the server.
+  /// The thumbnail of a removed photo goes too: the form carries the stored
+  /// one over, and the recipe would otherwise go on showing the photo.
+  static Recipe _withRemovedPhotos(Recipe recipe, List<String> removed) {
+    if (removed.isEmpty) return recipe;
+    final core = recipe.core;
+    final thumbnail = core.thumbnailUrl;
+    final stale =
+        thumbnail != null &&
+        removed.any(
+          (photo) =>
+              photo == thumbnail ||
+              RecipePhotoCopier.isThumbnailOf(thumbnail, photo),
+        );
+    return Recipe(
+      core: core.copyWith(
+        removedPhotoUrls: removed,
+        thumbnailUrl: stale ? null : thumbnail,
+        updatedAt: core.updatedAt,
+      ),
+      type: recipe.type,
+      socialData: recipe.socialData,
+      realtimeData: recipe.realtimeData,
+      offlineData: recipe.offlineData,
+      rev: recipe.rev,
+    );
   }
 
   void _logRecipeCreated(List<String> imageUrls, Recipe recipe) {

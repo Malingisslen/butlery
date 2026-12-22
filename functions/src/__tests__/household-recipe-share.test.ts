@@ -261,38 +261,50 @@ const cases: UnitCase[] = [
     name: "trigger: a private recipe's write marks the index and never reaches the public sync",
     fn: async () => {
       const order: string[] = [];
+      const after = recipe({ title: "Ny" });
+      const photoArgs: unknown[] = [];
       await sync.handleRecipeWritten({
         markHouseholdIndex: async () => {
           order.push("mark");
           return "marked";
         },
+        deleteRemovedPhotos: async (...args) => {
+          order.push("photos");
+          photoArgs.push(...args);
+        },
         syncPublicCopy: async () => void order.push("sync"),
-      }, "o", "r1", recipe(), recipe({ title: "Ny" }));
-      assertEqual(json(order), json(["mark"]), "marked, no sync");
+      }, "o", "r1", recipe(), after);
+      assertEqual(json(order), json(["mark", "photos"]), "marked, photos handled, no sync");
+      assertEqual(photoArgs.slice(0, 2).join(), "o,r1", "the owner's recipe");
+      assertEqual(photoArgs[2] === after, true, "the photo step gets the recipe as written");
     },
   },
   {
-    name: "trigger: the mark comes first, and a public sync that throws still had it",
+    name: "trigger: the mark comes first, the photos last, and a failed photo delete does not hide the public sync's error",
     fn: async () => {
       const order: string[] = [];
       const shown = recipe({ showOnProfile: true });
-      let thrown = false;
+      let thrown = "";
       try {
         await sync.handleRecipeWritten({
           markHouseholdIndex: async () => {
             order.push("mark");
             return "marked";
           },
+          deleteRemovedPhotos: async () => {
+            order.push("photos");
+            throw new Error("photos down");
+          },
           syncPublicCopy: async () => {
             order.push("sync");
             throw new Error("storage down");
           },
         }, "o", "r1", null, shown);
-      } catch {
-        thrown = true;
+      } catch (err) {
+        thrown = (err as Error).message;
       }
-      assertEqual(json(order), json(["mark", "sync"]), "order");
-      assertEqual(thrown, true, "the sync's failure still reaches the retry");
+      assertEqual(json(order), json(["mark", "sync", "photos"]), "order");
+      assertEqual(thrown, "storage down", "the sync's failure still reaches the retry");
     },
   },
   {
@@ -305,6 +317,7 @@ const cases: UnitCase[] = [
         try {
           await sync.handleRecipeWritten({
             markHouseholdIndex: mark,
+            deleteRemovedPhotos: async () => undefined,
             syncPublicCopy: async () => void order.push("sync"),
           }, "o", "r1", null, shown);
         } catch (err) {

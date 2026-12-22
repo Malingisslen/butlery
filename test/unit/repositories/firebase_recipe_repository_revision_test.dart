@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/core/exceptions/repository_exception.dart';
+import 'package:butlery/models/recipe/recipe_serialization.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/firebase/firebase_recipe_repository.dart';
 
@@ -234,6 +235,98 @@ void main() {
         throwsA(isA<PermissionDeniedException>()),
       );
       expect((await server())['core']['title'], 'Någon annans');
+    });
+  });
+
+  group('the photos the user removed (BUT-2640)', () {
+    const a = 'https://example.com/a.jpg';
+    const b = 'https://example.com/b.jpg';
+
+    Recipe removing(String title, List<String> photos) {
+      final base = recipe(title);
+      return Recipe(
+        core: base.core.copyWith(removedPhotoUrls: photos, updatedAt: _t0),
+        type: base.type,
+      );
+    }
+
+    test('are written beside the core by every whole save', () async {
+      for (final (name, save) in [
+        ('create', () => repository.create(removing('T', [a]))),
+        ('createOnce', () => repository.createOnce(removing('T', [a]))),
+        ('update', () => repository.update(removing('T', [a]))),
+        (
+          'updateAtRevision',
+          () async {
+            await repository.updateAtRevision(
+              removing('T', [a]),
+              expectedRev: 0,
+            );
+          },
+        ),
+      ]) {
+        await doc().delete();
+        if (name.startsWith('update')) await seed('T', rev: 0);
+
+        await at(save);
+
+        final data = await server();
+        expect(data['removedPhotoUrls'], [a], reason: name);
+        expect(
+          (data['core'] as Map).containsKey('removedPhotoUrls'),
+          isFalse,
+          reason: name,
+        );
+      }
+    });
+
+    test('are added to those the server has not handled yet', () async {
+      await seed('T', rev: 0);
+      await doc().update({
+        'removedPhotoUrls': [a],
+      });
+
+      await at(() => repository.update(removing('T', [b])));
+
+      expect((await server())['removedPhotoUrls'], [a, b]);
+    });
+
+    test('a save that removes none leaves the field alone', () async {
+      await seed('T', rev: 0);
+      await at(() => repository.update(recipe('Utan')));
+      expect((await server()).containsKey('removedPhotoUrls'), isFalse);
+
+      await doc().update({
+        'removedPhotoUrls': [a],
+      });
+      await at(() => repository.update(recipe('Nytt namn')));
+      expect((await server())['removedPhotoUrls'], [a]);
+    });
+
+    test('do not make a repeated send a conflict', () async {
+      await seed('T', rev: 0);
+      final edit = removing('Utan foto', [a]);
+      await at(() => repository.updateAtRevision(edit, expectedRev: 0));
+
+      expect(
+        await at(() => repository.updateAtRevision(edit, expectedRev: 0)),
+        1,
+      );
+    });
+
+    test('follow no copy built from the recipe, and are not read back', () {
+      final r = removing('T', [a]);
+      expect(r.toJson().toString(), isNot(contains(a)));
+      expect(r.toFirestore().toString(), isNot(contains(a)));
+      expect(
+        RecipeSerialization.toMenuDish(r).toString(),
+        isNot(contains(a)),
+      );
+      final stored = {
+        ...r.toFirestore(),
+        'removedPhotoUrls': [a],
+      };
+      expect(Recipe.fromMap('r1', stored).core.removedPhotoUrls, isNull);
     });
   });
 
