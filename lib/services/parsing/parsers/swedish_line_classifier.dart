@@ -4,6 +4,7 @@ import 'package:butlery/constants/preparation_words.dart';
 import 'package:butlery/services/parsing/swedish_units.dart';
 import 'package:butlery/services/parsing/parsers/viterbi_context_processor.dart';
 import 'package:butlery/services/import/parsers/line_role.dart';
+import 'package:butlery/services/import/parsers/page_text_rows.dart';
 
 /// Classification result for a single line of text.
 enum LineType {
@@ -284,6 +285,12 @@ class SwedishLineClassifier {
     // (the flat-list safety invariant lives here at the source).
     String? currentSection;
 
+    final pageText = PageTextRows.find([
+      for (final section in sections)
+        for (final line in section.lines) line.text,
+    ]);
+    var lineIndex = -1;
+
     for (final section in sections) {
       // A section whose type is instructions means we've left the ingredient
       // block; drop any lingering ingredient sub-heading.
@@ -291,11 +298,13 @@ class SwedishLineClassifier {
         currentSection = null;
       }
       for (final line in section.lines) {
+        lineIndex++;
         switch (line.type) {
           case LineType.title:
             title ??= line.text.trim();
             break;
           case LineType.ingredient:
+            if (pageText.contains(lineIndex)) break;
             final text = line.text.trim();
             // The Viterbi context often pulls a component sub-heading
             // ("Deg:", "Fyllning:") into the ingredient run. Detect it

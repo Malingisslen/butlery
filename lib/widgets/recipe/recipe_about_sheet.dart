@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/services/tagging/allergen_correction.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
 import 'package:butlery/services/tagging/missing_part_guard.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -21,6 +22,8 @@ import 'package:butlery/widgets/recipe/recipe_allergen_row.dart'
     show recipeAllergenStatusOf;
 import 'package:butlery/widgets/recipe/recipe_personal_tags_row.dart';
 import 'package:butlery/widgets/recipe/recipe_tags_row.dart';
+import 'package:butlery/widgets/tagging/allergen_correction_line.dart'
+    show ConfirmAllergen;
 import 'package:butlery/widgets/tagging/allergen_status_badge.dart';
 import 'package:butlery/widgets/tagging/tag_result_display.dart';
 
@@ -38,6 +41,7 @@ class RecipeAboutSheet extends StatelessWidget {
     required this.recipe,
     required this.prefs,
     this.onResetAllergenOverride,
+    this.onConfirmAllergen,
     this.isTaggingDegraded = false,
     this.choices,
     super.key,
@@ -48,6 +52,10 @@ class RecipeAboutSheet extends StatelessWidget {
 
   /// Removes the user's override for one allergen. Null hides the button.
   final ValueChanged<String>? onResetAllergenOverride;
+
+  /// Stores the user's yes to someone else's "free from", or takes it back.
+  /// Null hides the buttons.
+  final ConfirmAllergen? onConfirmAllergen;
 
   final bool isTaggingDegraded;
 
@@ -127,8 +135,9 @@ class RecipeAboutSheet extends StatelessWidget {
       allergenStatusOf: recipeAllergenStatusOf(recipe),
       dietaryStatusOf: (key) =>
           AllergenVerdict.forDietary(recipe, key).effective,
-      tagOverrides: recipe.tagOverrides,
+      corrections: AllergenCorrection.of(recipe),
       onResetAllergenOverride: onResetAllergenOverride,
+      onConfirmAllergen: onConfirmAllergen,
       choiceOf: choices?.choiceOf,
       showCoverage: tagResult.coverage < 1.0,
       isDegraded: isTaggingDegraded,

@@ -17,6 +17,17 @@ abstract class RecipeRepository extends Repository<Recipe>
   /// recipe when it has moved on to other content.
   Future<int> updateAtRevision(Recipe entity, {int? expectedRev});
 
+  /// BUT-2607: shares the signed-in user's own recipe [recipeId] with the
+  /// people in [socialData], in place, and returns it as written. What is the
+  /// owner's alone (`RecipeOwnerFields`) is kept where only they can read it.
+  /// Needs a connection; a failed call changes nothing.
+  Future<Recipe> startSharing(String recipeId, RecipeSocialData socialData);
+
+  /// Makes the signed-in user's own recipe [recipeId] personal again, with
+  /// what [startSharing] kept back on it. Needs a connection; a failed call
+  /// changes nothing.
+  Future<Recipe> stopSharing(String recipeId);
+
   /// The page text a link import of [recipeId] read, as stored for the
   /// signed-in user (`users/{uid}/recipe_source_texts`), or null when there
   /// is none. Only the owner can read it.

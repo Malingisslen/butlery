@@ -77,6 +77,29 @@ void main() {
       },
     );
 
+    test('is the recipe of whoever owns the collection, whatever the document '
+        'claims (BUT-2607)', () async {
+      await fakeFirestore
+          .collection('users')
+          .doc(ownerId)
+          .collection('recipes')
+          .doc('r1')
+          .set(
+            RecipeFactory.build(id: 'r1', createdBy: callerId).toFirestore(),
+          );
+
+      final read = await repository.readSharedRecipe(
+        ownerId: ownerId,
+        recipeId: 'r1',
+      );
+      final watched = await repository
+          .watchSharedRecipe(ownerId: ownerId, recipeId: 'r1')
+          .first;
+
+      expect(read!.createdBy, ownerId);
+      expect(watched!.createdBy, ownerId);
+    });
+
     test('returns null when the doc does not exist', () async {
       // Act — no seed, doc is absent
       final result = await repository.readSharedRecipe(

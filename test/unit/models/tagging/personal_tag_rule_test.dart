@@ -11,8 +11,11 @@ import 'package:butlery/services/tagging/tag_generator.dart'
 
 import '../../../infrastructure/builders/personal_tag_builder.dart';
 import '../../../infrastructure/builders/recipe_builder.dart';
+import '../../../infrastructure/helpers/correction_reader.dart';
 
 void main() {
+  setUp(() => readRecipesAs(kViewerId));
+
   group('RuleCondition', () {
     group('creation', () {
       test('creates condition with required fields', () {
@@ -370,7 +373,7 @@ void main() {
             ),
           );
           if (overrides != null) builder = builder.withTagOverrides(overrides);
-          return builder.build();
+          return builder.build().correctedBy();
         }
 
         test('a recipe the tagger never analysed is not vegetarian', () {

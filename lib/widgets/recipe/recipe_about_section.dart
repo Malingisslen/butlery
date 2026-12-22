@@ -22,6 +22,8 @@ import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
 import 'package:butlery/widgets/recipe/recipe_about_sheet.dart';
+import 'package:butlery/widgets/tagging/allergen_correction_line.dart'
+    show ConfirmAllergen;
 
 /// Ties the allergen row at the top of the page to "Om receptet" further
 /// down, which may sit in another column on a tablet. Wrap the page body in
@@ -70,6 +72,7 @@ class RecipeAboutSection extends StatefulWidget {
     required this.recipe,
     required this.prefs,
     this.onResetAllergenOverride,
+    this.onConfirmAllergen,
     this.isTaggingDegraded = false,
     this.choices,
     super.key,
@@ -80,6 +83,10 @@ class RecipeAboutSection extends StatefulWidget {
 
   /// Removes the user's override for one allergen. Null hides the button.
   final ValueChanged<String>? onResetAllergenOverride;
+
+  /// Stores the user's yes to someone else's "free from", or takes it back.
+  /// Null hides the buttons.
+  final ConfirmAllergen? onConfirmAllergen;
 
   final bool isTaggingDegraded;
 
@@ -135,6 +142,7 @@ class _RecipeAboutSectionState extends State<RecipeAboutSection> {
             recipe: about.recipe,
             prefs: about.prefs,
             onResetAllergenOverride: about.onResetAllergenOverride,
+            onConfirmAllergen: about.onConfirmAllergen,
             isTaggingDegraded: about.isTaggingDegraded,
             choices: about.choices,
           ),

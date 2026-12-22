@@ -29,6 +29,8 @@ import 'package:butlery/repositories/firebase/firebase_user_ingredient_repositor
 import 'package:butlery/repositories/firebase/firebase_personal_tag_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_personal_tag_group_repository.dart';
 import 'package:butlery/repositories/tag_overrides_log_repository.dart';
+import 'package:butlery/repositories/interfaces/allergen_confirmation_repository.dart';
+import 'package:butlery/repositories/firebase/firebase_allergen_confirmation_repository.dart';
 
 import 'package:butlery/services/nutrition/nutrition_service.dart';
 import 'package:butlery/services/ingredients/ingredient_id_resolver.dart';
@@ -41,6 +43,7 @@ import 'package:butlery/services/tagging/cookbook_service.dart';
 import 'package:butlery/services/tagging/personal_tag_service.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/tagging/tag_config_service.dart';
+import 'package:butlery/services/tagging/allergen_confirmation_service.dart';
 import 'package:butlery/services/tagging/tag_editing_service.dart';
 import 'package:butlery/services/tagging/tag_resolution_service.dart';
 import 'package:butlery/services/tagging/tagging_events_tracker.dart';
@@ -87,6 +90,8 @@ class TaggingModule implements DIModule {
     TagEditingService,
     TagResolutionService,
     TagOverridesLogRepository,
+    AllergenConfirmationRepository,
+    AllergenConfirmationService,
   ];
 
   @override
@@ -227,6 +232,23 @@ class TaggingModule implements DIModule {
         () => TagOverridesLogRepository(),
       );
 
+      container.registerLazySingleton<AllergenConfirmationRepository>(
+        () => FirebaseAllergenConfirmationRepository(
+          firestore: container<FirestoreRepository>().firestore,
+          authRepository: container<AuthRepository>(),
+        ),
+      );
+      container.registerLazySingleton<AllergenConfirmationService>(
+        () => AllergenConfirmationService(
+          repository: container<AllergenConfirmationRepository>(),
+          currentUserId: () => container<AuthRepository>().currentUserId,
+          accountChanges: container<AuthRepository>().authStateChanges().map(
+            (user) => user?.uid,
+          ),
+        ),
+        dispose: (service) => service.dispose(),
+      );
+
       // Tag editing service for user-driven tag overrides
       container.registerLazySingleton<TagEditingService>(
         () => TagEditingService(
@@ -254,6 +276,10 @@ class TaggingModule implements DIModule {
   Future<void> initialize() async {
     try {
       final container = GetIt.instance;
+
+      // Before anything that can fail below: until it runs, the user's own
+      // "free from" corrections do not count either (BUT-2607).
+      await container<AllergenConfirmationService>().initialize();
 
       // Initialize TagConfigService first (loads tag configs from Firebase)
       final tagConfigService = container<TagConfigService>();

@@ -15,6 +15,7 @@ import 'package:butlery/widgets/recipe/recipe_about_sheet.dart';
 import 'package:butlery/widgets/tagging/allergen_status_badge.dart';
 import 'package:butlery/widgets/tagging/tag_result_display.dart';
 
+import '../../infrastructure/helpers/correction_reader.dart';
 import 'recipe_about_harness.dart';
 
 void main() {
@@ -418,5 +419,44 @@ void main() {
     expect(find.text(uncheckedText('sesam, fisk, selleri')), findsOneWidget);
     expect(rowTexts, findsNWidgets(3));
     expect(inAbout(find.byType(AllergenUncheckedMark)), findsOneWidget);
+  });
+
+  testWidgets("someone else's free from keeps the red row until the reader "
+      'confirms it in the open sheet (BUT-2607)', (tester) async {
+    final shared = aboutRecipe(
+      tagResult: tagsOf({'gluten': TriState.contains, 'mjölk': TriState.free}),
+      overrides: const TagOverrides(
+        allergenOverrides: {'gluten': TriState.free},
+      ),
+    ).correctedBy('owner');
+    final reader = readRecipesAs('member');
+    final shown = ValueNotifier(shared);
+    addTearDown(shown.dispose);
+    await pumpAbout(
+      tester,
+      shared,
+      recipeListenable: shown,
+      onConfirmAllergen: (key, {required confirmed}) {
+        reader.confirm(shown.value, key);
+        // The recipe page redraws when what counts has changed.
+        shown.value = shown.value.copyWith();
+      },
+    );
+    expect(find.byKey(containsRowKey), findsOneWidget);
+
+    await openFromHead(tester);
+    const marked =
+        'Receptets ägare har markerat gluten som ok. Appen hittade gluten.';
+    expect(inAbout(find.text(marked)), findsOneWidget);
+    await tester.ensureVisible(find.text('Ja, det stämmer'));
+    await tester.tap(find.text('Ja, det stämmer'));
+    await tester.pumpAndSettle();
+
+    expect(
+      inAbout(find.text('$marked Du har bekräftat det.')),
+      findsOneWidget,
+    );
+    expect(inAbout(find.text('Ja, det stämmer')), findsNothing);
+    expect(find.byKey(containsRowKey, skipOffstage: false), findsNothing);
   });
 }

@@ -29,6 +29,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/meal_dislikes.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
+import 'package:butlery/services/tagging/correction_trust.dart';
 import 'package:butlery/services/unified/types/service_states.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
@@ -200,6 +201,15 @@ void main() {
 
         recipeStates.add(RecipeStateData(recipes: [_recipe()]));
         await pumpEventQueue();
+
+        expect(notifications, 1);
+      });
+      test('a confirmed "free from" notifies, so the marks are read again '
+          '(BUT-2607)', () {
+        var notifications = 0;
+        viewModel.addListener(() => notifications++);
+
+        CorrectionTrust.notifyChanged();
 
         expect(notifications, 1);
       });

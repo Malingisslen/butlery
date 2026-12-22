@@ -160,13 +160,21 @@ class _TagEditorDialogState extends State<TagEditorDialog> {
     if (!mounted) return;
     _logAllergenChanges(changed);
 
+    final now = clock.now();
+    final editedAt = widget.recipe.tagOverrides?.allergenEditedAt ?? const {};
     final overrides = TagOverrides(
       addedTags: _addedTags,
       removedTags: _removedTags,
       allergenOverrides: _allergenOverrides,
+      // Only a choice changed here becomes the person's own; one that came
+      // with a copy keeps waiting for their yes (BUT-2607).
+      allergenEditedAt: {
+        for (final key in _allergenOverrides.keys)
+          key: ?(changed.containsKey(key) ? now : editedAt[key]),
+      },
       dietaryOverrides:
           widget.recipe.tagOverrides?.dietaryOverrides ?? const {},
-      lastEditedAt: clock.now(),
+      lastEditedAt: now,
     );
     Navigator.of(context).pop(overrides);
   }

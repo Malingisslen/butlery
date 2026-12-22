@@ -373,7 +373,8 @@ class ExportPaginationHelper {
     // filtered, so the section additionally reads that one document by id
     // (`exportUserPreferencesDocument`) and drops it from the page afterwards
     // when both reads found it.
-    'user_settings': 50,
+    // BUT-2607: each recipe with "Samarbete" on can have a document there.
+    'user_settings': 500,
     // BUT-2028: ingredient suggestions. Declared with the section rather than
     // after it, so the truncation probe keys off a stated cap rather than the
     // `defaultBatchSize` fallback. 500 matches `cook_snaps`, and is also what

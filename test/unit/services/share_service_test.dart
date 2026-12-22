@@ -20,10 +20,13 @@ import '../../infrastructure/builders/recipe_builder.dart';
 import '../../infrastructure/factories/mock_factory.dart';
 import '../../infrastructure/factories/recipe_factory.dart';
 import '../../infrastructure/di/test_service_locator.dart';
+import '../../infrastructure/helpers/correction_reader.dart';
 
 // No local mocks needed - using real ShareService implementation
 
 void main() {
+  setUp(() => readRecipesAs(kViewerId));
+
   group('ShareService', () {
     late ShareService shareService;
     late Recipe testRecipe;
@@ -263,11 +266,13 @@ void main() {
       });
 
       test('an owner override never hides what the tagger found', () {
-        final recipe = withTags({'gluten': TriState.contains}).copyWith(
-          tagOverrides: const TagOverrides(
-            allergenOverrides: {'gluten': TriState.free},
-          ),
-        );
+        final recipe = withTags({'gluten': TriState.contains})
+            .copyWith(
+              tagOverrides: const TagOverrides(
+                allergenOverrides: {'gluten': TriState.free},
+              ),
+            )
+            .correctedBy();
 
         final text = shareService.formatRecipeComplete(recipe);
 

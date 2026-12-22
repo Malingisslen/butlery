@@ -18,6 +18,7 @@ import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/recipe/recipe_serialization.dart';
+import 'package:butlery/models/recipe/recipe_owner_fields.dart';
 import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
@@ -25,6 +26,7 @@ import 'package:butlery/models/trash_item.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
 import 'package:butlery/repositories/firebase/modules/firestore_transaction_boundary.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_legacy_validator.dart';
+import 'package:butlery/repositories/firebase/modules/recipe_sharing_state_operations.dart';
 import 'package:butlery/repositories/interfaces/trash_repository.dart';
 import 'package:butlery/services/parsing/sanitizers/recipe_sanitizer.dart';
 
@@ -190,7 +192,31 @@ class FirebaseTrashRepository extends BaseFirebaseRepository<TrashItem>
     );
     await _require(canDelete, uid, recipe.id, 'delete');
 
-    final item = TrashItem.fromRecipe(recipe, ownerId: uid);
+    // BUT-2607: the trash is the owner's alone, so a shared recipe goes there
+    // whole, with what was kept from its members.
+    final keptRef = RecipeSharingStateOperations.keptRef(
+      firestore,
+      uid,
+      recipe.id,
+    );
+    final keptSnap = recipe.isCollaborative
+        ? await keptRef.get(const GetOptions(source: Source.server))
+        : null;
+    final kept = keptSnap == null
+        ? const <String, dynamic>{}
+        : RecipeSharingStateOperations.keptIn(keptSnap);
+
+    final item = TrashItem.fromRecipe(
+      kept.isEmpty
+          ? recipe
+          : Recipe(
+              core: RecipeOwnerFields.restoredTo(recipe.core, kept),
+              type: recipe.type,
+              socialData: recipe.socialData,
+              rev: recipe.rev,
+            ),
+      ownerId: uid,
+    );
     await _require(
       await validateCreatePermission(uid, item),
       uid,
@@ -202,6 +228,7 @@ class FirebaseTrashRepository extends BaseFirebaseRepository<TrashItem>
     final batch = firestore.batch()
       ..set(_trash(uid).doc(item.id), item.toFirestore())
       ..delete(_recipes(uid).doc(recipe.id));
+    if (keptSnap?.exists ?? false) batch.delete(keptRef);
     await batch.commit();
   }
 

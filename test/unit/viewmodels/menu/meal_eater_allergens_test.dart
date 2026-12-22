@@ -16,6 +16,7 @@ import 'package:butlery/viewmodels/menu/meal_eater_allergens.dart';
 import 'package:butlery/viewmodels/menu/menu_generator.dart';
 
 import '../../../infrastructure/factories/recipe_factory.dart';
+import '../../../infrastructure/helpers/correction_reader.dart';
 
 Recipe _dish(
   Map<String, TriState> allergen, {
@@ -41,7 +42,7 @@ Recipe _dish(
           : TagOverrides(allergenOverrides: overrides),
     ),
     type: base.type,
-  );
+  ).correctedBy();
 }
 
 UserAllergenPreferences _avoids(
@@ -54,6 +55,8 @@ UserAllergenPreferences _avoids(
 );
 
 void main() {
+  setUp(() => readRecipesAs(kViewerId));
+
   group('one eater against one dish', () {
     test('names every avoided allergen the dish contains, and only those', () {
       final dish = _dish({
