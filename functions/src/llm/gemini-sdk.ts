@@ -120,6 +120,14 @@ export function geminiErrorStatus(error: unknown): number | undefined {
   return typeof status === "number" ? status : undefined;
 }
 
+/**
+ * True when Vertex answered 404 / NOT_FOUND, which is how it reports a model
+ * that this project is not served (or that was retired).
+ */
+export function isModelNotFoundError(error: unknown): boolean {
+  return geminiErrorStatus(error) === 404;
+}
+
 /** Builds the error the library throws for a non-2xx answer (for tests). */
 export function geminiApiError(status: number, message: string): Error {
   return new ApiError({ status, message });

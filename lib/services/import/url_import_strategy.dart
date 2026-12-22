@@ -279,7 +279,11 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
 
       // Tier 6: LLM extraction, unless the user chose to go on without AI.
       var llm = LlmFallbackOutcome.none;
-      if (pageText != null && options?['skipLlm'] != true) {
+      // The server refuses shorter text, and three refusals in a row pause all
+      // AI calls. A page that strips to almost nothing is not sent.
+      if (pageText != null &&
+          pageText.trim().length >= 20 &&
+          options?['skipLlm'] != true) {
         llm = await _llmFallback.tryExtraction(pageText, url, strategyName);
         final llmResult = llm.result;
         if (llmResult != null) {

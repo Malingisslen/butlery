@@ -1,3 +1,15 @@
+# Aktiv plan (2026-12-22): BUT-2625 AI-reserven för länkimport
+
+Se `tasks/but-2625-ai-reserve-plan.md`.
+
+# Aktiv plan (2026-12-22): BUT-2582 bort med statistikkanalen "voice"
+
+Se `tasks/but-2582-plan.md`.
+
+# Aktiv plan (2026-12-22): BUT-2621 rubriker som blev ingredienser
+
+Se `tasks/but-2621-plan.md`.
+
 # Aktiv plan (2026-12-22): BUT-2611 sparande och ihopslagna rader
 
 Se `tasks/but-2611-plan.md`.

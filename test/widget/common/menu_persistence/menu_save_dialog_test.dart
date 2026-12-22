@@ -259,7 +259,7 @@ void main() {
         expect(captured[1], 'God och billig');
         expect(captured[2], false); // shareWithFriends default
         expect(captured[3], <String>[]); // no selected friend ids
-        // Default share message is menuShareDefaultMessage, set in build().
+        // Default share message is menuShareDefaultMessage.
         expect(captured[4], 'Ta gärna en titt på min veckomeny.');
       },
     );
@@ -465,5 +465,83 @@ void main() {
         );
       },
     );
+
+    testWidgets('a failed save keeps the dialog and what was typed', (
+      tester,
+    ) async {
+      _useLargeSurface(tester);
+      final vm = _vm(error: 'Gick inte att spara');
+      final answers = [false, true];
+      when(
+        () => vm.saveMenuWithNameAndComment(
+          any(),
+          any(),
+          shareWithFriends: any(named: 'shareWithFriends'),
+          selectedFriendIds: any(named: 'selectedFriendIds'),
+          shareMessage: any(named: 'shareMessage'),
+        ),
+      ).thenAnswer((_) async => answers.removeAt(0));
+
+      await tester.pumpWidget(_wrap(_trigger(vm: vm)));
+      await tester.tap(find.text('Show'));
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'Min veckomeny');
+      await tester.enterText(fields.at(1), 'God och billig');
+      await tester.tap(find.widgetWithText(FilledButton, 'Spara'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SaveMenuDialog), findsOneWidget);
+      expect(find.text('Min veckomeny'), findsOneWidget);
+      expect(find.text('God och billig'), findsOneWidget);
+      expect(find.textContaining('Gick inte att spara'), findsOneWidget);
+
+      // The button works again, and a save that goes through closes it.
+      await tester.tap(find.widgetWithText(FilledButton, 'Spara'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SaveMenuDialog), findsNothing);
+      expect(answers, isEmpty);
+    });
+
+    testWidgets('a cleared share message stays cleared', (tester) async {
+      _useLargeSurface(tester);
+      final vm = _vm();
+      when(
+        () => vm.saveMenuWithNameAndComment(
+          any(),
+          any(),
+          shareWithFriends: any(named: 'shareWithFriends'),
+          selectedFriendIds: any(named: 'selectedFriendIds'),
+          shareMessage: any(named: 'shareMessage'),
+        ),
+      ).thenAnswer((_) async => true);
+
+      await tester.pumpWidget(
+        _wrap(_trigger(vm: vm, friends: [_FakeFriend('u1', 'Anna')])),
+      );
+      await tester.tap(find.text('Show'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).at(0), 'Veckomeny');
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).at(2), '');
+      // Ticking a friend rebuilds the dialog.
+      await tester.tap(find.text('Anna'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ta gärna en titt på min veckomeny.'), findsNothing);
+      await tester.tap(find.widgetWithText(FilledButton, 'Spara'));
+      await tester.pumpAndSettle();
+      final sent = verify(
+        () => vm.saveMenuWithNameAndComment(
+          any(),
+          any(),
+          shareWithFriends: any(named: 'shareWithFriends'),
+          selectedFriendIds: any(named: 'selectedFriendIds'),
+          shareMessage: captureAny(named: 'shareMessage'),
+        ),
+      ).captured;
+      expect(sent.single, '');
+    });
   });
 }

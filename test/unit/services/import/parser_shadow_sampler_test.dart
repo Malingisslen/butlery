@@ -1,6 +1,6 @@
 /// Parser shadow comparison (ADR-0037), client half: what [ParserShadowSampler]
 /// sends, and above all what it never sends — nothing without AI consent,
-/// nothing for a guest, nothing for voice or file, nothing from a failed
+/// nothing for a guest, nothing for file, nothing from a failed
 /// import, nothing a link import's AI answered — and that a slow or failing
 /// callable never reaches the caller.
 library;
@@ -222,12 +222,13 @@ void main() {
       verifyNever(() => consent.hasConsent(any()));
     });
 
-    test('for voice or file', () async {
-      for (final channel in [ImportChannel.voice, ImportChannel.file]) {
-        await expectNothingSent(
-          sampler().sample(channel, _ok(_recipe(SourceArtefactType.textPaste))),
-        );
-      }
+    test('for a file', () async {
+      await expectNothingSent(
+        sampler().sample(
+          ImportChannel.file,
+          _ok(_recipe(SourceArtefactType.textPaste)),
+        ),
+      );
     });
 
     test('for a link import that kept no page text, or a caption', () async {

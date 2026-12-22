@@ -149,7 +149,8 @@ async function journeyRevokeOtherSessions({ db, auth, uid, email, revoke, fetchF
 /**
  * BUT-2590, against the DEPLOYED sign-in gate: an old unverified account is
  * refused, a pass admits one password re-check, that session can move the
- * address, and an account waiting for deletion can sign in to undo it.
+ * address, an account waiting for deletion can sign in to undo it, and a
+ * password reset lets the owner in (BUT-2613).
  */
 async function journeyUnverifiedReauth({ db, auth, uid, email, runId, writePass, deletionClaim, fetchFn, pauseMs, apiKey }) {
   const name = "unverified-reauth";
@@ -177,13 +178,13 @@ async function journeyUnverifiedReauth({ db, auth, uid, email, runId, writePass,
   if (!refused(again)) problems.push(`second use of the pass: ${again.error || "signed in"}`);
 
   const newEmail = syntheticEmail(`${runId}-unverified-new`);
+  const post = async (method, body) => {
+    const res = await fetchFn(`https://identitytoolkit.googleapis.com/v1/accounts:${method}?key=${apiKey}`,
+      { method: "POST", headers: { "content-type": "application/json", referer: STAGING_REFERER }, body: JSON.stringify(body) });
+    const json = await res.json();
+    return { json, error: res.ok ? null : (json.error && json.error.message) || `http ${res.status}` };
+  };
   if (withPass.s) {
-    const post = async (method, body) => {
-      const res = await fetchFn(`https://identitytoolkit.googleapis.com/v1/accounts:${method}?key=${apiKey}`,
-        { method: "POST", headers: { "content-type": "application/json", referer: STAGING_REFERER }, body: JSON.stringify(body) });
-      const json = await res.json();
-      return { json, error: res.ok ? null : (json.error && json.error.message) || `http ${res.status}` };
-    };
     // A password change revokes the older sessions; the one that made it must
     // still count as live, or the next re-check gets no pass.
     // Token validity is counted in whole seconds, hence the pause.
@@ -212,7 +213,17 @@ async function journeyUnverifiedReauth({ db, auth, uid, email, runId, writePass,
   await auth.setCustomUserClaims(uid, {});
   const after = await attempt(current);
   if (!refused(after)) problems.push(`after the undo: ${after.error || "signed in"}`);
-  return { name, ok: problems.length === 0, detail: problems.join("; ") || "refused without a pass, one re-check with it, address changed, undo possible" };
+
+  // BUT-2613: a refused owner whose verification mail is lost gets in through
+  // "Glömt lösenord", as the app's refusal text says.
+  const reset = new URL(await auth.generatePasswordResetLink(current.email));
+  const renewed = { ...current, password: `${current.password}3` };
+  const { error: resetError } = await post("resetPassword", { oobCode: reset.searchParams.get("oobCode"), newPassword: renewed.password });
+  if (resetError) problems.push(`choosing a new password: ${resetError}`);
+  if (!(await auth.getUser(uid)).emailVerified) problems.push("a password reset did not verify the address");
+  const recovered = await attempt(renewed);
+  if (!recovered.s) problems.push(`sign-in after a password reset: ${recovered.error}`);
+  return { name, ok: problems.length === 0, detail: problems.join("; ") || "refused without a pass, one re-check with it, address changed, undo possible, password reset lets the owner in" };
 }
 
 /** A plain JS value as a Firestore REST `Value`. */
@@ -577,6 +588,45 @@ async function journeyMenuForgedCreator({ db, auth, sharer, named, fetchFn, apiK
   }
 }
 
+/**
+ * BUT-2600: a teen who states their age leaves people-search, and stops being a
+ * minor in the weekly pass once the year they turn 18 is over. The pass runs its
+ * real query, so it also shows that staging has the indexes it needs.
+ */
+async function journeyTeenProfile({ db, uid, verifyAge, releaseGrownUps, hashUid }) {
+  const name = "teen-profile";
+  const user = db.collection("users").doc(uid);
+  const settings = user.collection("settings").doc("preferences");
+  const profile = db.collection("public_profiles").doc(uid);
+  const read = async (ref) => (await ref.get()).data() || {};
+  const year = new Date().getFullYear();
+  const problems = [];
+  try {
+    await user.set({ e2e: true, createdAt: new Date() });
+    await profile.set({ userId: uid, displayName: "E2E", isSearchable: true, e2e: true });
+
+    // Turns 18 this year, so still a minor until New Year.
+    const verdict = await verifyAge(uid, year - 18);
+    if (!verdict.compliant || !verdict.isMinor) problems.push("the age check did not call them a minor");
+    if ((await read(user)).isMinor !== true) problems.push("not marked as a minor on the account");
+    if ((await read(settings)).isMinor !== true) problems.push("not marked as a minor in the settings");
+    if ((await read(profile)).isSearchable !== false) problems.push("still searchable after the age check");
+
+    await releaseGrownUps();
+    if ((await read(user)).isMinor !== true) problems.push("released before the year was over");
+
+    await user.update({ birthYear: year - 19 });
+    await releaseGrownUps();
+    if ((await read(user)).isMinor !== false) problems.push("still a minor on the account the year after");
+    if ((await read(settings)).isMinor !== false) problems.push("still a minor in the settings the year after");
+    if ((await read(profile)).isSearchable !== false) problems.push("the release changed their search choice");
+    return { name, ok: problems.length === 0, detail: problems.join("; ") || "out of search at the age check, minor for the whole year, released the year after" };
+  } finally {
+    await profile.delete().catch(() => {});
+    await db.collection("audit_logs").doc(`consent_age_verification_${hashUid(uid)}`).delete().catch(() => {});
+  }
+}
+
 async function withSyntheticAccount({ auth, db, runId, suffix }, body) {
   const email = syntheticEmail(`${runId}-${suffix}`);
   const user = await auth.createUser({ email, emailVerified: true, disabled: false });
@@ -590,7 +640,7 @@ async function withSyntheticAccount({ auth, db, runId, suffix }, body) {
   }
 }
 
-async function runJourneys({ db, auth, storage, runId, injectFailure, deletion, erasure, sessions }) {
+async function runJourneys({ db, auth, storage, runId, injectFailure, deletion, erasure, sessions, teen }) {
   const results = [];
   const run = async (suffix, journey) => {
     try {
@@ -613,6 +663,7 @@ async function runJourneys({ db, auth, storage, runId, injectFailure, deletion, 
   await run("erasure", (uid, email) =>
     journeyErasure({ db, auth, storage, uid, email, erase: erasure.erase }),
   );
+  if (teen) await run("teen-profile", (uid) => journeyTeenProfile({ db, uid, ...teen }));
   if (sessions) {
     await run("revoke-other-sessions", (uid, email) =>
       journeyRevokeOtherSessions({ db, auth, uid, email, revoke: sessions.revoke, fetchFn: sessions.fetchFn, pauseMs: sessions.pauseMs, apiKey: sessions.apiKey }),
@@ -683,9 +734,14 @@ async function main() {
   const del = require("../lib/account/request-account-deletion");
   const { Collections } = require("../lib/shared/collections");
 
+  const db = getFirestore();
+  const auth = getAuth();
+  const { runVerifySignupAgeWithDeps } = require("../lib/account/verify-signup-age");
+  const { runReleaseGrownUpMinors } = require("../lib/account/release-grown-up-minors");
+
   const results = await runJourneys({
-    db: getFirestore(),
-    auth: getAuth(),
+    db,
+    auth,
     storage: getStorage(),
     runId: `${Date.now().toString(36)}`,
     injectFailure,
@@ -696,6 +752,11 @@ async function main() {
       claim: sched.DELETION_CLAIM,
     },
     erasure: { erase: del.runAccountDeletionWithDeps },
+    teen: {
+      verifyAge: (uid, birthYear) => runVerifySignupAgeWithDeps({ db, auth }, uid, birthYear, { guest: false }),
+      releaseGrownUps: () => runReleaseGrownUpMinors(db),
+      hashUid: require("../lib/shared/hash-uid").hashUid,
+    },
     sessions: {
       revoke: require("../lib/account/revoke-other-sessions").runRevokeOtherSessions,
       writePass: require("../lib/account/sign-in-pass").writeSignInPass,
@@ -721,4 +782,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { runJourneys, journeyDeletionGrace, journeyErasure, journeyRevokeOtherSessions, journeyUnverifiedReauth, journeyHouseholdRecipeGrant, journeyReportCloseModerator, journeyClosedReportExpiry, journeyMenuForgedCreator, isoWeekKey, restValue, syntheticEmail, parseArgs };
+module.exports = { runJourneys, journeyDeletionGrace, journeyErasure, journeyRevokeOtherSessions, journeyUnverifiedReauth, journeyHouseholdRecipeGrant, journeyReportCloseModerator, journeyClosedReportExpiry, journeyMenuForgedCreator, journeyTeenProfile, isoWeekKey, restValue, syntheticEmail, parseArgs };
