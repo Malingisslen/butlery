@@ -334,11 +334,19 @@ void main() {
         // A deliberate re-enable must be stored explicitly (true), not merely
         // left absent — so a later toggle-off is distinguishable and the map
         // stays readable.
-        viewModel.updateActivityEventType(ActivityEventType.pinged, false);
-        viewModel.updateActivityEventType(ActivityEventType.pinged, true);
+        viewModel.updateActivityEventType(
+          ActivityEventType.startedCooking,
+          false,
+        );
+        viewModel.updateActivityEventType(
+          ActivityEventType.startedCooking,
+          true,
+        );
 
         expect(
-          viewModel.isActivityEventTypeEnabled(ActivityEventType.pinged),
+          viewModel.isActivityEventTypeEnabled(
+            ActivityEventType.startedCooking,
+          ),
           isTrue,
         );
       });

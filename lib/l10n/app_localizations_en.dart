@@ -5828,7 +5828,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyShareActivitySubtitle =>
-      'When on, your friends see when you cook and share recipes, and when you nudge them.';
+      'When on, your friends see when you cook and share recipes.';
 
   @override
   String get privacyActivityTypesTitle => 'What\'s shared';
@@ -5841,9 +5841,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyActivityTypeStartedCooking => 'When I start cooking';
-
-  @override
-  String get privacyActivityTypePinged => 'When I nudge a friend';
 
   @override
   String get profileAvatarRemoved => 'Avatar removed';
@@ -14585,45 +14582,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get pingNudge => 'Nudge';
-
-  @override
-  String get pingTimerAlert => 'Timer alert';
-
-  @override
-  String get pingHelpMe => 'Help me';
-
-  @override
-  String get pingComposeTitle => 'Send a nudge';
-
-  @override
-  String get pingComposeMessageHint => 'Message (optional)';
-
-  @override
-  String get pingComposeSend => 'Send';
-
-  @override
-  String get pingComposeSent => 'Sent';
-
-  @override
-  String get pingRateLimited => 'You have sent too many pings in the last hour';
-
-  @override
-  String pingNudgeFrom(String name) {
-    return '$name is nudging you';
-  }
-
-  @override
-  String pingTimerAlertFrom(String name) {
-    return '$name\'s timer is ringing';
-  }
-
-  @override
-  String pingHelpMeFrom(String name) {
-    return '$name needs help';
-  }
-
-  @override
   String activityAddedIngredient(String name, String ingredient) {
     return '$name added $ingredient';
   }
@@ -14829,9 +14787,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get a11yMenuVoteOptionSelected => 'Your vote';
-
-  @override
-  String get a11yPingAcknowledge => 'Acknowledge notification';
 
   @override
   String get a11yMenuPlanRecipeOpen => 'Open the recipe';

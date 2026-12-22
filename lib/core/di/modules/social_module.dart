@@ -93,7 +93,6 @@ import 'package:butlery/services/upload/image_upload_service.dart';
 import 'package:butlery/repositories/interfaces/activity_event_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_activity_event_repository.dart';
 import 'package:butlery/services/social/activity_feed_service.dart';
-import 'package:butlery/services/social/ping_service.dart';
 
 import 'package:butlery/repositories/firebase/firebase_report_repository.dart';
 import 'package:butlery/services/moderation/moderation_appeals_service.dart';
@@ -139,8 +138,6 @@ class SocialModule implements DIModule {
     CookSnapService,
     ActivityEventRepository,
     ActivityFeedService,
-    // BUT-407: group-scoped nudge primitive.
-    PingService,
     FirebaseReportRepository,
     ReportService,
     ReportOutcomesService,
@@ -564,23 +561,6 @@ class SocialModule implements DIModule {
           getPermissionService: () => container<PermissionService>(),
           getUserService: () => container<UserService>(),
           getFriendsRepository: () => container<FriendsRepository>(),
-        ),
-      );
-
-      // BUT-407: ping primitive service. Registered in the shared container
-      // (not user-scoped) because it reads PermissionService + UnifiedFriendsService
-      // lazily — both are already wired by the time the first ping flies.
-      container.registerLazySingleton<PingService>(
-        () => PingService(
-          firestoreRepository: container<FirestoreRepository>(),
-          getPermissionService: () => container<PermissionService>(),
-          getFriendsService: () => container<UnifiedFriendsService>(),
-          getOwnDisplayName: () =>
-              container<UserService>().currentUserProfile?.displayName,
-          getNotificationService: () =>
-              container.isRegistered<NotificationService>()
-              ? container<NotificationService>()
-              : null,
         ),
       );
 

@@ -200,92 +200,91 @@ import 'package:butlery/services/tagging/personal_tag_rule_evaluator.dart'
     as p129;
 import 'package:butlery/viewmodels/personal_tag_viewmodel.dart' as p130;
 import 'package:butlery/viewmodels/photo_import_viewmodel.dart' as p131;
-import 'package:butlery/services/social/ping_service.dart' as p132;
 import 'package:butlery/services/moderation/pool_moderation_service.dart'
-    as p133;
+    as p132;
 import 'package:butlery/services/social/profile_searchability_service.dart'
-    as p134;
-import 'package:butlery/services/user_service/user_service_roles.dart' as p135;
-import 'package:butlery/viewmodels/profile/profile_viewmodel.dart' as p136;
-import 'package:butlery/services/auth/provider_sign_in_service.dart' as p137;
+    as p133;
+import 'package:butlery/services/user_service/user_service_roles.dart' as p134;
+import 'package:butlery/viewmodels/profile/profile_viewmodel.dart' as p135;
+import 'package:butlery/services/auth/provider_sign_in_service.dart' as p136;
 import 'package:butlery/services/unified/operations/realtime_group_menu/realtime_group_menu_module.dart'
-    as p138;
-import 'package:butlery/services/realtime/realtime_menu_service.dart' as p139;
-import 'package:butlery/viewmodels/realtime_menu_viewmodel.dart' as p140;
-import 'package:butlery/services/recipe/recipe_cooking_service.dart' as p141;
-import 'package:butlery/viewmodels/recipe_form_viewmodel.dart' as p142;
-import 'package:butlery/viewmodels/recipe_list_viewmodel.dart' as p143;
-import 'package:butlery/services/parsing/recipe_parser_service.dart' as p144;
-import 'package:butlery/services/recipe/recipe_photo_copier.dart' as p145;
+    as p137;
+import 'package:butlery/services/realtime/realtime_menu_service.dart' as p138;
+import 'package:butlery/viewmodels/realtime_menu_viewmodel.dart' as p139;
+import 'package:butlery/services/recipe/recipe_cooking_service.dart' as p140;
+import 'package:butlery/viewmodels/recipe_form_viewmodel.dart' as p141;
+import 'package:butlery/viewmodels/recipe_list_viewmodel.dart' as p142;
+import 'package:butlery/services/parsing/recipe_parser_service.dart' as p143;
+import 'package:butlery/services/recipe/recipe_photo_copier.dart' as p144;
 import 'package:butlery/services/social/modules/recipe_share_request_module.dart'
-    as p146;
-import 'package:butlery/repositories/recipe_stats_repository.dart' as p147;
+    as p145;
+import 'package:butlery/repositories/recipe_stats_repository.dart' as p146;
 import 'package:butlery/repositories/interfaces/recipe_suggestion_repository.dart'
-    as p148;
+    as p147;
 import 'package:butlery/services/notifications/reminder_settings_store.dart'
-    as p149;
-import 'package:butlery/services/parsing/crf/remote_weight_loader.dart' as p150;
+    as p148;
+import 'package:butlery/services/parsing/crf/remote_weight_loader.dart' as p149;
 import 'package:butlery/services/moderation/report_outcomes_service.dart'
-    as p151;
-import 'package:butlery/services/moderation/report_service.dart' as p152;
-import 'package:butlery/services/search_service.dart' as p153;
-import 'package:butlery/services/seasonal/seasonal_hero_service.dart' as p154;
-import 'package:butlery/services/auth/session_revocation_service.dart' as p155;
-import 'package:butlery/services/share_service.dart' as p156;
+    as p150;
+import 'package:butlery/services/moderation/report_service.dart' as p151;
+import 'package:butlery/services/search_service.dart' as p152;
+import 'package:butlery/services/seasonal/seasonal_hero_service.dart' as p153;
+import 'package:butlery/services/auth/session_revocation_service.dart' as p154;
+import 'package:butlery/services/share_service.dart' as p155;
 import 'package:butlery/viewmodels/shared_content/shared_content_coordinator_viewmodel.dart'
-    as p157;
+    as p156;
 import 'package:butlery/viewmodels/shared_content/shared_menu_viewmodel.dart'
-    as p158;
+    as p157;
 import 'package:butlery/repositories/interfaces/shopping_repository.dart'
-    as p159;
-import 'package:butlery/viewmodels/shopping_share_viewmodel.dart' as p160;
+    as p158;
+import 'package:butlery/viewmodels/shopping_share_viewmodel.dart' as p159;
 import 'package:butlery/repositories/interfaces/signup_allowlist_repository.dart'
-    as p161;
-import 'package:butlery/services/social_media_extractor.dart' as p162;
+    as p160;
+import 'package:butlery/services/social_media_extractor.dart' as p161;
 import 'package:butlery/services/unified/modules/social_menu/social_menu_coordinator.dart'
-    as p163;
+    as p162;
 import 'package:butlery/services/unified/operations/social_menu_operations.dart'
-    as p164;
+    as p163;
 import 'package:butlery/services/unified/modules/social_recipe/social_recipe_coordinator.dart'
-    as p165;
-import 'package:butlery/services/social_recipe_service.dart' as p166;
-import 'package:butlery/viewmodels/social_recipe_viewmodel.dart' as p167;
+    as p164;
+import 'package:butlery/services/social_recipe_service.dart' as p165;
+import 'package:butlery/viewmodels/social_recipe_viewmodel.dart' as p166;
 import 'package:butlery/services/unified/modules/social_shopping/social_shopping_coordinator.dart'
-    as p168;
+    as p167;
 import 'package:butlery/repositories/interfaces/storage_repository.dart'
-    as p169;
-import 'package:butlery/services/tagging/tag_config_service.dart' as p170;
-import 'package:butlery/repositories/tag_overrides_log_repository.dart' as p171;
-import 'package:butlery/services/tagging/tag_resolution_service.dart' as p172;
-import 'package:butlery/services/tagging/tagging_events_tracker.dart' as p173;
-import 'package:butlery/viewmodels/text_import_viewmodel.dart' as p174;
-import 'package:butlery/services/theme_service.dart' as p175;
-import 'package:butlery/services/import/pipelines/tiktok_pipeline.dart' as p176;
-import 'package:butlery/repositories/interfaces/trash_repository.dart' as p177;
-import 'package:butlery/services/trash/trash_service.dart' as p178;
-import 'package:butlery/services/voice/tts_service.dart' as p179;
-import 'package:butlery/services/unified/unified_friends_service.dart' as p180;
-import 'package:butlery/services/unified/unified_menu_service.dart' as p181;
-import 'package:butlery/viewmodels/unified_recipe_viewmodel.dart' as p182;
-import 'package:butlery/services/unified/unified_shopping_service.dart' as p183;
-import 'package:butlery/viewmodels/unified_shopping_viewmodel.dart' as p184;
+    as p168;
+import 'package:butlery/services/tagging/tag_config_service.dart' as p169;
+import 'package:butlery/repositories/tag_overrides_log_repository.dart' as p170;
+import 'package:butlery/services/tagging/tag_resolution_service.dart' as p171;
+import 'package:butlery/services/tagging/tagging_events_tracker.dart' as p172;
+import 'package:butlery/viewmodels/text_import_viewmodel.dart' as p173;
+import 'package:butlery/services/theme_service.dart' as p174;
+import 'package:butlery/services/import/pipelines/tiktok_pipeline.dart' as p175;
+import 'package:butlery/repositories/interfaces/trash_repository.dart' as p176;
+import 'package:butlery/services/trash/trash_service.dart' as p177;
+import 'package:butlery/services/voice/tts_service.dart' as p178;
+import 'package:butlery/services/unified/unified_friends_service.dart' as p179;
+import 'package:butlery/services/unified/unified_menu_service.dart' as p180;
+import 'package:butlery/viewmodels/unified_recipe_viewmodel.dart' as p181;
+import 'package:butlery/services/unified/unified_shopping_service.dart' as p182;
+import 'package:butlery/viewmodels/unified_shopping_viewmodel.dart' as p183;
 import 'package:butlery/viewmodels/universal_share_dialog_viewmodel.dart'
-    as p185;
+    as p184;
 import 'package:butlery/repositories/interfaces/ingredient_repository.dart'
-    as p186;
-import 'package:butlery/viewmodels/user_profile_viewmodel.dart' as p187;
-import 'package:butlery/services/voice/voice_capture_service.dart' as p188;
+    as p185;
+import 'package:butlery/viewmodels/user_profile_viewmodel.dart' as p186;
+import 'package:butlery/services/voice/voice_capture_service.dart' as p187;
 import 'package:butlery/repositories/interfaces/week_review_repository.dart'
-    as p189;
+    as p188;
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart'
-    as p190;
+    as p189;
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart'
-    as p191;
-import 'package:butlery/services/voice/whisper_model_manager.dart' as p192;
+    as p190;
+import 'package:butlery/services/voice/whisper_model_manager.dart' as p191;
 import 'package:butlery/services/analytics/winback_attribution_service.dart'
-    as p193;
+    as p192;
 import 'package:butlery/services/import/youtube/youtube_import_strategy.dart'
-    as p194;
+    as p193;
 
 class _M0 extends Mock implements p0.AccountDeletionService {}
 
@@ -551,131 +550,129 @@ class _M130 extends Mock implements p130.PersonalTagViewModel {}
 
 class _M131 extends Mock implements p131.PhotoImportViewModel {}
 
-class _M132 extends Mock implements p132.PingService {}
+class _M132 extends Mock implements p132.PoolModerationService {}
 
-class _M133 extends Mock implements p133.PoolModerationService {}
+class _M133 extends Mock implements p133.ProfileSearchabilityService {}
 
-class _M134 extends Mock implements p134.ProfileSearchabilityService {}
+class _M134 extends Mock implements p134.ProfileSession {}
 
-class _M135 extends Mock implements p135.ProfileSession {}
+class _M135 extends Mock implements p135.ProfileViewModel {}
 
-class _M136 extends Mock implements p136.ProfileViewModel {}
+class _M136 extends Mock implements p136.ProviderSignInService {}
 
-class _M137 extends Mock implements p137.ProviderSignInService {}
+class _M137 extends Mock implements p137.RealtimeGroupMenuModule {}
 
-class _M138 extends Mock implements p138.RealtimeGroupMenuModule {}
+class _M138 extends Mock implements p138.RealtimeMenuService {}
 
-class _M139 extends Mock implements p139.RealtimeMenuService {}
+class _M139 extends Mock implements p139.RealtimeMenuViewModel {}
 
-class _M140 extends Mock implements p140.RealtimeMenuViewModel {}
+class _M140 extends Mock implements p140.RecipeCookingService {}
 
-class _M141 extends Mock implements p141.RecipeCookingService {}
+class _M141 extends Mock implements p141.RecipeFormViewModel {}
 
-class _M142 extends Mock implements p142.RecipeFormViewModel {}
+class _M142 extends Mock implements p142.RecipeListViewModel {}
 
-class _M143 extends Mock implements p143.RecipeListViewModel {}
+class _M143 extends Mock implements p143.RecipeParserService {}
 
-class _M144 extends Mock implements p144.RecipeParserService {}
+class _M144 extends Mock implements p144.RecipePhotoCopier {}
 
-class _M145 extends Mock implements p145.RecipePhotoCopier {}
+class _M145 extends Mock implements p145.RecipeShareRequestModule {}
 
-class _M146 extends Mock implements p146.RecipeShareRequestModule {}
+class _M146 extends Mock implements p146.RecipeStatsRepository {}
 
-class _M147 extends Mock implements p147.RecipeStatsRepository {}
+class _M147 extends Mock implements p147.RecipeSuggestionRepository {}
 
-class _M148 extends Mock implements p148.RecipeSuggestionRepository {}
+class _M148 extends Mock implements p148.ReminderSettingsStore {}
 
-class _M149 extends Mock implements p149.ReminderSettingsStore {}
+class _M149 extends Mock implements p149.RemoteWeightLoader {}
 
-class _M150 extends Mock implements p150.RemoteWeightLoader {}
+class _M150 extends Mock implements p150.ReportOutcomesService {}
 
-class _M151 extends Mock implements p151.ReportOutcomesService {}
+class _M151 extends Mock implements p151.ReportService {}
 
-class _M152 extends Mock implements p152.ReportService {}
+class _M152 extends Mock implements p152.SearchService {}
 
-class _M153 extends Mock implements p153.SearchService {}
+class _M153 extends Mock implements p153.SeasonalHeroService {}
 
-class _M154 extends Mock implements p154.SeasonalHeroService {}
+class _M154 extends Mock implements p154.SessionRevocationService {}
 
-class _M155 extends Mock implements p155.SessionRevocationService {}
+class _M155 extends Mock implements p155.ShareService {}
 
-class _M156 extends Mock implements p156.ShareService {}
+class _M156 extends Mock implements p156.SharedContentCoordinatorViewModel {}
 
-class _M157 extends Mock implements p157.SharedContentCoordinatorViewModel {}
+class _M157 extends Mock implements p157.SharedMenuViewModel {}
 
-class _M158 extends Mock implements p158.SharedMenuViewModel {}
+class _M158 extends Mock implements p158.ShoppingRepository {}
 
-class _M159 extends Mock implements p159.ShoppingRepository {}
+class _M159 extends Mock implements p159.ShoppingShareViewModel {}
 
-class _M160 extends Mock implements p160.ShoppingShareViewModel {}
+class _M160 extends Mock implements p160.SignupAllowlistRepository {}
 
-class _M161 extends Mock implements p161.SignupAllowlistRepository {}
+class _M161 extends Mock implements p161.SocialMediaExtractor {}
 
-class _M162 extends Mock implements p162.SocialMediaExtractor {}
+class _M162 extends Mock implements p162.SocialMenuCoordinator {}
 
-class _M163 extends Mock implements p163.SocialMenuCoordinator {}
+class _M163 extends Mock implements p163.SocialMenuOperations {}
 
-class _M164 extends Mock implements p164.SocialMenuOperations {}
+class _M164 extends Mock implements p164.SocialRecipeCoordinator {}
 
-class _M165 extends Mock implements p165.SocialRecipeCoordinator {}
+class _M165 extends Mock implements p165.SocialRecipeService {}
 
-class _M166 extends Mock implements p166.SocialRecipeService {}
+class _M166 extends Mock implements p166.SocialRecipeViewModel {}
 
-class _M167 extends Mock implements p167.SocialRecipeViewModel {}
+class _M167 extends Mock implements p167.SocialShoppingCoordinator {}
 
-class _M168 extends Mock implements p168.SocialShoppingCoordinator {}
+class _M168 extends Mock implements p168.StorageRepository {}
 
-class _M169 extends Mock implements p169.StorageRepository {}
+class _M169 extends Mock implements p169.TagConfigService {}
 
-class _M170 extends Mock implements p170.TagConfigService {}
+class _M170 extends Mock implements p170.TagOverridesLogRepository {}
 
-class _M171 extends Mock implements p171.TagOverridesLogRepository {}
+class _M171 extends Mock implements p171.TagResolutionService {}
 
-class _M172 extends Mock implements p172.TagResolutionService {}
+class _M172 extends Mock implements p172.TaggingEventsTracker {}
 
-class _M173 extends Mock implements p173.TaggingEventsTracker {}
+class _M173 extends Mock implements p173.TextImportViewModel {}
 
-class _M174 extends Mock implements p174.TextImportViewModel {}
+class _M174 extends Mock implements p174.ThemeService {}
 
-class _M175 extends Mock implements p175.ThemeService {}
+class _M175 extends Mock implements p175.TikTokPipeline {}
 
-class _M176 extends Mock implements p176.TikTokPipeline {}
+class _M176 extends Mock implements p176.TrashRepository {}
 
-class _M177 extends Mock implements p177.TrashRepository {}
+class _M177 extends Mock implements p177.TrashService {}
 
-class _M178 extends Mock implements p178.TrashService {}
+class _M178 extends Mock implements p178.TtsService {}
 
-class _M179 extends Mock implements p179.TtsService {}
+class _M179 extends Mock implements p179.UnifiedFriendsService {}
 
-class _M180 extends Mock implements p180.UnifiedFriendsService {}
+class _M180 extends Mock implements p180.UnifiedMenuService {}
 
-class _M181 extends Mock implements p181.UnifiedMenuService {}
+class _M181 extends Mock implements p181.UnifiedRecipeViewModel {}
 
-class _M182 extends Mock implements p182.UnifiedRecipeViewModel {}
+class _M182 extends Mock implements p182.UnifiedShoppingService {}
 
-class _M183 extends Mock implements p183.UnifiedShoppingService {}
+class _M183 extends Mock implements p183.UnifiedShoppingViewModel {}
 
-class _M184 extends Mock implements p184.UnifiedShoppingViewModel {}
+class _M184 extends Mock implements p184.UniversalShareDialogViewModel {}
 
-class _M185 extends Mock implements p185.UniversalShareDialogViewModel {}
+class _M185 extends Mock implements p185.UserIngredientRepository {}
 
-class _M186 extends Mock implements p186.UserIngredientRepository {}
+class _M186 extends Mock implements p186.UserProfileViewModel {}
 
-class _M187 extends Mock implements p187.UserProfileViewModel {}
+class _M187 extends Mock implements p187.VoiceCaptureService {}
 
-class _M188 extends Mock implements p188.VoiceCaptureService {}
+class _M188 extends Mock implements p188.WeekReviewRepository {}
 
-class _M189 extends Mock implements p189.WeekReviewRepository {}
+class _M189 extends Mock implements p189.WeeklyMenuPlanRepository {}
 
-class _M190 extends Mock implements p190.WeeklyMenuPlanRepository {}
+class _M190 extends Mock implements p190.WeeklyMenuPlanViewModel {}
 
-class _M191 extends Mock implements p191.WeeklyMenuPlanViewModel {}
+class _M191 extends Mock implements p191.WhisperModelManager {}
 
-class _M192 extends Mock implements p192.WhisperModelManager {}
+class _M192 extends Mock implements p192.WinbackAttributionService {}
 
-class _M193 extends Mock implements p193.WinbackAttributionService {}
-
-class _M194 extends Mock implements p194.YouTubeImportStrategy {}
+class _M193 extends Mock implements p193.YouTubeImportStrategy {}
 
 void registerProductionMockFallbacks(GetIt getIt) {
   if (!getIt.isRegistered<p0.AccountDeletionService>()) {
@@ -1084,195 +1081,192 @@ void registerProductionMockFallbacks(GetIt getIt) {
   if (!getIt.isRegistered<p131.PhotoImportViewModel>()) {
     getIt.registerLazySingleton<p131.PhotoImportViewModel>(_M131.new);
   }
-  if (!getIt.isRegistered<p132.PingService>()) {
-    getIt.registerLazySingleton<p132.PingService>(_M132.new);
+  if (!getIt.isRegistered<p132.PoolModerationService>()) {
+    getIt.registerLazySingleton<p132.PoolModerationService>(_M132.new);
   }
-  if (!getIt.isRegistered<p133.PoolModerationService>()) {
-    getIt.registerLazySingleton<p133.PoolModerationService>(_M133.new);
+  if (!getIt.isRegistered<p133.ProfileSearchabilityService>()) {
+    getIt.registerLazySingleton<p133.ProfileSearchabilityService>(_M133.new);
   }
-  if (!getIt.isRegistered<p134.ProfileSearchabilityService>()) {
-    getIt.registerLazySingleton<p134.ProfileSearchabilityService>(_M134.new);
+  if (!getIt.isRegistered<p134.ProfileSession>()) {
+    getIt.registerLazySingleton<p134.ProfileSession>(_M134.new);
   }
-  if (!getIt.isRegistered<p135.ProfileSession>()) {
-    getIt.registerLazySingleton<p135.ProfileSession>(_M135.new);
+  if (!getIt.isRegistered<p135.ProfileViewModel>()) {
+    getIt.registerLazySingleton<p135.ProfileViewModel>(_M135.new);
   }
-  if (!getIt.isRegistered<p136.ProfileViewModel>()) {
-    getIt.registerLazySingleton<p136.ProfileViewModel>(_M136.new);
+  if (!getIt.isRegistered<p136.ProviderSignInService>()) {
+    getIt.registerLazySingleton<p136.ProviderSignInService>(_M136.new);
   }
-  if (!getIt.isRegistered<p137.ProviderSignInService>()) {
-    getIt.registerLazySingleton<p137.ProviderSignInService>(_M137.new);
+  if (!getIt.isRegistered<p137.RealtimeGroupMenuModule>()) {
+    getIt.registerLazySingleton<p137.RealtimeGroupMenuModule>(_M137.new);
   }
-  if (!getIt.isRegistered<p138.RealtimeGroupMenuModule>()) {
-    getIt.registerLazySingleton<p138.RealtimeGroupMenuModule>(_M138.new);
+  if (!getIt.isRegistered<p138.RealtimeMenuService>()) {
+    getIt.registerLazySingleton<p138.RealtimeMenuService>(_M138.new);
   }
-  if (!getIt.isRegistered<p139.RealtimeMenuService>()) {
-    getIt.registerLazySingleton<p139.RealtimeMenuService>(_M139.new);
+  if (!getIt.isRegistered<p139.RealtimeMenuViewModel>()) {
+    getIt.registerLazySingleton<p139.RealtimeMenuViewModel>(_M139.new);
   }
-  if (!getIt.isRegistered<p140.RealtimeMenuViewModel>()) {
-    getIt.registerLazySingleton<p140.RealtimeMenuViewModel>(_M140.new);
+  if (!getIt.isRegistered<p140.RecipeCookingService>()) {
+    getIt.registerLazySingleton<p140.RecipeCookingService>(_M140.new);
   }
-  if (!getIt.isRegistered<p141.RecipeCookingService>()) {
-    getIt.registerLazySingleton<p141.RecipeCookingService>(_M141.new);
+  if (!getIt.isRegistered<p141.RecipeFormViewModel>()) {
+    getIt.registerLazySingleton<p141.RecipeFormViewModel>(_M141.new);
   }
-  if (!getIt.isRegistered<p142.RecipeFormViewModel>()) {
-    getIt.registerLazySingleton<p142.RecipeFormViewModel>(_M142.new);
+  if (!getIt.isRegistered<p142.RecipeListViewModel>()) {
+    getIt.registerLazySingleton<p142.RecipeListViewModel>(_M142.new);
   }
-  if (!getIt.isRegistered<p143.RecipeListViewModel>()) {
-    getIt.registerLazySingleton<p143.RecipeListViewModel>(_M143.new);
+  if (!getIt.isRegistered<p143.RecipeParserService>()) {
+    getIt.registerLazySingleton<p143.RecipeParserService>(_M143.new);
   }
-  if (!getIt.isRegistered<p144.RecipeParserService>()) {
-    getIt.registerLazySingleton<p144.RecipeParserService>(_M144.new);
+  if (!getIt.isRegistered<p144.RecipePhotoCopier>()) {
+    getIt.registerLazySingleton<p144.RecipePhotoCopier>(_M144.new);
   }
-  if (!getIt.isRegistered<p145.RecipePhotoCopier>()) {
-    getIt.registerLazySingleton<p145.RecipePhotoCopier>(_M145.new);
+  if (!getIt.isRegistered<p145.RecipeShareRequestModule>()) {
+    getIt.registerLazySingleton<p145.RecipeShareRequestModule>(_M145.new);
   }
-  if (!getIt.isRegistered<p146.RecipeShareRequestModule>()) {
-    getIt.registerLazySingleton<p146.RecipeShareRequestModule>(_M146.new);
+  if (!getIt.isRegistered<p146.RecipeStatsRepository>()) {
+    getIt.registerLazySingleton<p146.RecipeStatsRepository>(_M146.new);
   }
-  if (!getIt.isRegistered<p147.RecipeStatsRepository>()) {
-    getIt.registerLazySingleton<p147.RecipeStatsRepository>(_M147.new);
+  if (!getIt.isRegistered<p147.RecipeSuggestionRepository>()) {
+    getIt.registerLazySingleton<p147.RecipeSuggestionRepository>(_M147.new);
   }
-  if (!getIt.isRegistered<p148.RecipeSuggestionRepository>()) {
-    getIt.registerLazySingleton<p148.RecipeSuggestionRepository>(_M148.new);
+  if (!getIt.isRegistered<p148.ReminderSettingsStore>()) {
+    getIt.registerLazySingleton<p148.ReminderSettingsStore>(_M148.new);
   }
-  if (!getIt.isRegistered<p149.ReminderSettingsStore>()) {
-    getIt.registerLazySingleton<p149.ReminderSettingsStore>(_M149.new);
+  if (!getIt.isRegistered<p149.RemoteWeightLoader>()) {
+    getIt.registerLazySingleton<p149.RemoteWeightLoader>(_M149.new);
   }
-  if (!getIt.isRegistered<p150.RemoteWeightLoader>()) {
-    getIt.registerLazySingleton<p150.RemoteWeightLoader>(_M150.new);
+  if (!getIt.isRegistered<p150.ReportOutcomesService>()) {
+    getIt.registerLazySingleton<p150.ReportOutcomesService>(_M150.new);
   }
-  if (!getIt.isRegistered<p151.ReportOutcomesService>()) {
-    getIt.registerLazySingleton<p151.ReportOutcomesService>(_M151.new);
+  if (!getIt.isRegistered<p151.ReportService>()) {
+    getIt.registerLazySingleton<p151.ReportService>(_M151.new);
   }
-  if (!getIt.isRegistered<p152.ReportService>()) {
-    getIt.registerLazySingleton<p152.ReportService>(_M152.new);
+  if (!getIt.isRegistered<p152.SearchService>()) {
+    getIt.registerLazySingleton<p152.SearchService>(_M152.new);
   }
-  if (!getIt.isRegistered<p153.SearchService>()) {
-    getIt.registerLazySingleton<p153.SearchService>(_M153.new);
+  if (!getIt.isRegistered<p153.SeasonalHeroService>()) {
+    getIt.registerLazySingleton<p153.SeasonalHeroService>(_M153.new);
   }
-  if (!getIt.isRegistered<p154.SeasonalHeroService>()) {
-    getIt.registerLazySingleton<p154.SeasonalHeroService>(_M154.new);
+  if (!getIt.isRegistered<p154.SessionRevocationService>()) {
+    getIt.registerLazySingleton<p154.SessionRevocationService>(_M154.new);
   }
-  if (!getIt.isRegistered<p155.SessionRevocationService>()) {
-    getIt.registerLazySingleton<p155.SessionRevocationService>(_M155.new);
+  if (!getIt.isRegistered<p155.ShareService>()) {
+    getIt.registerLazySingleton<p155.ShareService>(_M155.new);
   }
-  if (!getIt.isRegistered<p156.ShareService>()) {
-    getIt.registerLazySingleton<p156.ShareService>(_M156.new);
-  }
-  if (!getIt.isRegistered<p157.SharedContentCoordinatorViewModel>()) {
-    getIt.registerLazySingleton<p157.SharedContentCoordinatorViewModel>(
-      _M157.new,
+  if (!getIt.isRegistered<p156.SharedContentCoordinatorViewModel>()) {
+    getIt.registerLazySingleton<p156.SharedContentCoordinatorViewModel>(
+      _M156.new,
     );
   }
-  if (!getIt.isRegistered<p158.SharedMenuViewModel>()) {
-    getIt.registerLazySingleton<p158.SharedMenuViewModel>(_M158.new);
+  if (!getIt.isRegistered<p157.SharedMenuViewModel>()) {
+    getIt.registerLazySingleton<p157.SharedMenuViewModel>(_M157.new);
   }
-  if (!getIt.isRegistered<p159.ShoppingRepository>()) {
-    getIt.registerLazySingleton<p159.ShoppingRepository>(_M159.new);
+  if (!getIt.isRegistered<p158.ShoppingRepository>()) {
+    getIt.registerLazySingleton<p158.ShoppingRepository>(_M158.new);
   }
-  if (!getIt.isRegistered<p160.ShoppingShareViewModel>()) {
-    getIt.registerLazySingleton<p160.ShoppingShareViewModel>(_M160.new);
+  if (!getIt.isRegistered<p159.ShoppingShareViewModel>()) {
+    getIt.registerLazySingleton<p159.ShoppingShareViewModel>(_M159.new);
   }
-  if (!getIt.isRegistered<p161.SignupAllowlistRepository>()) {
-    getIt.registerLazySingleton<p161.SignupAllowlistRepository>(_M161.new);
+  if (!getIt.isRegistered<p160.SignupAllowlistRepository>()) {
+    getIt.registerLazySingleton<p160.SignupAllowlistRepository>(_M160.new);
   }
-  if (!getIt.isRegistered<p162.SocialMediaExtractor>()) {
-    getIt.registerLazySingleton<p162.SocialMediaExtractor>(_M162.new);
+  if (!getIt.isRegistered<p161.SocialMediaExtractor>()) {
+    getIt.registerLazySingleton<p161.SocialMediaExtractor>(_M161.new);
   }
-  if (!getIt.isRegistered<p163.SocialMenuCoordinator>()) {
-    getIt.registerLazySingleton<p163.SocialMenuCoordinator>(_M163.new);
+  if (!getIt.isRegistered<p162.SocialMenuCoordinator>()) {
+    getIt.registerLazySingleton<p162.SocialMenuCoordinator>(_M162.new);
   }
-  if (!getIt.isRegistered<p164.SocialMenuOperations>()) {
-    getIt.registerLazySingleton<p164.SocialMenuOperations>(_M164.new);
+  if (!getIt.isRegistered<p163.SocialMenuOperations>()) {
+    getIt.registerLazySingleton<p163.SocialMenuOperations>(_M163.new);
   }
-  if (!getIt.isRegistered<p165.SocialRecipeCoordinator>()) {
-    getIt.registerLazySingleton<p165.SocialRecipeCoordinator>(_M165.new);
+  if (!getIt.isRegistered<p164.SocialRecipeCoordinator>()) {
+    getIt.registerLazySingleton<p164.SocialRecipeCoordinator>(_M164.new);
   }
-  if (!getIt.isRegistered<p166.SocialRecipeService>()) {
-    getIt.registerLazySingleton<p166.SocialRecipeService>(_M166.new);
+  if (!getIt.isRegistered<p165.SocialRecipeService>()) {
+    getIt.registerLazySingleton<p165.SocialRecipeService>(_M165.new);
   }
-  if (!getIt.isRegistered<p167.SocialRecipeViewModel>()) {
-    getIt.registerLazySingleton<p167.SocialRecipeViewModel>(_M167.new);
+  if (!getIt.isRegistered<p166.SocialRecipeViewModel>()) {
+    getIt.registerLazySingleton<p166.SocialRecipeViewModel>(_M166.new);
   }
-  if (!getIt.isRegistered<p168.SocialShoppingCoordinator>()) {
-    getIt.registerLazySingleton<p168.SocialShoppingCoordinator>(_M168.new);
+  if (!getIt.isRegistered<p167.SocialShoppingCoordinator>()) {
+    getIt.registerLazySingleton<p167.SocialShoppingCoordinator>(_M167.new);
   }
-  if (!getIt.isRegistered<p169.StorageRepository>()) {
-    getIt.registerLazySingleton<p169.StorageRepository>(_M169.new);
+  if (!getIt.isRegistered<p168.StorageRepository>()) {
+    getIt.registerLazySingleton<p168.StorageRepository>(_M168.new);
   }
-  if (!getIt.isRegistered<p170.TagConfigService>()) {
-    getIt.registerLazySingleton<p170.TagConfigService>(_M170.new);
+  if (!getIt.isRegistered<p169.TagConfigService>()) {
+    getIt.registerLazySingleton<p169.TagConfigService>(_M169.new);
   }
-  if (!getIt.isRegistered<p171.TagOverridesLogRepository>()) {
-    getIt.registerLazySingleton<p171.TagOverridesLogRepository>(_M171.new);
+  if (!getIt.isRegistered<p170.TagOverridesLogRepository>()) {
+    getIt.registerLazySingleton<p170.TagOverridesLogRepository>(_M170.new);
   }
-  if (!getIt.isRegistered<p172.TagResolutionService>()) {
-    getIt.registerLazySingleton<p172.TagResolutionService>(_M172.new);
+  if (!getIt.isRegistered<p171.TagResolutionService>()) {
+    getIt.registerLazySingleton<p171.TagResolutionService>(_M171.new);
   }
-  if (!getIt.isRegistered<p173.TaggingEventsTracker>()) {
-    getIt.registerLazySingleton<p173.TaggingEventsTracker>(_M173.new);
+  if (!getIt.isRegistered<p172.TaggingEventsTracker>()) {
+    getIt.registerLazySingleton<p172.TaggingEventsTracker>(_M172.new);
   }
-  if (!getIt.isRegistered<p174.TextImportViewModel>()) {
-    getIt.registerLazySingleton<p174.TextImportViewModel>(_M174.new);
+  if (!getIt.isRegistered<p173.TextImportViewModel>()) {
+    getIt.registerLazySingleton<p173.TextImportViewModel>(_M173.new);
   }
-  if (!getIt.isRegistered<p175.ThemeService>()) {
-    getIt.registerLazySingleton<p175.ThemeService>(_M175.new);
+  if (!getIt.isRegistered<p174.ThemeService>()) {
+    getIt.registerLazySingleton<p174.ThemeService>(_M174.new);
   }
-  if (!getIt.isRegistered<p176.TikTokPipeline>()) {
-    getIt.registerLazySingleton<p176.TikTokPipeline>(_M176.new);
+  if (!getIt.isRegistered<p175.TikTokPipeline>()) {
+    getIt.registerLazySingleton<p175.TikTokPipeline>(_M175.new);
   }
-  if (!getIt.isRegistered<p177.TrashRepository>()) {
-    getIt.registerLazySingleton<p177.TrashRepository>(_M177.new);
+  if (!getIt.isRegistered<p176.TrashRepository>()) {
+    getIt.registerLazySingleton<p176.TrashRepository>(_M176.new);
   }
-  if (!getIt.isRegistered<p178.TrashService>()) {
-    getIt.registerLazySingleton<p178.TrashService>(_M178.new);
+  if (!getIt.isRegistered<p177.TrashService>()) {
+    getIt.registerLazySingleton<p177.TrashService>(_M177.new);
   }
-  if (!getIt.isRegistered<p179.TtsService>()) {
-    getIt.registerLazySingleton<p179.TtsService>(_M179.new);
+  if (!getIt.isRegistered<p178.TtsService>()) {
+    getIt.registerLazySingleton<p178.TtsService>(_M178.new);
   }
-  if (!getIt.isRegistered<p180.UnifiedFriendsService>()) {
-    getIt.registerLazySingleton<p180.UnifiedFriendsService>(_M180.new);
+  if (!getIt.isRegistered<p179.UnifiedFriendsService>()) {
+    getIt.registerLazySingleton<p179.UnifiedFriendsService>(_M179.new);
   }
-  if (!getIt.isRegistered<p181.UnifiedMenuService>()) {
-    getIt.registerLazySingleton<p181.UnifiedMenuService>(_M181.new);
+  if (!getIt.isRegistered<p180.UnifiedMenuService>()) {
+    getIt.registerLazySingleton<p180.UnifiedMenuService>(_M180.new);
   }
-  if (!getIt.isRegistered<p182.UnifiedRecipeViewModel>()) {
-    getIt.registerLazySingleton<p182.UnifiedRecipeViewModel>(_M182.new);
+  if (!getIt.isRegistered<p181.UnifiedRecipeViewModel>()) {
+    getIt.registerLazySingleton<p181.UnifiedRecipeViewModel>(_M181.new);
   }
-  if (!getIt.isRegistered<p183.UnifiedShoppingService>()) {
-    getIt.registerLazySingleton<p183.UnifiedShoppingService>(_M183.new);
+  if (!getIt.isRegistered<p182.UnifiedShoppingService>()) {
+    getIt.registerLazySingleton<p182.UnifiedShoppingService>(_M182.new);
   }
-  if (!getIt.isRegistered<p184.UnifiedShoppingViewModel>()) {
-    getIt.registerLazySingleton<p184.UnifiedShoppingViewModel>(_M184.new);
+  if (!getIt.isRegistered<p183.UnifiedShoppingViewModel>()) {
+    getIt.registerLazySingleton<p183.UnifiedShoppingViewModel>(_M183.new);
   }
-  if (!getIt.isRegistered<p185.UniversalShareDialogViewModel>()) {
-    getIt.registerLazySingleton<p185.UniversalShareDialogViewModel>(_M185.new);
+  if (!getIt.isRegistered<p184.UniversalShareDialogViewModel>()) {
+    getIt.registerLazySingleton<p184.UniversalShareDialogViewModel>(_M184.new);
   }
-  if (!getIt.isRegistered<p186.UserIngredientRepository>()) {
-    getIt.registerLazySingleton<p186.UserIngredientRepository>(_M186.new);
+  if (!getIt.isRegistered<p185.UserIngredientRepository>()) {
+    getIt.registerLazySingleton<p185.UserIngredientRepository>(_M185.new);
   }
-  if (!getIt.isRegistered<p187.UserProfileViewModel>()) {
-    getIt.registerLazySingleton<p187.UserProfileViewModel>(_M187.new);
+  if (!getIt.isRegistered<p186.UserProfileViewModel>()) {
+    getIt.registerLazySingleton<p186.UserProfileViewModel>(_M186.new);
   }
-  if (!getIt.isRegistered<p188.VoiceCaptureService>()) {
-    getIt.registerLazySingleton<p188.VoiceCaptureService>(_M188.new);
+  if (!getIt.isRegistered<p187.VoiceCaptureService>()) {
+    getIt.registerLazySingleton<p187.VoiceCaptureService>(_M187.new);
   }
-  if (!getIt.isRegistered<p189.WeekReviewRepository>()) {
-    getIt.registerLazySingleton<p189.WeekReviewRepository>(_M189.new);
+  if (!getIt.isRegistered<p188.WeekReviewRepository>()) {
+    getIt.registerLazySingleton<p188.WeekReviewRepository>(_M188.new);
   }
-  if (!getIt.isRegistered<p190.WeeklyMenuPlanRepository>()) {
-    getIt.registerLazySingleton<p190.WeeklyMenuPlanRepository>(_M190.new);
+  if (!getIt.isRegistered<p189.WeeklyMenuPlanRepository>()) {
+    getIt.registerLazySingleton<p189.WeeklyMenuPlanRepository>(_M189.new);
   }
-  if (!getIt.isRegistered<p191.WeeklyMenuPlanViewModel>()) {
-    getIt.registerLazySingleton<p191.WeeklyMenuPlanViewModel>(_M191.new);
+  if (!getIt.isRegistered<p190.WeeklyMenuPlanViewModel>()) {
+    getIt.registerLazySingleton<p190.WeeklyMenuPlanViewModel>(_M190.new);
   }
-  if (!getIt.isRegistered<p192.WhisperModelManager>()) {
-    getIt.registerLazySingleton<p192.WhisperModelManager>(_M192.new);
+  if (!getIt.isRegistered<p191.WhisperModelManager>()) {
+    getIt.registerLazySingleton<p191.WhisperModelManager>(_M191.new);
   }
-  if (!getIt.isRegistered<p193.WinbackAttributionService>()) {
-    getIt.registerLazySingleton<p193.WinbackAttributionService>(_M193.new);
+  if (!getIt.isRegistered<p192.WinbackAttributionService>()) {
+    getIt.registerLazySingleton<p192.WinbackAttributionService>(_M192.new);
   }
-  if (!getIt.isRegistered<p194.YouTubeImportStrategy>()) {
-    getIt.registerLazySingleton<p194.YouTubeImportStrategy>(_M194.new);
+  if (!getIt.isRegistered<p193.YouTubeImportStrategy>()) {
+    getIt.registerLazySingleton<p193.YouTubeImportStrategy>(_M193.new);
   }
 }

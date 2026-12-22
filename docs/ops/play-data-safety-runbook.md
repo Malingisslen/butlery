@@ -94,7 +94,7 @@ Whichever is chosen, record the decision here and in §8 so the next filing does
 |---|---|---|---|---|
 | **Emails** | No | — | — | We do not collect email message bodies. |
 | **SMS or MMS** | No | — | — | — |
-| **Other in-app messages** | Yes (recipe comments, direct messages, group chat, poll votes, pings) | Optional | App functionality | `NSPrivacyCollectedDataTypeOtherUserContent`. **(re-verified 2026-08-25 — the messaging surface grew well past "comments, group chat, pings".)** Stored in Firestore `recipe_comments/`, `conversations/{id}/messages/`, `chat_groups/`, `messages/{id}/poll_votes/`, `pings/{groupId}/pings/`. |
+| **Other in-app messages** | Yes (recipe comments, direct messages, group chat, poll votes) | Optional | App functionality | `NSPrivacyCollectedDataTypeOtherUserContent`. **(re-verified 2026-08-25 — the messaging surface grew well past "comments, group chat, pings".)** Stored in Firestore `recipe_comments/`, `conversations/{id}/messages/`, `chat_groups/`, `messages/{id}/poll_votes/`. |
 
 ### 2.5 Photos and videos
 

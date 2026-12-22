@@ -111,12 +111,6 @@ class _ScriptedRepository extends Fake implements FirebaseDataExportRepository {
   }) async => _serve('exportReportsByReporter', maxDocuments);
 
   @override
-  Future<List<Map<String, dynamic>>> exportPingsSent(
-    String userId, {
-    int maxDocuments = -1,
-  }) async => _serve('exportPingsSent', maxDocuments);
-
-  @override
   Future<List<Map<String, dynamic>>> exportConversationsAndMessages(
     String userId, {
     int maxConversations = -1,
@@ -399,16 +393,6 @@ void main() {
         run: (SocialExportManager m) => m.exportReports('user-uid'),
         listKey: 'reports',
         idKey: 'report_id',
-        totalKey: 'total',
-        seed: (int n) => _rows('c', n),
-      ),
-      (
-        name: 'pings sent',
-        type: 'pings_sent',
-        method: 'exportPingsSent',
-        run: (SocialExportManager m) => m.exportPings('user-uid'),
-        listKey: 'pings',
-        idKey: 'ping_id',
         totalKey: 'total',
         seed: (int n) => _rows('c', n),
       ),

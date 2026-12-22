@@ -5743,7 +5743,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get privacyShareActivitySubtitle =>
-      'När detta är på ser dina vänner när du lagar och delar recept, och när du knuffar dem.';
+      'När detta är på ser dina vänner när du lagar och delar recept.';
 
   @override
   String get privacyActivityTypesTitle => 'Vad som delas';
@@ -5756,9 +5756,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get privacyActivityTypeStartedCooking => 'När jag börjar laga';
-
-  @override
-  String get privacyActivityTypePinged => 'När jag knuffar en vän';
 
   @override
   String get profileAvatarRemoved => 'Avatar borttagen';
@@ -14470,46 +14467,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get pingNudge => 'Knuffa';
-
-  @override
-  String get pingTimerAlert => 'Timer-alarm';
-
-  @override
-  String get pingHelpMe => 'Hjälp mig';
-
-  @override
-  String get pingComposeTitle => 'Skicka en knuff';
-
-  @override
-  String get pingComposeMessageHint => 'Meddelande (frivilligt)';
-
-  @override
-  String get pingComposeSend => 'Skicka';
-
-  @override
-  String get pingComposeSent => 'Skickat';
-
-  @override
-  String get pingRateLimited =>
-      'Du har skickat för många knuffar den senaste timmen';
-
-  @override
-  String pingNudgeFrom(String name) {
-    return '$name knuffar till dig';
-  }
-
-  @override
-  String pingTimerAlertFrom(String name) {
-    return '$name har en timer som ringer';
-  }
-
-  @override
-  String pingHelpMeFrom(String name) {
-    return '$name behöver hjälp';
-  }
-
-  @override
   String activityAddedIngredient(String name, String ingredient) {
     return '$name lade till $ingredient';
   }
@@ -14716,9 +14673,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get a11yMenuVoteOptionSelected => 'Din röst';
-
-  @override
-  String get a11yPingAcknowledge => 'Bekräfta notis';
 
   @override
   String get a11yMenuPlanRecipeOpen => 'Öppna receptet';

@@ -115,7 +115,6 @@ abstract final class FirestoreCollections {
   static const String recipeCookEvents = 'recipe_cook_events';
   static const String recipeCookEventEntries = 'events';
   static const String activityEvents = 'activity_events';
-  static const String pings = 'pings';
   static const String weeklyMenuPlans = 'weekly_menu_plans';
   static const String groupWeeklyMenuPlans = 'group_weekly_menu_plans';
   static const String menuLexicon = 'menu_lexicon';

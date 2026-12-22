@@ -225,7 +225,6 @@ void main() {
         'friend_categories': 100,
         'outgoing_blocks': 500,
         'reports_filed': 500,
-        'pings_sent': 500,
         'category_preferences': 200,
         'list_category_orders': 200,
       };

@@ -311,28 +311,9 @@ void main() {
               .getSemantics(find.bySemanticsLabel(RegExp('^Anna')))
               .getSemanticsData();
           expect(data.hasAction(SemanticsAction.tap), isFalse);
+          expect(data.hasAction(SemanticsAction.longPress), isFalse);
           expect(data.flagsCollection.isButton, isFalse);
         }
-        handle.dispose();
-      });
-
-      testWidgets('offers a long-press action only when a group is in scope', (
-        tester,
-      ) async {
-        final handle = tester.ensureSemantics();
-        await pumpAnna(tester, groupId: 'g1');
-        await tester.pump();
-        final withGroup = tester
-            .getSemantics(find.bySemanticsLabel(RegExp('^Anna')))
-            .getSemanticsData();
-        expect(withGroup.hasAction(SemanticsAction.longPress), isTrue);
-
-        await pumpAnna(tester);
-        await tester.pump();
-        final withoutGroup = tester
-            .getSemantics(find.bySemanticsLabel(RegExp('^Anna')))
-            .getSemanticsData();
-        expect(withoutGroup.hasAction(SemanticsAction.longPress), isFalse);
         handle.dispose();
       });
     });

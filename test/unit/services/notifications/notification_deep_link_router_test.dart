@@ -337,7 +337,7 @@ void main() {
     });
 
     test('group route opens the group it names', () async {
-      router.handle('/group', {'id': 'grp-1', 'notificationType': 'ping'});
+      router.handle('/group', {'id': 'grp-1'});
       await drain();
 
       expect(nav.calls.single.route, Routes.groupDetail);

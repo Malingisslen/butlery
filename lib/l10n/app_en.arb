@@ -3890,7 +3890,7 @@
   "@privacyShareActivityTitle": {
     "description": "Title for the master toggle that opts the user in/out of broadcasting their activity to friends' feeds (BUT-906)"
   },
-  "privacyShareActivitySubtitle": "When on, your friends see when you cook and share recipes, and when you nudge them.",
+  "privacyShareActivitySubtitle": "When on, your friends see when you cook and share recipes.",
   "@privacyShareActivitySubtitle": {
     "description": "Subtitle explaining what the activity-broadcast toggle controls (BUT-906)"
   },
@@ -3898,7 +3898,6 @@
   "privacyActivityTypeCooked": "When I cook a recipe",
   "privacyActivityTypeShared": "When I share a recipe",
   "privacyActivityTypeStartedCooking": "When I start cooking",
-  "privacyActivityTypePinged": "When I nudge a friend",
   "profileAvatarRemoved": "Avatar removed",
   "profileAvatarUploaded": "Avatar uploaded.",
   "profileBio": "About me",
@@ -9915,68 +9914,6 @@
       }
     }
   },
-  "pingNudge": "Nudge",
-  "@pingNudge": {
-    "description": "Ping type label — soft nudge / 'start cooking?' prompt."
-  },
-  "pingTimerAlert": "Timer alert",
-  "@pingTimerAlert": {
-    "description": "Ping type label — timer went off / step complete alert."
-  },
-  "pingHelpMe": "Help me",
-  "@pingHelpMe": {
-    "description": "Ping type label — active help request."
-  },
-  "pingComposeTitle": "Send a nudge",
-  "@pingComposeTitle": {
-    "description": "Title of the ping compose bottom sheet."
-  },
-  "pingComposeMessageHint": "Message (optional)",
-  "@pingComposeMessageHint": {
-    "description": "Placeholder text in the optional ping message input."
-  },
-  "pingComposeSend": "Send",
-  "@pingComposeSend": {
-    "description": "Send button label on the ping compose sheet."
-  },
-  "pingComposeSent": "Sent",
-  "@pingComposeSent": {
-    "description": "Success snackbar after a ping is sent."
-  },
-  "pingRateLimited": "You have sent too many pings in the last hour",
-  "@pingRateLimited": {
-    "description": "Inline error when the hourly 5-ping rate limit is hit."
-  },
-  "pingNudgeFrom": "{name} is nudging you",
-  "@pingNudgeFrom": {
-    "description": "Activity line when someone nudges the current user.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Erik"
-      }
-    }
-  },
-  "pingTimerAlertFrom": "{name}'s timer is ringing",
-  "@pingTimerAlertFrom": {
-    "description": "Activity line when someone's timer alert fires.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Erik"
-      }
-    }
-  },
-  "pingHelpMeFrom": "{name} needs help",
-  "@pingHelpMeFrom": {
-    "description": "Activity line when someone asks for help.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Erik"
-      }
-    }
-  },
   "activityAddedIngredient": "{name} added {ingredient}",
   "@activityAddedIngredient": {
     "description": "Activity line for the addedIngredient event type.",
@@ -10268,10 +10205,6 @@
   "a11yMenuVoteOptionSelected": "Your vote",
   "@a11yMenuVoteOptionSelected": {
     "description": "Semantics label for a menu vote option that is currently selected."
-  },
-  "a11yPingAcknowledge": "Acknowledge notification",
-  "@a11yPingAcknowledge": {
-    "description": "Semantics label for the activity-ping acknowledge row."
   },
   "a11yMenuPlanRecipeOpen": "Open the recipe",
   "@a11yMenuPlanRecipeOpen": {
@@ -17415,9 +17348,6 @@
   },
   "@privacyActivityTypeStartedCooking": {
     "description": "Per-type toggle label for 'startedCooking' activity events (BUT-1220)"
-  },
-  "@privacyActivityTypePinged": {
-    "description": "Per-type toggle label for 'pinged' activity events (BUT-1220)"
   },
   "@socialUserBlockedCleanupIncomplete": {
     "description": "BUT-2022: shown when the block row was written but clearing the friendship/pending requests did not finish. The block IS in force — the copy must lead with that and never read as a failure. Follows the groupMembersPartiallyRemoved precedent (BUT-997): name what succeeded, then name only the part that did not. It offers no remedy on purpose: every surface that can start a block hides itself once the person is blocked, so a retry instruction would name an action the app does not have.",

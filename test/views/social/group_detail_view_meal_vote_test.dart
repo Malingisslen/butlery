@@ -18,7 +18,6 @@ import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/group_shared_content_service.dart';
 import 'package:butlery/services/permission_service.dart';
-import 'package:butlery/services/social/ping_service.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/theme/app_theme.dart';
@@ -29,8 +28,6 @@ import '../../infrastructure/mocks/production_mocks.dart';
 import '../helpers/view_test_helpers.dart';
 
 class _MockFlags extends Mock implements FeatureFlagService {}
-
-class _MockPingService extends Mock implements PingService {}
 
 class _MockSharedContent extends Mock implements GroupSharedContentService {}
 
@@ -67,9 +64,6 @@ void main() {
     TestServiceLocator.registerMock<UnifiedFriendsService>(friendsService);
     TestServiceLocator.registerMock<FeatureFlagService>(flags);
     TestServiceLocator.registerMock<UserService>(userService);
-    final pings = _MockPingService();
-    when(() => pings.watchGroup(any())).thenAnswer((_) => const Stream.empty());
-    TestServiceLocator.registerMock<PingService>(pings);
     final shared = _MockSharedContent();
     when(
       () => shared.streamSharedRecipes(any()),
