@@ -224,14 +224,14 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-139 | Skafferiet: "Visa recept" är ett kort under "Går ut snart" | Malin 7 dec 2026, Skafferiet C | BYGGT | expiring_soon_box.dart (rubrik, raderna och knappen i en ruta); utan något som går ut ligger den gamla raden kvar överst; pantry_sections_open_test.dart "the heading, the rows and Visa recept are inside one box"; `golden:skafferi` |
 | V-140 | Inköp: Välj butik är en understruken länk, arket oförändrat | Malin 20 dec 2026, kort i kedjetråden | BYGGT | store_bar.dart (ButleryTextButton underlined); shopping_store_link_test.dart |
 | V-141 | Lägg till vara föreslår varor medan du skriver, från skafferiet, tidigare listor och ingrediensregistret, utan AI | Malin 20 dec 2026, kort 23.01 | BYGGT | shopping_item_suggester.dart (skafferiet först, sedan ingrediensregistret, utan AI) och shopping_add_item_sheet.dart; shopping_item_suggester_test.dart och shopping_add_item_sheet_suggestions_test.dart. Tidigare listor ingår inte: ingen historiktjänst finns |
-| V-142 | "Vegetariskt" och "snabbt" utan antal gäller hela veckan; "något vegetariskt" och "3 vegetariska" gäller så många som skrivs | Malin 22 dec 2026, kort "Ja, hela veckan" (BUT-2628) | BYGGT | week_wide.dart, menu_constraint_parser.dart och usual_week.dart; week_look_test.dart |
-| V-143 | Bytesförslag och tomma dagar följer det veckan önskades bli (kost, tid och "utan nötter"), på den telefon där veckan gjordes | Helhetstestet 21 dec 2026 (BUT-2628) | BYGGT | week_wish.dart, week_wishes.dart, meal_actions.dart, empty_cell_flow.dart, hem_dish_swap.dart, menu_generator.dart och week_edit_viewmodel.dart; week_wish_test.dart och week_wishes_test.dart |
+| V-144 | "Vegetariskt" och "snabbt" utan antal gäller hela veckan; "något vegetariskt" och "3 vegetariska" gäller så många som skrivs | Malin 22 dec 2026, kort "Ja, hela veckan" (BUT-2628) | BYGGT | week_wide.dart, menu_constraint_parser.dart och usual_week.dart; week_look_test.dart |
+| V-145 | Bytesförslag och tomma dagar följer det veckan önskades bli (kost, tid och "utan nötter"), på den telefon där veckan gjordes | Helhetstestet 21 dec 2026 (BUT-2628) | BYGGT | week_wish.dart, week_wishes.dart, meal_actions.dart, empty_cell_flow.dart, hem_dish_swap.dart, menu_generator.dart och week_edit_viewmodel.dart; week_wish_test.dart och week_wishes_test.dart |
 
 ## Summering
 
-- Antal rader: 143 (V-01 till V-143) <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-- BYGGT: 134 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
-- DELVIS: 1 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
+- Antal rader: 145 (V-01 till V-145) <!-- claim-lint:ok ögonblicksbild 2026-12-22, raden skrivs om när koden ändras -->
+- BYGGT: 137 <!-- claim-lint:ok ögonblicksbild 2026-12-22, raden skrivs om när koden ändras -->
+- DELVIS: 0 <!-- claim-lint:ok ögonblicksbild 2026-12-22, raden skrivs om när koden ändras -->
 - EJ BYGGT: 2 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 - EJ BEVISAT: 0 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 - SKIPPAD: 6 (V-16, V-17, V-35, V-83, V-95, V-119, Malins beslut i raderna) <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
