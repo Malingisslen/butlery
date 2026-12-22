@@ -115,6 +115,8 @@
         ".claude/agents/integration-reviewer.md"
       ],
       "agent": "code-reviewer",
+      "maxRounds": 2,
+      "maxRoundsExcept": "^\\.claude/|^lib/repositories/|^lib/services/(firebase|firestore|auth|user|gdpr|consent|tagging|account|family)|allerg|dietary|tri_state|delet|eras|purge|auth|gdpr|consent|permission|privacy|household|messag|block|report|share|account|reset",
       "marker": "code-review-done.marker",
       "patterns": [
         "^(?!.*\\.(g|freezed)\\.dart$).*\\.dart$"
@@ -126,6 +128,8 @@
     {
 "//l10n-exclude": "2026-10-10, Malin's decision. The files `flutter gen-l10n` writes from the .arb sources are excluded from the code-reviewer, testing-specialist and integration-reviewer gates. What proves them instead is the `Check generated localizations` step in `.github/workflows/build-validation.yml`, which regenerates them and fails on any difference.",
             "agent": "testing-specialist",
+      "maxRounds": 2,
+      "maxRoundsExcept": "^\\.claude/|^lib/repositories/|^lib/services/(firebase|firestore|auth|user|gdpr|consent|tagging|account|family)|allerg|dietary|tri_state|delet|eras|purge|auth|gdpr|consent|permission|privacy|household|messag|block|report|share|account|reset",
       "marker": "testing-review-done.marker",
       "patterns": [
         "^lib/.*\\.dart$"
@@ -162,6 +166,8 @@
     {
       "_note": "The whole-diff, cross-file pass. Was `codeReviewGate` until 2026-07-31, i.e. gated on the /code-review BUILTIN — a command only a human can start, so every unattended run (sprint-parallel, /commit, any resume) dead-ended asking Malin to type it. Same filePattern and same marker as before; the only change is that a spawnable agent now owns it. /code-review stays available and is still the deeper pass — it is simply no longer the ONLY way to earn this marker. NOTE the pattern is bare `\\.dart$` on purpose: unlike the code-reviewer gate it does NOT exclude *.g.dart/*.freezed.dart, so a generated-only diff still meets a gate. Do not 'tidy' that exclusion in.",
       "agent": "integration-reviewer",
+      "maxRounds": 2,
+      "maxRoundsExcept": "^\\.claude/|^lib/repositories/|^lib/services/(firebase|firestore|auth|user|gdpr|consent|tagging|account|family)|allerg|dietary|tri_state|delet|eras|purge|auth|gdpr|consent|permission|privacy|household|messag|block|report|share|account|reset",
       "marker": "simplify-done.marker",
       "patterns": [
         "\\.dart$"
@@ -175,7 +181,7 @@
     "pattern": "\\.dart$",
     "scopedPattern": "^lib/.*\\.dart$",
     "limit": 3,
-    "note": "Per memory/feedback_agent_timeout.md, agents stall on >3 files. Either split this commit, or run agents in batches and touch the marker after the final batch."
+    "note": "Agents stall on long file lists. Split this commit, or give the same agent the files in several turns, one agent at a time."
   },
   "stopCheck": {
     "command": "dart analyze --fatal-infos {files}",

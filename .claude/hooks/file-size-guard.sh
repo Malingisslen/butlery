@@ -55,7 +55,7 @@ fi
 {
   echo "⚠ file-size-guard: ${BASENAME} is now ${LINES} lines (limit: 500)."
   echo "  Options:"
-  echo "    • Refactor with the facade pattern (preferred — see CLAUDE.md rule #2)"
+  echo "    • Refactor with the facade pattern (preferred — see .claude/rules/code-style.md)"
   echo "    • Add to ${ALLOWLIST} with a one-line reason, or"
   echo "    • Add '// claude:large-file-ok — <reason>' as the first comment in the file."
 } >&2

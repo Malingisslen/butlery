@@ -2,9 +2,8 @@
 # on main, sync it to production Firestore, then mark the admin proposals whose
 # new value now is in Firestore as applied.
 #
-# Runs in the `production` environment, so every run waits for Malin's
-# approval. The stops live in the sync script (`--ci`, exit 3), not here: too
-# many changed rows or properties rows, any soft delete, a row-count mismatch
+# Runs in the `production` environment with no approval step. The stops
+# live in the sync script (`--ci`, exit 3), not here: too many changed rows or properties rows, any soft delete, a row-count mismatch
 # or a removed allergen property. A deliberate large change or allergen
 # removal is a manual run with the matching reason filled in.
 name: Sync Ingredients

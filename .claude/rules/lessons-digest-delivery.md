@@ -1,9 +1,12 @@
 ---
 paths:
-  - ".claude/workflows/**"
   - ".claude/shared-plugin.json"
   - ".claude/state/**"
   - "tasks/todo.md"
+  - ".claude/hooks/**"
+  - ".claude/agents/**"
+  - ".claude/rules/**"
+  - "docs/architecture/**"
 ---
 
 # Lessons Digest — delivery pipeline
@@ -25,7 +28,7 @@ Read this before starting a sprint, a backlog scan, or a ship pass.
 - A parallel-sprint's own "verified/done" is a claim, not a fact — on any salvage, verify from git, run the workflow /code-review (cross-file) on the staged diff BEFORE the specialist gates, then re-review the fixes; here it caught 8 bugs the per-ticket adversarial verify and file-scoped specialists both missed.
 - Touch review markers in a SEPARATE Bash call before `git commit` — never inline in the same call.
 - Pin marker entries as `path@<staged blob sha>` (content identity is checked BEFORE mtime), generated from `git rev-parse :<path>` AFTER the final `git add` — pin-then-restage yields DRIFTED. Record honestly in the marker body anything that changed post-review. ([Delivery] 2026-07-26)
-- Stop-hook errors: fix only files THIS session touched; ignore parallel sessions' errors (same rule as CLAUDE.md's "Stop hook response").
+- Stop-hook errors: fix only files THIS session touched; ignore parallel sessions' errors.
 - Staging doesn't survive parallel sessions — pathspec-commit in one call and re-verify the index after any gate block (same rule as git-workflow.md's "Parallel sessions").
 - At ship time an `MM`/half-staged file is an explicit decision — `git diff` it and either review+test it into scope or `git checkout -- ` back to the reviewed staged version and file a follow-up; never let `git add -A` ship an unreviewed data-CF edit.
 - Data-writing Cloud Functions get the xhigh multi-agent review BEFORE commit — the single-specialist gate is necessary but not sufficient.
@@ -119,3 +122,50 @@ Read this before starting a sprint, a backlog scan, or a ship pass.
 - A withdrawal patch goes stale once a later fix edits the batch's own regions — regenerate it against CURRENT contents or redo the work forward, never retry the stale patch or hand-resolve a ledger file; reproduce the 3-way per file from the patch's `index A..B` blobs, since "does not match index" is `--3way`'s precondition, not the verdict (BUT-1808).
 - `flutter pub get` in a fresh worktree rewrites tracked plugin-registrant files under linux/macos/windows that every parallel batch then carries — stage a batch by explicit path, never `git add -A` (BUT-1808).
 - En ändring som TAR BORT kod gör varje mening som räknar upp den koden falsk, och grindtäckningen är nyckelad på bytes — så varje sådan strykning efter utskicket kostar en full omläsning per granskare. Grepa "ONLY", "the two methods above", "the writes that…", "BOTH branches" i hela diffens filer och stryk allt i EN redigering före första utskicket; samla även icke-blockerande "fixa gärna"-fynd i stället för att ta dem en i taget (BUT-1988/1987/1986, sex rundor, 2026-09-20).
+
+## Gates, reviewers and corrected sentences (moved from the core digest 2026-12-21)
+
+- An audit agent's claim about a tool's OUTPUT FORMAT is a guess until reproduced — run the real tool
+- Every proposed improvement must name its mechanical trigger; upgrading an optional command is convenience, not infrastructure.
+- Never prune a young system for inactivity — the observation window must exceed its natural cycle
+- A hook on a RELATIVE path stops firing once Bash cwd drifts into a subdirectory
+- A registry/structural lint that reddens on a given day is usually pointing at that day's DELETION commit, not at itself
+- A subagent's transcript file is NOT a liveness signal … only the completion notification proves an agent finished
+- A verifier's RED COUNT fingerprints the bytes it READ … revert the fix and check whether the claimed signature reproduces exactly
+- A hand-graded set is shaped by the SCREEN that fed it candidates — ask what that screen could not see (BUT-1847)
+- A shape-based redaction fails in BOTH directions and needs a test each way (BUT-1897)
+- Moving a rule into a SHARED place raises three cross-file questions no single-file reviewer can answer … Run a whole-diff pass ([Workflow], 2026-08-20)
+- A repo RULE file is an untested assertion too … Assert against the artefact (`tester.getSemantics`), correct the rule (BUT-1904)
+- A pipeline that has NEVER run hides every fault at once and fails serially — check `gh run list` before calling a failure a regression (BUT-1904)
+- A correction is written in the state least suited to writing one … sweep the PREMISE, not the phrase (BUT-2028, 2026-09-06)
+- The text written to REPLACE a struck claim is where it comes back … after striking a rule, re-read its replacement against the measurement (BUT-2037, BUT-2020, 2026-09-06)
+- Commit-grindarna är PARALLELLA AGENTER i samma träd, och två av dem skriver … kör den ensam eller sist (2026-09-07)
+- En rättelse på en grinds fynd är den redigering som oftast blir kvar OSTAGAD … Staga i ett EGET anrop direkt efter varje rättelse (BUT-2016, 2026-09-10)
+- En mening vars HUVUD du redigerar ÅTERUTGER sin svans som ditt påstående … Kör `git show HEAD:<fil>` på den överlevande meningen efter varje strykning (ADR-002, BUT-1718, 2026-09-12)
+- Commit-gate coverage is recorded PER RUN with the verdict that run ended on … budget ONE full-file-list pass per gate ending on a pass verdict (BUT-1693, 2026-09-16)
+- A JUSTIFICATION is a claim about the code path you did NOT open … open Y's source before the sentence exists (BUT-1954, 2026-09-16)
+- En vakts självtest i en git-krok ärver GIT_DIR/GIT_INDEX_FILE och skriver i det riktiga repot (i en worktree: fixturcommit på grenen, "cannot lock ref HEAD") — ta bort GIT_* först (2026-12-07)
+- A harness picking between two on-disk shapes for the same fact must choose on the property that decides TRUTH (2026-08-05, [Workflow])
+- A claim can be true per verb, caller, purpose or fixture and false universally (BUT-1838)
+- A config artefact in the wrong SHAPE is dead SILENTLY and forever … Existence is not liveness (2026-08-22)
+- Strike the numeral instead of re-counting, sweep the WHOLE file (BUT-1856)
+- A count that describes a file you are still editing cannot be TYPED … Recompute it from `wc -l` in the SAME call that stages and commits (BUT-1911)
+- The paragraph written to BE the correction is where the next false sentences land … Close the gap rather than scope the sentence (BUT-1961, 2026-08-27)
+- A gate reviewing a staged diff must see a FROZEN index … Batch fixes, re-stage once, re-brief (BUT-1957, 2026-09-02)
+- A correction is written in the state of mind least suited to writing one … Strike rather than reword (BUT-1957, 2026-09-02)
+- A refuted claim has SIBLINGS, and one of them is text you wrote minutes ago … Sweep the CONCEPT (BUT-1922, 2026-09-05)
+- Commit-gate ledger coverage is recorded by the `Read` TOOL alone … Tell every gate reviewer to open each file with `Read` (BUT-1922, 2026-09-05)
+- The word "Measured" plus a date is a claim about an experiment you can NAME (BUT-1917, 2026-09-05)
+- An untested PROMISE and a kept promise are the same artefact … REPAIRING what made a claim untestable is what makes the claim false (BUT-2010, 2026-09-05)
+- A correction can contradict the sentence it was written to SAVE … After fixing a sentence, re-read the neighbouring claim the fix was defending. (BUT-2028, 2026-09-07)
+- Commit-gate review coverage is keyed on BYTES … Batch every fix, re-stage ONCE, then resume the SAME agent with exactly what changed (BUT-2032, 2026-09-08)
+- En delta till en ÅTERUPPTAGEN granskare räknas från mottagarens senaste läsning, inte från ditt senaste meddelande (BUT-2046, 2026-09-09)
+- En STRYKNING kan göra en mening falsk genom att ta bort satsen som avgränsade den … Läs den ÖVERLEVANDE meningen ensam efter varje strykning (BUT-1943, BUT-2025, BUT-2015, 2026-09-09)
+- En GRANSKARE SOM HÅLLER MED är inte en mätning … fråga vad vakten dyrast MÖTER, inte vad den snabbast avvisar (BUT-2037, BUT-2034, 2026-09-10)
+- En HÄNGD granskningsagent ser exakt ut som en tänkande, och `running` säger ingenting (BUT-2068, BUT-2022, 2026-09-10)
+- En STRYKNING som lägger till text är inte en strykning … Andra underkännandet av en mening = radera satsen (BUT-2062, BUT-2067, 2026-09-10)
+- Ett storleksanspråk gömmer sig i GRAMMATIKEN efter att räkneordet strukits … Stryk räkneordet OCH anaforen som ärver det i samma redigering (BUT-1716, 2026-09-12)
+- En granskares VERDIKTRAD registreras separat från dess läsningar — be om den som ETT EGET meddelande och verifiera i liggaren, aldrig i rapporten (2026-09-20)
+- En strykning måste mäta BÅDA satserna i meningen den skär i — den flaggade satsen är inte automatiskt den falska, och sessionens egen utdata har ofta redan mätt det; samma mening fel två gånger = radera hela påståendet (BUT-1890, 2026-09-20)
+- Backticks (och `$(…)`, `&&`, `;`) i en heredoc-KROPP parsas av commit-grinden som ett muterande steg före commiten, oavsett om anropet är en riktig commit — skriv texten till en fil och kör med `-F <fil>` som ensamt anrop (2026-09-20)
+- En RÄTTELSE mäts om innan den medges: den ärver auktoritet av att komma sist och kullkastade här något tre granskare bekräftat, fast det var rättelsen som var fel — en förekomstkontroll är ordningsblind, så ett avgränsarPAR kräver att stängaren söks FRÅN öppnarens position; och granskare som ärvt samma brief mäter briefen, inte koden (BUT-2033, 2026-09-21)
