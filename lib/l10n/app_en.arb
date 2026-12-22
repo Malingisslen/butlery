@@ -3896,7 +3896,6 @@
   "privacyActivityTypeCooked": "When I cook a recipe",
   "privacyActivityTypeShared": "When I share a recipe",
   "privacyActivityTypeStartedCooking": "When I start cooking",
-  "privacyActivityTypePinged": "When I nudge a friend",
   "profileAvatarRemoved": "Avatar removed",
   "profileAvatarUploaded": "Avatar uploaded.",
   "profileBio": "About me",
@@ -9913,68 +9912,6 @@
       }
     }
   },
-  "pingNudge": "Nudge",
-  "@pingNudge": {
-    "description": "Ping type label — soft nudge / 'start cooking?' prompt."
-  },
-  "pingTimerAlert": "Timer alert",
-  "@pingTimerAlert": {
-    "description": "Ping type label — timer went off / step complete alert."
-  },
-  "pingHelpMe": "Help me",
-  "@pingHelpMe": {
-    "description": "Ping type label — active help request."
-  },
-  "pingComposeTitle": "Send a nudge",
-  "@pingComposeTitle": {
-    "description": "Title of the ping compose bottom sheet."
-  },
-  "pingComposeMessageHint": "Message (optional)",
-  "@pingComposeMessageHint": {
-    "description": "Placeholder text in the optional ping message input."
-  },
-  "pingComposeSend": "Send",
-  "@pingComposeSend": {
-    "description": "Send button label on the ping compose sheet."
-  },
-  "pingComposeSent": "Sent",
-  "@pingComposeSent": {
-    "description": "Success snackbar after a ping is sent."
-  },
-  "pingRateLimited": "You have sent too many pings in the last hour",
-  "@pingRateLimited": {
-    "description": "Inline error when the hourly 5-ping rate limit is hit."
-  },
-  "pingNudgeFrom": "{name} is nudging you",
-  "@pingNudgeFrom": {
-    "description": "Activity line when someone nudges the current user.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Erik"
-      }
-    }
-  },
-  "pingTimerAlertFrom": "{name}'s timer is ringing",
-  "@pingTimerAlertFrom": {
-    "description": "Activity line when someone's timer alert fires.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Erik"
-      }
-    }
-  },
-  "pingHelpMeFrom": "{name} needs help",
-  "@pingHelpMeFrom": {
-    "description": "Activity line when someone asks for help.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Erik"
-      }
-    }
-  },
   "activityAddedIngredient": "{name} added {ingredient}",
   "@activityAddedIngredient": {
     "description": "Activity line for the addedIngredient event type.",
@@ -10266,10 +10203,6 @@
   "a11yMenuVoteOptionSelected": "Your vote",
   "@a11yMenuVoteOptionSelected": {
     "description": "Semantics label for a menu vote option that is currently selected."
-  },
-  "a11yPingAcknowledge": "Acknowledge notification",
-  "@a11yPingAcknowledge": {
-    "description": "Semantics label for the activity-ping acknowledge row."
   },
   "a11yMenuPlanRecipeOpen": "Open the recipe",
   "@a11yMenuPlanRecipeOpen": {
@@ -17414,9 +17347,6 @@
   "@privacyActivityTypeStartedCooking": {
     "description": "Per-type toggle label for 'startedCooking' activity events (BUT-1220)"
   },
-  "@privacyActivityTypePinged": {
-    "description": "Per-type toggle label for 'pinged' activity events (BUT-1220)"
-  },
   "@socialUserBlockedCleanupIncomplete": {
     "description": "BUT-2022: shown when the block row was written but clearing the friendship/pending requests did not finish. The block IS in force — the copy must lead with that and never read as a failure. Follows the groupMembersPartiallyRemoved precedent (BUT-997): name what succeeded, then name only the part that did not. It offers no remedy on purpose: every surface that can start a block hides itself once the person is blocked, so a retry instruction would name an action the app does not have.",
     "placeholders": {
@@ -18312,6 +18242,46 @@
   "llmAiConsentRequired": "AI reading needs your consent. You can give it under Privacy in settings.",
   "@llmAiConsentRequired": {
     "description": "LLM error: the server refused because the user has not consented to AI processing"
+  },
+  "textAiConsentTitle": "Do you want AI to read the text?",
+  "@textAiConsentTitle": {
+    "description": "BUT-2609: an import whose text AI did not read."
+  },
+  "textAiConsentBody": "The app found no complete recipe on its own. If you say yes, the text is sent to Google to be read. Your yes covers AI reading in the app until you change it under Privacy.",
+  "@textAiConsentBody": {
+    "description": "BUT-2609: an import whose text AI did not read."
+  },
+  "textAiConsentAccept": "Yes, read the text",
+  "@textAiConsentAccept": {
+    "description": "BUT-2609: an import whose text AI did not read."
+  },
+  "textAiConsentDecline": "No thanks",
+  "@textAiConsentDecline": {
+    "description": "BUT-2609: an import whose text AI did not read."
+  },
+  "textAiConsentSaveFailed": "Your answer could not be saved, so the text was not sent. Try again.",
+  "@textAiConsentSaveFailed": {
+    "description": "BUT-2609: an import whose text AI did not read."
+  },
+  "textAiUnavailableTitle": "AI is not answering right now",
+  "@textAiUnavailableTitle": {
+    "description": "BUT-2609: an import whose text AI did not read."
+  },
+  "textAiUnavailableBody": "The app found no complete recipe on its own, and AI could not read the text. Try again in a little while.",
+  "@textAiUnavailableBody": {
+    "description": "BUT-2609: an import whose text AI did not read."
+  },
+  "textAiGoOnWithout": "Go on without AI",
+  "@textAiGoOnWithout": {
+    "description": "BUT-2609: an import whose text AI did not read."
+  },
+  "textAiQuotaTitle": "No AI readings left",
+  "@textAiQuotaTitle": {
+    "description": "BUT-2609: an import whose text AI did not read."
+  },
+  "textAiQuotaBody": "The app found no complete recipe on its own, and you have used all your AI readings for now. You can go on without AI.",
+  "@textAiQuotaBody": {
+    "description": "BUT-2609: an import whose text AI did not read."
   },
   "photoAiConsentSaveFailed": "Your answer could not be saved, so the photo was not sent. Try again.",
   "@photoAiConsentSaveFailed": {

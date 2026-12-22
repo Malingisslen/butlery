@@ -851,7 +851,7 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 - **Expected behavior:** Paginated (20/page), client-side type filter chips, date headers, pull-to-refresh, infinite scroll, tap a preview to open. Two empty states ("find friends" vs "quiet so far").
 - **Edge cases:** Tapping an unshared friend recipe routes into the request-a-share flow (SOC-10); friend recipes open read-only; opted-out actors excluded upstream.
 - **Validation:** Respects each actor's activity-sharing toggles (SOC-08).
-- **Test coverage:** Verified — `activity_feed_service_test.dart`, `activity_event_test.dart`, `activity_pings_feed_test.dart`, `social_events_tracker_milestone_test.dart`. *(Discovery dashboard confirmed removed.)*
+- **Test coverage:** Verified — `activity_feed_service_test.dart`, `activity_event_test.dart`, `group_activity_feed_test.dart`, `social_events_tracker_milestone_test.dart`. *(Discovery dashboard confirmed removed.)*
 
 #### SOC-18: Report content / user
 - **Entry:** Friend profile + group member/detail + search + request cards.

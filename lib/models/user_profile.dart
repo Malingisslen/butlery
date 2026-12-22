@@ -49,7 +49,7 @@ class UserProfile with JsonSerializableMixin {
   final bool showOnlineStatus;
 
   /// BUT-906: master toggle for broadcasting activity to friends' feeds. When
-  /// false the user opts out and their cook/share/ping events are not emitted.
+  /// false the user opts out and their cook/share events are not emitted.
   /// Defaults true (existing behaviour) for accounts created before this field.
   final bool shareActivityToFeed;
 

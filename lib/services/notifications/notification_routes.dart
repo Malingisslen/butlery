@@ -34,7 +34,7 @@ abstract final class NotificationRoutes {
   /// The friends list. `targetId` ignored.
   static const String friends = '/friends';
 
-  /// A group's page, where its pings are shown. `targetId` = groupId.
+  /// A group's page. `targetId` = groupId.
   static const String group = '/group';
 
   /// Home, for a push with no screen of its own. `targetId` ignored.

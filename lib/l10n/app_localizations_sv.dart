@@ -5751,9 +5751,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get privacyActivityTypeStartedCooking => 'När jag börjar laga';
 
   @override
-  String get privacyActivityTypePinged => 'När jag knuffar en vän';
-
-  @override
   String get profileAvatarRemoved => 'Avatar borttagen';
 
   @override
@@ -14463,46 +14460,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get pingNudge => 'Knuffa';
-
-  @override
-  String get pingTimerAlert => 'Timer-alarm';
-
-  @override
-  String get pingHelpMe => 'Hjälp mig';
-
-  @override
-  String get pingComposeTitle => 'Skicka en knuff';
-
-  @override
-  String get pingComposeMessageHint => 'Meddelande (frivilligt)';
-
-  @override
-  String get pingComposeSend => 'Skicka';
-
-  @override
-  String get pingComposeSent => 'Skickat';
-
-  @override
-  String get pingRateLimited =>
-      'Du har skickat för många knuffar den senaste timmen';
-
-  @override
-  String pingNudgeFrom(String name) {
-    return '$name knuffar till dig';
-  }
-
-  @override
-  String pingTimerAlertFrom(String name) {
-    return '$name har en timer som ringer';
-  }
-
-  @override
-  String pingHelpMeFrom(String name) {
-    return '$name behöver hjälp';
-  }
-
-  @override
   String activityAddedIngredient(String name, String ingredient) {
     return '$name lade till $ingredient';
   }
@@ -14709,9 +14666,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get a11yMenuVoteOptionSelected => 'Din röst';
-
-  @override
-  String get a11yPingAcknowledge => 'Bekräfta notis';
 
   @override
   String get a11yMenuPlanRecipeOpen => 'Öppna receptet';
@@ -21649,6 +21603,40 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get llmAiConsentRequired =>
       'AI-tolkning kräver ditt samtycke. Du kan ge det under Integritet i inställningarna.';
+
+  @override
+  String get textAiConsentTitle => 'Vill du att AI läser texten?';
+
+  @override
+  String get textAiConsentBody =>
+      'Appen hittade inget helt recept på egen hand. Säger du ja skickas texten till Google för att läsas. Ditt ja gäller AI-tolkning i appen tills du ändrar det under Integritet.';
+
+  @override
+  String get textAiConsentAccept => 'Ja, läs texten';
+
+  @override
+  String get textAiConsentDecline => 'Nej tack';
+
+  @override
+  String get textAiConsentSaveFailed =>
+      'Ditt svar kunde inte sparas, så texten skickades inte. Försök igen.';
+
+  @override
+  String get textAiUnavailableTitle => 'AI:n svarar inte just nu';
+
+  @override
+  String get textAiUnavailableBody =>
+      'Appen hittade inget helt recept på egen hand och AI:n kunde inte läsa texten. Försök igen om en stund.';
+
+  @override
+  String get textAiGoOnWithout => 'Fortsätt utan AI';
+
+  @override
+  String get textAiQuotaTitle => 'AI-tolkningarna är slut';
+
+  @override
+  String get textAiQuotaBody =>
+      'Appen hittade inget helt recept på egen hand, och du har använt alla AI-tolkningar för den här gången. Du kan gå vidare utan AI.';
 
   @override
   String get photoAiConsentSaveFailed =>

@@ -13,7 +13,6 @@ import 'package:butlery/services/unified/friends/friends_service_roles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_opacity.dart';
 import 'package:butlery/theme/app_text_styles.dart';
-import 'package:butlery/widgets/social/ping_compose_sheet.dart';
 import 'package:butlery/widgets/user/user_avatar_widgets.dart';
 
 const int _kMaxVisibleAvatars = 5;
@@ -144,7 +143,7 @@ class _FamilyPresenceBarState extends State<FamilyPresenceBar> {
             .toList(growable: false);
         if (custom != null) return custom(context, online);
         if (online.isEmpty) return const SizedBox.shrink();
-        return _PresenceRow(members: online, groupId: widget.groupId);
+        return _PresenceRow(members: online);
       },
     );
   }
@@ -207,14 +206,9 @@ class _FamilyPresenceBarState extends State<FamilyPresenceBar> {
 /// Internal render: horizontal row of square avatars + optional overflow
 /// chip. Split out so the StreamBuilder builder stays tight.
 class _PresenceRow extends StatelessWidget {
-  const _PresenceRow({required this.members, this.groupId});
+  const _PresenceRow({required this.members});
 
   final List<UserProfile> members;
-
-  /// When non-null, long-pressing an avatar opens the ping compose sheet
-  /// scoped to this group. When null (bar used without a group context),
-  /// long-press is a no-op — the sheet can't resolve a target group.
-  final String? groupId;
 
   @override
   Widget build(BuildContext context) {
@@ -241,7 +235,7 @@ class _PresenceRow extends StatelessWidget {
                   padding: const EdgeInsetsDirectional.only(
                     end: AppDimensions.space8,
                   ),
-                  child: _PresenceAvatar(profile: p, groupId: groupId),
+                  child: _PresenceAvatar(profile: p),
                 ),
               if (overflow > 0) _OverflowChip(count: overflow),
             ],
@@ -254,41 +248,24 @@ class _PresenceRow extends StatelessWidget {
 
 /// A single online member's avatar. Square, with a green dot overlay on
 /// the bottom-right edge.
-///
-/// Long-press opens the ping compose sheet for the member — only enabled
-/// when a [groupId] is in scope.
 class _PresenceAvatar extends StatelessWidget {
-  const _PresenceAvatar({required this.profile, this.groupId});
+  const _PresenceAvatar({required this.profile});
 
   final UserProfile profile;
-  final String? groupId;
 
   @override
   Widget build(BuildContext context) {
-    final canPing = groupId != null;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onLongPress: canPing ? () => _openPingCompose(context) : null,
-      child: Semantics(
-        label: profile.displayName,
-        child: UserAvatarWidgets.avatar(
-          imageUrl: profile.avatarUrl,
-          displayName: profile.displayName,
-          explicitSize: _kAvatarSize,
-          showStatus: true,
-          round: true,
-          isOnline: true,
-          announceName: false,
-        ),
+    return Semantics(
+      label: profile.displayName,
+      child: UserAvatarWidgets.avatar(
+        imageUrl: profile.avatarUrl,
+        displayName: profile.displayName,
+        explicitSize: _kAvatarSize,
+        showStatus: true,
+        round: true,
+        isOnline: true,
+        announceName: false,
       ),
-    );
-  }
-
-  void _openPingCompose(BuildContext context) {
-    showPingComposeSheet(
-      context: context,
-      groupId: groupId!,
-      targetUserId: profile.uid,
     );
   }
 }

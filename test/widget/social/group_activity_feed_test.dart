@@ -1,13 +1,7 @@
-// test/widget/social/activity_pings_feed_test.dart
+// test/widget/social/group_activity_feed_test.dart
 //
-// BUT-407-C: widget tests for the activity + pings feed.
-//
-// Strategy: inject fake `PingService`, `ActivityEventRepository`, and
-// `UnifiedFriendsService` implementations so we control exactly what the
-// widget sees. We verify the rendering contract (empty → SizedBox.shrink,
-// top-5 cap, copy per type) and the ack-on-tap contract.
-
-import 'dart:async';
+// The group page's activity feed: which friends it asks about, how it draws
+// each kind of event, and that it stops polling in the background.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,41 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/friend_category.dart';
 import 'package:butlery/models/social/activity_event.dart';
-import 'package:butlery/models/social/ping.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/repositories/interfaces/activity_event_repository.dart';
-import 'package:butlery/services/social/ping_service.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
-import 'package:butlery/widgets/social/activity_pings_feed.dart';
-
-import '../../infrastructure/helpers/ink_fill.dart';
-import '../../test_support/semantics_announcement.dart';
-
-class _FakePingService implements PingService {
-  final StreamController<List<Ping>> controller =
-      StreamController<List<Ping>>.broadcast();
-  final List<_AckCall> ackCalls = [];
-
-  @override
-  Stream<List<Ping>> watchGroup(String groupId) => controller.stream;
-
-  @override
-  Future<void> acknowledge({
-    required String groupId,
-    required String pingId,
-  }) async {
-    ackCalls.add(_AckCall(groupId, pingId));
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _AckCall {
-  final String groupId;
-  final String pingId;
-  _AckCall(this.groupId, this.pingId);
-}
+import 'package:butlery/widgets/social/group_activity_feed.dart';
 
 class _FakeActivityRepo implements ActivityEventRepository {
   List<ActivityEvent> events;
@@ -109,23 +72,6 @@ UserProfile _profile(String uid, {String? name}) => UserProfile(
   lastActiveAt: DateTime(2026, 4, 20),
 );
 
-Ping _ping({
-  required String id,
-  required String from,
-  PingType type = PingType.nudge,
-  String? message,
-  bool acknowledged = false,
-  DateTime? at,
-}) => Ping(
-  id: id,
-  groupId: 'g1',
-  fromUserId: from,
-  type: type,
-  message: message,
-  createdAt: at ?? DateTime.now(),
-  acknowledged: acknowledged,
-);
-
 ActivityEvent _activity({
   required String id,
   required String actor,
@@ -175,67 +121,33 @@ _FakeFriendsService _friendsWithGroup({
 }
 
 void main() {
-  group('ActivityPingsFeed', () {
+  group('GroupActivityFeed', () {
     testWidgets('empty state → SizedBox.shrink (no feed rendered)', (
       tester,
     ) async {
-      final pings = _FakePingService();
       final repo = _FakeActivityRepo(const []);
       final friends = _friendsWithGroup(me: 'me', memberIds: ['erik']);
 
       await tester.pumpWidget(
         _wrap(
-          ActivityPingsFeed(
+          GroupActivityFeed(
             groupId: 'g1',
-            pingService: pings,
             activityRepository: repo,
             friendsService: friends,
           ),
         ),
       );
-      // Flush the stream's initial frame + the first activity fetch.
-      pings.controller.add(const []);
       await tester.pump();
       await tester.pump();
 
-      // With no pings and no activity, nothing renders.
-      expect(find.textContaining('puttar'), findsNothing);
-      expect(find.textContaining('min sedan'), findsNothing);
-    });
-
-    testWidgets('one un-acked nudge ping renders with message suffix', (
-      tester,
-    ) async {
-      final pings = _FakePingService();
-      final repo = _FakeActivityRepo(const []);
-      final friends = _friendsWithGroup(me: 'me', memberIds: ['erik']);
-
-      await tester.pumpWidget(
-        _wrap(
-          ActivityPingsFeed(
-            groupId: 'g1',
-            pingService: pings,
-            activityRepository: repo,
-            friendsService: friends,
-          ),
+      // No activity, nothing renders.
+      expect(
+        find.descendant(
+          of: find.byType(GroupActivityFeed),
+          matching: find.byType(Container),
         ),
+        findsNothing,
       );
-
-      pings.controller.add([
-        _ping(
-          id: 'p1',
-          from: 'erik',
-          type: PingType.nudge,
-          message: 'börja laga?',
-        ),
-      ]);
-      await tester.pump();
-      await tester.pump();
-
-      // Primary line in Swedish.
-      expect(find.text('Erik knuffar till dig'), findsOneWidget);
-      // Message suffix rendered with the em-dash + quotes wrapper.
-      expect(find.text('— "börja laga?"'), findsOneWidget);
     });
 
     // One member the rules will not let the reader see refuses the whole query.
@@ -245,9 +157,8 @@ void main() {
       final repo = _FakeActivityRepo(const []);
       await tester.pumpWidget(
         _wrap(
-          ActivityPingsFeed(
+          GroupActivityFeed(
             groupId: 'g1',
-            pingService: _FakePingService(),
             activityRepository: repo,
             friendsService: _friendsWithGroup(
               me: 'me',
@@ -267,9 +178,8 @@ void main() {
       final repo = _FakeActivityRepo(const []);
       await tester.pumpWidget(
         _wrap(
-          ActivityPingsFeed(
+          GroupActivityFeed(
             groupId: 'g1',
-            pingService: _FakePingService(),
             activityRepository: repo,
             friendsService: _friendsWithGroup(
               me: 'me',
@@ -284,163 +194,77 @@ void main() {
       expect(repo.fetchCount, 0);
     });
 
-    testWidgets('acknowledged pings are filtered out', (tester) async {
-      final pings = _FakePingService();
-      final repo = _FakeActivityRepo(const []);
-      final friends = _friendsWithGroup(me: 'me', memberIds: ['erik']);
-
-      await tester.pumpWidget(
-        _wrap(
-          ActivityPingsFeed(
-            groupId: 'g1',
-            pingService: pings,
-            activityRepository: repo,
-            friendsService: friends,
-          ),
-        ),
-      );
-
-      pings.controller.add([
-        _ping(id: 'p1', from: 'erik', acknowledged: true),
-      ]);
-      await tester.pump();
-      await tester.pump();
-
-      expect(find.text('Erik knuffar till dig'), findsNothing);
-    });
-
-    testWidgets('6 items → only top 5 shown (newest first)', (tester) async {
-      final pings = _FakePingService();
+    testWidgets('shows the five newest events, newest first', (tester) async {
       final now = DateTime.now();
       final repo = _FakeActivityRepo([
-        _activity(
-          id: 'a1',
-          actor: 'erik',
-          type: ActivityEventType.startedCooking,
-          at: now.subtract(const Duration(minutes: 60)),
-        ),
-      ]);
-      final friends = _friendsWithGroup(me: 'me', memberIds: ['erik']);
-
-      await tester.pumpWidget(
-        _wrap(
-          ActivityPingsFeed(
-            groupId: 'g1',
-            pingService: pings,
-            activityRepository: repo,
-            friendsService: friends,
-          ),
-        ),
-      );
-
-      // 5 fresh pings — the 60-minute-old activity event must be dropped.
-      pings.controller.add([
-        for (int i = 0; i < 5; i++)
-          _ping(
-            id: 'p$i',
-            from: 'erik',
+        for (final i in [3, 0, 5, 1, 4, 2])
+          _activity(
+            id: 'a$i',
+            actor: 'erik',
+            type: ActivityEventType.startedCooking,
+            recipeTitle: 'rätt $i',
             at: now.subtract(Duration(minutes: i)),
           ),
       ]);
-      await tester.pump();
-      await tester.pump();
-
-      expect(find.text('Erik knuffar till dig'), findsNWidgets(5));
-      // The activity event for "started cooking" falls outside the top 5.
-      expect(find.textContaining('började laga'), findsNothing);
-    });
-
-    testWidgets('tap on un-acked ping → pingService.acknowledge called', (
-      tester,
-    ) async {
-      final pings = _FakePingService();
-      final repo = _FakeActivityRepo(const []);
-      final friends = _friendsWithGroup(me: 'me', memberIds: ['erik']);
-
       await tester.pumpWidget(
         _wrap(
-          ActivityPingsFeed(
+          GroupActivityFeed(
             groupId: 'g1',
-            pingService: pings,
             activityRepository: repo,
-            friendsService: friends,
+            friendsService: _friendsWithGroup(me: 'me', memberIds: ['erik']),
           ),
         ),
       );
-
-      pings.controller.add([_ping(id: 'p1', from: 'erik')]);
-      await tester.pump();
       await tester.pump();
 
-      // Tap the ping row — ack fires with the matching id.
-      await tester.tap(find.byKey(const Key('ping-row-ack')));
-      await tester.pump();
-
-      expect(pings.ackCalls, hasLength(1));
-      expect(pings.ackCalls.first.pingId, 'p1');
-      expect(pings.ackCalls.first.groupId, 'g1');
+      final lines = [
+        for (final t in tester.widgetList<Text>(find.textContaining('rätt')))
+          t.data,
+      ];
+      expect(lines, [
+        for (var i = 0; i < 5; i++) 'Erik började laga rätt $i',
+      ]);
     });
 
-    testWidgets('an un-acked ping row names the actor once and activates', (
+    testWidgets('a cooked and a shared recipe name the friend and the recipe', (
       tester,
     ) async {
-      final handle = tester.ensureSemantics();
-      final pings = _FakePingService();
+      final now = DateTime.now();
+      final repo = _FakeActivityRepo([
+        _activity(id: 'a1', actor: 'erik', type: ActivityEventType.cooked),
+        _activity(
+          id: 'a2',
+          actor: 'erik',
+          type: ActivityEventType.shared,
+          recipeTitle: 'Fisksoppa',
+          at: now.subtract(const Duration(minutes: 1)),
+        ),
+      ]);
       await tester.pumpWidget(
         _wrap(
-          ActivityPingsFeed(
+          GroupActivityFeed(
             groupId: 'g1',
-            pingService: pings,
-            activityRepository: _FakeActivityRepo(const []),
+            activityRepository: repo,
             friendsService: _friendsWithGroup(me: 'me', memberIds: ['erik']),
           ),
         ),
       );
-      pings.controller.add([_ping(id: 'p1', from: 'erik')]);
-      await tester.pump();
       await tester.pump();
 
-      final row = find.byKey(const Key('ping-row-ack'));
-      final lines = announcedLines(tester, row);
-      expect(lines.where((l) => l.contains('Erik')), hasLength(1));
-      expect(lines.where((l) => l.contains('Profilbild')), isEmpty);
-      expectActivatable(tester, row);
-      handle.dispose();
-    });
-
-    // BUT-2205: the feed's surface fill used to sit above the ink layer,
-    // so a pressed row showed nothing.
-    testWidgets('a pressed ping row shows surface.raised', (tester) async {
-      final pings = _FakePingService();
-      await tester.pumpWidget(
-        _wrap(
-          ActivityPingsFeed(
-            groupId: 'g1',
-            pingService: pings,
-            activityRepository: _FakeActivityRepo(const []),
-            friendsService: _friendsWithGroup(me: 'me', memberIds: ['erik']),
-          ),
-        ),
-      );
-      pings.controller.add([_ping(id: 'p1', from: 'erik')]);
-      await tester.pump();
-      await tester.pump();
-
-      final row = find.byKey(const Key('ping-row-ack'));
-      expect(pressIsCovered(tester, row), isFalse);
-      final gesture = await holdPress(tester, row);
-      final raised = Theme.of(tester.element(row)).colorScheme;
+      final l10n = await AppLocalizations.delegate.load(const Locale('sv'));
       expect(
-        paintsInkFill(tester, row, raised.surfaceContainerHighest),
-        isTrue,
+        find.text('Erik ${l10n.feedActionCooked} Kycklinggryta'),
+        findsOneWidget,
       );
-      await gesture.cancel();
+      expect(
+        find.text('Erik ${l10n.feedActionShared} Fisksoppa'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('addedIngredient activity renders Swedish copy', (
       tester,
     ) async {
-      final pings = _FakePingService();
       final now = DateTime.now();
       final repo = _FakeActivityRepo([
         _activity(
@@ -455,16 +279,14 @@ void main() {
 
       await tester.pumpWidget(
         _wrap(
-          ActivityPingsFeed(
+          GroupActivityFeed(
             groupId: 'g1',
-            pingService: pings,
             activityRepository: repo,
             friendsService: friends,
           ),
         ),
       );
 
-      pings.controller.add(const []);
       // Let the initial activity fetch resolve.
       await tester.pump();
       await tester.pump();
@@ -478,7 +300,6 @@ void main() {
     testWidgets('pauses activity polling while app backgrounded', (
       tester,
     ) async {
-      final pings = _FakePingService();
       final now = DateTime.now();
       final repo = _FakeActivityRepo([
         _activity(
@@ -492,16 +313,14 @@ void main() {
 
       await tester.pumpWidget(
         _wrap(
-          ActivityPingsFeed(
+          GroupActivityFeed(
             groupId: 'g1',
-            pingService: pings,
             activityRepository: repo,
             friendsService: friends,
           ),
         ),
       );
 
-      pings.controller.add(const []);
       // Init fetch has been scheduled — pump twice to flush the microtask.
       await tester.pump();
       await tester.pump();
@@ -542,7 +361,6 @@ void main() {
     });
 
     testWidgets('startedCooking activity renders Swedish copy', (tester) async {
-      final pings = _FakePingService();
       final now = DateTime.now();
       final repo = _FakeActivityRepo([
         _activity(
@@ -557,16 +375,14 @@ void main() {
 
       await tester.pumpWidget(
         _wrap(
-          ActivityPingsFeed(
+          GroupActivityFeed(
             groupId: 'g1',
-            pingService: pings,
             activityRepository: repo,
             friendsService: friends,
           ),
         ),
       );
 
-      pings.controller.add(const []);
       await tester.pump();
       await tester.pump();
 

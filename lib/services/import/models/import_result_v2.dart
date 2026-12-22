@@ -3,6 +3,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/services/import/import_strategy.dart';
+import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/photo_ai_recipes.dart';
 
 /// Sealed class hierarchy for import results.
@@ -216,6 +217,9 @@ class ImportNeedsScreenshot extends ImportResultV2 {
   /// What that call cost, in USD, as the server reported it.
   final double? llmCost;
 
+  /// Set when the text was found but AI could not read it.
+  final AiNotRead? aiNotRead;
+
   const ImportNeedsScreenshot({
     required this.platform,
     required this.url,
@@ -223,6 +227,7 @@ class ImportNeedsScreenshot extends ImportResultV2 {
     required this.message,
     this.usedLlm = false,
     this.llmCost,
+    this.aiNotRead,
   });
 }
 
@@ -250,6 +255,9 @@ class ImportFailure extends ImportResultV2 {
   /// reported it. Null when no call reached the model.
   final double? llmCost;
 
+  /// Set when the text was found but AI could not read it.
+  final AiNotRead? aiNotRead;
+
   const ImportFailure({
     required this.message,
     required this.errorCode,
@@ -258,6 +266,7 @@ class ImportFailure extends ImportResultV2 {
     this.pipeline,
     this.tier,
     this.llmCost,
+    this.aiNotRead,
   });
 
   /// Create from exception — generic user message, technical details logged only.
@@ -274,11 +283,13 @@ class ImportFailure extends ImportResultV2 {
   factory ImportFailure.rateLimited({
     required String message,
     required Duration retryAfter,
+    AiNotRead? aiNotRead,
   }) {
     return ImportFailure(
       message: message,
       errorCode: ImportErrorCode.rateLimited,
       retryAfter: retryAfter,
+      aiNotRead: aiNotRead,
     );
   }
 }
@@ -406,6 +417,7 @@ extension ImportResultV2LegacyAdapter on ImportResultV2 {
           'thumbnailUrl': screenshot.thumbnailUrl,
           'needsScreenshot': true,
           ...screenshot.llmUse,
+          ...?screenshot.aiNotRead?.asMetadata,
         },
       ),
       final ImportPartial partial => ImportResult.assistance(
@@ -421,6 +433,7 @@ extension ImportResultV2LegacyAdapter on ImportResultV2 {
           'pipeline': failure.pipeline,
           'tier': failure.tier,
           ...failure.llmUse,
+          ...?failure.aiNotRead?.asMetadata,
         },
       ),
     };

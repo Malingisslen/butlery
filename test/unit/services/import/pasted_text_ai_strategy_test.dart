@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
+import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/pasted_text_ai_strategy.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,12 +13,17 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../infrastructure/factories/recipe_factory.dart';
 
 class _RecordingLlm extends Fake implements LlmEnhancementService {
-  _RecordingLlm(this.answer);
+  _RecordingLlm(this.answer, {this.available = true, this.off = false});
+  final bool available;
+  final bool off;
   final Future<ImportResultV2> Function() answer;
   final List<String> texts = [];
 
   @override
-  Future<bool> isAvailable() async => true;
+  Future<bool> isAvailable() async => available;
+
+  @override
+  bool get isSwitchedOff => off;
 
   @override
   Future<ImportResultV2> extractFromPageText(
@@ -50,11 +56,11 @@ Future<ImportResultV2> _found() async => ImportSuccess(
 void main() {
   PastedTextAiStrategy strategy(
     _RecordingLlm llm, {
-    bool mayUseAi = true,
+    AiNotRead? whyNoAi,
     Duration timeout = const Duration(seconds: 40),
   }) => PastedTextAiStrategy(
     llmEnhancement: () => llm,
-    mayUseAi: () async => mayUseAi,
+    whyNoAi: () async => whyNoAi,
     timeout: timeout,
   );
 
@@ -77,11 +83,15 @@ void main() {
   test('nothing is sent without permission', () async {
     final llm = _RecordingLlm(_found);
 
-    final r = await strategy(llm, mayUseAi: false).import(_paste);
+    final r = await strategy(
+      llm,
+      whyNoAi: AiNotRead.consentMissing,
+    ).import(_paste);
 
     expect(llm.texts, isEmpty);
     expect(r.isSuccess, isFalse);
     expect(r.metadata?['usedLlm'], isNull);
+    expect(AiNotRead.of(r.metadata), AiNotRead.consentMissing);
   });
 
   test('text the server would refuse as too short is not sent, counted after '
@@ -119,6 +129,21 @@ void main() {
 
     expect(r.isSuccess, isFalse);
     expect(r.metadata?['usedLlm'], isTrue);
+    expect(AiNotRead.of(r.metadata), AiNotRead.unavailable);
+  });
+
+  test('a switched-off AI is not called a used-up quota', () async {
+    for (final (switchedOff, reason) in [
+      (true, AiNotRead.unavailable),
+      (false, AiNotRead.quotaUsed),
+    ]) {
+      final llm = _RecordingLlm(_found, available: false, off: switchedOff);
+
+      final r = await strategy(llm).import(_paste);
+
+      expect(AiNotRead.of(r.metadata), reason);
+      expect(llm.texts, isEmpty);
+    }
   });
 
   test('it is never picked for an input on its own', () {

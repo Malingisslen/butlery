@@ -88,9 +88,6 @@ abstract final class NotificationPayloadType {
   static const String recipeShared = 'recipe_shared';
   static const String collaborationInvite = 'collaboration_invite';
   static const String recipeComment = 'recipe_comment';
-  // First-class FCM payload type so receivers can route taps into the
-  // ping ack flow instead of borrowing the friend_request handler.
-  static const String ping = 'ping';
   // Recipe-share request from a friend asking the owner to share a recipe.
   static const String recipeShareRequest = 'recipe_share_request';
 }
@@ -319,60 +316,6 @@ class NotificationStrategy {
     },
   );
 
-  // Ping strategies (nudge / timer-alert / help-me). Same shape — only
-  // localization differs — so the recipient sees ping copy instead of
-  // borrowing the friend-request wording.
-  static const pingNudge = NotificationStrategy(
-    notificationType: 'ping',
-    destination: NotificationDestination(
-      NotificationRoutes.group,
-      targetIdKey: 'groupId',
-    ),
-    type: NotificationType.immediate,
-    priority: NotificationPriority.high,
-    category: NotificationCategory.friends,
-    localization: {
-      'title_sv': 'Knuff från {senderName}',
-      'title_en': 'Nudge from {senderName}',
-      'body_sv': '{senderName} puttar på dig',
-      'body_en': '{senderName} is nudging you',
-    },
-  );
-
-  static const pingTimerAlert = NotificationStrategy(
-    notificationType: 'ping',
-    destination: NotificationDestination(
-      NotificationRoutes.group,
-      targetIdKey: 'groupId',
-    ),
-    type: NotificationType.immediate,
-    priority: NotificationPriority.high,
-    category: NotificationCategory.friends,
-    localization: {
-      'title_sv': 'Timer-alarm från {senderName}',
-      'title_en': 'Timer alert from {senderName}',
-      'body_sv': 'Tid att kolla på maten',
-      'body_en': 'Time to check on the food',
-    },
-  );
-
-  static const pingHelpMe = NotificationStrategy(
-    notificationType: 'ping',
-    destination: NotificationDestination(
-      NotificationRoutes.group,
-      targetIdKey: 'groupId',
-    ),
-    type: NotificationType.immediate,
-    priority: NotificationPriority.high,
-    category: NotificationCategory.friends,
-    localization: {
-      'title_sv': '{senderName} behöver hjälp',
-      'title_en': '{senderName} needs help',
-      'body_sv': 'Tryck för att svara',
-      'body_en': 'Tap to respond',
-    },
-  );
-
   /// A chat message. The caller writes the title and body.
   static const chatMessage = NotificationStrategy(
     notificationType: 'new_message',
@@ -428,9 +371,6 @@ class NotificationStrategy {
     friendOnline,
     friendRequestAccepted,
     collaborationEnabled,
-    pingNudge,
-    pingTimerAlert,
-    pingHelpMe,
     chatMessage,
     recipeShareRequest,
     memberRemoved,

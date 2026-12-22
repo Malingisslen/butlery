@@ -18,7 +18,6 @@ import 'package:butlery/services/group_shared_content_service.dart';
 import 'package:butlery/services/messaging_service.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/permission_service.dart';
-import 'package:butlery/services/social/ping_service.dart';
 import 'package:butlery/services/unified/modules/social_menu/social_menu_coordinator.dart';
 import 'package:butlery/services/unified/modules/social_recipe/social_recipe_coordinator.dart';
 import 'package:butlery/services/unified/modules/social_shopping/social_shopping_coordinator.dart';
@@ -271,9 +270,6 @@ final reviewSocial2Hosts = <String, StateHost>{
       TestServiceLocator.registerMock<PermissionService>(
         _OwnerPermissions()..setPermissionState(currentUserId: 'test-user-123'),
       );
-      final pings = _MockPings();
-      when(() => pings.watchGroup(any())).thenAnswer((_) => Stream.value([]));
-      TestServiceLocator.registerMock<PingService>(pings);
       final content = _MockGroupContent();
       final shared = [
         SharedContentItem(
@@ -377,8 +373,6 @@ class _OwnerPermissions extends FakePermissionService {
   @override
   bool canInviteToGroup(String groupId) => true;
 }
-
-class _MockPings extends Mock implements PingService {}
 
 class _MockGroupContent extends Mock implements GroupSharedContentService {}
 

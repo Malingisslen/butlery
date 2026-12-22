@@ -49,23 +49,19 @@ import 'package:butlery/core/utils/log_sanitizer.dart';
 class SharedRecipeViewModel extends BaseSharedContentViewModel<SharedRecipe> {
   late final SocialRecipeCoordinator _socialRecipeCoordinator;
   final Future<RecipeOperationResult> Function(Recipe) _addPersonalRecipe;
-  final bool Function(String recipeId) _hasOwnRecipe;
+  final Future<bool> Function(String recipeId)? _hasOwnRecipeOverride;
 
   SharedRecipeViewModel({
     SocialRecipeCoordinator? socialRecipeCoordinator,
     Future<RecipeOperationResult> Function(Recipe)? addPersonalRecipe,
-    bool Function(String recipeId)? hasOwnRecipe,
+    Future<bool> Function(String recipeId)? hasOwnRecipe,
     super.permissionService,
     super.friendsService,
   }) : _addPersonalRecipe =
            addPersonalRecipe ??
            ((recipe) => ServiceLocator.get<UnifiedRecipeService>().personal
                .addUnifiedRecipe(recipe)),
-       _hasOwnRecipe =
-           hasOwnRecipe ??
-           ((id) =>
-               ServiceLocator.get<UnifiedRecipeService>().getRecipeById(id) !=
-               null) {
+       _hasOwnRecipeOverride = hasOwnRecipe {
     _socialRecipeCoordinator =
         socialRecipeCoordinator ??
         ServiceLocator.get<SocialRecipeCoordinator>();
@@ -254,10 +250,23 @@ class SharedRecipeViewModel extends BaseSharedContentViewModel<SharedRecipe> {
         await _socialRecipeCoordinator.joinSharedRecipe(
           sharedRecipeId: sharedRecipe.id,
           newTitle: newTitle,
+          copyId: copyId,
         );
         return sharedRecipe.id;
       },
     );
+  }
+
+  /// Memory holds only the newest recipes, so one missing there is read from
+  /// the user's own collection.
+  Future<bool> _hasOwnRecipe(String recipeId) async {
+    final override = _hasOwnRecipeOverride;
+    if (override != null) return override(recipeId);
+    final uid = currentUserId;
+    if (uid == null) return false;
+    final recipe = await ServiceLocator.get<UnifiedRecipeService>()
+        .fetchFriendRecipe(ownerId: uid, recipeId: recipeId);
+    return recipe != null;
   }
 
   /// The new recipe's id, or null when nothing was saved.

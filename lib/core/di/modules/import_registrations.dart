@@ -14,6 +14,7 @@ import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/extraction/web_scraper.dart';
 import 'package:butlery/services/guest/guest_import_session.dart';
 import 'package:butlery/services/guest/guest_status.dart';
+import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/caption_rules_reader.dart';
 import 'package:butlery/services/import/import_links.dart';
 import 'package:butlery/services/import/import_rate_limiter.dart';
@@ -61,15 +62,17 @@ abstract final class ImportRegistrations {
   static PastedTextAiStrategy pastedTextAi(GetIt container) =>
       PastedTextAiStrategy(
         llmEnhancement: links(container).llmEnhancement,
-        mayUseAi: () async {
+        whyNoAi: () async {
+          if (container<AuthService>().isGuest) {
+            final session = container<GuestImportSession>();
+            await session.load();
+            // Not asked for a consent that would buy nothing.
+            if (session.remaining <= 0) return AiNotRead.quotaUsed;
+          }
           final consented = await container<ConsentService>().hasConsent(
             ConsentPurpose.aiProcessing,
           );
-          if (!consented) return false;
-          if (!container<AuthService>().isGuest) return true;
-          final session = container<GuestImportSession>();
-          await session.load();
-          return session.remaining > 0;
+          return consented ? null : AiNotRead.consentMissing;
         },
       );
 

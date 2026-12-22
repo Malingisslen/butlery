@@ -12,7 +12,6 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 
 // Production imports
-import 'package:butlery/models/notification_preferences.dart';
 import 'package:butlery/services/notifications/notification_types.dart';
 
 // Test infrastructure
@@ -225,23 +224,6 @@ void main() {
         expect(strategy.category, equals(NotificationCategory.recipes));
         expect(strategy.batchWindow, equals(const Duration(minutes: 5)));
         expect(strategy.maxBatchSize, equals(5));
-      });
-
-      // The sender's phone cannot read the recipient's settings, so the
-      // defaults decide whether a ping is pushed at all.
-      test('every ping is on in the default settings', () {
-        final defaults = NotificationPreferences.defaults();
-        for (final ping in const [
-          NotificationStrategy.pingNudge,
-          NotificationStrategy.pingTimerAlert,
-          NotificationStrategy.pingHelpMe,
-        ]) {
-          expect(
-            defaults.isEnabled(ping.category, ping.type),
-            isTrue,
-            reason: ping.localization['title_sv'],
-          );
-        }
       });
 
       test('should have collaboration invite strategy', () {
