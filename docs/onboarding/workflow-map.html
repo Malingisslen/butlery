@@ -5255,7 +5255,7 @@
     {
       "id": "flow-imp-2",
       "label": "Text/klistra in-import",
-      "description": "Inklistrad text (från extern app, klippbord eller efter social/URL-extraktion) körs genom samma regelbaserade textparser som fotoimporten — ingen skillnad mot foto-vägens parsning bortsett från att OCR-steget saknas. Hittar reglerna inga ingredienser i texten läser AI den en gång, om användaren har samtyckt till AI (BUT-2625).",
+      "description": "Inklistrad text (från extern app, klippbord eller efter social/URL-extraktion) körs genom samma regelbaserade textparser som fotoimporten — ingen skillnad mot foto-vägens parsning bortsett från att OCR-steget saknas. Hittar reglerna inga ingredienser i texten läser AI den en gång, om användaren har samtyckt till AI (BUT-2625); saknas samtycket frågar vyn (ai_not_read_dialog.dart) och läser om texten efter ett ja (BUT-2609).",
       "features": [
         "IMP-05"
       ],
@@ -5357,7 +5357,7 @@
     {
       "id": "flow-imp-3",
       "label": "Dela-till-Butlery & social extraktion",
-      "description": "Bilddelning från OS-delningsmenyn fungerar (dedikerad native-kanal → fotoimport). Text/URL-delning (BUT-2241) läses av MainActivity ur EXTRA_TEXT och går samma native-kanal; webbens Share Target går via djuplänkshanteraren. En länk med högst två rader text runt sig öppnar SmartImport på länken; längre text med länk, och text utan länk, öppnar textimporten ifylld (med länken som källa när det finns en); på iOS sparar delningsfönstret det delade i en App Group-inkorg som appen hämtar nästa gång den öppnas; från delningsmenyn i appen startar importen utan extra tryck, medan en djuplänk (som vilken sida som helst kan bygga, även webbens Share Target) bara fyller i. Instagram/TikTok/YouTube-extraktion från '/smartImport' fungerar och är den moderna, levande vägen.",
+      "description": "Bilddelning från OS-delningsmenyn fungerar (dedikerad native-kanal → fotoimport). Text/URL-delning (BUT-2241) läses av MainActivity ur EXTRA_TEXT och går samma native-kanal; webbens Share Target går via djuplänkshanteraren. En länk med högst två rader text runt sig öppnar SmartImport på länken; längre text med länk, och text utan länk, öppnar textimporten ifylld (med länken som källa när det finns en); på iOS sparar delningsfönstret det delade i en App Group-inkorg som appen hämtar nästa gång den öppnas; från delningsmenyn i appen startar importen utan extra tryck, medan en djuplänk (som vilken sida som helst kan bygga, även webbens Share Target) bara fyller i. Instagram/TikTok/YouTube-extraktion från '/smartImport' fungerar och är den moderna, levande vägen. Behövs AI för texten och samtycke saknas frågar SmartImport-vyn (ImportAiNotRead) och läser om länken efter ett ja (BUT-2609).",
       "features": [
         "IMP-06",
         "IMP-07"
@@ -6948,7 +6948,7 @@
         {
           "from": "v-profile-edit",
           "to": "vm-profile-edit",
-          "payload": "saveProfile() — displayName, bio, isSearchable, shareActivityToFeed, activityEventTypes{cooked,shared,startedCooking,pinged}. Denna vy anropar ALDRIG updateHouseholdSize() (BUT-1322), så _householdSizeEdited är alltid false här. BUT-1629: själva sökbarhetsreglaget (privacy_section) går inte via saveProfile utan anropar setSearchableOptIn(value), och reglaget är avstängt medan vm.isSaving är true",
+          "payload": "saveProfile() — displayName, bio, isSearchable, shareActivityToFeed, activityEventTypes{cooked,shared,startedCooking}. Denna vy anropar ALDRIG updateHouseholdSize() (BUT-1322), så _householdSizeEdited är alltid false här. BUT-1629: själva sökbarhetsreglaget (privacy_section) går inte via saveProfile utan anropar setSearchableOptIn(value), och reglaget är avstängt medan vm.isSaving är true",
           "transport": "method call",
           "verified": true
         },

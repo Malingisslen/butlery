@@ -3895,7 +3895,7 @@
   "@privacyShareActivityTitle": {
     "description": "Title for the master toggle that opts the user in/out of broadcasting their activity to friends' feeds (BUT-906)"
   },
-  "privacyShareActivitySubtitle": "När detta är på ser dina vänner när du lagar och delar recept, och när du knuffar dem.",
+  "privacyShareActivitySubtitle": "När detta är på ser dina vänner när du lagar och delar recept.",
   "@privacyShareActivitySubtitle": {
     "description": "Subtitle explaining what the activity-broadcast toggle controls (BUT-906)"
   },
@@ -3914,10 +3914,6 @@
   "privacyActivityTypeStartedCooking": "När jag börjar laga",
   "@privacyActivityTypeStartedCooking": {
     "description": "Per-type toggle label for 'startedCooking' activity events (BUT-1220)"
-  },
-  "privacyActivityTypePinged": "När jag knuffar en vän",
-  "@privacyActivityTypePinged": {
-    "description": "Per-type toggle label for 'pinged' activity events (BUT-1220)"
   },
   "profileAvatarRemoved": "Avatar borttagen",
   "profileAvatarUploaded": "Avataren är uppladdad.",
@@ -10029,68 +10025,6 @@
       }
     }
   },
-  "pingNudge": "Knuffa",
-  "@pingNudge": {
-    "description": "Ping type label — soft nudge / 'börja laga?' prompt."
-  },
-  "pingTimerAlert": "Timer-alarm",
-  "@pingTimerAlert": {
-    "description": "Ping type label — timer went off / step complete alert."
-  },
-  "pingHelpMe": "Hjälp mig",
-  "@pingHelpMe": {
-    "description": "Ping type label — active help request."
-  },
-  "pingComposeTitle": "Skicka en knuff",
-  "@pingComposeTitle": {
-    "description": "Title of the ping compose bottom sheet."
-  },
-  "pingComposeMessageHint": "Meddelande (frivilligt)",
-  "@pingComposeMessageHint": {
-    "description": "Placeholder text in the optional ping message input."
-  },
-  "pingComposeSend": "Skicka",
-  "@pingComposeSend": {
-    "description": "Send button label on the ping compose sheet."
-  },
-  "pingComposeSent": "Skickat",
-  "@pingComposeSent": {
-    "description": "Success snackbar after a ping is sent."
-  },
-  "pingRateLimited": "Du har skickat för många knuffar den senaste timmen",
-  "@pingRateLimited": {
-    "description": "Inline error when the hourly 5-ping rate limit is hit."
-  },
-  "pingNudgeFrom": "{name} knuffar till dig",
-  "@pingNudgeFrom": {
-    "description": "Activity line when someone nudges the current user.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Erik"
-      }
-    }
-  },
-  "pingTimerAlertFrom": "{name} har en timer som ringer",
-  "@pingTimerAlertFrom": {
-    "description": "Activity line when someone's timer alert fires.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Erik"
-      }
-    }
-  },
-  "pingHelpMeFrom": "{name} behöver hjälp",
-  "@pingHelpMeFrom": {
-    "description": "Activity line when someone asks for help.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Erik"
-      }
-    }
-  },
   "activityAddedIngredient": "{name} lade till {ingredient}",
   "@activityAddedIngredient": {
     "description": "Activity line for the addedIngredient event type.",
@@ -10382,10 +10316,6 @@
   "a11yMenuVoteOptionSelected": "Din röst",
   "@a11yMenuVoteOptionSelected": {
     "description": "Semantics label for a menu vote option that is currently selected."
-  },
-  "a11yPingAcknowledge": "Bekräfta notis",
-  "@a11yPingAcknowledge": {
-    "description": "Semantics label for the activity-ping acknowledge row."
   },
   "a11yMenuPlanRecipeOpen": "Öppna receptet",
   "@a11yMenuPlanRecipeOpen": {
@@ -18326,6 +18256,46 @@
   "llmAiConsentRequired": "AI-tolkning kräver ditt samtycke. Du kan ge det under Integritet i inställningarna.",
   "@llmAiConsentRequired": {
     "description": "LLM error: the server refused because the user has not consented to AI processing"
+  },
+  "textAiConsentTitle": "Vill du att AI läser texten?",
+  "@textAiConsentTitle": {
+    "description": "BUT-2609: an import whose text AI did not read."
+  },
+  "textAiConsentBody": "Appen hittade inget helt recept på egen hand. Säger du ja skickas texten till Google för att läsas. Ditt ja gäller AI-tolkning i appen tills du ändrar det under Integritet.",
+  "@textAiConsentBody": {
+    "description": "BUT-2609: an import whose text AI did not read."
+  },
+  "textAiConsentAccept": "Ja, läs texten",
+  "@textAiConsentAccept": {
+    "description": "BUT-2609: an import whose text AI did not read."
+  },
+  "textAiConsentDecline": "Nej tack",
+  "@textAiConsentDecline": {
+    "description": "BUT-2609: an import whose text AI did not read."
+  },
+  "textAiConsentSaveFailed": "Ditt svar kunde inte sparas, så texten skickades inte. Försök igen.",
+  "@textAiConsentSaveFailed": {
+    "description": "BUT-2609: an import whose text AI did not read."
+  },
+  "textAiUnavailableTitle": "AI:n svarar inte just nu",
+  "@textAiUnavailableTitle": {
+    "description": "BUT-2609: an import whose text AI did not read."
+  },
+  "textAiUnavailableBody": "Appen hittade inget helt recept på egen hand och AI:n kunde inte läsa texten. Försök igen om en stund.",
+  "@textAiUnavailableBody": {
+    "description": "BUT-2609: an import whose text AI did not read."
+  },
+  "textAiGoOnWithout": "Fortsätt utan AI",
+  "@textAiGoOnWithout": {
+    "description": "BUT-2609: an import whose text AI did not read."
+  },
+  "textAiQuotaTitle": "AI-tolkningarna är slut",
+  "@textAiQuotaTitle": {
+    "description": "BUT-2609: an import whose text AI did not read."
+  },
+  "textAiQuotaBody": "Appen hittade inget helt recept på egen hand, och du har använt alla AI-tolkningar för den här gången. Du kan gå vidare utan AI.",
+  "@textAiQuotaBody": {
+    "description": "BUT-2609: an import whose text AI did not read."
   },
   "photoAiConsentSaveFailed": "Ditt svar kunde inte sparas, så fotot skickades inte. Försök igen.",
   "@photoAiConsentSaveFailed": {

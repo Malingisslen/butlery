@@ -343,6 +343,9 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       // import from here carries its cost.
       ImportResult paid(ImportResult r) =>
           llm.llmUse.isEmpty ? r : r.withMetadata(llm.llmUse);
+      // Only a page that gave no recipe says that AI could not read it.
+      ImportResult unread(ImportResult r) =>
+          paid(r).withMetadata({...?llm.notRead?.asMetadata});
 
       // BUT-1650: no tier beat the held below-threshold enhanced parse (the
       // Tier 6 LLM included) — return it as the floor rather than dropping to
@@ -356,11 +359,11 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       if (bestHtml != null && bestHtml.length > 100) {
         final assistedResult = _createUserAssistedResult(bestHtml, url);
         if (assistedResult != null) {
-          return paid(_atTier(assistedResult, 'UserAssisted'));
+          return unread(_atTier(assistedResult, 'UserAssisted'));
         }
       }
 
-      return paid(_createFailureResult(url, bestHtml, httpFetch));
+      return unread(_createFailureResult(url, bestHtml, httpFetch));
     } catch (e) {
       AppLogger.error('URL import failed', e);
       return ImportResult.failure(

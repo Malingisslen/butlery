@@ -328,19 +328,19 @@ class LlmService extends BaseService {
   /// gate inside `structureRecipe` / `ocrRecipeImage` is the authoritative
   /// enforcement layer; the client check exists to short-circuit UI
   /// before the user spends rate-limit tokens.
-  Future<bool> isAvailable() async {
+  Future<bool> isAvailable() async =>
+      !isSwitchedOff && await _rateLimiter.isLlmAvailable();
+
+  /// Whether a kill switch is off, as opposed to a used-up quota.
+  bool get isSwitchedOff {
     try {
       final remoteConfig = FirebaseRemoteConfig.instance;
-      if (remoteConfig.getBool('ai_enabled') == false) {
-        return false;
-      }
-      if (remoteConfig.getBool('llm_parser_enabled') == false) {
-        return false;
-      }
+      return !remoteConfig.getBool('ai_enabled') ||
+          !remoteConfig.getBool('llm_parser_enabled');
     } catch (_) {
       // Remote Config not available — allow (server-side will enforce)
+      return false;
     }
-    return _rateLimiter.isLlmAvailable();
   }
 
   /// Get current LLM usage stats.
@@ -365,9 +365,9 @@ class LlmService extends BaseService {
     bool recordUsageOnFailure = false,
   }) async {
     if (!await _consentService.hasConsent(_consentPurpose)) {
-      throw const LlmException(
-        'AI-bearbetning kräver ditt samtycke. '
-        'Aktivera "AI-bearbetning" under Integritetsinställningar.',
+      throw LlmException(
+        AppLocale.current.llmAiConsentRequired,
+        code: LlmException.aiConsentRequiredCode,
       );
     }
 

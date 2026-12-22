@@ -38,12 +38,15 @@
 
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/utils/text/import_fractions.dart';
+import 'package:butlery/viewmodels/import/ai_consent_mixin.dart';
 import 'package:butlery/viewmodels/import_base_viewmodel.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/services/import/heirloom_bridge.dart';
 import 'package:butlery/services/import/heirloom_uploader.dart';
 import 'package:butlery/services/import/import_manager_result.dart';
+import 'package:butlery/services/import/models/ai_not_read.dart';
+import 'package:butlery/core/utils/logger.dart';
 
 /// Comprehensive text import ViewModel providing advanced text-to-recipe conversion through ImportManager coordination.
 /// Specializes in text-based recipe importing from various sources including social media, OCR, manual input, and copied content.
@@ -55,7 +58,8 @@ import 'package:butlery/services/import/import_manager_result.dart';
 /// - Text input validation ensuring parsing viability and content quality
 /// - Import workflow management from text input to saved recipe
 /// - Swedish localized error messages and user feedback coordination
-class TextImportViewModel extends ImportBaseViewModel with TextImportMixin {
+class TextImportViewModel extends ImportBaseViewModel
+    with TextImportMixin, AiConsentMixin {
   /// Initializes text import ViewModel with comprehensive ImportManager integration and text import preparation.
   /// [importManager] ImportManager instance for text import strategy coordination and recipe parsing
   /// Establishes text import infrastructure with ImportManager integration, enabling comprehensive
@@ -82,6 +86,42 @@ class TextImportViewModel extends ImportBaseViewModel with TextImportMixin {
   /// again (shared text is read on arrival and once more on the button) gets
   /// this answer instead of a second paid call.
   ({String text, BatchImportResult batch})? _aiReading;
+
+  /// What the text gave without AI, kept while the user is asked.
+  BatchImportResult? _withoutAi;
+
+  /// Set when the last [parseText] needed AI and AI did not read the text. The
+  /// view tells the user, and goes on with [readWithAi] or [goOnWithoutAi].
+  AiNotRead? get aiNotRead =>
+      _withoutAi?.results.map((r) => r.aiNotRead).nonNulls.firstOrNull;
+
+  /// Records a consent that was missing and reads the text again. Nothing is
+  /// sent when the consent could not be saved.
+  Future<bool> readWithAi() async {
+    if (aiNotRead == AiNotRead.consentMissing) {
+      var saved = false;
+      try {
+        saved = await recordAiConsent();
+      } catch (e) {
+        AppLogger.error('AI consent could not be saved', e);
+      }
+      if (isDisposed) return false;
+      if (!saved) {
+        setError(AppLocale.current.textAiConsentSaveFailed);
+        return false;
+      }
+    }
+    // A slow answer is kept as a paid one; asking again is a new call.
+    _aiReading = null;
+    return parseText();
+  }
+
+  /// Goes on with what the text gave without AI.
+  bool goOnWithoutAi() {
+    final held = _withoutAi;
+    _withoutAi = null;
+    return held != null && _use(held);
+  }
 
   /// Read-only view of the recipes parsed from the last [parseText] call.
   List<Recipe> get parsedRecipes => List.unmodifiable(_parsedRecipes);
@@ -116,6 +156,7 @@ class TextImportViewModel extends ImportBaseViewModel with TextImportMixin {
     }
 
     _parsedRecipes.clear();
+    _withoutAi = null;
     clearRelatedRecipeNames();
 
     // BUT-960 + BUT-1040: drive isLoading/isParsing manually for the whole
@@ -155,41 +196,11 @@ class TextImportViewModel extends ImportBaseViewModel with TextImportMixin {
       // An AI reading takes seconds and the field stays open: an answer to
       // text the user has changed since must not replace what they typed.
       if (inputText.trim() != text) return false;
-      final parsed = result.successfulRecipes;
-
-      if (parsed.isEmpty) {
-        final denied = result.results
-            .map((r) => r.rateLimitDenied)
-            .nonNulls
-            .firstOrNull;
-        setError(
-          denied?.swedishMessage ?? AppLocale.current.errorImportFailed,
-        );
+      if (result.results.any((r) => r.aiNotRead != null)) {
+        _withoutAi = result;
         return false;
       }
-
-      // Preserve the prior source-URL attribution.
-      final url = sourceUrl;
-      final recipes = url == null
-          ? parsed
-          : parsed.map((r) => r.copyWith(sourceUrl: url)).toList();
-
-      _parsedRecipes.addAll(recipes);
-
-      // Single recipe → preserve the exact prior behaviour: setParsedRecipe
-      // drives the single-recipe editor handoff and allergen banner unchanged.
-      // Multiple → still seed parsedRecipe with the first so single-recipe
-      // getters/consumers stay non-null, but the view routes to the picker.
-      setParsedRecipe(
-        recipes.first,
-        relatedNames: result.relatedRecipeNames,
-      );
-      // BUT-2280, BUT-2286: a heirloom scan from the photo screen belongs to
-      // the recipes parsed from it.
-      ServiceLocator.tryGet<HeirloomBridge>()?.bindToAll(
-        recipes.map((r) => r.id),
-      );
-      return true;
+      return _use(result);
     } catch (e) {
       // The timeout throws its own localized copy; everything else collapses to
       // the standard import-failed banner.
@@ -203,6 +214,44 @@ class TextImportViewModel extends ImportBaseViewModel with TextImportMixin {
     } finally {
       setLoading(false);
     }
+  }
+
+  bool _use(BatchImportResult result) {
+    final parsed = result.successfulRecipes;
+
+    if (parsed.isEmpty) {
+      final denied = result.results
+          .map((r) => r.rateLimitDenied)
+          .nonNulls
+          .firstOrNull;
+      setError(
+        denied?.swedishMessage ?? AppLocale.current.errorImportFailed,
+      );
+      return false;
+    }
+
+    // Preserve the prior source-URL attribution.
+    final url = sourceUrl;
+    final recipes = url == null
+        ? parsed
+        : parsed.map((r) => r.copyWith(sourceUrl: url)).toList();
+
+    _parsedRecipes.addAll(recipes);
+
+    // Single recipe → preserve the exact prior behaviour: setParsedRecipe
+    // drives the single-recipe editor handoff and allergen banner unchanged.
+    // Multiple → still seed parsedRecipe with the first so single-recipe
+    // getters/consumers stay non-null, but the view routes to the picker.
+    setParsedRecipe(
+      recipes.first,
+      relatedNames: result.relatedRecipeNames,
+    );
+    // BUT-2280, BUT-2286: a heirloom scan from the photo screen belongs to
+    // the recipes parsed from it.
+    ServiceLocator.tryGet<HeirloomBridge>()?.bindToAll(
+      recipes.map((r) => r.id),
+    );
+    return true;
   }
 
   /// BUT-1040: save the recipes the user ticked in the multi-recipe picker.

@@ -15,7 +15,6 @@ import 'package:butlery/models/realtime/menu_ballot.dart';
 import 'package:butlery/models/realtime/overwritten_version.dart';
 import 'package:butlery/models/recipe_suggestion.dart';
 import 'package:butlery/models/trash_item.dart';
-import 'package:butlery/models/social/ping.dart';
 import 'package:butlery/models/realtime/realtime_menu.dart';
 import 'package:butlery/models/realtime/realtime_resource.dart';
 import 'package:butlery/models/tagging/line_choices.dart';
@@ -256,15 +255,6 @@ const allowlists = <Allowlist>[
     writer:
         'lib/models/family/household_trip.dart HouseholdTrip.toFirestore, '
         'written by FirebaseHouseholdTripRepository.saveOwnTrip',
-  ),
-  // BUT-2616: a ping from one friend to another.
-  Allowlist(
-    label: 'pings/{groupId}/pings',
-    mustContain: 'fromUserId',
-    anchor: 'function pingShapeOk',
-    writer:
-        'lib/models/social/ping.dart Ping.toMap, written by '
-        'PingService.sendPing',
   ),
   // Källtext: the owner-only page text of a link-imported recipe.
   Allowlist(
@@ -619,13 +609,6 @@ Map<String, Set<String>> writtenKeys() => {
     from: DateTime(2026),
     to: DateTime(2026),
   ).toFirestore().keys.toSet(),
-  // `sendPing` replaces `createdAt` with the server's time and adds no key.
-  'pings/{groupId}/pings': Ping.create(
-    groupId: 'g',
-    fromUserId: 'a',
-    toUserId: 'b',
-    type: PingType.nudge,
-  ).toMap().keys.toSet(),
   // The one map the page text is written with.
   'users/{uid}/recipe_source_texts': RecipeSourceTextOperations.writeMap(
     'x',

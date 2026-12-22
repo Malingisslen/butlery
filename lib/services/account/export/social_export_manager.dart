@@ -770,30 +770,4 @@ class SocialExportManager with SocialExportRedaction {
       );
     }
   }
-
-  /// BUT-1396: Export group pings the user sent (`pings` collection-group
-  /// where `fromUserId == uid`).
-  Future<Map<String, dynamic>> exportPings(String userId) async {
-    try {
-      final pings = await ExportPaginationHelper.fetchCapped(
-        type: 'pings_sent',
-        fetch: (max) => _exports.exportPingsSent(userId, maxDocuments: max),
-      );
-      return {
-        'pings': pings.items
-            .map(
-              (e) => {
-                'ping_id': e['id'],
-                'data': sanitizeForJson(e['data']),
-              },
-            )
-            .toList(),
-        'total': pings.length,
-        if (pings.truncated) 'truncated': true,
-      };
-    } catch (e) {
-      app_logger.AppLogger.error('[$_logTag] Failed to export pings', e);
-      return _failed('Pings', 'pings-export-failed');
-    }
-  }
 }

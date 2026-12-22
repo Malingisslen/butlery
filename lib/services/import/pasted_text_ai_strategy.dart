@@ -6,6 +6,7 @@ import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/services/import/fallbacks/llm_extraction_fallback.dart';
 import 'package:butlery/services/import/import_strategy.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
+import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/llm/pii_scrubber.dart';
 
@@ -15,16 +16,17 @@ import 'package:butlery/services/llm/pii_scrubber.dart';
 class PastedTextAiStrategy implements ImportStrategy {
   PastedTextAiStrategy({
     required LlmEnhancementService? Function() llmEnhancement,
-    required Future<bool> Function() mayUseAi,
+    required Future<AiNotRead?> Function() whyNoAi,
     Duration timeout = const Duration(seconds: 40),
   }) : _fallback = LlmExtractionFallback(llmEnhancement: llmEnhancement),
-       _mayUseAi = mayUseAi,
+       _whyNoAi = whyNoAi,
        _timeout = timeout;
 
   final LlmExtractionFallback _fallback;
 
-  /// The user has consented to AI processing and has AI imports left.
-  final Future<bool> Function() _mayUseAi;
+  /// Null when the user has consented to AI processing and has AI imports
+  /// left, otherwise what is missing.
+  final Future<AiNotRead?> Function() _whyNoAi;
 
   /// Shorter than the paste screen's own 60 seconds, so a slow AI answer
   /// leaves the user with the rules' result and not with a timeout error.
@@ -57,8 +59,15 @@ class PastedTextAiStrategy implements ImportStrategy {
     final text = input.trim();
     // Measured as it is sent: scrubbing can shorten it.
     final sent = scrubPayload({'text': text})['text'] as String;
-    if (sent.trim().length < _minChars || !await _mayUseAi()) {
+    if (sent.trim().length < _minChars) {
       return ImportResult.failure('AI was not asked');
+    }
+    final refused = await _whyNoAi();
+    if (refused != null) {
+      return ImportResult.failure(
+        'AI was not asked',
+        metadata: refused.asMetadata,
+      );
     }
 
     final outcome = await _fallback
@@ -66,7 +75,10 @@ class PastedTextAiStrategy implements ImportStrategy {
         .timeout(
           _timeout,
           // The call may still be running and be paid for.
-          onTimeout: () => const LlmFallbackOutcome(llmUse: {'usedLlm': true}),
+          onTimeout: () => const LlmFallbackOutcome(
+            llmUse: {'usedLlm': true},
+            notRead: AiNotRead.unavailable,
+          ),
         );
     final read = outcome.result;
     final recipe = read?.recipe;
@@ -74,7 +86,7 @@ class PastedTextAiStrategy implements ImportStrategy {
       return ImportResult.failure(
         'AI found no recipe in the text',
         errorCode: ImportErrorCode.noRecipeContent,
-        metadata: outcome.llmUse,
+        metadata: {...outcome.llmUse, ...?outcome.notRead?.asMetadata},
       );
     }
     return read.withRecipe(

@@ -9011,7 +9011,7 @@ abstract class AppLocalizations {
   /// Subtitle explaining what the activity-broadcast toggle controls (BUT-906)
   ///
   /// In sv, this message translates to:
-  /// **'När detta är på ser dina vänner när du lagar och delar recept, och när du knuffar dem.'**
+  /// **'När detta är på ser dina vänner när du lagar och delar recept.'**
   String get privacyShareActivitySubtitle;
 
   /// Header above the per-event-type activity-feed toggles (BUT-1220)
@@ -9037,12 +9037,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'När jag börjar laga'**
   String get privacyActivityTypeStartedCooking;
-
-  /// Per-type toggle label for 'pinged' activity events (BUT-1220)
-  ///
-  /// In sv, this message translates to:
-  /// **'När jag knuffar en vän'**
-  String get privacyActivityTypePinged;
 
   /// No description provided for @profileAvatarRemoved.
   ///
@@ -22319,72 +22313,6 @@ abstract class AppLocalizations {
   /// **' · steg {current} av {total}'**
   String cookingStepSuffix(int current, int total);
 
-  /// Ping type label — soft nudge / 'börja laga?' prompt.
-  ///
-  /// In sv, this message translates to:
-  /// **'Knuffa'**
-  String get pingNudge;
-
-  /// Ping type label — timer went off / step complete alert.
-  ///
-  /// In sv, this message translates to:
-  /// **'Timer-alarm'**
-  String get pingTimerAlert;
-
-  /// Ping type label — active help request.
-  ///
-  /// In sv, this message translates to:
-  /// **'Hjälp mig'**
-  String get pingHelpMe;
-
-  /// Title of the ping compose bottom sheet.
-  ///
-  /// In sv, this message translates to:
-  /// **'Skicka en knuff'**
-  String get pingComposeTitle;
-
-  /// Placeholder text in the optional ping message input.
-  ///
-  /// In sv, this message translates to:
-  /// **'Meddelande (frivilligt)'**
-  String get pingComposeMessageHint;
-
-  /// Send button label on the ping compose sheet.
-  ///
-  /// In sv, this message translates to:
-  /// **'Skicka'**
-  String get pingComposeSend;
-
-  /// Success snackbar after a ping is sent.
-  ///
-  /// In sv, this message translates to:
-  /// **'Skickat'**
-  String get pingComposeSent;
-
-  /// Inline error when the hourly 5-ping rate limit is hit.
-  ///
-  /// In sv, this message translates to:
-  /// **'Du har skickat för många knuffar den senaste timmen'**
-  String get pingRateLimited;
-
-  /// Activity line when someone nudges the current user.
-  ///
-  /// In sv, this message translates to:
-  /// **'{name} knuffar till dig'**
-  String pingNudgeFrom(String name);
-
-  /// Activity line when someone's timer alert fires.
-  ///
-  /// In sv, this message translates to:
-  /// **'{name} har en timer som ringer'**
-  String pingTimerAlertFrom(String name);
-
-  /// Activity line when someone asks for help.
-  ///
-  /// In sv, this message translates to:
-  /// **'{name} behöver hjälp'**
-  String pingHelpMeFrom(String name);
-
   /// Activity line for the addedIngredient event type.
   ///
   /// In sv, this message translates to:
@@ -22731,12 +22659,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Din röst'**
   String get a11yMenuVoteOptionSelected;
-
-  /// Semantics label for the activity-ping acknowledge row.
-  ///
-  /// In sv, this message translates to:
-  /// **'Bekräfta notis'**
-  String get a11yPingAcknowledge;
 
   /// Semantics label for an assigned recipe cell in the calendar weekly menu.
   ///
@@ -33260,6 +33182,66 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'AI-tolkning kräver ditt samtycke. Du kan ge det under Integritet i inställningarna.'**
   String get llmAiConsentRequired;
+
+  /// BUT-2609: an import whose text AI did not read.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vill du att AI läser texten?'**
+  String get textAiConsentTitle;
+
+  /// BUT-2609: an import whose text AI did not read.
+  ///
+  /// In sv, this message translates to:
+  /// **'Appen hittade inget helt recept på egen hand. Säger du ja skickas texten till Google för att läsas. Ditt ja gäller AI-tolkning i appen tills du ändrar det under Integritet.'**
+  String get textAiConsentBody;
+
+  /// BUT-2609: an import whose text AI did not read.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ja, läs texten'**
+  String get textAiConsentAccept;
+
+  /// BUT-2609: an import whose text AI did not read.
+  ///
+  /// In sv, this message translates to:
+  /// **'Nej tack'**
+  String get textAiConsentDecline;
+
+  /// BUT-2609: an import whose text AI did not read.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ditt svar kunde inte sparas, så texten skickades inte. Försök igen.'**
+  String get textAiConsentSaveFailed;
+
+  /// BUT-2609: an import whose text AI did not read.
+  ///
+  /// In sv, this message translates to:
+  /// **'AI:n svarar inte just nu'**
+  String get textAiUnavailableTitle;
+
+  /// BUT-2609: an import whose text AI did not read.
+  ///
+  /// In sv, this message translates to:
+  /// **'Appen hittade inget helt recept på egen hand och AI:n kunde inte läsa texten. Försök igen om en stund.'**
+  String get textAiUnavailableBody;
+
+  /// BUT-2609: an import whose text AI did not read.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fortsätt utan AI'**
+  String get textAiGoOnWithout;
+
+  /// BUT-2609: an import whose text AI did not read.
+  ///
+  /// In sv, this message translates to:
+  /// **'AI-tolkningarna är slut'**
+  String get textAiQuotaTitle;
+
+  /// BUT-2609: an import whose text AI did not read.
+  ///
+  /// In sv, this message translates to:
+  /// **'Appen hittade inget helt recept på egen hand, och du har använt alla AI-tolkningar för den här gången. Du kan gå vidare utan AI.'**
+  String get textAiQuotaBody;
 
   /// Photo import: saving the AI consent failed, nothing was sent
   ///

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/utils/text/import_fractions.dart';
+import 'package:butlery/viewmodels/import/ai_consent_mixin.dart';
 import 'package:butlery/viewmodels/import_base_viewmodel.dart';
 import 'package:butlery/viewmodels/photo_import/photo_import_heirloom_form_mixin.dart';
 import 'package:butlery/viewmodels/photo_import/photo_import_draft.dart';
@@ -36,6 +37,7 @@ class PhotoImportViewModel extends ImportBaseViewModel
     with
         PhotoImportHeirloomFormMixin,
         PhotoImportDraftMixin,
+        AiConsentMixin,
         PhotoImportAiOfferMixin,
         PhotoImportStateMixin,
         PhotoImportAiRecipesMixin,

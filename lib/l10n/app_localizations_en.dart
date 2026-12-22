@@ -5821,7 +5821,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyShareActivitySubtitle =>
-      'When on, your friends see when you cook and share recipes, and when you nudge them.';
+      'When on, your friends see when you cook and share recipes.';
 
   @override
   String get privacyActivityTypesTitle => 'What\'s shared';
@@ -5834,9 +5834,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyActivityTypeStartedCooking => 'When I start cooking';
-
-  @override
-  String get privacyActivityTypePinged => 'When I nudge a friend';
 
   @override
   String get profileAvatarRemoved => 'Avatar removed';
@@ -14578,45 +14575,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get pingNudge => 'Nudge';
-
-  @override
-  String get pingTimerAlert => 'Timer alert';
-
-  @override
-  String get pingHelpMe => 'Help me';
-
-  @override
-  String get pingComposeTitle => 'Send a nudge';
-
-  @override
-  String get pingComposeMessageHint => 'Message (optional)';
-
-  @override
-  String get pingComposeSend => 'Send';
-
-  @override
-  String get pingComposeSent => 'Sent';
-
-  @override
-  String get pingRateLimited => 'You have sent too many pings in the last hour';
-
-  @override
-  String pingNudgeFrom(String name) {
-    return '$name is nudging you';
-  }
-
-  @override
-  String pingTimerAlertFrom(String name) {
-    return '$name\'s timer is ringing';
-  }
-
-  @override
-  String pingHelpMeFrom(String name) {
-    return '$name needs help';
-  }
-
-  @override
   String activityAddedIngredient(String name, String ingredient) {
     return '$name added $ingredient';
   }
@@ -14822,9 +14780,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get a11yMenuVoteOptionSelected => 'Your vote';
-
-  @override
-  String get a11yPingAcknowledge => 'Acknowledge notification';
 
   @override
   String get a11yMenuPlanRecipeOpen => 'Open the recipe';
@@ -21830,6 +21785,40 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get llmAiConsentRequired =>
       'AI reading needs your consent. You can give it under Privacy in settings.';
+
+  @override
+  String get textAiConsentTitle => 'Do you want AI to read the text?';
+
+  @override
+  String get textAiConsentBody =>
+      'The app found no complete recipe on its own. If you say yes, the text is sent to Google to be read. Your yes covers AI reading in the app until you change it under Privacy.';
+
+  @override
+  String get textAiConsentAccept => 'Yes, read the text';
+
+  @override
+  String get textAiConsentDecline => 'No thanks';
+
+  @override
+  String get textAiConsentSaveFailed =>
+      'Your answer could not be saved, so the text was not sent. Try again.';
+
+  @override
+  String get textAiUnavailableTitle => 'AI is not answering right now';
+
+  @override
+  String get textAiUnavailableBody =>
+      'The app found no complete recipe on its own, and AI could not read the text. Try again in a little while.';
+
+  @override
+  String get textAiGoOnWithout => 'Go on without AI';
+
+  @override
+  String get textAiQuotaTitle => 'No AI readings left';
+
+  @override
+  String get textAiQuotaBody =>
+      'The app found no complete recipe on its own, and you have used all your AI readings for now. You can go on without AI.';
 
   @override
   String get photoAiConsentSaveFailed =>

@@ -16,7 +16,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/account/user_consent.dart';
+import 'package:butlery/services/account/consent_service.dart';
 import 'package:butlery/services/import/import_manager.dart';
+import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/views/onboarding/onboarding_import_page.dart';
@@ -25,6 +28,22 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import '../../../infrastructure/factories/recipe_factory.dart';
 
 class _MockImportManager extends Mock implements ImportManager {}
+
+class _Consent extends Fake implements ConsentService {
+  ConsentPurposes? saved;
+
+  @override
+  Future<bool> hasConsent(ConsentPurpose purpose) async => false;
+
+  @override
+  Future<UserConsent?> getUserConsent() async => null;
+
+  @override
+  Future<bool> saveConsent(ConsentPurposes purposes) async {
+    saved = purposes;
+    return true;
+  }
+}
 
 Future<void> _pump(
   WidgetTester tester,
@@ -236,4 +255,60 @@ void main() {
       );
     });
   }
+
+  group('a link AI was not allowed to read (BUT-2609)', () {
+    late AiNotRead? reason;
+    late List<String?> routes;
+
+    Future<void> import(WidgetTester tester) async {
+      reason = AiNotRead.consentMissing;
+      when(
+        () => manager.autoImport(
+          any(),
+          onProgress: any(named: 'onProgress'),
+          aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+        ),
+      ).thenAnswer(
+        (_) async => reason == null
+            ? ImportManagerResult.success(RecipeFactory.build())
+            : ImportManagerResult.assistance(
+                extractedText: 'bildtexten',
+              ).withAiNotRead(reason),
+      );
+      await _pump(tester, AppTheme.lightTheme, routes: routes = []);
+      await tester.enterText(
+        find.byType(TextField),
+        'https://example.com/kottbullar',
+      );
+      await tester.pump();
+      await tester.tap(find.byType(OutlinedButton).first);
+      await tester.pumpAndSettle();
+      expect(find.text('Vill du att AI läser texten?'), findsOneWidget);
+    }
+
+    testWidgets('a yes saves the consent, reads again and opens the recipe', (
+      tester,
+    ) async {
+      final consent = _Consent();
+      GetIt.instance.registerSingleton<ConsentService>(consent);
+      await import(tester);
+
+      reason = null;
+      await tester.tap(find.text('Ja, läs texten'));
+      await tester.pumpAndSettle();
+
+      expect(consent.saved?.aiProcessing, isTrue);
+      expect(routes, [Routes.manualEntry]);
+    });
+
+    testWidgets('a no says that the import failed', (tester) async {
+      await import(tester);
+
+      await tester.tap(find.text('Nej tack'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Import misslyckades'), findsOneWidget);
+      expect(routes, isEmpty);
+    });
+  });
 }

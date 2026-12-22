@@ -21,6 +21,15 @@ void main() {
     );
   });
 
+  UnifiedShoppingList stored(UnifiedShoppingList l) => UnifiedShoppingList(
+    id: 'new',
+    name: l.name,
+    ownerId: l.ownerId,
+    ownerDisplayName: l.ownerDisplayName,
+    type: l.type,
+    memberPermissions: l.memberPermissions,
+  );
+
   ShoppingListManagementModule build() => ShoppingListManagementModule(
     repository: repository,
     lists: lists,
@@ -35,17 +44,9 @@ void main() {
   setUp(() {
     repository = MockShoppingRepository();
     lists = [];
-    when(() => repository.create(any())).thenAnswer((i) async {
-      final l = i.positionalArguments[0] as UnifiedShoppingList;
-      return UnifiedShoppingList(
-        id: 'new',
-        name: l.name,
-        ownerId: l.ownerId,
-        ownerDisplayName: l.ownerDisplayName,
-        type: l.type,
-        memberPermissions: l.memberPermissions,
-      );
-    });
+    when(
+      () => repository.create(any()),
+    ).thenAnswer((i) async => stored(i.positionalArguments[0]));
   });
 
   test('seats only the owner, as admin', () async {
@@ -64,5 +65,22 @@ void main() {
       'owner-uid': SharedListPermission.admin,
     });
     expect(lists.single.id, 'new');
+  });
+
+  // BUT-2643: the shared list stood twice in the list picker.
+  test('a list the live stream delivered before the create returned is not '
+      'added again', () async {
+    when(() => repository.create(any())).thenAnswer((i) async {
+      final saved = stored(i.positionalArguments[0]);
+      lists.add(saved);
+      return saved;
+    });
+
+    await build().createCollaborativeList(name: 'Veckohandling');
+    expect(lists.map((l) => l.id), ['new']);
+
+    lists.clear();
+    await build().createPersonalList('Egen');
+    expect(lists.map((l) => l.id), ['new']);
   });
 }

@@ -312,7 +312,6 @@ class DataExportService extends BaseService {
       // The other side of the same subject: reports FILED by them above,
       // reports ABOUT them here (BUT-2046 follow-up, 2026-09-08).
       'moderation_counters': _socialManager.exportModerationCounters(userId),
-      'pings': _socialManager.exportPings(userId),
       'live_menus': _contentManager.exportLiveMenus(userId),
       // BUT-2118: erased with the account by the cascade, so exported.
       'live_menu_votes': _contentManager.exportLiveMenuVotes(userId),

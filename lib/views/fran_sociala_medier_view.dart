@@ -15,6 +15,7 @@ import 'package:butlery/core/keyboard/app_actions.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/import/ai_not_read_dialog.dart';
 import 'package:butlery/widgets/import/batch_import_preview.dart';
 import 'package:butlery/widgets/common/utility_components.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
@@ -171,7 +172,8 @@ class _FranSocialaMedierViewContentState
           widget.initialText!,
           sourceUrl: widget.sourceUrl,
         );
-        viewModel.parseText();
+        await viewModel.parseText();
+        if (mounted) await _askAboutAi(context, viewModel);
       } else {
         await _loadDraft();
       }
@@ -229,7 +231,9 @@ class _FranSocialaMedierViewContentState
       if (!context.mounted) return;
     }
 
-    final success = await viewModel.parseText();
+    var success = await viewModel.parseText();
+    if (!context.mounted) return;
+    success = await _askAboutAi(context, viewModel) ?? success;
 
     if (success && context.mounted && viewModel.hasMultipleParsedRecipes) {
       // BUT-1040: a cookbook-style paste produced several recipes — drop the
@@ -256,6 +260,26 @@ class _FranSocialaMedierViewContentState
     } else if (context.mounted && viewModel.hasError) {
       SnackBarUtils.showFailure(context, what: viewModel.error!);
     }
+  }
+
+  /// Asks when the text needed AI and AI did not read it. Null when there was
+  /// nothing to ask about, otherwise whether the text gave a recipe in the end.
+  Future<bool?> _askAboutAi(
+    BuildContext context,
+    TextImportViewModel viewModel,
+  ) async {
+    bool? success;
+    while (true) {
+      final reason = viewModel.aiNotRead;
+      if (reason == null || !context.mounted) break;
+      final readWithAi = await askAboutAiReading(context, reason);
+      if (!context.mounted) break;
+      success = readWithAi
+          ? await viewModel.readWithAi()
+          : viewModel.goOnWithoutAi();
+      if (viewModel.hasError) break;
+    }
+    return success;
   }
 
   /// BUT-1040: multi-recipe handoff — let the user tick which parsed recipes

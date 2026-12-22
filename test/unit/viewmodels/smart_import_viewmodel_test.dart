@@ -42,6 +42,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/import/input_detector.dart';
+import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
 import 'package:butlery/viewmodels/import_progress_tracker.dart';
@@ -396,6 +397,119 @@ void main() {
     test('does nothing when no import is running', () {
       viewModel.updateInput('https://example.com/r');
       viewModel.cancelImport();
+      expect(viewModel.phase, ImportPhase.idle);
+    });
+  });
+
+  group('a text AI did not read (BUT-2609)', () {
+    const link = 'https://www.tiktok.com/@kock/video/7123456789012345678';
+    late AiNotRead? reason;
+    late int imports;
+    late List<String> consent;
+    var saves = true;
+
+    setUp(() {
+      reason = AiNotRead.consentMissing;
+      imports = 0;
+      consent = [];
+      saves = true;
+      when(
+        () => mockImportManager.autoImport(
+          any(),
+          onProgress: any(named: 'onProgress'),
+          aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+        ),
+      ).thenAnswer((_) async {
+        imports++;
+        final r = reason;
+        return r == null
+            ? ImportManagerResult.success(RecipeFactory.build(title: 'Pasta'))
+            : ImportManagerResult.assistance(
+                extractedText: 'bildtexten',
+                metadata: r.asMetadata,
+              );
+      });
+      viewModel
+        ..hasAiConsentOverride = (() async => false)
+        ..grantAiConsentOverride = () async {
+          consent.add('saved after $imports imports');
+          return saves;
+        }
+        ..updateInput(link);
+    });
+
+    test('asks first, and records the yes before it reads again', () async {
+      final asked = await viewModel.startImport();
+      expect((asked as ImportAiNotRead).reason, AiNotRead.consentMissing);
+      expect(consent, isEmpty);
+
+      reason = null;
+      expect(await viewModel.readWithAi(), isA<ImportSucceeded>());
+      expect(consent, ['saved after 1 imports']);
+      expect(imports, 2);
+    });
+
+    test('reads nothing when the yes could not be saved', () async {
+      await viewModel.startImport();
+      saves = false;
+
+      expect(await viewModel.readWithAi(), isA<ImportFailed>());
+
+      expect(imports, 1);
+      expect(viewModel.error, contains('skickades inte'));
+      expect(viewModel.input, link);
+    });
+
+    test('a no goes on with what the import gave, without asking again or '
+        'recording anything', () async {
+      await viewModel.startImport();
+
+      final r = await viewModel.goOnWithoutAi();
+
+      expect((r as ImportNeedsUserHelp).extractedText, 'bildtexten');
+      expect(imports, 1);
+      expect(consent, isEmpty);
+    });
+
+    test('a new try after an AI that was away asks for no consent', () async {
+      reason = AiNotRead.unavailable;
+      await viewModel.startImport();
+      reason = null;
+
+      expect(await viewModel.readWithAi(), isA<ImportSucceeded>());
+      expect(consent, isEmpty);
+    });
+
+    test('a new try after an answer that took too long asks the AI again, '
+        'and importing the same text does not', () async {
+      final slow = ImportManagerResult.failure(
+        'nej',
+      ).withLlmUse({'usedLlm': true}).withAiNotRead(AiNotRead.unavailable);
+      when(
+        () => mockImportManager.autoImport(
+          any(),
+          onProgress: any(named: 'onProgress'),
+          aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+        ),
+      ).thenAnswer((_) async {
+        imports++;
+        return slow;
+      });
+      viewModel.updateInput('Räksallad som mormor gjorde den');
+
+      await viewModel.startImport();
+      await viewModel.startImport();
+      expect(imports, 1);
+
+      await viewModel.readWithAi();
+      expect(imports, 2);
+    });
+
+    test('a changed link forgets the earlier answer', () async {
+      await viewModel.startImport();
+      viewModel.updateInput('https://example.com/r');
+
+      expect(await viewModel.goOnWithoutAi(), isA<ImportFailed>());
       expect(viewModel.phase, ImportPhase.idle);
     });
   });

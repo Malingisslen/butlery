@@ -20,6 +20,7 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/import/import_manager.dart';
+import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart'
     show ImportErrorCode;
 import 'package:butlery/services/user_service.dart';
@@ -337,6 +338,63 @@ void main() {
         video,
       );
       expect(AwaitedScreenshot.videoUrl, isNull);
+    });
+
+    ImportManagerResult notRead(AiNotRead reason) =>
+        ImportManagerResult.assistance(
+          extractedText: '',
+          sourceUrl: video,
+          metadata: {'needsScreenshot': true, ...reason.asMetadata},
+        );
+
+    testWidgets('whose text needs AI asks first, and a no goes on without', (
+      tester,
+    ) async {
+      await importAnswering(tester, notRead(AiNotRead.consentMissing));
+
+      expect(find.text('Vill du att AI läser texten?'), findsOneWidget);
+      expect(find.text('Receptet står inte under videon'), findsNothing);
+
+      await tester.tap(find.text('Nej tack'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Receptet står inte under videon'), findsOneWidget);
+      verify(
+        () => importManager.autoImport(
+          video,
+          onProgress: any(named: 'onProgress'),
+        ),
+      ).called(1);
+    });
+
+    testWidgets('AI could not read is tried again on "Försök igen"', (
+      tester,
+    ) async {
+      await importAnswering(tester, notRead(AiNotRead.unavailable));
+      expect(find.text('AI:n svarar inte just nu'), findsOneWidget);
+
+      await tester.tap(find.text('Försök igen'));
+      await tester.pumpAndSettle();
+
+      verify(
+        () => importManager.autoImport(
+          video,
+          onProgress: any(named: 'onProgress'),
+        ),
+      ).called(2);
+      expect(find.text('AI:n svarar inte just nu'), findsOneWidget);
+    });
+
+    testWidgets('says when the AI quota is used up, and goes on', (
+      tester,
+    ) async {
+      await importAnswering(tester, notRead(AiNotRead.quotaUsed));
+      expect(find.text('Försök igen'), findsNothing);
+
+      await tester.tap(find.text('Fortsätt utan AI'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Receptet står inte under videon'), findsOneWidget);
     });
 
     testWidgets('to a missing or private video says so', (tester) async {
