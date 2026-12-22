@@ -42,8 +42,13 @@ List<Map<String, dynamic>> snapshotFromCsv(
     fromCsv[id] = {
       'id': id,
       'swedish': row['swedish']!.trim(),
+      'english': row['english']!.trim().isEmpty
+          ? row['swedish']!.trim()
+          : row['english']!.trim(),
       'group': row['group']!.trim().isEmpty ? 'other' : row['group']!.trim(),
       'aliasesSv': _split(row['aliases_sv']!, _aliasSeparator),
+      'aliasesEn': _split(row['aliases_en']!, _aliasSeparator),
+      'searchTerms': _split(row['search_terms']!, _aliasSeparator),
       'properties': _split(row['properties']!, ','),
     };
   }
@@ -54,8 +59,11 @@ List<Map<String, dynamic>> snapshotFromCsv(
   ) => {
     'id': row['id'],
     'swedish': row['swedish'],
+    'english': row['english'],
     'group': row['group'],
     'aliasesSv': row['aliasesSv'],
+    'aliasesEn': row['aliasesEn'],
+    'searchTerms': row['searchTerms'],
     'isCompoundName': base['isCompoundName'] ?? false,
     'properties': row['properties'],
   };

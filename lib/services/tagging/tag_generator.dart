@@ -55,7 +55,13 @@ typedef ConfigBackedPhases = ({
 /// (BUT-2573) — retag replaces verdicts read from a look-alike food.
 /// 2.4.7: every food after a comma on an ingredient line is read
 /// (BUT-2571) — retag replaces verdicts that saw only the first.
-const String kTagGeneratorVersion = '2.4.7';
+/// 2.4.8: a match that does not account for the whole name ("kexchoklad" as
+/// "kex") adds what it contains and proves nothing free (BUT-2483) — retag
+/// replaces the "fri från" such rows gave.
+/// 2.4.9: plant milk is no longer read as milk, an English name is found under
+/// the words describing it, and a row several ingredients ran together in
+/// proves nothing free (BUT-2608).
+const String kTagGeneratorVersion = '2.4.9';
 
 /// Orchestrates the 5-phase tag generation process.
 ///

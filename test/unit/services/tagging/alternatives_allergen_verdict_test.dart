@@ -68,6 +68,7 @@ void main() {
       (call) async => byKey[call.positionalArguments.single as String],
     );
     when(() => repository.findByAlias(any())).thenAnswer((_) async => []);
+    when(() => repository.idsForKey(any())).thenAnswer((_) async => {});
     when(
       () => repository.searchIngredients(any(), limit: any(named: 'limit')),
     ).thenAnswer((_) async => []);

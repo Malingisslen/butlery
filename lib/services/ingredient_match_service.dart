@@ -120,10 +120,7 @@ class IngredientMatchService extends BaseService {
     if (names.isEmpty) return const {};
     try {
       final lookupResult = await _lookupService.lookupFromRaw(names);
-      return {
-        ...lookupResult.matched.map((m) => m.id),
-        ...lookupResult.unmatched,
-      };
+      return lookupResult.matchKeys;
     } catch (e) {
       AppLogger.warning('Failed to look up ingredient names: $e');
       return const {};
@@ -220,11 +217,7 @@ class IngredientMatchService extends BaseService {
 
     try {
       final lookupResult = await _lookupService.lookupFromRaw(rawIngredients);
-      final ids = <String>{
-        ...lookupResult.matched.map((m) => m.id),
-        // Include unmatched normalized strings so match % is accurate
-        ...lookupResult.unmatched,
-      };
+      final ids = lookupResult.matchKeys;
       if (ids.isNotEmpty) {
         _normalizationCache[cacheKey] = ids;
       }
