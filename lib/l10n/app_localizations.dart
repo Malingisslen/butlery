@@ -21641,12 +21641,6 @@ abstract class AppLocalizations {
   /// **'Visa recept'**
   String get pantryShowRecipes;
 
-  /// No description provided for @pantryRecipesPromptExpiring.
-  ///
-  /// In sv, this message translates to:
-  /// **'Vill du ha förslag på recept som använder dem?'**
-  String get pantryRecipesPromptExpiring;
-
   /// No description provided for @pantryRecipesTitle.
   ///
   /// In sv, this message translates to:

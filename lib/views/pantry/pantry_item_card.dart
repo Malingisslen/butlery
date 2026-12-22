@@ -24,9 +24,13 @@ import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 
 class PantryItemCard extends StatelessWidget {
-  const PantryItemCard({super.key, required this.item});
+  const PantryItemCard({super.key, required this.item, this.compact = false});
 
   final PantryItem item;
+
+  /// The one-line row inside "Går ut snart": name and amount, with the
+  /// expiry text at the end. It behaves as the full row does.
+  final bool compact;
 
   static const stapleBadgeKey = ValueKey('pantry-staple-badge');
 
@@ -61,16 +65,17 @@ class PantryItemCard extends StatelessWidget {
     return l10n.pantryItemChangedOn(date);
   }
 
+  // An unknown amount says "har hemma" (Q5-03 = B, produktbeslut 2026-09-24),
+  // never a unit on its own, with or without a change time.
+  String _amount(BuildContext context) => item.isStaple
+      ? context.l10n.pantryStapleAmount
+      : item.quantity == null
+      ? context.l10n.pantryItemAmountUnknown
+      : '${item.formattedQuantity} ${item.unit}'.trim();
+
   /// The line under the name: the amount, and when the row last changed.
   String _metaLine(BuildContext context) {
-    // An unknown amount says "har hemma" (Q5-03 = B, produktbeslut
-    // 2026-09-24),
-    // never a unit on its own, with or without a change time.
-    final amount = item.isStaple
-        ? context.l10n.pantryStapleAmount
-        : item.quantity == null
-        ? context.l10n.pantryItemAmountUnknown
-        : '${item.formattedQuantity} ${item.unit}'.trim();
+    final amount = _amount(context);
     final changedAt = item.updatedAt;
     if (changedAt == null) return amount;
     final changed = changedLabel(context.l10n, changedAt, clock.now());
@@ -113,12 +118,19 @@ class PantryItemCard extends StatelessWidget {
                 : () => selection.enterSelectionMode(item.id),
             child: Ink(
               color: selected ? cs.primaryContainer : null,
-              child: _buildRow(
-                context,
-                cs,
-                selectionMode: selectionMode,
-                selected: selected,
-              ),
+              child: compact
+                  ? _buildCompactRow(
+                      context,
+                      cs,
+                      selectionMode: selectionMode,
+                      selected: selected,
+                    )
+                  : _buildRow(
+                      context,
+                      cs,
+                      selectionMode: selectionMode,
+                      selected: selected,
+                    ),
             ),
           ),
         ),
@@ -179,14 +191,7 @@ class PantryItemCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          if (selectionMode) ...[
-            ButleryIcon(
-              selected ? ButleryIcons.circleCheck : ButleryIcons.circle,
-              color: selected ? cs.onSurface : cs.onSurfaceVariant,
-              size: AppDimensions.iconSizeM,
-            ),
-            const SizedBox(width: AppDimensions.space16),
-          ],
+          if (selectionMode) ..._selectionMark(cs, selected),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -216,6 +221,76 @@ class PantryItemCard extends StatelessWidget {
           if (_hasBadge && !stackBadge) ...[
             const SizedBox(width: AppDimensions.space8),
             _badge(context),
+          ],
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _selectionMark(ColorScheme cs, bool selected) => [
+    ButleryIcon(
+      selected ? ButleryIcons.circleCheck : ButleryIcons.circle,
+      color: selected ? cs.onSurface : cs.onSurfaceVariant,
+      size: AppDimensions.iconSizeM,
+    ),
+    const SizedBox(width: AppDimensions.space16),
+  ];
+
+  Widget _buildCompactRow(
+    BuildContext context,
+    ColorScheme cs, {
+    required bool selectionMode,
+    required bool selected,
+  }) {
+    final name = Wrap(
+      spacing: AppDimensions.space4,
+      children: [
+        Text(item.ingredientName, style: AppTextStyles.bodyLarge),
+        Text(_amount(context), style: AppTextStyles.bodyLarge),
+      ],
+    );
+    final expired = item.expiryStatus == PantryExpiryStatus.expired;
+    final expiry = item.isStaple
+        ? _badge(context)
+        : item.expiryDate == null
+        ? null
+        : Text(
+            _ExpiryBadge(item: item).statusOf(context).$2,
+            textAlign: isLargeText(context) ? null : TextAlign.end,
+            style: AppTextStyles.bodyMedium.copyWith(
+              color: expired ? cs.error : cs.onSurfaceVariant,
+            ),
+          );
+    return Container(
+      constraints: const BoxConstraints(
+        minHeight: AppDimensions.minTouchTarget,
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppDimensions.space16,
+        vertical: AppDimensions.space12,
+      ),
+      child: Row(
+        children: [
+          if (selectionMode) ..._selectionMark(cs, selected),
+          if (expiry == null)
+            Expanded(child: name)
+          // Large text: the expiry goes under the name, so neither is
+          // squeezed into a column a letter wide.
+          else if (isLargeText(context))
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  name,
+                  const SizedBox(height: AppDimensions.space4),
+                  expiry,
+                ],
+              ),
+            )
+          else ...[
+            Expanded(child: name),
+            const SizedBox(width: AppDimensions.space8),
+            Flexible(child: expiry),
           ],
         ],
       ),
@@ -262,8 +337,13 @@ class _ExpiryBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final (tone, text) = statusOf(context);
+    return UnifiedBadge.status(label: text, tone: tone);
+  }
+
+  (BadgeTone, String) statusOf(BuildContext context) {
     final l10n = context.l10n;
-    final (tone, text) = switch (item.expiryStatus) {
+    return switch (item.expiryStatus) {
       PantryExpiryStatus.expired => (
         BadgeTone.danger,
         l10n.pantryExpiryExpired,
@@ -277,7 +357,6 @@ class _ExpiryBadge extends StatelessWidget {
         _freshLabel(context, item.expiryDate!),
       ),
     };
-    return UnifiedBadge.status(label: text, tone: tone);
   }
 
   String _expiringSoonLabel(BuildContext context, int days) {
