@@ -116,14 +116,15 @@ async function dispatchCase(): Promise<void> {
   const sent: { title: string; body: string }[] = [];
   const gated: { title: string; body: string }[] = [];
   const result = await dispatchNotification({
+    callerUid: "u2",
     targetUserId: "u1",
     title: localized.sv.title,
     body: localized.sv.body,
     localized,
     data: {
-      route: "/friend_request",
+      route: "/friends",
       targetId: "",
-      notificationType: "friend_request",
+      notificationType: "friend_request_accepted",
     },
     getLocale: async () => "en",
     gate: async ({ payload }) => {
@@ -135,6 +136,11 @@ async function dispatchCase(): Promise<void> {
       return { sent: true, reason: "sent", successCount: 1, failureCount: 0 };
     },
     recordEvent: async () => undefined,
+    inbox: {
+      newId: () => "row-1",
+      overCap: async () => false,
+      write: async () => true,
+    },
   });
   check("dispatch succeeds", result.success && result.successCount === 1);
   check(

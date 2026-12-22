@@ -29,8 +29,13 @@
  */
 
 import { logger } from "firebase-functions/logger";
-import { Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
-import { sendPushToUserRespectingPreferences } from "../shared/preference-aware-push";
+import { DocumentReference, Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
+import {
+  isClientCategory,
+  sendPushToUserRespectingPreferences,
+} from "../shared/preference-aware-push";
+import { CLIENT_NOTIFICATION_TYPES } from "./client-notification-types";
+import { mayNotify } from "./notify-authorization";
 import { logAnalyticsEvent } from "../shared/analytics-server";
 
 const MAX_PER_RUN = 200;
@@ -42,6 +47,12 @@ export interface DeliverDeps {
   now?: Date;
   /** Test seam — defaults to the prefs-aware FCM helper. */
   send?: typeof sendPushToUserRespectingPreferences;
+  /** Test seam — defaults to the sender check the callables use. */
+  mayStillNotify?: (
+    senderId: string,
+    userId: string,
+    notificationType: string
+  ) => Promise<boolean>;
 }
 
 export interface DeliverResult {
@@ -52,12 +63,38 @@ export interface DeliverResult {
   total: number;
 }
 
+const GRPC_NOT_FOUND = 5;
+
+/**
+ * An account deletion can remove the document after this run claimed it. There
+ * is then nothing left to mark, and throwing would drop the rest of the run.
+ */
+async function settle(
+  ref: DocumentReference,
+  fields: Record<string, string>
+): Promise<void> {
+  try {
+    await ref.update(fields);
+  } catch (err) {
+    if ((err as { code?: unknown }).code !== GRPC_NOT_FOUND) throw err;
+  }
+}
+
 export async function runDeliverScheduledNotifications(
   deps: DeliverDeps = {}
 ): Promise<DeliverResult> {
   const db = deps.db ?? getFirestore();
   const now = deps.now ?? new Date();
   const send = deps.send ?? sendPushToUserRespectingPreferences;
+  const mayStillNotify =
+    deps.mayStillNotify ??
+    ((senderId, userId, notificationType) =>
+      mayNotify(
+        senderId,
+        userId,
+        CLIENT_NOTIFICATION_TYPES[notificationType]?.request,
+        db
+      ));
   const nowTs = Timestamp.fromDate(now);
 
   const dueSnap = await db
@@ -122,11 +159,24 @@ export async function runDeliverScheduledNotifications(
       continue;
     }
 
+    const senderId = data.senderId as string | undefined;
+    const category = payload.data?.category;
+
     try {
+      // Hours may have passed: a block or an ended friendship since then stops it.
+      if (
+        senderId &&
+        senderId !== userId &&
+        !(await mayStillNotify(senderId, userId, notificationType))
+      ) {
+        await settle(doc.ref, { status: "cancelled" });
+        skipped++;
+        continue;
+      }
       await send(
         userId,
         { title: payload.title, body: payload.body },
-        "reEngagement",
+        isClientCategory(category) ? category : "reEngagement",
         payload.data
       );
       delivered++;
@@ -146,7 +196,7 @@ export async function runDeliverScheduledNotifications(
       if (attemptsAfter >= MAX_ATTEMPTS) {
         // Park. No rollback to `pending` — leave at `failed` so the
         // drainer never picks this up again.
-        await doc.ref.update({
+        await settle(doc.ref, {
           status: "failed",
           failureReason: "max_attempts_exceeded",
         });
@@ -159,7 +209,7 @@ export async function runDeliverScheduledNotifications(
       } else {
         // Roll back so a future run can retry. Attempt count stays
         // bumped — that's the loop guard.
-        await doc.ref.update({ status: "pending" });
+        await settle(doc.ref, { status: "pending" });
       }
       failed++;
     }

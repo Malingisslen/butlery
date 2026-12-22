@@ -13907,7 +13907,7 @@
   "@notifCategoriesSection": {
     "description": "Section overline above the notification category toggles"
   },
-  "notifCategoriesFootnote": "Muted categories still show in the notification inbox – they are only not sent as push.",
+  "notifCategoriesFootnote": "Muted categories still show in the notification inbox – they are only not sent as push. Messages are in the chat.",
   "@notifCategoriesFootnote": {
     "description": "Note under the notification category toggles"
   },

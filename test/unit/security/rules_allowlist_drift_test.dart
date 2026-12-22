@@ -46,8 +46,7 @@
 /// judgement call. An allowlist WIDER than the writer is routinely legitimate:
 /// a Cloud Function writing the same document under the Admin SDK, one of
 /// several client writers the fixture does not model, or a rule deliberately
-/// written ahead of its writer. The `notification_history` set below is itself
-/// a hand-made UNION of a create and two update payloads. An equality assertion
+/// written ahead of its writer. An equality assertion
 /// would redden on every future widening until somebody invented a payload
 /// nothing sends, which is how a guard teaches people to ignore it. If it is
 /// ever added it goes in a SEPARATE test with its own name — never a second
@@ -73,12 +72,16 @@ library;
 
 import 'dart:io';
 
+import 'package:butlery/core/utils/timestamp_provider.dart';
 import 'package:butlery/models/recipe_suggestion.dart';
+import 'package:butlery/repositories/firebase/firebase_notification_history_repository.dart';
 import 'package:butlery/services/account/export/activity_export_manager.dart';
 import 'package:butlery/services/account/export/family_export_manager.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../infrastructure/mocks/production_mocks.dart';
 import 'rules_source.dart';
 import 'rules_writer_keys.dart';
 
@@ -433,6 +436,43 @@ void main() {
     );
   });
 
+  // BUT-2644: a client only marks its own row, so the list that can drift is
+  // the update diff. The keys come from running the repository's two writes.
+  test(
+    'the notification_history marks write exactly what the rule admits',
+    () async {
+      final block = rulesBlock(
+        rules,
+        'match /notification_history/{notificationId}',
+      );
+      expect(
+        block,
+        isNotNull,
+        reason: 'the notification_history block is gone',
+      );
+      expect(block, contains('allow create: if false;'));
+      final list = RegExp(r'hasOnly\(\s*\[([^\]]*)\]').firstMatch(block!);
+      expect(list, isNotNull, reason: 'the update allowlist is gone');
+      final admitted = RegExp(
+        "'([^']+)'",
+      ).allMatches(list!.group(1)!).map((m) => m.group(1)!).toSet();
+
+      final firestore = FakeFirebaseFirestore();
+      final doc = firestore.collection('notification_history').doc('n1');
+      await doc.set({'userId': 'u1'});
+      final repository = FirebaseNotificationHistoryRepository(
+        firestore: firestore,
+        authRepository: FakeAuthRepository()..setAuthState(userId: 'u1'),
+        timestampProvider: const TestTimestampProvider(),
+      );
+      await repository.markNotificationDelivered('n1');
+      await repository.markNotificationOpened('n1');
+      final written = (await doc.get()).data()!.keys.toSet()..remove('userId');
+
+      expect(written, admitted);
+    },
+  );
+
   // Q6-12 = B: the suggester's replacement of a pending suggestion is a diff
   // restriction, `affectedKeys().hasOnly([...])`, not a payload allowlist, so
   // the payload comparison above does not see it. A field the writer adds
@@ -704,6 +744,9 @@ void main() {
     // when set and when undone (both in _knowinglyUncovered), and the member
     // update's affectedKeys().hasOnly, a diff restriction.
     // BUT-2616 added one: the keys().hasOnly over a ping in pingShapeOk().
+    // BUT-2644 swapped one for one on notification_history: the client create's
+    // keys().hasOnly is gone with the create, and the owner's update is now an
+    // affectedKeys().hasOnly, compared against the repository's writes above.
     expect(
       'hasOnly('.allMatches(rules).length,
       92,

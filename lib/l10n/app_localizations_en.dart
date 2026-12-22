@@ -18757,7 +18757,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notifCategoriesFootnote =>
-      'Muted categories still show in the notification inbox – they are only not sent as push.';
+      'Muted categories still show in the notification inbox – they are only not sent as push. Messages are in the chat.';
 
   @override
   String get notifDigestSection => 'Summary';

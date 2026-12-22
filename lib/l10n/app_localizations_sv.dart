@@ -18599,7 +18599,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get notifCategoriesFootnote =>
-      'Avstängda kategorier syns fortfarande i notisinkorgen – de skickas bara inte som push.';
+      'Avstängda kategorier syns fortfarande i notisinkorgen – de skickas bara inte som push. Meddelanden hittar du i chatten.';
 
   @override
   String get notifDigestSection => 'Sammanfattning';

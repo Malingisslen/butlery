@@ -8,7 +8,7 @@ data-subject-access (Art. 15) export treatment. Companion to `account-subcollect
 
 | Collection | Scope field(s) | Contents | Purpose |
 |---|---|---|---|
-| `notification_history` | `userId` | The notification the user received: title/body (what they saw), type, sentAt | Deliver + render notifications; effectiveness correlation |
+| `notification_history` | `userId` (recipient), `senderId` (absent on moderation notices) | The notification the user received: title/body, type, sentAt. Written by the server only (`recipient-inbox.ts`, `moderation-notices.ts`), also when no push went out; chat messages get no row (BUT-2644) | Deliver + render notifications; effectiveness correlation |
 | `notification_batches` | `userId` | Batched-send bookkeeping | Batch/dedupe push delivery |
 | `notification_engagement` | `userId` | Open/click events (`action`, timestamp) | Measure notification effectiveness |
 | `notification_delivery` | `senderId`, `targetUserId` | Per-delivery log: notificationId, sender + target UID, category, type, status, sentAt | Delivery audit / debugging |
@@ -91,8 +91,10 @@ Note the near-collision that hid `users/{uid}/notifications` for so long: the to
 
 ## DPIA note
 Closing the export gap means a deleted user's export ⊇ what the cascade erases for these
-collections (BUT-1396 invariant extended), with the single stated exception of
-`analytics/notifications/effectiveness` above. No new special-category data is introduced. Two
+collections (BUT-1396 invariant extended), with two exceptions:
+`analytics/notifications/effectiveness` above, and the rows a person caused in other people's
+lists, which their erasure removes by `senderId` and their own export does not name (row 35 of
+`article-15-4-balancing-register.md`). No new special-category data is introduced. Two
 third-party data points are exported, both assessed as proportionate under Art. 15(4): another
 user's pseudonymous UID within the data subject's own delivery records (per the decision above),
 and another user's NAME inside the text of a friend-share win-back notification the data

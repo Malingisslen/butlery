@@ -5193,19 +5193,17 @@ service cloud.firestore {
     match /notification_history/{notificationId} {
       allow read, delete: if isAuthenticated()
         && resource.data.userId == request.auth.uid;
-      allow create, update: if isAuthenticated()
-        && request.resource.data.userId == request.auth.uid
-        // BUT-1482 sprint, 2026-08-12: `expireAt` was missing. The writer has
-        // stamped it since 2026-03-24 (a 90-day TTL), four days after this
-        // allowlist was written, and both sibling analytics collections below
-        // already list it. Writer: firebase_notification_history_repository.dart:99.
-        && request.resource.data.keys().hasOnly([
-          'userId', 'notificationId', 'category', 'type', 'data',
-          'sentAt', 'delivered', 'opened', 'deliveredAt', 'openedAt',
-          'expireAt'
-        ])
-        // S2: Limit data field size to prevent abuse
-        && request.resource.data.get('data', {}).size() <= 20;
+      // BUT-2644: a row says what somebody ELSE sent, so only the server
+      // writes one. The person may mark their own row as shown or opened.
+      allow create: if false;
+      allow update: if isAuthenticated()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['delivered', 'deliveredAt', 'opened', 'openedAt'])
+        && request.resource.data.delivered is bool
+        && request.resource.data.opened is bool
+        && request.resource.data.get('deliveredAt', request.time) is timestamp
+        && request.resource.data.get('openedAt', request.time) is timestamp;
     }
 
     // NOTIFICATION BATCHES - Batched notification queue

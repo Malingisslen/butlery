@@ -38,6 +38,7 @@ import { DocumentData, DocumentReference, FieldValue, Firestore, getFirestore } 
 import { getAuth } from "firebase-admin/auth";
 import { Collections } from "../shared/collections";
 import { hashUid } from "../shared/hash-uid";
+import { deleteRowsFromSender } from "../notifications/recipient-inbox";
 
 /**
  * Cap on one mirror's entry count.
@@ -577,5 +578,13 @@ export const syncBlockMirror = onDocumentWritten(
       blockedId,
       Number.isNaN(sourceRev) ? Date.now() : sourceRev,
     );
+
+    // BUT-2644: a new block also takes the blocked person's names and texts out
+    // of the blocker's notification list. After the mirror, so a failure here
+    // never delays the block itself; the retry repeats both.
+    const blockerId = after?.blockerId;
+    if (before === undefined && typeof blockerId === "string" && blockerId) {
+      await deleteRowsFromSender(getFirestore(), blockerId, blockedId);
+    }
   },
 );

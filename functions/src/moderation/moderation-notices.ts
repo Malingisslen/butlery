@@ -3,8 +3,7 @@
  *
  * Each notice is an inbox row plus a push. The row goes in
  * `notification_history`, which is what the app's Aviseringar list reads
- * (`FirebaseNotificationHistoryRepository.getHistory`), in the shape that
- * repository writes; its id is deterministic and it is written in the same
+ * (`FirebaseNotificationHistoryRepository.getHistory`); its id is deterministic and it is written in the same
  * transaction as the decision or the answer, so a retry neither duplicates
  * nor loses it. The push is sent after the commit and may be lost; the row is
  * what the person can always find.
@@ -22,7 +21,6 @@ import { AppealRole } from "./appeals";
 
 export const NOTIFICATION_HISTORY = "notification_history";
 
-/** The client's own writer stamps the same 90 days. */
 export const NOTICE_RETENTION_DAYS = 90;
 
 export const REPORTS_ROUTE: NotificationRoute = "/my_reports";
@@ -102,9 +100,8 @@ export function appealAnsweredNotice(
 }
 
 /**
- * Stages the inbox row. `set` rather than `create`: the id is predictable and
- * the history rules let a client create a row under its own uid, so a row
- * planted there first is overwritten instead of failing the transaction.
+ * Stages the inbox row. `set` rather than `create`: a repeated run writes the
+ * same id again instead of failing the transaction.
  */
 export function stageNotice(
   db: Firestore,

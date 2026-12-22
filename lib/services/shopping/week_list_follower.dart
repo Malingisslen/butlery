@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/services/persistence/account_pref_keys.dart';
 import 'package:butlery/services/shopping/menu_shopping_merge.dart';
 
 /// Runs [sync] for a week once its saves have paused for [pause], so that a
@@ -70,16 +71,25 @@ class WeekListFollower {
 /// The rules the user last confirmed in the merge sheet, kept on the device
 /// so a follow made later, after a restart too, uses the same ones.
 class MenuShoppingOptionsMemory {
-  MenuShoppingOptionsMemory(this._preferences);
+  MenuShoppingOptionsMemory(this._preferences, this._currentUserId);
 
-  static const String _key = 'menu_shopping_last_options';
+  /// Read at each use: the rules are the signed-in person's, so nobody else
+  /// on the phone gets them.
+  final String? Function() _currentUserId;
+
+  String? get _key => AccountPrefKeys.forAccount(
+    AccountPrefKeys.menuShoppingOptions,
+    _currentUserId(),
+  );
 
   /// Null where no device storage is wired: nothing is remembered and the
   /// sheet's drawn defaults are read.
   final SharedPreferences? _preferences;
 
   MenuShoppingMergeOptions read() {
-    final flags = _preferences?.getString(_key)?.split('|');
+    final key = _key;
+    if (key == null) return const MenuShoppingMergeOptions();
+    final flags = _preferences?.getString(key)?.split('|');
     if (flags == null || flags.length != 3) {
       return const MenuShoppingMergeOptions();
     }
@@ -91,10 +101,12 @@ class MenuShoppingOptionsMemory {
   }
 
   Future<void> write(MenuShoppingMergeOptions options) async {
+    final key = _key;
+    if (key == null) return;
     String flag(bool on) => on ? '1' : '0';
     try {
       await _preferences?.setString(
-        _key,
+        key,
         [
           flag(options.mergeDuplicates),
           flag(options.convertUnits),

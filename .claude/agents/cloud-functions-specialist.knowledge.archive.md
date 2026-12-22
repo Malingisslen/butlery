@@ -21748,3 +21748,11 @@ passed, index == tree for both files. Verdict: pass (0 blocking).
 "A work-queue doc the cascade deletes itself (the `account_deletion_requests` tier-2 step) is
 therefore gone on exactly the runs that need a retry, and a lease that is released only "on
 throw" covers just a crash or timeout. Bound the retry, and classify Auth BEFORE the run".
+
+### 2026-12-22 — a truthy non-boolean flag splits a gate from its branch [notifications] (BUT-2644)
+`requireClientNotificationType(data, silent === true)` judged strictly while `dispatchNotification`
+branched on `if (silent)` and the title check on `!silent`. Run against the real code: a payload with
+`silent: "yes"` and type `friend_request_received` passed `assertBatchValid` and went out through
+`dispatchSilent` with the caller's own data keys and zero gate calls. Normalise a client flag once at the
+callable boundary (or refuse a non-boolean), then pass only the boolean on. The refusal tests sent only
+real booleans, so they could not see it.

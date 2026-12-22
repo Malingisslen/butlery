@@ -28675,7 +28675,7 @@ abstract class AppLocalizations {
   /// Note under the notification category toggles
   ///
   /// In sv, this message translates to:
-  /// **'Avstängda kategorier syns fortfarande i notisinkorgen – de skickas bara inte som push.'**
+  /// **'Avstängda kategorier syns fortfarande i notisinkorgen – de skickas bara inte som push. Meddelanden hittar du i chatten.'**
   String get notifCategoriesFootnote;
 
   /// Section overline for the digest frequency row

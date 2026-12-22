@@ -14470,7 +14470,7 @@
   "@notifCategoriesSection": {
     "description": "Section overline above the notification category toggles"
   },
-  "notifCategoriesFootnote": "Avstängda kategorier syns fortfarande i notisinkorgen – de skickas bara inte som push.",
+  "notifCategoriesFootnote": "Avstängda kategorier syns fortfarande i notisinkorgen – de skickas bara inte som push. Meddelanden hittar du i chatten.",
   "@notifCategoriesFootnote": {
     "description": "Note under the notification category toggles"
   },

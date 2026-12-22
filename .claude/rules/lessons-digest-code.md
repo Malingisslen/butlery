@@ -45,3 +45,4 @@ same drift tripwire as the core digest (`knowledge.digestFiles`).
 - Ett behörighetsbevis måste ligga där bara MOTPARTEN kan skriva: fråga vem som kan skriva dokumentet kontrollen läser (BUT-2616, 2026-12-22)
 - Innan servern börjar neka: läs vilket id och vilken status varje klient faktiskt skickar, och vem som kan skriva det halvfärdiga läge en reparation litar på (BUT-2623, 2026-12-22)
 - En träff i registret bevisar inte hela namnet: döm den mot raden som den skrevs, aldrig mot ett redan kapat namn, och låt en oförklarad rest ge INNEHÅLLER men aldrig FRI; pröva regeln på en ny lista skriven efteråt (BUT-2483, 2026-12-21)
+- En kontroll av ett klientvärde returnerar det värde som gäller och anroparen grenar på det, aldrig på råvärdet; nekande servertester skickar även fel typ ("yes", 1, null) (BUT-2644, 2026-12-22)

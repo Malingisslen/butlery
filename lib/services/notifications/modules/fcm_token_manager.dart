@@ -11,6 +11,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:butlery/services/notifications/fcm_service/fcm_platform_setup.dart';
 import 'package:butlery/services/notifications/notification_types.dart';
+import 'package:butlery/services/notifications/push_token_ownership.dart';
+import 'package:butlery/repositories/firebase/queued_write.dart';
 import 'package:butlery/repositories/interfaces/device_repository.dart';
 import 'package:butlery/models/notification_preferences.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -41,7 +43,6 @@ import 'package:butlery/core/utils/log_sanitizer.dart';
 /// - Comprehensive cleanup ensuring proper token deregistration during logout
 /// **Usage Examples:**
 /// ```dart
-/// final tokenManager = FCMTokenManager(userId: ..., repository: ..., messaging: FirebaseMessaging.instance);
 /// // Initialize token management
 /// await tokenManager.initialize();
 /// // Handle token refresh
@@ -55,6 +56,10 @@ class FCMTokenManager {
   final DeviceRepository _repository;
   final String _userId;
   final FirebaseMessaging _messaging;
+  final PushTokenOwnership _ownership;
+
+  /// Set when the user signs out, so a start still under way gets no token.
+  bool _closed = false;
 
   // Token state tracking
   String? _currentToken;
@@ -85,10 +90,12 @@ class FCMTokenManager {
     required String userId,
     required DeviceRepository repository,
     required FirebaseMessaging messaging,
+    required PushTokenOwnership ownership,
     bool? serverPushSupported,
   }) : _repository = repository,
        _userId = userId,
        _messaging = messaging,
+       _ownership = ownership,
        _serverPushSupported =
            serverPushSupported ?? FcmPlatformSetup.serverPushSupported;
 
@@ -127,6 +134,8 @@ class FCMTokenManager {
 
       // Get initial token
       await _refreshToken();
+
+      if (_closed) return;
 
       // Set up token refresh listener
       _setupTokenRefreshListener();
@@ -169,14 +178,24 @@ class FCMTokenManager {
 
   /// Internal token refresh logic
   Future<void> _refreshToken() async {
-    if (!_serverPushSupported) return;
+    if (!_serverPushSupported || _closed) return;
     try {
       AppLogger.debug('🔔 Refreshing FCM token');
+
+      if (!await _ownership.claim(_userId)) return;
+      if (_closed) {
+        await _ownership.releaseFor(_userId);
+        return;
+      }
 
       // Cloud Functions send by FCM token; the FID API (register/onRegistered)
       // needs the server send path moved first (BUT-2508).
       // ignore: deprecated_member_use
       final newToken = await _messaging.getToken();
+      if (_closed) {
+        await _ownership.releaseFor(_userId);
+        return;
+      }
 
       if (newToken == null) {
         AppLogger.warning(
@@ -219,6 +238,7 @@ class FCMTokenManager {
       _tokenRefreshSubscription = _messaging.onTokenRefresh.listen(
         (newToken) async {
           AppLogger.info('🔄 FCM token refreshed automatically');
+          if (_closed || !await _ownership.claim(_userId) || _closed) return;
           _currentToken = newToken;
           _lastTokenRefresh = clock.now();
 
@@ -311,36 +331,6 @@ class FCMTokenManager {
       AppLogger.success('✅ Topic subscriptions updated successfully');
     } catch (e) {
       AppLogger.error('❌ Failed to update topic subscriptions', e);
-    }
-  }
-
-  /// Unsubscribe from all topics (called on logout)
-  Future<void> unsubscribeFromAllTopics() async {
-    if (!_serverPushSupported) return;
-    try {
-      AppLogger.info('🔔 Unsubscribing from all FCM topics');
-
-      // Unsubscribe from all known topics
-      final topics = [
-        'user_$_userId',
-        'system_updates',
-        'social_digest',
-        'recipe_recommendations',
-        'friend_activity',
-      ];
-
-      for (final topic in topics) {
-        try {
-          await _messaging.unsubscribeFromTopic(topic);
-          AppLogger.debug('📋 Unsubscribed from $topic');
-        } catch (e) {
-          AppLogger.warning('⚠️ Failed to unsubscribe from $topic: $e');
-        }
-      }
-
-      AppLogger.success('✅ Unsubscribed from all topics');
-    } catch (e) {
-      AppLogger.error('❌ Failed to unsubscribe from topics', e);
     }
   }
 
@@ -479,10 +469,14 @@ class FCMTokenManager {
     }
   }
 
-  /// Deactivate the current device's token doc in Firestore
+  /// Deactivate the current device's token doc in Firestore. Left in
+  /// Firestore's queue without a connection, so a sign-out does not hang on it.
   Future<void> _deactivateDeviceToken() async {
     try {
-      await _repository.removeOldToken(_userId, await _getDeviceId());
+      await awaitOrLeaveQueued(
+        _repository.removeOldToken(_userId, await _getDeviceId()),
+        what: 'device token at sign-out',
+      );
     } catch (e) {
       AppLogger.warning('⚠️ Failed to deactivate device token: $e');
     }
@@ -586,8 +580,8 @@ class FCMTokenManager {
   /// running the full logout teardown (BUT-754).
   ///
   /// Called by `NotificationService` when push consent is revoked mid-session.
-  /// Distinct from [cleanup]: does NOT unsubscribe topics, mark device
-  /// inactive, or invalidate the token on Google's servers — those are
+  /// Distinct from [cleanup]: does NOT mark device
+  /// inactive or invalidate the token on Google's servers — those are
   /// handled by `PushAccessRevoker.revoke` (SDK + Firestore)
   /// and the persistent device-doc lifecycle. The user remains "logged in"
   /// after a consent revoke; they just shouldn't have a push token sitting
@@ -607,41 +601,22 @@ class FCMTokenManager {
     _lastTokenRefresh = null;
   }
 
-  /// Clean up on user logout
+  /// Clean up on user logout. Topics need no goodbye: they hang on the token,
+  /// and go with it.
   Future<void> cleanup() async {
     if (!_serverPushSupported) return;
-    try {
-      AppLogger.info('🔔 Cleaning up FCM token management');
+    _closed = true;
+    // First: deleting the token makes FCM mint a new one, and the listener
+    // would write that one down for the account that is leaving.
+    await _tokenRefreshSubscription?.cancel();
+    _tokenRefreshSubscription = null;
 
-      // Unsubscribe from all topics
-      await unsubscribeFromAllTopics();
-
-      // Mark current token as inactive
-      if (_currentToken != null) {
-        await _deactivateDeviceToken();
-      }
-
-      // Invalidate token on Google's servers (not just Firestore)
-      try {
-        // ignore: deprecated_member_use
-        await _messaging.deleteToken();
-      } catch (e) {
-        AppLogger.warning('⚠️ Failed to delete FCM token from SDK: $e');
-      }
-
-      // Mark device as inactive
-      try {
-        await _repository.markDeviceInactive(
-          '${_userId}_${await _getDeviceId()}',
-        );
-      } catch (e) {
-        AppLogger.warning('⚠️ Failed to mark device as inactive: $e');
-      }
-
-      AppLogger.success('✅ FCM token cleanup complete');
-    } catch (e) {
-      AppLogger.error('❌ Failed to cleanup FCM tokens', e);
-    }
+    final registered = _currentToken != null;
+    await Future.wait([
+      _ownership.releaseFor(_userId),
+      if (registered) _deactivateDeviceToken(),
+    ]);
+    AppLogger.info('🔔 FCM token cleanup done');
   }
 
   /// Dispose resources
@@ -649,6 +624,9 @@ class FCMTokenManager {
     AppLogger.info(
       '🔔 Disposing FCMTokenManager for user ${_userId.maskedUserId}',
     );
+
+    // A token still on its way must not be written down.
+    _closed = true;
 
     // Cancel token refresh subscription
     _tokenRefreshSubscription?.cancel();

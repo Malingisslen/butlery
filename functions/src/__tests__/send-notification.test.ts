@@ -86,6 +86,12 @@ function makeDeps(state: TestState) {
       ({ action: "proceed", reason: "test-stub" }) as const,
     // Stub the send-event recorder so it doesn't try to hit firestore.
     recordEvent: async () => undefined,
+    // The recipient's list is covered by `notification-inbox.test.ts`.
+    inbox: {
+      newId: () => "row-1",
+      overCap: async () => false,
+      write: async () => true,
+    },
   };
 }
 
@@ -192,6 +198,7 @@ async function runScenarioTests(): Promise<number> {
     const deps = makeDeps(state);
 
     const result = await dispatchNotification({
+      callerUid: "user-sender-1",
       targetUserId: "user-callable-1",
       title: "Hej",
       body: "En vän har skickat dig ett recept",
@@ -199,7 +206,8 @@ async function runScenarioTests(): Promise<number> {
         type: "recipe_shared",
         route: "/recipe",
         targetId: "recipe-123",
-        notificationType: "recipe_shared",
+        // Only a silent type may be sent silently.
+        notificationType: s.silent ? "member_removed" : "recipe_shared",
       },
       silent: s.silent,
       ...deps,
@@ -238,7 +246,7 @@ async function runScenarioTests(): Promise<number> {
       const schemaOk =
         data.route === "/recipe" &&
         data.targetId === "recipe-123" &&
-        data.notificationType === "recipe_shared";
+        data.notificationType === "member_removed";
       if (!schemaOk) {
         failed++;
         console.log(`  FAIL  ${s.name}`);
@@ -252,70 +260,6 @@ async function runScenarioTests(): Promise<number> {
 
     console.log(`  PASS  ${s.name}`);
   }
-  return failed;
-}
-
-/**
- * Extra scenario: the callable receives an unknown notification category
- * via `data.type`.  The helper's contract for unknown categories is
- * "default to allowed" (see `isCategoryAllowed` — non-`reEngagement`
- * branches return `true`).  We verify that:
- *   1. The send actually happens (gate doesn't reject the call)
- *   2. The category passed to the helper is the helper's only typed
- *      literal `'reEngagement'` (because that's all the BUT-438 contract
- *      exposes), and the helper falls back to its default (allow + apply
- *      master/quiet-hours gates only).
- *
- * This is the "unknown-category fall-through" test the sprint C3 brief
- * called out.
- */
-async function runUnknownCategoryFallback(): Promise<number> {
-  const state = makeState({
-    sent: true,
-    reason: "sent",
-    successCount: 1,
-    failureCount: 0,
-  });
-  const deps = makeDeps(state);
-
-  const result = await dispatchNotification({
-    targetUserId: "user-unknown-cat",
-    title: "Okänd kategori",
-    body: "Test av okänd typ",
-    data: {
-      type: "totally_made_up_category_xyz",
-      route: "/recipe",
-      targetId: "recipe-xyz",
-      notificationType: "totally_made_up_category_xyz",
-    },
-    ...deps,
-  });
-
-  let failed = 0;
-
-  if (state.prefAwareCalls.length !== 1) {
-    failed++;
-    console.log(
-      `  FAIL  unknown category falls through to default (allow): ` +
-        `expected 1 helper call, got ${state.prefAwareCalls.length}`
-    );
-  } else if (state.prefAwareCalls[0].category !== "reEngagement") {
-    failed++;
-    console.log(
-      `  FAIL  unknown category falls through to default (allow): ` +
-        `expected category='reEngagement' (the only typed literal), ` +
-        `got '${state.prefAwareCalls[0].category}'`
-    );
-  } else if (!result.success || result.successCount !== 1) {
-    failed++;
-    console.log(
-      `  FAIL  unknown category falls through to default (allow): ` +
-        `success=${result.success} successCount=${result.successCount}`
-    );
-  } else {
-    console.log(`  PASS  unknown category falls through to default (allow)`);
-  }
-
   return failed;
 }
 
@@ -347,6 +291,11 @@ function makeNotifications(count: number): unknown[] {
     targetUserId: `user-${i}`,
     title: "Hej",
     body: "Meddelande",
+    data: {
+      route: "/recipe",
+      targetId: `recipe-${i}`,
+      notificationType: "recipe_shared",
+    },
   }));
 }
 
@@ -748,7 +697,6 @@ async function runTests(): Promise<void> {
 
   let failed = 0;
   failed += await runScenarioTests();
-  failed += await runUnknownCategoryFallback();
   failed += await runPreflightTests();
   failed += await runDefaultEnforcerAuditTest();
   failed += await runSingleSendAuditTest();
@@ -756,7 +704,6 @@ async function runTests(): Promise<void> {
 
   const total =
     scenarios.length +
-    1 +
     preflightCases.length +
     2 +
     batchValidationCases.length;
