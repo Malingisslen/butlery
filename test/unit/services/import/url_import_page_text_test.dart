@@ -230,6 +230,26 @@ void main() {
     });
   });
 
+  test(
+    'short rows reach the recipe through the whole chain (BUT-2636)',
+    () async {
+      const rows = ['2 dl grädde', 'Ål', '🦐', 'Öl', '1 dl mjölk'];
+      final result = await import([
+        for (final line in [
+          'Provgryta',
+          'Ingredienser',
+          ...rows,
+          'Gör så här',
+          'Blanda grädde och mjölk och häll över fisken i grytan.',
+          'Låt koka i 20 minuter tills fisken är klar.',
+        ]) ...[line, ''],
+      ]);
+
+      expect(result.metadata?['successfulTier'], 'RuleBased');
+      expect(result.recipe!.ingredients, rows);
+    },
+  );
+
   test('component headings do not make the page a menu', () async {
     const parts = ['Botten:', 'Fyllning:', 'Glasyr:', 'Garnering:', 'Kräm:'];
     const rows = [

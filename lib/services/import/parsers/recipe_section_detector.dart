@@ -3,6 +3,7 @@
 library;
 
 import 'package:butlery/services/import/parsers/heading_word_lists.dart';
+import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
 import 'package:butlery/utils/text/swedish_word_boundary.dart';
 
 /// Provides section header detection, instruction scoring, and content
@@ -208,10 +209,14 @@ class RecipeSectionDetector {
     final clean = text.trim();
 
     // Too short
-    if (clean.length < 3) return true;
+    if (clean.length < 3) return !HeadingWordLists.isTwoLetterFood(clean);
 
-    // Just "na" or punctuation fragments (common Instagram artifact)
-    if (RegExp(r'^[na\.\s,]+$', caseSensitive: false).hasMatch(clean)) {
+    // Just "na" or punctuation fragments (common Instagram artifact). Whole
+    // words, so "Naan" stays (BUT-2636).
+    if (RegExp(
+      r'^(?:(?:na|n|a)(?![a-zåäö])|[.\s,])+$',
+      caseSensitive: false,
+    ).hasMatch(clean)) {
       return true;
     }
 
@@ -358,15 +363,17 @@ class RecipeSectionDetector {
   /// Validate if text is a valid ingredient
   static bool isValidIngredient(String text) {
     // Must have reasonable length
-    if (text.length < 3 || text.length > 100) return false;
+    if (text.length < 3) return HeadingWordLists.isTwoLetterFood(text);
+    if (text.length > 100) return false;
 
     // Reject if it contains instruction phrases
     if (RegExp(
-      r'(gör\s+så|lös\s+upp|degen|smeten|blandningen|efter\s+gräddning)',
+      r'(gör\s+så|lös\s+upp)',
       caseSensitive: false,
     ).hasMatch(text)) {
       return false;
     }
+    if (_worksOnDough.hasMatch(text) && !_isMeantForDough(text)) return false;
 
     // A lone unit token ("msk", "dl") is an OCR fragment, never an
     // ingredient. A lone short WORD is not rejected: a quantity-less row
@@ -409,6 +416,27 @@ class RecipeSectionDetector {
 
     return hasMeasurement || isSimpleIngredient || isBulletedRow || isItemList;
   }
+
+  static final _worksOnDough = RegExp(
+    r'(degen|smeten|blandningen|efter\s+gräddning)',
+    caseSensitive: false,
+  );
+
+  /// "Smör till degen", "2 ägg i smeten", "Florsocker efter gräddning": the
+  /// row says what the food in front is for (BUT-2636). "Häll i smeten" and
+  /// "Smeten ska vara slät" have a verb, and "Resten av smeten" names no
+  /// purpose.
+  static bool _isMeantForDough(String text) =>
+      _purposeOnDough.hasMatch(text) &&
+      !IngredientRowJudge.opensOnVerb(text) &&
+      !IngredientRowJudge.hasInnerVerb(text);
+
+  static final _purposeOnDough = RegExp(
+    r'^[^\p{L}\p{N}]*[\p{L}\p{N}].*?\s(?:(?:till|i|för)\s(?:.*\s)?'
+    r'(?:degen|smeten|blandningen)|efter\s+gräddning)',
+    caseSensitive: false,
+    unicode: true,
+  );
 
   static final _bulletedRow = RegExp(r'^\s*[-•–*]\s+\S');
 
