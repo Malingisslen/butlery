@@ -708,8 +708,12 @@ void main() {
       // `recipe_image_deletion_undo_test.dart`.
       test('should remove image from state and DEFER storage cleanup '
           '(BUT-932)', () async {
-        const firebaseImageUrl = 'https://firebase.com/storage/image.jpg';
-        imageManager.addUploadedImageUrl(firebaseImageUrl);
+        const firebaseImageUrl =
+            'https://storage.firebase.com/uploaded_image.jpg';
+        await imageManager.uploadImageFromFile(
+          MockFactory.createXFile('/test/image.jpg'),
+          testRecipeId,
+        );
 
         await imageManager.removeImageAndCleanup(firebaseImageUrl);
 
@@ -725,40 +729,6 @@ void main() {
         expect(imageManager.pendingDeleteCount, 0);
       });
 
-      test('should defer cleanup for all HTTP URLs (BUT-932)', () async {
-        // _isUploadedUrl treats all http:// URLs as uploaded (broad matching)
-        const externalUrl = 'https://example.com/image.jpg';
-        imageManager.addUploadedImageUrl(externalUrl);
-
-        await imageManager.removeImageAndCleanup(externalUrl);
-
-        expect(imageManager.imageUrls, isNot(contains(externalUrl)));
-        verifyNever(() => mockStorageService.deleteRecipeImage(any()));
-
-        await imageManager.commitPendingStorageDeletes();
-        verify(
-          () => mockStorageService.deleteRecipeImage(externalUrl),
-        ).called(1);
-      });
-
-      test(
-        'should defer cleanup for google storage images (BUT-932)',
-        () async {
-          const storageUrl = 'https://storage.googleapis.com/image.jpg';
-          imageManager.addUploadedImageUrl(storageUrl);
-
-          await imageManager.removeImageAndCleanup(storageUrl);
-
-          expect(imageManager.imageUrls, isNot(contains(storageUrl)));
-          verifyNever(() => mockStorageService.deleteRecipeImage(any()));
-
-          await imageManager.commitPendingStorageDeletes();
-          verify(
-            () => mockStorageService.deleteRecipeImage(storageUrl),
-          ).called(1);
-        },
-      );
-
       test(
         'should handle commit cleanup failure gracefully (BUT-932)',
         () async {
@@ -766,8 +736,12 @@ void main() {
           // `commitPendingStorageDeletes`: a Storage delete error must NOT
           // break a successful recipe save. Orphan bytes in Storage are
           // acceptable; data loss in the recipe is not.
-          const firebaseImageUrl = 'https://firebase.com/storage/image.jpg';
-          imageManager.addUploadedImageUrl(firebaseImageUrl);
+          const firebaseImageUrl =
+              'https://storage.firebase.com/uploaded_image.jpg';
+          await imageManager.uploadImageFromFile(
+            MockFactory.createXFile('/test/image.jpg'),
+            testRecipeId,
+          );
           when(
             () => mockStorageService.deleteRecipeImage(any()),
           ).thenThrow(Exception('Delete error'));
@@ -780,62 +754,6 @@ void main() {
           expect(imageManager.pendingDeleteCount, 0);
         },
       );
-
-      test('should clear all images and cleanup storage', () async {
-        // Arrange
-        final mixedUrls = [
-          'https://firebase.com/storage/image1.jpg',
-          'https://example.com/image2.jpg',
-          'https://storage.googleapis.com/image3.jpg',
-        ];
-        imageManager.setImageUrls(mixedUrls);
-
-        // Act
-        await imageManager.clearAllImages();
-
-        // Assert
-        expect(imageManager.imageUrls, isEmpty);
-
-        // _isUploadedUrl treats all HTTP URLs as uploaded, so all get cleanup
-        verify(
-          () => mockStorageService.deleteRecipeImage(mixedUrls[0]),
-        ).called(1);
-        verify(
-          () => mockStorageService.deleteRecipeImage(mixedUrls[1]),
-        ).called(1);
-        verify(
-          () => mockStorageService.deleteRecipeImage(mixedUrls[2]),
-        ).called(1);
-      });
-
-      test('should handle cleanup failures during clear all', () async {
-        // Arrange
-        final uploadedUrls = [
-          'https://firebase.com/storage/image1.jpg',
-          'https://firebase.com/storage/image2.jpg',
-        ];
-        imageManager.setImageUrls(uploadedUrls);
-
-        // First cleanup succeeds, second fails
-        when(
-          () => mockStorageService.deleteRecipeImage(uploadedUrls[0]),
-        ).thenAnswer((_) async {});
-        when(
-          () => mockStorageService.deleteRecipeImage(uploadedUrls[1]),
-        ).thenThrow(Exception('Delete error'));
-
-        // Act - should not throw
-        await imageManager.clearAllImages();
-
-        // Assert
-        expect(imageManager.imageUrls, isEmpty);
-        verify(
-          () => mockStorageService.deleteRecipeImage(uploadedUrls[0]),
-        ).called(1);
-        verify(
-          () => mockStorageService.deleteRecipeImage(uploadedUrls[1]),
-        ).called(1);
-      });
     });
 
     group('Image Validation', () {
@@ -1221,10 +1139,6 @@ void main() {
         // 5. Remove and cleanup
         await imageManager.removeImageAndCleanup(imageManager.imageUrls.first);
         expect(imageManager.imageUrls.length, equals(2));
-
-        // 6. Clear all
-        await imageManager.clearAllImages();
-        expect(imageManager.imageUrls, isEmpty);
       });
 
       test('should handle error recovery workflow', () async {

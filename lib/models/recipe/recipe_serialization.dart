@@ -85,25 +85,55 @@ class RecipeSerialization {
   /// ([RecipeCore.sourceText]), beside [toJson]'s keys.
   static const String deviceSourceTextKey = 'sourceText';
 
+  /// Where the photos the user removed ([RecipeCore.removedPhotoUrls]) are
+  /// kept, in the device's own copy and beside `core` in Firestore. The server
+  /// function reads the same name.
+  static const String removedPhotosKey = 'removedPhotoUrls';
+
   /// The device's own copy of [recipe], the offline queue's row: [toJson]
-  /// plus the page text, which nothing else serializes. Read back with
-  /// [fromDeviceJson] by the queue's sender, so a recipe saved offline right
-  /// after its import still writes its page text when it reaches the server.
+  /// plus the page text and the removed photos, which nothing else
+  /// serializes. Read back with [fromDeviceJson] by the queue's sender, so a
+  /// recipe saved offline still hands both over when it reaches the server.
   static Map<String, dynamic> toDeviceJson(Recipe recipe) {
     final json = toJson(recipe);
     final text = recipe.core.sourceText;
     if (text != null) json[deviceSourceTextKey] = text;
+    final removed = recipe.core.removedPhotoUrls;
+    if (removed != null && removed.isNotEmpty) json[removedPhotosKey] = removed;
     return json;
   }
 
-  /// [fromJson] plus the page text [toDeviceJson] kept.
+  /// Carries over to [json], a new save's device row, what [unsent], the row
+  /// it replaces, holds for the server and the save itself was read back
+  /// without: the page text and the removed photos.
+  static void keepUnsent(
+    Map<String, dynamic> json,
+    Map<String, dynamic> unsent,
+  ) {
+    final text = unsent[deviceSourceTextKey];
+    if (text is String) json.putIfAbsent(deviceSourceTextKey, () => text);
+    final removed = {
+      ..._removedPhotos(unsent),
+      ..._removedPhotos(json),
+    };
+    if (removed.isNotEmpty) json[removedPhotosKey] = removed.toList();
+  }
+
+  static List<String> _removedPhotos(Map<String, dynamic> json) {
+    final links = json[removedPhotosKey];
+    return links is List ? links.whereType<String>().toList() : const [];
+  }
+
+  /// [fromJson] plus the page text and removed photos [toDeviceJson] kept.
   static Recipe fromDeviceJson(Map<String, dynamic> json) {
     final recipe = fromJson(json);
     final text = json[deviceSourceTextKey];
-    if (text is! String) return recipe;
+    final removed = _removedPhotos(json);
+    if (text is! String && removed.isEmpty) return recipe;
     return Recipe(
       core: recipe.core.copyWith(
-        sourceText: text,
+        sourceText: text is String ? text : null,
+        removedPhotoUrls: removed.isEmpty ? null : removed,
         updatedAt: recipe.core.updatedAt,
       ),
       type: recipe.type,

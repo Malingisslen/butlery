@@ -962,6 +962,46 @@ void main() {
     });
   });
 
+  group('newPersonalFrom and removed photos (BUT-2640)', () {
+    const photo = 'https://example.com/a.jpg';
+    Recipe draft(String createdBy) => RecipeFactory.createQuickPersonal(
+      title: 'Bullar',
+      ingredients: const ['mjöl'],
+      instructions: const ['baka'],
+    ).copyWith(createdBy: createdBy)..core.removedPhotoUrls = [photo];
+
+    test('the owner\'s own new recipe still names them', () {
+      for (final createdBy in ['', 'u1']) {
+        expect(
+          RecipeFactory.newPersonalFrom(
+            draft(createdBy),
+            ownerId: 'u1',
+          ).core.removedPhotoUrls,
+          [photo],
+          reason: 'createdBy "$createdBy"',
+        );
+      }
+    });
+
+    test('a copy under a new id, or of someone else\'s recipe, does not', () {
+      expect(
+        RecipeFactory.newPersonalFrom(
+          draft('u1'),
+          ownerId: 'u1',
+          id: 'copy',
+        ).core.removedPhotoUrls,
+        isNull,
+      );
+      expect(
+        RecipeFactory.newPersonalFrom(
+          draft('u2'),
+          ownerId: 'u1',
+        ).core.removedPhotoUrls,
+        isNull,
+      );
+    });
+  });
+
   group('newPersonalFrom and allergen corrections (BUT-2607)', () {
     const allergens = {
       'nötter': TriState.contains,

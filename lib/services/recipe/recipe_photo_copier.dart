@@ -204,6 +204,18 @@ class RecipePhotoCopier extends BaseService {
     ?recipe.core.heirloom?.sourceImageUrl,
   };
 
+  /// Whether [thumbnail] is the small version of the recipe photo [photo].
+  static bool isThumbnailOf(String thumbnail, String photo) {
+    final small = _recipePhoto(thumbnail);
+    final full = _recipePhoto(photo);
+    return small != null &&
+        full != null &&
+        small.isThumbnail &&
+        !full.isThumbnail &&
+        small.ownerId == full.ownerId &&
+        small.stem == full.stem;
+  }
+
   static final _recipePhotoPath = RegExp(r'^users/([^/]+)/recipes/(.+)$');
 
   /// Whose recipe photo [url] is, or null when it is not one: an imported

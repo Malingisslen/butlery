@@ -12,10 +12,12 @@
 
 import { DocumentData, DocumentSnapshot, FieldValue, Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
+import { getStorage } from "firebase-admin/storage";
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { logger } from "firebase-functions/logger";
 import { Collections } from "../shared/collections";
 import { ACCOUNT_MATURITY_MS } from "../shared/caller-eligibility";
+import { deleteRemovedPhotos, RemovedPhotosDeps } from "../cleanup/removed-photos";
 import { erasureUnderway } from "../social/hold-shares-on-block";
 import { markHouseholdIndexDirty, MarkResult } from "../family/household-recipe-index-store";
 import {
@@ -293,10 +295,12 @@ async function prunePublicPhotos(
   if (pending > 0) throw new PublicPhotosPendingError();
 }
 
-/** The two steps a recipe write runs; injectable for tests. */
+/** The steps a recipe write runs; injectable for tests. */
 export interface RecipeWriteSteps {
   /** Hushållet del 3b: marks the recipe for its owner's shared index. */
   markHouseholdIndex: (uid: string, recipeId: string, before: Data | null, after: Data | null) => Promise<MarkResult>;
+  /** BUT-2640: deletes the photos the write names as removed. */
+  deleteRemovedPhotos: (uid: string, recipeId: string, after: Data | null) => Promise<unknown>;
   syncPublicCopy: (uid: string, recipeId: string) => Promise<void>;
 }
 
@@ -311,8 +315,10 @@ export class HouseholdIndexMarkFailedError extends Error {
 /**
  * The trigger's body. The household index step comes before the returns
  * below, so a private recipe reaches its owner's shared index. A failed mark
- * does not stop the public-copy sync; it is thrown afterwards, and both
- * steps are safe to run again on redelivery.
+ * does not stop the public-copy sync; it is thrown afterwards, and every
+ * step is safe to run again on redelivery. The removed photos come last and
+ * are handled also when the sync throws; a failed photo delete is logged and
+ * waits for the recipe's next write (`removed-photos`).
  */
 export async function handleRecipeWritten(
   steps: RecipeWriteSteps,
@@ -327,8 +333,29 @@ export async function handleRecipeWritten(
   } catch {
     mark = "failed";
   }
-  await syncPublicStep(steps, uid, recipeId, before, after);
+  try {
+    await syncPublicStep(steps, uid, recipeId, before, after);
+  } finally {
+    await removedPhotosStep(steps, uid, recipeId, after);
+  }
   if (mark === "failed") throw new HouseholdIndexMarkFailedError();
+}
+
+/** Never throws, so it cannot replace an error the public sync threw. */
+async function removedPhotosStep(
+  steps: RecipeWriteSteps,
+  uid: string,
+  recipeId: string,
+  after: Data | null,
+): Promise<void> {
+  try {
+    await steps.deleteRemovedPhotos(uid, recipeId, after);
+  } catch (err) {
+    logger.error("removed_photos.failed", {
+      recipeId,
+      errName: err instanceof Error ? err.name : typeof err,
+    });
+  }
 }
 
 async function syncPublicStep(
@@ -356,6 +383,16 @@ export const syncPublicRecipe = onDocumentWritten(
     await handleRecipeWritten({
       markHouseholdIndex: (owner, recipe, b, a) =>
         markHouseholdIndexDirty(getFirestore(), owner, recipe, b, a),
+      deleteRemovedPhotos: (owner, recipe, a) =>
+        deleteRemovedPhotos(
+          {
+            db: getFirestore() as unknown as RemovedPhotosDeps["db"],
+            bucket: getStorage().bucket(),
+          },
+          owner,
+          recipe,
+          a,
+        ),
       syncPublicCopy,
     }, uid, recipeId, before, after);
   },

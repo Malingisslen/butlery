@@ -12,6 +12,7 @@ import 'package:collection/collection.dart';
 
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/core/exceptions/repository_exception.dart';
+import 'package:butlery/models/recipe/recipe_serialization.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/firebase/modules/firestore_transaction_boundary.dart';
 import 'package:butlery/services/parsing/sanitizers/recipe_sanitizer.dart';
@@ -115,7 +116,11 @@ class RecipeRevisionOperations {
   }
 
   /// Both sides through the same serializer, so a difference in how a value
-  /// is stored (a Timestamp against a DateTime) is not taken for an edit.
+  /// is stored (a Timestamp against a DateTime) is not taken for an edit. The
+  /// removed photos are a request to the server, not content.
   bool _sameContent(Map<String, dynamic> sent, Recipe server) =>
-      const DeepCollectionEquality().equals(sent, toFirestore(server));
+      const DeepCollectionEquality().equals(
+        {...sent}..remove(RecipeSerialization.removedPhotosKey),
+        toFirestore(server),
+      );
 }

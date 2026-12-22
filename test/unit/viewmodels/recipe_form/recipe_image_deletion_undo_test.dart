@@ -4,19 +4,26 @@
 //   - restoreLastImageDeletion walks LIFO and cancels the pending delete
 //   - commitPendingStorageDeletes drains the queue exactly once and resets
 //     undo history
+//   - BUT-2640: the app deletes only photos this form uploaded and never
+//     saved; beginSave names the other removed photos for the server
 //
 // These behaviors protect the user's Storage bytes from mis-taps on the
 // trash icon and prevent orphaned deletes when the form is abandoned
 // without saving.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
+import 'package:butlery/services/image_picker_service.dart';
 import 'package:butlery/services/storage_service.dart';
 import 'package:butlery/services/upload/image_upload_service.dart';
 import 'package:butlery/viewmodels/recipe_form/recipe_image_manager.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
@@ -24,21 +31,36 @@ import '../../../infrastructure/factories/mock_factory.dart';
 
 class _MockImageUploadService extends Mock implements ImageUploadService {}
 
+class _FakeContext extends Fake implements BuildContext {}
+
+/// The first bytes of a JPEG, enough for the form's content check.
+const _jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0, 16, 0x4A, 0x46, 0x49, 0x46, 0, 1];
+
+String _own(String name) =>
+    'https://firebasestorage.googleapis.com/v0/b/'
+    'butlery-prod.firebasestorage.app/o/users%2Fu1%2Frecipes%2F$name.jpg'
+    '?alt=media&token=t';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late RecipeImageManager imageManager;
   late StorageService mockStorageService;
   late _MockImageUploadService mockUploadService;
+  late ImagePickerService mockPickerService;
 
   setUpAll(() async {
     production.ServiceLocator.initialize(DIContainer());
+    registerFallbackValue(File('/tmp/fallback.jpg'));
+    registerFallbackValue(Uint8List(0));
+    registerFallbackValue(ImageSource.gallery);
   });
 
   setUp(() async {
     await TestServiceLocator.initialize();
     mockStorageService = MockFactory.createStorageService();
     mockUploadService = _MockImageUploadService();
+    mockPickerService = MockFactory.createImagePickerService();
     when(
       () => mockStorageService.deleteRecipeImage(any()),
     ).thenAnswer((_) async {});
@@ -46,7 +68,7 @@ void main() {
     imageManager = RecipeImageManager(
       uploadService: mockUploadService,
       storageService: mockStorageService,
-      imagePickerService: MockFactory.createImagePickerService(),
+      imagePickerService: mockPickerService,
     );
   });
 
@@ -58,6 +80,21 @@ void main() {
     }
     await TestServiceLocator.reset();
   });
+
+  /// A photo picked and uploaded in this form.
+  Future<void> upload(String url) async {
+    when(
+      () => mockUploadService.uploadImage(
+        file: any(named: 'file'),
+        userId: any(named: 'userId'),
+      ),
+    ).thenAnswer((_) async => UploadResult.success(url));
+    await imageManager.uploadImageFromFile(
+      MockFactory.createXFile('/tmp/picked.jpg'),
+      'r1',
+    );
+    expect(imageManager.imageUrls, contains(url), reason: 'premise');
+  }
 
   group('Ångra puts the picture back where it was', () {
     test('a removed cover is the cover again after Ångra', () async {
@@ -115,8 +152,8 @@ void main() {
     test('remove A, remove B, undo → B restored, A still pending', () async {
       const urlA = 'https://firebase.com/storage/a.jpg';
       const urlB = 'https://firebase.com/storage/b.jpg';
-      imageManager.addUploadedImageUrl(urlA);
-      imageManager.addUploadedImageUrl(urlB);
+      await upload(urlA);
+      await upload(urlB);
 
       await imageManager.removeImageAndCleanup(urlA);
       await imageManager.removeImageAndCleanup(urlB);
@@ -156,7 +193,7 @@ void main() {
 
     test('restore removes the URL from the pending-delete queue', () async {
       const url = 'https://firebase.com/storage/img.jpg';
-      imageManager.addUploadedImageUrl(url);
+      await upload(url);
 
       await imageManager.removeImageAndCleanup(url);
       imageManager.restoreLastImageDeletion();
@@ -186,8 +223,8 @@ void main() {
       () async {
         const urlA = 'https://firebase.com/storage/a.jpg';
         const urlB = 'https://firebase.com/storage/b.jpg';
-        imageManager.addUploadedImageUrl(urlA);
-        imageManager.addUploadedImageUrl(urlB);
+        await upload(urlA);
+        await upload(urlB);
         await imageManager.removeImageAndCleanup(urlA);
         await imageManager.removeImageAndCleanup(urlB);
 
@@ -210,7 +247,7 @@ void main() {
       // The recipe doc already excludes the URL — worst case is an unused
       // blob in Storage, which is recoverable later.
       const url = 'https://firebase.com/storage/img.jpg';
-      imageManager.addUploadedImageUrl(url);
+      await upload(url);
       await imageManager.removeImageAndCleanup(url);
       when(
         () => mockStorageService.deleteRecipeImage(any()),
@@ -238,5 +275,194 @@ void main() {
         expect(imageManager.pendingDeleteCount, 0); // undo cleared too
       },
     );
+  });
+
+  group('a saved photo is for the server to delete (BUT-2640)', () {
+    test('the app names it for the server and never deletes it', () async {
+      final kept = _own('kept');
+      final removed = _own('removed');
+      imageManager.setUploadedImageUrls([kept, removed]);
+      await imageManager.removeImageAndCleanup(removed);
+
+      expect(imageManager.beginSave([kept]), [removed]);
+      await imageManager.commitPendingStorageDeletes();
+
+      verifyNever(() => mockStorageService.deleteRecipeImage(any()));
+      expect(imageManager.pendingDeleteCount, 0);
+      expect(imageManager.beginSave([kept]), isEmpty, reason: 'named once');
+    });
+
+    test(
+      'an own upload never saved is deleted by the app, not named',
+      () async {
+        final url = _own('new');
+        await upload(url);
+        await imageManager.removeImageAndCleanup(url);
+
+        expect(imageManager.beginSave(const []), isEmpty);
+        await imageManager.commitPendingStorageDeletes();
+
+        verify(() => mockStorageService.deleteRecipeImage(url)).called(1);
+      },
+    );
+
+    test('an own upload that a save has carried is left to the server, also '
+        'when that save reported a failure', () async {
+      final url = _own('new');
+      await upload(url);
+      imageManager.beginSave([url]);
+
+      await imageManager.removeImageAndCleanup(url);
+      expect(imageManager.beginSave(const []), [url]);
+      await imageManager.commitPendingStorageDeletes();
+
+      verifyNever(() => mockStorageService.deleteRecipeImage(any()));
+    });
+
+    test('a failed save names the photo again at the next one', () async {
+      final url = _own('a');
+      imageManager.setUploadedImageUrls([url]);
+      await imageManager.removeImageAndCleanup(url);
+
+      expect(imageManager.beginSave(const []), [url]);
+      expect(imageManager.beginSave(const []), [url]);
+    });
+
+    test('a photo put back is not named', () async {
+      final a = _own('a');
+      final b = _own('b');
+      imageManager.setUploadedImageUrls([a, b]);
+      await imageManager.removeImageAndCleanup(a);
+      imageManager.restoreLastImageDeletion();
+      await imageManager.removeImageAndCleanup(b);
+      imageManager.addUploadedImageUrl(b);
+
+      expect(imageManager.beginSave(imageManager.validImageUrls), isEmpty);
+    });
+
+    test('a photo removed while the save is under way waits for the next '
+        'save', () async {
+      final a = _own('a');
+      final b = _own('b');
+      imageManager.setUploadedImageUrls([a, b]);
+      await imageManager.removeImageAndCleanup(a);
+      imageManager.beginSave([b]);
+      await imageManager.removeImageAndCleanup(b);
+
+      await imageManager.commitPendingStorageDeletes();
+
+      expect(imageManager.pendingDeleteCount, 1, reason: 'b can be undone');
+      expect(imageManager.beginSave(const []), [b]);
+    });
+
+    test('a picture from a web page is neither named nor deleted', () async {
+      const url = 'https://example.com/picture.jpg';
+      imageManager.setUploadedImageUrls([url]);
+      await imageManager.removeImageAndCleanup(url);
+
+      expect(imageManager.beginSave(const []), isEmpty);
+      await imageManager.commitPendingStorageDeletes();
+      verifyNever(() => mockStorageService.deleteRecipeImage(any()));
+    });
+  });
+
+  group('a photo uploaded in the background is the app\'s to delete until a '
+      'save carries it (BUT-2640)', () {
+    late Directory dir;
+
+    setUp(() async {
+      dir = await Directory.systemTemp.createTemp('recipe_images');
+    });
+
+    tearDown(() async {
+      await dir.delete(recursive: true);
+    });
+
+    /// Completes when the form shows [url] as an uploaded photo.
+    Future<void> shown(String url) {
+      final done = Completer<void>();
+      void check() {
+        if (!done.isCompleted && imageManager.validImageUrls.contains(url)) {
+          done.complete();
+        }
+      }
+
+      imageManager.addListener(check);
+      check();
+      return done.future.timeout(const Duration(seconds: 5));
+    }
+
+    Future<void> expectDeletedByTheApp(String url) async {
+      await imageManager.removeImageAndCleanup(url);
+
+      expect(imageManager.beginSave(const []), isEmpty);
+      await imageManager.commitPendingStorageDeletes();
+      verify(() => mockStorageService.deleteRecipeImage(url)).called(1);
+    }
+
+    test('a picked file', () async {
+      final url = _own('picked');
+      final file = await File('${dir.path}/picked.jpg').writeAsBytes(_jpeg);
+      when(
+        () => mockUploadService.uploadImage(
+          file: any(named: 'file'),
+          userId: any(named: 'userId'),
+          onProgress: any(named: 'onProgress'),
+        ),
+      ).thenAnswer((_) async => UploadResult.success(url));
+
+      await imageManager.uploadMultipleImages([XFile(file.path)], 'r1');
+      await shown(url);
+
+      await expectDeletedByTheApp(url);
+    });
+
+    test('a picture picked in a browser, a blob: address', () async {
+      final url = _own('blob');
+      final previous = Directory.current;
+      // A blob: address is read through XFile; here a file of that name
+      // stands in for the browser's data.
+      Directory.current = dir;
+      addTearDown(() => Directory.current = previous);
+      await File('blob:picked').writeAsBytes(_jpeg);
+      when(
+        () => mockPickerService.pickImageWithOutcome(
+          any(),
+          rationale: any(named: 'rationale'),
+          enableCrop: any(named: 'enableCrop'),
+        ),
+      ).thenAnswer(
+        (_) async => ImagePickOutcome(
+          permission: OsPermissionOutcome.granted,
+          files: [File('blob:picked')],
+        ),
+      );
+      when(
+        () => mockUploadService.uploadImageFromBytes(
+          bytes: any(named: 'bytes'),
+          userId: any(named: 'userId'),
+          fileName: any(named: 'fileName'),
+        ),
+      ).thenAnswer((_) async => UploadResult.success(url));
+
+      await imageManager.pickImageFromGallery(_FakeContext(), askAgain: true);
+      await shown(url);
+
+      await expectDeletedByTheApp(url);
+    });
+
+    test('a waiting file sent when the recipe is saved', () async {
+      final url = _own('waiting');
+      final file = File('${dir.path}/waiting.jpg');
+      when(
+        () => mockStorageService.uploadRecipeImage(file, 'r1'),
+      ).thenAnswer((_) async => ImageUploadResult(imageUrl: url));
+      imageManager.addPendingImage(file);
+
+      await imageManager.uploadPendingImagesInBackground('r1');
+      expect(imageManager.validImageUrls, [url], reason: 'premise');
+
+      await expectDeletedByTheApp(url);
+    });
   });
 }

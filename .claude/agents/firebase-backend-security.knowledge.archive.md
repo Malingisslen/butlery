@@ -11971,3 +11971,13 @@ uploaded files stay in the first account's folder, since `deleteImage` refuses a
 and delete limbs are `isOwner(userId)`, so an absent document reads fine; `deleteParkedOwnerFields`
 reads recipe, copy and parked document in one transaction, so it sees either the copy or the
 restored recipe. Rules read, not run on the emulator. No new principle.
+
+## 2026-12-22 — BUT-2640 `removedPhotoUrls` (gate review of the staged lib/ files)
+
+The form names removed photos beside `core`; `FirebaseRecipeRepository.toFirestore` sends them with
+`arrayUnion`, the device row keeps them (`toDeviceJson`, `keepUnsent`). Traced: the recipe create and
+update limbs are `isOwner(userId)` with no key allowlist, so only the owner can name a photo and no
+rule change is needed; `cookCountUndoBoundToEventDelete` is untouched, since no undo write carries
+the field; `Recipe.copyWith` keeps the value through sanitizing and normalizing; `_sameContent`
+ignores it. The recipe object saved from the form stays in the in-memory list with the value, so a
+later whole save can name the photo again; the server's holder check decides each time.

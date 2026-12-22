@@ -298,6 +298,9 @@ class RecipeFactory {
         relatedRecipeIds: foreign ? null : core.relatedRecipeIds,
         sourceArtefact: foreign ? null : core.sourceArtefact,
         sourceText: foreign ? null : core.sourceText,
+        // A first save tried again still names the photos removed since; a
+        // copy under a new id never had them (BUT-2640).
+        removedPhotoUrls: foreign || id != null ? null : core.removedPhotoUrls,
         instructionSections: core.instructionSections,
         // A part's status always travels, so a missing part stays missing;
         // its link to someone else's recipe does not.

@@ -48,6 +48,8 @@ const _notTheSame = {
 const _notStored = {
   // In `users/{uid}/recipe_source_texts/{recipeId}`, by the recipe's id.
   'sourceText',
+  // Beside the core, until the server has handled them (BUT-2640).
+  'removedPhotoUrls',
   // Worked out on each read.
   'dataIntegrityStatus',
 };
