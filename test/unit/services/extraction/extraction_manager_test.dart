@@ -1,9 +1,8 @@
 /// Unit tests for ExtractionManager - URL content extraction orchestration
 ///
 /// Tests extraction pipeline including:
-/// - Platform detection and URL conversion
+/// - Platform detection
 /// - Web scraping orchestration
-/// - Singleton management
 /// - Error handling for unsupported platforms
 library;
 

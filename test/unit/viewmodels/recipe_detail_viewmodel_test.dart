@@ -190,12 +190,6 @@ void main() {
         expect(viewModel.error, isNull);
         expect(viewModel.hasError, isFalse);
       });
-
-      test('should register service listener on initialization', () {
-        // Assert - implicit through viewModel creation
-        // The fact that viewModel is created successfully proves listener registration
-        expect(viewModel, isNotNull);
-      });
     });
 
     group('Recipe Display Properties', () {
