@@ -99,13 +99,13 @@ void main() {
   late MockUnifiedFriendsService friendsService;
   final savedCopies = <Recipe>[];
   var copySucceeds = true;
-  bool Function(String)? askedStillThere;
+  Future<bool> Function(String)? askedStillThere;
   String? madeId;
 
   setUpAll(() async {
     registerFallbackValue(_FakeSharedRecipeArg());
     registerFallbackValue(() async => null as String?);
-    registerFallbackValue((String _) => false);
+    registerFallbackValue((String _) async => false);
     await BaseUnitTest.setupUnitWithProductionLocator();
   });
 
@@ -137,7 +137,8 @@ void main() {
         stillThere: any(named: 'stillThere'),
       ),
     ).thenAnswer((i) async {
-      askedStillThere = i.namedArguments[#stillThere] as bool Function(String);
+      askedStillThere =
+          i.namedArguments[#stillThere] as Future<bool> Function(String);
       return madeId =
           await (i.namedArguments[#makeCopy] as Future<String?> Function())();
     });
@@ -167,7 +168,7 @@ void main() {
           ? RecipeOperationResult.success('ok')
           : RecipeOperationResult.failure('nope');
     },
-    hasOwnRecipe: (id) => savedCopies.any((r) => r.id == id),
+    hasOwnRecipe: (id) async => savedCopies.any((r) => r.id == id),
   );
 
   group('loadContentFromRepository', () {
@@ -500,6 +501,7 @@ void main() {
         () => coordinator.joinSharedRecipe(
           sharedRecipeId: any(named: 'sharedRecipeId'),
           newTitle: any(named: 'newTitle'),
+          copyId: any(named: 'copyId'),
         ),
       ).thenAnswer((_) async => result);
     }
@@ -523,7 +525,11 @@ void main() {
       expect(copy.id, isNot('orig-i1'));
       expect(copy.heirloom, isNull);
       verify(
-        () => coordinator.joinSharedRecipe(sharedRecipeId: 'i1', newTitle: 'A'),
+        () => coordinator.joinSharedRecipe(
+          sharedRecipeId: 'i1',
+          newTitle: 'A',
+          copyId: copy.id,
+        ),
       ).called(1);
       vm.dispose();
     });
@@ -550,6 +556,7 @@ void main() {
         () => coordinator.joinSharedRecipe(
           sharedRecipeId: 'i6',
           newTitle: any(named: 'newTitle'),
+          copyId: 'earlier-copy',
         ),
       ).called(1);
       vm.dispose();
@@ -563,8 +570,8 @@ void main() {
       await vm.importSharedRecipe(_recipe(id: 'i7'));
 
       expect(madeId, savedCopies.single.id);
-      expect(askedStillThere!(madeId!), isTrue);
-      expect(askedStillThere!('some-other-recipe'), isFalse);
+      expect(await askedStillThere!(madeId!), isTrue);
+      expect(await askedStillThere!('some-other-recipe'), isFalse);
       vm.dispose();
     });
 
@@ -574,9 +581,17 @@ void main() {
       stubMark('i8');
       final recipes = _MockRecipeService();
       when(
-        () => recipes.getRecipeById('kept'),
-      ).thenReturn(_recipeWithIngredients(const []));
-      when(() => recipes.getRecipeById('deleted')).thenReturn(null);
+        () => recipes.fetchFriendRecipe(
+          ownerId: _kCurrentUid,
+          recipeId: 'kept',
+        ),
+      ).thenAnswer((_) async => _recipeWithIngredients(const []));
+      when(
+        () => recipes.fetchFriendRecipe(
+          ownerId: _kCurrentUid,
+          recipeId: 'deleted',
+        ),
+      ).thenAnswer((_) async => null);
       TestServiceLocator.registerMock<UnifiedRecipeService>(recipes);
 
       final vm = SharedRecipeViewModel(
@@ -585,8 +600,8 @@ void main() {
       );
       await vm.importSharedRecipe(_recipe(id: 'i8'));
 
-      expect(askedStillThere!('kept'), isTrue);
-      expect(askedStillThere!('deleted'), isFalse);
+      expect(await askedStillThere!('kept'), isTrue);
+      expect(await askedStillThere!('deleted'), isFalse);
       vm.dispose();
     });
 
@@ -602,6 +617,7 @@ void main() {
         () => coordinator.joinSharedRecipe(
           sharedRecipeId: any(named: 'sharedRecipeId'),
           newTitle: any(named: 'newTitle'),
+          copyId: any(named: 'copyId'),
         ),
       );
       vm.dispose();
@@ -619,6 +635,7 @@ void main() {
         () => coordinator.joinSharedRecipe(
           sharedRecipeId: any(named: 'sharedRecipeId'),
           newTitle: any(named: 'newTitle'),
+          copyId: any(named: 'copyId'),
         ),
       );
       vm.dispose();

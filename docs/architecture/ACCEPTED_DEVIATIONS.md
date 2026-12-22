@@ -8924,3 +8924,15 @@ först": at least 14 reads per removed photo, and photos removed offline are del
 - The link kept with the recipe is the post's address without the query, which names the person who shared it.
 - Links in an Instagram text are not followed: the privacy policy says that only of YouTube and TikTok.
 - Not measured: more than three posts, and how the page answers a phone that has opened many.
+
+## BUT-2642 — an import mark names the copy it made, and the share's members can read it (2026-12-22, default taken, awaiting Malin)
+
+**2026-12-22 — `targetId` on `shared_content/{id}/engagements/{uid}` holds the id of the recipe copy that person saved (BUT-2642).** Without it the app could not find the copy after a restart, and saving the same share again gave a second one.
+
+**Who can read it.** `firestore.rules` lets the sharer and everyone in the share read the marks. The app shows the id to nobody.
+
+**What the id allows.** Not reading the recipe: that needs the owner, a member permission or a household grant. A hand-rolled client can file a report (BUT-907), a comment or a rating on the copy, because those create rules do not check that the writer can read the recipe.
+
+**Not done:** narrowing the marks' read rule to the person themselves, which first needs a check of what lists the marks for menus and shopping lists.
+
+**Rejected:** a fixed recipe id made from the user and the share. `users/{uid}/trash` refuses a second row under the same id, so a copy saved again after a delete could not be deleted until the first row was gone.
