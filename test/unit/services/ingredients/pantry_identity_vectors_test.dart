@@ -1,5 +1,5 @@
 /// Hushållet del 4: the server's merge (`functions/src/family/
-/// pantry-identity.ts`) ports `IngredientIdentity.nameKey` and
+/// pantry-identity.ts`) ports `IngredientIdentity.nameKey`, `ProductMarks` and
 /// `UnitDefinitions.canonical`, and its test checks the port against the
 /// pairs in `pantry-identity-vectors.json`. This test checks the same pairs
 /// against the Dart originals.
@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:butlery/services/ingredients/ingredient_identity.dart';
+import 'package:butlery/services/ingredients/product_marks.dart';
 import 'package:butlery/utils/text/unit_definitions.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -24,10 +25,12 @@ void main() {
   final vectors =
       jsonDecode(File(_vectorsPath).readAsStringSync()) as Map<String, dynamic>;
   final nameKeys = _pairs(vectors['nameKeys']);
+  final productMarks = _pairs(vectors['productMarks']);
   final units = _pairs(vectors['units']);
 
-  test('the fixture holds pairs for both functions', () {
+  test('the fixture holds pairs for every function', () {
     expect(nameKeys, isNotEmpty);
+    expect(productMarks, isNotEmpty);
     expect(units, isNotEmpty);
   });
 
@@ -35,6 +38,14 @@ void main() {
     for (final (input, expected) in nameKeys) {
       test('"$input" -> "$expected"', () {
         expect(IngredientIdentity.nameKey(input), expected);
+      });
+    }
+  });
+
+  group('ProductMarks', () {
+    for (final (input, expected) in productMarks) {
+      test('"$input" -> "$expected"', () {
+        expect(ProductMarks.join(ProductMarks.of(input).marks), expected);
       });
     }
   });
