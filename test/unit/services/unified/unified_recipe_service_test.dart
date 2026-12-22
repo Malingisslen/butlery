@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:butlery/services/recipe/recipe_photo_copier.dart';
 import 'package:butlery/services/offline/queued_recipe_writer.dart';
 import 'package:butlery/core/storage/drift/tables/sync_queue.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
@@ -66,6 +67,8 @@ class _MockFeatureFlags extends Mock implements FeatureFlagService {}
 class _MockAuditRepository extends Mock implements FirebaseAuditRepository {}
 
 class MockTaggingService extends Mock implements TaggingService {}
+
+class _MockPhotoCopier extends Mock implements RecipePhotoCopier {}
 
 class _FakeQueuedRecipeWriter extends Fake implements QueuedRecipeWriter {}
 
@@ -226,6 +229,7 @@ void main() {
       NotificationService? Function()? getNotificationService,
       FeatureFlagService? Function()? getFeatureFlags,
       FirebaseAuditRepository? Function()? getAuditRepository,
+      RecipePhotoCopier? Function()? getPhotoCopier,
     }) => UnifiedRecipeService(
       authRepository: mockAuthRepository,
       recipeRepository: mockRecipeRepository,
@@ -248,6 +252,7 @@ void main() {
       getPersonalTagService: () => mockPersonalTagService,
       getFeatureFlags: getFeatureFlags,
       getAuditRepository: getAuditRepository,
+      getPhotoCopier: getPhotoCopier,
     );
 
     setUp(() async {
@@ -900,6 +905,33 @@ void main() {
     group('Personal Recipe Operations', () {
       setUp(() async {
         await service.initialize();
+      });
+
+      // The copier is asked with the recipes in memory, which is how a
+      // duplicate's photo is told from one just uploaded.
+      test('BUT-2618: a new recipe goes through the photo copier with the '
+          'other recipes in memory', () async {
+        final copier = _MockPhotoCopier();
+        final asked = <List<String>>[];
+        when(
+          () => copier.copyFor(
+            any(),
+            userId: any(named: 'userId'),
+            others: any(named: 'others'),
+          ),
+        ).thenAnswer((call) async {
+          final others = call.namedArguments[#others] as Iterable<Recipe>;
+          asked.add([for (final r in others) r.title]);
+          return RecipePhotoCopies.none;
+        });
+        final fresh = buildService(getPhotoCopier: () => copier);
+        addTearDown(fresh.dispose);
+        await fresh.initialize();
+        fresh.optimisticRestore(RecipeFactory.build(title: 'Original'));
+
+        await fresh.createPersonalRecipe(title: 'Kopia');
+
+        expect(asked.single, contains('Original'));
       });
 
       test(

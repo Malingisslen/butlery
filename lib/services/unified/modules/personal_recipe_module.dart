@@ -27,6 +27,7 @@ import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/utils/text/structured_ingredient_deriver.dart';
 import 'package:butlery/models/recipe/recipe_factory.dart';
+import 'package:butlery/services/recipe/recipe_photo_copier.dart';
 
 /// HIGH-10: Recipe sync status of a write this module sent to Firebase
 /// itself. A write that went through the offline queue is not tracked here;
@@ -80,6 +81,9 @@ class PersonalRecipeModule {
   final Map<String, Recipe> _conflictWinners = {};
 
   final Future<void> Function(Recipe local, Recipe remote)? _onRevisionConflict;
+
+  final RecipePhotoCopier? Function() _getPhotoCopier;
+  final Iterable<Recipe> Function() _getRecipes;
 
   /// BUG-003: Stores the last created recipe for direct retrieval.
   /// On web, cache is stubbed so we need direct access to the created recipe.
@@ -137,7 +141,11 @@ class PersonalRecipeModule {
     void Function(String recipeTitle)? onTaggingFailed,
     OfflineService? Function()? getOfflineQueue,
     Future<void> Function(Recipe local, Recipe remote)? onRevisionConflict,
+    RecipePhotoCopier? Function()? getPhotoCopier,
+    Iterable<Recipe> Function()? getRecipes,
   }) : _onRevisionConflict = onRevisionConflict,
+       _getPhotoCopier = getPhotoCopier ?? _noPhotoCopier,
+       _getRecipes = getRecipes ?? _noRecipes,
        _getOfflineQueue = getOfflineQueue ?? _noOfflineQueue,
        _getFeatureFlags = getFeatureFlags,
        _getRealtimeSync = getRealtimeSync,
@@ -184,7 +192,9 @@ class PersonalRecipeModule {
   );
 
   /// BUT-2280: stores [draft] as a new recipe owned by the signed-in
-  /// user (see [RecipeFactory.newPersonalFrom]), keeping its id.
+  /// user (see [RecipeFactory.newPersonalFrom]), keeping its id. BUT-2618:
+  /// photos taken from another recipe are copied first, so they do not go when
+  /// that recipe is deleted.
   Future<String?> createPersonalRecipeFrom(Recipe draft) async {
     final currentUserId = PermissionHelper.requireAuthWithError(
       getCurrentUserId: _getCurrentUserId,
@@ -221,32 +231,58 @@ class PersonalRecipeModule {
           // Apply personal tag rules (auto-apply based on user-defined rules)
           newRecipe = await _applyPersonalTagRules(newRecipe);
 
-          // Optimistic update - save to cache immediately, sync to Firebase in background
-          await _saveToCache(newRecipe);
+          final photoCopier = _getPhotoCopier();
+          final photos = await photoCopier?.copyFor(
+            newRecipe,
+            userId: currentUserId,
+            others: _getRecipes().where((r) => r.id != newRecipe.id),
+          );
+          // The copy can take long enough for another account to sign in. The
+          // copied files stay: only their owner may delete them.
+          if (_getCurrentUserId() != currentUserId) {
+            throw StateError('The signed-in user changed during the save');
+          }
+          newRecipe = photos?.applyTo(newRecipe) ?? newRecipe;
 
-          final queue = _readyOfflineQueue();
-          if (queue != null) {
-            await queue.queueRecipeWrite(
-              newRecipe,
-              currentUserId,
-              operation: SyncOperation.create,
-              queueTagging: _taggingFailed(newRecipe),
-            );
-            AppLogger.success('✅ Personal recipe "$title" created (queued)');
-          } else {
-            // BUG-003 FIX: On web, cache is a no-op (Drift stubbed), so we
-            // MUST await Firebase sync to ensure recipes persist.
-            final syncSuccess = await _syncRecipeToFirebaseAwaited(
-              newRecipe,
-              'create',
-            );
-            if (!syncSuccess) {
-              _setError(
-                AppLocale.current.errorCouldNotSaveRecipeCheckConnection,
+          var saved = false;
+          try {
+            // Optimistic update - save to cache immediately, sync to Firebase in background
+            await _saveToCache(newRecipe);
+
+            final queue = _readyOfflineQueue();
+            if (queue != null) {
+              await queue.queueRecipeWrite(
+                newRecipe,
+                currentUserId,
+                operation: SyncOperation.create,
+                queueTagging: _taggingFailed(newRecipe),
               );
-              return null;
+              AppLogger.success('✅ Personal recipe "$title" created (queued)');
+            } else {
+              // BUG-003 FIX: On web, cache is a no-op (Drift stubbed), so we
+              // MUST await Firebase sync to ensure recipes persist.
+              final syncSuccess = await _syncRecipeToFirebaseAwaited(
+                newRecipe,
+                'create',
+              );
+              if (!syncSuccess) {
+                _setError(
+                  AppLocale.current.errorCouldNotSaveRecipeCheckConnection,
+                );
+                return null;
+              }
+              AppLogger.success(
+                '✅ Personal recipe "$title" created and synced',
+              );
             }
-            AppLogger.success('✅ Personal recipe "$title" created and synced');
+            saved = true;
+          } finally {
+            if (!saved &&
+                photos != null &&
+                !photos.isEmpty &&
+                !await _mayBeStored(newRecipe.id, currentUserId)) {
+              await photoCopier!.discard(photos);
+            }
           }
           // BUG-003: Store the created recipe for direct retrieval on web
           _lastCreatedRecipe = newRecipe;
@@ -737,6 +773,27 @@ class PersonalRecipeModule {
   }
 
   static OfflineService? _noOfflineQueue() => null;
+  static RecipePhotoCopier? _noPhotoCopier() => null;
+  static Iterable<Recipe> _noRecipes() => const [];
+
+  /// Whether a create that reported failure may still have gone through: a
+  /// timed-out write can land later. Unknown counts as yes, so a stored recipe
+  /// does not lose its photos.
+  Future<bool> _mayBeStored(String recipeId, String userId) async {
+    try {
+      final queue = _readyOfflineQueue();
+      if (queue != null && await queue.hasUnsentRecipeWrite(recipeId, userId)) {
+        return true;
+      }
+      final stored = await _recipeRepository
+          .read(recipeId)
+          .timeout(const Duration(seconds: 5));
+      return stored != null;
+    } catch (e) {
+      AppLogger.warning('Create outcome unknown: ${e.runtimeType}');
+      return true;
+    }
+  }
 
   /// Whether [_applyTagging] left the recipe marked for retagging, so the
   /// queue tags it once the write has reached the server.

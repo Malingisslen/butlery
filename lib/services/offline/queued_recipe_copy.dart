@@ -27,13 +27,15 @@ import 'package:butlery/services/offline/queued_change.dart';
 /// C: "(kopia)" appended, so the user sees which one is the copy). One
 /// transaction: either the copy is queued and the failure is gone, or
 /// nothing changed. Throws [StateError] when the device has no copy of the
-/// recipe to keep; the failure then stays.
+/// recipe to keep; the failure then stays. [withOwnPhotos] puts the copy's own
+/// photo links in place of the original's (BUT-2618).
 Future<String> saveQueuedChangeAsCopy(
   AppDatabase db,
   String userId,
   QueuedChange change, {
   String? newId,
   String Function(String title)? copyTitle,
+  Recipe Function(Recipe recipe)? withOwnPhotos,
 }) {
   if (change.kind != QueuedChangeKind.recipe) {
     throw ArgumentError.value(change.kind, 'change.kind', 'not a recipe');
@@ -54,6 +56,7 @@ Future<String> saveQueuedChangeAsCopy(
       id: id,
       userId: userId,
       copyTitle: copyTitle,
+      withOwnPhotos: withOwnPhotos,
     );
     await db.recipeDao.upsertRecipe(
       id: id,
@@ -73,6 +76,24 @@ Future<String> saveQueuedChangeAsCopy(
   });
 }
 
+/// The device's content of the recipe [change] writes, or null when it has
+/// none.
+Future<Recipe?> readQueuedRecipe(
+  AppDatabase db,
+  String userId,
+  QueuedChange change,
+) async {
+  final entry =
+      await (db.select(db.syncQueueEntries)..where(
+            (e) => e.userId.equals(userId) & e.opId.equals(change.id),
+          ))
+          .getSingleOrNull();
+  if (entry == null) return null;
+  final stored = await db.recipeDao.getRecipe(entry.recipeId, userId);
+  if (stored == null) return null;
+  return Recipe.fromJson(jsonDecode(stored.recipeJson) as Map<String, dynamic>);
+}
+
 /// A stored recipe as the user's own new recipe [id]: personal, created by
 /// [userId], with no sharing, collaboration or offline state carried over.
 /// Reads the stored shape through [Recipe.fromJson], so a nested or a flat
@@ -89,8 +110,10 @@ Map<String, dynamic> ownCopyOfRecipeJson(
   required String id,
   required String userId,
   String Function(String title)? copyTitle,
+  Recipe Function(Recipe recipe)? withOwnPhotos,
 }) {
-  final recipe = Recipe.fromJson(stored);
+  final original = Recipe.fromJson(stored);
+  final recipe = withOwnPhotos?.call(original) ?? original;
   final now = clock.now().toIso8601String();
   final foreign = !{null, '', userId}.contains(recipe.core.createdBy);
   final parts = recipe.core.embeddedParts;

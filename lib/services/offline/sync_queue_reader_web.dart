@@ -6,6 +6,7 @@
 library;
 
 import 'package:butlery/core/storage/drift/app_database_stub_web.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/offline/queued_change.dart';
 
 /// Nothing waits on the web.
@@ -33,7 +34,15 @@ Future<String> saveQueuedChangeAsCopy(
   QueuedChange change, {
   String? newId,
   String Function(String title)? copyTitle,
+  Recipe Function(Recipe recipe)? withOwnPhotos,
 }) async => throw UnsupportedError('The web has no offline queue');
+
+/// No recipe waits on the web.
+Future<Recipe?> readQueuedRecipe(
+  AppDatabase db,
+  String userId,
+  QueuedChange change,
+) async => null;
 
 /// Nothing to shrink on the web.
 Future<void> retrySmallerQueuedChange(
