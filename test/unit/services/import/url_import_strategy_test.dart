@@ -1690,6 +1690,26 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
       expect(llm.seen, isEmpty);
     });
 
+    // The server refuses text under 20 characters, so such a page stays home.
+    Future<void> importBodyText(String text) async {
+      final page =
+          '<html><body><div data-filler="${'x' * 200}">$text</div></body></html>';
+      final strategy = _strategyWith((req) async => _htmlResponse(page));
+      await strategy.import('http://8.8.8.8/tom');
+    }
+
+    test('a page that strips to 19 characters is not sent', () async {
+      await importBodyText('a' * 19);
+
+      expect(llm.seen, isEmpty);
+    });
+
+    test('a page that strips to 20 characters is sent', () async {
+      await importBodyText('a' * 20);
+
+      expect(llm.seen, ['a' * 20]);
+    });
+
     test('a call that found nothing still reports its cost', () async {
       final strategy = _strategyWith(
         (req) async => _htmlResponse(_unstructuredHtml()),
