@@ -67,6 +67,10 @@ app: `docs/ops/verify-app.md`.
 auto-merge (squash) and end the turn — don't sit waiting for CI. The `main: CI must be
 green` ruleset still holds a red PR back. Never turn it on while commits remain to push:
 the PR merges as soon as the commit already there goes green, without the rest.
+- Wait 20 seconds between creating a draft PR and marking it ready, then check that the
+  runs started. Within a couple of seconds of each other GitHub can cancel the real run
+  instead of the draft's, and the PR stands still without an alarm; re-run what was
+  cancelled (Malin 2026-12-22).
 - Push once, when the work is done: every push cancels and restarts the ~17 min CI run.
 - Don't regenerate `docs/design-migration/census.md` in a PR; the nightly job does.
 - A PR that changes only documentation (`scripts/ci_docs_only.sh` decides) skips the heavy jobs but still reports the required checks, so it goes green on its own. Markdown that tests read (`assets/`, `test/`, `lib/`, `functions/`) counts as code.
