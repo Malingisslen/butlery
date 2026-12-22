@@ -41,3 +41,7 @@ Facit för hur Hem ser ut i ljust läge vid 360 dp. Malin godkände hela vyn 202
 | HM-28 | Recept utan foto får en ljusgrön platta med stor bokstav där fotot annars sitter, i rutnät, lista och hylla | Malin 2026-12-22, samma kort som HM-15 | EJ BYGGT | Rutnätet har en liten bokstavsruta |
 | HM-29 | Listan har ett eget vitt kort per recept, 8 mellan korten, foto 64 | Malin 2026-12-22, samma kort som HM-15 | EJ BYGGT | Appen har rader med linjer |
 | HM-30 | Testbilderna för Hem har receptfoton, hushållsraden och Inte i kväll, så att allt ovan syns | Malin 2026-12-22, samma kort som HM-15 | EJ BYGGT | Rutnätets recept saknar foto i dag |
+| HM-31 | "Sök med ingredienser" nås bara från chipet "Med ingredienser"; kylskåpsknappen tas bort | Malin 2026-12-22 23.09, genomgången vy för vy ("Bara chipet, knappen tas bort") | EJ BYGGT | Knappen och chipet öppnar samma sida i appen |
+| HM-32 | När du väljer flera recept står sökfältet och chipsen kvar, och Välj byts mot Klar | Malin 2026-12-22 23.09, genomgången vy för vy ("Som i bilden: sök och chips kvar") | EJ BEVISAT | Inte kontrollerat mot koden |
+| HM-33 | Hushållets rad syns bara när något händer | Malin 2026-12-22 23.09, genomgången vy för vy ("Bara när något händer") | EJ BEVISAT | Inte kontrollerat mot koden |
+| HM-34 | Receptets meny öppnas som ett ark nerifrån | Malin 2026-12-22 23.09, genomgången vy för vy ("Ark nerifrån") | EJ BEVISAT | Inte kontrollerat mot koden |
