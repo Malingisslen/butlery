@@ -247,6 +247,68 @@ void main() {
     });
   });
 
+  group('the page of an Instagram post', () {
+    const url = 'https://www.instagram.com/p/ABC/';
+    late List<_Browser> browsers;
+
+    Future<String?> Function(String) pages({bool failing = false}) =>
+        ImportRegistrations.instagramPage(
+          webScraperFactory: () {
+            final browser = _Browser();
+            when(
+              () => browser.fetchInstagramPage(
+                any(),
+                isLoaded: any(named: 'isLoaded'),
+              ),
+            ).thenAnswer((_) async {
+              if (failing) throw StateError('no page');
+              return 'html';
+            });
+            when(() => browser.dispose()).thenReturn(null);
+            browsers.add(browser);
+            return browser;
+          },
+        );
+
+    setUp(() => browsers = []);
+
+    test('comes from a browser of its own each time, disposed after', () async {
+      final page = pages();
+
+      expect(await page(url), 'html');
+      expect(await page(url), 'html');
+
+      expect(browsers, hasLength(2));
+      for (final browser in browsers) {
+        verify(() => browser.dispose()).called(1);
+      }
+    });
+
+    test('is waited for until the post\'s description is there', () async {
+      await pages()(url);
+
+      final isLoaded =
+          verify(
+                () => browsers.single.fetchInstagramPage(
+                  url,
+                  isLoaded: captureAny(named: 'isLoaded'),
+                ),
+              ).captured.single
+              as bool Function(String);
+      expect(isLoaded('<html><head></head></html>'), isFalse);
+      expect(
+        isLoaded('<meta property="og:description" content="x">'),
+        isTrue,
+      );
+    });
+
+    test('disposes the browser when the load throws', () async {
+      await expectLater(pages(failing: true)(url), throwsStateError);
+
+      verify(() => browsers.single.dispose()).called(1);
+    });
+  });
+
   test('only a guest has a session on the YouTube import', () {
     final auth = _Auth();
     final session = GuestImportSession(uid: () => 'u');

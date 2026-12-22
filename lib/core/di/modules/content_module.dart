@@ -479,6 +479,10 @@ class ContentModule implements DIModule {
     container.registerLazySingleton<InstagramPipeline>(
       () => InstagramPipeline(
         llmService: container<LlmEnhancementService>(),
+        fetchPage: ImportRegistrations.instagramPage(),
+        enabled: () => container<FeatureFlagService>().isEnabled(
+          FeatureFlags.enableInstagramCaption,
+        ),
         rules: ImportRegistrations.captionRules(container),
       ),
     );

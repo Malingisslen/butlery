@@ -208,7 +208,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('test-smart-import-url')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Videon saknar text'), findsOneWidget);
+    expect(find.text('Inget recept att läsa'), findsOneWidget);
 
     await tester.tap(find.text('Fotoimport'));
     await tester.pumpAndSettle();
@@ -324,7 +324,7 @@ void main() {
       );
 
       expect(find.text('Receptet står inte under videon'), findsOneWidget);
-      expect(find.text('Videon saknar text'), findsNothing);
+      expect(find.text('Inget recept att läsa'), findsNothing);
       expect(find.byType(YouTubeLogoLink), findsOneWidget);
       expect(AwaitedScreenshot.videoUrl, video);
 

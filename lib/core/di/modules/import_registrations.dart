@@ -21,6 +21,7 @@ import 'package:butlery/services/import/import_strategy.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
 import 'package:butlery/services/import/pasted_text_ai_strategy.dart';
 import 'package:butlery/services/import/pipelines/instagram_pipeline.dart';
+import 'package:butlery/services/import/pipelines/instagram_post_page.dart';
 import 'package:butlery/services/import/pipelines/tiktok_pipeline.dart';
 import 'package:butlery/services/import/text_import_strategy.dart';
 import 'package:butlery/services/import/url_import_strategy.dart';
@@ -101,6 +102,22 @@ abstract final class ImportRegistrations {
       );
     };
   }
+
+  /// An Instagram post's page, loaded in a headless browser. A new browser
+  /// each time, since one cannot be used again once it is disposed.
+  static Future<String?> Function(String url) instagramPage({
+    @visibleForTesting WebScraper Function()? webScraperFactory,
+  }) => (url) async {
+    final browser = webScraperFactory?.call() ?? WebScraper();
+    try {
+      return await browser.fetchInstagramPage(
+        url,
+        isLoaded: InstagramPostPage.isLoaded,
+      );
+    } finally {
+      browser.dispose();
+    }
+  };
 
   /// The guest's session while the signed-in user is a guest, else null.
   static GuestImportSession? guestSession(GetIt container) =>

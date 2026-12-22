@@ -3641,8 +3641,8 @@
   "importHeirloomClearTitle": "Ta bort bilden?",
   "importHeirloomClearMessage": "Du har fyllt i uppgifter om receptets ursprung (skribent, år, anteckning). Tas bilden bort försvinner även de. Detta går inte att ångra.",
   "importTakePhoto": "Ta ett foto",
-  "importVideoNoText": "Videon saknar text",
-  "importVideoNoTextDescription": "Den här videon har inga undertexter som vi kan läsa.\n\nDu kan ta en skärmbild av receptet i videon och importera den i stället.",
+  "importPostNoRecipe": "Inget recept att läsa",
+  "importPostNoRecipeDescription": "Vi hittade inget recept som vi kan läsa i inlägget.\n\nDu kan ta en skärmbild av receptet och importera den i stället.",
   "groupAddMembers": "Lägg till medlemmar",
   "groupAddToGroup": "Lägg till i {group}",
   "@groupAddToGroup": {

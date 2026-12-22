@@ -8540,17 +8540,17 @@ abstract class AppLocalizations {
   /// **'Ta ett foto'**
   String get importTakePhoto;
 
-  /// No description provided for @importVideoNoText.
+  /// No description provided for @importPostNoRecipe.
   ///
   /// In sv, this message translates to:
-  /// **'Videon saknar text'**
-  String get importVideoNoText;
+  /// **'Inget recept att läsa'**
+  String get importPostNoRecipe;
 
-  /// No description provided for @importVideoNoTextDescription.
+  /// No description provided for @importPostNoRecipeDescription.
   ///
   /// In sv, this message translates to:
-  /// **'Den här videon har inga undertexter som vi kan läsa.\n\nDu kan ta en skärmbild av receptet i videon och importera den i stället.'**
-  String get importVideoNoTextDescription;
+  /// **'Vi hittade inget recept som vi kan läsa i inlägget.\n\nDu kan ta en skärmbild av receptet och importera den i stället.'**
+  String get importPostNoRecipeDescription;
 
   /// No description provided for @groupAddMembers.
   ///

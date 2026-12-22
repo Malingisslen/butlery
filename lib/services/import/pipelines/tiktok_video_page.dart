@@ -1,16 +1,7 @@
 import 'dart:convert';
 
 import 'package:butlery/core/extensions/default_value_extensions.dart';
-
-/// What a TikTok video's public page says about the video.
-class TikTokVideo {
-  const TikTokVideo({required this.caption, this.authorName, this.coverUrl});
-
-  /// Empty when the video has no text.
-  final String caption;
-  final String? authorName;
-  final String? coverUrl;
-}
+import 'package:butlery/services/import/pipelines/captioned_post.dart';
 
 /// Reads a video's text out of its public page, and says which links lead to
 /// such a page.
@@ -19,7 +10,7 @@ class TikTokVideo {
 /// answer has no text since October 2026.
 abstract final class TikTokVideoPage {
   static final _link = RegExp(
-    r'(?:https?://)?(?:[a-z0-9-]+\.)*tiktok\.com/[^\s<>"]+',
+    r'(?:https?://)?(?:[a-z0-9-]{1,63}\.)*tiktok\.com/[^\s<>"]+',
     caseSensitive: false,
   );
 
@@ -64,7 +55,7 @@ abstract final class TikTokVideoPage {
 
   /// The video [html] shows, or null when the page holds none: it is removed,
   /// private, or the page is a check that the reader is a person.
-  static TikTokVideo? read(String html) {
+  static CaptionedPost? read(String html) {
     final Object? data;
     try {
       data = json.decode((_data.firstMatch(html)?.group(1)).orEmpty());
@@ -78,7 +69,7 @@ abstract final class TikTokVideoPage {
       final video = _map(_map(_map(scope)?['itemInfo'])?['itemStruct']);
       final caption = video?['desc'];
       if (video == null || caption is! String) continue;
-      return TikTokVideo(
+      return CaptionedPost(
         caption: caption.replaceAll(_lineSeparator, '\n').trim(),
         authorName: _text(_map(video['author'])?['nickname']),
         coverUrl: _text(_map(video['video'])?['cover']),
