@@ -43,11 +43,6 @@ void main() {
         // Assert - Both should be the same instance
         expect(identical(detector1, detector2), isTrue);
       });
-
-      test('should initialize without dependencies', () {
-        // Assert
-        expect(detector, isNotNull);
-      });
     });
 
     group('Platform Detection', () {

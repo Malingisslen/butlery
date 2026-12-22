@@ -330,7 +330,7 @@ class NotificationStrategy {
     ),
     type: NotificationType.immediate,
     priority: NotificationPriority.high,
-    category: NotificationCategory.social,
+    category: NotificationCategory.friends,
     localization: {
       'title_sv': 'Knuff från {senderName}',
       'title_en': 'Nudge from {senderName}',
@@ -347,7 +347,7 @@ class NotificationStrategy {
     ),
     type: NotificationType.immediate,
     priority: NotificationPriority.high,
-    category: NotificationCategory.social,
+    category: NotificationCategory.friends,
     localization: {
       'title_sv': 'Timer-alarm från {senderName}',
       'title_en': 'Timer alert from {senderName}',
@@ -364,7 +364,7 @@ class NotificationStrategy {
     ),
     type: NotificationType.immediate,
     priority: NotificationPriority.high,
-    category: NotificationCategory.social,
+    category: NotificationCategory.friends,
     localization: {
       'title_sv': '{senderName} behöver hjälp',
       'title_en': '{senderName} needs help',

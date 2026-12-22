@@ -172,29 +172,30 @@ void main() {
     });
 
     group('Permission Checks', () {
-      test('should check canViewRecipe without error', () async {
-        // Permission service delegates to getRecipe which we control
-        final result = await module.canViewRecipe(
-          'test-recipe-1',
-          'test-user-123',
-        );
-        expect(result, isA<bool>());
+      test('a viewer may view the recipe but not edit it', () async {
+        final id = recipeDatabase.values
+            .firstWhere((r) => r.title == 'Familjerecept')
+            .id;
+
+        expect(await module.canViewRecipe(id, 'friend-2'), isTrue);
+        expect(await module.canEditRecipe(id, 'friend-2'), isFalse);
       });
 
-      test('should check canEditRecipe without error', () async {
-        final result = await module.canEditRecipe(
-          'test-recipe-1',
-          'test-user-123',
-        );
-        expect(result, isA<bool>());
+      test('an editor may edit the recipe but not manage members', () async {
+        final id = recipeDatabase.values
+            .firstWhere((r) => r.title == 'Familjerecept')
+            .id;
+
+        expect(await module.canEditRecipe(id, 'friend-1'), isTrue);
+        expect(await module.canManageRecipeMembers(id, 'friend-1'), isFalse);
       });
 
-      test('should check canManageRecipeMembers without error', () async {
-        final result = await module.canManageRecipeMembers(
-          'test-recipe-1',
-          'test-user-123',
-        );
-        expect(result, isA<bool>());
+      test('a stranger may not view the recipe', () async {
+        final id = recipeDatabase.values
+            .firstWhere((r) => r.title == 'Familjerecept')
+            .id;
+
+        expect(await module.canViewRecipe(id, 'stranger'), isFalse);
       });
 
       test('should get user permission for recipe', () async {
@@ -254,11 +255,6 @@ void main() {
             groupIds: ['grp-fam'],
           ),
         ).called(1);
-      });
-
-      test('should unshare recipe', () async {
-        final result = await module.unshareRecipe('test-recipe-1');
-        expect(result, isA<bool>());
       });
     });
 

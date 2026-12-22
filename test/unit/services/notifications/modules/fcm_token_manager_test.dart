@@ -217,6 +217,9 @@ void main() {
         verify(
           () => mockRepo.saveTokenToFirestore(any(), any()),
         ).called(greaterThanOrEqualTo(2));
+        // The device has one document: switching the old token off would
+        // switch off the one just saved.
+        verifyNever(() => mockRepo.removeOldToken(any(), any()));
 
         await controller.close();
       });
@@ -262,25 +265,17 @@ void main() {
       });
     });
 
-    group('Topic Subscriptions', () {
-      test('should subscribe to user topic on update', () async {
-        await tokenManager.initialize();
+    test('a changed token found by a refresh stays active', () async {
+      await tokenManager.initialize();
+      mockMessaging.setFirebaseMessagingState(token: 'test-token-002');
 
-        final prefs = NotificationPreferences.defaults();
-        await tokenManager.updateTopicSubscriptions(prefs);
+      await tokenManager.refreshToken();
 
-        // The concrete mock doesn't track calls, but no errors thrown
-        // means topics were processed
-        expect(true, isTrue);
-      });
-
-      test('should unsubscribe from all topics', () async {
-        await tokenManager.initialize();
-        await tokenManager.unsubscribeFromAllTopics();
-
-        // No errors means all 5 topics were unsubscribed
-        expect(true, isTrue);
-      });
+      final saved = verify(
+        () => mockRepo.saveTokenToFirestore(any(), captureAny()),
+      ).captured.last;
+      expect(saved, containsPair('token', 'test-token-002'));
+      verifyNever(() => mockRepo.removeOldToken(any(), any()));
     });
 
     group('Error Handling', () {

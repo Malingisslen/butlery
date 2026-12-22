@@ -1,14 +1,16 @@
 /// Group-scoped ping primitive.
 ///
-/// Rate limit: 5/hour/user — enforced client-side via a count-aggregate query,
-/// plus a 60s burst guard in Firestore rules.
+/// A ping goes from one friend to another. `firestore.rules` refuses one to
+/// somebody who does not have the sender as a friend, or across a block.
+///
+/// Rate limit: 5/hour/user, counted across every group here and in
+/// `onPingCreated`, plus a 60s burst guard in Firestore rules.
 library;
 
 import 'dart:async';
 
 import 'package:clock/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:collection/collection.dart';
 
 import 'package:butlery/core/base/base_service.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
@@ -16,6 +18,8 @@ import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/log_sanitizer.dart';
+import 'package:butlery/core/utils/stored_display_name.dart';
+import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/models/social/ping.dart';
 import 'package:butlery/repositories/firebase/rate_limit_stamp.dart';
 import 'package:butlery/repositories/firestore_repository.dart';
@@ -41,15 +45,18 @@ class PingService extends BaseService with PermissionValidationMixin {
   final PermissionService Function() _getPermissionService;
   final FriendsReader Function() _getFriendsService;
   final NotificationService? Function() _getNotificationService;
+  final String? Function() _getOwnDisplayName;
 
   PingService({
     required FirestoreRepository firestoreRepository,
     required PermissionService Function() getPermissionService,
     required FriendsReader Function() getFriendsService,
+    required String? Function() getOwnDisplayName,
     NotificationService? Function()? getNotificationService,
   }) : _firestoreRepository = firestoreRepository,
        _getPermissionService = getPermissionService,
        _getFriendsService = getFriendsService,
+       _getOwnDisplayName = getOwnDisplayName,
        _getNotificationService = getNotificationService ?? (() => null);
 
   @override
@@ -76,7 +83,7 @@ class PingService extends BaseService with PermissionValidationMixin {
         .collection(FirestoreCollections.pings);
   }
 
-  /// Send a ping to [toUserId] (or broadcast if null) within [groupId].
+  /// Send a ping to [toUserId] within [groupId].
   ///
   /// Throws:
   ///   - [PermissionDeniedException] if the sender is not a member of the
@@ -84,7 +91,7 @@ class PingService extends BaseService with PermissionValidationMixin {
   ///   - [PingRateLimitedException] if the sender is at the hourly cap.
   Future<Ping> sendPing({
     required String groupId,
-    String? toUserId,
+    required String toUserId,
     required PingType type,
     String? message,
   }) async {
@@ -98,9 +105,9 @@ class PingService extends BaseService with PermissionValidationMixin {
     }
 
     // Group membership is the gating check — a user must be in the
-    // FriendCategory to ping its members. Mirrors the server rule.
+    // FriendCategory to ping its members.
     await _assertGroupMember(userId: userId, groupId: groupId);
-    await _assertUnderRateLimit(userId: userId, groupId: groupId);
+    await _assertUnderRateLimit(userId);
 
     final ping = Ping.create(
       groupId: groupId,
@@ -112,7 +119,12 @@ class PingService extends BaseService with PermissionValidationMixin {
 
     final firestore = _firestoreRepository.firestore;
     final batch = firestore.batch();
-    batch.set(_pingsCollection(groupId).doc(ping.id), ping.toMap());
+    batch.set(_pingsCollection(groupId).doc(ping.id), {
+      ...ping.toMap(),
+      // The rules require the server's time: both hourly counts read it, so a
+      // backdated ping would not count.
+      'createdAt': FieldValue.serverTimestamp(),
+    });
     stampRateLimit(
       batch,
       firestore,
@@ -124,25 +136,30 @@ class PingService extends BaseService with PermissionValidationMixin {
 
     // Fire-and-forget — push failures must not block the write; the in-app
     // stream still delivers.
-    unawaited(_sendPush(ping));
+    unawaited(_sendPush(ping, toUserId));
 
     AppLogger.info(
       'Ping sent: group=$groupId type=${type.name} '
-      'from=${userId.maskedUserId} to=${toUserId ?? "broadcast"}',
+      'from=${userId.maskedUserId} to=${toUserId.maskedUserId}',
     );
     return ping;
   }
 
+  /// The unexpired pings sent to the signed-in user in [groupId].
+  ///
+  /// The query has to name the reader: rules refuse a list query that could
+  /// return somebody else's ping. Expiry is filtered here rather than in the
+  /// query, which would need a composite index; `pingSweeperTask` keeps the
+  /// expired rows few.
   Stream<List<Ping>> watchGroup(String groupId) {
-    final now = clock.now();
+    final userId = _permissionService.currentUserId;
+    if (userId == null) return Stream.value(const []);
     return _pingsCollection(groupId)
-        .where('expiresAt', isGreaterThan: Timestamp.fromDate(now))
-        .orderBy('expiresAt', descending: true)
+        .where('toUserId', isEqualTo: userId)
         .snapshots()
         .map(
           (snap) => snap.docs
               .map((d) => Ping.fromMap(d.id, d.data()))
-              // Long-lived streams outlive the query-time `now` boundary.
               .where((p) => !p.isExpired)
               .toList(growable: false),
         );
@@ -196,21 +213,22 @@ class PingService extends BaseService with PermissionValidationMixin {
     }
   }
 
-  Future<void> _assertUnderRateLimit({
-    required String userId,
-    required String groupId,
-  }) async {
+  Future<void> _assertUnderRateLimit(String userId) async {
     final cutoff = clock.now().subtract(kPingRateWindow);
-    final snap = await _pingsCollection(groupId)
+    final snap = await _firestoreRepository.firestore
+        .collectionGroup(FirestoreCollections.pings)
         .where('fromUserId', isEqualTo: userId)
         .where('createdAt', isGreaterThan: Timestamp.fromDate(cutoff))
+        // The index is descending; without a sort Firestore asks for an
+        // ascending one.
+        .orderBy('createdAt', descending: true)
         .count()
         .get();
     final count = snap.count ?? 0;
 
     if (count >= kPingMaxPerHour) {
       AppLogger.warning(
-        'Ping rate-limit hit: user=${userId.maskedUserId} group=$groupId count=$count',
+        'Ping rate-limit hit: user=${userId.maskedUserId} count=$count',
       );
       throw PingRateLimitedException(
         'Too many pings in the last hour (limit: $kPingMaxPerHour)',
@@ -218,35 +236,21 @@ class PingService extends BaseService with PermissionValidationMixin {
     }
   }
 
-  // Routes each ping type to a dedicated strategy and resolves the
-  // sender's display name from the friends service so the recipient sees
-  // "Knuff från Anna" instead of a UID. UID fallback only when the sender
-  // isn't in the recipient's friends list (cross-group, removed friend).
-  Future<void> _sendPush(Ping ping) async {
+  // The sender's name comes from their own profile: a friends list never
+  // holds its owner.
+  Future<void> _sendPush(Ping ping, String toUserId) async {
     final svc = _notificationService;
     if (svc == null) return;
 
-    final targets = <String>[];
-    if (ping.toUserId != null) {
-      targets.add(ping.toUserId!);
-    } else {
-      final group = _friendsService.categoriesList.firstWhereOrNull(
-        (c) => c.id == ping.groupId,
-      );
-      if (group != null) {
-        final recipients = group.allMemberIds.toSet()..remove(ping.fromUserId);
-        targets.addAll(recipients);
-      }
-    }
-
-    if (targets.isEmpty) return;
-
-    final senderName = _resolveSenderDisplayName(ping.fromUserId);
+    final senderName = storedNameOr(
+      _getOwnDisplayName(),
+      AppLocale.current.displayUnknownUser,
+    );
     final strategy = _strategyFor(ping.type);
 
     try {
       await svc.sendImmediateNotification(
-        targetUserIds: targets,
+        targetUserIds: [toUserId],
         strategy: strategy,
         variables: {
           'senderName': senderName,
@@ -263,14 +267,6 @@ class PingService extends BaseService with PermissionValidationMixin {
     } catch (e) {
       AppLogger.warning('Ping FCM push failed (non-blocking): $e');
     }
-  }
-
-  String _resolveSenderDisplayName(String uid) {
-    final name = (_friendsService.friendByUid(uid)?.displayName.trim())
-        .orEmpty();
-    // Fall back to the UID when the sender isn't a known friend — better
-    // than a blank name. The recipient will at least see SOMETHING.
-    return name.isEmpty ? uid : name;
   }
 
   NotificationStrategy _strategyFor(PingType type) {

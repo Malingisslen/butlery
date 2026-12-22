@@ -700,9 +700,11 @@ void main() {
     // Hushållet del 8 added three: the keys().hasOnly of a week's `review`
     // when set and when undone (both in _knowinglyUncovered), and the member
     // update's affectedKeys().hasOnly, a diff restriction.
+    // BUT-2616 added one: the keys().hasOnly over a ping in pingShapeOk(),
+    // guarded in allowlists.
     expect(
       'hasOnly('.allMatches(rules).length,
-      91,
+      92,
       reason:
           'the `hasOnly(` population changed. Reclassify the new call before '
           'touching this number — it counts `keys().hasOnly`, '

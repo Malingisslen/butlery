@@ -11,6 +11,7 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "firestore.rules"
+      - "firestore.indexes.json"
       - "storage.rules"
       - "tools/compact_firestore_rules.sh"
       - "functions/src/__tests__/firestore-rules*.test.ts"
@@ -24,6 +25,8 @@ on:
       - "functions/src/__tests__/menus-rules.test.ts"
       - "functions/src/__tests__/weekly-menu-plans-rules.test.ts"
       - "functions/src/__tests__/export-queries-rules.test.ts"
+      - "functions/src/__tests__/app-list-queries-rules.test.ts"
+      - "functions/src/__tests__/pings-rules.test.ts"
       - "functions/src/__tests__/audit-logs-rules.test.ts"
       - "functions/src/__tests__/shared-content-counters-rules.test.ts"
       - "functions/src/__tests__/writer-payload-rules.test.ts"
@@ -147,6 +150,7 @@ on:
     branches: [main]
     paths:
       - "firestore.rules"
+      - "firestore.indexes.json"
       - "storage.rules"
       - "tools/compact_firestore_rules.sh"
       - ".github/workflows/firestore-rules.yml"
@@ -161,6 +165,8 @@ on:
       - "functions/src/__tests__/menus-rules.test.ts"
       - "functions/src/__tests__/weekly-menu-plans-rules.test.ts"
       - "functions/src/__tests__/export-queries-rules.test.ts"
+      - "functions/src/__tests__/app-list-queries-rules.test.ts"
+      - "functions/src/__tests__/pings-rules.test.ts"
       - "functions/src/__tests__/audit-logs-rules.test.ts"
       - "functions/src/__tests__/shared-content-counters-rules.test.ts"
       - "functions/src/__tests__/writer-payload-rules.test.ts"

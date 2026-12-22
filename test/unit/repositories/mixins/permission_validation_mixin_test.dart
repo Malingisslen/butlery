@@ -292,4 +292,15 @@ void main() {
       expect(c.allowedValues, ['a', 'b']);
     });
   });
+
+  test('a string of exactly the minimum length passes', () {
+    expect(
+      () => _TestSubject().validateFieldConstraints(
+        data: const {'title': 'abc'},
+        constraints: const {'title': FieldConstraint(minLength: 3)},
+        resourceType: 'recipe',
+      ),
+      returnsNormally,
+    );
+  });
 }

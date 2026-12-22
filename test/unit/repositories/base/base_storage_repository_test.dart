@@ -15,6 +15,7 @@ import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/repositories/base/base_storage_repository.dart';
 
 import '../../../infrastructure/mocks/production_mocks.dart';
+import 'package:mocktail/mocktail.dart';
 
 /// Concrete subclass exposing @protected methods as public proxies for tests.
 class _TestStorageRepo extends BaseStorageRepository {
@@ -228,4 +229,34 @@ void main() {
       expect(repo.publicExtractUserId('random/path/no-pattern'), isNull);
     });
   });
+
+  group('deleteFile errors', () {
+    _TestStorageRepo failing(String code) {
+      final storage = _MockStorage();
+      final ref = _MockRef();
+      when(() => storage.ref(any())).thenReturn(ref);
+      when(ref.delete).thenThrow(
+        FirebaseException(plugin: 'firebase_storage', code: code),
+      );
+      final auth = FakeAuthRepository()..setAuthState(userId: 'alice');
+      return _TestStorageRepo(storage: storage, authRepository: auth);
+    }
+
+    test('a file that is already gone is not an error', () async {
+      await failing(
+        'object-not-found',
+      ).publicDeleteFile('users/alice/img.jpg');
+    });
+
+    test('any other refusal reaches the caller', () async {
+      await expectLater(
+        failing('unauthorized').publicDeleteFile('users/alice/img.jpg'),
+        throwsA(anything),
+      );
+    });
+  });
 }
+
+class _MockStorage extends Mock implements FirebaseStorage {}
+
+class _MockRef extends Mock implements Reference {}

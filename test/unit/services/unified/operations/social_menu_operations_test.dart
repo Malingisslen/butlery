@@ -117,11 +117,6 @@ void main() {
     });
 
     group('Initialization', () {
-      test('should initialize with firestore and friends service', () {
-        // Assert
-        expect(operations, isNotNull);
-      });
-
       test('should have authenticated user in PermissionService', () {
         // Check that PermissionService is properly configured
         final permissionService = app.ServiceLocator.get<PermissionService>();

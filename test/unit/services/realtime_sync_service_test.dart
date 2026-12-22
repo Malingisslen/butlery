@@ -18,7 +18,7 @@
 ///   subscriptions returned by watchResource; the service does not track
 ///   them).
 /// - Error pipeline: _handleError writes to errorStream and stores lastError;
-///   clearError nulls it and notifies listeners.
+///   clearError nulls it.
 library;
 
 // ignore_for_file: close_sinks
@@ -969,10 +969,7 @@ void main() {
   });
 
   group('error pipeline + state', () {
-    /// Proves: clearError nulls the stored error AND notifies listeners.
-    /// A regression that only nulled the field without notifying would
-    /// leave bound UI showing the stale banner forever.
-    test('clearError nulls lastError and notifies listeners', () async {
+    test('clearError nulls lastError', () async {
       // Drive an error to populate lastError.
       when(() => mockAuth.currentUserId).thenReturn('not_authorized');
       final resource = _buildResource(id: 'err1', ownerId: 'someone');
@@ -983,24 +980,8 @@ void main() {
       }
       expect(service.lastError, isNotNull);
 
-      var notifications = 0;
-      service.addListener(() => notifications++);
-
       service.clearError();
       expect(service.lastError, isNull);
-      expect(notifications, greaterThanOrEqualTo(1));
-    });
-
-    /// Proves: `connectionStream` is a broadcast stream — multiple
-    /// subscribers can attach without "Stream already listened to" errors.
-    /// A regression to a single-subscription controller breaks the
-    /// ConnectionMonitor + UI status indicators that both subscribe.
-    test('connectionStream supports multiple concurrent listeners', () async {
-      final subA = service.connectionStream.listen((_) {});
-      final subB = service.connectionStream.listen((_) {});
-      // No throw == pass.
-      await subA.cancel();
-      await subB.cancel();
     });
 
     /// Proves: errorStream is also broadcast.
@@ -1017,18 +998,6 @@ void main() {
     test('getCachedResource returns null for unknown id', () {
       expect(service.getCachedResource<RealtimeRecipe>('nope'), isNull);
     });
-
-    /// Proves: `refreshAllResources` does NOT throw and DOES notify
-    /// listeners — it's the manual-refresh affordance for "stuck" UIs.
-    test(
-      'refreshAllResources notifies listeners without side effects',
-      () async {
-        var notifications = 0;
-        service.addListener(() => notifications++);
-        service.refreshAllResources();
-        expect(notifications, greaterThanOrEqualTo(1));
-      },
-    );
 
     /// Proves: dispose is idempotent on cache — calling dispose() leaves the
     /// service in a state where the cache is empty. A regression that

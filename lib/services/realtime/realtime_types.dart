@@ -5,7 +5,6 @@ import 'package:butlery/models/realtime/realtime_resource.dart';
 
 /// Synchronization error types for error handling and recovery.
 enum SyncErrorType {
-  connectionLost,
   permissionDenied,
   conflictResolution,
   documentNotFound,

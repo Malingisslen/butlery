@@ -54,6 +54,8 @@ class _AckCall {
 class _FakeActivityRepo implements ActivityEventRepository {
   List<ActivityEvent> events;
   int fetchCount = 0;
+  List<String>? askedFor;
+  int? askedLimit;
 
   _FakeActivityRepo(this.events);
 
@@ -64,6 +66,8 @@ class _FakeActivityRepo implements ActivityEventRepository {
     DateTime? before,
   }) async {
     fetchCount++;
+    askedFor = friendIds;
+    askedLimit = limit;
     return events;
   }
 
@@ -153,6 +157,7 @@ Widget _wrap(Widget child) {
 _FakeFriendsService _friendsWithGroup({
   required String me,
   required List<String> memberIds,
+  List<String>? friendIds,
 }) {
   return _FakeFriendsService(
     myId: me,
@@ -165,7 +170,7 @@ _FakeFriendsService _friendsWithGroup({
         createdAt: DateTime(2026, 1, 1),
       ),
     ],
-    friends: memberIds.map((id) => _profile(id)).toList(),
+    friends: (friendIds ?? memberIds).map((id) => _profile(id)).toList(),
   );
 }
 
@@ -231,6 +236,52 @@ void main() {
       expect(find.text('Erik knuffar till dig'), findsOneWidget);
       // Message suffix rendered with the em-dash + quotes wrapper.
       expect(find.text('— "börja laga?"'), findsOneWidget);
+    });
+
+    // One member the rules will not let the reader see refuses the whole query.
+    testWidgets('asks for activity from the friends in the group only', (
+      tester,
+    ) async {
+      final repo = _FakeActivityRepo(const []);
+      await tester.pumpWidget(
+        _wrap(
+          ActivityPingsFeed(
+            groupId: 'g1',
+            pingService: _FakePingService(),
+            activityRepository: repo,
+            friendsService: _friendsWithGroup(
+              me: 'me',
+              memberIds: ['me', 'erik', 'okand'],
+              friendIds: ['erik', 'sara'],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(repo.askedFor, ['erik']);
+      expect(repo.askedLimit, 5, reason: 'the feed shows five rows');
+    });
+
+    testWidgets('a group without friends reads no activity', (tester) async {
+      final repo = _FakeActivityRepo(const []);
+      await tester.pumpWidget(
+        _wrap(
+          ActivityPingsFeed(
+            groupId: 'g1',
+            pingService: _FakePingService(),
+            activityRepository: repo,
+            friendsService: _friendsWithGroup(
+              me: 'me',
+              memberIds: ['okand'],
+              friendIds: const [],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(repo.fetchCount, 0);
     });
 
     testWidgets('acknowledged pings are filtered out', (tester) async {

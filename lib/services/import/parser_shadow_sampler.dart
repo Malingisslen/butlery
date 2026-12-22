@@ -92,6 +92,17 @@ class ParserShadowSampler extends BaseService {
     final artefact = recipe.core.sourceArtefact;
     if (channel == null || artefact == null) return null;
     final meta = metadata ?? const <String, dynamic>{};
+    // The AI has already been asked about this paste: an answer is no parse to
+    // compare, and a sample would be a second call for the same text. A paste
+    // that opens with a link is measured as [ImportChannel.link], and a photo's
+    // text can carry `textPaste`, so neither check alone is enough.
+    final isPaste =
+        importChannel == ImportChannel.text ||
+        (importChannel != ImportChannel.photo &&
+            artefact.type == SourceArtefactType.textPaste);
+    if (isPaste && meta['usedLlm'] == true) {
+      return null;
+    }
     final String text;
     if (_textCaptures.contains(artefact.type)) {
       text = artefact.payload;

@@ -46,3 +46,7 @@ The current behavior is "client retries; server fails fast." This ADR ratifies t
 - Client retry call: `lib/services/parsing/tiers/llm_tier.dart:120-128`.
 - Retry helper implementation: `lib/core/utils/retry_helper.dart`.
 - Prompt-version traceability: `functions/src/llm/PROMPT_CHANGELOG.md` (BUT-669).
+
+## Addendum 2026-12-22 (BUT-2596): fallback to another model on NOT_FOUND
+
+Narrows "The Cloud Functions backend MUST NOT add retry logic around `model.generateContent()` or any other Gemini SDK call": on HTTP 404 only, `structure-recipe.ts` and `ocr-recipe-image.ts` send the request once to a different model. There is no loop, and every other error propagates.

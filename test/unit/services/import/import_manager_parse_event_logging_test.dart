@@ -746,6 +746,24 @@ void main() {
       });
     });
 
+    test('a recipe with no ingredients is not counted as read', () {
+      ImportEvent eventFor(List<String> ingredients) => ImportEvent.fromResult(
+        ImportManagerResult.success(
+          RecipeFactory.build(ingredients: ingredients),
+          strategy: 'Text Import',
+        ),
+        channel: ImportChannel.text,
+        input: 'Pannkakor',
+        elapsed: Duration.zero,
+      );
+
+      final empty = eventFor(const []);
+      expect(empty.outcome, 'assistance');
+      expect(empty.success, isFalse);
+
+      expect(eventFor(const ['2 ägg']).success, isTrue);
+    });
+
     test('a link typed without a scheme still names its site', () {
       final e = ImportEvent.fromResult(
         ImportManagerResult.failure('nej'),
@@ -763,8 +781,8 @@ void main() {
       expect(shared.url, 'https://ica.se/x?ref=https://a.se');
     });
 
-    test('strategy ids: voice is told apart from text', () {
-      expect(ImportEvent.strategyId('Voice Import'), 'voice');
+    test('strategy ids: a name outside the list is unknown', () {
+      expect(ImportEvent.strategyId('Voice Import'), 'unknown');
       expect(ImportEvent.strategyId('Text Import'), 'text');
       expect(ImportEvent.strategyId('URL Import'), 'url');
       expect(ImportEvent.strategyId('Photo Import (LLM Vision)'), 'photo');

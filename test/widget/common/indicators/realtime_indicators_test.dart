@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
-import 'package:butlery/viewmodels/realtime/connection_monitor.dart';
+import 'package:butlery/widgets/common/indicators/connection_dot.dart';
 import 'package:butlery/widgets/common/indicators/realtime_indicators.dart';
 import 'package:butlery/widgets/common/indicators/realtime_status_widgets.dart';
 

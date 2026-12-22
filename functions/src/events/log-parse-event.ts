@@ -47,12 +47,11 @@ export function computeExpireAt(nowMs: number): Timestamp {
  * ImportErrorCode in lib/services/import/); import_event_vocabulary_test.dart
  * reads this file and fails when the two drift.
  */
-export const VALID_CHANNELS = ["link", "text", "photo", "voice", "file"];
+export const VALID_CHANNELS = ["link", "text", "photo", "file"];
 export const VALID_STRATEGIES = [
   "url",
   "text",
   "photo",
-  "voice",
   "youtube",
   "tiktok",
   "instagram",

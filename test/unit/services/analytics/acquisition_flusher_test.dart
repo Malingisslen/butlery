@@ -16,6 +16,7 @@ import 'package:butlery/services/analytics/acquisition_flusher.dart';
 import 'package:butlery/services/analytics/pending_acquisition.dart';
 
 import '../../../test_support/base_unit_test.dart';
+import 'package:flutter/foundation.dart';
 
 class _Auth extends Mock implements AuthRepository {}
 
@@ -166,5 +167,23 @@ void main() {
       AcquisitionChannel.from('instagram', 'social'),
     );
     expect(PendingAcquisition.current?.source, 'tiktok');
+  });
+
+  testWidgets('on iOS no install referrer is read', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await AcquisitionFlusher.forPlatform(
+      auth: auth,
+      consent: consent,
+      repository: repo,
+      analytics: null,
+    ).flush();
+    debugDefaultTargetPlatformOverride = null;
+
+    expect(
+      (await SharedPreferences.getInstance()).getBool(
+        'acquisition_referrer_read_v1',
+      ),
+      isNull,
+    );
   });
 }

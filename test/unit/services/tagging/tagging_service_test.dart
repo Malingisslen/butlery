@@ -16,6 +16,7 @@ import 'package:butlery/services/tagging/phases/tag_phase3_complex.dart';
 import 'package:butlery/services/tagging/phases/tag_phase4_mood.dart';
 import 'package:butlery/services/tagging/phases/tag_phase5_cuisine.dart';
 import 'package:butlery/services/tagging/tag_generator.dart';
+import 'package:butlery/services/tagging/tagging_events_tracker.dart';
 import 'package:butlery/services/tagging/tagging_service.dart';
 
 import '../../../infrastructure/builders/recipe_builder.dart';
@@ -31,6 +32,8 @@ class MockTagGenerator extends Mock implements TagGenerator {}
 
 class MockUserIngredientRepository extends Mock
     implements UserIngredientRepository {}
+
+class MockTaggingEventsTracker extends Mock implements TaggingEventsTracker {}
 
 void main() {
   late TaggingService service;
@@ -642,9 +645,176 @@ void main() {
       });
     });
 
-    // Note: retagUserRecipes requires authentication context which is not
-    // available in unit tests. These methods are better tested in integration tests.
-    // The key logic (needsRetagging, generateTags) is already covered above.
+    group('retagUserRecipes', () {
+      late TaggingService realTagger;
+
+      setUp(() {
+        when(
+          () => mockLookupService.lookupFromRaw(
+            any(),
+            userId: any(named: 'userId'),
+          ),
+        ).thenAnswer((_) async => _createTestLookupResult());
+        realTagger = TaggingService(
+          lookupService: mockLookupService,
+          permissionService: FakePermissionService(),
+        );
+      });
+
+      List<Recipe> recipes(int count) => [
+        for (var i = 0; i < count; i++)
+          RecipeBuilder().withId('r$i').withIngredients([
+            'tomat',
+            'lök',
+          ]).build(),
+      ];
+
+      test('saves every recipe with its tags, and a full batch reports '
+          'progress once', () async {
+        final saved = <Recipe>[];
+        final progress = <(int, int)>[];
+
+        final count = await realTagger.retagUserRecipes(
+          userId: 'u1',
+          getRecipes: () async => recipes(10),
+          saveRecipe: (r) async => saved.add(r),
+          onProgress: (current, total) => progress.add((current, total)),
+        );
+
+        expect(count, 10);
+        expect(
+          {for (final r in saved) r.id},
+          {
+            for (var i = 0; i < 10; i++) 'r$i',
+          },
+        );
+        for (final r in saved) {
+          expect(r.tagResult!.allergenStatus['mjölk'], TriState.free);
+          expect(r.tagResult!.needsRetagging, isFalse);
+        }
+        expect(progress, [(10, 10)]);
+      });
+
+      test('a recipe that fails is left out of the count, and all failing is '
+          'an error', () async {
+        final count = await realTagger.retagUserRecipes(
+          userId: 'u1',
+          getRecipes: () async => recipes(2),
+          saveRecipe: (r) async {
+            if (r.id == 'r0') throw StateError('write refused');
+          },
+        );
+        expect(count, 1);
+
+        await expectLater(
+          realTagger.retagUserRecipes(
+            userId: 'u1',
+            getRecipes: () async => recipes(2),
+            saveRecipe: (_) async => throw StateError('write refused'),
+          ),
+          throwsException,
+        );
+      });
+    });
+
+    group('tagging metrics', () {
+      late MockTaggingEventsTracker tracker;
+      late TaggingService measured;
+
+      setUp(() {
+        tracker = MockTaggingEventsTracker();
+        when(
+          () => tracker.logTaggingPerformance(
+            totalMs: any(named: 'totalMs'),
+            lookupMs: any(named: 'lookupMs'),
+            generateMs: any(named: 'generateMs'),
+            ingredientCount: any(named: 'ingredientCount'),
+            tagCount: any(named: 'tagCount'),
+            coveragePercent: any(named: 'coveragePercent'),
+            status: any(named: 'status'),
+          ),
+        ).thenAnswer((_) async {});
+        when(
+          () => tracker.logRecipeTagged(
+            recipeId: any(named: 'recipeId'),
+            tagCount: any(named: 'tagCount'),
+            coverage: any(named: 'coverage'),
+            hasAllergens: any(named: 'hasAllergens'),
+            hasDietary: any(named: 'hasDietary'),
+          ),
+        ).thenAnswer((_) async {});
+        when(
+          () => tracker.logUnknownIngredients(
+            unknownIngredients: any(named: 'unknownIngredients'),
+            totalIngredients: any(named: 'totalIngredients'),
+          ),
+        ).thenAnswer((_) async {});
+        measured = TaggingService(
+          lookupService: mockLookupService,
+          permissionService: FakePermissionService(),
+          eventsTracker: tracker,
+        );
+      });
+
+      Future<(int lookupMs, String status)> metricsWhen(
+        Future<IngredientLookupResult> Function() lookup,
+      ) async {
+        when(
+          () => mockLookupService.lookupFromRaw(
+            any(),
+            userId: any(named: 'userId'),
+          ),
+        ).thenAnswer((_) => lookup());
+        await measured.generateTags(
+          RecipeBuilder().withIngredients(['tomat', 'lök']).build(),
+        );
+        final captured = verify(
+          () => tracker.logTaggingPerformance(
+            totalMs: any(named: 'totalMs'),
+            lookupMs: captureAny(named: 'lookupMs'),
+            generateMs: any(named: 'generateMs'),
+            ingredientCount: any(named: 'ingredientCount'),
+            tagCount: any(named: 'tagCount'),
+            coveragePercent: any(named: 'coveragePercent'),
+            status: captureAny(named: 'status'),
+          ),
+        ).captured;
+        return (captured.whereType<int>().single, captured.last as String);
+      }
+
+      test('a finished run is complete and carries the lookup time', () async {
+        final (lookupMs, status) = await metricsWhen(
+          () => Future.delayed(
+            const Duration(milliseconds: 300),
+            _createTestLookupResult,
+          ),
+        );
+
+        expect(status, 'complete');
+        expect(lookupMs, greaterThanOrEqualTo(290));
+      });
+
+      test('a lookup that times out, fails or finds nothing has its own '
+          'status', () async {
+        final (_, timedOut) = await metricsWhen(
+          () async => throw TimeoutException('slow'),
+        );
+        expect(timedOut, 'lookup_timeout');
+
+        final (_, failed) = await metricsWhen(
+          () async => throw StateError('offline'),
+        );
+        expect(failed, 'lookup_error');
+
+        final (_, unknown) = await metricsWhen(
+          () async => IngredientLookupResult.fromLists(
+            matched: [],
+            unmatched: ['tomat', 'lök'],
+          ),
+        );
+        expect(unknown, 'all_unknown');
+      });
+    });
 
     group('initialization', () {
       test('initializes lookup service on init', () async {

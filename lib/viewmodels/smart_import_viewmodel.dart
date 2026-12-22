@@ -206,6 +206,10 @@ class SmartImportViewModel extends BaseViewModel with AsyncOperationMixin {
 
   bool _savedForLater = false;
 
+  /// The last pasted text the AI was asked about, and the answer. Importing
+  /// the same text again gets it back instead of a second paid call.
+  ({String text, ImportManagerResult result})? _aiReading;
+
   /// Bumped by every start and every cancel, so an answer that arrives for an
   /// older run is dropped instead of showing up after "Avbryt".
   int _importRun = 0;
@@ -384,12 +388,21 @@ class SmartImportViewModel extends BaseViewModel with AsyncOperationMixin {
       }
 
       // Execute import via ImportManager with real phase callbacks
-      final result = await _importManager.autoImport(
-        input,
-        onProgress: (step) {
-          if (!cancelled()) _progressTracker.onProgress(step);
-        },
-      );
+      // Pasted text, not a link on its own.
+      final pasted = input.contains(RegExp(r'\s'));
+      final earlier = _aiReading;
+      final result = earlier != null && earlier.text == input
+          ? earlier.result
+          : await _importManager.autoImport(
+              input,
+              onProgress: (step) {
+                if (!cancelled()) _progressTracker.onProgress(step);
+              },
+              aiWhenNoIngredients: pasted,
+            );
+      if (pasted && result.metadata?['usedLlm'] == true) {
+        _aiReading = (text: input, result: result);
+      }
 
       if (cancelled()) return _cancelledResult();
       await _clearPendingImportUrl();

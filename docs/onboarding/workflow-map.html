@@ -2223,7 +2223,7 @@
       "id": "repo-pantry",
       "label": "Skafferi-repository (PantryRouter: eget skafferi eller hushållets)",
       "context": "repository",
-      "path": "lib/repositories/pantry_router.dart, lib/repositories/household_pantry_scope.dart, lib/repositories/firebase/firebase_pantry_repository.dart"
+      "path": "lib/repositories/pantry_router.dart, lib/repositories/pantry_follow.dart, lib/repositories/household_pantry_scope.dart, lib/repositories/firebase/firebase_pantry_repository.dart"
     },
     {
       "id": "ds-pantry",
@@ -2634,12 +2634,6 @@
       "path": "lib/widgets/image/recipe_image_widget.dart"
     },
     {
-      "id": "svc-intelligent-cache-manager",
-      "label": "IntelligentCacheManager — prediktiv cache",
-      "context": "service",
-      "path": "lib/services/performance/intelligent_cache_manager.dart"
-    },
-    {
       "id": "ext-firebase-storage",
       "label": "Firebase Storage",
       "context": "external",
@@ -3044,7 +3038,7 @@
           "from": "cf-structure",
           "to": "ext-gemini",
           "payload": "prompt → strukturerat recept",
-          "transport": "HTTPS (Vertex AI, europe-west4)",
+          "transport": "HTTPS (Vertex AI, europe-west4; vid 404 reservmodellen i EU-multiregionen)",
           "verified": true
         },
         {
@@ -5242,7 +5236,7 @@
     {
       "id": "flow-imp-2",
       "label": "Text/klistra in-import",
-      "description": "Inklistrad text (från extern app, klippbord eller efter social/URL-extraktion) körs genom samma regelbaserade textparser som fotoimporten — ingen skillnad mot foto-vägens parsning bortsett från att OCR-steget saknas.",
+      "description": "Inklistrad text (från extern app, klippbord eller efter social/URL-extraktion) körs genom samma regelbaserade textparser som fotoimporten — ingen skillnad mot foto-vägens parsning bortsett från att OCR-steget saknas. Hittar reglerna inga ingredienser i texten läser AI den en gång, om användaren har samtyckt till AI (BUT-2625).",
       "features": [
         "IMP-05"
       ],
@@ -5264,7 +5258,7 @@
         {
           "from": "vm-text-import",
           "to": "svc-import-manager",
-          "payload": "parseText() → autoParseMulti",
+          "payload": "parseText() → autoParseMulti (aiWhenNoIngredients, utom för text från fotoimporten)",
           "transport": "method-call",
           "verified": true
         },
@@ -5293,6 +5287,13 @@
           "from": "svc-text-import-strategy",
           "to": "svc-import-manager",
           "payload": "Recipe(s) med källartefakt (textPaste). Tillagningstiden kommer från `RecipeTimeExtractor` med strategins `_extractTime` som fallback (2026-08-05).",
+          "transport": "method-call",
+          "verified": true
+        },
+        {
+          "from": "svc-import-manager",
+          "to": "svc-llm-enhancement",
+          "payload": "Hela texten (PastedTextAiStrategy → structureRecipe), högst en gång per text och bara när reglerna läste den som ett enda recept utan ingredienser, med AI-samtycke. Inte för flera recept, text från fotoimporten eller en ensam länk. Hittar AI inga ingredienser står reglernas resultat kvar",
           "transport": "method-call",
           "verified": true
         },
@@ -5423,7 +5424,7 @@
         {
           "from": "v-smart-import",
           "to": "svc-import-manager",
-          "payload": "autoImport(url/text) via SmartImportViewModel",
+          "payload": "autoImport(url/text) via SmartImportViewModel; för inklistrad text med aiWhenNoIngredients, så att AI läser den en gång när reglerna inte hittar några ingredienser (som i flow-imp-2)",
           "transport": "method-call",
           "verified": true
         },
@@ -7376,7 +7377,7 @@
         {
           "from": "repo-activity-event",
           "to": "ds-activity-events",
-          "payload": "query activity_events där actorId ∈ friendIds, sorterat på createdAt",
+          "payload": "query activity_events där actorId ∈ friendIds, sorterat på createdAt; tio vänner per fråga (reglerna slår upp en vänskap per namn), en nekad fråga loggas och resten visas",
           "transport": "Firestore query",
           "verified": true
         },
@@ -8800,7 +8801,7 @@
         {
           "from": "cf-send-notification",
           "to": "cf-notification-gate",
-          "payload": "evaluateSendGate — Remote Config-flagga per notistyp (fail-open)",
+          "payload": "mayNotify (mottagaren har avsändaren som vän eller en förfrågan står mellan dem, ingen blockering åt något håll), sedan evaluateSendGate — Remote Config-flagga per notistyp (fail-open)",
           "transport": "method call",
           "verified": true
         },
@@ -9160,10 +9161,9 @@
     {
       "id": "flow-eng-3",
       "label": "Media & cache",
-      "description": "Bilduppladdning/komprimering och progressiv blur-up-visning fungerar fullt ut. Den prediktiva cachen kör på en timer men förvärmer mot ett beteendemönster som aldrig fylls på från riktig användning.",
+      "description": "Bilduppladdning/komprimering och progressiv blur-up-visning fungerar fullt ut.",
       "features": [
-        "ENG-14",
-        "ENG-15"
+        "ENG-14"
       ],
       "steps": [
         {
@@ -9207,21 +9207,6 @@
           "payload": "blur-up: suddig miniatyr renderas direkt, sedan CachedNetworkImage hämtar/cachar fullbilden (disk+minne, 100MB-tak)",
           "transport": "CachedNetworkImage fetch",
           "verified": true
-        },
-        {
-          "from": "v-butlery-app",
-          "to": "svc-intelligent-cache-manager",
-          "payload": "onAppPaused/onAppResumed startar/stoppar en intern 5-minuterstimer",
-          "transport": "lifecycle callback",
-          "verified": true
-        },
-        {
-          "from": "svc-intelligent-cache-manager",
-          "to": "svc-intelligent-cache-manager",
-          "payload": "timern anropar preloadLikelyContent() internt — men getCachedRecipe(), den enda metod som skulle mata riktiga användarvisningar in i beteendemönstret, har NOLL anropare i hela appen. Cachen förvärmer alltså mot ett aldrig uppdaterat mönster; _preloadFriendsActivity() är dessutom en uttalad stub som inte gör något",
-          "transport": "Timer.periodic (internt)",
-          "verified": true,
-          "status": "dormant"
         }
       ],
       "area": "övrigt"

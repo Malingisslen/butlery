@@ -47,12 +47,7 @@ class _SaveMenuDialogState extends State<SaveMenuDialog> {
   bool _enableSocialSharing = false;
   final List<String> _selectedFriendIds = [];
   final _shareMessageController = TextEditingController();
-
-  @override
-  void initState() {
-    super.initState();
-    // Default share message set in build() to use l10n
-  }
+  bool _defaultShareMessageSet = false;
 
   @override
   void dispose() {
@@ -63,10 +58,16 @@ class _SaveMenuDialogState extends State<SaveMenuDialog> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Once, so a message the user has cleared stays cleared.
+    if (_defaultShareMessageSet) return;
+    _defaultShareMessageSet = true;
+    _shareMessageController.text = context.l10n.menuShareDefaultMessage;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (_shareMessageController.text.isEmpty) {
-      _shareMessageController.text = context.l10n.menuShareDefaultMessage;
-    }
     return ButleryDialog(
       title: context.l10n.menuSaveTitle,
       scrollable: false,
@@ -288,11 +289,14 @@ class _SaveMenuDialogState extends State<SaveMenuDialog> {
       );
 
       if (mounted) {
-        Navigator.pop(context);
         if (success) {
           final message = context.l10n.menuSavedSuccess(_nameController.text);
+          Navigator.pop(context);
           SnackBarUtils.showSuccess(context, message);
         } else {
+          setState(() {
+            _isLoading = false;
+          });
           SnackBarUtils.showFailure(
             context,
             what: widget.viewModel.error ?? context.l10n.menuSaveFailed,

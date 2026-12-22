@@ -15,6 +15,7 @@ import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 import 'package:butlery/repositories/firebase/modules/firestore_transaction_boundary.dart';
 import 'package:butlery/repositories/firebase/modules/household_list_row_payload.dart';
 import 'package:butlery/repositories/firebase/queued_write.dart';
+import 'package:butlery/repositories/firebase/same_rows.dart';
 import 'package:butlery/repositories/mixins/permission_validation_mixin.dart';
 
 /// The rows of a household's one shared shopping list (del 4),
@@ -79,6 +80,12 @@ class FirebaseHouseholdShoppingRepository
     ),
   );
 
+  /// Whether the server, not only the cache, has answered both queries of the
+  /// latest [watch]. Both, since one may be let in while the other is refused.
+  bool get answeredByServer => _openAnswered && _recentAnswered;
+  bool _openAnswered = false;
+  bool _recentAnswered = false;
+
   /// The rows not ticked, and the rows ticked in the last [boughtWindow].
   Stream<List<UnifiedShoppingItem>> watch() {
     late final StreamController<List<UnifiedShoppingItem>> controller;
@@ -86,6 +93,8 @@ class FirebaseHouseholdShoppingRepository
     final recent = <String, UnifiedShoppingItem>{};
     var heardOpen = false;
     var heardRecent = false;
+    QuerySnapshot<Map<String, dynamic>>? lastOpen;
+    QuerySnapshot<Map<String, dynamic>>? lastRecent;
     final subs = <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
 
     void emit() {
@@ -109,10 +118,16 @@ class FirebaseHouseholdShoppingRepository
 
     controller = StreamController<List<UnifiedShoppingItem>>(
       onListen: () {
+        _openAnswered = false;
+        _recentAnswered = false;
         final queries = listQueries(clock.now());
         subs
           ..add(
-            queries.open.snapshots().listen((snap) {
+            queries.open.snapshots(includeMetadataChanges: true).listen((snap) {
+              if (!snap.metadata.isFromCache) _openAnswered = true;
+              final before = lastOpen;
+              lastOpen = snap;
+              if (before != null && sameRows(before, snap)) return;
               open
                 ..clear()
                 ..addAll(read(snap));
@@ -121,7 +136,13 @@ class FirebaseHouseholdShoppingRepository
             }, onError: controller.addError),
           )
           ..add(
-            queries.recent.snapshots().listen((snap) {
+            queries.recent.snapshots(includeMetadataChanges: true).listen((
+              snap,
+            ) {
+              if (!snap.metadata.isFromCache) _recentAnswered = true;
+              final before = lastRecent;
+              lastRecent = snap;
+              if (before != null && sameRows(before, snap)) return;
               recent
                 ..clear()
                 ..addAll({

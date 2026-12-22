@@ -3,10 +3,11 @@
  *
  * This module provides:
  * - Two model profiles, both inside the EU (GDPR Chapter V — EU data residency):
- *   TEXT_PROFILE (VERTEX_LOCATION) for every text call, and VISION_PROFILE
- *   (VISION_LOCATION) for the recipe-photo call
- * - Vertex AI clients cached per profile, so the photo client never shares
- *   the text client's location or endpoint
+ *   TEXT_PROFILE (VERTEX_LOCATION) and VISION_PROFILE (VISION_LOCATION). Text
+ *   calls use the first and photo calls the second; each falls back to the
+ *   other when Vertex answers NOT_FOUND
+ * - Vertex AI clients cached per profile, so neither shares the other's
+ *   location or endpoint
  * - Service-account auth via Application Default Credentials (no API key)
  * - Swedish-language prompts for recipe extraction
  * - Response type definitions and schema enforcement
@@ -44,8 +45,8 @@ export const PROMPT_VERSION = "4.1.0";
 export const VERTEX_LOCATION = "europe-west4";
 
 /**
- * Photo-reading location: Google's EU multi-region. A constant with no env override: the photo call
- * must never move to `global` or any location outside the EU.
+ * VISION_PROFILE's location: Google's EU multi-region. A constant with no env override: no call
+ * may move to `global` or any location outside the EU.
  */
 export const VISION_LOCATION = "eu";
 
@@ -54,7 +55,7 @@ export const VISION_LOCATION = "eu";
 let vertexClient: GeminiClient | null = null;
 let vertexClientProject: string | null = null;
 // Separate cache: a client carries its location, so reusing the text client
-// would send photos to the text region.
+// would send the request to the wrong region.
 let visionClient: GeminiClient | null = null;
 let visionClientProject: string | null = null;
 
@@ -90,8 +91,8 @@ export function getGeminiClient(): GeminiClient {
 }
 
 /**
- * Get or create the Vertex AI client for the recipe-photo call
- * (VISION_PROFILE). Same auth as `getGeminiClient`.
+ * Get or create the Vertex AI client for VISION_PROFILE's location. Same auth
+ * as `getGeminiClient`.
  */
 export function getVisionClient(): GeminiClient {
   const project = resolveProjectId();
@@ -102,16 +103,30 @@ export function getVisionClient(): GeminiClient {
   return visionClient;
 }
 
-/**
- * Get a Gemini model configured for text tasks.
- */
-export function getTextModel(client: GeminiClient): GeminiModel {
-  return bindModel(client, TEXT_MODEL, {
+function textModel(client: GeminiClient, profile: ModelProfile): GeminiModel {
+  return bindModel(client, profile.id, {
     temperature: TEMPERATURE,
     maxOutputTokens: MAX_TOKENS,
     responseMimeType: "application/json",
     responseSchema: RECIPE_SCHEMA,
+    ...profile.configExtras,
   });
+}
+
+/**
+ * Get a Gemini model configured for text tasks.
+ */
+export function getTextModel(client: GeminiClient): GeminiModel {
+  return textModel(client, TEXT_PROFILE);
+}
+
+/**
+ * The text call's NOT_FOUND fallback: VISION_PROFILE's model with the text
+ * schema and token cap. Pass `getVisionClient()`, whose location is
+ * VISION_PROFILE's.
+ */
+export function getTextFallbackModel(client: GeminiClient): GeminiModel {
+  return textModel(client, VISION_PROFILE);
 }
 
 function photoModel(client: GeminiClient, profile: ModelProfile): GeminiModel {
@@ -141,16 +156,26 @@ export function getPhotoFallbackModel(client: GeminiClient): GeminiModel {
   return photoModel(client, TEXT_PROFILE);
 }
 
-/**
- * Get a Gemini model configured for ingredient line parsing.
- */
-export function getIngredientLinesModel(client: GeminiClient): GeminiModel {
-  return bindModel(client, TEXT_MODEL, {
+function ingredientLinesModel(client: GeminiClient, profile: ModelProfile): GeminiModel {
+  return bindModel(client, profile.id, {
     temperature: TEMPERATURE,
     maxOutputTokens: INGREDIENT_LINE_MAX_TOKENS,
     responseMimeType: "application/json",
     responseSchema: INGREDIENT_LINES_SCHEMA,
+    ...profile.configExtras,
   });
+}
+
+/**
+ * Get a Gemini model configured for ingredient line parsing.
+ */
+export function getIngredientLinesModel(client: GeminiClient): GeminiModel {
+  return ingredientLinesModel(client, TEXT_PROFILE);
+}
+
+/** As `getTextFallbackModel`, for ingredient line parsing. */
+export function getIngredientLinesFallbackModel(client: GeminiClient): GeminiModel {
+  return ingredientLinesModel(client, VISION_PROFILE);
 }
 
 /**
@@ -951,14 +976,14 @@ function validateDifficulty(
  */
 export const TEXT_MODEL = "gemini-2.5-flash-lite";
 
-/** Stable identifier for the text model in analytics events. The photo call
- * stamps the id of the model it actually used instead. */
+/** The text model's id in analytics events, until another model answers. */
 export const MODEL_ID = TEXT_MODEL;
 
 /**
  * Photo-reading model (Malin's decision 2026-11-11, see
  * `docs/architecture/llm-versions.md`). Pinned snapshot id for the same
- * reason as TEXT_MODEL. Served only on VISION_LOCATION.
+ * reason as TEXT_MODEL. Served only on VISION_LOCATION. Also the text call's
+ * NOT_FOUND fallback.
  */
 export const VISION_MODEL = "gemini-3.1-flash-lite";
 
@@ -1013,12 +1038,14 @@ export const TEXT_PROFILE: ModelProfile = {
 export const VISION_PROFILE: ModelProfile = {
   id: VISION_MODEL,
   location: VISION_LOCATION,
-  // The photo prompt needs no reasoning, and thinking tokens bill at the
+  // Reading a recipe needs no reasoning, and thinking tokens bill at the
   // output rate.
   configExtras: { thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL } },
 };
 
-const PRICING_BY_MODEL: Record<string, ModelPricing> = {
+/** Every model the server may call. Each also needs a row in
+ * `model-shutdown-dates.ts`. */
+export const PRICING_BY_MODEL: Record<string, ModelPricing> = {
   [TEXT_MODEL]: TEXT_PRICING,
   [VISION_MODEL]: VISION_PRICING,
 };

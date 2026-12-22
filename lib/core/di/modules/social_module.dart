@@ -575,6 +575,8 @@ class SocialModule implements DIModule {
           firestoreRepository: container<FirestoreRepository>(),
           getPermissionService: () => container<PermissionService>(),
           getFriendsService: () => container<UnifiedFriendsService>(),
+          getOwnDisplayName: () =>
+              container<UserService>().currentUserProfile?.displayName,
           getNotificationService: () =>
               container.isRegistered<NotificationService>()
               ? container<NotificationService>()

@@ -129,7 +129,7 @@ class FirebaseCookSnapRepository extends BaseFirebaseRepository<CookSnap>
   ) {
     final friendChunks = ({
       ...friendIds,
-    }..remove(viewerId)).chunked(kFirestoreWhereInLimit);
+    }..remove(viewerId)).chunked(kFriendGatedWhereInLimit);
 
     // Every query fetches the full `limit`: the global top-N can come
     // entirely from one chunk (a prolific friend, or the viewer's own

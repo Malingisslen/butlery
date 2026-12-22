@@ -1143,13 +1143,12 @@ void main() {
           authRepository: auth,
         );
 
-        // No expect().throws — just await and expect normal completion.
         await withClock(Clock.fixed(_t0), () async {
-          await brokenLimiter.recordUsage(ImportOperation.basic('url'));
+          await expectLater(
+            brokenLimiter.recordUsage(ImportOperation.basic('url')),
+            completes,
+          );
         });
-
-        // If we got here, the contract held.
-        expect(true, isTrue);
       });
 
       /// BUT-1415: a transient transaction failure must be RETRIED. Two

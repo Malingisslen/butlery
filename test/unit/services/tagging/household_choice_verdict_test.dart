@@ -349,6 +349,21 @@ void main() {
     expect(verdict.picks.values.map((a) => a.name), ['olja', 'vatten']);
   });
 
+  test('a stored choice whose line is gone from the recipe is not used, so '
+      'the dish keeps CONTAINS', () async {
+    final recipe = await tagged([...rest, '50 g smör eller olja']);
+    expect(recipe.tagResult!.lineChoices!.lines.single.index, rest.length);
+
+    final verdict = AllergenVerdict.forHousehold(
+      recipe.copyWith(ingredients: rest),
+      allergens: {'mjölk'},
+      diets: const {},
+    ).allergens['mjölk']!;
+
+    expect(verdict.verdict, ChoiceVerdict.contains);
+    expect(verdict.picks, isEmpty);
+  });
+
   test(
     'a bought bouillon is never picked as free of milk (BUT-2572)',
     () async {

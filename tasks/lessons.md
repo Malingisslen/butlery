@@ -4801,3 +4801,17 @@ Date: 2026-12-21
 Trigger: BUT-2569. Jag byggde en fråga vid start till den som redan hade en allergilista sparad. Malin svarade "men behöver vi detta? vi har ju inga användare?". Beslutet "vi är i pre-production" från 2026-12-11 låg redan i projektminnet.
 Rule: Fråga för varje del av en plan vem som är i det läget i dag. Är svaret "ingen före testgruppen", bygg den inte: låt den gamla formen läsas som tom och skriv det i avvikelselistan.
 Example: 2026-12-21 — frågan, spärren vid start och policymeningen togs bort; en lista utan samtycke läses som tom.
+
+
+### Emulatorn visar inte två saker som produktionen nekar: saknade index och fler än tio uppslag (2026-12-22)
+Date: 2026-12-22
+Trigger: BUT-2616, BUT-2617. Ping och vänners aktivitet hade gröna test men fungerade inte. Emulatorn svarar på en fråga utan index, och den tillåter 20 dokumentuppslag i reglerna per fråga där produktionen tillåter 10. Testernas låtsasdatabas kör inga regler alls.
+Rule: En ny listfråga får ett fall i `app-list-queries-rules.test.ts`, som jämför den med `firestore.indexes.json` och kör den mot reglerna. Slår läsregeln upp ett dokument per författare får frågan nämna högst tio författare (`kFriendGatedWhereInLimit`): uppslagen räknas per namn i frågan, inte per rad i svaret, så en låg `limit` hjälper inte.
+Example: 2026-12-22 — `activity_events` saknade index på `actorId` + `createdAt`, och flödet frågade om 30 vänner med 20 rader.
+
+
+### Ett bevis på behörighet måste ligga där bara motparten kan skriva (2026-12-22)
+Date: 2026-12-22
+Trigger: BUT-2616. `sendNotification` släppte igenom en notis om mottagaren fanns i AVSÄNDARENS vänlista. Den listan skriver avsändaren själv, så vem som helst kunde skicka valfri text till vem som helst.
+Rule: Fråga för varje behörighetskontroll vem som kan skriva dokumentet den läser. Kan den som ber om tillgång skriva det är det inget bevis. Läs motpartens rad, och läs blockeringen åt båda hållen.
+Example: 2026-12-22 — `mayNotify` läser `users/{mottagare}/friends/{avsändare}`.

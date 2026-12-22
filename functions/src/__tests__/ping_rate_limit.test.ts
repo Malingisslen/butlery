@@ -5,7 +5,8 @@
  *   1. 5 pings within the past hour → 6th create is deleted + audit row written.
  *   2. ≤5 pings within the past hour → ping kept, no audit row.
  *   3. Pings older than 1h don't count toward the cap.
- *   4. Sweeper deletes only `expiresAt < now` pings.
+ *   4. Sweeper deletes only pings that expired more than an hour ago.
+ *   5. The hourly count asks for the declared (descending) index.
  *
  * Run with: npx ts-node src/__tests__/ping_rate_limit.test.ts
  */
@@ -44,6 +45,7 @@ const ts = (ms: number): Timestamp =>
 class FakeFirestore {
   public docs = new Map<string, Record<string, unknown>>();
   public deletes: string[] = [];
+  public sorts: string[] = [];
   public addedDocs: { collectionPath: string; data: Record<string, unknown> }[] =
     [];
   private autoIdCounter = 0;
@@ -111,6 +113,10 @@ class FakeFirestore {
     const obj = {
       where(field: string, op: string, value: unknown) {
         return self.makeCgQuery(cgName, [...wheres, { field, op, value }]);
+      },
+      orderBy(field: string, dir = "asc") {
+        self.sorts.push(`${field} ${dir}`);
+        return obj;
       },
       limit(n: number) {
         limitVal.n = n;
@@ -240,12 +246,13 @@ async function rateLimitKeepsUpToFive(): Promise<void> {
   const stillExists = db.docs.has("pings/g1/pings/p5");
   const noAudit = db.addedDocs.length === 0;
   record(
-    "5 pings within 1h → kept, no audit",
+    "5 pings within 1h → kept, no audit, counted on the descending index",
     result.deleted === false &&
       result.count === 5 &&
       stillExists &&
-      noAudit,
-    `deleted=${result.deleted} count=${result.count} stillExists=${stillExists} audit=${db.addedDocs.length}`
+      noAudit &&
+      db.sorts.join() === "createdAt desc",
+    `sorts=${db.sorts.join()} deleted=${result.deleted} count=${result.count} stillExists=${stillExists} audit=${db.addedDocs.length}`
   );
 }
 
@@ -346,17 +353,24 @@ async function sweeperDeletesOnlyExpired(): Promise<void> {
   db.set("pings/g1/pings/expired_1", {
     fromUserId: "u1",
     createdAt: ts(NOW - HOUR),
-    expiresAt: ts(NOW - 1000), // expired
+    expiresAt: ts(NOW - HOUR - 1000),
   });
   db.set("pings/g2/pings/expired_2", {
     fromUserId: "u2",
     createdAt: ts(NOW - HOUR),
-    expiresAt: ts(NOW - 5_000), // expired
+    expiresAt: ts(NOW - HOUR - 5_000),
   });
   db.set("pings/g1/pings/fresh_1", {
     fromUserId: "u1",
     createdAt: ts(NOW),
     expiresAt: ts(NOW + HOUR), // fresh
+  });
+
+  // Sent within the hour, so the hourly cap still counts it.
+  db.set("pings/g1/pings/counted", {
+    fromUserId: "u1",
+    createdAt: ts(NOW - HOUR + 1000),
+    expiresAt: ts(NOW - HOUR + 1000),
   });
 
   const result = await runPingSweeper({
@@ -366,10 +380,12 @@ async function sweeperDeletesOnlyExpired(): Promise<void> {
 
   const expired1Gone = !db.docs.has("pings/g1/pings/expired_1");
   const expired2Gone = !db.docs.has("pings/g2/pings/expired_2");
-  const freshKept = db.docs.has("pings/g1/pings/fresh_1");
+  const freshKept =
+    db.docs.has("pings/g1/pings/fresh_1") &&
+    db.docs.has("pings/g1/pings/counted");
 
   record(
-    "sweeper deletes only expired pings",
+    "sweeper deletes only pings expired for more than an hour",
     result.deleted === 2 && expired1Gone && expired2Gone && freshKept,
     `deleted=${result.deleted} e1=${expired1Gone} e2=${expired2Gone} fresh=${freshKept}`
   );

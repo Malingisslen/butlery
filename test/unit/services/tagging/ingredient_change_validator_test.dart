@@ -45,6 +45,26 @@ void main() {
       });
     });
 
+    test('a too long text names its code and the limit', () {
+      final issues = validateIngredientChanges(_row(), {
+        IngredientColumn.notesSv: 'a' * 301,
+      }).issues;
+
+      expect(issues, {
+        IngredientColumn.notesSv: [
+          const IngredientFieldIssue(IngredientIssueCode.tooLong, '300'),
+        ],
+      });
+      expect(
+        issues[IngredientColumn.notesSv]!.single,
+        isNot(const IngredientFieldIssue(IngredientIssueCode.empty, '300')),
+      );
+      expect(
+        '${issues[IngredientColumn.notesSv]!.single}',
+        endsWith('tooLong(300)'),
+      );
+    });
+
     test('line breaks and control characters are refused', () {
       expect(_codes(IngredientColumn.english, 'a\nb'), {
         IngredientIssueCode.controlCharacter,

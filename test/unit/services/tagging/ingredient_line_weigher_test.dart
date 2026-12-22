@@ -198,6 +198,19 @@ void main() {
       expect(_grams(result)[1], 200);
     });
 
+    test('recipe lines with an empty line among them keep each weight on its '
+        'own line', () {
+      final lines = ['400 g kycklingfilé', '', '2 dl mjölk'];
+
+      final result = _weigh(
+        _lookupOf(['kyckling', '', 'mjölk']),
+        _recipe(lines),
+        lines,
+      );
+
+      expect(_grams(result), [400, null, 200]);
+    });
+
     test('names that skip an empty line map to the non-empty lines', () {
       final lines = ['400 g kycklingfilé', '', '2 dl mjölk'];
 

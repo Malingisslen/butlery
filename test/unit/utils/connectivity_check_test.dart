@@ -43,42 +43,6 @@ void main() {
       await TestServiceLocator.reset();
     });
 
-    group('hasInternetConnection', () {
-      test('should return true when google.com resolves successfully', () async {
-        // This is an integration test that depends on actual network connectivity
-        // In a real test environment, we would mock InternetAddress.lookup
-        final result = await ConnectivityCheck.hasInternetConnection();
-
-        // We can't predict the network state, so we just verify the method runs
-        expect(result, isA<bool>());
-      });
-
-      test('should handle SocketException gracefully', () async {
-        // This test validates error handling behavior
-        // The actual network state may vary, but the method should not throw
-        final result = await ConnectivityCheck.hasInternetConnection();
-        expect(result, isA<bool>());
-      });
-    });
-
-    group('hasRobustInternetConnection', () {
-      test(
-        'should test multiple DNS servers for enhanced reliability',
-        () async {
-          // Integration test for enhanced DNS server diversity
-          final result = await ConnectivityCheck.hasRobustInternetConnection();
-
-          expect(result, isA<bool>());
-        },
-      );
-
-      test('should handle multiple DNS server failures gracefully', () async {
-        // Validates progressive fallback behavior
-        final result = await ConnectivityCheck.hasRobustInternetConnection();
-        expect(result, isA<bool>());
-      });
-    });
-
     group('hasFirebaseConnectivity with DNS Failover', () {
       test('should return true when repository check succeeds', () async {
         // Arrange
@@ -129,34 +93,6 @@ void main() {
           ).called(1);
         },
       );
-
-      test('should handle timeout exceptions gracefully', () async {
-        // Arrange
-        when(
-          () => mockConnectivityRepo.checkFirebaseConnection(),
-        ).thenThrow(Exception('Timeout'));
-
-        // Act
-        final result = await ConnectivityCheck.hasFirebaseConnectivity();
-
-        // Assert
-        expect(result, isA<bool>()); // Should handle timeout gracefully
-      });
-    });
-
-    group('hasEnhancedDNSResolution', () {
-      test('should test multiple enhanced DNS servers', () async {
-        // Integration test for enhanced DNS server diversity
-        final result = await ConnectivityCheck.hasEnhancedDNSResolution();
-
-        expect(result, isA<bool>());
-      });
-
-      test('should handle DNS server failures progressively', () async {
-        // Validates that method doesn't throw on DNS failures
-        final result = await ConnectivityCheck.hasEnhancedDNSResolution();
-        expect(result, isA<bool>());
-      });
     });
 
     group('checkConnectivity with Enhanced Classification', () {
@@ -228,71 +164,6 @@ void main() {
           ],
           contains(result),
         );
-      });
-    });
-
-    group('DNS Failover Edge Cases', () {
-      test('should handle mixed DNS resolution scenarios', () async {
-        // Test scenario where some DNS servers work and others don't
-        final result = await ConnectivityCheck.hasRobustInternetConnection();
-        expect(result, isA<bool>());
-      });
-
-      test('should handle network timeouts during DNS resolution', () async {
-        // Test timeout handling in DNS resolution
-        final result = await ConnectivityCheck.hasEnhancedDNSResolution();
-        expect(result, isA<bool>());
-      });
-
-      test('should validate Firebase endpoint diversity', () async {
-        // Test that Firebase endpoint diversity is properly implemented
-        when(
-          () => mockConnectivityRepo.checkFirebaseConnection(),
-        ).thenAnswer((_) async => false);
-
-        final result = await ConnectivityCheck.hasFirebaseConnectivity();
-        expect(result, isA<bool>());
-      });
-    });
-
-    group('Integration Tests', () {
-      test('should perform end-to-end connectivity validation', () async {
-        // Comprehensive integration test
-        when(
-          () => mockConnectivityRepo.checkFirebaseConnection(),
-        ).thenAnswer((_) async => true);
-
-        // Test all major connectivity methods
-        final internetResult = await ConnectivityCheck.hasInternetConnection();
-        final robustResult =
-            await ConnectivityCheck.hasRobustInternetConnection();
-        final firebaseResult =
-            await ConnectivityCheck.hasFirebaseConnectivity();
-        final enhancedDnsResult =
-            await ConnectivityCheck.hasEnhancedDNSResolution();
-        final connectivityResult = await ConnectivityCheck.checkConnectivity();
-
-        // All methods should return valid results without throwing
-        expect(internetResult, isA<bool>());
-        expect(robustResult, isA<bool>());
-        expect(firebaseResult, isA<bool>());
-        expect(enhancedDnsResult, isA<bool>());
-        expect(connectivityResult, isA<ConnectivityResult>());
-      });
-
-      test('should handle complete network failure gracefully', () async {
-        // Test behavior when all connectivity methods fail
-        when(
-          () => mockConnectivityRepo.checkFirebaseConnection(),
-        ).thenThrow(const SocketException('Network unreachable'));
-
-        // All methods should handle failures gracefully
-        final firebaseResult =
-            await ConnectivityCheck.hasFirebaseConnectivity();
-        final connectivityResult = await ConnectivityCheck.checkConnectivity();
-
-        expect(firebaseResult, isA<bool>());
-        expect(connectivityResult, isA<ConnectivityResult>());
       });
     });
   });

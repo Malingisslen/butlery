@@ -20,8 +20,8 @@
 | Groups & Messaging (GRP) | 12 | 7 | 4 | 1 |
 | Cooking, Pantry & Search (COOK) | 14 | 11 | 3 | 0 |
 | Settings, Legal & Admin (SET) | 14 | 8 | 3 | 3 |
-| Engine & Background (ENG) | 26 | 16 | 8 | 2 |
-| **Total** | **144** | **89** | **42** | **13** |
+| Engine & Background (ENG) | 25 | 16 | 7 | 2 |
+| **Total** | **143** | **89** | **41** | **13** |
 
 > _Partial refresh 2026-07-14:_ the AUTH and IMP rows above were re-verified against the current test suite (AUTH-11, AUTH-14 now Verified; IMP-06 now Partial — see the Tier-1 list below). The other rows still reflect the 2026-06-21 audit and have not been re-run wholesale.
 
@@ -48,7 +48,7 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 
 **Tier 3 — low risk, web-only or background:**
 - **ENG-25 PWA install prompt, ENG-26 Recipe print** — web-only, no server cost, untested.
-- **ENG-15 Predictive cache, ENG-14 Image optimization, ENG-06 personal-tag rule engine** — background services with adjacent coverage but no dedicated tests.
+- **ENG-14 Image optimization, ENG-06 personal-tag rule engine** — background services with adjacent coverage but no dedicated tests.
 
 **Notes & known stubs surfaced during discovery:**
 - **MENU-10** — ~~stub note~~ corrected 2026-07-02: `loadImportedMenuData` reads and parses real Firestore data end to end (workflow-map trace).
@@ -224,7 +224,6 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 | ENG-12 | Allergen filtering in menu generation | Verified |
 | ENG-13 | Offline sync & connectivity monitoring | Verified |
 | ENG-14 | Image optimization & progressive loading | Partial |
-| ENG-15 | Predictive cache / prefetch | Partial |
 | ENG-16 | Ingredient-change stale-marking cascade | Verified |
 | ENG-17 | LLM recipe extraction (server fallback) | Verified |
 | ENG-18 | Social push notifications | Verified |
@@ -511,7 +510,7 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 #### IMP-03: Smart (unified) import
 - **Entry:** `/smartImport` — primary "Importera länk" tile, deep-link target, empty-state CTA.
 - **User story:** As a user, I want one box where I paste either a URL or recipe text and the app figures out what to do so that I don't have to choose an import method.
-- **Expected behavior:** Classifies URL vs text + platform; runs a fetching→analyzing→creating phase machine. Resolves to success (→ editor), needs-help (→ assisted dialog), rate-limited (→ dialog with real retryAfter), or failure. Clipboard checked once. Offline URL imports saved as pending + auto-retried on reconnect.
+- **Expected behavior:** Classifies URL vs text + platform; runs a fetching→analyzing→creating phase machine. Pasted text whose ingredients the rules cannot find is read once by AI, as in IMP-05 (BUT-2625). Resolves to success (→ editor), needs-help (→ assisted dialog), rate-limited (→ dialog with real retryAfter), or failure. Clipboard checked once. Offline URL imports saved as pending + auto-retried on reconnect.
 - **Edge cases:** Offline + URL → saved for later. Rate-limit routed structurally. User input wins over late-resolving pending prefs. Order-sensitive error matching avoids mislabeling.
 - **Validation:** `canImport` = non-empty trimmed; blocked while importing.
 - **Test coverage:** Verified — `smart_import_viewmodel_test.dart`, `smart_import_view_smoke_test.dart`, `import_result_handler_test.dart`.
@@ -527,10 +526,10 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 #### IMP-05: Text / paste import ("Från sociala medier")
 - **Entry:** `/franSocialaMedier` — also landing for share-intent text, social extraction, single-photo OCR handoff.
 - **User story:** As a user, I want to paste recipe text copied from anywhere and have it structured so that content without a scrapable URL still imports.
-- **Expected behavior:** Paste/type (max 10000 chars), auto-saved draft. A cheap recipe-likeness heuristic warns on non-recipe text (override allowed). Multi-recipe paste → picker; single → editor. 60s timeout message. Source URL attribution carried.
+- **Expected behavior:** Paste/type (max 10000 chars), auto-saved draft. A cheap recipe-likeness heuristic warns on non-recipe text (override allowed). Multi-recipe paste → picker; single → editor. 60s timeout message. Source URL attribution carried. When the rules find no ingredients in a single recipe's text, AI reads it once (`structureRecipe`, `PastedTextAiStrategy`), only with AI consent and never for text handed over from the photo import; if AI finds none either, the rules' result stands (BUT-2625).
 - **Edge cases:** Empty; <10 chars rejected; non-recipe → confirm dialog; server hang → timeout message.
 - **Validation:** Non-empty + ≥10 chars.
-- **Test coverage:** Verified — `text_import_viewmodel_test.dart`, `text_import_strategy_test.dart`, `text_import_normalizer_test.dart`.
+- **Test coverage:** Verified — `text_import_viewmodel_test.dart`, `text_import_strategy_test.dart`, `text_import_normalizer_test.dart`, `pasted_text_ai_strategy_test.dart`, `import_manager_pasted_ai_test.dart`.
 
 #### IMP-06: Receive-share (share intent from other apps)
 - **Entry:** OS share sheet → `IncomingShareHandler`: photos → `/photoImport`; text with a link → `/smartImport`, started without a tap; other text → `/franSocialaMedier` (BUT-2241). Web Share Target → `DeepLinkHandler`.
@@ -1301,13 +1300,6 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 - **Edge cases:** Local vs network handled separately; Storage has no URL transforms so pre-generated thumbnails used; broken images → error widget.
 - **Test coverage:** Partial — format util tests; no dedicated OptimizedImageLoader test.
 
-#### ENG-15: Intelligent predictive cache / prefetch
-- **Entry:** Fully background; no user-visible entry.
-- **User story:** As a user, I want recipes I'm likely to open next to load instantly so that the app feels fast at the times of day I cook.
-- **Expected behavior:** Learns a per-user behavior pattern (views, recency, meal-type-by-hour, active friends), prefetches every 5 min, evicts by a recency/frequency/age score under a 50MB cap. Pauses in background; clears on memory pressure (keeps current user).
-- **Edge cases:** Anonymous fallback; friends-activity preload stubbed; clear-in-progress guard.
-- **Test coverage:** Partial — `cache_operations_test.dart`, `cache_optimization_test.dart` cover cache modules; no dedicated IntelligentCacheManager test. *(Uses `permissionService.currentUserId` per the data-source rule.)*
-
 #### ENG-16: Ingredient-change stale-marking cascade (server)
 - **Entry:** Automatic server-side trigger when the central ingredient DB changes.
 - **User story:** As a user, I want my recipes' allergen badges to update automatically when the ingredient database is corrected so that I'm never shown stale safety info.
@@ -1318,7 +1310,7 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 #### ENG-17: LLM recipe extraction service (server fallback)
 - **Entry:** Automatic — last parsing tier; also powers OCR image import + video-transcript import.
 - **User story:** As a user, I want even messy or unstructured recipe sources to import cleanly so that I can save anything I find.
-- **Expected behavior:** `structureRecipe` callable sends PII-scrubbed text to Vertex AI Gemini (`gemini-2.5-flash-lite`, `europe-west4` for GDPR) in four modes (extract/enhance/spoken/ingredientLines), returns schema-validated JSON with a salvage path for truncated long recipes.
+- **Expected behavior:** `structureRecipe` callable sends PII-scrubbed text to Vertex AI Gemini (`gemini-2.5-flash-lite`, `europe-west4` for GDPR; `gemini-3.1-flash-lite` in the EU multi-region `eu` if Vertex answers 404) in four modes (extract/enhance/spoken/ingredientLines), returns schema-validated JSON with a salvage path for truncated long recipes.
 - **Edge cases:** Truncated responses salvaged; PII scrubbed pre-send; per-call cost estimate returned.
 - **Validation:** Two fail-open kill switches (`aiEnabled`, `llmParserEnabled`) + rate-limit middleware. Prompts hot-reloaded with SHA-256 A/B bucketing.
 - **Test coverage:** Verified — `llm-kill-switch.test.ts`, `prompts-config.test.ts`, `structure-recipe-empty.test.ts`, `parse-recipe-response-*.test.ts`, `parse-ingredient-lines.test.ts`, `ocr-validation.test.ts`, `pii-scrubber.test.ts`, `prompt-ab-bucket.test.ts`, `gemini-cache-telemetry.test.ts`. *(The single biggest running-cost surface — guarded by kill switches, rate limits, smallest model, prompt-caching telemetry.)*

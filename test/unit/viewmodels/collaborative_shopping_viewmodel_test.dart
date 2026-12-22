@@ -390,20 +390,6 @@ void main() {
         expect(statusText.isNotEmpty, isTrue);
       });
 
-      test('should provide status color', () {
-        const cs = ColorScheme.light();
-        const butlery = ModeColors.light;
-        final statusColor = viewModel.getStatusColor(cs, butlery);
-        expect(statusColor, isA<Color>());
-      });
-
-      test('should provide progress color', () {
-        const cs = ColorScheme.light();
-        const butlery = ModeColors.light;
-        final progressColor = viewModel.getProgressColor(cs, butlery);
-        expect(progressColor, isA<Color>());
-      });
-
       test('BUT-2136: a zone band names a fine-grained aisle', () {
         final name = ShoppingCategory.displayName(ShoppingCategory.meat);
 
@@ -480,9 +466,22 @@ void main() {
         expect(summary, isNotEmpty);
       });
 
-      test('should provide member count text', () {
-        final memberText = viewModel.memberCountText;
-        expect(memberText, isA<String>());
+      test('member count text carries the number of members', () async {
+        mockShoppingService.setShoppingState(
+          lists: [
+            ShoppingListFactory.build(
+              id: testListId,
+              memberPermissions: {
+                'member-1': SharedListPermission.edit,
+                'member-2': SharedListPermission.edit,
+              },
+            ),
+          ],
+          activeListId: testListId,
+        );
+        await viewModel.refresh();
+
+        expect(viewModel.memberCountText, contains('2'));
       });
 
       test('should track activity after item add', () async {

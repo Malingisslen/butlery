@@ -139,4 +139,49 @@ void main() {
     );
     verifyNever(() => functions.httpsCallable(any()));
   });
+
+  group('callable answers', () {
+    void answer(Map<String, dynamic> data) {
+      when(
+        () => callable.call<Map<String, dynamic>>(any()),
+      ).thenAnswer((_) async => _AnswerResult(data));
+    }
+
+    test('an empty group id is not a created group', () async {
+      answer({'groupId': ''});
+
+      await expectLater(
+        repository.createGroup(name: 'Familjen', memberIds: const ['b']),
+        throwsA(isA<ResourceNotFoundException>()),
+      );
+    });
+
+    test('an empty conversation id is not a category chat', () async {
+      answer({'conversationId': ''});
+
+      await expectLater(
+        repository.ensureCategoryChat(ownerId: 'o', categoryId: 'c'),
+        throwsA(isA<ResourceNotFoundException>()),
+      );
+    });
+
+    test('leaving a group succeeds only when the server removed', () async {
+      answer({'removed': true});
+      await repository.removeMember(groupId: 'g1');
+
+      answer({'removed': false});
+      await expectLater(
+        repository.removeMember(groupId: 'g1'),
+        throwsA(isA<ResourceNotFoundException>()),
+      );
+    });
+  });
+}
+
+class _AnswerResult extends Fake
+    implements HttpsCallableResult<Map<String, dynamic>> {
+  _AnswerResult(this.data);
+
+  @override
+  final Map<String, dynamic> data;
 }

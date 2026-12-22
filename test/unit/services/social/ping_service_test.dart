@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
+import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/models/friend_category.dart';
 import 'package:butlery/models/social/ping.dart';
 import 'package:butlery/models/user_profile.dart';
@@ -22,8 +23,6 @@ import 'package:butlery/services/notifications/notification_types.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/social/ping_service.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
-
-import '../../../helpers/user_profile_factory.dart';
 
 class _FakeFirestoreRepository extends Fake implements FirestoreRepository {
   final FakeFirebaseFirestore _fake;
@@ -55,10 +54,9 @@ class _FakePermissionService extends Fake implements PermissionService {
 
 class _FakeFriendsService extends Fake implements UnifiedFriendsService {
   List<FriendCategory> _categories = const [];
-  List<UserProfile> _friends = const [];
+  final List<UserProfile> _friends = const [];
 
   void setCategories(List<FriendCategory> cats) => _categories = cats;
-  void setFriends(List<UserProfile> profiles) => _friends = profiles;
 
   @override
   List<FriendCategory> get categoriesList => List.unmodifiable(_categories);
@@ -116,6 +114,7 @@ void main() {
   late _FakeFriendsService friends;
   late _RecordingNotificationService notifications;
   late PingService service;
+  String? ownName;
 
   const groupId = 'group-1';
   const ownerId = 'alice';
@@ -127,11 +126,18 @@ void main() {
     repo = _FakeFirestoreRepository(firestore);
     perm = _FakePermissionService(ownerId);
     friends = _FakeFriendsService();
+    ownName = 'Alice';
     friends.setCategories([
       FriendCategory(
         id: groupId,
         ownerId: ownerId,
         name: 'Familjen',
+        friendUserIds: const [memberId],
+      ),
+      FriendCategory(
+        id: 'group-2',
+        ownerId: ownerId,
+        name: 'Matlaget',
         friendUserIds: const [memberId],
       ),
     ]);
@@ -140,6 +146,7 @@ void main() {
       firestoreRepository: repo,
       getPermissionService: () => perm,
       getFriendsService: () => friends,
+      getOwnDisplayName: () => ownName,
       getNotificationService: () => notifications,
     );
   });
@@ -167,6 +174,25 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(notifications.calls, hasLength(1));
       expect(notifications.calls.single, equals([memberId]));
+    });
+
+    test("stores the server's time, not the phone's", () async {
+      final phone = DateTime(2020, 1, 1);
+      final ping = await withClock(
+        Clock.fixed(phone),
+        () => service.sendPing(
+          groupId: groupId,
+          toUserId: memberId,
+          type: PingType.nudge,
+        ),
+      );
+
+      final snap = await firestore
+          .collection('pings/$groupId/pings')
+          .doc(ping.id)
+          .get();
+      final stored = (snap.data()!['createdAt'] as Timestamp).toDate();
+      expect(stored.year, greaterThan(phone.year));
     });
 
     test('stamps the pings rate limit with the group and ping id', () async {
@@ -211,21 +237,30 @@ void main() {
       );
     });
 
-    test('rate-limit trips at 6th ping within an hour', () async {
-      // withClock locks time so all 5 pings share the same "now" — the
-      // count-query uses > cutoff, so the 6th exceeds kPingMaxPerHour.
-      final t0 = DateTime(2026, 4, 21, 10, 0);
-      await withClock(Clock.fixed(t0), () async {
-        for (var i = 0; i < 5; i++) {
-          await service.sendPing(groupId: groupId, type: PingType.nudge);
-        }
+    test(
+      'rate-limit trips at 6th ping within an hour, across groups',
+      () async {
+        final t0 = DateTime(2026, 4, 21, 10, 0);
+        await withClock(Clock.fixed(t0), () async {
+          for (var i = 0; i < 5; i++) {
+            await service.sendPing(
+              groupId: i.isEven ? groupId : 'group-2',
+              toUserId: memberId,
+              type: PingType.nudge,
+            );
+          }
 
-        expect(
-          () => service.sendPing(groupId: groupId, type: PingType.nudge),
-          throwsA(isA<PingRateLimitedException>()),
-        );
-      });
-    });
+          expect(
+            () => service.sendPing(
+              groupId: groupId,
+              toUserId: memberId,
+              type: PingType.nudge,
+            ),
+            throwsA(isA<PingRateLimitedException>()),
+          );
+        });
+      },
+    );
 
     test('rate-limit window slides — 5 pings > 1h ago do not count', () async {
       // Seed 5 already-expired-window pings directly to Firestore with
@@ -250,6 +285,7 @@ void main() {
       // Those 5 fall OUTSIDE the 1h rate-limit window — a fresh ping lands.
       final ok = await service.sendPing(
         groupId: groupId,
+        toUserId: memberId,
         type: PingType.nudge,
       );
       expect(ok.id, isNotEmpty);
@@ -263,7 +299,8 @@ void main() {
       final fresh = Ping(
         id: 'fresh',
         groupId: groupId,
-        fromUserId: ownerId,
+        fromUserId: memberId,
+        toUserId: ownerId,
         type: PingType.nudge,
         createdAt: now,
         expiresAt: now.add(const Duration(minutes: 5)),
@@ -271,7 +308,8 @@ void main() {
       final stale = Ping(
         id: 'stale',
         groupId: groupId,
-        fromUserId: ownerId,
+        fromUserId: memberId,
+        toUserId: ownerId,
         type: PingType.nudge,
         createdAt: now.subtract(const Duration(hours: 1)),
         expiresAt: now.subtract(const Duration(minutes: 10)),
@@ -294,6 +332,44 @@ void main() {
         isNot(contains('stale')),
         reason: 'expired ping filtered by expiresAt > now',
       );
+    });
+
+    test('only pings sent to the reader are asked for', () async {
+      // The rules refuse a query that could return somebody else's ping, so
+      // the query has to leave these out itself.
+      final now = DateTime.now();
+      Future<void> seed(String id, String from, String? to, int minutesAgo) =>
+          firestore
+              .collection('pings/$groupId/pings')
+              .doc(id)
+              .set(
+                Ping(
+                  id: id,
+                  groupId: groupId,
+                  fromUserId: from,
+                  toUserId: to,
+                  type: PingType.nudge,
+                  createdAt: now.subtract(Duration(minutes: minutesAgo)),
+                ).toMap(),
+              );
+      await seed('older', memberId, ownerId, 5);
+      await seed('newer', memberId, ownerId, 1);
+      await seed('mine', ownerId, memberId, 1);
+      await seed('between-others', memberId, outsiderId, 1);
+      await seed('to-everybody', memberId, null, 1);
+
+      final pings = await service.watchGroup(groupId).first;
+      expect(pings.map((p) => p.id), unorderedEquals(['older', 'newer']));
+    });
+
+    test('nobody signed in reads nothing', () async {
+      await service.sendPing(
+        groupId: groupId,
+        toUserId: memberId,
+        type: PingType.nudge,
+      );
+      perm.setUserId(null);
+      expect(await service.watchGroup(groupId).first, isEmpty);
     });
   });
 
@@ -320,11 +396,10 @@ void main() {
       'acknowledge on missing ping is a no-op (not-found swallowed)',
       () async {
         // Missing doc — should complete without throwing.
-        await service.acknowledge(
-          groupId: groupId,
-          pingId: 'never-existed',
+        await expectLater(
+          service.acknowledge(groupId: groupId, pingId: 'never-existed'),
+          completes,
         );
-        expect(true, isTrue); // reached here = no throw
       },
     );
   });
@@ -350,26 +425,10 @@ void main() {
         reason: 'FCM suppressed during quiet hours',
       );
 
-      // In-app stream still sees it.
+      // The recipient's in-app stream still sees it.
+      perm.setUserId(memberId);
       final pings = await service.watchGroup(groupId).first;
       expect(pings.map((p) => p.id), contains(ping.id));
-    });
-  });
-
-  group('broadcast pings', () {
-    test('broadcast fans out to all group members except sender', () async {
-      // Sender is owner; broadcast should reach memberId but not ownerId.
-      await service.sendPing(groupId: groupId, type: PingType.timerAlert);
-
-      await Future<void>.delayed(Duration.zero);
-      expect(notifications.calls, hasLength(1));
-      final targets = notifications.calls.single;
-      expect(targets, contains(memberId));
-      expect(
-        targets,
-        isNot(contains(ownerId)),
-        reason: 'sender excluded from broadcast recipients',
-      );
     });
   });
 
@@ -377,7 +436,11 @@ void main() {
     test('unauthenticated sendPing throws PermissionDeniedException', () async {
       perm.setUserId(null);
       expect(
-        () => service.sendPing(groupId: groupId, type: PingType.nudge),
+        () => service.sendPing(
+          groupId: groupId,
+          toUserId: memberId,
+          type: PingType.nudge,
+        ),
         throwsA(isA<PermissionDeniedException>()),
       );
     });
@@ -466,61 +529,32 @@ void main() {
     );
   });
 
-  group('sender display name resolution (BUT-630)', () {
+  group("the sender's name in the push", () {
+    Future<Object?> nameInPush() async {
+      await service.sendPing(
+        groupId: groupId,
+        toUserId: memberId,
+        type: PingType.nudge,
+      );
+      await Future<void>.delayed(Duration.zero);
+      return notifications.variablesCalled.single['senderName'];
+    }
+
     test(
-      'resolves sender display name from UnifiedFriendsService.friends',
+      "is the sender's own profile name, which no friends list holds",
       () async {
-        friends.setFriends([
-          testUserProfile(uid: ownerId, displayName: 'Anna Andersson'),
-        ]);
+        ownName = 'Anna Andersson';
 
-        await service.sendPing(
-          groupId: groupId,
-          toUserId: memberId,
-          type: PingType.nudge,
-        );
-        await Future<void>.delayed(Duration.zero);
-
-        expect(
-          notifications.variablesCalled.single['senderName'],
-          equals('Anna Andersson'),
-        );
+        expect(await nameInPush(), 'Anna Andersson');
       },
     );
 
-    test('falls back to UID when sender is not in friends list', () async {
-      // friends list intentionally empty — the sender is unknown to the
-      // notification service (e.g. ex-friend, cross-group ping).
-      friends.setFriends(const []);
+    for (final missing in <String?>[null, '', '   ']) {
+      test('is a word, never an id, when the name is "$missing"', () async {
+        ownName = missing;
 
-      await service.sendPing(
-        groupId: groupId,
-        toUserId: memberId,
-        type: PingType.nudge,
-      );
-      await Future<void>.delayed(Duration.zero);
-
-      expect(
-        notifications.variablesCalled.single['senderName'],
-        equals(ownerId),
-        reason: 'UID fallback beats a blank name in the notification body',
-      );
-    });
-
-    test('whitespace-only display name treated as missing', () async {
-      friends.setFriends([testUserProfile(uid: ownerId, displayName: '   ')]);
-
-      await service.sendPing(
-        groupId: groupId,
-        toUserId: memberId,
-        type: PingType.nudge,
-      );
-      await Future<void>.delayed(Duration.zero);
-
-      expect(
-        notifications.variablesCalled.single['senderName'],
-        equals(ownerId),
-      );
-    });
+        expect(await nameInPush(), AppLocale.current.displayUnknownUser);
+      });
+    }
   });
 }

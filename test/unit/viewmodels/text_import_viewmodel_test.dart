@@ -107,6 +107,7 @@ void main() {
           any(),
           preferredStrategy: any(named: 'preferredStrategy'),
           options: any(named: 'options'),
+          aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
         ),
       ).thenAnswer(
         (_) async => _singleResult(
@@ -290,6 +291,7 @@ void main() {
             any(),
             preferredStrategy: any(named: 'preferredStrategy'),
             options: any(named: 'options'),
+            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
           ),
         ).thenThrow(Exception('Parsing failed'));
 
@@ -315,6 +317,7 @@ void main() {
             any(),
             preferredStrategy: any(named: 'preferredStrategy'),
             options: any(named: 'options'),
+            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
           ),
         ).thenAnswer(
           (_) async => BatchImportResult(
@@ -343,6 +346,7 @@ void main() {
             any(),
             preferredStrategy: any(named: 'preferredStrategy'),
             options: any(named: 'options'),
+            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
           ),
         ).thenThrow(Exception('Parsing failed'));
 
@@ -399,6 +403,7 @@ void main() {
                 any(),
                 preferredStrategy: any(named: 'preferredStrategy'),
                 options: any(named: 'options'),
+                aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
               ),
             ).thenAnswer(
               (_) => Future.delayed(
@@ -498,6 +503,7 @@ void main() {
           any(),
           preferredStrategy: any(named: 'preferredStrategy'),
           options: any(named: 'options'),
+          aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
         ),
       ).thenAnswer((_) async => batch);
 
@@ -597,6 +603,7 @@ void main() {
             any(),
             preferredStrategy: any(named: 'preferredStrategy'),
             options: any(named: 'options'),
+            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
           ),
         ).thenAnswer((_) async => batch);
         viewModel.updateInputText('Pannkakor\n---\nVåfflor\n---\nPlättar');
@@ -635,6 +642,7 @@ void main() {
               any(),
               preferredStrategy: any(named: 'preferredStrategy'),
               options: any(named: 'options'),
+              aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
             ),
           ).thenAnswer((_) async => batch);
           viewModel.updateTextAndSource(
@@ -669,6 +677,7 @@ void main() {
               any(),
               preferredStrategy: any(named: 'preferredStrategy'),
               options: any(named: 'options'),
+              aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
             ),
           ).thenAnswer((_) async => empty);
           viewModel.updateInputText('not a recipe');
@@ -700,6 +709,7 @@ void main() {
             any(),
             preferredStrategy: any(named: 'preferredStrategy'),
             options: any(named: 'options'),
+            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
           ),
         ).thenAnswer((_) async => two);
         viewModel.updateInputText('A\n---\nB');
@@ -712,6 +722,7 @@ void main() {
             any(),
             preferredStrategy: any(named: 'preferredStrategy'),
             options: any(named: 'options'),
+            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
           ),
         ).thenAnswer(
           (_) async => _singleResult(RecipeFactory.build(id: 'r3', title: 'C')),
@@ -736,6 +747,7 @@ void main() {
             any(),
             preferredStrategy: any(named: 'preferredStrategy'),
             options: any(named: 'options'),
+            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
           ),
         ).thenAnswer(
           (_) async => BatchImportResult(
@@ -1205,6 +1217,99 @@ Grädda i våffeljärn tills gyllene.''';
       });
     });
 
+    group('AI reading of a paste (BUT-2625)', () {
+      late List<bool> asked;
+
+      void answerWith(BatchImportResult Function() batch) {
+        asked = [];
+        when(
+          () => mockImportManager.autoParseMulti(
+            any(),
+            preferredStrategy: any(named: 'preferredStrategy'),
+            options: any(named: 'options'),
+            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+          ),
+        ).thenAnswer((call) async {
+          asked.add(call.namedArguments[#aiWhenNoIngredients] as bool);
+          return batch();
+        });
+      }
+
+      BatchImportResult read({required bool usedLlm}) {
+        final recipe = RecipeFactory.build(title: 'Räksallad');
+        return BatchImportResult(
+          results: [
+            ImportManagerResult.success(
+              recipe,
+              strategy: 'Text Import',
+              metadata: {'usedLlm': usedLlm},
+            ),
+          ],
+          successfulRecipes: [recipe],
+          errors: const [],
+          totalProcessed: 1,
+          successCount: 1,
+          failureCount: 0,
+        );
+      }
+
+      test(
+        'pasted text may go to AI, the photo import\'s text may not',
+        () async {
+          answerWith(() => read(usedLlm: false));
+          viewModel.updateInputText('Räksallad med dill');
+
+          await viewModel.parseText();
+          viewModel.textIsFromPhoto = true;
+          await viewModel.parseText();
+
+          expect(asked, [true, false]);
+        },
+      );
+
+      test(
+        'the same text is not sent to AI twice, a changed text is',
+        () async {
+          answerWith(() => read(usedLlm: true));
+          viewModel.updateInputText('Räksallad med dill');
+
+          expect(await viewModel.parseText(), isTrue);
+          final first = viewModel.parsedRecipe;
+          expect(await viewModel.parseText(), isTrue);
+
+          expect(asked, hasLength(1));
+          expect(viewModel.parsedRecipe, same(first));
+
+          viewModel.updateInputText('Räksallad med dill och majonnäs');
+          await viewModel.parseText();
+          expect(asked, hasLength(2));
+        },
+      );
+
+      test('text read without AI is read again as before', () async {
+        answerWith(() => read(usedLlm: false));
+        viewModel.updateInputText('Räksallad med dill');
+
+        await viewModel.parseText();
+        await viewModel.parseText();
+
+        expect(asked, hasLength(2));
+      });
+
+      test('an answer to text the user has changed since is dropped', () async {
+        answerWith(() {
+          viewModel.updateInputText('Räksallad, ny version');
+          return read(usedLlm: true);
+        });
+        viewModel.updateInputText('Räksallad med dill');
+
+        expect(await viewModel.parseText(), isFalse);
+        expect(viewModel.parsedRecipe, isNull);
+        expect(viewModel.hasError, isFalse);
+        expect(viewModel.isParsing, isFalse);
+      });
+    });
+
     group('Error Handling', () {
       test('should set and clear error', () async {
         // Arrange
@@ -1214,6 +1319,7 @@ Grädda i våffeljärn tills gyllene.''';
             any(),
             preferredStrategy: any(named: 'preferredStrategy'),
             options: any(named: 'options'),
+            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
           ),
         ).thenThrow(Exception('Test error'));
 
@@ -1238,6 +1344,7 @@ Grädda i våffeljärn tills gyllene.''';
             any(),
             preferredStrategy: any(named: 'preferredStrategy'),
             options: any(named: 'options'),
+            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
           ),
         ).thenThrow(Exception('Import manager not available'));
 

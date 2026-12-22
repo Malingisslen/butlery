@@ -32,17 +32,32 @@ class MealBoxRouter implements MealBoxRepository {
   final FirebaseMealBoxRepository Function(String householdId) _household;
   final Map<String, FirebaseMealBoxRepository> _households = {};
 
+  /// The household boxes that refused, until a call succeeds, and the sign-in
+  /// they refused in: the router outlives it.
+  MealBoxRepository? _refusedBy;
+  HouseholdPantryScope? _refusedIn;
+
   /// A household refusing a member removed meanwhile drops the kept standing,
-  /// so the next call reads it again, as `PantryRouter` does.
+  /// so the next call reads it again, as `PantryRouter` does. Only the first
+  /// refusal in a row tells the scope's listeners: the fridge list reads the
+  /// boxes again when told, so telling it of every refusal would never end
+  /// (BUT-2615).
   Future<T> _guard<T>(
     Future<T> Function(MealBoxRepository repo) call,
   ) async {
+    final scope = _scope();
     final repo = await _for();
     try {
-      return await call(repo);
+      final result = await call(repo);
+      _refusedBy = null;
+      return result;
     } on FirebaseException catch (e) {
       if (e.code == 'permission-denied' && !identical(repo, _personal)) {
-        _scope()?.invalidate();
+        final again =
+            identical(repo, _refusedBy) && identical(scope, _refusedIn);
+        _refusedBy = repo;
+        _refusedIn = scope;
+        again ? scope?.forget() : scope?.invalidate();
       }
       rethrow;
     }
@@ -76,12 +91,15 @@ class MealBoxRouter implements MealBoxRepository {
   Future<void> foldTakes(MealBox box, Iterable<String> eatenKeys) =>
       _guard((r) => r.foldTakes(box, eatenKeys));
 
+  /// Not guarded: it follows a [list] the household just answered, so a
+  /// refusal says nothing about the membership. Telling the scope's listeners
+  /// would have the fridge list read and tidy again without end (BUT-2615).
   @override
   Future<MealBox?> tidy(
     MealBox box, {
     required DateTime today,
     required Duration emptyGrace,
-  }) => _guard((r) => r.tidy(box, today: today, emptyGrace: emptyGrace));
+  }) async => (await _for()).tidy(box, today: today, emptyGrace: emptyGrace);
 
   @override
   Future<void> delete(String id) => _guard((r) => r.delete(id));

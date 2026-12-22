@@ -5,7 +5,7 @@ name: Model comparison (recipe import)
 # app or any user data.
 #   provider vertex:    any model Vertex AI serves in the EU, on the chosen
 #                       project; also shows which models answer at all.
-#   provider anthropic: Claude models with the ANTHROPIC_API_KEY secret.
+#   provider anthropic: claude-api/<id> with the ANTHROPIC_API_KEY secret.
 
 on:
   workflow_dispatch:
@@ -16,7 +16,7 @@ on:
         options: [vertex, anthropic]
         default: vertex
       models:
-        description: 'Comma-separated: publisher/id for vertex, Claude ids for anthropic'
+        description: 'Comma-separated: publisher/id for vertex, claude-api/id for anthropic'
         required: false
         default: 'google/gemini-2.5-flash-lite,google/gemini-3.1-flash-lite'
       project:
@@ -29,7 +29,7 @@ on:
         type: boolean
         default: false
       rounds:
-        description: 'vertex: times each recipe is sent'
+        description: 'Times each recipe is sent'
         default: '1'
 
 env:
@@ -73,11 +73,12 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           MODELS: ${{ inputs.models }}
+          ROUNDS: ${{ inputs.rounds }}
           NODE_PATH: ${{ github.workspace }}/functions/node_modules
           REPO_ROOT: ${{ github.workspace }}
           TS_NODE_PROJECT: ${{ github.workspace }}/functions/tsconfig.json
         run: |
-          npx ts-node --transpile-only ../tools/model-compare/recipe-import.ts \
+          npx ts-node --transpile-only ../tools/model-compare/vertex-import.ts \
             ../build/golden-llm/recipe_from_url_inputs.json \
             ../model-compare-result.json
 

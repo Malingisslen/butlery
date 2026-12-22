@@ -118,4 +118,17 @@ void main() {
       });
     });
   });
+
+  group('a stored value of the wrong type', () {
+    test('falls back to the list view and no favourites filter', () async {
+      SharedPreferences.setMockInitialValues({
+        'butlery_view_mode': 'grid',
+        'butlery_recipe_favorites_only': 'yes',
+      });
+      final service = PersistenceService();
+
+      expect(await service.getIsGridView(), isFalse);
+      expect(await service.getRecipeFavoritesOnly(), isFalse);
+    });
+  });
 }

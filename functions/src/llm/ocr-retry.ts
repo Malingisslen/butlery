@@ -46,6 +46,8 @@ export interface RetryResult {
   retryOutcome: RetryOutcome;
   /** Prompt version used by the retry, when applicable. */
   promptVersion?: string;
+  /** Id of the model that answered the retry, when there was an answer. */
+  modelId?: string;
 }
 
 export interface RetryDeps {
@@ -248,6 +250,7 @@ export async function runOcrRetry(
         retryCount: 1,
         retryOutcome: "success",
         promptVersion: result.promptVersion,
+        modelId: result.modelId,
       };
     }
 

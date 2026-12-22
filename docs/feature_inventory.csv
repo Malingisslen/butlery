@@ -127,7 +127,6 @@ ENG-11,Recipe search (local on-device matching),Engine & Background,Verified,"Se
 ENG-12,Allergen filtering in menu generation,Engine & Background,Verified,"Menu generator never proposes recipes with the user's allergens",
 ENG-13,Offline sync & connectivity monitoring,Engine & Background,Verified,"App works offline and syncs changes automatically on reconnect",
 ENG-14,Image optimization & progressive loading,Engine & Background,Partial,"Recipe images load fast and smoothly without blowing data/memory","No dedicated loader test"
-ENG-15,Predictive cache / prefetch,Engine & Background,Partial,"Recipes the user is likely to open next load instantly","No dedicated manager test"
 ENG-16,Ingredient-change stale-marking cascade,Engine & Background,Verified,"Allergen badges update automatically when the ingredient DB changes",
 ENG-17,LLM recipe extraction (server fallback),Engine & Background,Verified,"Messy/unstructured sources import cleanly via guarded Gemini","Biggest running-cost surface; kill switches + rate limits"
 ENG-18,Social push notifications,Engine & Background,Verified,"User is notified when friends interact with them or their recipes",
