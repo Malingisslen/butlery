@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'package:butlery/utils/text/compound_head.dart';
+import 'package:butlery/utils/text/ingredient_alternatives.dart';
 import 'package:butlery/core/mixins/error_handling_mixin.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
@@ -334,6 +335,21 @@ class FirebaseIngredientRepository
     _idsByKey.putIfAbsent(key, () => {}).add(ingredient.id);
   }
 
+  /// Registry aliases and search terms that name no food on their own: read
+  /// as one, "unsweetened almond milk" was evaporated milk, "styckfrysta" a
+  /// falafel and "bollar" a chicken thigh ("lår") (BUT-2608).
+  static const _noNames = {
+    'unsweetened', 'mix', 'färdig', 'fardig', 'klyftor', 'lar', //
+    'glutenfri', 'glutenfritt', 'glutenfria', 'kind', //
+    'alternative', 'substitute', 'beverage', 'alternativ', 'ersättning',
+  };
+
+  static bool _describesOnly(String alias) {
+    final lower = alias.toLowerCase().trim();
+    return _noNames.contains(lower) ||
+        IngredientAlternatives.describesOnly(lower);
+  }
+
   /// Adds an ingredient to all cache indexes.
   void _addToCache(IngredientData ingredient) {
     _cache[ingredient.id] = ingredient;
@@ -358,7 +374,7 @@ class FirebaseIngredientRepository
     // Index Swedish aliases
     for (final alias in ingredient.aliasesSv) {
       final aliasNorm = _normalize(alias);
-      if (aliasNorm.isNotEmpty) {
+      if (aliasNorm.isNotEmpty && !_describesOnly(alias)) {
         _indexIngredientKey(_aliasIndex, aliasNorm, ingredient, 'alias');
       }
     }
@@ -366,7 +382,7 @@ class FirebaseIngredientRepository
     // Index English aliases
     for (final alias in ingredient.aliasesEn) {
       final aliasNorm = _normalize(alias);
-      if (aliasNorm.isNotEmpty) {
+      if (aliasNorm.isNotEmpty && !_describesOnly(alias)) {
         _indexIngredientKey(_aliasIndex, aliasNorm, ingredient, 'alias');
       }
     }
@@ -374,7 +390,7 @@ class FirebaseIngredientRepository
     // Index search terms
     for (final term in ingredient.searchTerms) {
       final termNorm = _normalize(term);
-      if (termNorm.isNotEmpty) {
+      if (termNorm.isNotEmpty && !_describesOnly(term)) {
         _indexIngredientKey(_aliasIndex, termNorm, ingredient, 'search term');
       }
     }
@@ -469,6 +485,18 @@ class FirebaseIngredientRepository
       return _cache[ingredientId];
     }
 
+    // "unsweetened almond milk" is the registry's "almond milk", before the
+    // fuzzy match settles for a longer name that only shares its last word.
+    for (final ending in CompoundHead.endings(normalized)) {
+      final id =
+          _swedishNameIndex[ending.name] ??
+          _englishNameIndex[ending.name] ??
+          _aliasIndex[ending.name];
+      if (id == null) continue;
+      if (_earlierFoodAddsTo(normalized, ending.start, id)) return null;
+      return _cache[id];
+    }
+
     // Try fuzzy matching for compound ingredients
     return _fuzzyMatch(normalized);
   }
@@ -491,7 +519,14 @@ class FirebaseIngredientRepository
     if (headStart <= 0) return false;
     final head = _cache[headId]?.properties ?? const <String>{};
     for (final form in CompoundHead.leadingFoodForms(input, headStart)) {
-      final id = _swedishNameIndex[form] ?? _aliasIndex[form];
+      // "egg-free pasta" has no egg to add.
+      if (input.contains(RegExp('${RegExp.escape(form)}[- ]free'))) continue;
+      final id =
+          _swedishNameIndex[form] ??
+          _englishNameIndex[form] ??
+          _aliasIndex[form] ??
+          // "hazelnut milk": the registry holds the English plural.
+          _englishNameIndex['${form}s'];
       if (id == null || id == headId) continue;
       final extra = _cache[id]?.properties
           .difference(head)
@@ -523,6 +558,9 @@ class FirebaseIngredientRepository
   /// H1: Requires minimum 3 characters for substring matching to prevent
   /// false positives like "ris" matching "rädisor".
   IngredientData? _fuzzyMatch(String normalized) {
+    // "glutenfri", cut out of "glutenfri mjölk", would match gluten-free oats.
+    if (_describesOnly(normalized)) return null;
+
     // Try removing common prefixes/suffixes first
     final variations = _generateVariations(normalized);
 
@@ -611,7 +649,12 @@ class FirebaseIngredientRepository
       // word is tried on its own before giving up.
       final lastWord = CompoundHead.lastWord(normalized);
       if (lastWord == null) return null;
-      final found = _fuzzyMatch(lastWord);
+      // Its own entry first: "melted butter" is butter, not cookie butter.
+      final own =
+          _swedishNameIndex[lastWord] ??
+          _englishNameIndex[lastWord] ??
+          _aliasIndex[lastWord];
+      final found = own != null ? _cache[own] : _fuzzyMatch(lastWord);
       if (found == null) return null;
       final start = normalized.lastIndexOf(lastWord);
       return _earlierFoodAddsTo(normalized, start, found.id) ? null : found;

@@ -16,6 +16,12 @@ rule is internalised (roughly six weeks).
 
 ## Current
 
+### [Tagging] A match is not proof of the whole name (BUT-2483, 2026-12-21)
+Date: 2026-12-21
+Trigger: Philadelphia, Kexchoklad and Lingongrova read "innehåller inte" for milk and gluten. The first diagnosis named the fuzzy match; the probe showed the name was already cut to "kex" and "lingon" before the lookup ran.
+Rule: When a lookup returns a hit, ask what in the original text it does NOT explain, against the raw line and never against an already normalised name. An unexplained rest may add CONTAINS but never FREE. Prove the rule on a second list written after it.
+Example: 2026-12-21 — the list the rule was built on went to 2 wrong "fri från"; the fresh list still had 7 and showed the dish and brand gaps.
+
 ### [Delivery] A withdrawal patch goes stale once a later fix edits the batch's own regions (BUT-1808, 2026-08-01)
 Date: 2026-08-01
 Trigger: The 2026-08-01 parallel sprint withdrew failing batches with `git apply -R`. Later automated fixes had already edited the regions those batches created — doc comments, added tests, follow-up hardening — so reversing meant deleting text the batch never wrote, and the 3-way merge could not resolve it: 3/7, 4/7 and 5/7 files across three batches, the accepted-deviations ledger among them.
