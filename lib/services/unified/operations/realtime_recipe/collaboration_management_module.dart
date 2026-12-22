@@ -2,33 +2,36 @@
 
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/utils/logger.dart';
-import 'package:butlery/models/recipe/recipe_factory.dart';
+import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/models/recipe_unified.dart';
-import 'package:uuid/uuid.dart';
 import 'package:butlery/services/permission_service.dart';
-import 'package:butlery/services/unified/operations/modules/recipe_sharing_manager.dart'
-    show CreateCollaborativeRecipeFn, CreatePersonalRecipeFn;
+import 'package:butlery/services/unified/operations/modules/recipe_share_grants.dart';
 
-/// Converts a personal recipe into a social (shared) recipe and back, the
-/// "Samarbete" toggle on the recipe detail screen. Nothing here writes
-/// `realtime_recipes`.
+/// Makes a personal recipe shared and personal again, the "Samarbete" toggle on
+/// the recipe detail screen. The recipe keeps its id, so nothing is copied or
+/// deleted (BUT-2607). Nothing here writes `realtime_recipes`.
 class CollaborationManagementModule {
   final List<Recipe> Function() _getRecipes;
-  final CreateCollaborativeRecipeFn _createCollaborativeRecipe;
-  final CreatePersonalRecipeFn _createPersonalRecipe;
-  final Future<bool> Function(String) _deleteRecipe;
+  final Future<bool> Function(String recipeId, RecipeSocialData socialData)
+  _startSharing;
+  final Future<bool> Function(String recipeId) _stopSharing;
+  final String? Function() _getOwnerDisplayName;
   final PermissionService _permissionService;
 
   CollaborationManagementModule({
     required List<Recipe> Function() getRecipes,
-    required CreateCollaborativeRecipeFn createCollaborativeRecipe,
-    required CreatePersonalRecipeFn createPersonalRecipe,
-    required Future<bool> Function(String) deleteRecipe,
+    required Future<bool> Function(
+      String recipeId,
+      RecipeSocialData socialData,
+    )
+    startSharing,
+    required Future<bool> Function(String recipeId) stopSharing,
+    required String? Function() getOwnerDisplayName,
     required PermissionService permissionService,
   }) : _getRecipes = getRecipes,
-       _createCollaborativeRecipe = createCollaborativeRecipe,
-       _createPersonalRecipe = createPersonalRecipe,
-       _deleteRecipe = deleteRecipe,
+       _startSharing = startSharing,
+       _stopSharing = stopSharing,
+       _getOwnerDisplayName = getOwnerDisplayName,
        _permissionService = permissionService;
 
   /// Enable collaborative editing for a personal recipe
@@ -62,34 +65,31 @@ class CollaborationManagementModule {
         return false;
       }
 
-      // Convert to collaborative recipe
-      final collaborativeRecipeId = await _createCollaborativeRecipe(
-        title: recipe.title,
-        memberIds: memberIds,
-        description: recipe.description,
-        ingredients: recipe.ingredients,
-        instructions: recipe.instructions,
-        imageUrls: recipe.imageUrls,
-        mealType: recipe.mealType,
-        portions: recipe.portions,
-        timeMinutes: recipe.timeMinutes,
-        rating: recipe.rating,
-        personalTagIds: recipe.personalTagIds,
-        sourceUrl: recipe.sourceUrl,
-        contentFrom: recipe.core,
+      final ownerId = _permissionService.currentUserId;
+      if (ownerId == null || ownerId.isEmpty) return false;
+      final others = memberIds.where((id) => id != ownerId).toSet();
+      final shared = await _startSharing(
+        recipeId,
+        RecipeSocialData(
+          ownerId: ownerId,
+          ownerDisplayName: _getOwnerDisplayName().orEmpty(),
+          memberPermissions: {
+            for (final id in others) id: ResourcePermission.editor,
+            ownerId: ResourcePermission.admin,
+          },
+          grants: RecipeShareGrants.fromFlatShare(
+            memberIds: others,
+            groupIds: const [],
+            excludeUserId: ownerId,
+          ),
+        ),
       );
-
-      if (collaborativeRecipeId != null) {
-        // Delete original personal recipe
-        await _deleteRecipe(recipeId);
-
+      if (shared) {
         AppLogger.success(
           'Enabled collaborative editing for recipe: ${recipe.title}',
         );
-        return true;
       }
-
-      return false;
+      return shared;
     } catch (e) {
       AppLogger.error('Failed to enable collaborative editing', e);
       return false;
@@ -117,25 +117,13 @@ class CollaborationManagementModule {
         return false;
       }
 
-      // Convert back to personal recipe
-      final personalRecipeId = await _createPersonalRecipe(
-        RecipeFactory.newPersonalFrom(
-          recipe,
-          ownerId: _permissionService.currentUserId.orEmpty(),
-          id: const Uuid().v4(),
-        ),
-      );
-
-      if (personalRecipeId != null) {
-        // Delete collaborative recipe
-        await _deleteRecipe(recipeId);
+      final personal = await _stopSharing(recipeId);
+      if (personal) {
         AppLogger.success(
           'Disabled collaborative editing for recipe: ${recipe.title}',
         );
-        return true;
       }
-
-      return false;
+      return personal;
     } catch (e) {
       AppLogger.error('Failed to disable collaborative editing', e);
       return false;

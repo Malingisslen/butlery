@@ -189,6 +189,50 @@ class TagOverrides {
     );
   }
 
+  /// What members of a shared recipe read, and what is kept for its owner
+  /// (BUT-2607). A CONTAINS is a warning, so it stays where members read it;
+  /// the others can hide a warning from them. A CONTAINS is not kept as well:
+  /// one taken off meanwhile would come back.
+  ({TagOverrides? shared, TagOverrides? kept}) splitForSharing() {
+    Map<String, TriState> where(
+      Map<String, TriState> from, {
+      required bool contains,
+    }) => {
+      for (final MapEntry(:key, :value) in from.entries)
+        if ((value == TriState.contains) == contains) key: value,
+    };
+    final kept = copyWith(
+      allergenOverrides: where(allergenOverrides, contains: false),
+      dietaryOverrides: where(dietaryOverrides, contains: false),
+    );
+    if (!kept.hasManualEdits) return (shared: this, kept: null);
+    final shared = copyWith(
+      allergenOverrides: where(allergenOverrides, contains: true),
+      dietaryOverrides: where(dietaryOverrides, contains: true),
+      addedTags: const {},
+      removedTags: const {},
+    );
+    return (shared: shared.hasManualEdits ? shared : null, kept: kept);
+  }
+
+  /// These corrections with [older] filling in what they do not say.
+  TagOverrides over(TagOverrides? older) => older == null
+      ? this
+      : TagOverrides(
+          allergenOverrides: {...older.allergenOverrides, ...allergenOverrides},
+          dietaryOverrides: {...older.dietaryOverrides, ...dietaryOverrides},
+          addedTags: {
+            ...older.addedTags.difference(removedTags),
+            ...addedTags,
+          },
+          removedTags: {
+            ...older.removedTags.difference(addedTags),
+            ...removedTags,
+          },
+          lastEditedAt: lastEditedAt ?? older.lastEditedAt,
+          lastEditedBy: lastEditedBy ?? older.lastEditedBy,
+        );
+
   /// Converts to JSON for storage.
   Map<String, dynamic> toJson() {
     return {

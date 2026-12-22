@@ -14,13 +14,18 @@ import 'package:clock/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
+// fake_cloud_firestore throws through it and does not export it.
+// ignore: depend_on_referenced_packages
+import 'package:mock_exceptions/mock_exceptions.dart';
 
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/models/recipe/recipe_serialization.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/tag_overrides.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/trash_item.dart';
 import 'package:butlery/repositories/firebase/firebase_trash_repository.dart';
 import 'package:butlery/repositories/interfaces/trash_repository.dart';
@@ -476,5 +481,82 @@ void main() {
       );
       expect((await trashOf(_me).get()).docs, hasLength(2));
     });
+  });
+
+  // BUT-2607: what is kept from a shared recipe's members is the owner's, and
+  // the trash is the owner's alone.
+  test('a shared recipe takes the kept fields with it to the trash', () async {
+    signIn(_me);
+    final own = _ownRecipe('r1');
+    final shared = Recipe(
+      core: own.core.copyWith(
+        rating: null,
+        tagOverrides: const TagOverrides(
+          allergenOverrides: {'nuts': TriState.contains},
+        ),
+      ),
+      type: RecipeType.collaborative,
+      socialData: own.socialData,
+    );
+    await storeRecipe(_me, shared);
+    final kept = col(
+      _me,
+      FirestoreCollections.userSettings,
+    ).doc('shared_recipe_r1');
+    await kept.set({
+      'recipeId': 'r1',
+      'core': {
+        'rating': 4.5,
+        'tagOverrides': const TagOverrides(
+          allergenOverrides: {'gluten': TriState.free},
+        ).toJson(),
+      },
+    });
+
+    await repository.moveRecipeToTrash(shared);
+
+    final row = (await trashOf(_me).doc('r1').get()).data()!;
+    final core = (row['payload'] as Map)['core'] as Map;
+    expect(core['rating'], 4.5);
+    expect(core['tagOverrides']['allergenOverrides'], {
+      'nuts': 'contains',
+      'gluten': 'free',
+    });
+    expect((await kept.get()).exists, isFalse);
+    expect((await recipesOf(_me).doc('r1').get()).exists, isFalse);
+  });
+
+  test('a shared recipe stays when what was kept cannot be read', () async {
+    signIn(_me);
+    final own = _ownRecipe('r1');
+    final shared = Recipe(
+      core: own.core,
+      type: RecipeType.collaborative,
+      socialData: own.socialData,
+    );
+    await storeRecipe(_me, shared);
+    final kept = col(
+      _me,
+      FirestoreCollections.userSettings,
+    ).doc('shared_recipe_r1');
+    // Only a read from the server fails, so a read from the cache would let
+    // the delete through and fail this test.
+    whenCalling(
+          Invocation.method(#get, [
+            isA<GetOptions>().having((o) => o.source, 'source', Source.server),
+          ]),
+        )
+        .on(kept)
+        .thenThrow(
+          FirebaseException(plugin: 'firestore', code: 'unavailable'),
+        );
+
+    await expectLater(
+      repository.moveRecipeToTrash(shared),
+      throwsA(isA<Exception>()),
+    );
+
+    expect((await recipesOf(_me).doc('r1').get()).exists, isTrue);
+    expect((await trashOf(_me).get()).docs, isEmpty);
   });
 }
