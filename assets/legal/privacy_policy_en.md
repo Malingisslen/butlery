@@ -1,7 +1,7 @@
 # Privacy Policy for Butlery
 
-**Last updated:** December 21, 2026
-**Version:** 1.57
+**Last updated:** December 22, 2026
+**Version:** 1.58
 
 ---
 
@@ -353,6 +353,7 @@ If you sign in with Google or Apple, sign-in goes through Firebase Authenticatio
 | Community rating contributions ("Butlery-betyget") | As long as the underlying rating exists — deleted with the rating or the account | Legitimate interest |
 | Reported content (text copy) and data in an open report case | Until the case is closed, at most 180 days | Legitimate interest (handling reports and user safety) |
 | Text copy of reported content in a serious case (a police report or a request from the police or another authority, a threat or danger to someone's safety, or a legal dispute) that a moderator has chosen to keep longer | One year from when the moderator kept it. The moderator can extend it one year at a time, at most three years in total. The copy is kept even if the case is closed or if the person who reported or was reported deletes their account, and is used only so that it can be disclosed in the case | Legitimate interest (Art. 6(1)(f): user safety and establishing, exercising or defending legal claims), or legal obligation (Art. 6(1)(c)) where an authority has asked us to preserve the data |
+| A closed report (who reported, who was reported, which content it was about, the reason and what the reporter wrote, without a copy of the content) | 12 months after the latest decision. "This is not my dish" is instead kept until the person who reported it deletes their account, so that the name does not come back on the dish. If the reporter deletes their account, the report is deleted then. If the reported person deletes their account, that person's user id is removed | Legitimate interest (handling appeals and reviews of decisions, you can object, Art. 21) |
 | Key for two-step verification | Until you turn off two-step verification, use a backup code to sign in, or delete your account | Performance of contract |
 | Backup codes (protected versions only) | Until you turn off two-step verification, use a code to recover your account, or delete your account | Performance of contract |
 | Counters of failed recovery attempts | Deleted automatically after the lockout ends, normally within a day | Legitimate interest (protection against intrusion) |
