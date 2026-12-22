@@ -263,30 +263,48 @@ class FirebaseTrashRepository extends BaseFirebaseRepository<TrashItem>
       if ((await tx.get(recipeRef)).exists) {
         throw TrashItemGoneException(item.id);
       }
-      final restored = restoredRecipe(stored, tagResult: tagResult);
+      // BUT-2634: an older app, or a device that did not know the recipe was
+      // shared, trashes it without the fields kept from its members. A copy's
+      // type is always personal, so this is read for every copy.
+      final keptRef = RecipeSharingStateOperations.keptRef(
+        firestore,
+        uid,
+        stored.sourceId,
+      );
+      final kept = RecipeSharingStateOperations.keptIn(await tx.get(keptRef));
+      final restored = restoredRecipe(stored, kept: kept, tagResult: tagResult);
       tx
         ..set(recipeRef, {
           ...RecipeSerialization.toFirestore(restored),
           'rev': restored.rev,
         })
         ..delete(trashRef);
+      // Only once its fields are on the recipe: it can be their only copy.
+      if (kept.isNotEmpty) tx.delete(keptRef);
       return restored;
     });
   }
 
-  /// [item]'s recipe as a restore writes it: sanitized as every recipe write
-  /// is (BUT-1819), with [tagResult] when given, one revision on from the
-  /// one it was deleted at (BUT-2213), so a queued edit built on the deleted
-  /// copy meets a conflict rather than writing over the restore unasked.
-  static Recipe restoredRecipe(TrashItem item, {TagResult? tagResult}) {
-    final kept = item.recipe;
+  /// [item]'s recipe as a restore writes it: with [kept] (see
+  /// [RecipeOwnerFields]) where the copy has no value of its own, sanitized
+  /// as every recipe write is (BUT-1819), with [tagResult] when given, one
+  /// revision on from the one it was deleted at (BUT-2213), so a queued edit
+  /// built on the deleted copy meets a conflict rather than writing over the
+  /// restore unasked.
+  static Recipe restoredRecipe(
+    TrashItem item, {
+    Map<String, dynamic> kept = const {},
+    TagResult? tagResult,
+  }) {
+    final copy = item.recipe;
+    final core = kept.isEmpty
+        ? copy.core
+        : RecipeOwnerFields.restoredTo(copy.core, kept);
     final recipe = sanitizeRecipeText(
-      tagResult == null
-          ? kept
-          : Recipe(
-              core: kept.core.copyWith(tagResult: tagResult),
-              type: kept.type,
-            ),
+      Recipe(
+        core: tagResult == null ? core : core.copyWith(tagResult: tagResult),
+        type: copy.type,
+      ),
     );
     // Steg 10E: a restored recipe is born private, like any created recipe.
     return Recipe(
@@ -296,7 +314,7 @@ class FirebaseTrashRepository extends BaseFirebaseRepository<TrashItem>
         updatedAt: recipe.core.updatedAt,
       ),
       type: RecipeType.personal,
-      rev: (kept.rev ?? 0) + 1,
+      rev: (copy.rev ?? 0) + 1,
     );
   }
 

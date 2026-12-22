@@ -11963,3 +11963,11 @@ moderator's takedown (product question pending with Malin). Principle added to p
 Re-check the same day (pass): both save paths compare the signed-in uid after `copyFor` and throw
 before any write; copies are keyed by object path and by (owner, stem). After an account switch the
 uploaded files stay in the first account's folder, since `deleteImage` refuses another uid.
+
+## 2026-12-22 — BUT-2634 trash restore merges the parked owner fields (gate review, pass)
+
+`restoreRecipe` reads `users/{uid}/settings/shared_recipe_{id}` in its transaction, merges it with
+`RecipeOwnerFields.restoredTo`, and deletes it only when fields were read. Traced: the settings read
+and delete limbs are `isOwner(userId)`, so an absent document reads fine; `deleteParkedOwnerFields`
+reads recipe, copy and parked document in one transaction, so it sees either the copy or the
+restored recipe. Rules read, not run on the emulator. No new principle.
