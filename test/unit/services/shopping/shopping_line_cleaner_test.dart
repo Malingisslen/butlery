@@ -1,0 +1,406 @@
+/// BUT-2630: one product is one row on the shopping list, whatever the
+/// imported recipe called it, and two products an allergic person must tell
+/// apart are never one row.
+library;
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:butlery/models/pantry/pantry_item.dart';
+import 'package:butlery/models/recipe/recipe_ingredient.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/unified/shopping_item_origin.dart';
+import 'package:butlery/models/unified/unified_shopping_item.dart';
+import 'package:butlery/services/pantry/cooked_pantry_plan.dart';
+import 'package:butlery/services/shopping/english_ingredient_names.dart';
+import 'package:butlery/services/shopping/menu_shopping_aggregator.dart';
+import 'package:butlery/services/shopping/menu_shopping_merge.dart';
+import 'package:butlery/services/shopping/recipe_pantry_check.dart';
+import 'package:butlery/services/shopping/shopping_line_cleaner.dart';
+import 'package:butlery/services/shopping/whole_piece_amount.dart';
+
+Recipe _recipe(List<String> lines) => Recipe(
+  core: RecipeCore(
+    id: 'r',
+    title: 'Test',
+    description: '',
+    ingredients: lines,
+    structuredIngredients: [
+      for (final line in lines) RecipeIngredient.rawOnly(line),
+    ],
+    instructions: const ['x'],
+    mealType: 'Middag',
+    portions: 4,
+  ),
+  type: RecipeType.personal,
+);
+
+PantryItem _pantry(String name, double? quantity, String unit) => PantryItem(
+  id: 'p_$name',
+  ingredientName: name,
+  quantity: quantity,
+  unit: unit,
+  location: PantryLocation.pantry,
+  addedAt: DateTime(2026),
+);
+
+List<AggregatedShoppingItem> _rows(List<String> lines, {double factor = 1}) =>
+    MenuShoppingAggregator.aggregateForMerge([
+      (recipe: _recipe(lines), factor: factor),
+    ]).items;
+
+String _clean(String name) => ShoppingLineCleaner.clean(name).name;
+
+void main() {
+  group('garlic cloves', () {
+    for (final line in [
+      '2 vitlöksklyftor',
+      '2 st vitlöksklyftor',
+      '2 stora vitlöksklyftor',
+      '2 vitlöksklyftor, pressade',
+      '2 krossade vitlöksklyftor',
+      '2 vitlöksklyftor (finhackade)',
+      '2 klyftor vitlök',
+      '2 cloves garlic',
+      '2 garlic cloves',
+    ]) {
+      test('"$line" is two cloves of vitlök', () {
+        final row = _rows([line]).single;
+        expect((row.name, row.amount, row.unit), ('vitlök', 2, 'klyfta'));
+        expect(row.category, ShoppingCategory.veg);
+      });
+    }
+
+    test('one clove and three cloves sum', () {
+      final row = _rows(['1 vitlöksklyfta', '3 vitlöksklyftor']).single;
+      expect((row.amount, row.unit), (4, 'klyfta'));
+    });
+
+    test('cloves and a whole bulb share a row and are never one number', () {
+      final row = _rows(['1 vitlök', '2 vitlöksklyftor']).single;
+      expect((row.name, row.amount, row.unit), ('vitlök', 1, ''));
+      expect(row.extraAmounts, [(amount: 2.0, unit: 'klyfta')]);
+    });
+
+    test('a line with no amount states none', () {
+      final row = _rows(['vitlöksklyftor']).single;
+      expect((row.name, row.amount, row.unit), ('vitlök', null, ''));
+    });
+
+    test('another garlic product is left alone', () {
+      expect(_clean('vitlökspulver'), 'vitlökspulver');
+      expect(_clean('torkade vitlöksklyftor'), 'torkade vitlöksklyftor');
+      expect(_clean('vitlöksklyftor och lök'), 'vitlöksklyftor och lök');
+    });
+  });
+
+  group('brand and origin', () {
+    test('the measured butter line is butter', () {
+      final row = _rows(['50 g smör', '20 g Svenskt Smör från Arla®']).single;
+      expect((row.name, row.amount, row.unit), ('smör', 70, 'g'));
+    });
+
+    for (final (name, expected) in [
+      ('Svenska äpplen', 'äpplen'),
+      ('Svensk nötfärs', 'nötfärs'),
+      ('mjölk från Arla', 'mjölk'),
+      ('ketchup från Felix™', 'ketchup'),
+      // Not a brand the app knows, or a place.
+      ('ost från Västerbotten', 'ost från Västerbotten'),
+      // The word names the product.
+      ('Svensk senap', 'Svensk senap'),
+      ('Svenska köttbullar', 'Svenska köttbullar'),
+      ('Svensk kaviar', 'Svensk kaviar'),
+      // Nothing, or half a phrase, would remain.
+      ('Svenskt', 'Svenskt'),
+      ('svensk eller dansk ost', 'svensk eller dansk ost'),
+      ('från Arla', 'från Arla'),
+      // What names another product survives.
+      ('Svensk laktosfri mjölk från Arla®', 'laktosfri mjölk'),
+      ('Svensk havredryck', 'havredryck'),
+      ('glutenfri pasta från Barilla', 'glutenfri pasta'),
+    ]) {
+      test('"$name" reads "$expected"', () => expect(_clean(name), expected));
+    }
+  });
+
+  group('preparation after a comma', () {
+    test('a chopped onion joins the plain one', () {
+      final row = _rows(['1 gul lök', '2 gul lök, hackad']).single;
+      expect((row.name, row.amount, row.unit), ('gul lök', 3, ''));
+    });
+
+    for (final (name, expected) in [
+      ('gul lök, skalad och finhackad', 'gul lök'),
+      ('morötter, skalade, skivade', 'morötter'),
+      ('purjolök,strimlad', 'purjolök'),
+      ('Svenskt smör från Arla®, kallt', 'smör'),
+      ('mjölk 1,5%, ljummen', 'mjölk 1,5%'),
+      ('gul lök,', 'gul lök'),
+      ('gul lök.', 'gul lök'),
+      ('persilja m.m.', 'persilja m.m.'),
+      // Another product, or not only preparation.
+      ('lax, rökt', 'lax, rökt'),
+      ('tomater, torkade', 'tomater, torkade'),
+      ('tomater, krossade', 'tomater, krossade'),
+      ('tomater, krossade och skalade', 'tomater, krossade och skalade'),
+      ('mjölk, laktosfri', 'mjölk, laktosfri'),
+      ('mjölk, laktosfri, ljummen', 'mjölk, laktosfri, ljummen'),
+      ('smör, växtbaserat', 'smör, växtbaserat'),
+      ('pasta, glutenfri', 'pasta, glutenfri'),
+      ('paprika, röd', 'paprika, röd'),
+      ('spenat, fryst', 'spenat, fryst'),
+      ('grädde, eller havregrädde', 'grädde, eller havregrädde'),
+      ('citron, finrivet skal', 'citron, finrivet skal'),
+    ]) {
+      test('"$name" reads "$expected"', () => expect(_clean(name), expected));
+    }
+
+    test('milk and lactose-free milk stay two rows', () {
+      expect(
+        _rows(['2 dl mjölk, kall', '2 dl mjölk, laktosfri']),
+        hasLength(2),
+      );
+    });
+  });
+
+  group('English names', () {
+    test('only a whole name is translated', () {
+      expect(_clean('Olive Oil'), 'olivolja');
+      expect(_clean('almond milk'), 'mandelmjölk');
+      for (final name in [
+        'oat milk',
+        'soy milk',
+        'lactose-free milk',
+        'vegan butter',
+        'peanut butter',
+        'gluten-free flour',
+        'almond flour',
+        'gluten-free soy sauce',
+        'olive oil spray',
+        'paprika',
+      ]) {
+        expect(_clean(name), name);
+      }
+    });
+
+    test('a translated line joins the Swedish one', () {
+      final row = _rows(['2 msk olivolja', '1 tbsp olive oil']).single;
+      expect((row.name, row.amount, row.unit), ('olivolja', 3, 'msk'));
+    });
+
+    test('salmon or trout claims neither fish', () {
+      final rows = _rows(['400 g salmon or trout fillets', '300 g laxfilé']);
+      expect(rows.map((r) => r.name), ['lax- eller öringfilé', 'laxfilé']);
+      expect(rows.map((r) => r.category).toSet(), {ShoppingCategory.fish});
+    });
+
+    test('every translation has an aisle', () {
+      for (final MapEntry(:key, :value) in englishIngredientNames.entries) {
+        expect(key, key.toLowerCase());
+        expect(
+          _rows([key]).single.category,
+          isNot(ShoppingCategory.other),
+          reason: '$key: $value',
+        );
+      }
+    });
+
+    for (final (name, category) in [
+      ('olive oil', ShoppingCategory.dryGoods),
+      ('honey', ShoppingCategory.pantry),
+      ('soy sauce', ShoppingCategory.pantry),
+      ('white vinegar', ShoppingCategory.pantry),
+      ('white wine vinegar', ShoppingCategory.pantry),
+      ('apple cider vinegar', ShoppingCategory.pantry),
+      ('vegetable broth', ShoppingCategory.pantry),
+      ('sesame seeds', ShoppingCategory.dryGoods),
+      ('black pepper', ShoppingCategory.spices),
+      ('black beans', ShoppingCategory.canned),
+      ('coconut milk', ShoppingCategory.canned),
+      ('ground beef', ShoppingCategory.meat),
+      ('butter', ShoppingCategory.dairy),
+      ('onion', ShoppingCategory.veg),
+      ('lemon juice', ShoppingCategory.fruit),
+    ]) {
+      test('"$name" lands in $category', () {
+        expect(_rows([name]).single.category, category);
+      });
+    }
+
+    test('a cup has no exact Swedish measure and stays a cup', () {
+      final row = _rows(['1 cup flour', '2 dl vetemjöl']).single;
+      expect((row.amount, row.unit), (1, 'cup'));
+      expect(row.extraAmounts, [(amount: 2.0, unit: 'dl')]);
+    });
+  });
+
+  group('products an allergic person must tell apart stay apart', () {
+    for (final lines in [
+      ['2 dl mjölk', '2 dl mandelmjölk', '2 dl laktosfri mjölk'],
+      ['2 dl milk', '2 dl almond milk', '2 dl lactose-free milk'],
+      ['50 g smör', '50 g margarin', '50 g växtbaserat smör'],
+      [
+        '50 g Svenskt Smör från Arla®',
+        '50 g Svenskt laktosfritt smör från Arla®',
+        '50 g vegan butter',
+      ],
+      ['2 dl grädde', '2 dl havregrädde', '2 dl sojagrädde'],
+      ['100 g pasta', '100 g glutenfri pasta'],
+      ['2 dl yoghurt', '2 dl yoghurt från Alpro'],
+      ['2 dl yoghurt', '2 dl Alpro® yoghurt'],
+      ['2 dl mjölk', '2 dl mjölk från Oatly'],
+      ['2 dl mjölk', '2 dl mjölk från Valio'],
+      ['2 dl mjölk', '2 dl Svensk mjölk (laktosfri)'],
+      ['2 dl mjölk', '2 dl mjölk (laktosfri) från Arla'],
+      ['2 dl mjölk', '2 dl mjölk (laktosfri), kall'],
+      ['2 dl mjölk', '2 dl mjölk® (laktosfri)'],
+      ['2 dl vetemjöl', '2 dl glutenfritt vetemjöl', '2 dl almond flour'],
+    ]) {
+      test(lines.join(' / '), () {
+        final rows = _rows(lines);
+        expect(rows, hasLength(lines.length));
+        expect(rows.every((r) => r.sourceCount == 1), isTrue);
+      });
+    }
+  });
+
+  group('whole pieces', () {
+    for (final (amount, unit, expected) in <(double?, String, double?)>[
+      (1.25, '', 2),
+      (0.5, 'st', 1),
+      (1.5, 'klyfta', 2),
+      (2, '', 2),
+      (2.0000000001, '', 2),
+      (1.9999999999, 'st', 2),
+      (0.0000000001, '', 1),
+      (0, '', 0),
+      (null, '', null),
+      (1.25, 'dl', 1.25),
+      (0.3, 'kg', 0.3),
+      (0.5, 'burk', 0.5),
+    ]) {
+      test('$amount "$unit" is $expected', () {
+        expect(wholePieceAmount(amount, unit), expected);
+      });
+    }
+
+    test('the row is rounded and the dish keeps what it uses', () {
+      final item = RecipePantryCheck.check(
+        _recipe(['1 gul lök', '100 g gul lök', '1 rödbeta', '3 dl mjölk']),
+        portions: 5,
+      ).toBuy;
+      final onion = item.singleWhere((i) => i.name == 'gul lök');
+      expect(onion.amount, 2);
+      expect(onion.origins!.entries.first.amount, 1.25);
+      expect(onion.origins!.extraAmounts, [(amount: 125.0, unit: 'g')]);
+      expect(item.singleWhere((i) => i.name == 'mjölk').amount, 3.75);
+    });
+
+    test('dishes are summed before the row is rounded', () {
+      final rows = MenuShoppingAggregator.aggregateForMerge([
+        (recipe: _recipe(['1 gul lök']), factor: 0.5),
+        (recipe: _recipe(['1 gul lök']), factor: 0.5),
+      ]).items;
+      final pass = MenuShoppingMergePlanner.againstPantry(rows, const []);
+      expect(pass.lines.single.amount, 1);
+    });
+
+    test('a separate amount in cloves is rounded too', () {
+      final item = RecipePantryCheck.check(
+        _recipe(['1 vitlök', '1 vitlöksklyfta']),
+        portions: 5,
+      ).toBuy.single;
+      expect(item.amount, 2);
+      expect(item.origins!.extraAmounts, [(amount: 2.0, unit: 'klyfta')]);
+    });
+  });
+
+  group('the pantry', () {
+    RecipePantryResult against(String line, int portions, PantryItem item) =>
+        RecipePantryCheck.check(
+          _recipe([line]),
+          portions: portions,
+          pantry: [item],
+        );
+
+    test('covers by the exact need, not by the rounded one', () {
+      final covered = against('1 gul lök', 5, _pantry('gul lök', 1.25, 'st'));
+      expect(covered.toBuy, isEmpty);
+      expect(covered.coveredAtHome, ['gul lök']);
+    });
+
+    test('what is missing is rounded, after the deduction', () {
+      final left = against('1 gul lök', 9, _pantry('gul lök', 1, 'st'));
+      expect(left.toBuy.single.amount, 2);
+    });
+
+    test('a float remainder buys nothing', () {
+      final rows = MenuShoppingAggregator.aggregateForMerge([
+        for (var i = 0; i < 3; i++) (recipe: _recipe(['1 lime']), factor: 0.1),
+      ]).items;
+      expect(rows.single.amount, greaterThan(0.3), reason: '0.1 * 3 drifts');
+      final pass = MenuShoppingMergePlanner.againstPantry(rows, [
+        _pantry('lime', 0.3, 'st'),
+      ]);
+      expect(pass.lines, isEmpty);
+    });
+
+    test('a pantry row named by its cloves still covers cloves', () {
+      final row = _pantry('Vitlöksklyftor', 5, 'st');
+      expect(against('2 vitlöksklyftor', 4, row).toBuy, isEmpty);
+    });
+
+    test('a pantry row in English spoons counts as Swedish ones', () {
+      final oil = _pantry('Olive oil', 2, 'tbsp');
+      expect(against('2 msk olivolja', 4, oil).toBuy, isEmpty);
+      expect(against('3 msk olivolja', 4, oil).toBuy.single.amount, 1);
+      final salt = _pantry('salt', 3, 'tsp');
+      expect(against('1 msk salt', 4, salt).toBuy, isEmpty);
+      final take = CookedPantryPlan.of(
+        _recipe(['1 msk olivolja']),
+        portions: 4,
+        pantry: [oil],
+      ).single;
+      expect((take.amount, take.left), (1, 1));
+    });
+
+    test('a bulb at home is not counted as one clove', () {
+      final item = against(
+        '2 vitlöksklyftor',
+        4,
+        _pantry('vitlök', 3, 'st'),
+      ).toBuy.single;
+      expect(item.amount, 2);
+      expect(item.pantryMark, ShoppingRowPantryMark.maybeAtHome);
+    });
+
+    test('cooking takes the exact amount, unrounded', () {
+      final takes = CookedPantryPlan.of(
+        _recipe(['1 gul lök', '2 vitlöksklyftor']),
+        portions: 5,
+        pantry: [
+          _pantry('gul lök', 4, 'st'),
+          _pantry('vitlöksklyftor', 10, 'st'),
+        ],
+      );
+      expect(
+        {for (final t in takes) t.item.ingredientName: t.amount},
+        {'gul lök': 1.25, 'vitlöksklyftor': 2.5},
+      );
+    });
+  });
+
+  test('an amount written as a word is kept', () {
+    for (final (line, name, amount) in [
+      ('en purjolök', 'purjolök', 1),
+      ('En stor purjolök', 'stor purjolök', 1),
+      ('1/2 vitkål', 'vitkål', 0.5),
+      ('en halv vitkål', 'vitkål', 0.5),
+      ('ett halvt vitkålshuvud', 'vitkålshuvud', 0.5),
+      ('en och en halv vitkål', 'vitkål', 1.5),
+    ]) {
+      final row = _rows([line]).single;
+      expect((row.name, row.amount), (name, amount), reason: line);
+    }
+  });
+}
