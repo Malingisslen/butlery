@@ -1,0 +1,39 @@
+# Functions production once ran and no longer should, one name per line.
+# deploy-firebase.yml deletes them before a production deploy, and
+# scripts/production_guard.mjs refuses to let a deploy delete any function that
+# is not listed here. Add a name in the same change that removes its export.
+detectLapsedUsers
+sendWeeklyActivityDigest
+trackDayNRetention
+computeFeatureRetention
+snapshotImportHealthDaily
+snapshotRecipesDaily
+snapshotParsingCorrectionsDaily
+snapshotOpsDaily
+snapshotFeedbackDaily
+detectAnomalies
+correlateNotificationEffectiveness
+northStarWeekly
+drainRatingAggregations
+drainPooledRatingAggregations
+cleanupExpiredCache
+backfillSharedListContributors
+drainAggregations
+deliverScheduledNotifications
+pingSweeper
+cleanupInactiveGuests
+runDueAccountDeletions
+cleanupExpiredDeepLinks
+dailyAnalytics
+cleanupOldAuditLogs
+cleanupOldRateLimits
+suppressLowPerformers
+purgeDormantFamilyData
+cleanupOldNotifications
+cleanupOldSystemEvents
+cleanupExpiredSocialRequests
+purgeExpiredAuditLogs
+cleanupDeletedIngredients
+activateHouseholdRecipeAccess
+weeklyReports
+cleanupSharedContentMetadata

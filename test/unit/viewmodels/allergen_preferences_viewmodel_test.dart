@@ -1,11 +1,14 @@
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:butlery/viewmodels/allergen_preferences_viewmodel.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/user_service.dart';
 
 import '../../test_support/base_unit_test.dart';
 import '../../infrastructure/di/test_service_locator.dart';
+import '../../infrastructure/helpers/own_preferences_stub.dart';
 import '../../infrastructure/mocks/production_mocks.dart';
 
 void main() {
@@ -14,12 +17,13 @@ void main() {
     late MockUserService mockUserService;
 
     // Shared test preferences seeded from service
-    const seedPreferences = UserAllergenPreferences(
+    final givenAt = DateTime.utc(2026, 10, 1);
+    final seedPreferences = const UserAllergenPreferences(
       trackedAllergens: {'gluten', 'mjölk'},
       trackedDietary: {'vegansk'},
       showOnDetail: true,
       showCoverage: false,
-    );
+    ).withOwnConsent(givenAt);
 
     setUpAll(() async {
       await BaseUnitTest.setupUnit();
@@ -30,9 +34,12 @@ void main() {
       await TestServiceLocator.initialize();
       mockUserService = MockUserService();
 
+      stubOwnPreferences(mockUserService, seedPreferences);
+      // The getter falls back to defaults the user never ticked; a model that
+      // read it would start from those instead of the stored list.
       when(
         () => mockUserService.allergenPreferences,
-      ).thenReturn(seedPreferences);
+      ).thenReturn(UserAllergenPreferences.defaults);
       when(
         () => mockUserService.updateAllergenPreferences(any()),
       ).thenAnswer((_) async => true);
@@ -264,6 +271,36 @@ void main() {
         expect(viewModel.hasChanges, isTrue);
       });
 
+      test('an ordinary failure keeps the edit on screen', () async {
+        when(
+          () => mockUserService.updateAllergenPreferences(any()),
+        ).thenAnswer((_) async => false);
+        viewModel.toggleAllergen('ägg');
+
+        await viewModel.save();
+
+        expect(viewModel.isAllergenTracked('ägg'), isTrue);
+        expect(viewModel.hasChanges, isTrue);
+      });
+
+      test('a refusal after the consent changed elsewhere resets to the stored '
+          'list, so the next tap cannot write the old one', () async {
+        when(
+          () => mockUserService.updateAllergenPreferences(any()),
+        ).thenAnswer((_) async {
+          stubOwnPreferences(mockUserService, UserAllergenPreferences.none);
+          return false;
+        });
+        viewModel.toggleAllergen('ägg');
+
+        expect(await viewModel.save(), isFalse);
+
+        expect(viewModel.trackedAllergens, isEmpty);
+        expect(viewModel.trackedDietary, isEmpty);
+        expect(viewModel.hasChanges, isFalse);
+        expect(viewModel.hasError, isTrue);
+      });
+
       test('should set hasError when service throws', () async {
         when(
           () => mockUserService.updateAllergenPreferences(any()),
@@ -293,55 +330,145 @@ void main() {
       });
     });
 
-    // ---- Reset to defaults ----
+    // ---- Consent (BUT-2569) ----
 
-    group('resetToDefaults', () {
-      test('should set preferences to UserAllergenPreferences.defaults', () {
-        // First make some changes so state differs from defaults
-        viewModel.toggleAllergen('gluten');
-        viewModel.setShowCoverage(true);
+    AllergenPreferencesViewModel modelFor(UserProfile profile) {
+      when(() => mockUserService.currentUserProfile).thenReturn(profile);
+      final model = AllergenPreferencesViewModel(userService: mockUserService);
+      addTearDown(model.dispose);
+      return model;
+    }
 
-        viewModel.resetToDefaults();
+    UserProfile profileWith(
+      UserAllergenPreferences? stored, {
+      bool settingsMerged = true,
+    }) => UserProfile(
+      uid: 'u1',
+      displayName: 'Test',
+      email: 'test@example.com',
+      joinedAt: DateTime(2026),
+      lastActiveAt: DateTime(2026),
+      allergenPreferences: stored,
+      settingsMerged: settingsMerged,
+    );
 
-        expect(viewModel.preferences, equals(UserAllergenPreferences.defaults));
+    UserAllergenPreferences lastSaved() =>
+        verify(
+              () => mockUserService.updateAllergenPreferences(captureAny()),
+            ).captured.last
+            as UserAllergenPreferences;
+
+    group('nothing stored', () {
+      test('starts with nothing chosen, not the general defaults', () {
+        final model = modelFor(profileWith(null));
+
+        expect(model.trackedAllergens, isEmpty);
+        expect(model.trackedDietary, isEmpty);
+        expect(model.hasStoredChoices, isFalse);
       });
 
-      test('should set hasChanges to true', () {
-        viewModel.resetToDefaults();
+      test(
+        'a display change stores no allergens and needs no consent',
+        () async {
+          final model = modelFor(profileWith(null));
 
-        expect(viewModel.hasChanges, isTrue);
+          model.setShowCoverage(false);
+          expect(model.needsConsentToSave, isFalse);
+          await model.save();
+
+          final saved = lastSaved();
+          expect(saved.trackedAllergens, isEmpty);
+          expect(saved.trackedDietary, isEmpty);
+          expect(saved.showCoverage, isFalse);
+        },
+      );
+
+      test('the first choice needs consent until it is granted', () async {
+        final model = modelFor(profileWith(null));
+        model.toggleAllergen('ägg');
+        expect(model.needsConsentToSave, isTrue);
+
+        final now = DateTime.utc(2026, 12, 21, 8);
+        withClock(Clock.fixed(now), model.grantConsent);
+
+        expect(model.needsConsentToSave, isFalse);
+        await model.save();
+        expect(lastSaved().consentGrantedAt, now);
+      });
+    });
+
+    test('an edit under consent keeps the date it was given', () async {
+      viewModel.toggleAllergen('ägg');
+      expect(viewModel.needsConsentToSave, isFalse);
+
+      await viewModel.save();
+
+      expect(lastSaved().consentGrantedAt, givenAt);
+    });
+
+    test('unread settings are flagged, never shown as nothing chosen', () {
+      final model = modelFor(profileWith(null, settingsMerged: false));
+
+      expect(model.settingsUnread, isTrue);
+    });
+
+    test('a list taken while unread stays unread when the settings arrive, '
+        'until reload shows the real one', () async {
+      final model = modelFor(profileWith(null, settingsMerged: false));
+      when(
+        () => mockUserService.currentUserProfile,
+      ).thenReturn(profileWith(seedPreferences));
+      when(mockUserService.retryLoadProfile).thenAnswer((_) async {});
+
+      expect(model.settingsUnread, isTrue);
+      expect(model.trackedAllergens, isEmpty);
+
+      await model.reload();
+
+      expect(model.settingsUnread, isFalse);
+      expect(model.preferences, seedPreferences);
+    });
+
+    test('reload reads the profile again and shows what it holds', () async {
+      final model = modelFor(profileWith(null, settingsMerged: false));
+      when(mockUserService.retryLoadProfile).thenAnswer((_) async {
+        when(
+          () => mockUserService.currentUserProfile,
+        ).thenReturn(profileWith(seedPreferences));
       });
 
-      test('should have default tracked allergens', () {
-        viewModel.resetToDefaults();
+      await model.reload();
 
-        expect(
-          viewModel.trackedAllergens,
-          equals({'gluten', 'mjölk', 'nötter', 'jordnötter'}),
-        );
+      expect(model.settingsUnread, isFalse);
+      expect(model.preferences, seedPreferences);
+    });
+
+    test('removeAll withdraws and keeps the display settings', () async {
+      when(mockUserService.withdrawAllergenConsent).thenAnswer((_) async {
+        when(
+          () => mockUserService.currentUserProfile,
+        ).thenReturn(profileWith(seedPreferences.withoutChoices()));
+        return true;
       });
+      viewModel.toggleAllergen('ägg');
 
-      test('should have default tracked dietary', () {
-        viewModel.resetToDefaults();
+      expect(await viewModel.removeAll(), isTrue);
 
-        expect(viewModel.trackedDietary, equals({'vegetarisk', 'vegansk'}));
-      });
+      expect(viewModel.trackedAllergens, isEmpty);
+      expect(viewModel.trackedDietary, isEmpty);
+      expect(viewModel.showCoverage, isFalse);
+      expect(viewModel.hasStoredChoices, isFalse);
+      expect(viewModel.hasChanges, isFalse);
+    });
 
-      test('should have default display settings', () {
-        viewModel.resetToDefaults();
+    test('a failed removal keeps showing the stored list', () async {
+      when(
+        mockUserService.withdrawAllergenConsent,
+      ).thenAnswer((_) async => false);
 
-        expect(viewModel.showOnDetail, isTrue);
-        expect(viewModel.showCoverage, isTrue);
-      });
+      expect(await viewModel.removeAll(), isFalse);
 
-      test('should notify listeners', () {
-        var notified = false;
-        viewModel.addListener(() => notified = true);
-
-        viewModel.resetToDefaults();
-
-        expect(notified, isTrue);
-      });
+      expect(viewModel.trackedAllergens, {'gluten', 'mjölk'});
     });
 
     // ---- Discard changes ----
@@ -386,9 +513,7 @@ void main() {
           showOnDetail: false,
           showCoverage: true,
         );
-        when(
-          () => mockUserService.allergenPreferences,
-        ).thenReturn(updatedPreferences);
+        stubOwnPreferences(mockUserService, updatedPreferences);
 
         viewModel.discardChanges();
 

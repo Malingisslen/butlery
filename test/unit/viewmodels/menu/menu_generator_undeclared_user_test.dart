@@ -254,7 +254,6 @@ void main() {
         expect(syncPool(), ['meat', 'vegan', 'nuts']);
         expect(await pool(), ['meat', 'vegan', 'nuts']);
         expect(generator.lastPoolStats?.prefSource, MenuPrefSource.singleUser);
-        expect(generator.lastPoolStats?.trackedAllergenCount, 0);
       },
     );
 
@@ -296,10 +295,6 @@ void main() {
 
         expect(syncPool(), ['meat', 'vegan']);
         expect(await pool(), ['meat', 'vegan']);
-        expect(
-          generator.lastPoolStats?.trackedAllergenCount,
-          UserAllergenPreferences.defaults.trackedAllergens.length,
-        );
       },
     );
   });

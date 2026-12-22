@@ -450,6 +450,23 @@ class FirebaseHouseholdAllergenShareRepository
     }
   }
 
+  @override
+  Future<void> revokeAll() async {
+    final userId = requireCurrentUserId();
+    final own = await collection
+        .where('userId', isEqualTo: userId)
+        .get(const GetOptions(source: Source.server));
+    for (final doc in own.docs) {
+      final data = doc.data();
+      await delete(doc.id);
+      await _logConsent('consent_revoked', userId, doc.id, {
+        if (data['householdId'] is String) 'householdId': data['householdId'],
+        if (data['consentVersion'] is String)
+          'consentVersion': data['consentVersion'],
+      });
+    }
+  }
+
   /// The inherited single-document reads are consent-blind: they would hand a
   /// caller a share whose `consentGranted` is false, which this class's own
   /// contract says must be treated exactly like no share at all. Filtered here

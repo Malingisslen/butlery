@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -120,6 +121,7 @@ void main() {
           any(),
           onboardingSkippedAt: any(named: 'onboardingSkippedAt'),
           isMinor: any(named: 'isMinor'),
+          isVerifiedAdult: any(named: 'isVerifiedAdult'),
         ),
       ).thenAnswer((_) async {});
 
@@ -155,7 +157,9 @@ void main() {
       test(
         'calls completeOnboardingWithPreferences with the chosen allergens',
         () async {
-          viewModel.toggleAllergen('gluten');
+          viewModel
+            ..grantAllergenConsent()
+            ..toggleAllergen('gluten');
 
           final result = await viewModel.completeOnboarding();
 
@@ -165,11 +169,52 @@ void main() {
               captureAny(),
               onboardingSkippedAt: any(named: 'onboardingSkippedAt'),
               isMinor: any(named: 'isMinor'),
+              isVerifiedAdult: any(named: 'isVerifiedAdult'),
             ),
           ).captured;
           final prefs = captured.first as UserAllergenPreferences;
           expect(prefs.trackedAllergens, contains('gluten'));
           expect(prefs.trackedDietary, isEmpty);
+        },
+      );
+
+      test('BUT-2569: nothing is ticked before consent is given', () {
+        viewModel.toggleAllergen('gluten');
+
+        expect(viewModel.selectedAllergens, isEmpty);
+        expect(viewModel.hasAllergenConsent, isFalse);
+      });
+
+      test(
+        'BUT-2569: the completion write carries the consent record, dated '
+        'when it was given',
+        () async {
+          final given = DateTime.utc(2026, 12, 21, 9);
+          withClock(Clock.fixed(given), viewModel.grantAllergenConsent);
+          // A second grant must not re-date the first.
+          withClock(
+            Clock.fixed(given.add(const Duration(days: 1))),
+            viewModel.grantAllergenConsent,
+          );
+          viewModel.toggleAllergen('gluten');
+
+          await viewModel.completeOnboarding();
+
+          final prefs =
+              verify(
+                    () => mockUserService.completeOnboardingWithPreferences(
+                      captureAny(),
+                      onboardingSkippedAt: any(named: 'onboardingSkippedAt'),
+                      isMinor: any(named: 'isMinor'),
+                    ),
+                  ).captured.single
+                  as UserAllergenPreferences;
+          expect(prefs.consentGrantedAt, given);
+          expect(
+            prefs.consentVersion,
+            UserAllergenPreferences.currentConsentVersion,
+          );
+          expect(prefs.needsOwnConsent, isFalse);
         },
       );
 
@@ -182,6 +227,7 @@ void main() {
             null,
             onboardingSkippedAt: any(named: 'onboardingSkippedAt'),
             isMinor: any(named: 'isMinor'),
+            isVerifiedAdult: any(named: 'isVerifiedAdult'),
           ),
         ).called(1);
       });
@@ -212,7 +258,9 @@ void main() {
 
       test('says whether allergens were chosen, for the setup screen', () {
         expect(viewModel.hasAllergens, isFalse);
-        viewModel.toggleAllergen('gluten');
+        viewModel
+          ..grantAllergenConsent()
+          ..toggleAllergen('gluten');
         expect(viewModel.hasAllergens, isTrue);
       });
 
@@ -222,6 +270,7 @@ void main() {
             any(),
             onboardingSkippedAt: any(named: 'onboardingSkippedAt'),
             isMinor: any(named: 'isMinor'),
+            isVerifiedAdult: any(named: 'isVerifiedAdult'),
           ),
         ).thenThrow(Exception('Firestore write failed'));
 
@@ -243,12 +292,7 @@ void main() {
         await viewModel.completeOnboarding();
 
         verify(
-          () => mockAnalyticsService.logEvent(
-            name: 'onboarding_completed',
-            parameters: {
-              'allergen_count': 0,
-            },
-          ),
+          () => mockAnalyticsService.logEvent(name: 'onboarding_completed'),
         ).called(1);
       });
 
@@ -349,6 +393,7 @@ void main() {
                 any(),
                 onboardingSkippedAt: any(named: 'onboardingSkippedAt'),
                 isMinor: captureAny(named: 'isMinor'),
+                isVerifiedAdult: false,
               ),
             ).captured;
             expect(
@@ -377,6 +422,7 @@ void main() {
                 any(),
                 onboardingSkippedAt: any(named: 'onboardingSkippedAt'),
                 isMinor: captureAny(named: 'isMinor'),
+                isVerifiedAdult: true,
               ),
             ).captured;
             expect(captured.single, isFalse);
@@ -527,6 +573,7 @@ void main() {
                 any(),
                 onboardingSkippedAt: any(named: 'onboardingSkippedAt'),
                 isMinor: any(named: 'isMinor'),
+                isVerifiedAdult: false,
               ),
             ).called(1);
           },
@@ -552,6 +599,7 @@ void main() {
                 any(),
                 onboardingSkippedAt: any(named: 'onboardingSkippedAt'),
                 isMinor: any(named: 'isMinor'),
+                isVerifiedAdult: true,
               ),
             ).called(1);
           },
@@ -589,6 +637,7 @@ void main() {
                 any(),
                 onboardingSkippedAt: any(named: 'onboardingSkippedAt'),
                 isMinor: any(named: 'isMinor'),
+                isVerifiedAdult: any(named: 'isVerifiedAdult'),
               ),
             );
           },
@@ -678,6 +727,7 @@ void main() {
               any(),
               onboardingSkippedAt: any(named: 'onboardingSkippedAt'),
               isMinor: any(named: 'isMinor'),
+              isVerifiedAdult: any(named: 'isVerifiedAdult'),
             ),
           ).thenAnswer((_) => Completer<void>().future);
 
@@ -963,6 +1013,7 @@ void main() {
           any(),
           onboardingSkippedAt: any(named: 'onboardingSkippedAt'),
           isMinor: any(named: 'isMinor'),
+          isVerifiedAdult: any(named: 'isVerifiedAdult'),
         ),
       ).thenAnswer((_) async {});
       when(() => mockUserService.currentUserId).thenReturn('u1');
@@ -1371,7 +1422,9 @@ void main() {
           return recipeWith(id, 'Middag');
         });
         wireRealAdderOnEmptyWeek();
-        viewModel.toggleAllergen('gluten');
+        viewModel
+          ..grantAllergenConsent()
+          ..toggleAllergen('gluten');
 
         await viewModel.completeOnboarding();
 
@@ -1405,7 +1458,9 @@ void main() {
         ),
       );
       wireRealAdderOnEmptyWeek();
-      viewModel.toggleAllergen('gluten');
+      viewModel
+        ..grantAllergenConsent()
+        ..toggleAllergen('gluten');
 
       await viewModel.completeOnboarding();
 

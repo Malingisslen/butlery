@@ -28,7 +28,31 @@ class UserAllergenPreferences {
     this.showOnDetail = true,
     this.showCoverage = true,
     bool? includeUnknownInMenu,
+    this.consentVersion,
+    this.consentGrantedAt,
   }) : _includeUnknownInMenu = includeUnknownInMenu;
+
+  /// The wording of the question behind [consentVersion]. A new wording that
+  /// asks for more gets a new version; a save never re-stamps an old one.
+  static const currentConsentVersion = 'v1';
+
+  /// The user's explicit consent to storing their own list (GDPR Art. 9(2)(a),
+  /// BUT-2569), kept in the same map as the list so neither can be erased or
+  /// exported without the other. Always null on a diner profile, whose consent
+  /// is the guardian's and lives on that profile.
+  final String? consentVersion;
+  final DateTime? consentGrantedAt;
+
+  bool get hasOwnConsent => consentVersion != null && consentGrantedAt != null;
+
+  /// Whether both lists stand on the same yes, or both on none.
+  bool hasSameConsentAs(UserAllergenPreferences other) =>
+      consentVersion == other.consentVersion &&
+      consentGrantedAt?.microsecondsSinceEpoch ==
+          other.consentGrantedAt?.microsecondsSinceEpoch;
+
+  /// Something is tracked that the user has not consented to storing.
+  bool get needsOwnConsent => hasAnyPreferences && !hasOwnConsent;
 
   /// Whether recipes with UNKNOWN status pass the menu's allergen and dietary
   /// filters. Until the user decides, the switch is ON, and the menu marks
@@ -94,10 +118,25 @@ class UserAllergenPreferences {
       includeUnknownInMenu: data['includeUnknownInMenu'] is bool
           ? data['includeUnknownInMenu'] as bool
           : null,
+      consentVersion: data['consentVersion'] is String
+          ? data['consentVersion'] as String
+          : null,
+      consentGrantedAt: data['consentGrantedAt'] is String
+          ? DateTime.tryParse(data['consentGrantedAt'] as String)
+          : null,
     );
   }
 
-  /// Converts to Firestore map.
+  /// Reads the user's own settings. A list without a consent record reads as
+  /// nothing chosen, so it steers nothing until its owner chooses again and
+  /// answers the question (BUT-2569).
+  factory UserAllergenPreferences.fromOwnSettings(Map<String, dynamic> data) {
+    final read = UserAllergenPreferences.fromFirestore(data);
+    return read.needsOwnConsent ? read.withoutChoices() : read;
+  }
+
+  /// Converts to Firestore map. The consent keys are written only when set,
+  /// so a diner profile, which shares this map, never carries them.
   Map<String, dynamic> toFirestore() {
     return {
       'trackedAllergens': trackedAllergens.toList(),
@@ -107,8 +146,33 @@ class UserAllergenPreferences {
       // Written even when null: the settings doc is saved with merge, so an
       // omitted key would leave an earlier explicit answer standing.
       'includeUnknownInMenu': _includeUnknownInMenu,
+      // An ISO string, not a Timestamp: the same map is the JSON profile cache.
+      'consentVersion': ?consentVersion,
+      'consentGrantedAt': ?consentGrantedAt?.toUtc().toIso8601String(),
     };
   }
+
+  /// The map for the user's own settings document. That document is saved with
+  /// merge, so a withdrawn consent has to be written as null: an omitted key
+  /// would leave it standing.
+  Map<String, dynamic> toOwnSettings() => {
+    'consentVersion': null,
+    'consentGrantedAt': null,
+    ...toFirestore(),
+  };
+
+  /// This list with the user's consent to storing it, given [at].
+  UserAllergenPreferences withOwnConsent(DateTime at) =>
+      _copy(consentVersion: currentConsentVersion, consentGrantedAt: at);
+
+  /// Nothing tracked and no consent; how things are displayed is kept.
+  UserAllergenPreferences withoutChoices() => UserAllergenPreferences(
+    trackedAllergens: const {},
+    trackedDietary: const {},
+    showOnDetail: showOnDetail,
+    showCoverage: showCoverage,
+    includeUnknownInMenu: _includeUnknownInMenu,
+  );
 
   /// Creates a copy with updated values.
   UserAllergenPreferences copyWith({
@@ -117,6 +181,22 @@ class UserAllergenPreferences {
     bool? showOnDetail,
     bool? showCoverage,
     bool? includeUnknownInMenu,
+  }) => _copy(
+    trackedAllergens: trackedAllergens,
+    trackedDietary: trackedDietary,
+    showOnDetail: showOnDetail,
+    showCoverage: showCoverage,
+    includeUnknownInMenu: includeUnknownInMenu,
+  );
+
+  UserAllergenPreferences _copy({
+    Set<String>? trackedAllergens,
+    Set<String>? trackedDietary,
+    bool? showOnDetail,
+    bool? showCoverage,
+    bool? includeUnknownInMenu,
+    String? consentVersion,
+    DateTime? consentGrantedAt,
   }) {
     return UserAllergenPreferences(
       trackedAllergens: trackedAllergens ?? this.trackedAllergens,
@@ -124,6 +204,8 @@ class UserAllergenPreferences {
       showOnDetail: showOnDetail ?? this.showOnDetail,
       showCoverage: showCoverage ?? this.showCoverage,
       includeUnknownInMenu: includeUnknownInMenu ?? _includeUnknownInMenu,
+      consentVersion: consentVersion ?? this.consentVersion,
+      consentGrantedAt: consentGrantedAt ?? this.consentGrantedAt,
     );
   }
 
@@ -241,7 +323,9 @@ class UserAllergenPreferences {
           _setEquals(trackedDietary, other.trackedDietary) &&
           showOnDetail == other.showOnDetail &&
           showCoverage == other.showCoverage &&
-          _includeUnknownInMenu == other._includeUnknownInMenu;
+          _includeUnknownInMenu == other._includeUnknownInMenu &&
+          consentVersion == other.consentVersion &&
+          consentGrantedAt == other.consentGrantedAt;
 
   static bool _setEquals<T>(Set<T> a, Set<T> b) =>
       a.length == b.length && a.containsAll(b);
@@ -254,6 +338,8 @@ class UserAllergenPreferences {
     showOnDetail,
     showCoverage,
     _includeUnknownInMenu,
+    consentVersion,
+    consentGrantedAt,
   );
 
   @override

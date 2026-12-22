@@ -55,11 +55,15 @@ void _pastPatience(FakeAsync async) {
   async.flushMicrotasks();
 }
 
+Future<void> _noTransaction(Transaction transaction) async {}
+
 void main() {
   setUpAll(() {
     registerFallbackValue(_FakeDoc());
     registerFallbackValue(SetOptions(merge: true));
     registerFallbackValue(<String, dynamic>{});
+    registerFallbackValue(_noTransaction);
+    registerFallbackValue(Duration.zero);
   });
 
   group('profile writes without a connection', () {
@@ -182,9 +186,13 @@ void main() {
 
     test('allergen preferences keep waiting: a late refusal of the household '
         'shares would drop the declaration itself', () {
-      final batch = _MockBatch();
-      when(() => firestore.batch()).thenReturn(batch);
-      when(() => batch.commit()).thenAnswer((_) => serverAnswer.future);
+      when(
+        () => firestore.runTransaction<void>(
+          any(),
+          timeout: any(named: 'timeout'),
+          maxAttempts: any(named: 'maxAttempts'),
+        ),
+      ).thenAnswer((_) => serverAnswer.future);
       fakeAsync((async) {
         var done = false;
         repo()
@@ -194,11 +202,18 @@ void main() {
                 trackedAllergens: {},
                 trackedDietary: {},
               ),
+              replaces: null,
             )
             .then((_) => done = true);
 
         _pastPatience(async);
-        verify(() => batch.commit()).called(1);
+        verify(
+          () => firestore.runTransaction<void>(
+            any(),
+            timeout: any(named: 'timeout'),
+            maxAttempts: any(named: 'maxAttempts'),
+          ),
+        ).called(1);
         expect(done, isFalse);
       });
     });

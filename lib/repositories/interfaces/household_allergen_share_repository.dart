@@ -43,4 +43,9 @@ abstract class HouseholdAllergenShareRepository
   /// implementation after the delete succeeds (DPIA R5). Its `resourceType`
   /// separates it from the account-level consent document's own row.
   Future<void> revoke(String householdId);
+
+  /// Withdraws every share the caller holds, a leftover one from a household
+  /// they have left included. Read from the server, so it throws offline
+  /// rather than miss one the cache does not hold.
+  Future<void> revokeAll();
 }

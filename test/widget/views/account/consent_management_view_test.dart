@@ -18,6 +18,7 @@ import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/account/user_consent.dart';
+import 'package:butlery/services/user_service.dart';
 import 'package:butlery/viewmodels/account/consent_viewmodel.dart';
 import 'package:butlery/views/account/consent_management_view.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
@@ -42,6 +43,7 @@ void main() {
   setUp(() async {
     await ViewTestHelpers.setupViewTestEnvironment();
     production.ServiceLocator.initialize(DIContainer());
+    TestServiceLocator.registerMock<UserService>(MockUserService());
     stored = const ConsentPurposes(
       essentialServices: true,
       dataProcessing: true,
@@ -175,6 +177,13 @@ void main() {
     );
   });
 
+  testWidgets('the row for the own allergies and diets is on the page '
+      '(BUT-2569)', (tester) async {
+    await pump(tester);
+
+    expect(find.byKey(const ValueKey('consent-own-allergies')), findsOneWidget);
+  });
+
   testWidgets('a failed read shows a retry, not switches that save as off', (
     tester,
   ) async {
@@ -287,8 +296,8 @@ void main() {
     // The household's allergy consents are not part of this record.
     expect(
       find.textContaining(
-        'Allergier i hushållet påverkas inte – dem ändrar du under Mitt '
-        'hushåll.',
+        'Allergier påverkas inte: dina egna tar du bort under Mina allergier '
+        'och kostval, hushållets ändrar du under Mitt hushåll.',
       ),
       findsOneWidget,
     );

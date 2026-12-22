@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 
 import 'package:butlery/core/l10n/app_locale.dart';
@@ -185,23 +187,34 @@ class ProfileStatusWriter {
     UserAllergenPreferences? preferences, {
     DateTime? onboardingSkippedAt,
     // BUT-1454: when the verifySignupAge CF flagged this account as a compliant
-    // 15–17-year-old, stamp `isMinor` so the profile's public_profiles write
+    // minor, stamp `isMinor` so the profile's public_profiles write
     // serializes `isSearchable:false` (default-private search-suppression). ORed
     // with the existing value so it never DOWNGRADES a server-set minor flag
     // that a resumed session already merged in; the client never writes isMinor
     // itself (CF-authoritative) — it only drives the derived isSearchable.
     bool isMinor = false,
+    // BUT-2600: the server answered in this session that the account is an
+    // adult's.
+    bool isVerifiedAdult = false,
   }) async {
     final userId = _port.userId;
     if (userId == null || _port.profile == null) {
       throw StateError('No current user for onboarding completion');
     }
+    // Only what this call would store; a list saved before the consent existed
+    // must not lock its owner out of finishing onboarding.
+    if (preferences?.needsOwnConsent ?? false) {
+      throw StateError('Onboarding allergens have no consent record');
+    }
 
+    final minor = isMinor || _port.profile!.isMinor;
+    final joinsSearch = isVerifiedAdult && !minor;
     final updated = _port.profile!.copyWith(
       allergenPreferences: preferences ?? _port.profile!.allergenPreferences,
       hasCompletedOnboarding: true,
       onboardingSkippedAt: onboardingSkippedAt,
-      isMinor: isMinor || _port.profile!.isMinor,
+      isMinor: minor,
+      isSearchable: joinsSearch ? true : null,
     );
     await _repository.saveProfile(
       updated,
@@ -210,9 +223,19 @@ class ProfileStatusWriter {
         if (preferences != null) ProfileField.allergenPreferences,
         if (onboardingSkippedAt != null) ProfileField.onboardingSkippedAt,
         // A minor is kept out of search from the start (BUT-1454).
-        if (updated.isMinor) ProfileField.isSearchable,
+        if (minor || joinsSearch) ProfileField.isSearchable,
       },
     );
+
+    if (preferences?.hasOwnConsent ?? false) {
+      unawaited(
+        _repository.logOwnAllergenConsent(
+          userId,
+          granted: true,
+          version: preferences?.consentVersion,
+        ),
+      );
+    }
 
     _port.profile = updated;
     _port.cacheProfile(userId, updated);

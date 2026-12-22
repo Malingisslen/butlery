@@ -43,7 +43,7 @@ Har du delat med den nyare samtyckestexten, eller godkänt den i efterhand, visa
 | Recept- och social datalagring | Avtal |
 | Kraschrapportering | Berättigat intresse (Art. 6.1(f)) — tjänstestabilitet |
 | Analys (anonymiserad) | Berättigat intresse |
-| Allergifiltrering | Samtycke (Art. 9.2(a)) givet vid första onboarding |
+| Allergifiltrering | Uttryckligt samtycke (Art. 9.2(a)), frågas innan det första valet sparas |
 
 ## 5. AI-bearbetning på enheten
 
@@ -106,7 +106,7 @@ Du har rätt att:
 - **Begränsa** behandling (Artikel 18) — kontakta oss.
 - **Dataportabilitet** (Artikel 20) — JSON-export tillgänglig i appen.
 - **Invända** mot behandling (Artikel 21) — kontakta oss.
-- **Återkalla samtycke** (Artikel 7.3) — hantera allergiupplysningar i Profil-inställningar, eller radera ditt konto.
+- **Återkalla samtycke** (Artikel 7.3) — ta bort dina allergier under Samtycken, eller radera ditt konto.
 - **Lämna in klagomål** till Integritetsskyddsmyndigheten (IMY): https://www.imy.se
 
 ## 10. Barns integritet

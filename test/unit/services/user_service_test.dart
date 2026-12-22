@@ -440,14 +440,14 @@ void main() {
         expect(userService.currentUserProfile?.uid, 'guest-1');
       });
 
-      test('an e-mail account still starts with onboarding to do and '
-          'searchable', () async {
+      test('an e-mail account starts with onboarding to do and out of '
+          'search until the age is known (BUT-2600)', () async {
         await signIn(
           firebase_mocks.MockUser(uid: 'u-1', email: 'ny@exempel.se'),
         );
 
         expect(saved.single.hasCompletedOnboarding, isFalse);
-        expect(saved.single.isSearchable, isTrue);
+        expect(saved.single.isSearchable, isFalse);
       });
     });
 
@@ -547,6 +547,13 @@ void main() {
           // Puts the profile in memory, as a load does.
           await userService.createOrUpdateProfile(displayName: 'Test User');
           written.clear();
+          when(
+            () => mockUserRepository.logOwnAllergenConsent(
+              any(),
+              granted: any(named: 'granted'),
+              version: any(named: 'version'),
+            ),
+          ).thenAnswer((_) async {});
 
           await userService.markOnboardingComplete();
           await userService.completeOnboardingWithPreferences(null);
@@ -554,7 +561,7 @@ void main() {
             const UserAllergenPreferences(
               trackedAllergens: {'milk'},
               trackedDietary: {},
-            ),
+            ).withOwnConsent(DateTime.utc(2026, 12, 21)),
           );
 
           expect(written, [
@@ -565,6 +572,70 @@ void main() {
               ProfileField.allergenPreferences,
             },
           ]);
+          // Only the call that stored a list recorded a grant.
+          verify(
+            () => mockUserRepository.logOwnAllergenConsent(
+              any(),
+              granted: true,
+              version: UserAllergenPreferences.currentConsentVersion,
+            ),
+          ).called(1);
+        });
+
+        test(
+          'a completion whose write fails logs no grant (BUT-2569)',
+          () async {
+            await userService.createOrUpdateProfile(displayName: 'Test User');
+            when(
+              () => mockUserRepository.saveProfile(
+                any(),
+                fields: any(named: 'fields'),
+              ),
+            ).thenThrow(StateError('offline'));
+            when(
+              () => mockUserRepository.logOwnAllergenConsent(
+                any(),
+                granted: any(named: 'granted'),
+                version: any(named: 'version'),
+              ),
+            ).thenAnswer((_) async {});
+
+            await expectLater(
+              userService.completeOnboardingWithPreferences(
+                const UserAllergenPreferences(
+                  trackedAllergens: {'milk'},
+                  trackedDietary: {},
+                ).withOwnConsent(DateTime.utc(2026, 12, 21)),
+              ),
+              throwsStateError,
+            );
+
+            verifyNever(
+              () => mockUserRepository.logOwnAllergenConsent(
+                any(),
+                granted: any(named: 'granted'),
+                version: any(named: 'version'),
+              ),
+            );
+          },
+        );
+
+        test('finishing the introduction with allergens but no consent '
+            'record writes nothing (BUT-2569)', () async {
+          await userService.createOrUpdateProfile(displayName: 'Test User');
+          written.clear();
+
+          await expectLater(
+            userService.completeOnboardingWithPreferences(
+              const UserAllergenPreferences(
+                trackedAllergens: {'milk'},
+                trackedDietary: {},
+              ),
+            ),
+            throwsStateError,
+          );
+
+          expect(written, isEmpty);
         });
 
         // Each passed or changed field reaches the write on its own, so a
@@ -630,6 +701,49 @@ void main() {
           });
         });
 
+        test('an adult checked in this session joins search when the '
+            'introduction ends, a minor never does (BUT-2600)', () async {
+          await userService.createOrUpdateProfile(
+            displayName: 'Test User',
+            isSearchable: false,
+          );
+          expect(userService.currentUserProfile!.isSearchable, isFalse);
+          written.clear();
+
+          await userService.completeOnboardingWithPreferences(
+            null,
+            isVerifiedAdult: true,
+          );
+
+          expect(written.single, {
+            ProfileField.hasCompletedOnboarding,
+            ProfileField.isSearchable,
+          });
+          expect(userService.currentUserProfile!.isSearchable, isTrue);
+
+          await userService.createOrUpdateProfile(
+            displayName: 'Test User',
+            isSearchable: false,
+          );
+          await userService.completeOnboardingWithPreferences(
+            null,
+            isMinor: true,
+            isVerifiedAdult: true,
+          );
+          expect(userService.currentUserProfile!.isSearchable, isFalse);
+
+          expect(userService.currentUserProfile!.isMinor, isTrue);
+          await userService.completeOnboardingWithPreferences(
+            null,
+            isVerifiedAdult: true,
+          );
+          expect(
+            userService.currentUserProfile!.isSearchable,
+            isFalse,
+            reason: 'the stored minor flag wins',
+          );
+        });
+
         test('a minor finishing the introduction writes searchability, so '
             'the profile starts out of search (BUT-1454)', () async {
           await userService.createOrUpdateProfile(displayName: 'Test User');
@@ -659,6 +773,11 @@ void main() {
             await userService.createOrUpdateProfile(displayName: 'Ny');
 
             expect(written.single, ProfileField.all);
+            expect(
+              userService.currentUserProfile!.isSearchable,
+              isFalse,
+              reason: 'nobody said whether the account may be found (BUT-2600)',
+            );
           },
         );
 
@@ -2321,7 +2440,9 @@ void main() {
         ).thenAnswer((_) async {});
         when(
           () => mockUserRepository.fetchProfile('test_user_123'),
-        ).thenAnswer((_) async => testProfile);
+        ).thenAnswer(
+          (_) async => testProfile.copyWith(settingsMerged: true),
+        );
         await userService.initialize();
 
         final households = _MockHouseholdRepository();
@@ -2344,6 +2465,7 @@ void main() {
           () => mockUserRepository.updateAllergenPreferences(
             any(),
             prefs,
+            replaces: any(named: 'replaces'),
             sharedCopies: any(named: 'sharedCopies'),
           ),
         ).thenAnswer((_) async {});
@@ -2359,6 +2481,7 @@ void main() {
                     () => mockUserRepository.updateAllergenPreferences(
                       'test_user_123',
                       prefs,
+                      replaces: UserAllergenPreferences.none,
                       sharedCopies: captureAny(named: 'sharedCopies'),
                     ),
                   ).captured.single
@@ -2376,6 +2499,7 @@ void main() {
           () => mockUserRepository.updateAllergenPreferences(
             any(),
             any(),
+            replaces: any(named: 'replaces'),
             sharedCopies: any(named: 'sharedCopies'),
           ),
         );

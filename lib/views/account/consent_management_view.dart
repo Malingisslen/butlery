@@ -12,6 +12,7 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/account/consent_viewmodel.dart';
 import 'package:butlery/views/account/consent_management/consent_history_sheet.dart';
 import 'package:butlery/views/account/consent_management/consent_what_we_log_sheet.dart';
+import 'package:butlery/views/account/consent_management/own_allergen_consent_row.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/widgets/common/dialogs/confirmation_dialogs.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
@@ -146,11 +147,13 @@ class _ConsentManagementViewState extends State<ConsentManagementView> {
           ),
         ],
       ),
-      // Household allergen sharing and children's allergy consent are not
-      // part of this record and "Återkalla alla" does not touch them, so the
-      // page points to where they are switched instead (samtycke-namn).
+      // The own allergy list, household allergen sharing and children's
+      // allergy consent are not part of this record and "Återkalla alla" does
+      // not touch them: the first is removed on its own row (BUT-2569), the
+      // others are switched where the row leads (samtycke-namn).
       ButleryListSection(
         rows: [
+          const OwnAllergenConsentRow(),
           ButleryListRow(
             key: const ValueKey('consent-household-allergies'),
             label: l10n.consentHouseholdAllergiesTitle,

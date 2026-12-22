@@ -24,7 +24,7 @@ Critical; it was a false positive. Don't flag missing composites unless an `orde
 involved. (See memory `reference_firestore_equality_index.md`.) — 2026-06-22
 
 ### [Code Quality] Files >500 lines listed in ACCEPTED_LARGE_FILES.md
-The 500-line limit (CLAUDE.md rule #2) is waived for every file enumerated in
+The 500-line limit (`.claude/rules/code-style.md`) is waived for every file enumerated in
 `docs/architecture/ACCEPTED_LARGE_FILES.md`, each with a per-file rationale.
 **Why:** Some files are cohesive facades or generated/config and splitting them would hurt
 clarity. Don't propose refactoring a large file without first reading its rationale there;
@@ -8654,6 +8654,16 @@ awaiting Malin" in the del 8 entry above (BUT-2561 del 8).
 
 **RESOLVED 2026-12-21 — Malin:** recipe names (`origins`) on shopping rows that others keep stay after the account is erased ("Ja, de står kvar"). Retires "that half default taken, awaiting Malin" in the BUT-2485 origins entry (BUT-2485, V-111).
 
+### When a teen account's limits end (BUT-2600, 2026-12-21)
+
+- `isMinor` is true through the calendar year the person turns 18 and false from the next New Year,
+  because the app asks only for the birth year (Malin, card "Nyåret efter 18-årsåret"). The verdict
+  is `ageVerdict` in `verify-signup-age.ts`; `releaseGrownUpMinors` re-decides stored accounts
+  weekly and never touches `isSearchable`. The household-week adult count (`isAccountAdult` in
+  `firestore.rules` and the app, `start-household-week.ts`) still starts at the New Year of the year
+  the person turns 18 (Malin 2026-12-07). Someone whose `isMinor` is true can still opt in to
+  search (BUT-1454).
+
 ### Household pantry check-off on from the start, and teens' meal votes (H-39, H-23, 2026-12-21)
 
 - A pantry check-off fills the pantry from the start (H-39; plan for BUT-2491, Malin
@@ -8716,6 +8726,10 @@ account of a failed dish scrub.
 - Measured 2026-12-21 by `shopping_item_origin_test.dart`: a shared list of 200 rows with 8 dishes
   each at every bound, `insteadOf` included, is 969 097 B. Retires: "a shared list of 200 rows with
   8 dishes each at every bound is 759 497 B".
+
+**2026-12-21 — the user's own allergy list needs a consent record (BUT-2569, Malin "Ja, bygg allt i rekommendationen").** The list in `users/{uid}/settings/preferences.allergenPreferences` is stored only together with `consentVersion` and `consentGrantedAt` in the same map. The app asks before the first choice, in onboarding and on Allergener & kost, and `FirebaseUserRepository.updateAllergenPreferences` and `completeOnboardingWithPreferences` refuse a list without the record. `firestore.rules` does not check it: only the owner reads or writes the document, so a hand-rolled client can only skip its owner's own question. A list stored without the record reads as nothing chosen (`UserAllergenPreferences.fromOwnSettings`) and filters nothing until its owner chooses again; there are no users before the test group (Malin 2026-12-21). Withdrawal deletes every household share first, since an emptied share reads as "no allergies", then the list and the record. A week's already chosen alternatives keep their `reasonKey` until the week is deleted (Malin 2026-12-21, "Ja, godkänn alla tre"). A save on Allergener & kost is a transaction that throws `AllergenConsentChangedException` when the stored consent is neither the one the edit was built on nor the one being written, so an old copy on another device cannot undo a withdrawal; it needs the server and fails offline. Two devices under the same consent still overwrite each other's list, last writer wins. The event `menu_recipes_hidden_by_household` and `allergen_count` on `onboarding_completed` are gone. Assessment: `docs/legal/dpia-own-allergens.md`.
+
+**2026-12-21 — imported recipes keep the whole page text and may be shown on the profile (BUT-2575, Malin "Hela sidan, som i dag" and "Allt, som i dag").** Offered: storing only the recipe's part of the page, and hiding the site's picture and steps on the profile. Malin kept both as built (ADR-0048 for the text). The policy names legitimate interest as the basis for the text and how long it is kept.
 
 ## BUT-2566 — a closed report expires with its decision record (2026-12-21)
 

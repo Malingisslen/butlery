@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/services/user_service.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/account/user_consent.dart';
@@ -45,6 +46,8 @@ void main() {
       );
       when(service.needsConsentRenewal).thenAnswer((_) async => true);
       GetIt.instance.registerSingleton<ConsentService>(service);
+      // Samtycken also shows the user's own allergy row.
+      GetIt.instance.registerSingleton<UserService>(MockUserService());
     });
 
     tearDown(() async {

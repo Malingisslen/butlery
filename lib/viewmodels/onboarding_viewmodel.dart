@@ -84,6 +84,7 @@ class OnboardingViewModel extends BaseViewModel {
 
   int _currentPage;
   final Set<String> _selectedAllergens = {};
+  DateTime? _allergenConsentAt;
   int? _selectedBirthYear;
   bool _started = false;
   // BUT-1386 (ADR-0002): set when the verifySignupAge CF rejected the account
@@ -105,7 +106,7 @@ class OnboardingViewModel extends BaseViewModel {
   int? _verifiedBirthYear;
   // BUT-1454: captured from the verifySignupAge CF response when the gate (or
   // the belt-and-suspenders re-check) confirms compliance this session. A
-  // compliant 15–17-year-old is a minor and is stamped onto the profile at
+  // compliant minor is stamped onto the profile at
   // completion so `public_profiles.isSearchable` serializes false (default-
   // private search-suppression). Only meaningful once age is verified this
   // session; on a resumed session it stays false and the already-persisted
@@ -305,7 +306,14 @@ class OnboardingViewModel extends BaseViewModel {
     }
   }
 
+  /// Whether the user has agreed to their allergies being stored (BUT-2569);
+  /// the page asks before the first one is chosen.
+  bool get hasAllergenConsent => _allergenConsentAt != null;
+
+  void grantAllergenConsent() => _allergenConsentAt ??= clock.now();
+
   void toggleAllergen(String allergen) {
+    if (!hasAllergenConsent) return;
     if (_selectedAllergens.contains(allergen)) {
       _selectedAllergens.remove(allergen);
     } else {
@@ -345,6 +353,7 @@ class OnboardingViewModel extends BaseViewModel {
       //   - `false` => under-15: the CF has ALREADY deleted the Auth account.
       //     Flag the rejection and bail BEFORE seeding/marking onboarding done.
       //   - throws => infrastructure failure: return false for a retry error.
+      var ageVerified = _ageVerifiedThisSession;
       if (_selectedBirthYear != null && !_ageVerifiedThisSession) {
         final AgeVerificationResult ageResult;
         try {
@@ -364,6 +373,7 @@ class OnboardingViewModel extends BaseViewModel {
         }
         // BUT-1454: capture minor status on this rare belt path too.
         _isMinor = ageResult.isMinor;
+        ageVerified = true;
       }
 
       final userService = ServiceLocator.get<UserService>();
@@ -373,7 +383,7 @@ class OnboardingViewModel extends BaseViewModel {
           ? UserAllergenPreferences(
               trackedAllergens: _selectedAllergens,
               trackedDietary: const {},
-            )
+            ).withOwnConsent(_allergenConsentAt!)
           : null;
       final isSkip = _currentPage < _lastPageIndex;
       // BUT-33: bound the critical completion write — a hung call must surface
@@ -386,6 +396,7 @@ class OnboardingViewModel extends BaseViewModel {
             // BUT-1454: stamp the minor flag onto the completion write so the
             // public_profiles doc serializes isSearchable:false immediately.
             isMinor: _isMinor,
+            isVerifiedAdult: ageVerified && !_isMinor,
           )
           .timeout(_completionTimeout);
 
@@ -434,9 +445,6 @@ class OnboardingViewModel extends BaseViewModel {
       } else {
         _analytics?.logEvent(
           name: AnalyticsEvents.onboardingCompleted,
-          parameters: {
-            'allergen_count': _selectedAllergens.length,
-          },
         );
       }
 

@@ -537,7 +537,7 @@ class UserProfile with JsonSerializableMixin {
           : null,
       'notificationsEnabled': notificationsEnabled,
       'preferredLocale': preferredLocale,
-      'allergenPreferences': allergenPreferences?.toFirestore(),
+      'allergenPreferences': allergenPreferences?.toOwnSettings(),
       'hasCompletedOnboarding': hasCompletedOnboarding,
       'onboardingSkippedAt': onboardingSkippedAt != null
           ? AppTimestamp.fromDateTime(onboardingSkippedAt!).toFirestore()
@@ -717,7 +717,7 @@ class UserProfile with JsonSerializableMixin {
       ),
       // Allergen preferences
       allergenPreferences: data['allergenPreferences'] != null
-          ? UserAllergenPreferences.fromFirestore(
+          ? UserAllergenPreferences.fromOwnSettings(
               data['allergenPreferences'] as Map<String, dynamic>,
             )
           : null,
@@ -840,7 +840,7 @@ class UserProfile with JsonSerializableMixin {
       ),
       // Allergen preferences
       allergenPreferences: json['allergenPreferences'] != null
-          ? UserAllergenPreferences.fromFirestore(
+          ? UserAllergenPreferences.fromOwnSettings(
               json['allergenPreferences'] as Map<String, dynamic>,
             )
           : null,

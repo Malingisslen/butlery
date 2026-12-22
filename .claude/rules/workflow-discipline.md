@@ -7,16 +7,15 @@ any of: **2+ production files**, a new service/viewmodel/repository, an architec
 base-class change, a "refactor"/"migrate" request, a multi-file codemod, **or any sensitive
 domain** (Firestore data or rules, auth, Cloud Functions, GDPR/user data).
 
-The sensitive-domain half applies **even at a single file**. Route that work through
-planning before touching a matching path, not after the gate stops you.
+The sensitive-domain half applies even at a single file.
 
 Production means code under `lib/` or `functions/src/`. Tests, generated files
 (`*.g.dart`, `*.freezed.dart`, `lib/l10n/`), docs and config do **not** count — a fix plus
 its test ships without ceremony. Small, obvious, single-production-file fixes ship without
 ceremony too; don't gold-plate.
 
-Both halves are gate-enforced, and the gate prints the full remedy when it fires. Enter
-plan mode automatically; the plan goes to `tasks/todo.md`; every plan ends with a
+A gate enforces the file count and the sensitive domains; the rest is yours to notice. The
+plan goes to `tasks/todo.md`; every plan ends with a
 plain-language summary for Malin (rules in `.claude/plan-review-checklist.md`). If the work
 starts going sideways, STOP and re-plan rather than pushing through.
 
@@ -41,18 +40,6 @@ mid-run, "done" is objective) and has a named firing path. Full test in
 - Layout/UI changes get checked in a browser before "done".
 - If the first fix fails: stop guessing. Find three similar working views, compare their
   pattern to the broken one, then fix from the working pattern.
-- Ask: would a staff engineer approve this — including approving "I'm stuck" as an honest
-  answer?
-
-## Demand diagnosis
-
-For non-trivial changes, ask "is there a more elegant way?" before presenting. If a fix
-feels like a workaround, redo it cleanly knowing what you now know.
-
-**Balance clause:** for simple or one-line fixes, ship it. This rule serves quality on
-substantial work; on trivial work it would just fight "don't over-estimate complexity".
-Applies when a change touches 3+ files, adds a service or viewmodel, or the first working
-version felt like a workaround.
 
 ## Self-improvement loop
 
@@ -69,12 +56,6 @@ hook — never overwrite it with auto-memory content.
 
 ## Autonomous problem solving
 
-Bug report, failing CI, or an error pointed at: just fix it (spawn the debugger agent).
-Don't ask for hand-holding on standard debugging. If stuck after several attempts, write a
-diagnostic summary of what was tried and why it failed, then ask for direction.
-
-## Parallel agent tasks
-
-Chunk large item sets (50–100 at a time, never a whole file), verify agents aren't
-overwriting each other, and batch (2–3) rather than fan out 10+ at once. Full guidance in
-`.claude/rules/automation-proposals.md`.
+A bug report, failing CI or an error pointed at: fix it (spawn the debugger agent) without
+asking for help on ordinary debugging. If stuck after several attempts, write what was tried
+and why it failed, then ask for direction.

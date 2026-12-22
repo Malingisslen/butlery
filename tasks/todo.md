@@ -1,6 +1,10 @@
 # Aktiv plan (2026-12-21): Veckomenyns sista löften (BUT-2592)
 
 Se `tasks/veckomenyn-sista-plan.md`.
+# Aktiv plan (2026-12-21): BUT-2600 minderårigas profiler
+
+Se `tasks/but-2600-plan.md`.
+
 # Aktiv plan (2026-12-21): BUT-2590 lösenordskontroll på obekräftat konto
 
 Se `tasks/but-2590-plan.md`.

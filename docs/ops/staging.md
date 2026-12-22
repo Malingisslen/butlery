@@ -26,8 +26,11 @@ is our own lab. Plan and decisions: BUT-451, `tasks/firebase-staging-plan.md` (d
    (`staging-gate`) refuses to continue unless the latest Staging Verify run is green and
    the backend code (`functions/src`, rules, indexes, Storage rules, function
    dependencies) is identical to what staging was verified with. While staging is still
-   deploying or verifying it waits, at most 45 minutes. That happens before
-   Malin is asked to approve, so a red staging never reaches her approval prompt.
+   deploying or verifying it waits, at most 45 minutes. There
+   is no approval click after that: the run goes straight to production. Its guard step
+   (`scripts/production_guard.mjs`) refuses a run from another ref than `main`, one that
+   would delete a live function missing from `scripts/retired_functions.txt`, and one that
+   adds or loses a TTL policy Malin has not said yes to (`accept_ttl`).
 
 Deploy only through the Firebase CLI (the workflows), never through the MCP
 `firebase_deploy` tool, and verify every deploy on the resource itself.
@@ -35,7 +38,7 @@ Deploy only through the Firebase CLI (the workflows), never through the MCP
 ## What keeps staging and production apart
 
 - **Credentials.** Production's deploy key lives only in the GitHub environment
-  `production`, which requires Malin's approval and accepts only `main` and `v*` tags.
+  `production`, which accepts only `main` and `v*` tags.
   Staging has no key: CI signs in through Workload Identity Federation, and the pool only
   trusts jobs running in the GitHub environment `staging`. The staging service account
   has no role in production.

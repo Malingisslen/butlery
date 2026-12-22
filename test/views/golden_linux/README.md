@@ -23,8 +23,10 @@ test `the Linux baselines are committed`).
 2. Run the workflow: `gh workflow run goldens-linux-update.yml -f ref=<branch>`.
 3. Fetch the PNGs: `gh run download <run-id> -n goldens-linux-<run-id> -D test/views/golden_linux/goldens`.
 4. Look at every PNG, in both modes, before anything else.
-5. Commit them with a normal push, so `views (ubuntu)` runs against them.
-6. Merge only with no red check (read the checks with `awk -F'\t' '$2=="fail"'`).
+5. Add or update the row in `docs/loften/` that the change follows, with `golden:<name>` in
+   its last column (`tools/check_golden_decisions.mjs` stops the PR otherwise).
+6. Commit them with a normal push, so `views (ubuntu)` runs against them.
+7. Merge only with no red check (read the checks with `awk -F'\t' '$2=="fail"'`).
 
 The workflow only uploads an artifact. It never pushes: a push made with
 `GITHUB_TOKEN` starts no workflow runs, so the checks would never run against

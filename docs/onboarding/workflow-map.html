@@ -483,7 +483,7 @@
       "id": "svc-user",
       "label": "UserService — allergener (en användare)",
       "context": "service",
-      "path": "lib/services/user_service.dart, lib/services/user_service/home_household_writer.dart"
+      "path": "lib/services/user_service.dart, lib/services/user_service/home_household_writer.dart, lib/services/user_service/own_allergen_settings_writer.dart, lib/services/family/own_allergen_share_mirror.dart"
     },
     {
       "id": "svc-household",
@@ -810,6 +810,12 @@
       "path": "Firestore"
     },
     {
+      "id": "ds-household-allergen-shares",
+      "label": "household_allergen_shares",
+      "context": "datastore",
+      "path": "Firestore"
+    },
+    {
       "id": "ds-auth",
       "label": "Firebase Authentication",
       "context": "datastore",
@@ -921,7 +927,13 @@
       "id": "v-consent",
       "label": "Samtyckeshantering (GDPR)",
       "context": "view",
-      "path": "lib/views/account/consent_management_view.dart"
+      "path": "lib/views/account/consent_management_view.dart, lib/views/account/consent_management/own_allergen_consent_row.dart"
+    },
+    {
+      "id": "v-own-allergen-consent",
+      "label": "OwnAllergenConsent (samtyckesfrågan och borttagningsbekräftelsen för egna allergier)",
+      "context": "view",
+      "path": "lib/widgets/consent/own_allergen_consent.dart"
     },
     {
       "id": "vm-consent",
@@ -4246,7 +4258,7 @@
         {
           "from": "cf-verify-signup-age",
           "to": "ds-users",
-          "payload": "sätter ageCompliant-claim + skriver birthYear/isMinor (godkänd), eller raderar Auth-kontot (under 15)",
+          "payload": "sätter ageCompliant-claim + skriver birthYear/isMinor (godkänd) och tar första gången en minderårigs profil ur sökningen (BUT-2600), eller raderar Auth-kontot (under 15)",
           "transport": "Firestore write",
           "verified": true
         }
@@ -4363,7 +4375,7 @@
     {
       "id": "flow-auth-4",
       "label": "onboarding",
-      "description": "Val av allergener och kostpreferenser i guiden, slutförande med sparade preferenser, samt möjlighet att återuppta en avbruten guide i en senare session. BUT-2513: completeOnboardingWithPreferences skriver bara hasCompletedOnboarding, de valda allergenerna och, för en minderårig, isSearchable. BUT-1939: exempelmenyn sås inte alls om veckan inte gick att läsa — idempotensvakten (hoppa över om veckan redan har innehåll) kunde inte se skillnad på en tom vecka och en misslyckad läsning.",
+      "description": "Val av allergener och kostpreferenser i guiden, slutförande med sparade preferenser, samt möjlighet att återuppta en avbruten guide i en senare session. BUT-2513: completeOnboardingWithPreferences skriver bara hasCompletedOnboarding, de valda allergenerna och isSearchable: av för en minderårig, på för en vuxen vars ålder kontrollerats i samma session (BUT-2600; en ny profil skapas inte sökbar). BUT-1939: exempelmenyn sås inte alls om veckan inte gick att läsa — idempotensvakten (hoppa över om veckan redan har innehåll) kunde inte se skillnad på en tom vecka och en misslyckad läsning.",
       "features": [
         "AUTH-07",
         "AUTH-08"
@@ -4371,8 +4383,15 @@
       "steps": [
         {
           "from": "v-onboarding",
+          "to": "v-own-allergen-consent",
+          "payload": "BUT-2569: vid det första trycket frågar OwnAllergenConsent.ask ”Får vi spara dina allergier och kostval?”. ”Jag samtycker” → grantAllergenConsent, och chipen väljs; ”Inte nu” eller stängd dialog → inget väljs",
+          "transport": "dialog",
+          "verified": true
+        },
+        {
+          "from": "v-onboarding",
           "to": "vm-onboarding",
-          "payload": "toggleAllergen(key) när en allergenchip trycks på allergensidan (ett stateless chipnät, alla allergener alltid synliga)",
+          "payload": "toggleAllergen(key) när en allergenchip trycks på allergensidan (ett stateless chipnät, alla allergener alltid synliga); utan samtycke ignoreras anropet",
           "transport": "method call",
           "verified": true
         },
@@ -4386,14 +4405,14 @@
         {
           "from": "vm-onboarding",
           "to": "svc-user",
-          "payload": "completeOnboardingWithPreferences(prefs)",
+          "payload": "completeOnboardingWithPreferences(prefs) — valda allergener bär samtycket (withOwnConsent: consentVersion och consentGrantedAt); utan val skickas null. En lista utan samtycke nekas (StateError)",
           "transport": "method call",
           "verified": true
         },
         {
           "from": "svc-user",
           "to": "ds-users",
-          "payload": "saveProfile(updated, fields: {hasCompletedOnboarding, allergenPreferences om valda}) — sparar bara de namngivna fälten (BUT-2513)",
+          "payload": "saveProfile(updated, fields: {hasCompletedOnboarding, allergenPreferences om valda}) — sparar bara de namngivna fälten (BUT-2513); samtycket ligger i samma karta som listan. Därefter auditloggas consent_granted i audit_logs (best effort, väntas inte in)",
           "transport": "Firestore write",
           "verified": true
         },
@@ -4530,7 +4549,7 @@
     {
       "id": "flow-auth-6",
       "label": "samtycke (GDPR)",
-      "description": "Visning och uppdatering av samtycke för analys, marknadsföring, sociala funktioner och pushnotiser enligt GDPR artikel 7. Raden \"Allergier i hushållet\" öppnar Min familj (Routes.settingsFamily), där hushållsdelning av allergier och barnens allergisamtycke slås av och på; de ingår inte i samtyckesposten och \"Återkalla alla\" rör dem inte.",
+      "description": "Visning och uppdatering av samtycke för analys, marknadsföring, sociala funktioner och pushnotiser enligt GDPR artikel 7. Raden \"Allergier i hushållet\" öppnar Min familj (Routes.settingsFamily), där hushållsdelning av allergier och barnens allergisamtycke slås av och på; de ingår inte i samtyckesposten och \"Återkalla alla\" rör dem inte. BUT-2569: raden ”Mina allergier och kostval” tar tillbaka samtycket till den egna listan; det ingår inte heller i samtyckesposten. Borttagningen raderar hushållsdelningarna först, så att ett fel därefter lämnar den egna listan kvar och ett nytt försök gör klart.",
       "features": [
         "AUTH-12"
       ],
@@ -4596,6 +4615,62 @@
           "to": "v-min-familj",
           "payload": "raden \"Allergier i hushållet\" → Navigator.pushNamed(Routes.settingsFamily)",
           "transport": "navigation",
+          "verified": true
+        },
+        {
+          "from": "v-consent",
+          "to": "vm-allergen-prefs",
+          "payload": "raden ”Mina allergier och kostval” (OwnAllergenConsentRow, egen AllergenPreferencesViewModel): kunde inställningarna inte läsas in → reload(); annars visar raden om något är sparat",
+          "transport": "ChangeNotifierProvider",
+          "verified": true
+        },
+        {
+          "from": "v-consent",
+          "to": "v-allergen-prefs",
+          "payload": "inget sparat: raden öppnar Routes.settingsAllergens",
+          "transport": "navigation",
+          "verified": true
+        },
+        {
+          "from": "v-consent",
+          "to": "v-own-allergen-consent",
+          "payload": "något sparat: OwnAllergenConsent.confirmRemoval frågar innan borttagning (samma fråga som ”Ta bort alla mina val” på Allergener & kost)",
+          "transport": "dialog",
+          "verified": true
+        },
+        {
+          "from": "vm-allergen-prefs",
+          "to": "svc-user",
+          "payload": "removeAll() → withdrawAllergenConsent()",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-user",
+          "to": "svc-household",
+          "payload": "OwnAllergenShareMirror.revokeAll → allergenShares().revokeAll(): läser från servern alla egna delningar, även en kvarlämnad från ett lämnat hushåll",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-household",
+          "to": "ds-household-allergen-shares",
+          "payload": "varje delning raderas och consent_revoked auditloggas",
+          "transport": "Firestore delete",
+          "verified": true
+        },
+        {
+          "from": "svc-user",
+          "to": "repo-user",
+          "payload": "därefter updateAllergenPreferences med tomma listor, replaces: null (skriver över vad som än är lagrat); consent_revoked auditloggas om ett samtycke fanns",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "repo-user",
+          "to": "ds-users",
+          "payload": "users/{uid}/settings/preferences: listorna töms och consentVersion/consentGrantedAt skrivs som null",
+          "transport": "Firestore transaction",
           "verified": true
         }
       ],
@@ -6752,7 +6827,7 @@
     {
       "id": "flow-soc-2",
       "label": "profiler",
-      "description": "Visa offentlig/vän-profil och redigera egen profil inkl. de fyra sekretessreglagen (sökbarhet, e-postsökning, online-status, dela till aktivitetsflöde + per-händelsetyp). Vänprofilen återanvänder FriendsViewModel snarare än en egen visnings-VM. BUT-1322: saveProfile() skickar numera även ett hushållsstorlek-sentinelvärde till svc-user, men profilredigeringsvyn saknar UI-kontroll för fältet så det förblir alltid opåverkat här — fältet redigeras istället via arket Portioner som standard på Familj & hushåll (lib/views/family/household_portions_sheet.dart) som delar samma vm-profile-edit/svc-user/repo-user-kedja men ligger utanför detta flödes vynoder. BUT-1629: sökbarhetsreglaget har två helt olika skrivvägar beroende på ålder. För en VUXEN är det som förr en lokal ändring som sparas med profilen (repo-user-vägen). För en MINDERÅRIG (15–17, serverbekräftad) kan varken en klientskrivning eller den vanliga profilsparningen göra kontot sökbart — firestore.rules nekar klientskrivningen och UserProfile.toFirestore nollar isSearchable för varje minderårig-sparning — så reglaget routas i stället genom setSearchableOptIn → svc-user.setMinorSearchable → svc-searchability → den Admin-SDK-callable cf-set-searchability som kringgår reglerna (enda tillåtna opt-in-vägen, riktad enbart mot inloggat konto, App Check + rate limit, fail-closed om profil saknas). Effekten är omedelbar (skrivningen ÄR callablen), inte fördröjd till Spara. Eftersom varje helprofilsparning nollar fältet gör svc-user.saveProfile dessutom en villkorad återförsäkran efteråt: en minderårig som REDAN opt-in:at får sitt val återställt via samma callable (en ny opt-in kan aldrig självbeviljas), och serverns faktiska svar bärs tillbaka — aldrig det begärda. Reglaget är avstängt medan en sparning pågår (vm.isSaving) så de två skrivvägarna inte kan varva och återaktivera sökbarhet direkt efter en medveten opt-out.",
+      "description": "Visa offentlig/vän-profil och redigera egen profil inkl. de fyra sekretessreglagen (sökbarhet, e-postsökning, online-status, dela till aktivitetsflöde + per-händelsetyp). Vänprofilen återanvänder FriendsViewModel snarare än en egen visnings-VM. BUT-1322: saveProfile() skickar numera även ett hushållsstorlek-sentinelvärde till svc-user, men profilredigeringsvyn saknar UI-kontroll för fältet så det förblir alltid opåverkat här — fältet redigeras istället via arket Portioner som standard på Familj & hushåll (lib/views/family/household_portions_sheet.dart) som delar samma vm-profile-edit/svc-user/repo-user-kedja men ligger utanför detta flödes vynoder. BUT-1629: sökbarhetsreglaget har två helt olika skrivvägar beroende på ålder. För en VUXEN är det som förr en lokal ändring som sparas med profilen (repo-user-vägen). För en MINDERÅRIG (serverbekräftad, till nyåret efter 18-årsåret) kan varken en klientskrivning eller den vanliga profilsparningen göra kontot sökbart — firestore.rules nekar klientskrivningen och UserProfile.toFirestore nollar isSearchable för varje minderårig-sparning — så reglaget routas i stället genom setSearchableOptIn → svc-user.setMinorSearchable → svc-searchability → den Admin-SDK-callable cf-set-searchability som kringgår reglerna (enda tillåtna opt-in-vägen, riktad enbart mot inloggat konto, App Check + rate limit, fail-closed om profil saknas). Effekten är omedelbar (skrivningen ÄR callablen), inte fördröjd till Spara. Eftersom varje helprofilsparning nollar fältet gör svc-user.saveProfile dessutom en villkorad återförsäkran efteråt: en minderårig som REDAN opt-in:at får sitt val återställt via samma callable (en ny opt-in kan aldrig självbeviljas), och serverns faktiska svar bärs tillbaka — aldrig det begärda. Reglaget är avstängt medan en sparning pågår (vm.isSaving) så de två skrivvägarna inte kan varva och återaktivera sökbarhet direkt efter en medveten opt-out.",
       "features": [
         "SOC-06",
         "SOC-07",
@@ -8447,7 +8522,7 @@
     {
       "id": "flow-set-1",
       "label": "Mer och inställningar",
-      "description": "Mer med allergen-/kostinställningar, notisinställningar och receptstatistik — allt läser/skriver på inloggad användare eller redan cachad receptlista, ingen ny nätverksresa för statistiken.",
+      "description": "Mer med allergen-/kostinställningar, notisinställningar och receptstatistik — allt läser/skriver på inloggad användare eller redan cachad receptlista, ingen ny nätverksresa för statistiken. BUT-2569: den egna allergi- och kostlistan sparas bara tillsammans med ett samtycke i samma karta, och en lagrad lista utan samtycke läses som att inget är valt. Kunde inställningarna inte läsas in visar Allergener & kost ett fel med nytt försök (retryLoadProfile) i stället för tomma rutor.",
       "features": [
         "SET-01",
         "SET-02",
@@ -8470,10 +8545,52 @@
           "verified": true
         },
         {
+          "from": "v-allergen-prefs",
+          "to": "v-own-allergen-consent",
+          "payload": "”Får vi spara dina allergier och kostval?” innan det första valet sparas; ”Jag samtycker” → grantConsent, ”Inte nu” eller stängd dialog → discardChanges",
+          "transport": "dialog",
+          "verified": true
+        },
+        {
           "from": "vm-allergen-prefs",
           "to": "svc-user",
-          "payload": "UserAllergenPreferences sparas på inloggad användare",
+          "payload": "save() → updateAllergenPreferences(preferences). Skulle valet spara en allergi eller kost utan samtycke frågar vyn först OwnAllergenConsent.ask (steget nedan); säger man nej kastas ändringen",
           "transport": "method call (save)",
+          "verified": true
+        },
+        {
+          "from": "svc-user",
+          "to": "svc-household",
+          "payload": "OwnAllergenSettingsWriter (en skrivning i taget) hämtar via OwnAllergenShareMirror.sharesFor den egna delningen i varje hushåll, med de nya valen; går den inte att läsa sparas inget",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-user",
+          "to": "repo-user",
+          "payload": "updateAllergenPreferences(userId, preferences, replaces, sharedCopies). Efter en lyckad skrivning som ger eller tar bort samtycket loggas consent_granted/consent_revoked i audit_logs (logOwnAllergenConsent, best effort)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "repo-user",
+          "to": "ds-users",
+          "payload": "transaktion på users/{uid}/settings/preferences: allergenPreferences med consentVersion och consentGrantedAt. Har samtycket ändrats på en annan enhet nekas skrivningen (AllergenConsentChangedException) och sidan visar den lagrade listan",
+          "transport": "Firestore transaction",
+          "verified": true
+        },
+        {
+          "from": "repo-user",
+          "to": "ds-household-allergen-shares",
+          "payload": "samma transaktion uppdaterar hushållsdelningarna",
+          "transport": "Firestore transaction",
+          "verified": true
+        },
+        {
+          "from": "v-allergen-prefs",
+          "to": "vm-allergen-prefs",
+          "payload": "fliken Visning, ”Ta bort alla mina val” (ersätter återställningen till standard): efter bekräftelse removeAll() → withdrawAllergenConsent; kedjan beskrivs under samtycke (GDPR)",
+          "transport": "method call (removeAll)",
           "verified": true
         },
         {

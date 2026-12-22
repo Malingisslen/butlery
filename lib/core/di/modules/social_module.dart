@@ -408,8 +408,10 @@ class SocialModule implements DIModule {
   Future<void> configure(GetIt container) async {
     try {
       container.registerLazySingleton<UserRepository>(
-        () =>
-            FirebaseUserRepository(authRepository: container<AuthRepository>()),
+        () => FirebaseUserRepository(
+          authRepository: container<AuthRepository>(),
+          consentAudit: container<FirebaseAuditRepository>(),
+        ),
       );
 
       // UserService in app scope — needed by AuthWrapper before login
