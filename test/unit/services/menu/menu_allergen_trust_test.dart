@@ -15,9 +15,11 @@ import 'package:butlery/services/tagging/tag_generator.dart'
     show kTagGeneratorVersion;
 
 import '../../../infrastructure/factories/recipe_factory.dart';
+import '../../../infrastructure/helpers/correction_reader.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => readRecipesAs(kViewerId));
 
   TagResult tag({
     Map<String, TriState> allergen = const {},
@@ -38,7 +40,7 @@ void main() {
     return Recipe(
       core: base.core.copyWith(tagResult: t),
       type: base.type,
-    ).copyWith(tagOverrides: overrides);
+    ).copyWith(tagOverrides: overrides).correctedBy();
   }
 
   group('allergen asymmetric matrix', () {

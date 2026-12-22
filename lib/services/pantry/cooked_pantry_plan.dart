@@ -71,7 +71,6 @@ class CookedPantryPlan {
       final need = row.amount;
       if (need == null || need <= 0) continue;
       final key = IngredientIdentity.nameKey(row.name);
-      final id = row.ingredientId;
       final stock = [
         for (final item in pantry)
           if (!taken.contains(item.id) &&
@@ -82,7 +81,12 @@ class CookedPantryPlan {
                         ShoppingLineCleaner.clean(item.ingredientName).name,
                       ) ==
                       key ||
-                  (id != null && item.ingredientId == id)))
+                  IngredientIdentity.sameId(
+                    row.name,
+                    row.ingredientId,
+                    item.ingredientName,
+                    item.ingredientId,
+                  )))
             item,
       ]..sort(_soonestFirst);
 

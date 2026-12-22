@@ -109,4 +109,35 @@ void main() {
       });
     }
   });
+
+  test('an ending is no match when a food before it adds something', () async {
+    expect(await match('sesame almond milk'), isNull);
+    expect(await match('unsweetened almond milk'), 'mandeldryck');
+  });
+
+  test('an alias that only describes names no food', () async {
+    for (final word in ['mix', 'unsweetened', 'styckfrysta']) {
+      expect(await match(word), isNull, reason: word);
+    }
+  });
+
+  test('no list of other names can hold a word that only describes', () async {
+    for (final list in ['aliasesSv', 'aliasesEn', 'searchTerms']) {
+      final firestore = FakeFirebaseFirestore();
+      await firestore.collection(FirestoreCollections.ingredients).doc('x').set(
+        {
+          'id': 'x',
+          'swedish': 'pesto',
+          'english': 'pesto',
+          'group': 'other/condiment',
+          'properties': ['dairy'],
+          list: ['mix', 'basilikasås'],
+        },
+      );
+      final one = FirebaseIngredientRepository(firestore: firestore);
+      await one.initialize();
+      expect(await one.findByName('mix'), isNull, reason: list);
+      expect((await one.findByName('basilikasås'))?.id, 'x', reason: list);
+    }
+  });
 }

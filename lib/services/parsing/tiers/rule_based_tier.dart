@@ -4,6 +4,7 @@ import 'package:butlery/models/parsing/parse_metadata.dart';
 import 'package:butlery/models/parsing/parsed_ingredient.dart';
 import 'package:butlery/models/parsing/parsed_recipe.dart';
 import 'package:butlery/models/parsing/tier_result.dart';
+import 'package:butlery/services/import/parsers/recipe_evidence.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
 import 'package:butlery/services/parsing/line_classifier/neural_line_classifier.dart';
 import 'package:butlery/services/parsing/parsers/swedish_line_classifier.dart';
@@ -146,6 +147,15 @@ class RuleBasedTier extends ParsingTier with QualityScoring {
 
     final instructions = parseInstructionLines(structure.instructions);
     if (instructions.value == null || instructions.value!.isEmpty) {
+      return null;
+    }
+
+    if (context.source == ImportSource.url &&
+        !RecipeEvidence.holds(
+          pageText: _extractTextContent(context),
+          ingredients: structure.ingredients,
+          steps: structure.instructions,
+        )) {
       return null;
     }
 

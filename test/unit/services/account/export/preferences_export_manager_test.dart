@@ -1559,6 +1559,61 @@ void main() {
       expect((others.single as Map)['setting_id'], 'experimental');
     });
 
+    // BUT-2607: both stamps are stored without a zone, and the bundle promises
+    // UTC.
+    test('what is kept from a shared recipe is exported in UTC', () async {
+      final local = DateTime(2026, 10, 8, 12);
+      final manager = PreferencesExportManager(
+        dataExportRepository: _FakeAccountSubsRepository(
+          settings: [
+            {
+              'id': 'shared_recipe_r1',
+              'data': <String, dynamic>{
+                'recipeId': 'r1',
+                'core': {
+                  'sourceArtefact': {'fetchedAt': local.toIso8601String()},
+                  'tagOverrides': {'lastEditedAt': local.toIso8601String()},
+                },
+              },
+            },
+          ],
+        ),
+      );
+
+      final result = await manager.exportPreferences('user-uid');
+
+      final row = (result['other_settings'] as List).single as Map;
+      final utc = local.toUtc().toIso8601String();
+      expect(utc, endsWith('Z'));
+      expect(row['core']['sourceArtefact']['fetchedAt'], utc);
+      expect(row['core']['tagOverrides']['lastEditedAt'], utc);
+    });
+
+    test('confirmed allergen corrections are exported (BUT-2607)', () async {
+      final manager = PreferencesExportManager(
+        dataExportRepository: _FakeAccountSubsRepository(
+          settings: [
+            {
+              'id': 'allergen_confirmations',
+              'data': <String, dynamic>{
+                'recipes': {
+                  'r1': {'gluten': 'abc'},
+                },
+              },
+            },
+          ],
+        ),
+      );
+
+      final result = await manager.exportPreferences('user-uid');
+
+      final row = (result['other_settings'] as List).single as Map;
+      expect(row['setting_id'], 'allergen_confirmations');
+      expect(row['recipes'], {
+        'r1': {'gluten': 'abc'},
+      });
+    });
+
     test('no settings at all is reported as absent, not invented', () async {
       final manager = PreferencesExportManager(
         dataExportRepository: _FakeAccountSubsRepository(),

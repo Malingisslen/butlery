@@ -26,6 +26,7 @@ import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/recipe/recipe_about_section.dart';
 import 'package:butlery/widgets/recipe/recipe_about_sheet.dart';
 import 'package:butlery/widgets/recipe/recipe_allergen_row.dart';
+import 'package:butlery/widgets/tagging/allergen_correction_line.dart';
 import 'package:butlery/widgets/tagging/tag_result_display.dart';
 
 import '../../infrastructure/factories/recipe_factory.dart';
@@ -91,6 +92,7 @@ Widget aboutPage(
   UserAllergenPreferences prefs, {
   bool degraded = false,
   bool wide = false,
+  ConfirmAllergen? onConfirmAllergen,
 }) => RecipeAboutScope(
   child: Builder(
     builder: (context) {
@@ -103,6 +105,7 @@ Widget aboutPage(
         recipe: recipe,
         prefs: prefs,
         onResetAllergenOverride: (_) {},
+        onConfirmAllergen: onConfirmAllergen,
         isTaggingDegraded: degraded,
       );
       if (wide) {
@@ -134,6 +137,7 @@ Future<void> pumpAbout(
   bool degraded = false,
   bool wide = false,
   ValueListenable<Recipe>? recipeListenable,
+  ConfirmAllergen? onConfirmAllergen,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -161,11 +165,22 @@ Future<void> pumpAbout(
       home: Scaffold(
         body: SingleChildScrollView(
           child: recipeListenable == null
-              ? aboutPage(recipe, prefs, degraded: degraded, wide: wide)
+              ? aboutPage(
+                  recipe,
+                  prefs,
+                  degraded: degraded,
+                  wide: wide,
+                  onConfirmAllergen: onConfirmAllergen,
+                )
               : ValueListenableBuilder<Recipe>(
                   valueListenable: recipeListenable,
-                  builder: (_, shown, _) =>
-                      aboutPage(shown, prefs, degraded: degraded, wide: wide),
+                  builder: (_, shown, _) => aboutPage(
+                    shown,
+                    prefs,
+                    degraded: degraded,
+                    wide: wide,
+                    onConfirmAllergen: onConfirmAllergen,
+                  ),
                 ),
         ),
       ),

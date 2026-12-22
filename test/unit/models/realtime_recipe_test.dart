@@ -894,10 +894,12 @@ void main() {
         );
       });
 
-      test('should preserve tagOverrides when creating personal copy', () {
+      test('a personal copy takes the allergen corrections of someone else '
+          'alone, undated', () {
         // Arrange
         final tagOverrides = TagOverrides(
           allergenOverrides: {'gluten': TriState.free},
+          allergenEditedAt: {'gluten': DateTime(2025, 5, 20)},
           addedTags: {'favorit'},
           removedTags: {'stark'},
           lastEditedAt: DateTime(2025, 5, 20),
@@ -935,14 +937,8 @@ void main() {
         // Assert
         expect(
           personalCopy.core.tagOverrides,
-          isNotNull,
-          reason: 'tagOverrides should be preserved in personal copy',
+          const TagOverrides(allergenOverrides: {'gluten': TriState.free}),
         );
-        expect(
-          personalCopy.core.tagOverrides!.allergenOverrides['gluten'],
-          TriState.free,
-        );
-        expect(personalCopy.core.tagOverrides!.addedTags, contains('favorit'));
       });
 
       test(

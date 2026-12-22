@@ -35,6 +35,9 @@ void main() {
       () => mockIngredientRepo.findByAlias(any()),
     ).thenAnswer((_) async => []);
     when(
+      () => mockIngredientRepo.idsForKey(any()),
+    ).thenAnswer((_) async => {});
+    when(
       () => mockUserIngredientRepo.findByName(any(), any()),
     ).thenAnswer((_) async => null);
 

@@ -4,7 +4,7 @@
 > the tool and commit the result. Inline adoption % anywhere else in the repo
 > is forbidden by `tools/check_no_inline_adoption_pct.sh` (BUT-776).
 
-**Measured:** 2026-12-21T10:17:18.467470Z (UTC).
+**Measured:** 2026-12-22T09:57:01.855626Z (UTC).
 **Source ticket:** BUT-810. **Tool:** `tools/measure_adoption.dart`.
 **Scope:** every `*.dart` file under `lib/` except `lib/site-packages/`.
 
@@ -12,15 +12,15 @@
 
 | Axis | Adoption | Pool |
 | ---- | -------- | ---- |
-| `extends BaseService` (services) | 66.1% (76/115) | `lib/services/` classes |
-| `with ErrorHandlingMixin` (services) | 11.3% (13/115) | `lib/services/` classes |
-| `extends BaseFirebaseRepository` (repos) | 55.7% (44/79) | `lib/repositories/firebase/` classes |
-| `PermissionValidationMixin` effective coverage (repos) | 63.3% (50/79) | `lib/repositories/firebase/` classes — direct `with` OR via BFR |
-| `PermissionValidationMixin` direct adoption (repos) | 7.6% (6/79) | `lib/repositories/firebase/` classes — base classes / non-BFR adopters |
+| `extends BaseService` (services) | 65.5% (76/116) | `lib/services/` classes |
+| `with ErrorHandlingMixin` (services) | 12.1% (14/116) | `lib/services/` classes |
+| `extends BaseFirebaseRepository` (repos) | 56.3% (45/80) | `lib/repositories/firebase/` classes |
+| `PermissionValidationMixin` effective coverage (repos) | 63.7% (51/80) | `lib/repositories/firebase/` classes — direct `with` OR via BFR |
+| `PermissionValidationMixin` direct adoption (repos) | 7.5% (6/80) | `lib/repositories/firebase/` classes — base classes / non-BFR adopters |
 | `extends BaseViewModel` (viewmodels) | 64.5% (69/107) | `lib/viewmodels/` classes |
-| `SerializationUtils.safe*(` (call sites) | 1084 | 98 files use it |
+| `SerializationUtils.safe*(` (call sites) | 1084 | 97 files use it |
 
-**Total Dart files under `lib/` (excl. `site-packages/`):** 2390.
+**Total Dart files under `lib/` (excl. `site-packages/`):** 2431.
 
 ### Why `PermissionValidationMixin` has two rows
 

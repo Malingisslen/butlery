@@ -1,6 +1,7 @@
 import 'package:clock/clock.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
+import 'package:butlery/models/recipe/recipe_owner_fields.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
 
@@ -267,10 +268,9 @@ class RecipeFactory {
   /// BUT-2280: [ownerId] becomes the owner. What belonged to the draft's
   /// previous owner does not carry over: cook and rating history, sharing
   /// state, and an heirloom someone else added. A draft another user created
-  /// also leaves behind their tag corrections (which name them and would
-  /// decide this owner's allergen verdict), their source capture and their
-  /// related-recipe links. [id] replaces the draft's id, for a copy that must
-  /// not share an id with its source.
+  /// also leaves behind their tag corrections other than the allergen ones,
+  /// their source capture and their related-recipe links. [id] replaces the
+  /// draft's id, for a copy that must not share an id with its source.
   static Recipe newPersonalFrom(
     Recipe draft, {
     required String ownerId,
@@ -309,7 +309,7 @@ class RecipeFactory {
         createdBy: ownerId,
         ingredientsNormalized: core.ingredientsNormalized,
         tagResult: core.tagResult,
-        tagOverrides: foreign ? null : core.tagOverrides,
+        tagOverrides: RecipeOwnerFields.correctionsFor(core, ownerId),
         // A copy under a new id would share the scan file with its source,
         // and deleting either recipe deletes that file (BUT-2286).
         heirloom: heirloom?.addedByUserId == ownerId && id == null
@@ -370,7 +370,10 @@ class RecipeFactory {
         imageUrls: [...sourceRecipe.core.imageUrls],
         isPublic: false, // Personal copies are private by default
         tagResult: sourceRecipe.core.tagResult,
-        tagOverrides: sourceRecipe.core.tagOverrides,
+        tagOverrides: RecipeOwnerFields.correctionsFor(
+          sourceRecipe.core,
+          newOwnerId,
+        ),
         ingredientsNormalized: sourceRecipe.core.ingredientsNormalized != null
             ? [...sourceRecipe.core.ingredientsNormalized!]
             : null,

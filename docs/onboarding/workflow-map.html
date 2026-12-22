@@ -3246,7 +3246,7 @@
         {
           "from": "vm-menu-generator",
           "to": "svc-user",
-          "payload": ".allergenPreferences — fallback för singelanvändare utan hushåll; varje väg landar i SAMMA MenuAllergenTrust-filter (manuella korrigeringar respekteras, otaggat = UNKNOWN med opt-out)",
+          "payload": ".allergenPreferences — fallback för singelanvändare utan hushåll; varje väg landar i SAMMA MenuAllergenTrust-filter (manuella korrigeringar respekteras; någon annans ”fritt från” först när användaren själv bekräftat det, BUT-2607 CorrectionTrust, otaggat = UNKNOWN med opt-out)",
           "transport": "method call",
           "verified": true
         },
@@ -4706,7 +4706,7 @@
         {
           "from": "vm-recipe-list",
           "to": "svc-tag-editing",
-          "payload": "getEffectiveAllergenStatus(recipe, allergen) per valt filter (AND-logik; FREE läses som UNKNOWN medan ett inbakat delrecept saknas, så receptet exkluderas); recept med taggtäckning <100% eller needsRetagging exkluderas alltid. BUT-2483: allergen- och kostfiltren går som EN mängd genom RecipeChoiceFilter (lib/viewmodels/recipe_list/recipe_choice_filter.dart): ett recept passerar när det är fritt från varje nyckel, eller när ett enda AllergenVerdict.forHousehold-anrop läser varje nyckel som fri eller fri med ett val; receptkortet visar då ”Blir {adjektiv} om du väljer {val}”. Fritextsökningen är oförändrad",
+          "payload": "getEffectiveAllergenStatus(recipe, allergen) per valt filter (AND-logik; någon annans ”fritt från” räknas först när användaren bekräftat det på receptsidan, BUT-2607; FREE läses som UNKNOWN medan ett inbakat delrecept saknas, så receptet exkluderas); recept med taggtäckning <100% eller needsRetagging exkluderas alltid. BUT-2483: allergen- och kostfiltren går som EN mängd genom RecipeChoiceFilter (lib/viewmodels/recipe_list/recipe_choice_filter.dart): ett recept passerar när det är fritt från varje nyckel, eller när ett enda AllergenVerdict.forHousehold-anrop läser varje nyckel som fri eller fri med ett val; receptkortet visar då ”Blir {adjektiv} om du väljer {val}”. Fritextsökningen är oförändrad",
           "transport": "method call",
           "verified": true
         },
@@ -6608,7 +6608,7 @@
         {
           "from": "vm-shopping-dietary-hints",
           "to": "svc-ingredient-lookup",
-          "payload": "varje varunamn slås upp en gång (hela träffar)",
+          "payload": "varje varunamn slås upp en gång (det raden säkert innehåller, inga gissningar ur ett rättnamn)",
           "transport": "method call",
           "verified": true
         },

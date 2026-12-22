@@ -588,6 +588,24 @@ void main() {
         expect(recipe?.ingredients, ['Ingredient 1', 'Ingredient 2']);
       });
 
+      test('is the sharer\'s recipe, whatever the document claims '
+          '(BUT-2607)', () async {
+        await fakeFirestore
+            .collection('users')
+            .doc(testOtherUserId)
+            .collection('recipes')
+            .doc(testOriginalRecipeId)
+            .set(
+              createTestRecipe(testOriginalRecipeId, testUserId).toFirestore(),
+            );
+
+        final recipe = await repository.getSourceRecipe(
+          shareFrom(testOtherUserId),
+        );
+
+        expect(recipe!.createdBy, testOtherUserId);
+      });
+
       test('returns null when the recipe is gone', () async {
         expect(
           await repository.getSourceRecipe(shareFrom(testOtherUserId)),

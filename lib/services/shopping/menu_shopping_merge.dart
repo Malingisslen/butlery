@@ -355,10 +355,16 @@ class MenuShoppingMergePlanner {
     for (final row in rows) {
       // [IngredientIdentity.sameItem], with the pantry's keys computed once.
       final key = IngredientIdentity.nameKey(row.name);
-      final id = row.ingredientId;
       final matches = [
         for (final p in pantryKeys)
-          if (p.key == key || (id != null && p.item.ingredientId == id)) p.item,
+          if (p.key == key ||
+              IngredientIdentity.sameId(
+                row.name,
+                row.ingredientId,
+                p.item.ingredientName,
+                p.item.ingredientId,
+              ))
+            p.item,
       ];
       if (matches.isEmpty) {
         lines.add(_line(row, row.amount));

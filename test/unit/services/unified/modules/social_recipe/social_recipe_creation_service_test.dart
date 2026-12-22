@@ -15,11 +15,14 @@ import 'package:mocktail/mocktail.dart';
 import 'package:butlery/services/unified/modules/social_recipe/social_recipe_creation_service.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
+import 'package:butlery/models/tagging/tag_overrides.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
 
 // Test infrastructure
 import '../../../../../test_support/base_unit_test.dart';
 import '../../../../../infrastructure/di/test_service_locator.dart';
 import '../../../../../infrastructure/factories/recipe_factory.dart';
+import '../../../../../infrastructure/helpers/correction_reader.dart';
 
 void main() {
   group('SocialRecipeCreationService', () {
@@ -109,6 +112,29 @@ void main() {
         expect(lastSavedRecipe!.isPersonal, isFalse);
         expect(notifyCount, greaterThan(0));
       });
+
+      for (final (owner, own) in [('test-user-123', true), ('friend', false)]) {
+        test('takes the allergen corrections of a recipe by $owner, as the '
+            "sharer's own only when it is theirs (BUT-2607)", () async {
+          await creationService.createCollaborativeRecipe(
+            title: 'Gryta',
+            ingredients: const ['mjöl'],
+            instructions: const ['Koka'],
+            contentFrom: RecipeFactory.build(id: 'r1')
+                .copyWith(
+                  tagOverrides: const TagOverrides(
+                    allergenOverrides: {'gluten': TriState.free},
+                  ),
+                )
+                .correctedBy(owner)
+                .core,
+          );
+
+          final overrides = lastSavedRecipe!.tagOverrides!;
+          expect(overrides.allergenOverrides, {'gluten': TriState.free});
+          expect(overrides.allergenEditedAt.containsKey('gluten'), own);
+        });
+      }
 
       test('should set creator as owner with full permissions', () async {
         // Arrange

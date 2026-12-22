@@ -2,23 +2,13 @@
 //
 // Intent-Test Sprint Batch 14 — CollaborationManagementModule
 //
-// Behaviours covered (the "Samarbete" toggle: owner-gate and no data loss):
-//   - enableCollaborativeEditing — happy path captures correct args
-//   - enableCollaborativeEditing — already-collaborative short-circuits without
-//     calling createCollaborativeRecipe (no duplicate-recipe bug)
-//   - enableCollaborativeEditing — non-owner is rejected (owner-gate)
-//   - enableCollaborativeEditing — empty member list rejected
-//   - enableCollaborativeEditing — recipe not found returns false
-//   - enableCollaborativeEditing — createCollaborativeRecipe returning null
-//     does NOT delete the personal recipe (atomicity-ish guard)
-//   - disableCollaborativeEditing — non-owner rejected
-//   - disableCollaborativeEditing — createPersonalRecipe failure preserves
-//     the collaborative recipe (no orphaned delete)
+// The "Samarbete" toggle: who may use it, who gets access, and that a refused
+// or failed change is reported. That nothing is lost is proven where the
+// change is written: firebase_recipe_repository_sharing_test.dart.
 
 import 'package:butlery/core/providers/application_provider.dart'
     as app_provider;
 import 'package:butlery/models/permissions/resource_permission.dart';
-import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/permission_service.dart';
@@ -36,6 +26,9 @@ void main() {
     late MockUnifiedRecipeService mockParentService;
     late FakePermissionService fakePermissionService;
     late CollaborationManagementModule module;
+    late List<(String, RecipeSocialData)> started;
+    late List<String> stopped;
+    late bool succeeds;
 
     late Recipe personalRecipe;
     late Recipe collaborativeRecipe;
@@ -106,6 +99,9 @@ void main() {
       await TestServiceLocator.initialize();
 
       mockParentService = MockUnifiedRecipeService();
+      started = [];
+      stopped = [];
+      succeeds = true;
 
       personalRecipe = RecipeBuilder()
           .withId('recipe_personal')
@@ -140,9 +136,15 @@ void main() {
 
       module = CollaborationManagementModule(
         getRecipes: () => mockParentService.recipes,
-        createCollaborativeRecipe: mockParentService.createCollaborativeRecipe,
-        createPersonalRecipe: mockParentService.createRecipeFrom,
-        deleteRecipe: mockParentService.deleteRecipe,
+        startSharing: (id, social) async {
+          started.add((id, social));
+          return succeeds;
+        },
+        stopSharing: (id) async {
+          stopped.add(id);
+          return succeeds;
+        },
+        getOwnerDisplayName: () => 'Ägaren',
         permissionService: fakePermissionService,
       );
     });
@@ -152,206 +154,117 @@ void main() {
       await TestServiceLocator.reset();
     });
 
-    // ------------------------------------------------------------------
-    // enableCollaborativeEditing
-    // ------------------------------------------------------------------
     group('enableCollaborativeEditing', () {
-      /// Proves: happy path forwards the recipe's content + members to
-      /// createCollaborativeRecipe and then deletes the original personal
-      /// recipe. Catches bugs where args are swapped or deletion is skipped.
-      test(
-        'captures correct args and deletes original personal recipe',
-        () async {
-          mockParentService.setCollaborativeState(shouldSucceed: true);
-          when(
-            () => mockParentService.deleteRecipe('recipe_personal'),
-          ).thenAnswer((_) async => true);
+      test('shares the same recipe: the owner as admin, the chosen people as '
+          'editors with a direct grant', () async {
+        expect(
+          await module.enableCollaborativeEditing('recipe_personal', [
+            'friend_a',
+            'friend_b',
+            'user_owner',
+          ]),
+          isTrue,
+        );
 
-          final result = await module.enableCollaborativeEditing(
-            'recipe_personal',
-            ['friend_a', 'friend_b'],
-          );
+        final (id, social) = started.single;
+        expect(id, 'recipe_personal');
+        expect(social.ownerId, 'user_owner');
+        expect(social.ownerDisplayName, 'Ägaren');
+        expect(social.memberPermissions, {
+          'friend_a': ResourcePermission.editor,
+          'friend_b': ResourcePermission.editor,
+          'user_owner': ResourcePermission.admin,
+        });
+        expect(social.grants, {
+          'friend_a': ['direct'],
+          'friend_b': ['direct'],
+        });
+      });
 
-          expect(result, isTrue);
-          expect(
-            mockParentService.createCollaborativeRecipeCalls,
-            hasLength(1),
-          );
-          final call = mockParentService.createCollaborativeRecipeCalls.first;
-          expect(call['title'], 'My Personal Recipe');
-          expect(call['contentFrom'], same(personalRecipe.core));
-          expect(call['memberIds'], ['friend_a', 'friend_b']);
-          verify(
-            () => mockParentService.deleteRecipe('recipe_personal'),
-          ).called(1);
-        },
-      );
+      test('an already shared recipe is left alone', () async {
+        expect(
+          await module.enableCollaborativeEditing('recipe_collab', [
+            'friend_a',
+          ]),
+          isTrue,
+        );
+        expect(started, isEmpty);
+      });
 
-      /// Proves: re-enabling on an already-collaborative recipe must NOT
-      /// create a duplicate collaborative recipe. Catches the bug class
-      /// "idempotency check happens after the create call".
-      test(
-        'already-collaborative short-circuits with no create call',
-        () async {
-          final result = await module.enableCollaborativeEditing(
-            'recipe_collab',
-            ['friend_a'],
-          );
-
-          expect(result, isTrue);
-          expect(mockParentService.createCollaborativeRecipeCalls, isEmpty);
-          verifyNever(() => mockParentService.deleteRecipe(any()));
-        },
-      );
-
-      /// SECURITY: only the recipe owner may enable collaboration. A bug
-      /// here means any user with read access could convert someone else's
-      /// recipe into a collaborative one and inject themselves as a member.
+      /// SECURITY: otherwise anyone with read access could share someone
+      /// else's recipe and seat themselves.
       test('rejects non-owner attempts (owner-gate)', () async {
         fakePermissionService.setPermissionState(
           defaultHasPermission: false,
           currentUserId: 'user_attacker',
         );
-
-        final result = await module.enableCollaborativeEditing(
-          'recipe_personal',
-          ['user_attacker'],
+        expect(
+          await module.enableCollaborativeEditing('recipe_personal', [
+            'user_attacker',
+          ]),
+          isFalse,
         );
-
-        expect(result, isFalse);
-        expect(mockParentService.createCollaborativeRecipeCalls, isEmpty);
-        verifyNever(() => mockParentService.deleteRecipe(any()));
+        expect(started, isEmpty);
       });
 
-      /// Empty memberIds must reject — creating a collaborative recipe
-      /// with no members is a degenerate state.
-      test('rejects empty member list', () async {
-        final result = await module.enableCollaborativeEditing(
-          'recipe_personal',
-          [],
+      test('rejects an empty member list and an unknown recipe', () async {
+        expect(
+          await module.enableCollaborativeEditing('recipe_personal', []),
+          isFalse,
         );
-        expect(result, isFalse);
-        expect(mockParentService.createCollaborativeRecipeCalls, isEmpty);
+        expect(
+          await module.enableCollaborativeEditing('missing', ['friend_a']),
+          isFalse,
+        );
+        expect(started, isEmpty);
       });
 
-      /// Recipe-not-found returns false without surprising side effects.
-      test('returns false when recipe id is unknown', () async {
-        final result = await module.enableCollaborativeEditing(
-          'does_not_exist',
-          ['friend_a'],
+      test('reports a failed change', () async {
+        succeeds = false;
+        expect(
+          await module.enableCollaborativeEditing('recipe_personal', [
+            'friend_a',
+          ]),
+          isFalse,
         );
-        expect(result, isFalse);
-        expect(mockParentService.createCollaborativeRecipeCalls, isEmpty);
       });
-
-      /// CRITICAL: if createCollaborativeRecipe returns null (failure),
-      /// the personal recipe MUST NOT be deleted. Otherwise data loss.
-      test(
-        'does not delete personal recipe when create returns null',
-        () async {
-          mockParentService.setCollaborativeState(shouldSucceed: false);
-
-          final result = await module.enableCollaborativeEditing(
-            'recipe_personal',
-            ['friend_a'],
-          );
-
-          expect(result, isFalse);
-          verifyNever(() => mockParentService.deleteRecipe(any()));
-        },
-      );
     });
 
-    // ------------------------------------------------------------------
-    // disableCollaborativeEditing
-    // ------------------------------------------------------------------
     group('disableCollaborativeEditing', () {
-      /// Owner-gate on the reverse direction. Non-owner cannot convert
-      /// a shared recipe back to personal (which would remove access for
-      /// every other collaborator).
       test('rejects non-owner attempts', () async {
         fakePermissionService.setPermissionState(
           defaultHasPermission: false,
           currentUserId: 'editor_user',
         );
-
-        final result = await module.disableCollaborativeEditing(
-          'recipe_collab',
+        expect(
+          await module.disableCollaborativeEditing('recipe_collab'),
+          isFalse,
         );
-
-        expect(result, isFalse);
-        verifyNever(() => mockParentService.deleteRecipe(any()));
+        expect(stopped, isEmpty);
       });
 
-      /// The collaborative recipe is deleted afterwards, so what is not in the
-      /// copy is gone (BUT-2599).
-      test('the copy keeps the original link, author and a missing part, and '
-          'is saved before the delete', () async {
-        final credited = collaborativeRecipe.copyWith(
-          sourceUrl: 'https://example.com/original',
-          sourceAuthor: 'Anna Källström',
-          embeddedParts: const [
-            EmbeddedPart(
-              heading: 'Sås',
-              sourceTitle: 'Sås',
-              status: EmbeddedPartStatus.missing,
-            ),
-          ],
-        );
-        mockParentService.setRecipeState(
-          currentUserId: 'user_owner',
-          recipes: [credited],
-        );
-        when(
-          () => mockParentService.createRecipeFrom(any()),
-        ).thenAnswer((_) async => 'own_copy');
-        when(
-          () => mockParentService.deleteRecipe('recipe_collab'),
-        ).thenAnswer((_) async => true);
-
+      test('stops sharing the same recipe', () async {
         expect(
           await module.disableCollaborativeEditing('recipe_collab'),
           isTrue,
         );
-
-        final draft =
-            verifyInOrder([
-                  () => mockParentService.createRecipeFrom(captureAny()),
-                  () => mockParentService.deleteRecipe('recipe_collab'),
-                ]).first.captured.single
-                as Recipe;
-        expect(draft.id, isNot('recipe_collab'));
-        expect(draft.createdBy, 'user_owner');
-        expect(draft.sourceUrl, 'https://example.com/original');
-        expect(draft.sourceAuthor, 'Anna Källström');
-        expect(draft.hasMissingParts, isTrue);
+        expect(stopped, ['recipe_collab']);
       });
 
-      /// If createPersonalRecipe returns null, the collaborative recipe
-      /// must remain — otherwise members lose access to data with no
-      /// surviving copy.
-      test(
-        'does not delete collaborative recipe when create returns null',
-        () async {
-          when(
-            () => mockParentService.createRecipeFrom(any()),
-          ).thenAnswer((_) async => null);
-
-          final result = await module.disableCollaborativeEditing(
-            'recipe_collab',
-          );
-
-          expect(result, isFalse);
-          verifyNever(() => mockParentService.deleteRecipe(any()));
-        },
-      );
-
-      /// Non-collaborative recipe → returns true as no-op (idempotent).
-      test('returns true (no-op) when already personal', () async {
-        final result = await module.disableCollaborativeEditing(
-          'recipe_personal',
+      test('reports a failed change', () async {
+        succeeds = false;
+        expect(
+          await module.disableCollaborativeEditing('recipe_collab'),
+          isFalse,
         );
-        expect(result, isTrue);
+      });
+
+      test('is a no-op for a personal recipe', () async {
+        expect(
+          await module.disableCollaborativeEditing('recipe_personal'),
+          isTrue,
+        );
+        expect(stopped, isEmpty);
       });
     });
   });

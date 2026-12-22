@@ -8,6 +8,8 @@ import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/services/unified/operations/modules/recipe_share_grants.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/base/base_service.dart';
+import 'package:butlery/models/recipe/recipe_owner_fields.dart';
+import 'package:butlery/models/tagging/tag_overrides.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/services/unified/types/recipe_types.dart';
 
@@ -167,9 +169,10 @@ class SocialRecipeCreationService extends BaseService with UserContextMixin {
 
   /// Gives [recipe] the source credit and dish content of [source]
   /// (BUT-2599). Members read the result, so what is the owner's own stays
-  /// behind: tag corrections, captured source text, heirloom, related-recipe
-  /// links, tag names and rating. Photos stay behind too: the file belongs to
-  /// the source recipe and is deleted with it.
+  /// behind: captured source text, heirloom, related-recipe links, tag names,
+  /// rating and what [TagOverrides.splitForSharing] keeps for the owner. Photos
+  /// stay behind too: the file belongs to the source recipe and is deleted with
+  /// it.
   Recipe _withContentOf(RecipeCore? source, Recipe recipe) {
     if (source == null) return recipe;
     return Recipe(
@@ -187,6 +190,10 @@ class SocialRecipeCreationService extends BaseService with UserContextMixin {
         cuisine: source.cuisine,
         difficulty: source.difficulty,
         nutritionInfo: source.nutritionInfo,
+        tagOverrides: RecipeOwnerFields.correctionsFor(
+          source,
+          recipe.core.createdBy,
+        )?.splitForSharing().shared,
       ),
       type: recipe.type,
       socialData: recipe.socialData,

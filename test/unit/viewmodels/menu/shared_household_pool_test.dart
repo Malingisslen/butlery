@@ -28,6 +28,7 @@ import '../../../infrastructure/factories/recipe_factory.dart';
 import '../../../infrastructure/helpers/own_preferences_stub.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../infrastructure/mocks/service_mocks.dart';
+import '../../../infrastructure/helpers/correction_reader.dart';
 
 const _prefs = UserAllergenPreferences(
   trackedAllergens: {'gluten'},
@@ -106,6 +107,21 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('admit', () {
+    test("a sharer's free from waits for the reader's own yes", () {
+      final dish = _dish(
+        'corrected',
+        gluten: TriState.contains,
+        overrides: const TagOverrides(
+          allergenOverrides: {'gluten': TriState.free},
+        ),
+      ).correctedBy('anna');
+      final reader = readRecipesAs('me');
+
+      expect(_admit([dish]), isEmpty);
+      reader.confirm(dish, 'gluten');
+      expect(_admit([dish]), ['corrected']);
+    });
+
     test('a current, complete row free of everything tracked is admitted', () {
       expect(_admit([_dish('ok')]), ['ok']);
     });

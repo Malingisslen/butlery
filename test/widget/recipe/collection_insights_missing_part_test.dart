@@ -15,6 +15,7 @@ import 'package:butlery/widgets/recipe/collection_insights_card.dart';
 
 import '../../infrastructure/factories/recipe_factory.dart';
 import '../../infrastructure/helpers/widget_test_app.dart';
+import '../../infrastructure/helpers/correction_reader.dart';
 
 Recipe _vegetarian(
   String id, {
@@ -45,7 +46,7 @@ Recipe _vegetarian(
       ),
     ];
   }
-  return recipe;
+  return recipe.correctedBy();
 }
 
 Future<void> _pumpExpanded(WidgetTester tester, List<Recipe> recipes) async {
@@ -57,6 +58,8 @@ Future<void> _pumpExpanded(WidgetTester tester, List<Recipe> recipes) async {
 }
 
 void main() {
+  setUp(() => readRecipesAs(kViewerId));
+
   testWidgets('every vegetarian dish counts when no part is missing', (
     tester,
   ) async {

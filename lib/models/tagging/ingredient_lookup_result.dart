@@ -10,10 +10,8 @@ class IngredientLookupResult {
   /// Ingredients successfully matched in the database.
   final List<IngredientData> matched;
 
-  /// Ingredient names not found in the database.
   final List<String> unmatched;
 
-  /// Percentage of ingredients found (0.0 - 1.0).
   final double coverage;
 
   final List<IngredientLine>? _lines;
@@ -72,6 +70,25 @@ class IngredientLookupResult {
       unmatched: unmatched,
       coverage: coverage,
     );
+  }
+
+  /// One key per ingredient for comparing ingredient lists: the row's id, or
+  /// the name where there is none. A name matched in part counts once, by its
+  /// row.
+  Set<String> get matchKeys {
+    final partial = {
+      for (final line in lines) ...[
+        ?line.partialName,
+        for (final part in line.parts) ...[
+          ?part.partialName,
+          if (part.claimed) ...part.names,
+        ],
+      ],
+    };
+    return {
+      ...matched.map((m) => m.id),
+      ...unmatched.where((name) => !partial.contains(name)),
+    };
   }
 
   /// Returns true if any ingredients are unknown.
