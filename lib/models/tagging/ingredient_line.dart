@@ -16,7 +16,6 @@ class IngredientLine {
   final List<String> names;
   final List<IngredientData> ingredients;
 
-  /// Every name on the line matched a database row.
   final bool known;
 
   /// The name when a row was found but does not account for all of
@@ -24,6 +23,11 @@ class IngredientLine {
   /// contains and nothing about what it is free of, so it is not [known].
   /// For a line of several names, the first such name.
   final String? partialName;
+
+  /// The line names a food without something the match holds ("mjölk eller
+  /// vegansk mjölk"), or leaves the kind to the cook: [ingredients] say what
+  /// it contains, and it is not [known].
+  final bool claimed;
 
   final double? grams;
 
@@ -42,16 +46,21 @@ class IngredientLine {
     required this.ingredients,
     required this.known,
     this.partialName,
+    this.claimed = false,
     this.grams,
     this.parts = const [],
     this.choice,
   });
+
+  /// [ingredients] are read off the line, not guessed from a dish's name.
+  bool get saysWhatItContains => known || partialName != null || claimed;
 
   IngredientLine withGrams(double? grams) => IngredientLine(
     names: names,
     ingredients: ingredients,
     known: known,
     partialName: partialName,
+    claimed: claimed,
     grams: grams,
     parts: parts,
     choice: choice,

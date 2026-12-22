@@ -82,4 +82,191 @@ void main() {
     final result = certifiedLookup(found, [row('', const [])], foods);
     expect(result.coverage, 0.0);
   });
+
+  test('two rows looked up under one name are judged each by its own', () {
+    final result = certifiedLookup(found, [
+      row('kex', ['kex']),
+      row('kexchoklad', ['kex']),
+    ], foods);
+    expect(result.lines.map((l) => l.known), [true, false]);
+    expect(result.unmatched, ['kexchoklad']);
+    expect(result.coverage, 0.5);
+  });
+
+  test('a row free of what the match is made of keeps nothing of it', () {
+    const bread = IngredientData(
+      id: 'kex',
+      swedish: 'kex',
+      english: 'cracker',
+      group: 'grain/bread',
+      properties: {'contains-gluten'},
+    );
+    final lookup = IngredientLookupResult(
+      matched: const [bread],
+      unmatched: const [],
+      coverage: 1,
+      lines: const [
+        IngredientLine(names: ['kex'], ingredients: [bread], known: true),
+      ],
+    );
+    final alone = certifiedLookup(lookup, [
+      row('glutenfria kex', ['kex']),
+    ], foods);
+    expect(alone.lines.single.known, isFalse);
+    expect(alone.matched, isEmpty);
+    expect(alone.unmatched, ['kex']);
+    final beside = certifiedLookup(lookup, [
+      row('glutenfria kex', ['kex']),
+      row('kex', ['kex']),
+    ], foods);
+    expect(beside.matched, [bread]);
+  });
+
+  test('a claim takes only its own part of the match, row by row', () {
+    const pastry = IngredientData(
+      id: 'kex',
+      swedish: 'kex',
+      english: 'cracker',
+      group: 'grain/bread',
+      properties: {'contains-gluten', 'dairy', 'egg'},
+    );
+    const ham = IngredientData(
+      id: 'kex',
+      swedish: 'kex',
+      english: '',
+      group: 'protein/meat',
+      properties: {'dairy', 'meat'},
+    );
+    IngredientLookupResult looked(IngredientData hit, List<String> rows) =>
+        certifiedLookup(
+          IngredientLookupResult(
+            matched: [hit],
+            unmatched: const [],
+            coverage: 1,
+            lines: [
+              IngredientLine(
+                names: const ['kex'],
+                ingredients: [hit],
+                known: true,
+              ),
+            ],
+          ),
+          [
+            for (final raw in rows) row(raw, ['kex']),
+          ],
+          foods,
+        );
+
+    final one = looked(pastry, ['mjölkfria kex']);
+    expect(one.lines.single.known, isFalse);
+    expect(one.lines.single.ingredients.single.properties, {
+      'contains-gluten',
+      'egg',
+    });
+    expect(one.matched.single.properties, {'contains-gluten', 'egg'});
+    expect(one.unmatched, ['kex']);
+
+    // Each row takes a part of its own; together they keep all of it.
+    final two = looked(pastry, ['mjölkfria kex', 'äggfria kex']);
+    expect(two.matched.single.properties, pastry.properties);
+    expect(looked(ham, ['mjölkfria kex']).matched.single.properties, {'meat'});
+  });
+
+  test('a name that is another food with an allergen proves nothing', () {
+    const other = IngredientData(
+      id: 'x',
+      swedish: 'annat',
+      english: '',
+      group: 'other',
+      properties: {'egg'},
+    );
+    const hit = IngredientData(
+      id: 'mix',
+      swedish: 'mixen',
+      english: '',
+      group: 'grain/flour',
+      properties: {},
+      searchTerms: ['kaka'],
+    );
+    IngredientLine read(Map<String, List<IngredientData>> owners) =>
+        certifiedLookup(
+          IngredientLookupResult(
+            matched: const [hit],
+            unmatched: const [],
+            coverage: 1,
+            lines: const [
+              IngredientLine(names: ['kaka'], ingredients: [hit], known: true),
+            ],
+          ),
+          [
+            row('kaka', ['kaka']),
+          ],
+          foods,
+          owners: owners,
+        ).lines.single;
+    expect(read(const {}).known, isTrue);
+    final rivalled = read(const {
+      'kaka': [hit, other],
+    });
+    expect(rivalled.known, isFalse);
+    expect(rivalled.partialName, 'kaka');
+  });
+
+  test('a row run together keeps what it contains and is not known', () {
+    const raw = '4 dl kex 2 dl zorka';
+    final result = certifiedLookup(found, [
+      row(raw, ['kex']),
+    ], foods);
+    expect(result.lines.single.known, isFalse);
+    expect(result.lines.single.partialName, raw);
+    expect(result.lines.single.ingredients, [kex]);
+    expect(result.unmatched, contains(raw));
+  });
+
+  group('a name read in part beside another of the same row', () {
+    IngredientData entry(String name) => IngredientData(
+      id: name,
+      swedish: name,
+      english: '',
+      group: 'other/condiment',
+      properties: const {},
+    );
+    final curry = entry('curry');
+
+    IngredientLookupResult read(IngredientData whole) {
+      return certifiedLookup(
+        IngredientLookupResult(
+          matched: [curry, whole],
+          unmatched: const [],
+          coverage: 1,
+          lines: [
+            IngredientLine(
+              names: const ['curry'],
+              ingredients: [curry],
+              known: true,
+            ),
+            IngredientLine(
+              names: const ['röd currypasta'],
+              ingredients: [whole],
+              known: true,
+            ),
+          ],
+        ),
+        [
+          row('röd currypasta', ['curry', 'röd currypasta']),
+        ],
+        const {'curry', 'röd currypasta'},
+      );
+    }
+
+    test('is no gap when the other is the registry entry of the whole', () {
+      final result = read(entry('röd currypasta'));
+      expect(result.lines.single.known, isTrue);
+      expect(result.lines.single.ingredients, hasLength(2));
+    });
+
+    test('is a gap when the other is read by its last word', () {
+      expect(read(entry('pasta')).lines.single.known, isFalse);
+    });
+  });
 }

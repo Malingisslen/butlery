@@ -70,7 +70,15 @@ abstract final class MatchCertainty {
     'satser', 'handfull', 'burk', 'burkar', 'paket', 'pase', 'pasar',
     'forpackning', 'sid', 'sida', 'sidan', 'se', 'recept', 'varje',
     'vardera', 'skiva', 'skivor', 'bit', 'bitar', 'strimlor', 'klyftor',
-    'kvistar', 'samt', 'mer', 'fler', 'mix', 'extra', 'riktigt', 'kryddad',
+    'kvistar',
+    'samt',
+    'mer',
+    'fler',
+    'mix',
+    'special',
+    'extra',
+    'riktigt',
+    'kryddad',
     'kryddat', 'mald', 'siktat', 'siktad', 'klippt', 'klippta',
     'magert', 'mager', 'magra', 'repad', 'plockad', 'farskriven',
     'farskrivet', 'farskrivna', 'farskpressad', 'farskpressat',
@@ -105,6 +113,22 @@ abstract final class MatchCertainty {
     'gram',
     'kg',
     'dl', 'cl', 'ml', 'msk', 'tsk', 'krm', 'liter',
+    ..._describingEnglish,
+  };
+
+  /// Without "and", which is also a Swedish duck.
+  static const _describingEnglish = {
+    'teaspoon', 'teaspoons', 'tablespoon', 'tablespoons', 'cup', 'cups', //
+    'ounce', 'ounces', 'pound', 'pounds', 'lb', 'lbs', 'oz', 'inch', 'can',
+    'cans', 'clove', 'cloves', 'sprig', 'sprigs', 'bunch', 'pinch', 'slices',
+    'pieces', 'cubes', 'large', 'small', 'medium', 'thick', 'thin', 'chopped',
+    'finely', 'roughly', 'sliced', 'diced', 'minced', 'grated', 'shredded',
+    'crushed', 'crumbled', 'peeled', 'drained', 'rinsed', 'cooked', 'steamed',
+    'frozen', 'fresh', 'freshly', 'dried', 'ground', 'whole', 'low', 'fat',
+    'full', 'boneless', 'skinless', 'organic', 'unsalted', 'salted',
+    'softened', 'melted', 'firm', 'optional', 'garnish', 'serving', 'taste',
+    'leaves', 'the', 'or', 'of', 'to', 'into', 'about', 'more',
+    'divided', 'room', 'temperature', 'cold', 'warm', 'hot', 'packed',
   };
 
   static const _dishHeads = {
@@ -147,7 +171,12 @@ abstract final class MatchCertainty {
     if (_words(written).any(_composingBrands.contains)) return name;
     final bare = _withoutBrand(written);
     final explained =
-        [hit.swedish, hit.english, ...hit.aliasesSv, ...hit.aliasesEn].any(
+        [
+          hit.swedish,
+          hit.english,
+          ...hit.aliasesSv,
+          ...hit.aliasesEn,
+        ].any(
           (n) => _covers(
             _words(n),
             bare,
@@ -156,7 +185,23 @@ abstract final class MatchCertainty {
             isFood: isFood,
           ),
         );
-    return explained ? null : name;
+    if (explained) return null;
+    // "köttfärs" for beef mince. A search term is looser than a name, so only
+    // the whole of it counts, and never where the maker's recipe decides.
+    final whole = _joined(bare);
+    return !composed && hit.searchTerms.any((t) => _joined(t) == whole)
+        ? null
+        : name;
+  }
+
+  static String _joined(String text) => _words(text).map(_fold).join();
+
+  /// Whether [hit] is the registry's own entry for [written].
+  static bool isOwnName(String written, IngredientData hit) {
+    final name = _joined(written);
+    return [hit.swedish, hit.english, ...hit.aliasesSv, ...hit.aliasesEn].any(
+      (n) => _same(_joined(n), name),
+    );
   }
 
   /// The word of [line] the normalizer cut down to [name], when what it cut
@@ -327,7 +372,6 @@ abstract final class MatchCertainty {
   /// The same word give or take an ending, or cut short in the text
   /// ("avokad").
   static bool _same(String a, String b) {
-    // Two words of one length differ in more than an ending ("lake", "laks").
     if (a.length == b.length) return a == b;
     final [short, long] = [a, b]..sort((x, y) => x.length.compareTo(y.length));
     if (long.startsWith(short) &&

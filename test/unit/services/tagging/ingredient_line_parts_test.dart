@@ -24,6 +24,9 @@ void main() {
     ('2 dl Risenta müsli', ['risenta müsli']),
     // Cut out of a food's own name it stays, and the food is read as well.
     ('1 burk salladskrabba (ca 175 g)', ['sallad', 'salladskrabba']),
+    // An English word that ends like a Swedish plural is no plural.
+    ('1 cup beer', ['beer']),
+    ('2 tbsp peanut butter', ['peanut butter']),
     // A line fully read the first time is not read again in shorter pieces.
     ('1 1/4 liter svag buljong', ['svag buljong']),
     ('1 kg potatis', ['potatis']),

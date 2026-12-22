@@ -1,8 +1,14 @@
 import 'package:butlery/constants/known_ingredients.dart';
+import 'package:butlery/models/tagging/ingredient_allergen_impact.dart';
+import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/models/tagging/ingredient_line.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
+import 'package:butlery/services/tagging/config/dietary_config.dart';
+import 'package:butlery/services/tagging/free_of_claim.dart';
 import 'package:butlery/services/tagging/ingredient_line_parts.dart';
 import 'package:butlery/services/tagging/match_certainty.dart';
+import 'package:butlery/services/tagging/merged_row.dart';
+import 'package:butlery/services/tagging/rival_name.dart';
 
 /// A recipe line as read: its text, the names in it and the choice it offers.
 typedef IngredientLineRead = ({
@@ -19,15 +25,28 @@ IngredientLineRead readIngredientLine(
   return (raw: raw, names: read.names, choice: read.choice);
 }
 
+/// What a match can hold that some allergen or diet verdict reads.
+final _countsAgainst = {
+  ...kAllergenRelevantProperties,
+  for (final diet in DietaryConfig.all) ...diet.excludedProperties,
+};
+
 /// [found], looked up by name, laid back on the lines the names came from.
 /// A row that does not account for what its line names ([MatchCertainty])
 /// keeps adding what it CONTAINS, but its name counts as unmatched. Judged
 /// per line, because "kex" and "kexchoklad" are looked up under one name.
+///
+/// A row that says its food is free of what the match is made of
+/// ([FreeOfClaim]) loses that, and one that names such a food at all is not
+/// known. A row several ingredients ran together in ([MergedRow]) is never
+/// fully known. [owners] holds the registry foods a phrase of a row is a name
+/// of ([RivalName]).
 IngredientLookupResult certifiedLookup(
   IngredientLookupResult found,
   List<IngredientLineRead> reads,
-  Set<String>? registryNames,
-) {
+  Set<String>? registryNames, {
+  Map<String, List<IngredientData>> owners = const {},
+}) {
   if (reads.isEmpty) return found;
   final foods = registryNames ?? KnownIngredients.all;
   final byName = {for (final line in found.lines) line.names.single: line};
@@ -45,22 +64,44 @@ IngredientLookupResult certifiedLookup(
           ingredients: const [],
           known: false,
         );
-    if (!line.known) {
-      unmatched.add(part.normalized);
-      return line;
+    if (!line.known) return line;
+    final hit = line.ingredients.single;
+    final gone = FreeOfClaim.ruledOut(raw, part.normalized, hit);
+    if (gone.isNotEmpty) {
+      final left = hit.properties.difference(gone);
+      final says = left.any(_countsAgainst.contains);
+      return IngredientLine(
+        names: line.names,
+        ingredients: [if (says) hit.copyWith(properties: left)],
+        known: false,
+        claimed: says,
+      );
     }
-    final partialName = MatchCertainty.unexplained(
+    if (FreeOfClaim.leavesOpen(raw, hit)) {
+      return IngredientLine(
+        names: line.names,
+        ingredients: line.ingredients,
+        known: false,
+        claimed: true,
+      );
+    }
+    final rival = RivalName.isNamed(
       line: raw,
       written: part.parsed,
       name: part.normalized,
-      hit: line.ingredients.single,
-      isFood: foods.contains,
+      hit: hit,
+      owners: owners,
     );
-    if (partialName == null) {
-      certain.add(part.normalized);
-      return line;
-    }
-    unmatched.add(partialName);
+    final partialName = rival
+        ? part.normalized
+        : MatchCertainty.unexplained(
+            line: raw,
+            written: part.parsed,
+            name: part.normalized,
+            hit: hit,
+            isFood: foods.contains,
+          );
+    if (partialName == null) return line;
     return IngredientLine(
       names: line.names,
       ingredients: line.ingredients,
@@ -71,23 +112,83 @@ IngredientLookupResult certifiedLookup(
 
   final lines = <IngredientLine>[];
   for (final read in reads) {
-    final parts = [for (final part in read.names) judged(read.raw, part)];
+    final merged = MergedRow.isMerged(read.raw);
+    if (merged) unmatched.add(read.raw.trim());
+    final judgedParts = [
+      for (final part in read.names) judged(read.raw, part),
+    ];
+    final parts = [
+      for (final p in judgedParts)
+        if (!merged && _readInFull(p, read.names, judgedParts))
+          IngredientLine(
+            names: p.names,
+            ingredients: p.ingredients,
+            known: true,
+          )
+        else
+          p,
+    ];
+    for (final p in parts) {
+      (p.known ? certain : unmatched).add(p.partialName ?? p.names.single);
+    }
     lines.add(
       IngredientLine(
         names: [for (final p in read.names) p.normalized],
         ingredients: [for (final p in parts) ...p.ingredients],
-        known: parts.isNotEmpty && parts.every((p) => p.known),
-        partialName: parts.map((p) => p.partialName).nonNulls.firstOrNull,
+        known: !merged && parts.isNotEmpty && parts.every((p) => p.known),
+        partialName: merged
+            ? read.raw.trim()
+            : parts.map((p) => p.partialName).nonNulls.firstOrNull,
+        claimed: parts.any((p) => p.claimed),
         parts: parts,
         choice: read.choice,
       ),
     );
   }
+  // Two rows can keep different parts of one match, and the match is equal to
+  // itself by id alone.
+  final kept = <String, Set<String>>{};
+  for (final data in lines.expand((l) => l.ingredients)) {
+    kept.putIfAbsent(data.id, () => {}).addAll(data.properties);
+  }
   final total = certain.length + unmatched.length;
   return IngredientLookupResult(
-    matched: found.matched,
+    matched: [
+      for (final data in found.matched)
+        if (kept[data.id] case final properties?)
+          properties.length == data.properties.length
+              ? data
+              : data.copyWith(properties: properties),
+    ],
     unmatched: unmatched.toList(),
     coverage: total == 0 ? 0.0 : certain.length / total,
     lines: lines,
   );
+}
+
+/// Whether another name of the line reads all of what [part] read a piece of:
+/// "curry" and "röd currypasta". What the piece contains still counts. The
+/// whole name has to be the registry's own: read by its head it says too
+/// little ("currysill").
+bool _readInFull(
+  IngredientLine part,
+  List<({String parsed, String normalized})> names,
+  List<IngredientLine> parts,
+) {
+  final partial = part.partialName;
+  if (partial == null) return false;
+  final words = partial.split(' ').toSet();
+  for (var i = 0; i < parts.length; i++) {
+    final other = parts[i];
+    if (!other.known) continue;
+    final whole = {
+      ...names[i].normalized.split(' '),
+      ...names[i].parsed.toLowerCase().split(' '),
+    };
+    if (whole.containsAll(words) &&
+        MatchCertainty.isOwnName(names[i].parsed, other.ingredients.single)) {
+      return true;
+    }
+  }
+  return false;
 }

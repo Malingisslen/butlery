@@ -111,6 +111,33 @@ void main() {
     }
   });
 
+  test(
+    'a search term counts as a whole, never in part or on a composed food',
+    () {
+      IngredientData mince(String group) => IngredientData(
+        id: 'nötfärs',
+        swedish: 'nötfärs',
+        english: 'ground beef',
+        group: group,
+        properties: const {'meat'},
+        searchTerms: const ['köttfärs'],
+      );
+      final meat = mince('protein/meat');
+      expect(unexplained('köttfärs', 'köttfärs', meat), isNull);
+      expect(unexplained('zorka köttfärs', 'köttfärs', meat), 'köttfärs');
+      expect(
+        unexplained('köttfärs', 'köttfärs', mince('other/prepared-meal')),
+        'köttfärs',
+      );
+    },
+  );
+
+  test('the registry entry of a name is told from a food it ends in', () {
+    final curry = food('röd currypasta', aliases: ['currypasta, röd']);
+    expect(MatchCertainty.isOwnName('röd currypasta', curry), isTrue);
+    expect(MatchCertainty.isOwnName('zorka currypasta', curry), isFalse);
+  });
+
   test('an unknown word beside a plain food says how it is, not what', () {
     expect(unexplained('zorka tomat', 'tomat', food('tomat')), isNull);
     expect(unexplained('zorka bröd', 'bröd', bread), 'bröd');

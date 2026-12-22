@@ -181,4 +181,14 @@ void main() {
       expect(IngredientAlternatives.split('salt + peppar'), ['salt', 'peppar']);
     });
   });
+
+  test('an English "or" and "and" part a line, "half and half" does not', () {
+    expect(IngredientAlternatives.split('soy sauce or tamari'), [
+      'soy sauce',
+      'tamari',
+    ]);
+    expect(IngredientAlternatives.split('salt and pepper'), ['salt', 'pepper']);
+    expect(IngredientAlternatives.choices('salt and pepper'), isNull);
+    expect(IngredientAlternatives.split('half and half'), ['half and half']);
+  });
 }

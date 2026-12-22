@@ -8770,3 +8770,29 @@ SUPERSEDES, in the BUT-2569 entry above, "since an emptied share reads as "no al
   describing word or a brand ("mal" from "mald spiskummin", "ris" from "Risenta müsli").
 - An exact registry name keeps full verdict authority, so an entry that lacks a property still
   reads free ("blodpudding" of gluten, "potatismos" of milk).
+
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.8" in the BUT-2483 entry above: plant drinks, "free of" claims and rows run together (BUT-2608, BUT-2612, 2026-12-22, default taken)
+
+- `kTagGeneratorVersion` is 2.4.9.
+- A row that says its food is made without what the match is made of ("vegansk mjölk", "dairy-free
+  milk", "äggfri majonnäs") loses what the claim rules out and keeps the rest (`FreeOfClaim`):
+  "vegansk smördeg" still contains gluten. The row is unknown, not free: the app does not know what
+  the product holds instead. "Mjölk eller vegansk mjölk" is milk and unknown for the rest. An entry the registry itself names so ("vegokorv") is read as it stands. "Laktosfri" is no such word, since
+  lactose-free milk still holds milk protein.
+- A row in which several ingredients ran together ("1 kg potatis 2 dl mjölk 1 klick smör") is read
+  piece by piece (`MergedRow`), adds what each piece contains and is never fully known.
+- `FirebaseIngredientRepository` tries the longest ending of the line's name, never under two
+  words, that is itself a registry name ("almond milk" in "unsweetened almond milk") before the
+  fuzzy match, and the last word as an exact name before it is matched fuzzily. The registry's
+  English names count as a food before the last word. Aliases that only describe ("fryst",
+  "färdig", "mix") are not indexed.
+- A shopping row that names a plant version beside the food still gives the food's allergy reminder.
+- A row whose words are also the name of another registry food with an allergen the match lacks
+  ("pannkaka", matched to the pancake mix) is unknown (`RivalName`), unless they are the match's own
+  name. Kinds of meat are left out: "köttfärs" is read as beef mince and stays free of pork. So
+  are sulfites: "torkad frukt" is read as fruit, with the package warning of the BUT-2483 entry.
+- "or" splits a choice and "and" splits an addition, as "eller" and "och" do.
+- The shopping list's own word forms (`swedish_pluralization.dart`) are not changed: saved rows and
+  the server's pantry keys are built from them, so a change would split rows people already have.
+- An exact registry name keeps full verdict authority, as in the entry above. A plant product whose
+  registry entry lacks soy, gluten or nuts still reads free of them until the registry is corrected.

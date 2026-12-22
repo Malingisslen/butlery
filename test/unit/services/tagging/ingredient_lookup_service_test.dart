@@ -32,6 +32,9 @@ void main() {
       () => mockIngredientRepo.findByAlias(any()),
     ).thenAnswer((_) async => []);
     when(
+      () => mockIngredientRepo.idsForKey(any()),
+    ).thenAnswer((_) async => {});
+    when(
       () => mockIngredientRepo.searchIngredients(
         any(),
         limit: any(named: 'limit'),
@@ -53,6 +56,42 @@ void main() {
 
   group('IngredientLookupService', () {
     group('CRIT-9: LRU Cache', () {
+      test('words joined into a name keep nothing found inside them', () async {
+        final egg = _createIngredient('egg', 'egg');
+        when(
+          () => mockIngredientRepo.findByName('eggabc'),
+        ).thenAnswer((_) async => egg);
+        final result = await service.lookupIngredients(['egg abc']);
+        expect(result.matched, isEmpty);
+        expect(result.unmatched, ['egg abc']);
+      });
+
+      test('a name written in two words is still its own entry', () async {
+        final feta = _createIngredient('feta', 'fetaost');
+        when(
+          () => mockIngredientRepo.findByName('fetaost'),
+        ).thenAnswer((_) async => feta);
+        final result = await service.lookupIngredients(['feta ost']);
+        expect(result.matched, [feta]);
+      });
+
+      test(
+        'two joined words can be the start of the name or run past it',
+        () async {
+          for (final (written, registry) in [
+            ('feta ost', 'fetaosten'),
+            ('feta osten', 'fetaost'),
+          ]) {
+            final feta = _createIngredient('feta', registry);
+            when(
+              () => mockIngredientRepo.findByName(written.replaceAll(' ', '')),
+            ).thenAnswer((_) async => feta);
+            final result = await service.lookupIngredients([written]);
+            expect(result.matched, [feta], reason: written);
+          }
+        },
+      );
+
       test('caches lookup results to avoid repeated database calls', () async {
         final tomato = _createIngredient('tomato', 'tomat');
         when(

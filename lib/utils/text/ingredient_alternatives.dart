@@ -23,7 +23,7 @@ abstract final class IngredientAlternatives {
   // "och/eller" first, so the slash rule below does not leave "och" behind.
   static const _choiceSeparators = [
     r'\s*,?\s*och\s*/\s*eller\s+',
-    '\\s*,?\\s+${_b}eller$_a\\s*',
+    '\\s*,?\\s+$_b(?:eller|or)$_a\\s*',
     // "el." only after a word: "2 el. smör" is two tablespoons.
     '(?<=[a-zåäö])\\s*,?\\s+${_b}el(?:\\.\\s*|$_a\\s*)',
     '\\s*,?\\s+${_b}alt(?:\\.\\s*|$_a\\s*)',
@@ -37,6 +37,8 @@ abstract final class IngredientAlternatives {
   static const _addingSeparators = [
     '\\s*,\\s*(?:${_b}ev\\.|${_b}ev$_a|${_b}eventuellt$_a)\\s*',
     r'(?<=[a-zåäöéè])\s*\+\s*(?=[a-zåäöéè])',
+    // "half and half" is one food.
+    r'(?<=[a-z])(?<!\bhalf)\s+and\s+(?=[a-z])',
   ];
 
   static final RegExp _inline = RegExp(
@@ -49,7 +51,7 @@ abstract final class IngredientAlternatives {
   // A parenthesis that offers another ingredient, as against "(saften)" or
   // "(rumstempererat)", which say something about this one.
   static const _offerWords =
-      'eller|el\\.|alt\\.|alternativt|t\\.\\s?ex\\.?|t\\s?ex|till exempel|'
+      'eller|or|el\\.|alt\\.|alternativt|t\\.\\s?ex\\.?|t\\s?ex|till exempel|'
       'exempelvis|typ|gärna|eller gärna|'
       'kan bytas(?: ut)? mot|byt(?: gärna)? mot|ersätt med|kan ersättas med|'
       'går (?:även|också) bra med|funkar (?:även|också) med';

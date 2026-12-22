@@ -1,3 +1,5 @@
+import 'package:butlery/utils/text/ingredient_alternatives.dart';
+
 /// Where a registry name may sit inside a recipe line's name, or the line's
 /// name inside a registry name, for the fuzzy ingredient match to count it.
 ///
@@ -45,6 +47,10 @@ abstract final class CompoundHead {
     'bitar',
     'flingor',
   };
+
+  /// Part words as the lookup's own singular attempts leave them ("bitar"
+  /// tried as "bite" is "chicken bites").
+  static const _cutParts = {'bita', 'bite', 'skive'};
 
   /// Words that end a registry name without naming a food of their own.
   static const _notAFood = {
@@ -132,6 +138,10 @@ abstract final class CompoundHead {
       if (!_letter.hasMatch(input[p])) continue;
       if (p > 0 && _letter.hasMatch(input[p - 1])) continue;
       final wordEnd = p + _lettersAfter(input, p).length;
+      // "siktat" says how, and does not open with the fish "sik".
+      if (IngredientAlternatives.describesOnly(input.substring(p, wordEnd))) {
+        continue;
+      }
       final limit = wordEnd < headStart ? wordEnd : headStart;
       for (var end = p + 3; end <= limit; end++) {
         final rest = wordEnd - end;
@@ -164,6 +174,11 @@ abstract final class CompoundHead {
         return true;
       }
       if (end + rest.length != key.length) continue;
+      // Three letters open too many words ("mån" is no "manet"), and no
+      // registry name is a definite form.
+      if (input.length < 4 && const {'n', 't', 'en', 'et'}.contains(rest)) {
+        continue;
+      }
       // A short or generic word ending a longer name is rarely that food
       // ("och" in "brioche", "alternativ" in "sojasås alternativ"), while a
       // real head is a word of its own ("äggvitor", "rödspätta").
@@ -185,6 +200,17 @@ abstract final class CompoundHead {
   static bool _freeOfWords(String name) =>
       name.split(RegExp('[^a-zåäöéü]+')).any(_freeOf.hasMatch);
 
+  /// What is left of a name when its first words go, longest first, never less
+  /// than two words, each with where it starts ("almond milk" in "unsweetened
+  /// almond milk").
+  static Iterable<({String name, int start})> endings(String name) sync* {
+    for (var i = name.indexOf(' '); i >= 0; i = name.indexOf(' ', i + 1)) {
+      final rest = name.substring(i + 1);
+      if (!rest.contains(' ')) return;
+      yield (name: rest, start: i + 1);
+    }
+  }
+
   /// The last word of a name of several words, when it is long enough to
   /// look up on its own.
   static String? lastWord(String name) {
@@ -195,6 +221,10 @@ abstract final class CompoundHead {
     if (words.length < 2 || words.last.length < 3) return null;
     // "vegansk ost" and "laktosfri mjölk" are not cheese and milk.
     if (words.any(_freeOf.hasMatch)) return null;
+    // "bollar som du bryter i bitar" names no food at its end.
+    if (_partWords.contains(words.last) || _cutParts.contains(words.last)) {
+      return null;
+    }
     return words.last;
   }
 }

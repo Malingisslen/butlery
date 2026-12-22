@@ -9,6 +9,7 @@ import 'package:butlery/services/parsing/ingredient_registry_service.dart';
 import 'package:butlery/services/tagging/certified_lookup.dart';
 import 'package:butlery/services/tagging/config/compound_suffixes.dart';
 import 'package:butlery/services/tagging/ingredient_line_parts.dart';
+import 'package:butlery/services/tagging/rival_name.dart';
 import 'package:butlery/utils/text/compound_splitter.dart';
 import 'package:butlery/utils/text/swedish_character_normalizer.dart';
 
@@ -73,14 +74,37 @@ class IngredientLookupService extends BaseService {
   Future<IngredientLookupResult> lookupIngredients(
     List<String> normalizedNames, {
     String? userId,
-  }) async => certifiedLookup(
-    await _lookupNames(normalizedNames, userId: userId),
-    [
+  }) async {
+    final reads = <IngredientLineRead>[
       for (final name in normalizedNames)
         (raw: name, names: [(parsed: name, normalized: name)], choice: null),
-    ],
-    _registry()?.allIngredients,
-  );
+    ];
+    return certifiedLookup(
+      await _lookupNames(normalizedNames, userId: userId),
+      reads,
+      _registry()?.allIngredients,
+      owners: await _ownersOf(reads),
+    );
+  }
+
+  /// The registry foods each phrase of [reads] is a name of, from memory.
+  Future<Map<String, List<IngredientData>>> _ownersOf(
+    List<IngredientLineRead> reads,
+  ) async {
+    final owners = <String, List<IngredientData>>{};
+    for (final phrase in {
+      for (final read in reads)
+        for (final part in read.names)
+          ...RivalName.phrases(read.raw, part.parsed, part.normalized),
+    }) {
+      final ids = await _ingredientRepository.idsForKey(phrase);
+      if (ids.isEmpty) continue;
+      owners[phrase] = [
+        for (final id in ids) ?await _ingredientRepository.getById(id),
+      ];
+    }
+    return owners;
+  }
 
   Future<IngredientLookupResult> _lookupNames(
     List<String> normalizedNames, {
@@ -237,7 +261,9 @@ class IngredientLookupService extends BaseService {
     final variations = _generateLookupVariations(cleanName);
     for (final variation in variations) {
       result = await _ingredientRepository.findByName(variation);
-      if (result != null) return result;
+      if (result != null && !_joinedByChance(cleanName, variation, result)) {
+        return result;
+      }
 
       final aliasResults = await _ingredientRepository.findByAlias(variation);
       if (aliasResults.isNotEmpty) return aliasResults.first;
@@ -252,6 +278,32 @@ class IngredientLookupService extends BaseService {
     }
 
     return null;
+  }
+
+  /// Whether [variation] is [name] without its spaces and [found] is no name
+  /// written that way. Joined, "chopped hazelnut milk" has lost where its
+  /// words begin, so any match inside it ("milk") hides the food before it.
+  static bool _joinedByChance(
+    String name,
+    String variation,
+    IngredientData found,
+  ) {
+    if (!name.contains(' ') || variation != name.replaceAll(' ', '')) {
+      return false;
+    }
+    return ![
+      found.swedish,
+      found.english,
+      ...found.aliasesSv,
+      ...found.aliasesEn,
+      ...found.searchTerms,
+      ...found.learnedAliasesSv,
+    ].any((n) {
+      final joined = cleanForLookup(n).replaceAll(' ', '');
+      return joined.length > 3 &&
+          (joined.startsWith(variation) || variation.startsWith(joined)) &&
+          (joined.length - variation.length).abs() <= 3;
+    });
   }
 
   /// M3/CRIT-4: Caches a lookup result with proper LRU eviction.
@@ -337,6 +389,10 @@ class IngredientLookupService extends BaseService {
     }
 
     // Singular/plural variations
+    if (name.endsWith('a')) {
+      // The normalizer saves "ärtor" as "ärta", the registry "ärtor".
+      variations.add('${name.substring(0, name.length - 1)}or');
+    }
     if (name.endsWith('or')) {
       // Swedish plural: tomator → tomat
       variations.add(name.substring(0, name.length - 2));
@@ -460,6 +516,7 @@ class IngredientLookupService extends BaseService {
       await _lookupNames(normalized, userId: userId),
       reads,
       enrichedKnown,
+      owners: await _ownersOf(reads),
     );
   }
 
