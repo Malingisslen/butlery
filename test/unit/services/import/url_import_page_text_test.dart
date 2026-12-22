@@ -185,6 +185,73 @@ void main() {
     });
   });
 
+  group('a row stands apart from its neighbours (BUT-2632)', () {
+    /// Every row in a paragraph of its own, as a list of `<li>` reads.
+    Iterable<String> apart(Iterable<String> lines) =>
+        lines.where((l) => l.isNotEmpty).expand((l) => [l, '']);
+
+    test('a blank line between the rows loses none of them', () async {
+      final result = await import([
+        'Produkter',
+        'Om oss',
+        '',
+        ...apart(_recipe),
+        ..._tail,
+      ]);
+
+      expect(result.metadata?['successfulTier'], 'RuleBased');
+      expect(result.recipe!.ingredients, _recipeRows);
+    });
+
+    test('rows without amounts do not make the page a menu', () async {
+      const rows = [
+        '2 dl grädde',
+        '1 dl mjölk',
+        'Riven parmesan',
+        'Räkor',
+        'Smör till formen',
+        'Salt',
+        'Svartpeppar',
+        'Persilja',
+      ];
+      final result = await import(
+        apart([
+          'Provgratäng',
+          'Ingredienser (4 portioner)',
+          ...rows,
+          'Gör så här',
+          'Blanda grädde och mjölk och häll över räkorna i formen.',
+          'Grädda i ugnen i 20 minuter tills osten har smält.',
+        ]),
+      );
+
+      expect(result.metadata?['successfulTier'], 'RuleBased');
+      expect(result.recipe!.ingredients, rows);
+    });
+  });
+
+  test('component headings do not make the page a menu', () async {
+    const parts = ['Botten:', 'Fyllning:', 'Glasyr:', 'Garnering:', 'Kräm:'];
+    const rows = [
+      '3 dl vetemjöl',
+      '100 g smör',
+      '2 dl grädde',
+      'florsocker',
+      'hasselnötter',
+    ];
+    final result = await import([
+      'Provtårta',
+      'Ingredienser',
+      for (var i = 0; i < parts.length; i++) ...[parts[i], rows[i]],
+      'Gör så här',
+      'Blanda mjöl och smör och tryck ut degen i en form.',
+      'Grädda bottnen i ugnen i 20 minuter och låt den svalna.',
+    ]);
+
+    expect(result.metadata?['successfulTier'], 'RuleBased');
+    expect(result.recipe!.ingredients, rows);
+  });
+
   group('a page with no recipe is not a recipe', () {
     const news = [
       'Påhittade Nyheter',

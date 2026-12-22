@@ -56,6 +56,34 @@ void main() {
       }
     });
 
+    test('a button can stand inside a recipe, a comment count cannot', () {
+      for (final line in [
+        'Prenumerera',
+        'Visa alla ingredienser',
+        'Mer från Provköket',
+        'Gillade du receptet?',
+      ]) {
+        expect(
+          HeadingWordLists.canStandInsideRecipe(line),
+          isTrue,
+          reason: line,
+        );
+      }
+      for (final line in [
+        'Visa alla 87 kommentarer',
+        'Visa alla kommentarer',
+        'Kommentarer',
+        'Fler recept',
+        '2 dl mjölk',
+      ]) {
+        expect(
+          HeadingWordLists.canStandInsideRecipe(line),
+          isFalse,
+          reason: line,
+        );
+      }
+    });
+
     test('recipe lines and page furniture that does not end a recipe', () {
       for (final line in [
         // A step and an author's note that merely mention comments.
@@ -253,6 +281,211 @@ Rör ihop glasyren och bred den över pannkakorna.''');
         expect(hasStep(recipe, 'Rör ihop glasyren'), isTrue);
       },
     );
+
+    group('a button or an ad inside the recipe (BUT-2633)', () {
+      const buttons = [
+        'Prenumerera på vårt nyhetsbrev',
+        'Visa alla ingredienser',
+        'Mer från Provköket',
+        'Gillade du receptet?',
+      ];
+
+      for (final button in buttons) {
+        test('"$button" among the rows loses none of them', () async {
+          // The dill row opens like a step, so the method seems to have
+          // begun before the list is over.
+          final recipe = await parse('''
+Provgratäng
+Ingredienser
+2 dl grädde
+Hackad dill och persilja till garnering
+$button
+Räkor
+3 ägg
+Riven ost
+Gör så här
+Blanda grädde och ägg och häll över räkorna.''');
+
+          for (final row in ['räkor', 'ägg', 'ost']) {
+            expect(hasIngredient(recipe, row), isTrue, reason: row);
+          }
+          expect(hasIngredient(recipe, button.toLowerCase()), isFalse);
+        });
+
+        test('"$button" between two parts loses no measured row', () async {
+          final recipe = await parse('''
+$pancakes
+$button
+100 g räkor
+1 dl hasselnötter
+Fräs räkorna i smör och servera till pannkakorna.''');
+
+          expect(hasIngredient(recipe, 'räkor'), isTrue);
+          expect(hasIngredient(recipe, 'hasselnötter'), isTrue);
+          expect(hasStep(recipe, 'Fräs räkorna'), isTrue);
+        });
+
+        test('"$button" between the steps keeps the steps after it', () async {
+          final recipe = await parse('''
+Pannkakor
+Ingredienser
+3 dl vetemjöl
+6 dl mjölk
+Gör så här
+Vispa mjölet med hälften av mjölken till en slät smet.
+$button
+Stek tunna pannkakor i smör.''');
+
+          expect(hasStep(recipe, 'Stek tunna pannkakor'), isTrue);
+        });
+      }
+
+      test('page text between the button and the recipe stays out', () async {
+        final recipe = await parse('''
+Provgratäng
+Ingredienser
+2 dl grädde
+Hackad dill och persilja till garnering
+Mer från Provköket
+Om oss
+Adress: Provgatan 36
+Räkor
+3 ägg
+Gör så här
+Blanda grädde och ägg och häll över räkorna.''');
+
+        expect(hasIngredient(recipe, 'räkor'), isTrue);
+        expect(hasIngredient(recipe, 'om oss'), isFalse);
+        expect(hasIngredient(recipe, 'provgatan'), isFalse);
+      });
+
+      test('a short last step after a button is kept', () async {
+        final recipe = await parse('''
+$pancakes
+Visa alla
+Servera genast med sylt.''');
+
+        expect(hasStep(recipe, 'Servera genast'), isTrue);
+      });
+
+      test('a nutrition box after a button adds no rows', () async {
+        final recipe = await parse('''
+$pancakes
+Gillade du receptet?
+Näringsvärde per portion
+Energi 300 kcal
+18 g fett
+Protein 6 g''');
+
+        expect(recipe.ingredients, (await parse(pancakes)).ingredients);
+      });
+
+      test('sugar and salt rows after a button are rows', () async {
+        final recipe = await parse('''
+Provkaka
+Ingredienser
+2 dl vetemjöl
+Hackad dill och persilja till garnering
+Visa alla ingredienser
+2 dl socker
+5 g salt
+100 g smör
+Gör så här
+Blanda allt i en stor bunke.''');
+
+        expect(hasIngredient(recipe, 'socker'), isTrue);
+        expect(hasIngredient(recipe, 'salt'), isTrue);
+        expect(hasIngredient(recipe, 'smör'), isTrue);
+      });
+
+      test('rows after a button stay when nothing resumes', () async {
+        // No method follows, so only the rows' own form can keep them.
+        final recipe = await parse('''
+Provgratäng
+Ingredienser
+2 dl grädde
+Hackad dill och persilja till garnering
+Visa alla ingredienser
+Räkor''');
+
+        expect(hasIngredient(recipe, 'räkor'), isTrue);
+      });
+
+      test('a counted row no word list knows stays after a button', () async {
+        final recipe = await parse('''
+Provgratäng
+Ingredienser
+2 dl grädde
+Hackad dill och persilja till garnering
+Visa alla ingredienser
+2 gomasio''');
+
+        expect(hasIngredient(recipe, 'gomasio'), isTrue);
+      });
+
+      test('comments after a button end the recipe for good', () async {
+        final recipe = await parse('''
+$pancakes
+Visa alla
+Kommentarer (2)
+Vänd pannkakorna en gång till och servera med sylt.''');
+
+        expect(hasStep(recipe, 'Vänd pannkakorna'), isFalse);
+      });
+
+      test('a second part\'s rows after a button stay', () async {
+        final recipe = await parse('''
+$pancakes
+Ingredienser
+1 dl grädde
+Visa alla ingredienser
+Räkor''');
+
+        expect(hasIngredient(recipe, 'räkor'), isTrue);
+      });
+
+      test('a page that ends at the button adds nothing', () async {
+        final recipe = await parse('''
+$pancakes
+Gillade du receptet?
+Betygsätt och berätta
+Ta del av våra erbjudanden
+3 goda sillinläggningar på 5 minuter!
+Provbolaget sedan 1999''');
+
+        expect(recipe.instructions, (await parse(pancakes)).instructions);
+        expect(recipe.ingredients, (await parse(pancakes)).ingredients);
+      });
+    });
+
+    test('the salt and sugar of a nutrition box are not rows', () async {
+      final recipe = await parse('''
+$pancakes
+Näringsvärde per portion
+Energi 300 kcal
+12 g socker
+2 g salt''');
+
+      expect(hasIngredient(recipe, 'socker'), isFalse);
+      expect(hasIngredient(recipe, 'salt'), isFalse);
+    });
+
+    for (final heading in [
+      'Kommentarer',
+      'Fler recept',
+      'Näringsvärde per portion',
+    ]) {
+      test('a measured row after "$heading" is still read', () async {
+        final recipe = await parse('''
+$pancakes
+$heading
+100 g räkor
+1 dl hasselnötter''');
+
+        expect(hasIngredient(recipe, 'räkor'), isTrue);
+        expect(hasIngredient(recipe, 'hasselnötter'), isTrue);
+      });
+    }
 
     test('a step that mentions comments ends nothing', () async {
       final recipe = await parse('''

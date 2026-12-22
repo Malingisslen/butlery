@@ -22,6 +22,7 @@ import 'package:butlery/services/import/parsers/text_import_normalizer.dart';
 import 'package:butlery/services/import/parsers/unread_line_detector.dart';
 import 'package:butlery/services/import/parsers/ingredient_row_joiner.dart';
 import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
+import 'package:butlery/services/import/parsers/page_text_rows.dart';
 import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
 import 'package:butlery/services/import/parsers/recipe_time_extractor.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
@@ -470,17 +471,25 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
   }
 
   /// Which of [lines] belong to the recipe (BUT-2455). After a heading that
-  /// ends the recipe ("Kommentarer", "Fler recept") nothing is read; after a
-  /// box heading ("Näringsvärde", "Visste du att") nothing is read until a
-  /// step does. Neither counts before an ingredient row and a step have been
-  /// seen, so a nutrition box above the list stops nothing. An ingredient
-  /// header, or a component heading over a quantity row, opens the recipe
-  /// again: a second component, or a second recipe on the same page.
+  /// ends the recipe ("Kommentarer", "Fler recept") only rows [_isRowOfFood]
+  /// accepts are read; after a box heading ("Näringsvärde", "Visste du att")
+  /// the same holds until a step comes.
+  /// Neither counts before an ingredient row and a step have been seen, so a
+  /// nutrition box above the list stops nothing. An ingredient header, or a
+  /// component heading over a quantity row, opens the recipe again: a second
+  /// component, or a second recipe on the same page.
+  ///
+  /// A button or an ad ("Prenumerera", "Visa alla") can stand inside the
+  /// recipe (BUT-2633).
   List<bool> _recipeLines(List<String> lines) {
     final inRecipe = List<bool>.filled(lines.length, true);
     var seenIngredient = false;
     var seenStep = false;
     RecipeTrailerKind? outside;
+    // The lines since a button, while it is open whether the recipe goes on.
+    List<int>? sinceButton;
+    late final pageText = PageTextRows.find(lines);
+    var inMethod = false;
     for (var i = 0; i < lines.length; i++) {
       final line = lines[i].trim();
       final opensIngredients =
@@ -490,29 +499,84 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
               _isQuantityRow(lines[i + 1]));
       final isStep = _looksLikeStep(line);
       if (outside != null) {
-        if (HeadingWordLists.recipeTrailerKind(line) == RecipeTrailerKind.end) {
+        final button = HeadingWordLists.canStandInsideRecipe(line);
+        final trailer = HeadingWordLists.recipeTrailerKind(line);
+        if (!button && trailer == RecipeTrailerKind.end) {
           outside = RecipeTrailerKind.end;
+          sinceButton = null;
         }
+        final isRow = _isRowOfFood(line);
         final resumes =
-            opensIngredients || (outside == RecipeTrailerKind.box && isStep);
+            !button &&
+            (opensIngredients ||
+                (outside == RecipeTrailerKind.box && isStep) ||
+                (sinceButton != null && (isRow || _isCookingStep(line))));
         if (!resumes) {
-          inRecipe[i] = false;
+          inRecipe[i] =
+              isRow ||
+              (sinceButton != null &&
+                  !inMethod &&
+                  trailer == null &&
+                  !pageText.contains(i) &&
+                  (_isQuantityRow(line) || PageTextRows.namesFood(line)));
+          if (trailer == null) sinceButton?.add(i);
           continue;
         }
+        for (final held in sinceButton ?? const <int>[]) {
+          inRecipe[held] = !pageText.contains(held);
+        }
+        sinceButton = null;
         outside = null;
       }
       if (seenIngredient && seenStep) {
         outside = HeadingWordLists.recipeTrailerKind(line);
         if (outside != null) {
+          sinceButton = HeadingWordLists.canStandInsideRecipe(line) ? [] : null;
           inRecipe[i] = false;
           continue;
         }
+      }
+      if (opensIngredients) {
+        inMethod = false;
+      } else if (_opensMethodBlock(line)) {
+        inMethod = true;
       }
       if (opensIngredients || _isQuantityRow(line)) seenIngredient = true;
       if (isStep) seenStep = true;
     }
     return inRecipe;
   }
+
+  /// Food by its own form, and not the nutrition table's "18 g fett".
+  bool _isRowOfFood(String line) =>
+      !line.contains(RegExp(r'[.!?]$')) &&
+      !_nutrientAmount.hasMatch(line) &&
+      PageTextRows.opensWithAmountOfFood(line);
+
+  static final _nutrientAmount = RegExp(
+    r'\s(?:kcal|kj|protein|fett|kolhydrater?|kostfiber|fiber|salt|socker|'
+    r'sockerarter|mättat fett)$',
+    caseSensitive: false,
+  );
+
+  bool _opensMethodBlock(String line) =>
+      RecipeSectionDetector.isInstructionHeader(line.toLowerCase()) ||
+      _stepNumber.hasMatch(line);
+
+  /// Stricter than [_looksLikeStep]: "Ta del av våra erbjudanden" under a
+  /// button opens on a verb too.
+  bool _isCookingStep(String line) =>
+      _opensMethodBlock(line) ||
+      (IngredientRowJudge.opensOnVerb(line) &&
+          RecipeSectionDetector.instructionScore(line) >= 2 &&
+          (!_everydayVerb.hasMatch(line) ||
+              line.contains(RegExp(r'\d')) ||
+              PageTextRows.namesFood(line)));
+
+  static final _everydayVerb = RegExp(
+    r'^(?:ta|gör|låt|sätt|ställ|börja|lägg)(?=[\s,])',
+    caseSensitive: false,
+  );
 
   bool _isIngredientMarker(String line) {
     final lower = line.toLowerCase();
@@ -523,8 +587,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
   }
 
   bool _looksLikeStep(String line) =>
-      RecipeSectionDetector.isInstructionHeader(line.toLowerCase()) ||
-      _stepNumber.hasMatch(line) ||
+      _opensMethodBlock(line) ||
       RecipeSectionDetector.instructionScore(line) >= 2;
 
   // One word of letters (a hyphen allowed inside), no digit, no colon: the

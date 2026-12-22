@@ -109,6 +109,24 @@ class HeadingWordLists {
     'gillade du',
   ];
 
+  /// The [recipeEndLeads] that can be a button or an ad inside the recipe
+  /// (BUT-2633).
+  static const _buttonLeads = [
+    'mer från',
+    'prenumerera',
+    'visa alla',
+    'gillade du',
+  ];
+
+  /// Whether [line] can stand in the middle of a recipe although
+  /// [recipeTrailerKind] says the recipe ends there. The line itself is page
+  /// text either way.
+  static bool canStandInsideRecipe(String line) {
+    final lower = line.trim().toLowerCase();
+    return _buttonLeads.any((lead) => _opensWith(lower, lead)) &&
+        !lower.contains('kommentar');
+  }
+
   /// Whole-line headings of a box that interrupts the page — it can stand
   /// beside the method in a two-column photo, so the method may continue
   /// after it.
