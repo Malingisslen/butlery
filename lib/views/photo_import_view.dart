@@ -53,7 +53,20 @@ export 'package:butlery/views/photo_import/photo_permission_notice_card.dart';
 
 /// Photo import view with OCR processing for recipe extraction.
 class PhotoImportView extends StatefulWidget {
-  const PhotoImportView({super.key, this.initialImagePaths, this.part});
+  const PhotoImportView({
+    super.key,
+    this.initialImagePaths,
+    this.part,
+    this.continuesImport = false,
+    this.sourceUrl,
+  });
+
+  /// The video a screenshot is taken from. The recipe gets it as its source.
+  final String? sourceUrl;
+
+  /// Set when the photo is the next step of a link import that found no
+  /// recipe: the two are one of a guest's imports.
+  final bool continuesImport;
 
   /// Set when the screen reads one missing part of a dish: the answer goes
   /// back to the recipe form instead of opening the form with a new recipe.
@@ -75,9 +88,16 @@ class _PhotoImportViewState extends State<PhotoImportView> {
   // not on every VM notification while the result is on screen.
   bool _announcedOcr = false;
 
+  late final String? _videoUrl;
+
   @override
   void initState() {
     super.initState();
+    _videoUrl =
+        widget.sourceUrl ??
+        (widget.initialImagePaths?.isNotEmpty ?? false
+            ? AwaitedScreenshot.take()
+            : null);
     _viewModel = ServiceLocator.get<PhotoImportViewModel>();
     _viewModel.permissionResolver = _resolvePermission;
     // The part's photo must not overwrite, or offer, a draft of an ordinary
@@ -93,6 +113,8 @@ class _PhotoImportViewState extends State<PhotoImportView> {
         unawaited(_viewModel.pickImageFromCamera());
       } else if (shared != null && shared.isNotEmpty) {
         _seedSharedImages(shared);
+      } else if (widget.sourceUrl != null) {
+        unawaited(_viewModel.pickImageFromGallery());
       } else {
         _maybeOfferDraftRestore();
       }
@@ -222,7 +244,11 @@ class _PhotoImportViewState extends State<PhotoImportView> {
           child: child!,
         ),
         child: GuestImportLimitListener(
-          child: _PhotoImportViewContent(part: widget.part),
+          startsImport: !widget.continuesImport && _videoUrl == null,
+          child: _PhotoImportViewContent(
+            part: widget.part,
+            videoUrl: _videoUrl,
+          ),
         ),
       ),
     );
@@ -230,9 +256,13 @@ class _PhotoImportViewState extends State<PhotoImportView> {
 }
 
 class _PhotoImportViewContent extends StatelessWidget {
-  const _PhotoImportViewContent({this.part});
+  const _PhotoImportViewContent({this.part, this.videoUrl});
 
   final PhotoPartRouteArgs? part;
+  final String? videoUrl;
+
+  Recipe _withVideoAsSource(Recipe recipe) =>
+      videoUrl == null ? recipe : recipe.copyWith(sourceUrl: videoUrl);
 
   void _navigateToTextImport(
     BuildContext context,
@@ -253,7 +283,7 @@ class _PhotoImportViewContent extends StatelessWidget {
       ServiceLocator.tryGet<HeirloomBridge>()?.bindToAll([recipes.first.id]);
       handOffRecipeToForm(
         context,
-        recipes.first,
+        _withVideoAsSource(recipes.first),
         replace: false,
         relatedRecipeNames: viewModel.relatedRecipeNames,
       );
@@ -267,6 +297,7 @@ class _PhotoImportViewContent extends StatelessWidget {
       '/franSocialaMedier',
       arguments: {
         'text': viewModel.ocrText,
+        'sourceUrl': ?videoUrl,
         'ocrConfidence': viewModel.confidence,
       },
     );
@@ -283,7 +314,9 @@ class _PhotoImportViewContent extends StatelessWidget {
       context,
       MaterialPageRoute(
         builder: (_) => BatchImportPreview(
-          recipes: viewModel.parsedRecipes,
+          recipes: [
+            for (final r in viewModel.parsedRecipes) _withVideoAsSource(r),
+          ],
           backTo: context.l10n.importFromPhoto,
           readByAi: viewModel.recipesReadByAi,
         ),
@@ -361,6 +394,7 @@ class _PhotoImportViewContent extends StatelessWidget {
       '/franSocialaMedier',
       arguments: {
         'text': viewModel.ocrText.isEmpty ? '' : viewModel.ocrText,
+        'sourceUrl': ?videoUrl,
         // BUT-928: only meaningful when OCR actually produced text.
         'ocrConfidence': viewModel.ocrText.isEmpty
             ? null

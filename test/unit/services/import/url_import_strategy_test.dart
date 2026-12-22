@@ -49,7 +49,6 @@
 ///     `test/unit/services/extraction/web_scraper_test.dart` covers it).
 library;
 
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -292,6 +291,62 @@ void main() {
   // -----------------------------------------------------------------------
   // import(url) — multi-tier orchestration
   // -----------------------------------------------------------------------
+  group('YouTube is never read as a web page (BUT-2609)', () {
+    test(
+      'its links are refused, asked first or not, without a fetch',
+      () async {
+        var fetched = 0;
+        final strategy = _strategyWith((_) async {
+          fetched++;
+          return _htmlResponse(_jsonLdRecipeHtml());
+        });
+        for (final url in [
+          'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+          'https://youtu.be/dQw4w9WgXcQ',
+          'https://m.youtube.com/shorts/dQw4w9WgXcQ',
+          'https://www.youtube.com/@kocken',
+        ]) {
+          expect(strategy.canHandle(url), isFalse, reason: url);
+          expect(strategy.validateInput(url), isFalse, reason: url);
+          final result = await strategy.import(url);
+          expect(result.isSuccess, isFalse, reason: url);
+          expect(result.errorCode, ImportErrorCode.platformBlocked);
+        }
+        expect(fetched, 0);
+      },
+    );
+
+    test('a short link that lands on it is refused', () async {
+      for (final mark in [
+        '<link rel="canonical" href="https://www.youtube.com/watch?v=dQw4w9WgXcQ">',
+        '<meta property="og:site_name" content="YouTube">',
+      ]) {
+        final strategy = _strategyWith(
+          (_) async => _htmlResponse(
+            _jsonLdRecipeHtml().replaceFirst('</title>', '</title>$mark'),
+          ),
+        );
+        final result = await strategy.import('http://8.8.8.8/abc');
+        expect(result.isSuccess, isFalse, reason: mark);
+        expect(result.errorCode, ImportErrorCode.platformBlocked);
+      }
+    });
+
+    test('a recipe page that shows a video from it is still read', () async {
+      final strategy = _strategyWith(
+        (_) async => _htmlResponse(
+          _jsonLdRecipeHtml().replaceFirst(
+            '<body>',
+            '<body><iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ">'
+                '</iframe>',
+          ),
+        ),
+      );
+      final result = await strategy.import('http://8.8.8.8/recept');
+      expect(result.isSuccess, isTrue);
+    });
+  });
+
   group('UrlImportStrategy.import (orchestration over real HTTP fetcher)', () {
     /// Happy path: Tier 2 fires because Tier 1 (`_recipeParser`) is null
     /// (no prod ServiceLocator) and the body has parseable JSON-LD.
@@ -1802,18 +1857,26 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
       SharedPreferences.setMockInitialValues({});
       final getIt = GetIt.instance;
       final client = MockClient(
-        (req) async =>
-            req.url.host == 'www.tiktok.com' && req.url.path == '/oembed'
+        (req) async => req.url.host == 'www.tiktok.com'
             ? http.Response(
-                jsonEncode({'title': 'Kvällsmat!'}),
+                '<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__">'
+                '{"__DEFAULT_SCOPE__":{"v":{"itemInfo":{"itemStruct":'
+                '{"desc":"Kvallsmat for hela familjen!"}}}}}</script>',
                 200,
-                headers: {'content-type': 'application/json'},
+                headers: {'content-type': 'text/html; charset=utf-8'},
               )
             : _htmlResponse(_unstructuredHtml()),
       );
       if (getIt.isRegistered<http.Client>()) getIt.unregister<http.Client>();
       getIt.registerSingleton<http.Client>(client);
-      final tiktok = TikTokPipeline(llmService: llm, client: client);
+      final tiktok = TikTokPipeline(
+        llmService: llm,
+        pages: HttpContentFetcher(
+          httpClient: client,
+          dnsLookup: (_) async => [InternetAddress('93.184.216.34')],
+        ),
+        importPage: (_) async => ImportResult.failure('nej'),
+      );
       addTearDown(() {
         if (getIt.isRegistered<http.Client>()) getIt.unregister<http.Client>();
       });
@@ -1830,14 +1893,9 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
       ).autoImport('https://www.tiktok.com/@kock/video/123');
 
       expect(
-        llm.transcripts,
-        hasLength(1),
-        reason: 'the premise: TikTok asked',
-      );
-      expect(
         llm.seen,
-        isEmpty,
-        reason: 'the link fallback asks no second time',
+        ['Kvallsmat for hela familjen!'],
+        reason: 'TikTok asked, and the link fallback asks no second time',
       );
       expect(spy.events.single.usedLlm, isTrue);
       expect(spy.events.single.estimatedCostUsd, 0.0012);
@@ -1851,22 +1909,6 @@ class _CountingLlm extends Fake implements LlmEnhancementService {
 
   @override
   Future<bool> isAvailable() async => true;
-
-  final List<String> transcripts = [];
-
-  @override
-  Future<ImportResultV2> extractFromTranscript(
-    String transcript,
-    String videoUrl, {
-    String? videoTitle,
-  }) async {
-    transcripts.add(transcript);
-    return ImportNeedsAssistance(
-      extractedText: transcript,
-      message: 'nej',
-      partialData: const {'usedLlm': true, 'llmCost': 0.0012},
-    );
-  }
 
   @override
   Future<ImportResultV2> extractFromPageText(

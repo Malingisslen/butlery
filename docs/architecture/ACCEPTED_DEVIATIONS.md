@@ -8901,3 +8901,19 @@ först": at least 14 reads per removed photo, and photos removed offline are del
   erasure; a conflict version kept 30 days does not count as showing the photo, so restoring it can
   show an empty picture; an app from before this change still deletes without a check.
 - Deploy the functions before the app.
+
+## BUT-2609 — foods named in a video's text are not added (2026-12-22, decided by Malin)
+
+**2026-12-22 — only the recipe's own ingredient rows count (BUT-2609, Malin, decision card "Ska appen lägga till mat som videotexten varnar för bland ingredienserna?", answer "Nej, bara receptets egna rader").** What the text under a video or a post says is in the food ("Innehåller jordnötter", "Allergener: mjölk", "Kan inte garanteras nötfri") adds no row, whether the recipe was read by the rules, from the page the text links to, or by the AI. The ordinary rules reader still takes such a line as a row when it stands in the ingredient list, and "Allergener: mjölk" also right above it, as in pasted text.
+
+**Cost:** an allergen named only in the text, and in no ingredient row, is not seen by the allergen check. The recipe can then read as free from it, as it does for pasted text and web pages.
+
+**Tried and removed before release:** a reader that picked such foods out of the sentences. It needed a growing set of rules for negations, questions and mentions of other recipes, and each round of review found new sentences that got past them.
+
+## BUT-2609 — TikTok captions are read from the video's public page (2026-12-22, decided by Malin)
+
+**2026-12-22 — the phone fetches the public video page and reads the caption from its embedded JSON (BUT-2609, Malin, decision card "Ska appen läsa TikToks bildtext direkt från videons öppna sida?", answer "Ja, TikTok nu, Instagram efter prov").** TikTok's oEmbed answer has carried no text since October 2026. For the test group; TikTok's terms are taken up again before open launch, and `enable_tiktok_caption` turns the fetch off. A page without a caption gives the screenshot request.
+
+**Run-together captions go to the AI.** All 22 captions measured had lost their line breaks, and the rules, which read a row per line, returned recipes with foods missing (an egg, a salmon fillet, cream cheese). `CaptionRulesReader.isRunTogether` refuses such a text for every caption and description, and at a re-read. Cost: one AI call per such import, and a user without AI consent or quota marks up the text by hand (TikTok) or takes a screenshot (YouTube).
+
+**The caption is kept as `sourceArtefact`,** as before, so people the recipe is shared with can read it; policy 1.65 says so.

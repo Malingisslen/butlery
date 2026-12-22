@@ -803,7 +803,11 @@ export function parseIngredientLinesResponse(response: string): ParsedIngredient
     const body = stripIngredientsWrapper(jsonStr);
     const ingredients = salvageIngredientObjects(body);
     if (ingredients.length === 0) {
-      console.error("Failed to parse ingredient lines response (no salvage):", error);
+      // The error name only: a JSON SyntaxError message quotes the answer.
+      console.error(
+        "Failed to parse ingredient lines response (no salvage):",
+        error instanceof Error ? error.name : typeof error
+      );
       return null;
     }
     console.warn(

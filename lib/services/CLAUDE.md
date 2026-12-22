@@ -88,6 +88,12 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/import/source_text_capture.dart` (pure function — the page text a link
   import keeps, personal details scrubbed and length capped; no async,
   no Firebase)
+- `lib/services/import/youtube/youtube_link.dart` (pure function — whether a link is
+  YouTube's and which video it names; no async, no Firebase)
+- `lib/services/import/post_text/post_text_cleaner.dart`, `post_food_words.dart` and
+  `recipe_link_finder.dart` in the same folder (pure functions — what is junk in a post's
+  text, whether a line names something to eat, and which link is the recipe's; no async,
+  no Firebase)
 - `lib/services/recipe/embedded_part_baker.dart` (pure functions — which rows a baked-in
   part brings, how its amounts scale, and the three-way update from a changed original;
   no async, no Firebase)

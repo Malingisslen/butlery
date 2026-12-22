@@ -25621,4 +25621,55 @@ class AppLocalizationsSv extends AppLocalizations {
   String usualWeekSummaryLunchbox(String days) {
     return 'matlåda $days';
   }
+
+  @override
+  String get youtubeNoRecipeTitle => 'Receptet står inte under videon';
+
+  @override
+  String get youtubeNoRecipeBody => 'Syns det i videon kan du ta en skärmbild:';
+
+  @override
+  String get youtubeNoRecipeStepPause => 'Pausa videon där receptet visas.';
+
+  @override
+  String get youtubeNoRecipeStepShot =>
+      'Ta en skärmbild. Får allt inte plats tar du flera.';
+
+  @override
+  String get youtubeNoRecipeStepShare =>
+      'Dela bilden till Butlery, eller välj den här.';
+
+  @override
+  String get youtubeNoRecipeSourceKept => 'Länken till videon sparas som källa';
+
+  @override
+  String get youtubeNoRecipePickShot => 'Välj skärmbild';
+
+  @override
+  String get youtubeOpenApp => 'Öppna YouTube';
+
+  @override
+  String get youtubeVideoMissingTitle => 'Videon går inte att öppna';
+
+  @override
+  String get youtubeVideoMissingBody => 'Den kan vara borttagen eller privat.';
+
+  @override
+  String get youtubeUnavailableTitle => 'YouTube svarar inte';
+
+  @override
+  String get youtubeUnavailableBody =>
+      'Försök igen om en stund, eller dela en skärmbild av receptet.';
+
+  @override
+  String get importStepReadingVideoText => 'Läser texten under videon';
+
+  @override
+  String get recipeSourceFromYoutube => 'Från YouTube';
+
+  @override
+  String get recipeSourceOpenVideo => 'Öppna videon';
+
+  @override
+  String get a11yOpenVideoOnYoutube => 'Öppna videon på YouTube';
 }

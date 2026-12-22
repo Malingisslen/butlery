@@ -11,6 +11,7 @@ import 'package:butlery/models/parsing/parse_metadata.dart';
 import 'package:butlery/models/parsing/parsed_recipe.dart';
 import 'package:butlery/services/parsing/cache/parsed_recipe_cache.dart';
 import 'package:butlery/services/parsing/feedback/import_correction_snapshot.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/offline_service.dart';
@@ -21,6 +22,7 @@ import 'package:butlery/services/upload/image_upload_service.dart';
 import 'package:butlery/viewmodels/collaborative_status_viewmodel.dart';
 import 'package:butlery/viewmodels/personal_tag_viewmodel.dart';
 import 'package:butlery/views/skriv_sjalv_recept_view.dart';
+import 'package:butlery/widgets/import/youtube_logo_link.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
@@ -128,6 +130,45 @@ void main() {
           expect(find.textContaining('konfidens'), findsNothing);
         },
       );
+
+      // A YouTube import keeps no snapshot, since the text may not be stored.
+      testWidgets('a recipe read from a YouTube video is reviewed too, with '
+          'YouTube named as its source', (tester) async {
+        Future<void> open(Recipe recipe) async {
+          await tester.pumpWidget(
+            createLocalizedTestApp(
+              child: SkrivSjalvReceptView(
+                key: ValueKey(recipe.id),
+                initialRecipe: recipe,
+                isTemplate: true,
+              ),
+              wrapInScaffold: false,
+            ),
+          );
+          await tester.pumpAndSettle();
+        }
+
+        final recipe = RecipeFactory.build(
+          id: 'from-video',
+          title: 'Pannkakor',
+          ingredients: const ['3 ägg'],
+          instructions: const ['Stek'],
+        ).copyWith(sourceUrl: 'https://youtu.be/dQw4w9WgXcQ', createdBy: '');
+        await open(recipe);
+
+        expect(find.text('Granska importerat recept'), findsOneWidget);
+        expect(find.byType(YouTubeLogoLink), findsOneWidget);
+
+        await open(
+          RecipeFactory.build(
+            id: 'from-page',
+            title: 'Pannkakor',
+            ingredients: const ['3 ägg'],
+            instructions: const ['Stek'],
+          ).copyWith(sourceUrl: 'https://www.ica.se/x/', createdBy: ''),
+        );
+        expect(find.byType(YouTubeLogoLink), findsNothing);
+      });
 
       testWidgets('Kasta importen leaves the form without saving', (
         tester,

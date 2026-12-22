@@ -46,6 +46,12 @@ const _shoppingButtons = <String, int>{
   'lib/views/unified_shopping/widgets/shopping_list_content.dart': 1,
 };
 
+// "Välj skärmbild" on the page that helps a YouTube import along: drawn in
+// saffron in the mockup Malin approved (BUT-2609, 22 Dec 2026).
+const _importButtons = <String, int>{
+  'lib/widgets/import/youtube_import_outcomes.dart': 1,
+};
+
 String _code(String path) => File(path)
     .readAsStringSync()
     .replaceAll('\r\n', '\n')
@@ -77,7 +83,11 @@ void main() {
         reason: '$path moved; update the list',
       );
     }
-    expect(_heroOutsideFlowStarts(), {..._friendButtons, ..._shoppingButtons});
+    expect(_heroOutsideFlowStarts(), {
+      ..._friendButtons,
+      ..._shoppingButtons,
+      ..._importButtons,
+    });
   });
 
   test('sign-in is the only saffron button in auth_view; Skapa konto is dark '

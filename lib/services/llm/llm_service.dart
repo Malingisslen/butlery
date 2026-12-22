@@ -238,8 +238,11 @@ class LlmService extends BaseService {
   /// are sent for re-parsing instead of the entire recipe.
   /// Returns a [StructureRecipeResponse] where `recipe.ingredients`
   /// contains the parsed lines (other recipe fields are placeholders).
+  /// [sourceUrl] is where the lines come from: the server keeps no sample of
+  /// an answer about a YouTube video, and knows one by its address.
   Future<StructureRecipeResponse> parseIngredientLines({
     required List<String> lines,
+    String? sourceUrl,
   }) async {
     if (lines.isEmpty) {
       return const StructureRecipeResponse(
@@ -260,6 +263,7 @@ class LlmService extends BaseService {
     final request = StructureRecipeRequest(
       text: lines.join('\n'),
       mode: StructureMode.ingredientLines,
+      sourceUrl: sourceUrl,
       // BUT-984: locale on ingredient-line parsing too — keeps Swedish
       // ingredient names canonical instead of getting translated by the
       // model's English bias.

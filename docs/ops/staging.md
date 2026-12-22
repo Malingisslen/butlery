@@ -113,8 +113,9 @@ These are set by hand, so they drift unless someone checks them:
   with object versioning and the 30-day noncurrent-version rule
   (`infrastructure/storage/setup-storage-versioning.sh`).
 - Secret Manager: `MFA_RECOVERY_PEPPER` (its own random value),
-  `IDENTITY_TOOLKIT_API_KEY` (staging's own server key), `FEEDBACK_EMAIL_API_KEY` set to
-  a placeholder so no feedback mail is sent.
+  `IDENTITY_TOOLKIT_API_KEY` (staging's own server key), `YOUTUBE_API_KEY` (staging's own
+  key, restricted to the YouTube Data API), `FEEDBACK_EMAIL_API_KEY` set to a placeholder so
+  no feedback mail is sent.
 - GitHub environment secrets `FEEDBACK_EMAIL_TO` and `FEEDBACK_EMAIL_FROM`: the deploy
   writes them to `functions/.env.butlery-app-staging` before every functions deploy and
   refuses to deploy functions if either is empty.
@@ -125,7 +126,9 @@ These are set by hand, so they drift unless someone checks them:
   functions deploy asks for. The deploy service account cannot grant them, so a deploy
   that prints `gcloud projects add-iam-policy-binding` lines needs them run by hand. For
   the same reason the default compute service account holds
-  `roles/secretmanager.secretAccessor` on each of the three secrets, granted by hand.
+  `roles/secretmanager.secretAccessor` on each of the four secrets, granted by hand. A new
+  secret needs that grant before the first deploy of the function that reads it;
+  `YOUTUBE_API_KEY` is the latest.
 
 ## Cost
 

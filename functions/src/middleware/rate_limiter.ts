@@ -445,6 +445,24 @@ export const RATE_LIMIT_CONFIGS: Record<string, RateLimitConfig> = {
     dailyLimit: 100,
   },
 
+  // BUT-2609: a YouTube video's title and description, per caller and then
+  // across all callers (subject `all-users`). The shared bucket is charged once
+  // per request to YouTube, retries included. YouTube's day starts at midnight
+  // in California and ours at midnight UTC, so two of our days can fall in one
+  // of theirs: the shared cap stays under half of YouTube's 10 000.
+  fetchYoutubeVideo: {
+    maxTokens: 10,
+    refillRate: 5,
+    refillIntervalMs: 60000,
+    dailyLimit: 30,
+  },
+  fetchYoutubeVideoGlobal: {
+    maxTokens: 300,
+    refillRate: 300,
+    refillIntervalMs: 60000,
+    dailyLimit: 4500,
+  },
+
   // BUT-1386: signup age-verification callable. A user calls it ~once at
   // onboarding; a tight per-user bucket plus the per-IP audit cap in the CF
   // bound a retry storm or a single-account abuse loop.

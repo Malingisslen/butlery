@@ -71,6 +71,10 @@ class ExtractionDeferredModule implements DeferredModule {
         return photo_import.PhotoImportView(
           initialImagePaths: photoArgs is List<String> ? photoArgs : null,
           part: photoArgs is PhotoPartRouteArgs ? photoArgs : null,
+          continuesImport: photoArgs is PhotoContinuesImportRouteArgs,
+          sourceUrl: photoArgs is PhotoContinuesImportRouteArgs
+              ? photoArgs.sourceUrl
+              : null,
         );
 
       case Routes.fileImport:

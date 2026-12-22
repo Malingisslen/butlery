@@ -93,7 +93,7 @@ class NeuralIngredientParser {
     if (prediction.confidence < confidenceThreshold) {
       AppLogger.debug(
         '$_serviceName: Low confidence ${prediction.confidence.toStringAsFixed(2)} '
-        'on "$line" — deferring to LLM',
+        'on a line of ${line.length} chars — deferring to LLM',
       );
       return null;
     }
@@ -132,7 +132,7 @@ class NeuralIngredientParser {
       if (prediction.confidence < confidenceThreshold) {
         AppLogger.debug(
           '$_serviceName: Low confidence ${prediction.confidence.toStringAsFixed(2)} '
-          'on "${lines[i]}" — deferring to LLM',
+          'on a line of ${lines[i].length} chars — deferring to LLM',
         );
         continue;
       }

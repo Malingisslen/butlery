@@ -21,6 +21,9 @@ class ImportProgressWidget extends StatelessWidget {
   /// Progress message used as the screen-reader label of the plate line.
   final String message;
 
+  /// What the analysing phase is called when it is not "Analyserar …".
+  final String? analyzingLabel;
+
   /// Whether the import is currently in progress.
   final bool isLoading;
 
@@ -37,6 +40,7 @@ class ImportProgressWidget extends StatelessWidget {
     super.key,
     required this.currentStep,
     required this.message,
+    this.analyzingLabel,
     this.isLoading = false,
     this.isVisible = true,
     this.elapsed,
@@ -74,7 +78,7 @@ class ImportProgressWidget extends StatelessWidget {
             _PhaseRow(
               step: 2,
               currentStep: currentStep,
-              label: l10n.importStepAnalyzing,
+              label: analyzingLabel ?? l10n.importStepAnalyzing,
               hint: currentStep == 2 ? l10n.importPhaseAnalyzingHint : null,
               elapsedText: elapsedText,
             ),

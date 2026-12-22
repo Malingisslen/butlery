@@ -2,7 +2,8 @@ import 'package:butlery/core/utils/external_link.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/views/recipe_detail/borrowed_image_frame.dart';
-import 'package:butlery/views/recipe_detail/recipe_source_card.dart';
+import 'package:butlery/widgets/recipe/recipe_source_card.dart';
+import 'package:butlery/widgets/import/youtube_logo_link.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -158,11 +159,55 @@ void main() {
     testWidgets('a video source keeps its video mark', (tester) async {
       await _pump(
         tester,
-        const RecipeSourceCard(sourceUrl: 'https://youtu.be/abc123'),
+        const RecipeSourceCard(
+          sourceUrl: 'https://www.tiktok.com/@kocken/video/1',
+        ),
       );
 
       expect(find.byIcon(ButleryIcons.video), findsOneWidget);
       expect(find.byIcon(ButleryIcons.globe), findsNothing);
+      expect(find.byType(YouTubeLogoLink), findsNothing);
+    });
+
+    testWidgets('a YouTube source shows its logo and opens the video in '
+        'YouTube', (tester) async {
+      final original = UrlLauncherPlatform.instance;
+      final launcher = _RecordingUrlLauncher();
+      UrlLauncherPlatform.instance = launcher;
+      addTearDown(() => UrlLauncherPlatform.instance = original);
+      const video = 'https://youtu.be/dQw4w9WgXcQ';
+
+      await _pump(tester, const RecipeSourceCard(sourceUrl: video));
+
+      expect(find.text('Från YouTube'), findsOneWidget);
+      expect(find.byIcon(ButleryIcons.video), findsNothing);
+      expect(find.textContaining('Hämtat från'), findsNothing);
+
+      await tester.tap(find.byType(YouTubeLogoLink));
+      await tester.tap(find.text('Öppna videon'));
+      await tester.pump();
+      expect(launcher.launched, [
+        (video, PreferredLaunchMode.externalApplication),
+        (video, PreferredLaunchMode.externalApplication),
+      ]);
+    });
+
+    testWidgets('the YouTube card fits a narrow phone at 2x text', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: 288,
+            child: RecipeSourceCard(sourceUrl: 'https://youtu.be/dQw4w9WgXcQ'),
+          ),
+        ),
+        textScale: 2,
+      );
+
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('fits at 1.4x text in dark mode', (tester) async {

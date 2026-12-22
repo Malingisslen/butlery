@@ -7,6 +7,8 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:butlery/services/import/youtube/youtube_link.dart';
+import 'package:butlery/widgets/recipe/recipe_source_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/core/validators/form_validators.dart';
@@ -178,6 +180,11 @@ class RecipeFormFields extends StatelessWidget {
             ]),
           ),
           const SizedBox(height: AppDimensions.formBlockGap),
+          if (viewModel.sourceUrl case final source?
+              when !isEdit && YouTubeLink.isYouTube(source)) ...[
+            RecipeSourceCard(sourceUrl: source),
+            const SizedBox(height: AppDimensions.formBlockGap),
+          ],
           if (!suggests) ..._imageSection(context),
           _portionsAndTime(context),
           const SizedBox(height: AppDimensions.formBlockGap),

@@ -5,6 +5,9 @@
 /// different service finds nothing, or the wrong object.
 library;
 
+import 'dart:convert';
+
+import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:http/http.dart' as http;
@@ -12,7 +15,12 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/di/modules/content_module.dart';
 import 'package:butlery/core/di/modules/import_registrations.dart';
+import 'package:butlery/services/extraction/platform_detector.dart' as pd;
+import 'package:butlery/services/import/models/import_result_v2.dart';
+import 'package:butlery/services/social_media_extractor.dart';
 import 'package:butlery/services/analytics_service.dart';
+import 'package:butlery/services/auth_service.dart';
+import 'package:butlery/services/guest/guest_import_session.dart';
 import 'package:butlery/models/parsing/parse_metadata.dart';
 import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/import/archive_import_strategy.dart';
@@ -30,6 +38,10 @@ import 'package:butlery/services/tagging/tagging_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/unified/operations/personal_recipe_operations.dart';
 import 'package:butlery/services/import/parser_shadow_sampler.dart';
+
+class _Auth extends Mock implements AuthService {}
+
+class _User extends Mock implements User {}
 
 class _YouTube extends Mock implements YouTubeImportStrategy {}
 
@@ -53,6 +65,8 @@ class _Recipes extends Mock implements UnifiedRecipeService {}
 
 class _Personal extends Mock implements PersonalRecipeOperations {}
 
+class _Browser extends Mock implements WebScraper {}
+
 class _Sampler extends Mock implements ParserShadowSampler {}
 
 void main() {
@@ -67,6 +81,11 @@ void main() {
   late _Parser parser;
   late ParsedRecipeCache cache;
   late _Llm llm;
+
+  setUpAll(() {
+    registerFallbackValue(http.Request('GET', Uri()));
+    registerFallbackValue(pd.SourcePlatform.unknown);
+  });
 
   setUp(() {
     userScope = GetIt.asNewInstance();
@@ -125,6 +144,123 @@ void main() {
       expect(links.parsedRecipeCache(), isNull);
     },
   );
+
+  group('the page a YouTube text links to', () {
+    late _Browser browser;
+
+    setUp(() {
+      browser = _Browser();
+      when(
+        () => browser.fetchRawHtml(any(), any()),
+      ).thenAnswer((_) async => null);
+      when(() => browser.performExtraction(any(), any())).thenAnswer(
+        (_) async => ExtractionResult(success: false, error: 'none'),
+      );
+      when(() => browser.dispose()).thenReturn(null);
+      // Enough text to be worth sending to an AI, and no recipe in it.
+      final body = 'Ingen mat här, bara prat om vädret. ' * 5;
+      when(() => client.send(any())).thenAnswer(
+        (_) async => http.StreamedResponse(
+          Stream.value(utf8.encode('<html><body>$body</body></html>')),
+          200,
+        ),
+      );
+      when(
+        () => parser.parseFromUrl(
+          url: any(named: 'url'),
+          htmlContent: any(named: 'htmlContent'),
+          useLlm: any(named: 'useLlm'),
+        ),
+      ).thenAnswer(
+        (_) async =>
+            const ParseResult(success: false, totalTime: Duration.zero),
+      );
+      when(() => llm.isAvailable()).thenAnswer((_) async => true);
+      when(
+        () => llm.extractFromPageText(
+          any(),
+          any(),
+          currentTier: any(named: 'currentTier'),
+        ),
+      ).thenAnswer(
+        (_) async => const ImportFailure(
+          message: 'x',
+          errorCode: ImportErrorCode.noRecipeContent,
+        ),
+      );
+    });
+
+    const url = 'http://8.8.8.8/recept';
+
+    test('goes through the web import with its address check', () async {
+      final page = ImportRegistrations.linkedPage(userScope);
+      for (final url in [
+        'http://127.0.0.1/recept',
+        'http://169.254.169.254/latest',
+        'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      ]) {
+        final result = await page(url);
+        expect(result.isSuccess, isFalse, reason: url);
+      }
+      verifyNever(() => client.send(any()));
+    });
+
+    test(
+      'never opens the headless browser, which a pasted page does',
+      () async {
+        await ImportRegistrations.linkedPage(
+          userScope,
+          webScraperFactory: () => browser,
+        )(url);
+        verify(() => client.send(any())).called(1);
+        verifyZeroInteractions(browser);
+
+        await UrlImportStrategy(
+          httpClient: client,
+          webScraperFactory: () => browser,
+        ).import(url);
+        verify(() => browser.fetchRawHtml(any(), any())).called(1);
+        verify(() => browser.performExtraction(any(), any())).called(1);
+      },
+    );
+
+    test('is never sent to the AI, which a pasted page is', () async {
+      await ImportRegistrations.linkedPage(
+        userScope,
+        webScraperFactory: () => browser,
+      )(url);
+      verify(() => client.send(any())).called(1);
+      verifyZeroInteractions(llm);
+
+      await UrlImportStrategy(
+        httpClient: client,
+        llmEnhancement: () => llm,
+        webScraperFactory: () => browser,
+      ).import(url);
+      verify(
+        () => llm.extractFromPageText(
+          any(),
+          any(),
+          currentTier: any(named: 'currentTier'),
+        ),
+      ).called(1);
+    });
+  });
+
+  test('only a guest has a session on the YouTube import', () {
+    final auth = _Auth();
+    final session = GuestImportSession(uid: () => 'u');
+    userScope
+      ..registerSingleton<AuthService>(auth)
+      ..registerSingleton<GuestImportSession>(session);
+    when(() => auth.currentUser).thenReturn(null);
+    expect(ImportRegistrations.guestSession(userScope), isNull);
+
+    final guest = _User();
+    when(() => guest.isAnonymous).thenReturn(true);
+    when(() => auth.currentUser).thenReturn(guest);
+    expect(ImportRegistrations.guestSession(userScope), same(session));
+  });
 
   test('ContentModule builds the import manager with those links', () async {
     final scope = GetIt.asNewInstance();

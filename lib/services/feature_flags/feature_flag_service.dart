@@ -82,6 +82,11 @@ class FeatureFlagService {
     // heading heuristics misfire broadly.
     'ingredient_section_capture': true,
 
+    // Reads a TikTok video's text from its public page (BUT-2609). For the
+    // test group; TikTok's terms are taken up again before open launch. Off,
+    // a TikTok link asks for a screenshot.
+    'enable_tiktok_caption': true,
+
     // Free on-device OCR as tier 0 before the paid provider chain. The code
     // default stays false so an unreachable Remote Config can never switch it
     // on.
@@ -518,6 +523,8 @@ abstract final class FeatureFlags {
   static const appMaintenanceMessageSv = 'app_maintenance_message_sv';
   // Ingredient sections (PR #211): import-capture kill switch
   static const ingredientSectionCapture = 'ingredient_section_capture';
+  // TikTok captions from the video's public page (BUT-2609).
+  static const enableTikTokCaption = 'enable_tiktok_caption';
   // Free on-device OCR tier 0 — ON in prod. It LOST its own measured gate and
   // ships anyway on Malin's 2026-08-03 call; read the defaults map above and
   // ACCEPTED_DEVIATIONS.md before changing it.

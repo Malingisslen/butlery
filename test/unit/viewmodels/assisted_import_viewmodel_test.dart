@@ -30,6 +30,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart'
     as app_provider;
@@ -580,6 +581,30 @@ Steg 2. Tillsätt kyckling och stek''';
         );
       },
     );
+
+    test('a YouTube recipe keeps neither the picture nor a snapshot of what '
+        'was read, only the link (BUT-2609)', () {
+      const video = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+      Recipe built(String url) {
+        final vm = AssistedImportViewModel(
+          extractedText: extractedText,
+          suggestedTitle: 'Pasta',
+          sourceUrl: url,
+          thumbnailUrl: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
+        );
+        addTearDown(vm.dispose);
+        return vm.buildRecipe();
+      }
+
+      final fromVideo = built(video);
+      expect(fromVideo.imageUrls, isEmpty);
+      expect(fromVideo.sourceUrl, video);
+      expect(cache.contains(fromVideo.id), isFalse);
+
+      final fromElsewhere = built('https://www.tiktok.com/@a/video/1');
+      expect(fromElsewhere.imageUrls, hasLength(1));
+      expect(cache.contains(fromElsewhere.id), isTrue);
+    });
 
     test(
       'BUT-1656: a voice-origin assisted import tags the snapshot voice, not url',

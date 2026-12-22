@@ -221,7 +221,7 @@ void main() {
     }
   });
 
-  group('a YouTube video without subtitles', () {
+  group('a YouTube video without a recipe in its text', () {
     late _FakeYouTube youtube;
     const video = 'https://www.youtube.com/watch?v=abc123';
 
@@ -262,6 +262,44 @@ void main() {
         expect(r.needsScreenshot, isTrue);
       },
     );
+
+    for (final code in [
+      ImportErrorCode.urlNotAccessible,
+      ImportErrorCode.rateLimited,
+      ImportErrorCode.network,
+      ImportErrorCode.invalidUrl,
+      ImportErrorCode.videoNotFound,
+      ImportErrorCode.youtubeUnavailable,
+      null,
+    ]) {
+      test('a YouTube failure (${code?.name}) is final', () async {
+        when(
+          () => youtube.import(any(), options: any(named: 'options')),
+        ).thenAnswer(
+          (_) async => ImportResult.failure('Nej', errorCode: code),
+        );
+        final other = _SucceedingStrategy('URL Import', RecipeFactory.build());
+        final r = await ImportManager.withStrategies(
+          MockPersonalRecipeOperations(),
+          [other],
+          eventLogger: _SilentEventLogger(),
+          links: ImportLinks(youtube: () => youtube),
+        ).autoImport(video, preferredStrategy: other);
+        expect(r.isSuccess, isFalse);
+        expect(r.errorCode, code);
+        expect(r.errorMessage, 'Nej');
+      });
+    }
+
+    test('without its strategy no other one gets the link', () async {
+      final r = await ImportManager.withStrategies(
+        MockPersonalRecipeOperations(),
+        [_SucceedingStrategy('URL Import', RecipeFactory.build())],
+        eventLogger: _SilentEventLogger(),
+      ).autoImport(video);
+      expect(r.isSuccess, isFalse);
+      expect(r.errorCode, ImportErrorCode.urlNotAccessible);
+    });
   });
 
   group('a parse with neither ingredients nor steps', () {
