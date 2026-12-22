@@ -160,6 +160,12 @@ jobs:
     - name: Production guard refuses what it must
       run: node --test scripts/__tests__/production_guard_test.mjs
 
+    - name: Staging deploy sends what changed and nothing to production
+      run: |
+        npm --prefix functions ci --ignore-scripts
+        node --test scripts/__tests__/staging_functions_test.mjs
+        bash scripts/__tests__/staging_functions_state_test.sh
+
     # CLAUDE.md rule 12: a promise ledger row without status, source or evidence lets a
     # surface count as done with nothing behind it. Ratchet on tools/loften_baseline.json.
     - name: Check promise ledgers
