@@ -15,7 +15,6 @@ enum RealtimeMenuStatus {
   watching,
   updating,
   error,
-  offline,
 }
 
 /// Focused module for realtime menu state management
@@ -46,7 +45,6 @@ class RealtimeMenuState extends ChangeNotifier with StreamManagementMixin {
 
   bool get hasError => _errorMessage != null;
   bool get isWatching => _status == RealtimeMenuStatus.watching;
-  bool get isOffline => _status == RealtimeMenuStatus.offline;
 
   /// Alla kategorier i nuvarande meny
   List<String> get categories => _currentMenu?.categories ?? [];
@@ -127,16 +125,6 @@ class RealtimeMenuState extends ChangeNotifier with StreamManagementMixin {
   void transitionToError(String message) {
     setError(message);
     setStatus(RealtimeMenuStatus.error);
-  }
-
-  void transitionToOffline() {
-    setStatus(RealtimeMenuStatus.offline);
-  }
-
-  void transitionBackOnline() {
-    if (_status == RealtimeMenuStatus.offline) {
-      setStatus(RealtimeMenuStatus.watching);
-    }
   }
 
   void updateMenuAndStatus(RealtimeMenu menu, RealtimeMenuStatus newStatus) {

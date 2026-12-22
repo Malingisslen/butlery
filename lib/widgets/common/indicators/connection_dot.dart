@@ -3,7 +3,15 @@
 import 'package:flutter/material.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
-import 'package:butlery/viewmodels/realtime/connection_monitor.dart';
+
+/// Status for connection monitoring
+enum ConnectionStatus {
+  unknown,
+  connecting,
+  connected,
+  disconnected,
+  reconnecting,
+}
 
 /// A small round dot in the design's status colours, so connection state
 /// never needs an emoji.

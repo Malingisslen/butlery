@@ -26,6 +26,7 @@ import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/repositories/firebase/modules/shopping_personal_merge_module.dart';
 import 'package:butlery/repositories/interfaces/shopping_repository.dart';
+import 'package:mocktail/mocktail.dart';
 
 const _uid = 'merge-user';
 const _listId = 'week-list';
@@ -902,4 +903,71 @@ void main() {
       expect(await storedMenuIds(), isEmpty);
     });
   });
+
+  test('this device\'s own unsynced edit to the list itself is not reported '
+      'as another device\'s', () async {
+    // Real pending-write check, with a cache that holds an unsynced parent.
+    final memory = _list([_row('own', 'kaffe')]);
+    final parent = _MockDoc();
+    final items = _MockItems();
+    final parentSnapshot = _MockDocSnapshot();
+    final rowsSnapshot = _MockRowsSnapshot();
+    final collection = _MockItems();
+    when(() => collection.doc(any())).thenReturn(parent);
+    when(() => parent.collection(any())).thenReturn(items);
+    when(() => parent.get(any())).thenAnswer((_) async => parentSnapshot);
+    when(() => items.get(any())).thenAnswer((_) async => rowsSnapshot);
+    when(() => parentSnapshot.metadata).thenReturn(_Pending(true));
+    when(() => rowsSnapshot.metadata).thenReturn(_Pending(false));
+
+    final merge = ShoppingPersonalMergeModule(
+      firestore: firestore,
+      requireCurrentUserId: () => _uid,
+      getUserCollection: (_) => collection,
+      fromFirestore: UnifiedShoppingList.fromFirestore,
+      validateOwnership:
+          ({
+            required String currentUserId,
+            required String resourceOwnerId,
+            required String resourceType,
+            required String resourceId,
+          }) async {},
+      logPermissionCheck:
+          ({
+            required String userId,
+            required String resource,
+            required String operation,
+            required bool granted,
+            String? details,
+          }) async {},
+      serverRead: (_, _) async =>
+          _list([_row('own', 'kaffe'), _row('other', 'pasta')]),
+    );
+
+    final result = await merge.applyPersonalMerge(
+      memory,
+      _syncRequest((_) => const PersonalMergeWrite()),
+    );
+
+    expect(result.concurrentChange, isFalse);
+  });
+}
+
+class _MockDoc extends Mock
+    implements DocumentReference<Map<String, dynamic>> {}
+
+class _MockItems extends Mock
+    implements CollectionReference<Map<String, dynamic>> {}
+
+class _MockDocSnapshot extends Mock
+    implements DocumentSnapshot<Map<String, dynamic>> {}
+
+class _MockRowsSnapshot extends Mock
+    implements QuerySnapshot<Map<String, dynamic>> {}
+
+class _Pending extends Fake implements SnapshotMetadata {
+  _Pending(this.hasPendingWrites);
+
+  @override
+  final bool hasPendingWrites;
 }

@@ -18,6 +18,9 @@
 ///   line reflow the photo path asks for, then [TextImportStrategy]. The gold
 ///   also names what must stay ABSENT (a screenshot's clock and icon row).
 ///
+/// The recipes those four give are then tagged and read for allergens; see
+/// `tag_gate.dart`.
+///
 /// Every AI seam is a counting fake and every real socket is refused and
 /// counted, so "no AI" and "no network" are measured, not assumed.
 library;
@@ -54,6 +57,7 @@ import 'package:butlery/viewmodels/recipe_form/recipe_form_state.dart';
 import '../unit/services/parsing/_fake_local_recipe_cache.dart';
 import 'gate_scoring.dart';
 import 'site_pages.dart';
+import 'tag_gate.dart';
 
 const _gateDir = 'test/import_gate';
 
@@ -145,6 +149,7 @@ void main() {
   late IngredientParsingStrategy gateIngredients;
   var webScraperCalls = 0;
   final corpora = <CorpusScore>[];
+  final imported = <ImportedRecipe>[];
 
   setUpAll(() async {
     network = _RefuseNetwork();
@@ -245,6 +250,9 @@ void main() {
       }
       final recipe = result.recipe;
       if (recipe != null) {
+        imported.add(
+          ImportedRecipe('sites', GoldRecipe.fromJson(entry.key, j), recipe),
+        );
         expect(
           _formSaveBlockers(recipe),
           [for (final b in j['saveBlockers'] as List? ?? const []) b],
@@ -280,6 +288,8 @@ void main() {
       final before = llmCallsNow();
       final result = await strategy.import(f.readAsStringSync());
       scores.add(scoreRecipe(gold, produced(result, before)));
+      final recipe = result.recipe;
+      if (recipe != null) imported.add(ImportedRecipe(name, gold, recipe));
     }
     return CorpusScore(name, scores);
   }
@@ -353,6 +363,8 @@ void main() {
         blocks.isEmpty ? prepared.text : blocks.first,
       );
       scores.add(scoreRecipe(gold, produced(result, before)));
+      final recipe = result.recipe;
+      if (recipe != null) imported.add(ImportedRecipe('foto', gold, recipe));
     }
     expect(scores, hasLength(4), reason: 'provsamling 4 ska ha 4 recept');
     corpora.add(CorpusScore('foto', scores));
@@ -375,6 +387,25 @@ void main() {
       for (final c in corpora)
         ...checkFloors(c, floors, networkCalls: network.attempts),
     }.toList();
+    expect(problems, isEmpty, reason: problems.join('\n'));
+  });
+
+  test('tag floors hold on the imported recipes', () async {
+    expect(
+      imported,
+      hasLength(corpora.fold<int>(0, (n, c) => n + c.recipes.length)),
+      reason: 'alla recept ska ha importerats',
+    );
+    final floors = readTagFloors(File('$_gateDir/floors.json'));
+    final score = await scoreTags(imported);
+    final report = score.report(floors);
+    // ignore: avoid_print
+    print(report);
+    final summary = Platform.environment['GITHUB_STEP_SUMMARY'];
+    if (summary != null && summary.isNotEmpty) {
+      File(summary).writeAsStringSync(report, mode: FileMode.append);
+    }
+    final problems = score.problems(floors);
     expect(problems, isEmpty, reason: problems.join('\n'));
   });
 }

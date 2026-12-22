@@ -73,7 +73,6 @@ import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/import/heirloom_bridge.dart';
 import 'package:butlery/services/import/heirloom_uploader.dart';
 import 'package:butlery/repositories/interfaces/storage_repository.dart';
-import 'package:butlery/services/realtime_sync_service.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/account/account_deletion_service.dart';
 import 'package:butlery/services/realtime/realtime_menu_service.dart';
@@ -269,7 +268,6 @@ class UIModule implements DIModule {
       container.registerFactory<RealtimeMenuViewModel>(
         () => RealtimeMenuViewModel(
           menuService: container<RealtimeMenuService>(),
-          syncService: container<RealtimeSyncService>(),
           authService: container<AuthService>(),
         ),
       );

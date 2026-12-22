@@ -203,7 +203,7 @@ void main() {
         expect(
           result.length,
           equals(36),
-          reason: 'all snaps from both chunks + own should be present',
+          reason: 'every friend snap and the own one should be present',
         );
         // Result must remain globally sorted by createdAt desc after merge.
         for (var i = 1; i < result.length; i++) {

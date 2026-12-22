@@ -4,7 +4,7 @@ import 'package:butlery/models/recipe_unified.dart';
 
 // Import focused modules
 import 'package:butlery/widgets/common/dialogs/recipe_selection_dialogs.dart';
-import 'package:butlery/viewmodels/realtime/connection_monitor.dart';
+import 'package:butlery/widgets/common/indicators/connection_dot.dart';
 import 'package:butlery/widgets/common/indicators/realtime_indicators.dart';
 
 /// Facade for navigation components. Delegates to specialized navigation modules.

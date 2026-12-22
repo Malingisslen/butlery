@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io' show SocketException;
 
 import 'package:firebase_core/firebase_core.dart' show FirebaseException;
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:butlery/viewmodels/account/data_export_viewmodel.dart';
@@ -471,27 +472,21 @@ void main() {
         expect(text, 'just nu', reason: 'Recent export should show "just nu"');
       });
 
-      test('should format timestamp in minutes for recent export', () async {
-        // Arrange
+      test('the export timestamp ages from minutes to hours to days', () async {
         when(
           () => mockExportService.exportUserData(),
         ).thenAnswer((_) async => testExportData);
+        final exportedAt = DateTime(2026, 6, 1, 12);
+        await withClock(Clock.fixed(exportedAt), viewModel.exportData);
 
-        await viewModel.exportData();
+        String after(Duration age) => withClock(
+          Clock.fixed(exportedAt.add(age)),
+          () => viewModel.exportTimestampText,
+        );
 
-        // We can't directly set private _exportTimestamp, but we can test the formatting logic
-        // by using a mock that sets timestamp appropriately
-        // For this test, we'll verify the format contains "minuter sedan"
-        // when sufficient time has passed (tested in integration)
-      });
-
-      test('should format timestamp in hours for older export', () async {
-        // Similar pattern - this tests the formatting logic path
-        // Full integration would require time manipulation
-      });
-
-      test('should format timestamp in days for old export', () async {
-        // Similar pattern - this tests the formatting logic path
+        expect(after(const Duration(minutes: 5)), '5 min');
+        expect(after(const Duration(hours: 3)), '3 h');
+        expect(after(const Duration(days: 2)), '2 d');
       });
     });
 

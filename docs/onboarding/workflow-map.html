@@ -2223,7 +2223,7 @@
       "id": "repo-pantry",
       "label": "Skafferi-repository (PantryRouter: eget skafferi eller hushållets)",
       "context": "repository",
-      "path": "lib/repositories/pantry_router.dart, lib/repositories/household_pantry_scope.dart, lib/repositories/firebase/firebase_pantry_repository.dart"
+      "path": "lib/repositories/pantry_router.dart, lib/repositories/pantry_follow.dart, lib/repositories/household_pantry_scope.dart, lib/repositories/firebase/firebase_pantry_repository.dart"
     },
     {
       "id": "ds-pantry",
@@ -2632,12 +2632,6 @@
       "label": "RecipeImageWidget",
       "context": "view",
       "path": "lib/widgets/image/recipe_image_widget.dart"
-    },
-    {
-      "id": "svc-intelligent-cache-manager",
-      "label": "IntelligentCacheManager — prediktiv cache",
-      "context": "service",
-      "path": "lib/services/performance/intelligent_cache_manager.dart"
     },
     {
       "id": "ext-firebase-storage",
@@ -9160,10 +9154,9 @@
     {
       "id": "flow-eng-3",
       "label": "Media & cache",
-      "description": "Bilduppladdning/komprimering och progressiv blur-up-visning fungerar fullt ut. Den prediktiva cachen kör på en timer men förvärmer mot ett beteendemönster som aldrig fylls på från riktig användning.",
+      "description": "Bilduppladdning/komprimering och progressiv blur-up-visning fungerar fullt ut.",
       "features": [
-        "ENG-14",
-        "ENG-15"
+        "ENG-14"
       ],
       "steps": [
         {
@@ -9207,21 +9200,6 @@
           "payload": "blur-up: suddig miniatyr renderas direkt, sedan CachedNetworkImage hämtar/cachar fullbilden (disk+minne, 100MB-tak)",
           "transport": "CachedNetworkImage fetch",
           "verified": true
-        },
-        {
-          "from": "v-butlery-app",
-          "to": "svc-intelligent-cache-manager",
-          "payload": "onAppPaused/onAppResumed startar/stoppar en intern 5-minuterstimer",
-          "transport": "lifecycle callback",
-          "verified": true
-        },
-        {
-          "from": "svc-intelligent-cache-manager",
-          "to": "svc-intelligent-cache-manager",
-          "payload": "timern anropar preloadLikelyContent() internt — men getCachedRecipe(), den enda metod som skulle mata riktiga användarvisningar in i beteendemönstret, har NOLL anropare i hela appen. Cachen förvärmer alltså mot ett aldrig uppdaterat mönster; _preloadFriendsActivity() är dessutom en uttalad stub som inte gör något",
-          "transport": "Timer.periodic (internt)",
-          "verified": true,
-          "status": "dormant"
         }
       ],
       "area": "övrigt"

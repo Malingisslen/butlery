@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -72,18 +71,6 @@ void main() {
         // Assert
         expect(identical(instance1, instance2), isTrue);
         expect(identical(instance2, instance3), isTrue);
-      });
-
-      test('should accept dependency injection', () {
-        final customAuth = FakeAuthRepository();
-
-        // Act
-        final service = OfflineService(
-          authRepository: customAuth,
-        );
-
-        // Assert
-        expect(service, isNotNull);
       });
     });
 
@@ -285,11 +272,6 @@ void main() {
         expect(offlineService.isSyncing, isFalse);
         expect(offlineService.hasQueuedChanges, isFalse);
         expect(offlineService.queuedChangesCount, equals(0));
-      });
-
-      test('should be a ChangeNotifier', () {
-        // Assert
-        expect(offlineService, isA<ChangeNotifier>());
       });
 
       // ChangeNotifier removed from OfflineService (BUT-23) — no listener tests needed

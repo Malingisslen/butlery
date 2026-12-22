@@ -52,7 +52,6 @@ const _userServiceImporters = <String>{
 const _friendsServiceImporters = <String>{
   'lib/core/di/modules/collaboration_module.dart',
   'lib/core/di/modules/content_module.dart',
-  'lib/core/di/modules/performance_module.dart',
   'lib/core/di/modules/social_module.dart',
   'lib/core/di/modules/ui_module.dart',
   'lib/core/di/service_roles_registration.dart',

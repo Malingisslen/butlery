@@ -183,8 +183,7 @@ void main() {
     // Seeds one event per actor, with createdAt monotonically increasing in
     // actor index so the global ordering is fully determined: actor i's event
     // is older than actor i+1's. Newest events therefore belong to the
-    // highest-indexed actors, which deliberately straddle the second whereIn
-    // batch — proving the merge isn't just returning the first batch's slice.
+    // highest-indexed actors.
     Future<List<String>> seedOnePerActor(
       FakeFirebaseFirestore firestore,
       int actorCount,
@@ -232,8 +231,7 @@ void main() {
       }
 
       // The newest `limit` events belong to the highest-indexed actors
-      // (evt-30 down to evt-21). The single-actor second batch (evt-30) is the
-      // newest of all — if the merge dropped it, the head would be wrong.
+      // (evt-30 down to evt-21).
       final returnedIds = result.map((e) => e.id).toList();
       expect(returnedIds.first, 'evt-30');
       expect(
@@ -356,5 +354,29 @@ void main() {
         expect(deleted, 0);
       },
     );
+  });
+
+  group('permission rules', () {
+    test('only the actor may update an event', () async {
+      final repo = _repo(FakeFirebaseFirestore());
+
+      expect(
+        await repo.validateUpdatePermission(_alice, 'evt-1', _event()),
+        isTrue,
+      );
+      expect(
+        await repo.validateUpdatePermission(_bob, 'evt-1', _event()),
+        isFalse,
+      );
+    });
+
+    // Who sees whose events is decided by the query, and deletes run through
+    // the owner-gated account cascade.
+    test('read and delete are not narrowed per document', () async {
+      final repo = _repo(FakeFirebaseFirestore());
+
+      expect(await repo.validateReadPermission(_bob, 'evt-1', null), isTrue);
+      expect(await repo.validateDeletePermission(_alice, 'evt-1'), isTrue);
+    });
   });
 }

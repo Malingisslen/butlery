@@ -82,7 +82,6 @@ test/unit/services/offline/offline_user_storage_test.dart
 test/unit/services/onboarding/onboarding_progress_service_test.dart
 test/unit/services/pantry/pantry_service_test.dart
 test/unit/services/parsing/recipe_parser_service_test.dart
-test/unit/services/performance/intelligent_cache_manager_test.dart
 test/unit/services/persistence_service_test.dart
 test/unit/services/realtime/realtime_menu_service_test.dart
 test/unit/services/seasonal/seasonal_hero_service_test.dart

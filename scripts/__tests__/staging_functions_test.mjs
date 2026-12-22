@@ -238,6 +238,12 @@ test('a first run sends everything, deletes the retired function and records all
   assert.deepEqual(r.state, Object.fromEntries(r.prints));
 });
 
+test('a function deleted by hand leaves the state', (t) => {
+  const r = runScript(t, { landed: { goneByHand: 'x' }, retired: [] });
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(!('goneByHand' in r.state));
+});
+
 test('a deletion the CLI only logs as failed ends the run red', (t) => {
   const r = runScript(t, { landed: 'current', deleteWorks: false });
   assert.equal(r.status, 1);
@@ -265,4 +271,22 @@ test('ALL and target "all" send everything; an unknown name sends nothing', (t) 
   const typo = runScript(t, { env: { FUNCTIONS_ONLY: 'schedulerTik' } });
   assert.equal(typo.status, 1);
   assert.deepEqual(typo.calls, ['']);
+});
+
+test('staging counts as current only when every function landed with this code', (t) => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'current-')), 'state.json');
+  t.after(() => fs.rmSync(path.dirname(file), { recursive: true, force: true }));
+  const current = (landed) => {
+    if (landed) fs.writeFileSync(file, JSON.stringify({ landed }));
+    const r = spawnSync(process.execPath, [path.join(REPO, 'scripts/staging_functions_current.mjs')], { encoding: 'utf8', env: { ...process.env, STATE_FILE: file } });
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout.trim();
+  };
+  const all = Object.fromEntries(fingerprints(REPO));
+  assert.equal(current(null), 'false');
+  assert.equal(current(all), 'true');
+  assert.equal(current({ ...all, schedulerTick: 'old' }), 'false');
+  assert.equal(current({ ...all, retiredOne: 'old' }), 'false');
+  const { schedulerTick, ...missing } = all;
+  assert.equal(current(missing), 'false');
 });

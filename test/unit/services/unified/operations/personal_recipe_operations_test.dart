@@ -48,12 +48,6 @@ void main() {
       await BaseUnitTest.teardownUnit();
     });
 
-    group('Initialization', () {
-      test('should initialize with parent service', () {
-        expect(operations, isNotNull);
-      });
-    });
-
     group('Recipe CRUD Operations', () {
       test('should add unified recipe successfully', () async {
         when(
