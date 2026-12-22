@@ -333,7 +333,6 @@
       "lib/services/parsing/tiers/parsing_context.dart",
       "lib/services/performance/**",
       "lib/services/performance/firebase_performance_service.dart",
-      "lib/services/performance/intelligent_cache_manager.dart",
       "lib/services/performance/optimized_image_loader.dart",
       "lib/services/performance/performance_monitoring_service.dart",
       "lib/services/theme_service.dart"

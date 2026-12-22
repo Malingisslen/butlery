@@ -962,6 +962,56 @@ void main() {
     });
   });
 
+  group('newPersonalFrom and allergen corrections (BUT-2607)', () {
+    const allergens = {
+      'nötter': TriState.contains,
+      'gluten': TriState.free,
+      'mjölk': TriState.unknown,
+    };
+    final overrides = TagOverrides(
+      allergenOverrides: allergens,
+      dietaryOverrides: const {'vegansk': TriState.free},
+      addedTags: const {'egen'},
+      removedTags: const {'gryta'},
+      lastEditedAt: DateTime(2026, 12, 22),
+      lastEditedBy: 'someone-else',
+    );
+
+    Recipe copyOf(String createdBy, TagOverrides from) =>
+        RecipeFactory.newPersonalFrom(
+          RecipeFactory.createQuickPersonal(
+            title: 'Bullar',
+            ingredients: const ['mjöl'],
+            instructions: const ['baka'],
+          ).copyWith(createdBy: createdBy, tagOverrides: from),
+          ownerId: 'u1',
+          id: 'copy',
+        );
+
+    test("a copy of someone else's recipe has all of them and nothing "
+        'else', () {
+      expect(
+        copyOf('someone-else', overrides).tagOverrides,
+        const TagOverrides(allergenOverrides: allergens),
+      );
+    });
+
+    test('a copy has no corrections when the source has none for '
+        'allergens', () {
+      expect(
+        copyOf(
+          'someone-else',
+          const TagOverrides(addedTags: {'egen'}),
+        ).tagOverrides,
+        isNull,
+      );
+    });
+
+    test("the owner's own copy keeps every correction", () {
+      expect(copyOf('u1', overrides).tagOverrides, overrides);
+    });
+  });
+
   group('newPersonalFrom and baked-in parts (BUT-2519)', () {
     const sections = ['Pot au feu', 'Pot au feu', ''];
     const part = EmbeddedPart(

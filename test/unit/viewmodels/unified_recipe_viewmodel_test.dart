@@ -180,13 +180,6 @@ void main() {
         verify(() => mockRecipeService.initialize()).called(1);
       });
 
-      test('should expose all focused ViewModels', () {
-        // Assert
-        expect(viewModel.personal, isNotNull);
-        expect(viewModel.social, isNotNull);
-        expect(viewModel.query, isNotNull);
-      });
-
       test('should handle null service gracefully', () {
         // Act & Assert - should not throw
         expect(() => UnifiedRecipeViewModel(), returnsNormally);

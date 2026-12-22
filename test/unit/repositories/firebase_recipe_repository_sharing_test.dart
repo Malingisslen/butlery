@@ -450,13 +450,22 @@ void main() {
       return turnOn();
     }
 
-    test('on: only CONTAINS stays where members read it', () async {
+    test('on: every allergen correction stays where members read it', () async {
       await seed(_fullCore());
 
       final shared = await turnOn();
 
       final overrides = shared.tagOverrides!;
-      expect(overrides.allergenOverrides, {'nuts': TriState.contains});
+      expect(overrides.allergenOverrides, {
+        'nuts': TriState.contains,
+        'gluten': TriState.free,
+        'dairy': TriState.unknown,
+      });
+      expect((await storedCore())['tagOverrides']['allergenOverrides'], {
+        'nuts': 'contains',
+        'gluten': 'free',
+        'dairy': 'unknown',
+      });
       expect(overrides.dietaryOverrides, {'vegan': TriState.contains});
       expect(overrides.addedTags, isEmpty);
       expect(overrides.removedTags, isEmpty);
@@ -464,25 +473,41 @@ void main() {
         AllergenVerdict.forAllergen(shared, 'nuts').effective,
         TriState.contains,
       );
+      // The fixture's missing part would hold any FREE at UNKNOWN.
+      final whole = shared.copyWith(embeddedParts: const []);
+      expect(
+        AllergenVerdict.forAllergen(whole, 'gluten').effective,
+        TriState.free,
+      );
     });
 
-    test('on: a recipe with no CONTAINS shows members none', () async {
-      final shared = await onWith(
-        const TagOverrides(allergenOverrides: {'gluten': TriState.free}),
+    test('on: a lone "free from" is shared and stays after off', () async {
+      const free = {'gluten': TriState.free};
+      final shared = await onWith(const TagOverrides(allergenOverrides: free));
+
+      expect(shared.tagOverrides!.allergenOverrides, free);
+      expect((await turnOff()).tagOverrides!.allergenOverrides, free);
+    });
+
+    test('on: a recipe with only tag and diet corrections shows members '
+        'none', () async {
+      const own = TagOverrides(
+        dietaryOverrides: {'vegan': TriState.free},
+        addedTags: {'egen'},
       );
+      final shared = await onWith(own);
 
       expect(shared.tagOverrides, isNull);
-      expect((await turnOff()).tagOverrides!.allergenOverrides, {
-        'gluten': TriState.free,
-      });
+      expect((await turnOff()).tagOverrides, own);
     });
 
     test('off: a value set while shared wins, the rest comes back', () async {
       await onWith(
         const TagOverrides(
-          allergenOverrides: {
-            'gluten': TriState.free,
-            'dairy': TriState.free,
+          allergenOverrides: {'gluten': TriState.free},
+          dietaryOverrides: {
+            'vegan': TriState.free,
+            'vegetarian': TriState.free,
           },
           addedTags: {'egen', 'gammal'},
           removedTags: {'gryta'},
@@ -491,6 +516,7 @@ void main() {
       await recipeDoc().update({
         'core.tagOverrides': const TagOverrides(
           allergenOverrides: {'gluten': TriState.contains},
+          dietaryOverrides: {'vegan': TriState.contains},
           addedTags: {'gryta'},
           removedTags: {'gammal'},
         ).toJson(),
@@ -498,28 +524,31 @@ void main() {
 
       final overrides = (await turnOff()).tagOverrides!;
 
-      expect(overrides.allergenOverrides, {
-        'gluten': TriState.contains,
-        'dairy': TriState.free,
+      expect(overrides.allergenOverrides, {'gluten': TriState.contains});
+      expect(overrides.dietaryOverrides, {
+        'vegan': TriState.contains,
+        'vegetarian': TriState.free,
       });
       expect(overrides.addedTags, {'egen', 'gryta'});
       expect(overrides.removedTags, {'gammal'});
     });
 
-    test('off: a CONTAINS taken off while shared stays off', () async {
+    test('off: an allergen correction taken off while shared stays '
+        'off', () async {
       await onWith(
         const TagOverrides(
           allergenOverrides: {
             'nuts': TriState.contains,
             'gluten': TriState.free,
           },
+          addedTags: {'egen'},
         ),
       );
       await recipeDoc().update({'core.tagOverrides': null});
 
-      expect((await turnOff()).tagOverrides!.allergenOverrides, {
-        'gluten': TriState.free,
-      });
+      final overrides = (await turnOff()).tagOverrides!;
+      expect(overrides.allergenOverrides, isEmpty);
+      expect(overrides.addedTags, {'egen'});
     });
   });
 

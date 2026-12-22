@@ -320,11 +320,10 @@ void main() {
       'acknowledge on missing ping is a no-op (not-found swallowed)',
       () async {
         // Missing doc — should complete without throwing.
-        await service.acknowledge(
-          groupId: groupId,
-          pingId: 'never-existed',
+        await expectLater(
+          service.acknowledge(groupId: groupId, pingId: 'never-existed'),
+          completes,
         );
-        expect(true, isTrue); // reached here = no throw
       },
     );
   });

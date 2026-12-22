@@ -49,5 +49,10 @@
       "extraSteps": 2
     }
   },
+  "tags": {
+    "found": 141,
+    "knownLines": 474,
+    "freeVerdicts": 568
+  },
   "knownRed": []
 }

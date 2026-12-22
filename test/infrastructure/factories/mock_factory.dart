@@ -415,13 +415,8 @@ class MockFactory {
   }
 
   /// Create mock realtime sync service
-  static production.MockRealtimeSyncService createRealtimeSyncService({
-    bool isConnected = true,
-  }) {
-    final mock = production.MockRealtimeSyncService();
-    mock.setConnectionState(isConnected);
-    return mock;
-  }
+  static production.MockRealtimeSyncService createRealtimeSyncService() =>
+      production.MockRealtimeSyncService();
 
   /// Create mock social recipe service
   static production.MockSocialRecipeService createSocialRecipeService({

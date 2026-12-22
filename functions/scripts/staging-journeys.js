@@ -149,7 +149,8 @@ async function journeyRevokeOtherSessions({ db, auth, uid, email, revoke, fetchF
 /**
  * BUT-2590, against the DEPLOYED sign-in gate: an old unverified account is
  * refused, a pass admits one password re-check, that session can move the
- * address, and an account waiting for deletion can sign in to undo it.
+ * address, an account waiting for deletion can sign in to undo it, and a
+ * password reset lets the owner in (BUT-2613).
  */
 async function journeyUnverifiedReauth({ db, auth, uid, email, runId, writePass, deletionClaim, fetchFn, pauseMs, apiKey }) {
   const name = "unverified-reauth";
@@ -177,13 +178,13 @@ async function journeyUnverifiedReauth({ db, auth, uid, email, runId, writePass,
   if (!refused(again)) problems.push(`second use of the pass: ${again.error || "signed in"}`);
 
   const newEmail = syntheticEmail(`${runId}-unverified-new`);
+  const post = async (method, body) => {
+    const res = await fetchFn(`https://identitytoolkit.googleapis.com/v1/accounts:${method}?key=${apiKey}`,
+      { method: "POST", headers: { "content-type": "application/json", referer: STAGING_REFERER }, body: JSON.stringify(body) });
+    const json = await res.json();
+    return { json, error: res.ok ? null : (json.error && json.error.message) || `http ${res.status}` };
+  };
   if (withPass.s) {
-    const post = async (method, body) => {
-      const res = await fetchFn(`https://identitytoolkit.googleapis.com/v1/accounts:${method}?key=${apiKey}`,
-        { method: "POST", headers: { "content-type": "application/json", referer: STAGING_REFERER }, body: JSON.stringify(body) });
-      const json = await res.json();
-      return { json, error: res.ok ? null : (json.error && json.error.message) || `http ${res.status}` };
-    };
     // A password change revokes the older sessions; the one that made it must
     // still count as live, or the next re-check gets no pass.
     // Token validity is counted in whole seconds, hence the pause.
@@ -212,7 +213,17 @@ async function journeyUnverifiedReauth({ db, auth, uid, email, runId, writePass,
   await auth.setCustomUserClaims(uid, {});
   const after = await attempt(current);
   if (!refused(after)) problems.push(`after the undo: ${after.error || "signed in"}`);
-  return { name, ok: problems.length === 0, detail: problems.join("; ") || "refused without a pass, one re-check with it, address changed, undo possible" };
+
+  // BUT-2613: a refused owner whose verification mail is lost gets in through
+  // "Glömt lösenord", as the app's refusal text says.
+  const reset = new URL(await auth.generatePasswordResetLink(current.email));
+  const renewed = { ...current, password: `${current.password}3` };
+  const { error: resetError } = await post("resetPassword", { oobCode: reset.searchParams.get("oobCode"), newPassword: renewed.password });
+  if (resetError) problems.push(`choosing a new password: ${resetError}`);
+  if (!(await auth.getUser(uid)).emailVerified) problems.push("a password reset did not verify the address");
+  const recovered = await attempt(renewed);
+  if (!recovered.s) problems.push(`sign-in after a password reset: ${recovered.error}`);
+  return { name, ok: problems.length === 0, detail: problems.join("; ") || "refused without a pass, one re-check with it, address changed, undo possible, password reset lets the owner in" };
 }
 
 /** A plain JS value as a Firestore REST `Value`. */
@@ -388,6 +399,23 @@ function restPatch(fetchFn, path, fields, idToken, apiKey) {
   });
 }
 
+/** What the deployed report triggers write around a journey's report, best effort. */
+async function cleanUpReport(db, reportId, { moderatorUid, reporterUid, owner }) {
+  for (const [c, id] of [["moderation_decisions", reportId], ["reports", reportId], ["report_evidence", reportId],
+    ["admins", moderatorUid], ["system_events", `content_report_${reportId}`]]) {
+    await db.collection(c).doc(id).delete().catch(() => {});
+  }
+  await db.recursiveDelete(db.collection("user_moderation").doc(owner)).catch(() => {});
+  await db.recursiveDelete(db.collection("users").doc(owner)).catch(() => {});
+  for (const [c, f, v] of [["audit_logs", "resourceId", reportId], ["report_processing_markers", "reportId", reportId],
+    ["notification_history", "userId", reporterUid], ["notification_history", "userId", owner]]) {
+    try {
+      const found = await db.collection(c).where(f, "==", v).get();
+      await Promise.all(found.docs.map((d) => d.ref.delete().catch(() => {})));
+    } catch { /* best effort */ }
+  }
+}
+
 /**
  * BUT-2574: a moderator's own signed-in close must name them in
  * `moderation_decisions`. Prints whether it did, never the uid.
@@ -431,19 +459,83 @@ async function journeyReportCloseModerator({ db, auth, moderator, reporter, fetc
       detail: named ? "the signed-in close recorded its moderator" : `moderator recorded: ${row.moderatorId === null ? "none" : "someone else"}`,
     };
   } finally {
-    // What the deployed report triggers write beside the record, best effort.
-    await decision.delete().catch(() => {});
-    await db.collection("reports").doc(reportId).delete().catch(() => {});
-    await db.collection("admins").doc(moderator.uid).delete().catch(() => {});
-    await db.collection("system_events").doc(`content_report_${reportId}`).delete().catch(() => {});
-    await db.recursiveDelete(db.collection("user_moderation").doc(owner)).catch(() => {});
-    await db.recursiveDelete(db.collection("users").doc(owner)).catch(() => {});
-    for (const [c, f, v] of [["audit_logs", "resourceId", reportId], ["report_processing_markers", "reportId", reportId],
-      ["notification_history", "userId", reporter.uid], ["notification_history", "userId", owner]]) {
-      try {
-        const found = await db.collection(c).where(f, "==", v).get();
-        await Promise.all(found.docs.map((d) => d.ref.delete().catch(() => {})));
-      } catch { /* best effort */ }
+    await cleanUpReport(db, reportId, { moderatorUid: moderator.uid, reporterUid: reporter.uid, owner });
+  }
+}
+
+/**
+ * BUT-2566, against the DEPLOYED report triggers: a close gives the report its
+ * decision record's expiry, a reopen takes it off, a second close puts it back,
+ * deleting the closed report takes its event row, and a misattribution report
+ * gets no expiry.
+ */
+async function journeyClosedReportExpiry({ db, auth, moderator, reporter, reopen, fetchFn, apiKey, runId, pollMs, maxPolls, readLogs }) {
+  const name = "closed-report-expiry";
+  const owner = `e2e-owner-exp-${runId}`;
+  const ids = { ordinary: `e2e-expiry-${runId}`, disowned: `e2e-disowned-${runId}` };
+  const report = (id) => db.collection("reports").doc(id);
+  const read = async (ref) => (await ref.get()).data();
+  const started = new Date();
+  const until = async (probe) => {
+    for (let i = 0; i < maxPolls; i++) {
+      await sleep(pollMs);
+      if (await probe()) return true;
+    }
+    return false;
+  };
+  const failed = async (detail, service) =>
+    ({ name, ok: false, detail: readLogs ? `${detail}; trigger log: ${await readLogs(service, started)}` : detail });
+  try {
+    await db.collection("admins").doc(moderator.uid).set({ e2e: true, createdAt: new Date() });
+    for (const [id, reason] of [[ids.ordinary, "harassment"], [ids.disowned, "misattribution"]]) {
+      await report(id).set({
+        reporterId: reporter.uid,
+        contentType: "comment",
+        contentId: `e2e-comment-${runId}`,
+        contentOwnerId: owner,
+        reason,
+        status: "actioned",
+        createdAt: new Date(),
+      });
+    }
+    const session = await appSession(auth, fetchFn, moderator, apiKey);
+    const close = async (id) => {
+      const res = await restPatch(fetchFn, `reports/${id}`, { status: "closed" }, session.idToken, apiKey);
+      if (!res.ok) throw new Error(`close refused: http ${res.status} ${(await res.text()).slice(0, 200)}`);
+    };
+    const hasRecordsExpiry = async () => {
+      const record = await read(db.collection("moderation_decisions").doc(ids.ordinary));
+      const stored = await read(report(ids.ordinary));
+      return Boolean(record && record.expireAt && stored && stored.expireAt &&
+        stored.expireAt.toMillis() === record.expireAt.toMillis());
+    };
+
+    await close(ids.ordinary);
+    if (!(await until(hasRecordsExpiry))) return failed("the closed report never got its decision's expiry", "onreportdecision");
+    const days = ((await read(report(ids.ordinary))).expireAt.toMillis() - started.getTime()) / 86400000;
+    if (days < 364 || days > 366) return { name, ok: false, detail: `the expiry is ${Math.round(days)} days out, not 365` };
+
+    await reopen(db, moderator.uid, ids.ordinary);
+    const open = await read(report(ids.ordinary));
+    if (open.status === "closed" || "expireAt" in open) return { name, ok: false, detail: "the reopened report still has an expiry" };
+
+    await close(ids.ordinary);
+    if (!(await until(hasRecordsExpiry))) return failed("the second close gave no expiry", "onreportdecision");
+
+    await close(ids.disowned);
+    if (!(await until(() => exists(db.collection("moderation_decisions").doc(ids.disowned))))) {
+      return failed("no decision record for the misattribution report", "onreportdecision");
+    }
+    if ("expireAt" in (await read(report(ids.disowned)))) return { name, ok: false, detail: "the misattribution report got an expiry" };
+
+    const event = db.collection("system_events").doc(`content_report_${ids.ordinary}`);
+    await event.set({ e2e: true, createdAt: new Date() });
+    await report(ids.ordinary).delete();
+    if (!(await until(async () => !(await exists(event))))) return failed("the event row outlived its closed report", "onreportevidencelifecycle");
+    return { name, ok: true, detail: "expiry set on close, off on reopen, back on re-close; event row gone with the report; misattribution kept" };
+  } finally {
+    for (const id of Object.values(ids)) {
+      await cleanUpReport(db, id, { moderatorUid: moderator.uid, reporterUid: reporter.uid, owner });
     }
   }
 }
@@ -496,6 +588,45 @@ async function journeyMenuForgedCreator({ db, auth, sharer, named, fetchFn, apiK
   }
 }
 
+/**
+ * BUT-2600: a teen who states their age leaves people-search, and stops being a
+ * minor in the weekly pass once the year they turn 18 is over. The pass runs its
+ * real query, so it also shows that staging has the indexes it needs.
+ */
+async function journeyTeenProfile({ db, uid, verifyAge, releaseGrownUps, hashUid }) {
+  const name = "teen-profile";
+  const user = db.collection("users").doc(uid);
+  const settings = user.collection("settings").doc("preferences");
+  const profile = db.collection("public_profiles").doc(uid);
+  const read = async (ref) => (await ref.get()).data() || {};
+  const year = new Date().getFullYear();
+  const problems = [];
+  try {
+    await user.set({ e2e: true, createdAt: new Date() });
+    await profile.set({ userId: uid, displayName: "E2E", isSearchable: true, e2e: true });
+
+    // Turns 18 this year, so still a minor until New Year.
+    const verdict = await verifyAge(uid, year - 18);
+    if (!verdict.compliant || !verdict.isMinor) problems.push("the age check did not call them a minor");
+    if ((await read(user)).isMinor !== true) problems.push("not marked as a minor on the account");
+    if ((await read(settings)).isMinor !== true) problems.push("not marked as a minor in the settings");
+    if ((await read(profile)).isSearchable !== false) problems.push("still searchable after the age check");
+
+    await releaseGrownUps();
+    if ((await read(user)).isMinor !== true) problems.push("released before the year was over");
+
+    await user.update({ birthYear: year - 19 });
+    await releaseGrownUps();
+    if ((await read(user)).isMinor !== false) problems.push("still a minor on the account the year after");
+    if ((await read(settings)).isMinor !== false) problems.push("still a minor in the settings the year after");
+    if ((await read(profile)).isSearchable !== false) problems.push("the release changed their search choice");
+    return { name, ok: problems.length === 0, detail: problems.join("; ") || "out of search at the age check, minor for the whole year, released the year after" };
+  } finally {
+    await profile.delete().catch(() => {});
+    await db.collection("audit_logs").doc(`consent_age_verification_${hashUid(uid)}`).delete().catch(() => {});
+  }
+}
+
 async function withSyntheticAccount({ auth, db, runId, suffix }, body) {
   const email = syntheticEmail(`${runId}-${suffix}`);
   const user = await auth.createUser({ email, emailVerified: true, disabled: false });
@@ -509,7 +640,7 @@ async function withSyntheticAccount({ auth, db, runId, suffix }, body) {
   }
 }
 
-async function runJourneys({ db, auth, storage, runId, injectFailure, deletion, erasure, sessions }) {
+async function runJourneys({ db, auth, storage, runId, injectFailure, deletion, erasure, sessions, teen }) {
   const results = [];
   const run = async (suffix, journey) => {
     try {
@@ -532,6 +663,7 @@ async function runJourneys({ db, auth, storage, runId, injectFailure, deletion, 
   await run("erasure", (uid, email) =>
     journeyErasure({ db, auth, storage, uid, email, erase: erasure.erase }),
   );
+  if (teen) await run("teen-profile", (uid) => journeyTeenProfile({ db, uid, ...teen }));
   if (sessions) {
     await run("revoke-other-sessions", (uid, email) =>
       journeyRevokeOtherSessions({ db, auth, uid, email, revoke: sessions.revoke, fetchFn: sessions.fetchFn, pauseMs: sessions.pauseMs, apiKey: sessions.apiKey }),
@@ -571,6 +703,10 @@ async function runJourneys({ db, auth, storage, runId, injectFailure, deletion, 
     const common = { db, auth, runId, fetchFn: sessions.fetchFn, apiKey: sessions.apiKey, pollMs: 2000, maxPolls: 45, readLogs: sessions.readLogs };
     await pair("report-close-moderator", "mod", "mod-reporter", (moderator, reporter) =>
       journeyReportCloseModerator({ ...common, moderator, reporter }));
+    if (sessions.reopen) {
+      await pair("closed-report-expiry", "exp-mod", "exp-reporter", (moderator, reporter) =>
+        journeyClosedReportExpiry({ ...common, moderator, reporter, reopen: sessions.reopen }));
+    }
     await pair("menu-forged-creator", "menu-sharer", "menu-named", (sharer, named) =>
       journeyMenuForgedCreator({ ...common, sharer, named }));
   }
@@ -598,9 +734,14 @@ async function main() {
   const del = require("../lib/account/request-account-deletion");
   const { Collections } = require("../lib/shared/collections");
 
+  const db = getFirestore();
+  const auth = getAuth();
+  const { runVerifySignupAgeWithDeps } = require("../lib/account/verify-signup-age");
+  const { runReleaseGrownUpMinors } = require("../lib/account/release-grown-up-minors");
+
   const results = await runJourneys({
-    db: getFirestore(),
-    auth: getAuth(),
+    db,
+    auth,
     storage: getStorage(),
     runId: `${Date.now().toString(36)}`,
     injectFailure,
@@ -611,9 +752,15 @@ async function main() {
       claim: sched.DELETION_CLAIM,
     },
     erasure: { erase: del.runAccountDeletionWithDeps },
+    teen: {
+      verifyAge: (uid, birthYear) => runVerifySignupAgeWithDeps({ db, auth }, uid, birthYear, { guest: false }),
+      releaseGrownUps: () => runReleaseGrownUpMinors(db),
+      hashUid: require("../lib/shared/hash-uid").hashUid,
+    },
     sessions: {
       revoke: require("../lib/account/revoke-other-sessions").runRevokeOtherSessions,
       writePass: require("../lib/account/sign-in-pass").writeSignInPass,
+      reopen: require("../lib/moderation/reopen-report").runReopenReportWithDb,
       fetchFn: fetch,
       apiKey: stagingWebApiKey(),
       pauseMs: 1500,
@@ -635,4 +782,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { runJourneys, journeyDeletionGrace, journeyErasure, journeyRevokeOtherSessions, journeyUnverifiedReauth, journeyHouseholdRecipeGrant, journeyReportCloseModerator, journeyMenuForgedCreator, isoWeekKey, restValue, syntheticEmail, parseArgs };
+module.exports = { runJourneys, journeyDeletionGrace, journeyErasure, journeyRevokeOtherSessions, journeyUnverifiedReauth, journeyHouseholdRecipeGrant, journeyReportCloseModerator, journeyClosedReportExpiry, journeyMenuForgedCreator, journeyTeenProfile, isoWeekKey, restValue, syntheticEmail, parseArgs };

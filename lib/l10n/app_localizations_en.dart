@@ -1123,9 +1123,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatDeleteMessage => 'Delete message';
 
   @override
-  String get statusConnecting => 'Connecting …';
-
-  @override
   String get statusSaving => 'Saving …';
 
   @override
@@ -9577,9 +9574,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorNoEditPermission => 'No edit permission';
 
   @override
-  String get errorNoInternetConnection => 'No internet connection';
-
-  @override
   String get errorNoRecipesAvailable =>
       'No recipes available. Add recipes first.';
 
@@ -10002,12 +9996,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get statusDisconnected => 'Disconnected';
-
-  @override
-  String get statusCheckingConnection => 'Checking connection …';
-
-  @override
-  String get statusReconnecting => 'Reconnecting …';
 
   @override
   String get statusDone => 'Done.';
@@ -14145,9 +14133,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pantryShowRecipes => 'Show recipes';
-
-  @override
-  String get pantryRecipesPromptExpiring => 'Want recipe ideas that use them?';
 
   @override
   String get pantryRecipesTitle => 'Recipes with what you have';
@@ -21467,6 +21452,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeSaveNeedsInstruction => 'Add at least one step to save.';
+
+  @override
+  String get saveBlockedTitleTooShort => 'The title is too short';
+
+  @override
+  String get saveBlockedTitleTooLong => 'The title is too long';
+
+  @override
+  String get saveBlockedTitleNotAllowed =>
+      'The title has a word that is not allowed';
+
+  @override
+  String get saveBlockedDescriptionTooLong => 'The description is too long';
+
+  @override
+  String get saveBlockedDescriptionNotAllowed =>
+      'The description has a word that is not allowed';
 
   @override
   String saveBlockedStepTooLong(int n) {

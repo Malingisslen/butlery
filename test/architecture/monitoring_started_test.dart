@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// BUT-2585: `ConnectivityMonitoringService.startMonitoring()` had no caller, so
 /// the service kept its "online" defaults for the whole life of the app.
-/// A public `start…Monitoring` method exists to be called by someone else, so
-/// one nobody calls is a dead switch.
+/// A public `start…Monitoring` or `initialize…Monitoring` method exists to be
+/// called by someone else, so one nobody calls is a dead switch.
 void main() {
   final libFiles = Directory('lib')
       .listSync(recursive: true)
@@ -18,12 +18,12 @@ void main() {
   };
 
   final definition = RegExp(
-    r'^\s*(?:void|Future<void>)\s+(start\w*Monitoring)\(',
+    r'^\s*(?:void|Future<void>)\s+((?:start|initialize)\w*Monitoring)\(',
     multiLine: true,
   );
 
   test(
-    'every public start…Monitoring method has a caller outside its file',
+    'every public start…/initialize…Monitoring method has a caller outside its file',
     () {
       final dead = <String>[];
       sources.forEach((path, text) {

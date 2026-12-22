@@ -14,6 +14,9 @@ import {
   getGeminiClient,
   getTextModel,
   getIngredientLinesModel,
+  getIngredientLinesFallbackModel,
+  getTextFallbackModel,
+  getVisionClient,
   extractResponseText,
   parseRecipeResponse,
   parseIngredientLinesResponse,
@@ -24,7 +27,12 @@ import {
   MODEL_ID,
   OCR_RETRY_SYSTEM_PROMPT_RULES,
 } from "./gemini-client";
-import { describeError } from "./gemini-sdk";
+import {
+  describeError,
+  isModelNotFoundError,
+  type GeminiRequest,
+  type GeminiResponse,
+} from "./gemini-sdk";
 import { getPromptsConfig } from "./prompts-config";
 import { resolvePromptBucket } from "../shared/prompt-ab-bucket";
 import { withRateLimit } from "../middleware/rate_limiter";
@@ -181,6 +189,8 @@ export async function runStructureRecipe(
   let experimentBucket: number | undefined;
   let promptVariant: string | undefined;
   let promptVersionForTiming: string | undefined;
+  // The text model until the NOT_FOUND fallback answered instead.
+  let usedModelId: string = MODEL_ID;
 
   const emitTiming = (success: boolean, extra?: Record<string, unknown>): void => {
     logger.info("structure_recipe.complete", {
@@ -189,7 +199,7 @@ export async function runStructureRecipe(
       textLength,
       mode,
       success,
-      modelId: MODEL_ID,
+      modelId: usedModelId,
       ...(extra ?? {}),
       // BUT-626: emit bucket alongside promptVersion in the SAME event so a single
       // Cloud Logging / BigQuery query can slice quality deltas per bucket+version.
@@ -256,13 +266,7 @@ export async function runStructureRecipe(
       };
     }
 
-    const client = getGeminiClient();
     const isIngredientLines = mode === "ingredientLines";
-
-    // Get the appropriate model (with schema baked in)
-    const model = isIngredientLines
-      ? getIngredientLinesModel(client)
-      : getTextModel(client);
 
     // Scrub PII before sending to LLM
     const cleanText = scrubPii(text);
@@ -322,13 +326,18 @@ export async function runStructureRecipe(
       `[structureRecipe] Processing ${text.length} chars in ${mode} mode for user ${authUidHash} (prompt v${promptVersion}, source=${prompts.source})`
     );
 
-    // Call Vertex AI Gemini (EU residency — see VERTEX_LOCATION)
-    const response = await model.generateContent({
-      contents: [
-        { role: "user", parts: [{ text: userPrompt }] },
-      ],
-      systemInstruction: systemPrompt,
-    });
+    // Call Vertex AI Gemini (EU residency — see VERTEX_LOCATION and
+    // VISION_LOCATION)
+    const { response, modelId } = await generateWithFallback(
+      isIngredientLines,
+      {
+        contents: [
+          { role: "user", parts: [{ text: userPrompt }] },
+        ],
+        systemInstruction: systemPrompt,
+      }
+    );
+    usedModelId = modelId;
 
     const content = extractResponseText(response);
 
@@ -351,7 +360,7 @@ export async function runStructureRecipe(
         error: "Inget svar från AI-tjänsten.",
         estimatedCost: 0.01,
         promptVersion,
-        modelId: MODEL_ID,
+        modelId: usedModelId,
       };
     }
 
@@ -359,7 +368,7 @@ export async function runStructureRecipe(
     const actualCost = calculateGeminiCost(
       response.usageMetadata,
       undefined,
-      pricingForModel(MODEL_ID),
+      pricingForModel(usedModelId),
     );
 
     // BUT-1451: capture the (scrubbed) input + raw output of this paid call
@@ -376,7 +385,7 @@ export async function runStructureRecipe(
       promptVariant,
       domain: domainFromUrl(cleanSourceUrl),
       authUidHash,
-      modelId: MODEL_ID,
+      modelId: usedModelId,
       promptTokenCount: usage?.promptTokenCount,
       candidatesTokenCount: usage?.candidatesTokenCount,
     });
@@ -392,7 +401,7 @@ export async function runStructureRecipe(
           error: "Kunde inte tolka AI-svaret som ingredienser.",
           estimatedCost: actualCost,
           promptVersion,
-          modelId: MODEL_ID,
+          modelId: usedModelId,
         };
       }
 
@@ -429,7 +438,7 @@ export async function runStructureRecipe(
         },
         estimatedCost: actualCost,
         promptVersion,
-        modelId: MODEL_ID,
+        modelId: usedModelId,
       };
     }
 
@@ -449,7 +458,7 @@ export async function runStructureRecipe(
           "Den här sidan ser inte ut som ett recept. Prova en annan URL eller klistra in texten manuellt.",
         estimatedCost: actualCost,
         promptVersion,
-        modelId: MODEL_ID,
+        modelId: usedModelId,
       };
     }
 
@@ -464,7 +473,7 @@ export async function runStructureRecipe(
         error: "Kunde inte tolka AI-svaret som ett recept.",
         estimatedCost: actualCost,
         promptVersion,
-        modelId: MODEL_ID,
+        modelId: usedModelId,
       };
     }
 
@@ -484,7 +493,7 @@ export async function runStructureRecipe(
       recipe,
       estimatedCost: actualCost,
       promptVersion,
-      modelId: MODEL_ID,
+      modelId: usedModelId,
     };
   } catch (error) {
     // BUT-566 / ADR-001: server fails fast; the client (llm_tier.dart:120-128)
@@ -519,6 +528,39 @@ export async function runStructureRecipe(
 // =============================================================================
 // Helper Functions
 // =============================================================================
+
+/**
+ * One call to the text model, and on NOT_FOUND (the model was retired, or this
+ * project is not served it) one to the fallback model, still inside the EU.
+ * Every other error propagates: retries belong to the app (ADR-001).
+ */
+async function generateWithFallback(
+  isIngredientLines: boolean,
+  request: GeminiRequest
+): Promise<{ response: GeminiResponse; modelId: string }> {
+  const client = getGeminiClient();
+  const model = isIngredientLines
+    ? getIngredientLinesModel(client)
+    : getTextModel(client);
+  try {
+    return { response: await model.generateContent(request), modelId: MODEL_ID };
+  } catch (error) {
+    if (!isModelNotFoundError(error)) throw error;
+    const fallbackClient = getVisionClient();
+    const fallback = isIngredientLines
+      ? getIngredientLinesFallbackModel(fallbackClient)
+      : getTextFallbackModel(fallbackClient);
+    logger.warn("structure_recipe.text_model_not_found", {
+      event: "structure_recipe.text_model_not_found",
+      failedModelId: MODEL_ID,
+      modelId: fallback.id,
+    });
+    return {
+      response: await fallback.generateContent(request),
+      modelId: fallback.id,
+    };
+  }
+}
 
 function buildExtractionPrompt(text: string, sourceUrl?: string): string {
   let prompt = `Extrahera receptet från följande text:\n\n${text}`;

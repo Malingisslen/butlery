@@ -57,6 +57,7 @@ void main() {
     when(() => scope.changes).thenAnswer((_) => scopeChanges.stream);
     when(() => scope.invalidate()).thenReturn(null);
     when(() => repository.householdId).thenReturn(_hid);
+    when(() => repository.answeredByServer).thenReturn(false);
     when(() => repository.watch()).thenAnswer((_) => rows.stream);
     feed = HouseholdListFeed(
       scope: () => scope,
@@ -298,9 +299,10 @@ void main() {
       },
     );
 
-    test('data between two denials clears the mark, so the second denial '
-        'asks again instead of giving up', () async {
+    test('data from the server between two denials clears the mark, so the '
+        'second denial asks again instead of giving up', () async {
       freshStreamPerWatch();
+      when(() => repository.answeredByServer).thenReturn(true);
       answerStanding(_standing());
       await start();
 
@@ -319,6 +321,52 @@ void main() {
       verify(() => scope.invalidate()).called(2);
       expect(emitted.whereType<UnifiedShoppingList>(), hasLength(1));
       expect(emitted.last, isNotNull);
+    });
+
+    test(
+      'cached rows before every refusal still end after two (BUT-2615)',
+      () async {
+        freshStreamPerWatch();
+        answerStanding(_standing());
+        when(
+          () => scope.invalidate(),
+        ).thenAnswer((_) => scopeChanges.add(null));
+        await start();
+
+        for (var i = 0; i < 5; i++) {
+          if (!listens.last.hasListener) break;
+          listens.last.add([
+            UnifiedShoppingItem(id: 'r1', name: 'Mjölk', amount: 1),
+          ]);
+          denyLatest();
+          await pumpEventQueue();
+        }
+
+        expect(listens, hasLength(2));
+        verify(() => scope.invalidate()).called(1);
+        expect(emitted.last, isNull);
+      },
+    );
+
+    test('a person who left and joined again is asked about anew at the next '
+        'refusal', () async {
+      freshStreamPerWatch();
+      answerStanding(_standing());
+      await start();
+      denyLatest();
+      await pumpEventQueue();
+      answerStanding(null);
+      scopeChanges.add(null);
+      await pumpEventQueue();
+
+      answerStanding(_standing());
+      scopeChanges.add(null);
+      await pumpEventQueue();
+      expect(listens, hasLength(2));
+      denyLatest();
+      await pumpEventQueue();
+
+      verify(() => scope.invalidate()).called(2);
     });
 
     test('a person who left after a permission-denied loses the list still '

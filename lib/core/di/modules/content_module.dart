@@ -91,6 +91,8 @@ import 'package:butlery/services/share_service.dart';
 import 'package:butlery/services/storage_service.dart';
 import 'package:butlery/services/image_picker_service.dart';
 import 'package:butlery/services/upload/image_upload_service.dart';
+import 'package:butlery/services/upload/upload_retry_manager.dart';
+import 'package:butlery/services/connectivity_monitoring_service.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/backup_service.dart';
 import 'package:butlery/services/social_media_extractor.dart';
@@ -501,6 +503,9 @@ class ContentModule implements DIModule {
         neuralLineClassifier: app<NeuralLineClassifier>(),
         getFeatureFlags: () => container.isRegistered<FeatureFlagService>()
             ? container<FeatureFlagService>()
+            : null,
+        knownIngredients: () => app.isRegistered<IngredientRegistryService>()
+            ? app<IngredientRegistryService>().allIngredients
             : null,
         cacheDao: () => app<OfflineService>().database.cacheDao,
         parseTracker: () => app<AnalyticsService>().parse,
@@ -918,9 +923,20 @@ class ContentModule implements DIModule {
       );
 
       // Image upload service for upload coordination with retry and progress
-      container.registerLazySingleton<ImageUploadService>(
-        () => ImageUploadService(storageService: container<StorageService>()),
-      );
+      container.registerLazySingleton<ImageUploadService>(() {
+        final retryManager = UploadRetryManager();
+        // SocialModule registers and starts it. Both services are app-scoped,
+        // so the listener needs no removal at logout.
+        if (container.isRegistered<ConnectivityMonitoringService>()) {
+          retryManager.initializeConnectivityMonitoring(
+            container<ConnectivityMonitoringService>(),
+          );
+        }
+        return ImageUploadService(
+          storageService: container<StorageService>(),
+          retryManager: retryManager,
+        );
+      });
 
       // Backup service for recipe data export and import
       container.registerLazySingleton<BackupService>(

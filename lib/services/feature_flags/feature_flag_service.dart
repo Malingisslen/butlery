@@ -34,6 +34,11 @@ class FeatureFlagService {
 
   /// Default flag values - used when Remote Config is unavailable or flag not set
   static const Map<String, dynamic> _defaults = {
+    // Read by LlmService.isAvailable. A key with no default reads as false,
+    // which would switch AI import off wherever Remote Config never set it.
+    'ai_enabled': true,
+    'llm_parser_enabled': true,
+
     // Phase 2 Scalability Flags
     'enable_reference_shared_content': true,
 

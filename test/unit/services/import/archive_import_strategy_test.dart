@@ -45,7 +45,6 @@ void main() {
     group('Initialization', () {
       test('should create strategy with correct metadata', () {
         // Assert
-        expect(strategy, isNotNull);
         expect(strategy.strategyName, equals('Archive Import'));
         expect(strategy.description, contains('curated recipe archive'));
         expect(strategy.inputExample, contains('archive:'));
@@ -169,16 +168,11 @@ void main() {
         expect(result.errorMessage, contains('not found'));
       });
 
-      test('should handle non-numeric ID', () async {
-        // Arrange
-        const input = 'archive:abc';
+      test('a text after the prefix that matches no title fails', () async {
+        final result = await strategy.import('archive:zzqq-ingen-traff');
 
-        // Act
-        final result = await strategy.import(input);
-
-        // Assert
-        // Should attempt to search by name when not numeric
-        expect(result, isNotNull);
+        expect(result.isSuccess, isFalse);
+        expect(result.recipe, isNull);
       });
     });
 
@@ -201,28 +195,13 @@ void main() {
         }
       });
 
-      test('should handle Swedish characters in recipe names', () async {
-        // Arrange
-        const input = 'archive:Köttbullar';
-
-        // Act
-        final result = await strategy.import(input);
-
-        // Assert
-        expect(result, isNotNull);
-        // Result depends on whether Köttbullar exists in RecipeSeeds
-      });
-
       test('should handle partial name matches', () async {
-        // Arrange
-        const input = 'archive:Pasta';
+        final title = strategy.getAvailableRecipes().first.title;
+        final part = title.substring(1, title.length - 1).toUpperCase();
 
-        // Act
-        final result = await strategy.import(input);
+        final result = await strategy.import('archive:$part');
 
-        // Assert
-        expect(result, isNotNull);
-        // Should find first matching recipe containing "Pasta"
+        expect(result.recipe?.title.toUpperCase(), contains(part));
       });
 
       test('should handle non-existent recipe name', () async {
@@ -347,21 +326,26 @@ void main() {
       });
 
       test('should combine multiple search criteria', () async {
-        // Arrange
-        final tags = strategy.getAvailableTags();
-        final mealTypes = strategy.getAvailableMealTypes();
+        final wanted = strategy.getAvailableRecipes().firstWhere(
+          (r) =>
+              (r.personalTagIds?.isNotEmpty ?? false) && r.timeMinutes != null,
+        );
+        final tag = wanted.personalTagIds!.first;
 
-        if (tags.isNotEmpty && mealTypes.isNotEmpty) {
-          // Act
-          final results = await strategy.importBySearch(
-            tags: [tags.first],
-            mealType: mealTypes.first,
-            maxTimeMinutes: 60,
+        final results = await strategy.importBySearch(
+          tags: [tag],
+          mealType: wanted.mealType,
+          maxTimeMinutes: wanted.timeMinutes,
+        );
+
+        expect(results.map((r) => r.recipe!.title), contains(wanted.title));
+        for (final result in results) {
+          expect(result.recipe!.personalTagIds, contains(tag));
+          expect(result.recipe!.mealType, wanted.mealType);
+          expect(
+            result.recipe!.timeMinutes,
+            lessThanOrEqualTo(wanted.timeMinutes!),
           );
-
-          // Assert
-          expect(results, isNotNull);
-          // Results depend on actual recipe data matching all criteria
         }
       });
 
@@ -388,50 +372,22 @@ void main() {
     });
 
     group('Swedish Content Support', () {
-      test('should handle Swedish measurement units', () async {
-        // Arrange
-        // Use an actual recipe name instead of numeric ID
-        final recipes = strategy.getAvailableRecipes();
-        final input = recipes.isNotEmpty ? recipes.first.title : 'Pasta';
+      test('should keep the ingredient lines unchanged', () async {
+        final source = strategy.getAvailableRecipes().first;
 
-        // Act
-        final result = await strategy.import(input);
+        final result = await strategy.import('archive:${source.title}');
 
-        // Assert
-        if (result.isSuccess && result.recipe != null) {
-          final recipe = result.recipe!;
-          // Check if Swedish measurements are preserved
-          final swedishUnits = ['dl', 'msk', 'tsk', 'krm'];
-          recipe.ingredients.any((ingredient) {
-            return swedishUnits.any(
-              (unit) => ingredient.toLowerCase().contains(unit),
-            );
-          });
-          // May or may not have Swedish units depending on recipe
-          expect(recipe.ingredients, isNotEmpty);
-        }
+        expect(result.recipe?.ingredients, source.ingredients);
       });
 
       test('should preserve Swedish characters in imported recipes', () async {
-        // Arrange
-        final recipes = strategy.getAvailableRecipes();
-        final swedishRecipe = recipes.firstWhere(
+        final source = strategy.getAvailableRecipes().firstWhere(
           (r) => r.title.contains(RegExp(r'[åäöÅÄÖ]')),
-          orElse: () => recipes.first,
         );
-        final input = 'archive:${swedishRecipe.title}';
 
-        // Act
-        final result = await strategy.import(input);
+        final result = await strategy.import('archive:${source.title}');
 
-        // Assert
-        if (result.isSuccess && result.recipe != null) {
-          final title = result.recipe!.title;
-          // Check that Swedish characters are preserved
-          if (swedishRecipe.title.contains(RegExp(r'[åäöÅÄÖ]'))) {
-            expect(title, contains(RegExp(r'[åäöÅÄÖ]')));
-          }
-        }
+        expect(result.recipe?.title, source.title);
       });
     });
 

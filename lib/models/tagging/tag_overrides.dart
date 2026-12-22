@@ -190,30 +190,32 @@ class TagOverrides {
   }
 
   /// What members of a shared recipe read, and what is kept for its owner
-  /// (BUT-2607). A CONTAINS is a warning, so it stays where members read it;
-  /// the others can hide a warning from them. A CONTAINS is not kept as well:
-  /// one taken off meanwhile would come back.
+  /// (BUT-2607). Every allergen correction is shared, "free from" included
+  /// (Malin 2026-12-22); of the dietary ones only CONTAINS. What is shared is
+  /// not kept as well: a correction taken off meanwhile would come back.
   ({TagOverrides? shared, TagOverrides? kept}) splitForSharing() {
-    Map<String, TriState> where(
-      Map<String, TriState> from, {
-      required bool contains,
-    }) => {
-      for (final MapEntry(:key, :value) in from.entries)
+    Map<String, TriState> diets({required bool contains}) => {
+      for (final MapEntry(:key, :value) in dietaryOverrides.entries)
         if ((value == TriState.contains) == contains) key: value,
     };
     final kept = copyWith(
-      allergenOverrides: where(allergenOverrides, contains: false),
-      dietaryOverrides: where(dietaryOverrides, contains: false),
+      allergenOverrides: const {},
+      dietaryOverrides: diets(contains: false),
     );
     if (!kept.hasManualEdits) return (shared: this, kept: null);
     final shared = copyWith(
-      allergenOverrides: where(allergenOverrides, contains: true),
-      dietaryOverrides: where(dietaryOverrides, contains: true),
+      dietaryOverrides: diets(contains: true),
       addedTags: const {},
       removedTags: const {},
     );
     return (shared: shared.hasManualEdits ? shared : null, kept: kept);
   }
+
+  /// The allergen corrections alone, without who made them, for a copy another
+  /// user saves. Null when there are none.
+  TagOverrides? get forAnotherOwner => allergenOverrides.isEmpty
+      ? null
+      : TagOverrides(allergenOverrides: allergenOverrides);
 
   /// These corrections with [older] filling in what they do not say.
   TagOverrides over(TagOverrides? older) => older == null

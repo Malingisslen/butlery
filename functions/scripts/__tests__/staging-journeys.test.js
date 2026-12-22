@@ -213,6 +213,54 @@ const withAuth = (env, w) => Object.assign(env.auth, {
     assert.doesNotMatch(r.detail, /mod1/);
   });
 
+  // The deployed triggers and the reopen, each able to fail in one named way.
+  const expiryWorld = (env, fault) => {
+    const stamp = () => { const ms = Date.now() + 365 * 86400000; return { toMillis: () => ms }; };
+    const reports = env.db.collection("reports");
+    const collection = env.db.collection;
+    env.db.collection = (c) => ({ ...collection(c), doc: (id) => {
+      const ref = collection(c).doc(id);
+      return c !== "reports" ? ref : { ...ref, delete: async () => {
+        await ref.delete();
+        if (fault !== "event") await collection("system_events").doc(`content_report_${id}`).delete();
+      } };
+    } });
+    const fetchFn = triggerWorld(env, async (url) => {
+      const id = /reports\/([^?]+)/.exec(url)[1];
+      const expireAt = stamp();
+      await collection("moderation_decisions").doc(id).set({ expireAt });
+      const { expireAt: _old, ...rest } = (await reports.doc(id).get()).data();
+      const dated = fault === "disowned" || (fault !== "close" && rest.reason !== "misattribution");
+      await reports.doc(id).set({ ...rest, status: "closed", ...(dated ? { expireAt } : {}) });
+    });
+    const reopen = async (db, uid, id) => {
+      const { expireAt, ...rest } = (await reports.doc(id).get()).data();
+      await reports.doc(id).set({ ...rest, status: "actioned", ...(fault === "reopen" ? { expireAt } : {}) });
+    };
+    return { fetchFn, reopen };
+  };
+  const runExpiry = (env, fault) => {
+    const { fetchFn, reopen } = expiryWorld(env, fault);
+    return journeys.journeyClosedReportExpiry({ ...pairArgs(env, fetchFn), reopen,
+      moderator: { uid: "mod1", email: "m" }, reporter: { uid: "rep1", email: "r" } });
+  };
+
+  await test("closed-report-expiry: green when every step holds, nothing left", async () => {
+    const env = makeEnv();
+    const r = await runExpiry(env);
+    assert.ok(r.ok, r.detail);
+    assert.strictEqual(env.docs.size, 0, [...env.docs.keys()].join(","));
+  });
+
+  for (const [fault, says] of [["close", /never got its decision's expiry/], ["reopen", /reopened report still has/],
+    ["disowned", /misattribution report got an expiry/], ["event", /event row outlived/]]) {
+    await test(`closed-report-expiry: red when "${fault}" fails`, async () => {
+      const r = await runExpiry(makeEnv(), fault);
+      assert.strictEqual(r.ok, false);
+      assert.match(r.detail, says);
+    });
+  }
+
   await test("menu-forged-creator: green when only the forged name goes, nothing left", async () => {
     const env = makeEnv();
     const fetchFn = triggerWorld(env, async () => {
@@ -236,6 +284,52 @@ const withAuth = (env, w) => Object.assign(env.auth, {
       sharer: { uid: "sharer1", email: "s" }, named: { uid: "named1", email: "n" } });
     assert.strictEqual(r.ok, false);
     assert.match(r.detail, /forged name still on the menu/);
+  });
+
+  const teenFor = (env, { hides = true, releasesAt = 19 } = {}) => {
+    const year = new Date().getFullYear();
+    const mark = async (uid, v) => {
+      const user = env.db.collection("users").doc(uid);
+      await user.update(v);
+      await user.collection("settings").doc("preferences").update(v);
+    };
+    return {
+      hashUid: (uid) => `h-${uid}`,
+      verifyAge: async (uid, birthYear) => {
+        await mark(uid, { birthYear, isMinor: true });
+        if (hides) await env.db.collection("public_profiles").doc(uid).update({ isSearchable: false });
+        await env.db.collection("audit_logs").doc(`consent_age_verification_h-${uid}`).set({});
+        return { compliant: true, isMinor: true };
+      },
+      releaseGrownUps: async () => {
+        for (const uid of env.users.keys()) {
+          const { birthYear } = env.docs.get(`users/${uid}`);
+          if (year - birthYear >= releasesAt) await mark(uid, { isMinor: false });
+        }
+      },
+    };
+  };
+  const teenRun = async (over) => {
+    const env = makeEnv();
+    const out = await run(env, { teen: teenFor(env, over) });
+    return { env, r: out.find((x) => x.name === "teen-profile") };
+  };
+
+  await test("teen-profile: green when hidden and released a year later, nothing left", async () => {
+    const { env, r } = await teenRun();
+    assert.ok(r.ok, r.detail);
+    assert.strictEqual(env.docs.size, 0, [...env.docs.keys()].join());
+  });
+
+  await test("teen-profile: red when the profile stays searchable", async () => {
+    const { r } = await teenRun({ hides: false });
+    assert.strictEqual(r.ok, false);
+    assert.match(r.detail, /still searchable/);
+  });
+
+  await test("teen-profile: red when released too early or never", async () => {
+    assert.match((await teenRun({ releasesAt: 18 })).r.detail, /before the year was over/);
+    assert.match((await teenRun({ releasesAt: 20 })).r.detail, /still a minor on the account/);
   });
 
   await test("--inject-failure ends red even when everything else is green", async () => {

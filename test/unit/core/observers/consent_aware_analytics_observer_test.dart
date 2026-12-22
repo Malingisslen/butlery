@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/models/account/user_consent.dart';
 import 'package:butlery/core/observers/consent_aware_analytics_observer.dart';
+import 'package:butlery/services/account/consent_service.dart';
 
 class _MockFirebaseAnalyticsObserver extends Mock
     implements FirebaseAnalyticsObserver {}
@@ -88,5 +90,25 @@ void main() {
         verifyNever(() => inner.didPush(routeA, routeB));
       },
     );
+
+    test('granted consent in the service starts forwarding from the next '
+        'navigation', () async {
+      final consent = _Consent();
+      when(
+        () => consent.hasConsent(ConsentPurpose.analytics),
+      ).thenAnswer((_) async => true);
+      final live = ConsentAwareAnalyticsObserver(
+        inner: inner,
+        consentServiceResolver: () => consent,
+      );
+
+      live.didPush(routeA, routeB);
+      await pumpEventQueue();
+      live.didPush(routeB, routeA);
+
+      verify(() => inner.didPush(routeB, routeA)).called(1);
+    });
   });
 }
+
+class _Consent extends Mock implements ConsentService {}

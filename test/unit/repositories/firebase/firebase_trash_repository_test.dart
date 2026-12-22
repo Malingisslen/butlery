@@ -492,7 +492,10 @@ void main() {
       core: own.core.copyWith(
         rating: null,
         tagOverrides: const TagOverrides(
-          allergenOverrides: {'nuts': TriState.contains},
+          allergenOverrides: {
+            'nuts': TriState.contains,
+            'gluten': TriState.free,
+          },
         ),
       ),
       type: RecipeType.collaborative,
@@ -507,9 +510,7 @@ void main() {
       'recipeId': 'r1',
       'core': {
         'rating': 4.5,
-        'tagOverrides': const TagOverrides(
-          allergenOverrides: {'gluten': TriState.free},
-        ).toJson(),
+        'tagOverrides': const TagOverrides(addedTags: {'egen'}).toJson(),
       },
     });
 
@@ -522,6 +523,7 @@ void main() {
       'nuts': 'contains',
       'gluten': 'free',
     });
+    expect(core['tagOverrides']['addedTags'], ['egen']);
     expect((await kept.get()).exists, isFalse);
     expect((await recipesOf(_me).doc('r1').get()).exists, isFalse);
   });

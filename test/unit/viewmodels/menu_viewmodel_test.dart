@@ -567,11 +567,6 @@ void main() {
         expect(result, isFalse);
         expect(viewModel.error, equals('Menyn kunde inte hittas'));
       });
-
-      test('should return bool on load attempt', () async {
-        final result = await viewModel.loadSavedMenu('any_key');
-        expect(result, isA<bool>());
-      });
     });
 
     // -- Management -----------------------------------------------------------

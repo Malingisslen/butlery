@@ -70,16 +70,6 @@ void main() {
       await BaseUnitTest.teardownUnit();
     });
 
-    group('Initialization', () {
-      test('should initialize with all modules', () {
-        expect(operations, isNotNull);
-        expect(operations.export, isNotNull);
-        expect(operations.externalShare, isNotNull);
-        expect(operations.import, isNotNull);
-        expect(operations.socialShare, isNotNull);
-      });
-    });
-
     group('Export Operations', () {
       test('should export list as text', () {
         final result = operations.exportListAsText('list-123');
@@ -366,21 +356,6 @@ void main() {
         final module = operations.export;
         expect(module, isA<ShoppingExportModule>());
         expect(module.exportListAsText('list-123'), isA<String>());
-      });
-
-      test('should provide access to external share module', () {
-        final module = operations.externalShare;
-        expect(module, isA<ShoppingExternalShareModule>());
-      });
-
-      test('should provide access to import module', () {
-        final module = operations.import;
-        expect(module, isA<ShoppingImportModule>());
-      });
-
-      test('should provide access to social share module', () {
-        final module = operations.socialShare;
-        expect(module, isA<ShoppingSocialShareModule>());
       });
     });
   });

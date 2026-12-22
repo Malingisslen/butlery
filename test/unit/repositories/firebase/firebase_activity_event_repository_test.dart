@@ -324,4 +324,28 @@ void main() {
       },
     );
   });
+
+  group('permission rules', () {
+    test('only the actor may update an event', () async {
+      final repo = _repo(FakeFirebaseFirestore());
+
+      expect(
+        await repo.validateUpdatePermission(_alice, 'evt-1', _event()),
+        isTrue,
+      );
+      expect(
+        await repo.validateUpdatePermission(_bob, 'evt-1', _event()),
+        isFalse,
+      );
+    });
+
+    // Who sees whose events is decided by the query, and deletes run through
+    // the owner-gated account cascade.
+    test('read and delete are not narrowed per document', () async {
+      final repo = _repo(FakeFirebaseFirestore());
+
+      expect(await repo.validateReadPermission(_bob, 'evt-1', null), isTrue);
+      expect(await repo.validateDeletePermission(_alice, 'evt-1'), isTrue);
+    });
+  });
 }

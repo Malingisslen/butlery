@@ -193,6 +193,7 @@ class RecipeParserService extends BaseService {
     IngredientParsingStrategy? ingredientStrategy,
     NeuralLineClassifier? neuralLineClassifier,
     FeatureFlagService? Function()? getFeatureFlags,
+    Set<String>? Function()? knownIngredients,
     LocalRecipeCache? cache,
     // Test seam (BUT-1064): inject tiers directly to test orchestration logic
     // without relying on production tier implementations. When null, the
@@ -218,6 +219,7 @@ class RecipeParserService extends BaseService {
           SchemaOrgTier(
             ingredientStrategy: strategy,
             getFeatureFlags: flagsSource,
+            knownIngredients: knownIngredients,
           ),
           SiteConfigTier(
             configLoader: _siteConfigRepository?.getConfigIfExists,

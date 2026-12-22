@@ -429,8 +429,8 @@ void main() {
           expect(saved.core.cookCount, isNull);
         });
 
-        test("another person's recipe leaves their tag corrections, source "
-            'capture and related recipes behind', () async {
+        test("another person's recipe leaves their tags, source capture and "
+            'related recipes behind', () async {
           await module.createPersonalRecipeFrom(
             draft(
               heirloom: heirloomBy('someone-else'),

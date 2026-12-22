@@ -1203,7 +1203,11 @@ void main() {
             sourceAuthor: 'Anna Källström',
             relatedRecipeIds: ['owners-other-recipe'],
             tagOverrides: TagOverrides(
-              allergenOverrides: {'gluten': TriState.free},
+              allergenOverrides: {
+                'gluten': TriState.free,
+                'nötter': TriState.contains,
+              },
+              addedTags: {'egen'},
             ),
             personalTags: [
               RecipePersonalTag.manual(tagId: 'tag-1', name: 'Fredagsmys'),
@@ -1230,7 +1234,11 @@ void main() {
           expect(core.hasMissingParts, isTrue);
 
           expect(core.embeddedParts!.single.sourceRecipeId, isNull);
-          expect(core.tagOverrides, isNull);
+          expect(core.tagOverrides!.allergenOverrides, {
+            'gluten': TriState.free,
+            'nötter': TriState.contains,
+          });
+          expect(core.tagOverrides!.addedTags, isEmpty);
           expect(core.relatedRecipeIds, isNull);
           expect(core.personalTags, isNull);
           expect(core.rating, isNull);
@@ -3321,73 +3329,45 @@ void main() {
       });
 
       group('Offline to Online Sync Tests', () {
-        test('should queue operations during offline mode', () async {
-          // Arrange
-          mockRealtimeSyncService.setConnectionState(false); // Offline
+        test(
+          'should complete create, update and delete started together',
+          () async {
+            // Arrange
+            final recipe = Recipe.personal(
+              title: 'Offline Recipe',
+              description: 'Created together with other writes',
+              createdBy: 'test-user',
+              ingredients: ['offline ingredient'],
+              instructions: ['offline step'],
+              mealType: 'dinner',
+            );
 
-          final recipe = Recipe.personal(
-            title: 'Offline Recipe',
-            description: 'Created while offline',
-            createdBy: 'test-user',
-            ingredients: ['offline ingredient'],
-            instructions: ['offline step'],
-            mealType: 'dinner',
-          );
+            // Act
+            final operations = <Future>[];
+            operations.add(
+              service.createPersonalRecipe(
+                title: recipe.title,
+                ingredients: recipe.ingredients,
+                instructions: recipe.instructions,
+                mealType: recipe.mealType,
+              ),
+            );
+            operations.add(service.updateRecipe(recipe));
+            operations.add(service.deleteRecipe('some-id'));
 
-          // Act
-          final operations = <Future>[];
-          operations.add(
-            service.createPersonalRecipe(
-              title: recipe.title,
-              ingredients: recipe.ingredients,
-              instructions: recipe.instructions,
-              mealType: recipe.mealType,
-            ),
-          );
-          operations.add(service.updateRecipe(recipe));
-          operations.add(service.deleteRecipe('some-id'));
+            final results = await Future.wait(operations);
 
-          final results = await Future.wait(operations);
+            // Assert
+            expect(results.length, equals(3));
+          },
+        );
 
-          // Assert
-          // Operations should be queued or handled gracefully
-          expect(results.length, equals(3));
-        });
-
-        test('should sync queued operations on reconnection', () async {
-          // Arrange
-          mockRealtimeSyncService.setConnectionState(false); // Start offline
-
-          // Queue some operations while offline
-          final offlineRecipeId = await service.createPersonalRecipe(
-            title: 'Queued Recipe',
-            ingredients: ['queued'],
-            instructions: ['queued'],
-            mealType: 'dinner',
-          );
-
-          // Act - Come back online
-          mockRealtimeSyncService.setConnectionState(true);
-
-          // Simulate sync trigger
-          await Future.delayed(Duration(milliseconds: 100));
-
-          // Assert
-          expect(
-            offlineRecipeId,
-            anyOf(isNull, isNotNull),
-          ); // More flexible for offline scenarios
-          expect(mockRealtimeSyncService.isConnected, isTrue);
-        });
-
-        test('should maintain data consistency after sync', () async {
+        test('should stay initialized when initialized twice', () async {
           // Arrange - readAll is not used by the service directly;
           // recipes are loaded via cache + Firebase sync listeners.
-          mockRealtimeSyncService.setConnectionState(false);
           await service.initialize();
 
-          // Act - Go online and sync
-          mockRealtimeSyncService.setConnectionState(true);
+          // Act
           await service.initialize(); // No-op due to early return guard
 
           // Assert - service maintains initialized state

@@ -763,8 +763,8 @@ void main() {
       expect(shared.url, 'https://ica.se/x?ref=https://a.se');
     });
 
-    test('strategy ids: voice is told apart from text', () {
-      expect(ImportEvent.strategyId('Voice Import'), 'voice');
+    test('strategy ids: a name outside the list is unknown', () {
+      expect(ImportEvent.strategyId('Voice Import'), 'unknown');
       expect(ImportEvent.strategyId('Text Import'), 'text');
       expect(ImportEvent.strategyId('URL Import'), 'url');
       expect(ImportEvent.strategyId('Photo Import (LLM Vision)'), 'photo');

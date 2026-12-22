@@ -2384,5 +2384,54 @@ void main() {
         await authService.reloadUser();
       });
     });
+
+    test('refreshing with nobody signed in reports failure', () async {
+      expect(await authService.refreshSession(), isFalse);
+    });
+
+    test('a refresh the server rejects reports failure', () async {
+      final user = _UnrefreshableUser(
+        FirebaseAuthException(code: 'network-request-failed'),
+      );
+      when(
+        () => mockAuthRepository.authStateChanges(),
+      ).thenAnswer((_) => Stream.value(user));
+      final service = AuthService(
+        authRepository: mockAuthRepository,
+        analyticsService: mockAnalyticsService,
+      );
+      addTearDown(service.dispose);
+      await pumpEventQueue();
+
+      expect(await service.refreshSession(), isFalse);
+    });
+
+    test('a token refresh that fails reports failure', () async {
+      final user = _UnrefreshableUser(Exception('network down'));
+      when(
+        () => mockAuthRepository.authStateChanges(),
+      ).thenAnswer((_) => Stream.value(user));
+      final service = AuthService(
+        authRepository: mockAuthRepository,
+        analyticsService: mockAnalyticsService,
+      );
+      addTearDown(service.dispose);
+      await pumpEventQueue();
+
+      expect(await service.refreshSession(), isFalse);
+    });
   });
+}
+
+class _UnrefreshableUser extends Fake implements User {
+  _UnrefreshableUser(this.failure);
+
+  final Exception failure;
+
+  @override
+  String get uid => 'u-refresh';
+
+  @override
+  Future<String?> getIdToken([bool forceRefresh = false]) async =>
+      throw failure;
 }

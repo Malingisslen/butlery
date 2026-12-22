@@ -1091,9 +1091,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get chatDeleteMessage => 'Radera meddelandet';
 
   @override
-  String get statusConnecting => 'Ansluter …';
-
-  @override
   String get statusSaving => 'Sparar …';
 
   @override
@@ -9530,9 +9527,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get errorNoEditPermission => 'Ingen redigeringsbehörighet';
 
   @override
-  String get errorNoInternetConnection => 'Ingen internetanslutning';
-
-  @override
   String get errorNoRecipesAvailable =>
       'Inga recept tillgängliga. Lägg till recept först.';
 
@@ -9960,12 +9954,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get statusDisconnected => 'Frånkopplad';
-
-  @override
-  String get statusCheckingConnection => 'Kontrollerar anslutning …';
-
-  @override
-  String get statusReconnecting => 'Återansluter …';
 
   @override
   String get statusDone => 'Klar.';
@@ -14031,10 +14019,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get pantryShowRecipes => 'Visa recept';
-
-  @override
-  String get pantryRecipesPromptExpiring =>
-      'Vill du ha förslag på recept som använder dem?';
 
   @override
   String get pantryRecipesTitle => 'Recept med det du har';
@@ -21286,6 +21270,23 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get recipeSaveNeedsInstruction =>
       'Lägg till minst ett steg för att kunna spara.';
+
+  @override
+  String get saveBlockedTitleTooShort => 'Titeln är för kort';
+
+  @override
+  String get saveBlockedTitleTooLong => 'Titeln är för lång';
+
+  @override
+  String get saveBlockedTitleNotAllowed =>
+      'Titeln har ett ord som inte tillåts';
+
+  @override
+  String get saveBlockedDescriptionTooLong => 'Beskrivningen är för lång';
+
+  @override
+  String get saveBlockedDescriptionNotAllowed =>
+      'Beskrivningen har ett ord som inte tillåts';
 
   @override
   String saveBlockedStepTooLong(int n) {

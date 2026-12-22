@@ -13,6 +13,7 @@ import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/viewmodels/pantry/pantry_viewmodel.dart';
 import 'package:butlery/views/pantry/pantry_view.dart';
 import 'package:butlery/widgets/common/list/section_band.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/recipe_factory.dart';
@@ -156,8 +157,8 @@ void main() {
     expect(find.text('Ärtsoppa'), findsOneWidget);
     expect(find.text('Pannkakor'), findsNothing);
   });
-  testWidgets('something expiring: the recipes card sits under the expiring '
-      'band, and the old top row is gone', (tester) async {
+  testWidgets('something expiring: the heading, the rows and Visa recept are '
+      'inside one box, and the old top row is gone', (tester) async {
     stock([milk, peas], expiring: [milk]);
     final recipes = _MockRecipes();
     when(() => recipes.recipes).thenReturn([
@@ -171,18 +172,76 @@ void main() {
     await tester.pumpWidget(createLocalizedTestApp(child: const PantryView()));
     await tester.pumpAndSettle();
 
-    final band = find.byKey(const ValueKey('pantry-section-expiring'));
-    final card = find.byKey(const ValueKey('pantry-show-recipes-card'));
-    expect(card, findsOneWidget);
-    expect(
-      tester.getTopLeft(card).dy,
-      greaterThan(tester.getTopLeft(band).dy),
+    final box = find.descendant(
+      of: find.byKey(const ValueKey('pantry-section-expiring')),
+      matching: find.byType(ButleryCardSurface),
     );
-    expect(find.byKey(const ValueKey('pantry-show-recipes')), findsOneWidget);
+    expect(box, findsOneWidget);
+    final button = find.byKey(const ValueKey('pantry-show-recipes'));
+    expect(button, findsOneWidget);
+    for (final inside in [
+      find.text('Går ut snart'),
+      find.text('Mjölk'),
+      button,
+    ]) {
+      expect(find.descendant(of: box, matching: inside), findsOneWidget);
+    }
 
-    await tester.tap(find.byKey(const ValueKey('pantry-show-recipes')));
+    await tester.tap(button);
     await tester.pumpAndSettle();
 
     expect(find.text('Recept med det du har'), findsOneWidget);
+  });
+
+  testWidgets('folding "Går ut snart" hides its rows and keeps Visa recept', (
+    tester,
+  ) async {
+    stock([milk, peas], expiring: [milk]);
+    await tester.pumpWidget(createLocalizedTestApp(child: const PantryView()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Går ut snart'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mjölk'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('pantry-show-recipes')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the box fits a narrow screen at double text size', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final soon = PantryItem(
+      id: 'p_4',
+      ingredientName: 'Laktosfri vispgrädde',
+      quantity: 2.5,
+      unit: 'förpackningar',
+      location: PantryLocation.fridge,
+      addedAt: DateTime(2026, 1, 1),
+      expiryDate: DateTime.now().add(const Duration(days: 2)),
+    );
+    stock([soon], expiring: [soon]);
+    await tester.pumpWidget(createLocalizedTestApp(child: const PantryView()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Laktosfri vispgrädde'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    // Under the name and the amount, not squeezed in beside them.
+    final expiryTop = tester.getTopLeft(find.textContaining('Utgår om')).dy;
+    for (final above in ['Laktosfri vispgrädde', '2,5 förpackningar']) {
+      expect(
+        expiryTop,
+        greaterThanOrEqualTo(
+          tester.getBottomLeft(find.textContaining(above)).dy,
+        ),
+      );
+    }
   });
 }

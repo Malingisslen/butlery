@@ -300,6 +300,24 @@ void main() {
     expect(await ownRows(), 1);
     unawaited(Future<void>.value());
   });
+
+  test('a refused household listener drops the kept standing', () async {
+    final refusing = _Denying('h1', db);
+    final denying = PantryRouter(
+      personal: FirebasePantryRepository(firestore: db),
+      scope: () => scope,
+      household: (hid) => refusing,
+    );
+    var changes = 0;
+    scope.changes.listen((_) => changes++);
+    final errors = <Object>[];
+    final sub = denying.watchAll('u1').listen((_) {}, onError: errors.add);
+    await pumpEventQueue();
+
+    expect(errors, isNotEmpty);
+    expect(changes, 1);
+    await sub.cancel();
+  });
 }
 
 class _Denying extends FirebasePantryRepository {
@@ -316,4 +334,16 @@ class _Denying extends FirebasePantryRepository {
 
   @override
   Future<List<PantryItem>> getAll(String userId) async => _deny();
+
+  // Refuses once: a listener that was dropped is started again at once.
+  var _listenerRefused = false;
+
+  @override
+  Stream<PantrySnapshot> watchAllWithSource(String userId) {
+    if (_listenerRefused) return const Stream.empty();
+    _listenerRefused = true;
+    return Stream.error(
+      FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied'),
+    );
+  }
 }

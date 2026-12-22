@@ -9,13 +9,11 @@ import 'package:butlery/models/realtime/realtime_menu.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/services/realtime/realtime_menu_service.dart';
-import 'package:butlery/services/realtime_sync_service.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/core/utils/error_sanitizer.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/viewmodels/realtime/optimistic_update_manager.dart';
 import 'package:butlery/viewmodels/realtime/participant_tracker.dart';
-import 'package:butlery/viewmodels/realtime/connection_monitor.dart';
 
 // Focused modules for clean architecture separation
 import 'package:butlery/viewmodels/realtime_menu/realtime_menu_state.dart';
@@ -33,20 +31,14 @@ class RealtimeMenuViewModel extends ChangeNotifier with DisposalGuardMixin {
   late final RealtimeParticipantManager _participantManager;
   late final OptimisticUpdateManager _optimisticManager;
   late final ParticipantTracker _participantTracker;
-  late final ConnectionMonitor _connectionMonitor;
   late final VoidCallback _onStateChanged;
 
   RealtimeMenuViewModel({
     required RealtimeMenuService menuService,
-    required RealtimeSyncService syncService,
     required AuthService authService,
   }) : _menuService = menuService {
     _optimisticManager = OptimisticUpdateManager(onUpdated: notifyListeners);
     _participantTracker = ParticipantTracker(onUpdated: notifyListeners);
-    _connectionMonitor = ConnectionMonitor(
-      syncService: syncService,
-      onConnectionChanged: _onConnectionChanged,
-    );
 
     _state = RealtimeMenuState();
 
@@ -84,11 +76,6 @@ class RealtimeMenuViewModel extends ChangeNotifier with DisposalGuardMixin {
   bool get isLoading => _state.isLoading;
   bool get hasUnsavedChanges => _operations.hasOptimisticChanges;
   List<String> get categories => _state.categories;
-
-  // Connection status
-  bool get isOnline => _connectionMonitor.isOnline;
-  String get connectionStatusDescription =>
-      _connectionMonitor.statusDescription;
 
   // Permission system
   String? get currentUserId => _participantManager.currentUserId;
@@ -307,7 +294,6 @@ class RealtimeMenuViewModel extends ChangeNotifier with DisposalGuardMixin {
     _state.clearError();
   }
 
-  void refreshConnection() => _connectionMonitor.forceConnectionCheck();
   Map<String, List<Recipe>>? createPersonalCopy() {
     if (currentMenu == null) return null;
     return _menuService.createPersonalCopy(currentMenu!);
@@ -364,15 +350,6 @@ class RealtimeMenuViewModel extends ChangeNotifier with DisposalGuardMixin {
     }
   }
 
-  void _onConnectionChanged(bool isOnline) {
-    if (!isOnline && _state.status == RealtimeMenuStatus.watching) {
-      _state.transitionToOffline();
-    } else if (isOnline && _state.status == RealtimeMenuStatus.offline) {
-      _state.transitionToWatching();
-    }
-    notifyListeners();
-  }
-
   void _onMenuUpdated(RealtimeMenu menu) {
     _state.setCurrentMenu(menu);
 
@@ -403,11 +380,6 @@ class RealtimeMenuViewModel extends ChangeNotifier with DisposalGuardMixin {
       return false;
     }
 
-    if (!isOnline) {
-      _state.setError(AppLocale.current.errorNoInternetConnection);
-      return false;
-    }
-
     return true;
   }
 
@@ -427,6 +399,5 @@ class RealtimeMenuViewModel extends ChangeNotifier with DisposalGuardMixin {
     // Dispose legacy managers
     _optimisticManager.dispose();
     _participantManager.dispose();
-    _connectionMonitor.dispose();
   }
 }

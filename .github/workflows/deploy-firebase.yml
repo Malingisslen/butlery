@@ -61,7 +61,7 @@ on:
       # So a targeted deploy is the normal path here, not the exception. Names
       # are function EXPORTS, comma-separated, no `functions:` prefix.
       functions_only:
-        description: "Comma-separated function names (blank = all functions)"
+        description: "Comma-separated function names (blank = all; in staging blank = only what changed, ALL = every one)"
         type: string
         default: ""
       accept_ttl:
@@ -113,6 +113,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment || 'production' }}
     permissions:
+      actions: read
       contents: read
       id-token: write
     # 90 MINUTES, not the usual 30. A targeted deploy runs ONE
@@ -199,8 +200,7 @@ jobs:
           esac
           echo "FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID ($DEPLOY_ENV) — guard passed."
 
-      # Production only: staging holds synthetic data, and its retired functions
-      # are never deleted by this workflow.
+      # Production only: staging holds synthetic data.
       - name: Guard — nothing live is deleted by accident
         if: env.DEPLOY_ENV == 'production'
         env:
@@ -279,8 +279,11 @@ jobs:
               --format='csv[no-heading](metadata.name,status.latestReadyRevisionName)' \
               > rollback-baseline/cloud-run-revisions.csv 2>/dev/null \
               || echo "::warning::Could not list Cloud Run services — functions rollback baseline empty"
+            # The artifact is public, and the list carries each function's
+            # environment values. GitHub masks secrets in logs, not in files.
             firebase functions:list --project "$PROJECT" --json \
-              > rollback-baseline/functions-pre-deploy.json 2>&1 || true
+              | jq 'del(.result[]?.environmentVariables)' \
+              > rollback-baseline/functions-pre-deploy.json || true
           fi
 
           # 2. Snapshot the config files being replaced (forensics).
@@ -338,6 +341,30 @@ jobs:
               --force || true
           done
 
+      # What last landed on staging, per function, as the previous staging run left
+      # it. Only runs of this workflow count: a pull request from a fork can upload
+      # an artifact with any name. None found means that every function is sent.
+      - name: Fetch what last landed on staging
+        if: env.DEPLOY_ENV == 'staging' && (env.DEPLOY_TARGET == 'functions' || env.DEPLOY_TARGET == 'all')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash scripts/staging_functions_state.sh staging-functions-state.json
+          mkdir -p unknown-state
+          echo '{"landed":{}}' > unknown-state/staging-functions-state.json
+
+      # Stands until the deploy has ended: a runner lost on the way must not leave
+      # the previous run's state looking current.
+      - name: Mark what landed on staging as unknown
+        if: env.DEPLOY_ENV == 'staging' && (env.DEPLOY_TARGET == 'functions' || env.DEPLOY_TARGET == 'all')
+        uses: actions/upload-artifact@v4
+        with:
+          name: staging-functions-state
+          path: unknown-state/staging-functions-state.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 90
+
       - name: Deploy
         id: deploy
         env:
@@ -369,6 +396,12 @@ jobs:
           deploy_one() {
             local t="$1"
             case "$t" in functions*) write_functions_env ;; esac
+            if [ "$DEPLOY_ENV" = staging ] && [ "$t" = functions ]; then
+              echo "Deploying: $t (staging: in batches)"
+              STATE_FILE=staging-functions-state.json node scripts/staging_functions_deploy.mjs
+              echo "$t" >> reached-targets.txt
+              return
+            fi
             echo "Deploying: $t"
             # `--force` is REQUIRED, not convenience. The CLI refuses to deploy a
             # codebase containing ANY function with a failure policy unless it is
@@ -418,7 +451,12 @@ jobs:
               # predeploy hook, i.e. inside the first `deploy_one`, so `lib/`
               # does not exist yet at this point in a clean CI checkout. Reading
               # it here would report every name as missing.
-              if [ -n "${FUNCTIONS_ONLY// /}" ]; then
+              #
+              # Staging takes the same list, or none, through
+              # scripts/staging_functions_deploy.mjs, which batches and retries.
+              if [ "$DEPLOY_ENV" = staging ]; then
+                deploy_one "functions"
+              elif [ -n "${FUNCTIONS_ONLY// /}" ]; then
                 names=$(echo "$FUNCTIONS_ONLY" | tr -d ' ' | tr ',' '\n' | grep -v '^$')
                 missing=""
                 for n in $names; do
@@ -672,6 +710,17 @@ jobs:
 
           echo "Rollback attempt complete. Failing the job so the incident is not masked."
           exit 1
+
+      # Also after a failed or cancelled deploy: it says what still has to be sent.
+      - name: Keep what landed on staging
+        if: always() && env.DEPLOY_ENV == 'staging' && (env.DEPLOY_TARGET == 'functions' || env.DEPLOY_TARGET == 'all')
+        uses: actions/upload-artifact@v4
+        with:
+          name: staging-functions-state
+          path: staging-functions-state.json
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 90
 
       - name: Upload rollback baseline artifact
         if: always()
