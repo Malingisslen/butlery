@@ -89,8 +89,10 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Cache Gradle
-        uses: actions/cache@v5
+      # Only main saves this cache; build-validation.yml says why.
+      - name: Restore Gradle cache
+        id: gradle-cache
+        uses: actions/cache/restore@v5
         with:
           path: |
             ~/.gradle/caches
@@ -153,6 +155,15 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: flutter test integration_test/emulator_lane_test.dart --flavor prod -d emulator-5554 --dart-define=USE_EMULATOR=true --dart-define=FIREBASE_EMULATOR_HOST=10.0.2.2 --reporter=expanded
+
+      - name: Save Gradle cache
+        if: github.ref == 'refs/heads/main' && steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
 
       - name: Emulator log
         if: failure()
