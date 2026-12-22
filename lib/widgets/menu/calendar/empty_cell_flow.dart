@@ -9,11 +9,16 @@ import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
+import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/day_suggestion_picker.dart';
+import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
+import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/week_wish.dart';
+import 'package:butlery/services/search/typed_wish.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/common/dialogs/recipe_selection_dialogs.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
@@ -50,12 +55,34 @@ Future<void> showEmptyCellFlow(
   // What the person types here wins over the week's diet and time, never over
   // what the week was to be without.
   var wish = WeekWish.none;
+  var lexicon = CodeLexiconProvider.lexicon;
   Future<List<Recipe>> loadPool() async {
     wish = await weekWishOf(plan);
+    lexicon = await _wishLexicon();
     final pool = await (readPool ?? DaySuggestionSheet.readPool)();
     return [
       for (final r in pool)
         if (wish.keepsOut(r)) r,
+    ];
+  }
+
+  List<Recipe> choose(Iterable<Recipe> pool, int count) =>
+      DaySuggestionPicker.pick(
+        pool: pool.toList(),
+        plan: plan,
+        day: day,
+        slot: slot,
+        now: clock.now(),
+        count: count,
+      );
+  // Among the dishes the person's own words allow, the ones that also follow
+  // the week's diet and time come first.
+  List<Recipe> picks(List<Recipe> pool, {bool typed = false}) {
+    final first = choose(pool.where((r) => wish.fits(r, slot)), 3);
+    if (!typed || first.length == 3) return first;
+    return [
+      ...first,
+      ...choose(pool.where((r) => !first.contains(r)), 3 - first.length),
     ];
   }
 
@@ -66,17 +93,8 @@ Future<void> showEmptyCellFlow(
       subtitle: context.l10n.weeklyMealSheetSubtitle(day.displayLabel, meal),
       showLunchbox: slot == MealSlot.lunch,
       loadPool: loadPool,
-      defaultPicks: (pool) => DaySuggestionPicker.pick(
-        pool: [
-          for (final r in pool)
-            if (wish.fits(r, slot)) r,
-        ],
-        plan: plan,
-        day: day,
-        slot: slot,
-        now: clock.now(),
-        count: 3,
-      ),
+      picks: picks,
+      readWish: (text) => TypedWish.read(text, lexicon),
     ),
   );
   if (!context.mounted || result == null) return;
@@ -92,6 +110,18 @@ Future<void> showEmptyCellFlow(
       await openLunchbox();
     case EmptyCellAction.search:
       await search();
+  }
+}
+
+/// The words the week's own wish is read with; the built-in ones when the
+/// rest cannot be loaded.
+Future<Lexicon> _wishLexicon() async {
+  try {
+    final loaded = await ServiceLocator.tryGet<LexiconProvider>()?.load();
+    return loaded ?? CodeLexiconProvider.lexicon;
+  } catch (e) {
+    AppLogger.warning('Empty place: lexicon unreadable (${e.runtimeType})');
+    return CodeLexiconProvider.lexicon;
   }
 }
 

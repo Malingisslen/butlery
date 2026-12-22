@@ -5,6 +5,7 @@
 // Excludes the current recipe from the selectable list (no self-link).
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/search_unclear_text.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
@@ -142,6 +143,7 @@ class _RelatedRecipesPickerDialogState
         Expanded(
           child: filtered.isEmpty
               ? StateWidget.noSearchResults(
+                  subtitle: searchUnclearText(context, _searchQuery),
                   onAction: () => setState(() => _searchQuery = ''),
                 )
               : ListView.builder(

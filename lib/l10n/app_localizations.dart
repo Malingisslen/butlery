@@ -37067,6 +37067,18 @@ abstract class AppLocalizations {
   /// **'Inget i dina recept matchade önskemålet. Här är andra förslag.'**
   String get weeklyMealEmptyWishMissed;
 
+  /// Empty place sheet and the recipe search boxes: a no in the text could not be read, so nothing is suggested or found
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi är osäkra på ”{phrase}”. Skriv till exempel ”fisk utan räkor” eller ”räkor nej tack”.'**
+  String weeklyMealEmptyWishUnclear(String phrase);
+
+  /// Empty place sheet: shown when no recipe meets the wish
+  ///
+  /// In sv, this message translates to:
+  /// **'Inget i dina recept passar önskemålet.'**
+  String get weeklyMealEmptyWishNone;
+
   /// Empty place sheet: lunchbox row on a lunch place
   ///
   /// In sv, this message translates to:

@@ -226,6 +226,8 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-141 | Lägg till vara föreslår varor medan du skriver, från skafferiet, tidigare listor och ingrediensregistret, utan AI | Malin 20 dec 2026, kort 23.01 | BYGGT | shopping_item_suggester.dart (skafferiet först, sedan ingrediensregistret, utan AI) och shopping_add_item_sheet.dart; shopping_item_suggester_test.dart och shopping_add_item_sheet_suggestions_test.dart. Tidigare listor ingår inte: ingen historiktjänst finns |
 | V-144 | "Vegetariskt" och "snabbt" utan antal gäller hela veckan; "något vegetariskt" och "3 vegetariska" gäller så många som skrivs | Malin 22 dec 2026, kort "Ja, hela veckan" (BUT-2628) | BYGGT | week_wide.dart, menu_constraint_parser.dart och usual_week.dart; week_look_test.dart |
 | V-145 | Bytesförslag och tomma dagar följer det veckan önskades bli (kost, tid och "utan nötter"), på den telefon där veckan gjordes | Helhetstestet 21 dec 2026 (BUT-2628) | BYGGT | week_wish.dart, week_wishes.dart, meal_actions.dart, empty_cell_flow.dart, hem_dish_swap.dart, menu_generator.dart och week_edit_viewmodel.dart; week_wish_test.dart och week_wishes_test.dart |
+| V-150 | Det man skriver på en tom dag är krav: kost, tid och "utan X" gäller, och ett nej som appen inte säkert förstår ger inga förslag utan en fråga om hur man menar | Helhetstestet 22 dec 2026 (BUT-2628) | BYGGT | typed_wish.dart, refusal_reader.dart, free_place_sheet.dart och empty_cell_flow.dart; typed_wish_test.dart och empty_cell_flow_test.dart |
+| V-151 | "utan X" i receptsökningen, även när man väljer rätt till veckan, visar aldrig rätter med X, och ett nej som inte säkert förstås får sökrutan att säga det och visa hur man skriver | Helhetstestet 22 dec 2026 (BUT-2628) | BYGGT | recipe_search_matcher.dart, refusal_reader.dart och search_unclear_text.dart; typed_wish_test.dart och related_recipes_picker_test.dart |
 | V-160 | Rutorna i kalendern har mjuk skugga och ingen kant. Gäller vanliga rutor; dagens rätter (V-132) ingick inte i frågan | Malin 2026-12-22 23.09, genomgången vy för vy ("Mjuk skugga, ingen kant") | EJ BYGGT | Appen har tunn kant |
 | V-161 | Lista har linjer mellan dagarna | Malin 2026-12-22 23.09, genomgången vy för vy ("Med linjer") | EJ BEVISAT | Inte kontrollerat mot koden |
 | V-162 | Vem som lagar eller har ändrat står som liten text under rätten, om hela veckan ändå syns på de flesta skärmar | Malin 2026-12-22 23.09, genomgången vy för vy ("Liten text under rätten", med kommentaren "Om inte detta gör att rutorna blir för stora och hela veckan inte syns på de flesta skärmar") | EJ BYGGT | Mätt i prototypen 2026-12-22: med texten hamnar söndagen bakom knappen på 412 x 915 med textstorlek 1,15. Därför gäller bokstav eller prick i hörnet i kalendern, meddelat Malin samma kväll. Appens egna mått är inte mätta |
@@ -235,11 +237,11 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 
 ## Summering
 
-- Antal rader: 145 (V-01 till V-145) <!-- claim-lint:ok ögonblicksbild 2026-12-22, raden skrivs om när koden ändras -->
-- BYGGT: 137 <!-- claim-lint:ok ögonblicksbild 2026-12-22, raden skrivs om när koden ändras -->
+- Antal rader: 153 (V-01 till V-145, V-150, V-151 och V-160 till V-165) <!-- claim-lint:ok ögonblicksbild 2026-12-22, raden skrivs om när koden ändras -->
+- BYGGT: 139 <!-- claim-lint:ok ögonblicksbild 2026-12-22, raden skrivs om när koden ändras -->
 - DELVIS: 0 <!-- claim-lint:ok ögonblicksbild 2026-12-22, raden skrivs om när koden ändras -->
-- EJ BYGGT: 2 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
-- EJ BEVISAT: 0 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
+- EJ BYGGT: 4 <!-- claim-lint:ok ögonblicksbild 2026-12-22, raden skrivs om när koden ändras -->
+- EJ BEVISAT: 4 <!-- claim-lint:ok ögonblicksbild 2026-12-22, raden skrivs om när koden ändras -->
 - SKIPPAD: 6 (V-16, V-17, V-35, V-83, V-95, V-119, Malins beslut i raderna) <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 
 EJ BEVISAT betyder att sökningen inte hittade bevis, inte att funktionen saknas. Flera av dessa går att kontrollera med en fortsatt läsning av respektive fil.
