@@ -193,17 +193,13 @@ class FCMTokenManager {
       if (oldToken != newToken) {
         AppLogger.info('FCM token updated successfully');
 
-        // Run independent writes concurrently
+        // The device has one document, so saving the new token replaces the
+        // old one; there is nothing to deactivate.
         await Future.wait([
           _saveTokenToFirestore(newToken),
           _saveTokenLocally(newToken),
           _updateDeviceInfo(newToken),
         ]);
-
-        // Deactivate old token after new one is saved
-        if (oldToken != null) {
-          await _deactivateDeviceToken();
-        }
 
         AppLogger.debug('✅ Token refresh complete');
       } else {
@@ -223,7 +219,6 @@ class FCMTokenManager {
       _tokenRefreshSubscription = _messaging.onTokenRefresh.listen(
         (newToken) async {
           AppLogger.info('🔄 FCM token refreshed automatically');
-          final oldToken = _currentToken;
           _currentToken = newToken;
           _lastTokenRefresh = clock.now();
 
@@ -233,11 +228,6 @@ class FCMTokenManager {
               _saveTokenLocally(newToken),
               _updateDeviceInfo(newToken),
             ]);
-
-            // Deactivate old token (mirrors _refreshToken behavior)
-            if (oldToken != null && oldToken != newToken) {
-              await _deactivateDeviceToken();
-            }
 
             AppLogger.success('✅ Auto token refresh complete');
           } catch (e) {

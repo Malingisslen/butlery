@@ -7370,7 +7370,7 @@
         {
           "from": "repo-activity-event",
           "to": "ds-activity-events",
-          "payload": "query activity_events där actorId ∈ friendIds, sorterat på createdAt",
+          "payload": "query activity_events där actorId ∈ friendIds, sorterat på createdAt; tio vänner per fråga (reglerna slår upp en vänskap per namn), en nekad fråga loggas och resten visas",
           "transport": "Firestore query",
           "verified": true
         },
@@ -8794,7 +8794,7 @@
         {
           "from": "cf-send-notification",
           "to": "cf-notification-gate",
-          "payload": "evaluateSendGate — Remote Config-flagga per notistyp (fail-open)",
+          "payload": "mayNotify (mottagaren har avsändaren som vän eller en förfrågan står mellan dem, ingen blockering åt något håll), sedan evaluateSendGate — Remote Config-flagga per notistyp (fail-open)",
           "transport": "method call",
           "verified": true
         },

@@ -74,6 +74,9 @@ export async function enforcePingRateLimit(
     .collectionGroup("pings")
     .where("fromUserId", "==", fromUserId)
     .where("createdAt", ">=", windowStart)
+    // Served by the descending index; without a sort Firestore asks for an
+    // ascending one and the count throws.
+    .orderBy("createdAt", "desc")
     .count()
     .get();
   const count = snap.data().count;

@@ -13,9 +13,9 @@
 
 import { onCall, HttpsError, CallableRequest } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions/logger";
-import { getFirestore } from "firebase-admin/firestore";
 import { BatchResponse, MulticastMessage, getMessaging } from "firebase-admin/messaging";
 import { enforceRateLimit } from "../middleware/rate_limiter";
+import { mayNotify } from "./notify-authorization";
 import { isAllowedUrl } from "../shared/url-safety";
 import {
   getActiveTokensForUser,
@@ -116,38 +116,14 @@ export const sendNotification = onCall(
     }
 
     // Authorization: verify caller can send to target user
-    if (callerUid !== targetUserId) {
-      // Check friendship (direct document lookup — O(1))
-      const friendDoc = await getFirestore()
-        .collection('users').doc(callerUid)
-        .collection('friends').doc(targetUserId)
-        .get();
-
-      if (!friendDoc.exists) {
-        // Check pending friend request in either direction
-        const [sentRequest, receivedRequest] = await Promise.all([
-          getFirestore()
-            .collection('social_requests')
-            .where('fromUserId', '==', callerUid)
-            .where('toUserId', '==', targetUserId)
-            .limit(1).get(),
-          getFirestore()
-            .collection('social_requests')
-            .where('fromUserId', '==', targetUserId)
-            .where('toUserId', '==', callerUid)
-            .limit(1).get(),
-        ]);
-
-        if (sentRequest.empty && receivedRequest.empty) {
-          logger.warn(
-            `Unauthorized notification attempt: ${callerUid} -> ${targetUserId}`
-          );
-          throw new HttpsError(
-            'permission-denied',
-            'Not authorized to send notifications to this user'
-          );
-        }
-      }
+    if (callerUid !== targetUserId && !(await mayNotify(callerUid, targetUserId))) {
+      logger.warn(
+        `Unauthorized notification attempt: ${callerUid} -> ${targetUserId}`
+      );
+      throw new HttpsError(
+        'permission-denied',
+        'Not authorized to send notifications to this user'
+      );
     }
 
     try {
@@ -504,7 +480,7 @@ export const MAX_BATCH_NOTIFICATIONS = 100;
  * - Only the NON-ARRAY and oversized rejections run before the charge, so
  *   those two are rejected as `invalid-argument` without consuming the
  *   caller's budget — while the charge still lands before the per-target
- *   authorization loop, which costs a Firestore read per unique target.
+ *   authorization loop.
  *   BUT-1692: this used to claim "a malformed ... payload", which overstated
  *   it. Per-ELEMENT malformation is NOT covered — `assertBatchValid` runs
  *   after this function returns, so a poison-pill batch (e.g. a `null`
@@ -566,9 +542,8 @@ export async function preflightNotificationBatch(opts: {
  *   triggers a CLIENT RETRY (see the BUT-641 note above) — a poison-pill batch
  *   would loop, re-charging the rate-limit bucket and re-crashing every time,
  *   instead of failing terminally as `invalid-argument`.
- * - The authorization loop costs up to three Firestore reads per unique
- *   target (100 targets ≈ 300 reads). A batch already known to be invalid
- *   must never pay for it.
+ * - The authorization loop reads Firestore for every unique target. A batch
+ *   already known to be invalid must never pay for it.
  *
  * Exported as a test seam.
  */
@@ -619,7 +594,7 @@ export const sendNotificationBatch = onCall(
 
     // BUT-1664: validate + size-bound the payload, then charge the dedicated
     // batch bucket by notification count. Runs before the authorization loop
-    // below, which costs a Firestore read per unique target.
+    // below.
     const notifications = await preflightNotificationBatch({
       callerUid,
       notifications: request.data?.notifications,
@@ -635,34 +610,11 @@ export const sendNotificationBatch = onCall(
     )];
 
     if (uniqueTargets.length > 0) {
-      // Check friendship + friend requests for each unique target
       const unauthorizedTargets: string[] = [];
 
       for (const targetId of uniqueTargets) {
-        // Check friendship (direct document lookup — O(1))
-        const friendDoc = await getFirestore()
-          .collection('users').doc(callerUid)
-          .collection('friends').doc(targetId)
-          .get();
-
-        if (!friendDoc.exists) {
-          // Check pending friend request in either direction
-          const [sentRequest, receivedRequest] = await Promise.all([
-            getFirestore()
-              .collection('social_requests')
-              .where('fromUserId', '==', callerUid)
-              .where('toUserId', '==', targetId)
-              .limit(1).get(),
-            getFirestore()
-              .collection('social_requests')
-              .where('fromUserId', '==', targetId)
-              .where('toUserId', '==', callerUid)
-              .limit(1).get(),
-          ]);
-
-          if (sentRequest.empty && receivedRequest.empty) {
-            unauthorizedTargets.push(targetId);
-          }
+        if (!(await mayNotify(callerUid, targetId))) {
+          unauthorizedTargets.push(targetId);
         }
       }
 
