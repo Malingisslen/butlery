@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-22): BUT-2632 och BUT-2633 rader som försvann vid import <!-- claim-lint:ok ticket ids, not a count -->
+
+Se `tasks/but-2632-dropped-rows-plan.md`.
+
 # Aktiv plan (2026-12-22): BUT-2629 sidtext som blev ingredienser
 
 Se `tasks/but-2629-page-text-plan.md`.
