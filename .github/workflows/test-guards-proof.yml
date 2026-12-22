@@ -134,6 +134,7 @@ jobs:
 
       - name: Run the guard
         run: |
+          set -o pipefail
           rc=0
           if [ "$GUARD" = planted ]; then
             bash "$RUNNER_TEMP/tools/mutation_probe.sh" --range "$BASE_SHA" "$HEAD_SHA" \

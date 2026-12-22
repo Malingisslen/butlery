@@ -81,6 +81,7 @@ void main() {
         validateOccasionWords(List.generate(201, (i) => 'o$i')),
         OccasionWordsError.tooMany,
       );
+      expect(validateOccasionWords(List.generate(200, (i) => 'o$i')), isNull);
       expect(
         validateOccasionWords(['a' * 61]),
         OccasionWordsError.tooLong,

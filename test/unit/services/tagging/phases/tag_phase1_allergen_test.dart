@@ -184,6 +184,23 @@ void main() {
     });
 
     test(
+      'combined allergen: UNKNOWN names the coverage that held FREE back',
+      () {
+        final lookup = IngredientLookupResult(
+          matched: [TaggingTestHelper.ingredient('ris', 'grain', const {})],
+          unmatched: const ['okänd ingrediens'],
+          coverage: 0.5,
+        );
+
+        final result = Phase1AllergenCalculator.calculate(lookup, null);
+
+        expect(result.status['nötter'], TriState.unknown);
+        final decision = result.decisions.firstWhere((d) => d.key == 'nötter');
+        expect(decision.reason, contains('Coverage 50% < 100%'));
+      },
+    );
+
+    test(
       'combined allergen: full coverage, neither trigger present → FREE',
       () {
         final lookup = IngredientLookupResult(
