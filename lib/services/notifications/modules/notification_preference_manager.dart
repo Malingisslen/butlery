@@ -161,7 +161,7 @@ class NotificationPreferenceManager {
       return false; // No quiet hours set
     }
 
-    final now = TimeOfDay.now();
+    final now = TimeOfDay.fromDateTime(clock.now());
     final start = preferences.quietHoursStart!;
     final end = preferences.quietHoursEnd!;
 
@@ -169,36 +169,21 @@ class NotificationPreferenceManager {
       '🔔 Checking quiet hours: ${start.hour}:${start.minute.toString().padLeft(2, '0')} - ${end.hour}:${end.minute.toString().padLeft(2, '0')}, now: ${now.hour}:${now.minute.toString().padLeft(2, '0')}',
     );
 
-    // Handle quiet hours that span midnight (e.g., 22:00 - 07:00)
-    if (start.hour > end.hour ||
-        (start.hour == end.hour && start.minute > end.minute)) {
-      final inQuietHours =
-          _isTimeInRange(now, start, const TimeOfDay(hour: 23, minute: 59)) ||
-          _isTimeInRange(now, const TimeOfDay(hour: 0, minute: 0), end);
-
-      if (inQuietHours) {
-        AppLogger.info(
-          '📋 User ${_userId.maskedUserId} is in quiet hours (spans midnight)',
-        );
-      }
-      return inQuietHours;
-    } else {
-      // Normal quiet hours within same day
-      final inQuietHours = _isTimeInRange(now, start, end);
-      if (inQuietHours) {
-        AppLogger.info('📋 User ${_userId.maskedUserId} is in quiet hours');
-      }
-      return inQuietHours;
+    final inQuietHours = _isInWindow(now, start, end);
+    if (inQuietHours) {
+      AppLogger.info('📋 User ${_userId.maskedUserId} is in quiet hours');
     }
+    return inQuietHours;
   }
 
-  /// Check if time is within range (inclusive start, exclusive end)
-  bool _isTimeInRange(TimeOfDay time, TimeOfDay start, TimeOfDay end) {
-    final timeMinutes = time.hour * 60 + time.minute;
-    final startMinutes = start.hour * 60 + start.minute;
-    final endMinutes = end.hour * 60 + end.minute;
-
-    return timeMinutes >= startMinutes && timeMinutes < endMinutes;
+  /// Start inclusive, end exclusive, wrapping over midnight when the end is
+  /// earlier than the start. Same rule as `isInWindow` in
+  /// `functions/src/shared/quiet-hours.ts`.
+  bool _isInWindow(TimeOfDay time, TimeOfDay start, TimeOfDay end) {
+    final t = time.hour * 60 + time.minute;
+    final s = start.hour * 60 + start.minute;
+    final e = end.hour * 60 + end.minute;
+    return s <= e ? t >= s && t < e : t >= s || t < e;
   }
 
   /// Get notification preferences for current user.

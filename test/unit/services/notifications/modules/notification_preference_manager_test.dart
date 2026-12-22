@@ -5,6 +5,7 @@
 /// Tests against the REAL NotificationPreferenceManager production code.
 library;
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -183,28 +184,55 @@ void main() {
     });
 
     group('Quiet Hours Logic', () {
-      test('should detect when in quiet hours', () async {
-        // Arrange - Quiet hours cover the whole day, whatever the clock says
-        final prefs = await preferenceManager.getPreferences();
-        final updatedPrefs = NotificationPreferences(
-          enabled: prefs.enabled,
-          categorySettings: prefs.categorySettings,
-          typeSettings: prefs.typeSettings,
-          allowBatching: prefs.allowBatching,
-          digestFrequency: prefs.digestFrequency,
-          quietHoursStart: const TimeOfDay(hour: 0, minute: 0),
-          quietHoursEnd: const TimeOfDay(hour: 23, minute: 59),
-          lastUpdated: DateTime.now(),
+      const overnight = (
+        TimeOfDay(hour: 22, minute: 0),
+        TimeOfDay(hour: 8, minute: 0),
+      );
+      const daytime = (
+        TimeOfDay(hour: 13, minute: 0),
+        TimeOfDay(hour: 15, minute: 30),
+      );
+      for (final (window, hour, minute, quiet) in [
+        (overnight, 21, 59, false),
+        (overnight, 22, 0, true),
+        (overnight, 23, 59, true),
+        (overnight, 0, 0, true),
+        (overnight, 7, 59, true),
+        (overnight, 8, 0, false),
+        (daytime, 12, 59, false),
+        (daytime, 13, 0, true),
+        (daytime, 15, 29, true),
+        (daytime, 15, 30, false),
+        (daytime, 23, 59, false),
+      ]) {
+        final (start, end) = window;
+        test(
+          '${start.hour}:${start.minute} to ${end.hour}:${end.minute} is '
+          '${quiet ? 'quiet' : 'not quiet'} at $hour:$minute',
+          () async {
+            final prefs = await preferenceManager.getPreferences();
+            await preferenceManager.updatePreferences(
+              NotificationPreferences(
+                enabled: prefs.enabled,
+                categorySettings: prefs.categorySettings,
+                typeSettings: prefs.typeSettings,
+                allowBatching: prefs.allowBatching,
+                digestFrequency: prefs.digestFrequency,
+                quietHoursStart: start,
+                quietHoursEnd: end,
+                lastUpdated: DateTime(2026, 12, 22),
+              ),
+            );
+
+            final inQuietHours = await withClock(
+              Clock.fixed(DateTime(2026, 12, 22, hour, minute)),
+              preferenceManager.isInQuietHours,
+            );
+
+            expect(inQuietHours, quiet);
+          },
         );
-        await preferenceManager.updatePreferences(updatedPrefs);
-
-        final before = TimeOfDay.now();
-        final inQuietHours = await preferenceManager.isInQuietHours();
-
-        // Assert. The end minute is outside the window.
-        final atEnd = before.hour == 23 && before.minute == 59;
-        expect(inQuietHours, !atEnd);
-      });
+      }
 
       test('should allow immediate notifications during quiet hours', () async {
         // Arrange - Set quiet hours
