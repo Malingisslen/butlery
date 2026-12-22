@@ -127,39 +127,33 @@ export function isInWindow(
 }
 
 /**
- * Computes the next UTC `Date` at which the local-clock window-end fires.
- * Used to schedule a delayed push for high-importance notifications.
- *
- * Approach: iterate forward in 5-minute steps (≤ 24h × 12 = 288 steps)
- * checking `localHourMinute === end`. This is O(constant), avoids
- * date-arithmetic across DST boundaries, and stays dependency-free.
- *
- * Edge: when the user is currently AT the end-minute (window just ended),
- * we still return ~24h later — but in practice this branch isn't reached
- * because callers only ask for `deliverAt` when `inWindow=true`.
+ * The next moment the local clock shows `end`, to the minute. Strictly after
+ * `now`: at the end minute itself it is a day away. When the clock skips `end`
+ * that day (summer time starts), it is as long after the gap as `end` lies
+ * into it.
  */
 export function nextWindowEndUtc(
   now: Date,
   end: QuietHourPoint,
   timezone: string
 ): Date {
-  const STEP_MIN = 5;
-  const MAX_STEPS = (24 * 60) / STEP_MIN + 1;
-  for (let i = 1; i <= MAX_STEPS; i++) {
-    const candidate = new Date(now.getTime() + i * STEP_MIN * 60 * 1000);
-    const local = localHourMinute(candidate, timezone);
-    if (local.hour === end.hour && local.minute === end.minute) {
-      return candidate;
-    }
-    // Also accept "first minute past end" for granularity buffering.
-    const localMin = local.hour * 60 + local.minute;
-    const endMin = end.hour * 60 + end.minute;
-    if (i > 1 && localMin === (endMin + 1) % (24 * 60)) {
-      return candidate;
-    }
-  }
-  // Fallback: 8h from now. Should never hit unless TZ is exotic.
-  return new Date(now.getTime() + 8 * 60 * 60 * 1000);
+  const MINUTE_MS = 60 * 1000;
+  const DAY_MIN = 24 * 60;
+  const endMin = end.hour * 60 + end.minute;
+  const minutesToEnd = (at: number): number => {
+    const local = localHourMinute(new Date(at), timezone);
+    return (endMin - (local.hour * 60 + local.minute) + DAY_MIN) % DAY_MIN;
+  };
+
+  const start = Math.floor(now.getTime() / MINUTE_MS) * MINUTE_MS;
+  const candidate = start + (minutesToEnd(start) || DAY_MIN) * MINUTE_MS;
+
+  // The clock changed in between: move by the difference, either way.
+  const off = minutesToEnd(candidate);
+  if (off === 0) return new Date(candidate);
+  const shift = off > DAY_MIN / 2 ? off - DAY_MIN : off;
+  const corrected = candidate + shift * MINUTE_MS;
+  return new Date(minutesToEnd(corrected) === 0 ? corrected : candidate);
 }
 
 /**
