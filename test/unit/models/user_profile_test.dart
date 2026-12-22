@@ -876,7 +876,7 @@ void main() {
         expect(profile.isActivityEventTypeEnabled('cooked'), isFalse);
         expect(profile.isActivityEventTypeEnabled('shared'), isTrue);
         // A type not in the map is still enabled.
-        expect(profile.isActivityEventTypeEnabled('pinged'), isTrue);
+        expect(profile.isActivityEventTypeEnabled('startedCooking'), isTrue);
       });
 
       test('round-trips the map through JSON', () {
@@ -895,10 +895,10 @@ void main() {
 
       test('round-trips the map through the Firestore map', () {
         final profile = testProfile.copyWith(
-          activityFeedEventTypes: const {'pinged': false},
+          activityFeedEventTypes: const {'startedCooking': false},
         );
         final decoded = UserProfile.fromMap('user_123', profile.toFirestore());
-        expect(decoded.isActivityEventTypeEnabled('pinged'), isFalse);
+        expect(decoded.isActivityEventTypeEnabled('startedCooking'), isFalse);
         expect(decoded.isActivityEventTypeEnabled('cooked'), isTrue);
       });
 
@@ -915,14 +915,14 @@ void main() {
           'activityFeedEventTypes': {
             'cooked': false,
             'shared': 'yes', // wrong type → dropped
-            'pinged': 1, // wrong type → dropped
+            'startedCooking': 1, // wrong type → dropped
           },
         };
         final profile = UserProfile.fromJson(json);
         expect(profile.activityFeedEventTypes, equals({'cooked': false}));
         // Dropped entries fall back to the enabled default.
         expect(profile.isActivityEventTypeEnabled('shared'), isTrue);
-        expect(profile.isActivityEventTypeEnabled('pinged'), isTrue);
+        expect(profile.isActivityEventTypeEnabled('startedCooking'), isTrue);
       });
 
       test('defensive decode: a non-map value yields an empty map', () {

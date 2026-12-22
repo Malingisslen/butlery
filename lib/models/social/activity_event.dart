@@ -17,8 +17,7 @@ enum ActivityEventType {
   shared,
   // BUT-407/cooking-depth additions — older clients fall back to `cooked`.
   addedIngredient,
-  startedCooking,
-  pinged;
+  startedCooking;
 
   static ActivityEventType fromString(String value) {
     return ActivityEventType.values.firstWhere(

@@ -35,7 +35,7 @@ import 'package:butlery/views/social/group_detail/group_share_actions.dart';
 import 'package:butlery/views/social/group_detail/group_share_section.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/widgets/social/family_presence_bar.dart';
-import 'package:butlery/widgets/social/activity_pings_feed.dart';
+import 'package:butlery/widgets/social/group_activity_feed.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/layout/layout_containers.dart';
@@ -464,9 +464,7 @@ class _GroupDetailViewState extends State<GroupDetailView>
             children: [
               // BUT-407: online-members presence bar for this group.
               FamilyPresenceBar(groupId: group.id),
-              // BUT-407-C: activity + unacknowledged pings feed for this
-              // group.
-              ActivityPingsFeed(groupId: group.id),
+              GroupActivityFeed(groupId: group.id),
               _buildGroupHeader(group),
               const SizedBox(height: AppDimensions.space16),
               _buildMembersSection(members),

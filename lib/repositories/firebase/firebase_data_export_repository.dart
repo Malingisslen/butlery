@@ -52,7 +52,6 @@ enum ExportResourceType {
   // BUT-1396: PII collections the deletion cascade erases but the export
   // previously omitted — a right-of-access gap (Art. 15).
   reports('reports'),
-  pings('pings'),
   // BUT-2151: live menus.
   realtimeResources('realtime_resources'),
   // BUT-1450: notification analytics the deletion cascade erases but the
@@ -1082,21 +1081,6 @@ class FirebaseDataExportRepository extends BaseFirebaseRepository<Object> {
         .get(const GetOptions(source: Source.server));
     return doc.data();
   }
-
-  /// `pings` collection-group where `fromUserId == userId` — group pings the
-  /// user sent (pings nest under `pings/{groupId}/pings`). Mirrors the
-  /// cascade's `deletePingsByUser` collection-group scoping.
-  Future<List<Map<String, dynamic>>> exportPingsSent(
-    String userId, {
-    int maxDocuments = 500,
-  }) => _queryList(
-    firestore
-        .collectionGroup(FirestoreCollections.pings)
-        .where('fromUserId', isEqualTo: userId),
-    userId,
-    ExportResourceType.pings,
-    limit: maxDocuments,
-  );
 
   /// Top-level `ingredient_suggestions` where `userId == userId` — moderated
   /// ingredient submissions. NOT the search autocomplete of the same name in

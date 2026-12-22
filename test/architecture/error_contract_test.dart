@@ -23,7 +23,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// The one private inline-error copy left: the week menu's full-section
 /// generation error, which is a state view with two actions, not a line.
-/// ping_compose_sheet.dart's copy became InlineError.
 const _privateInlineErrors = {'lib/widgets/menu/menu_content_widgets.dart'};
 
 final _legacy = RegExp(
