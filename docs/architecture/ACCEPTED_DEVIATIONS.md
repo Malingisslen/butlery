@@ -8760,7 +8760,7 @@ SUPERSEDES, in the BUT-2569 entry above, "since an emptied share reads as "no al
 
 - **Malin's call, 2026-12-22, "Ja, de behålls"**, to "Ska en väns sparade kopia behålla bilderna
   när du raderar ditt recept?". The card said that it also applies when she deletes the account,
-  and that the policy gets a sentence about it (1.60, section 8).
+  and that the policy gets a sentence about it (1.61, section 8).
 - When a recipe is saved as the user's own, `RecipePhotoCopier` copies the photos that lie in
   another user's `users/{uid}/recipes/` into the saver's folder. Erasing the owner's recipe or
   account deletes the owner's files and leaves the copy, text and photos. Refused: the server

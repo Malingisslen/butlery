@@ -1,7 +1,7 @@
 # Privacy Policy for Butlery
 
 **Last updated:** December 22, 2026
-**Version:** 1.60
+**Version:** 1.61
 
 ---
 
