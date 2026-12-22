@@ -21,6 +21,7 @@ ShoppingItemOrigin _o(
   ShoppingOriginMeal? meal = ShoppingOriginMeal.middag,
   double? amount = 1,
   String unit = 'dl',
+  String? insteadOf,
 }) => ShoppingItemOrigin(
   recipeId: id,
   recipeName: name,
@@ -28,6 +29,7 @@ ShoppingItemOrigin _o(
   meal: meal,
   amount: amount,
   unit: unit,
+  insteadOf: insteadOf,
 );
 
 UnifiedShoppingItem _item(
@@ -37,12 +39,14 @@ UnifiedShoppingItem _item(
   double amount = 3,
   String unit = 'dl',
   String? note,
+  bool bought = false,
 }) => UnifiedShoppingItem(
   id: 'i1',
   name: 'Grädde',
   amount: amount,
   unit: unit,
   category: 'Mejeri',
+  bought: bought,
   note: note,
   origins: ShoppingItemOrigins.of(origins, extraAmounts: extras),
   pantryMark: mark,
@@ -72,7 +76,7 @@ void main() {
         child: createLocalizedTestApp(
           child: ShoppingItemTile(
             item: item,
-            isCompleted: false,
+            isCompleted: item.bought,
             onItemTap: (_) => log?.add('tick'),
             onEditItem: (_) {},
             onDeleteItem: (_) {},
@@ -142,6 +146,47 @@ void main() {
         _item([_o('a', 'Tacos')], mark: ShoppingRowPantryMark.checkDate),
       );
       expect(find.text('Kolla datum'), findsOneWidget);
+    });
+
+    testWidgets('a swap goes before the pantry mark, one badge only', (
+      tester,
+    ) async {
+      for (final mark in [null, ...ShoppingRowPantryMark.values]) {
+        await pump(
+          tester,
+          _item([_o('a', 'Kladdkaka', insteadOf: 'smör')], mark: mark),
+        );
+        expect(find.text('I stället för smör'), findsOneWidget);
+        expect(find.text('Kanske hemma'), findsNothing);
+        expect(find.text('Kolla datum'), findsNothing);
+      }
+    });
+
+    testWidgets('a row only partly a swap keeps the pantry mark', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        _item([
+          _o('a', 'Kladdkaka', insteadOf: 'smör'),
+          _o('b', 'Tacos'),
+        ], mark: ShoppingRowPantryMark.maybeAtHome),
+      );
+      expect(find.textContaining('I stället för'), findsNothing);
+      expect(find.text('Kanske hemma'), findsOneWidget);
+    });
+
+    testWidgets('a bought swap has no badge', (tester) async {
+      await pump(
+        tester,
+        _item(
+          [_o('a', 'Kladdkaka', insteadOf: 'smör')],
+          mark: ShoppingRowPantryMark.maybeAtHome,
+          bought: true,
+        ),
+      );
+      expect(find.textContaining('I stället för'), findsNothing);
+      expect(find.text('Kanske hemma'), findsNothing);
     });
 
     testWidgets('no mark, no badge row', (tester) async {
@@ -316,6 +361,23 @@ void main() {
   });
 
   group('layout', () {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('a long swap wraps at 360 px, text x$scale', (tester) async {
+        await pump(
+          tester,
+          _item([
+            _o('a', 'Kladdkaka', insteadOf: 'laktosfri vispgrädde från Skåne'),
+          ]),
+          textScale: scale,
+        );
+        expect(tester.takeException(), isNull);
+        expect(
+          find.text('I stället för laktosfri vispgrädde från Skåne'),
+          findsOneWidget,
+        );
+      });
+    }
+
     final long = _item(
       [
         _o('a', 'Långsamkokt kycklinggryta med kokosmjölk'),

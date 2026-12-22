@@ -9455,7 +9455,6 @@
     }
   },
   "weeklyMenuEmptyTitle": "Ingen planering än",
-  "weeklyMenuEmptyHint": "Skapa en veckomeny från prompten ovan så fyller vi i dagarna åt dig.",
   "weeklyMenuOvrigtSheetTitle": "Övrigt på {day}",
   "@weeklyMenuOvrigtSheetTitle": {
     "placeholders": {
@@ -9534,7 +9533,6 @@
   "a11yWeeklyMenuSelectEntry": "Välj för att flytta",
   "pantrySectionExpiring": "Går ut snart",
   "pantryShowRecipes": "Visa recept",
-  "pantryRecipesPromptExpiring": "Vill du ha förslag på recept som använder dem?",
   "pantryRecipesTitle": "Recept med det du har",
   "pantryRecipesEmpty": "Inga av dina recept använder något du har hemma ännu.",
   "pantryRecipeHaveAll": "Allt finns hemma",
@@ -12086,6 +12084,13 @@
   "shoppingMergeMarkMaybeHome": "Kanske hemma",
   "@shoppingMergeMarkMaybeHome": {
     "description": "P6-U02: row mark."
+  },
+  "shoppingRowInsteadOf": "I stället för {original}",
+  "@shoppingRowInsteadOf": {
+    "description": "BUT-2483, V-104: badge on a shopping row bought as another alternative than the one the recipe names first (margarine where the recipe says butter or margarine). {original} is the recipe's first alternative. States the swap only, never that the item is safe.",
+    "placeholders": {
+      "original": {"type": "String"}
+    }
   },
   "shoppingMergeMarkCheckDate": "Kolla datum",
   "@shoppingMergeMarkCheckDate": {
@@ -17841,6 +17846,11 @@
   "recipeSaveNeedsTitle": "Skriv en titel för att kunna spara.",
   "recipeSaveNeedsIngredient": "Lägg till minst en ingrediens för att kunna spara.",
   "recipeSaveNeedsInstruction": "Lägg till minst ett steg för att kunna spara.",
+  "saveBlockedTitleTooShort": "Titeln är för kort",
+  "saveBlockedTitleTooLong": "Titeln är för lång",
+  "saveBlockedTitleNotAllowed": "Titeln har ett ord som inte tillåts",
+  "saveBlockedDescriptionTooLong": "Beskrivningen är för lång",
+  "saveBlockedDescriptionNotAllowed": "Beskrivningen har ett ord som inte tillåts",
   "saveBlockedStepTooLong": "Steg {n} är för långt",
   "@saveBlockedStepTooLong": {
     "description": "Above Spara: names the row that stops the save; n counts from 1 as the row hint does.",
@@ -21565,5 +21575,17 @@
   "cookingModeSubstitutionUnreadable": "Den här raden kan inte bytas automatiskt. Ändra den i receptet.",
   "@cookingModeSubstitutionUnreadable": {
     "description": "Substitution sheet: the ingredient line has a shape a swap would garble"
+  },
+  "usualWeekSummaryAllDays": "alla dagar",
+  "usualWeekSummaryNoDay": "ingen dag",
+  "usualWeekSummaryDinner": "Middag {days}",
+  "@usualWeekSummaryDinner": {
+    "description": "V-74: middag days in the Fasta dagar row's summary.",
+    "placeholders": { "days": { "type": "String" } }
+  },
+  "usualWeekSummaryLunchbox": "matlåda {days}",
+  "@usualWeekSummaryLunchbox": {
+    "description": "V-74: lunchbox days in the Fasta dagar row's summary.",
+    "placeholders": { "days": { "type": "String" } }
   }
 }

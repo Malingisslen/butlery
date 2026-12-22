@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 
+import 'package:butlery/widgets/common/cards/empty_notice_card.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/models/household_dish_wish.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
@@ -134,8 +135,6 @@ void main() {
 
   const teenHint =
       'En vuxen i hushållet planerar veckan. Du kan önska en rätt.';
-  const usualHint =
-      'Skapa en veckomeny från prompten ovan så fyller vi i dagarna åt dig.';
 
   testWidgets('a teen\'s empty household week says an adult plans it and '
       'that they can wish, not "från prompten ovan"', (tester) async {
@@ -143,26 +142,24 @@ void main() {
     await open(tester, adult: false);
 
     expect(find.text(teenHint), findsOneWidget);
-    expect(find.text(usualHint), findsNothing);
   });
 
-  testWidgets('an adult\'s empty household week keeps the prompt hint', (
-    tester,
-  ) async {
+  testWidgets('an adult\'s empty household week draws no notice card: the '
+      'prompt field says it (V-30)', (tester) async {
     makeHouseholdWeek(dishes: 0);
     await open(tester, adult: true);
 
-    expect(find.text(usualHint), findsOneWidget);
+    expect(find.byType(EmptyNoticeCard), findsNothing);
     expect(find.text(teenHint), findsNothing);
   });
 
-  testWidgets('an empty week of a person\'s own keeps the prompt hint', (
+  testWidgets('an empty week of a person\'s own draws none either', (
     tester,
   ) async {
     h.seedWeek(0);
     await open(tester, adult: true);
 
-    expect(find.text(usualHint), findsOneWidget);
+    expect(find.byType(EmptyNoticeCard), findsNothing);
   });
 
   group('"N önskningar kommer med"', () {

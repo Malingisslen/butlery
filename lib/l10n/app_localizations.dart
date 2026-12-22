@@ -21461,12 +21461,6 @@ abstract class AppLocalizations {
   /// **'Ingen planering än'**
   String get weeklyMenuEmptyTitle;
 
-  /// No description provided for @weeklyMenuEmptyHint.
-  ///
-  /// In sv, this message translates to:
-  /// **'Skapa en veckomeny från prompten ovan så fyller vi i dagarna åt dig.'**
-  String get weeklyMenuEmptyHint;
-
   /// No description provided for @weeklyMenuOvrigtSheetTitle.
   ///
   /// In sv, this message translates to:
@@ -21646,12 +21640,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Visa recept'**
   String get pantryShowRecipes;
-
-  /// No description provided for @pantryRecipesPromptExpiring.
-  ///
-  /// In sv, this message translates to:
-  /// **'Vill du ha förslag på recept som använder dem?'**
-  String get pantryRecipesPromptExpiring;
 
   /// No description provided for @pantryRecipesTitle.
   ///
@@ -25257,6 +25245,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Kanske hemma'**
   String get shoppingMergeMarkMaybeHome;
+
+  /// BUT-2483, V-104: badge on a shopping row bought as another alternative than the one the recipe names first (margarine where the recipe says butter or margarine). {original} is the recipe's first alternative. States the swap only, never that the item is safe.
+  ///
+  /// In sv, this message translates to:
+  /// **'I stället för {original}'**
+  String shoppingRowInsteadOf(String original);
 
   /// P6-U02: row mark.
   ///
@@ -32661,6 +32655,36 @@ abstract class AppLocalizations {
   /// **'Lägg till minst ett steg för att kunna spara.'**
   String get recipeSaveNeedsInstruction;
 
+  /// No description provided for @saveBlockedTitleTooShort.
+  ///
+  /// In sv, this message translates to:
+  /// **'Titeln är för kort'**
+  String get saveBlockedTitleTooShort;
+
+  /// No description provided for @saveBlockedTitleTooLong.
+  ///
+  /// In sv, this message translates to:
+  /// **'Titeln är för lång'**
+  String get saveBlockedTitleTooLong;
+
+  /// No description provided for @saveBlockedTitleNotAllowed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Titeln har ett ord som inte tillåts'**
+  String get saveBlockedTitleNotAllowed;
+
+  /// No description provided for @saveBlockedDescriptionTooLong.
+  ///
+  /// In sv, this message translates to:
+  /// **'Beskrivningen är för lång'**
+  String get saveBlockedDescriptionTooLong;
+
+  /// No description provided for @saveBlockedDescriptionNotAllowed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Beskrivningen har ett ord som inte tillåts'**
+  String get saveBlockedDescriptionNotAllowed;
+
   /// Above Spara: names the row that stops the save; n counts from 1 as the row hint does.
   ///
   /// In sv, this message translates to:
@@ -38770,6 +38794,30 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Den här raden kan inte bytas automatiskt. Ändra den i receptet.'**
   String get cookingModeSubstitutionUnreadable;
+
+  /// No description provided for @usualWeekSummaryAllDays.
+  ///
+  /// In sv, this message translates to:
+  /// **'alla dagar'**
+  String get usualWeekSummaryAllDays;
+
+  /// No description provided for @usualWeekSummaryNoDay.
+  ///
+  /// In sv, this message translates to:
+  /// **'ingen dag'**
+  String get usualWeekSummaryNoDay;
+
+  /// V-74: middag days in the Fasta dagar row's summary.
+  ///
+  /// In sv, this message translates to:
+  /// **'Middag {days}'**
+  String usualWeekSummaryDinner(String days);
+
+  /// V-74: lunchbox days in the Fasta dagar row's summary.
+  ///
+  /// In sv, this message translates to:
+  /// **'matlåda {days}'**
+  String usualWeekSummaryLunchbox(String days);
 }
 
 class _AppLocalizationsDelegate

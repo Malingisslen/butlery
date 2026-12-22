@@ -726,8 +726,29 @@ void main() {
         );
         expect(personalCopy.createdBy, equals('user_456'));
         expect(personalCopy.isPublic, isFalse);
-        expect(personalCopy.sourceUrl, equals('Delat från Anna Andersson'));
+        expect(personalCopy.sourceUrl, equals('https://example.com'));
         expect(personalCopy.type, equals(RecipeType.personal));
+      });
+
+      test('a personal copy keeps the original link and author', () {
+        final copy = RealtimeRecipe.fromRecipe(
+          recipe: _createTestRecipe().copyWith(sourceAuthor: 'Anna Källström'),
+          ownerId: 'user_123',
+          ownerDisplayName: 'Anna Andersson',
+        ).createPersonalCopy(newOwnerId: 'user_456');
+
+        expect(copy.sourceUrl, 'https://example.com');
+        expect(copy.sourceAuthor, 'Anna Källström');
+      });
+
+      test('a personal copy without a source names who shared it', () {
+        final copy = RealtimeRecipe.fromRecipe(
+          recipe: _createTestRecipe().copyWith(sourceUrl: null),
+          ownerId: 'user_123',
+          ownerDisplayName: 'Anna Andersson',
+        ).createPersonalCopy(newOwnerId: 'user_456');
+
+        expect(copy.sourceUrl, 'Delat från Anna Andersson');
       });
 
       test('should generate recipe summary', () {

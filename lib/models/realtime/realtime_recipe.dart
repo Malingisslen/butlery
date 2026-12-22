@@ -1,6 +1,7 @@
 // lib/models/realtime/realtime_recipe.dart
 
 import 'package:clock/clock.dart';
+import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/utils/serialization_utils.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -527,7 +528,12 @@ class RealtimeRecipe extends RealtimeResource {
         personalTags: recipe.core.personalTags != null
             ? [...recipe.core.personalTags!]
             : null,
-        sourceUrl: AppLocale.current.realtimeRecipeSharedFrom(ownerDisplayName),
+        // The original's link and author are the credit; the label stands in
+        // only when there is no source (BUT-2599).
+        sourceUrl: recipe.sourceUrl.isNullOrWhitespace
+            ? AppLocale.current.realtimeRecipeSharedFrom(ownerDisplayName)
+            : recipe.sourceUrl,
+        sourceAuthor: recipe.sourceAuthor,
         imageUrls: [...recipe.imageUrls],
         createdAt: clock.now(),
         updatedAt: clock.now(),

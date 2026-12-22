@@ -14,7 +14,9 @@ import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/repositories/firebase/rate_limit_stamp.dart';
 import 'package:butlery/repositories/firestore_repository.dart';
 import 'package:butlery/core/constants/firestore_collections.dart';
+import 'package:butlery/models/recipe/recipe_factory.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:uuid/uuid.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/services/unified/operations/modules/recipe_share_grants.dart';
 import 'package:butlery/services/social/activity_feed_service.dart';
@@ -41,23 +43,12 @@ typedef CreateCollaborativeRecipeFn =
       bool allowGuestViewing,
       bool allowMemberInvites,
       List<String>? categoryIds,
+      RecipeCore? contentFrom,
     });
 
-typedef CreatePersonalRecipeFn =
-    Future<String?> Function({
-      required String title,
-      String description,
-      List<String> ingredients,
-      List<String> instructions,
-      List<String> imageUrls,
-      String mealType,
-      int? portions,
-      int? timeMinutes,
-      double? rating,
-      List<String>? personalTagIds,
-      String? sourceUrl,
-      bool isOwnerCopy,
-    });
+/// Takes the whole recipe: a list of fields here drops every field it does
+/// not name (BUT-2599).
+typedef CreatePersonalRecipeFn = Future<String?> Function(Recipe draft);
 
 /// Focused module for recipe sharing and collaboration setup
 /// This module handles ONLY recipe sharing responsibilities:
@@ -245,6 +236,7 @@ class RecipeSharingManager {
               allowGuestViewing: allowGuestViewing,
               allowMemberInvites: allowMemberInvites,
               categoryIds: categoryIds,
+              contentFrom: recipeToShare.core,
             ) ??
             '';
 
@@ -316,7 +308,7 @@ class RecipeSharingManager {
       );
 
       // Find the collaborative recipe
-      dynamic collaborativeRecipe;
+      final Recipe collaborativeRecipe;
       try {
         collaborativeRecipe = _getRecipes().firstWhere(
           (r) => r.id == collaborativeRecipeId && r.isCollaborative,
@@ -333,19 +325,20 @@ class RecipeSharingManager {
       );
 
       // Create personal copy with new title if provided
+      final ownerId = _getCurrentUserId().orEmpty();
       final personalRecipeId = await _createPersonalRecipe(
-        title: newTitle ?? collaborativeRecipe.title,
-        isOwnerCopy: newTitle == null,
-        description: collaborativeRecipe.description,
-        ingredients: collaborativeRecipe.ingredients,
-        instructions: collaborativeRecipe.instructions,
-        imageUrls: collaborativeRecipe.imageUrls,
-        mealType: collaborativeRecipe.mealType,
-        portions: collaborativeRecipe.portions,
-        timeMinutes: collaborativeRecipe.timeMinutes,
-        rating: collaborativeRecipe.rating,
-        personalTagIds: collaborativeRecipe.personalTagIds,
-        sourceUrl: collaborativeRecipe.sourceUrl,
+        RecipeFactory.newPersonalFrom(
+          collaborativeRecipe.copyWith(
+            title: newTitle,
+            isOwnerCopy: newTitle == null,
+            // Another person's tag names are theirs.
+            personalTags: collaborativeRecipe.createdBy == ownerId
+                ? collaborativeRecipe.core.personalTags
+                : null,
+          ),
+          ownerId: ownerId,
+          id: const Uuid().v4(),
+        ),
       );
 
       if (personalRecipeId == null) {
@@ -496,7 +489,7 @@ class RecipeSharingManager {
     String? newTitle,
   }) async {
     try {
-      dynamic originalRecipe;
+      final Recipe originalRecipe;
       try {
         originalRecipe = _getRecipes().firstWhere(
           (r) => r.id == recipeId && r.isPersonal,
@@ -507,17 +500,14 @@ class RecipeSharingManager {
       }
 
       return await _createPersonalRecipe(
-        title: newTitle ?? '${originalRecipe.title} (Kopia)',
-        description: originalRecipe.description,
-        ingredients: originalRecipe.ingredients,
-        instructions: originalRecipe.instructions,
-        imageUrls: originalRecipe.imageUrls,
-        mealType: originalRecipe.mealType,
-        portions: originalRecipe.portions,
-        timeMinutes: originalRecipe.timeMinutes,
-        rating: originalRecipe.rating,
-        personalTagIds: originalRecipe.personalTagIds,
-        sourceUrl: originalRecipe.sourceUrl,
+        RecipeFactory.newPersonalFrom(
+          originalRecipe.copyWith(
+            title: newTitle ?? '${originalRecipe.title} (Kopia)',
+            isOwnerCopy: false,
+          ),
+          ownerId: _getCurrentUserId().orEmpty(),
+          id: const Uuid().v4(),
+        ),
       );
     } catch (e) {
       AppLogger.error('❌ Failed to duplicate recipe', e);

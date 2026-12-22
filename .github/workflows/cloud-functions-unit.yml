@@ -42,6 +42,9 @@ on:
       # BUT-1675: the test-registration guard reads the rules workflow's
       # `paths:` triggers, so an edit there must re-run this job.
       - ".github/workflows/firestore-rules.yml"
+      # The staging verdict for a revision needs a finished functions deploy, which
+      # this suite starts. A rules deploy alone can be too early to give one.
+      - "storage.rules"
       # BUT-2002: `scenario_exportCoversEveryDeletedSubcollection` holds the
       # EXPORT ⊇ DELETION invariant by READING Dart source, so its trigger has
       # to reach Dart. It did not, and the guard slept through exactly its own

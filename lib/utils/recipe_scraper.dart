@@ -242,22 +242,16 @@ Map<String, dynamic> _parseRecipeMicrodata(Element root) {
     result['name'] = nameElem.text.trim();
   }
 
-  // 2) Ingredienser: alla itemprop="recipeIngredient"
-  final ingrElems = root.querySelectorAll('[itemprop="recipeIngredient"]');
-  final ingredients = <String>[];
-  for (final el in ingrElems) {
-    final txt = el.text.trim();
-    if (txt.isNotEmpty) {
-      ingredients.add(txt);
-    }
+  // 2) Ingredients. One element can hold a whole group of lines separated by
+  // <br>, which `text` would glue together. Landleyskok does that and puts both
+  // the current and the older schema.org name on the element.
+  var ingrElems = root.querySelectorAll('[itemprop="recipeIngredient"]');
+  if (ingrElems.every((el) => el.text.trim().isEmpty)) {
+    ingrElems = root.querySelectorAll('[itemprop="ingredients"]');
   }
-  // The older schema.org name, which Landleyskok uses: one element holds a
-  // whole group of lines separated by <br>, and `text` would glue them.
-  if (ingredients.isEmpty) {
-    for (final el in root.querySelectorAll('[itemprop="ingredients"]')) {
-      ingredients.addAll(_linesSplitAtBreaks(el));
-    }
-  }
+  final ingredients = [
+    for (final el in ingrElems) ..._linesSplitAtBreaks(el),
+  ];
   result['recipeIngredient'] = ingredients;
 
   // 3) Instruktioner: alla itemprop="recipeInstructions"
@@ -328,8 +322,8 @@ List<String> _linesSplitAtBreaks(Element element) {
         flush();
       } else if (child is Element) {
         walk(child);
-      } else {
-        current.write(child.text);
+      } else if (child is Text) {
+        current.write(child.data);
       }
     }
   }

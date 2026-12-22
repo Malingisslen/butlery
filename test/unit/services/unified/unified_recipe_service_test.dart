@@ -40,6 +40,11 @@ import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/core/providers/application_provider.dart'
     as app_provider;
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
+import 'package:butlery/models/tagging/tag_overrides.dart';
+import 'package:butlery/models/tagging/recipe_personal_tag.dart';
+import 'package:butlery/models/recipe/recipe_ingredient.dart';
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe_comment.dart';
 import 'package:butlery/services/social/blocking/blocked_user_filter.dart';
 import 'package:butlery/models/recipe_change.dart';
@@ -1077,6 +1082,90 @@ void main() {
               'without the recorded reason the member is indistinguishable '
               'from one invited by hand, and the group revoke cannot cut them',
         );
+      });
+
+      test(
+        'a shared recipe carries the original credit and the dish to the '
+        'saved recipe, and leaves what is the owner\'s own (BUT-2599)',
+        () async {
+          final source = RecipeCore(
+            id: 'owners-recipe',
+            title: 'Dillkött',
+            description: '',
+            ingredients: ['500 g kött'],
+            structuredIngredients: const [
+              RecipeIngredient(
+                amount: 500,
+                unit: 'g',
+                name: 'kött',
+                raw: '500 g kött',
+              ),
+            ],
+            instructions: ['Koka'],
+            instructionSections: ['Köttet'],
+            embeddedParts: const [
+              EmbeddedPart(
+                heading: 'Dillsås',
+                sourceTitle: 'Dillsås',
+                status: EmbeddedPartStatus.missing,
+                sourceRecipeId: 'owners-own-sauce',
+              ),
+            ],
+            mealType: 'Lunch',
+            cuisine: 'Svensk',
+            rating: 5,
+            sourceUrl: 'https://example.com/original',
+            sourceAuthor: 'Anna Källström',
+            relatedRecipeIds: ['owners-other-recipe'],
+            tagOverrides: TagOverrides(
+              allergenOverrides: {'gluten': TriState.free},
+            ),
+            personalTags: [
+              RecipePersonalTag.manual(tagId: 'tag-1', name: 'Fredagsmys'),
+            ],
+            imageUrls: ['https://example.com/a.jpg'],
+          );
+
+          final id = await service.createCollaborativeRecipe(
+            title: source.title,
+            memberIds: ['mom-uid'],
+            ingredients: source.ingredients,
+            instructions: source.instructions,
+            contentFrom: source,
+          );
+
+          final core = service.getRecipeById(id!)!.core;
+          expect(core.id, isNot('owners-recipe'));
+          expect(core.sourceUrl, 'https://example.com/original');
+          expect(core.sourceAuthor, 'Anna Källström');
+          expect(core.mealType, 'Lunch');
+          expect(core.cuisine, 'Svensk');
+          expect(core.structuredIngredients!.single.amount, 500);
+          expect(core.instructionSections, ['Köttet']);
+          expect(core.hasMissingParts, isTrue);
+
+          expect(core.embeddedParts!.single.sourceRecipeId, isNull);
+          expect(core.tagOverrides, isNull);
+          expect(core.relatedRecipeIds, isNull);
+          expect(core.personalTags, isNull);
+          expect(core.rating, isNull);
+          expect(core.imageUrls, isEmpty);
+        },
+      );
+
+      test('a shared recipe made from single fields keeps its link', () async {
+        final id = await service.createCollaborativeRecipe(
+          title: 'Soppa',
+          memberIds: ['mom-uid'],
+          ingredients: ['Vatten'],
+          instructions: ['Koka'],
+          mealType: 'Lunch',
+          sourceUrl: 'https://example.com/soppa',
+        );
+
+        final core = service.getRecipeById(id!)!.core;
+        expect(core.sourceUrl, 'https://example.com/soppa');
+        expect(core.mealType, 'Lunch');
       });
 
       test('should add member to recipe', () async {

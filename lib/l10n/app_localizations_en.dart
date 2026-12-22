@@ -14022,10 +14022,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weeklyMenuEmptyTitle => 'No plan yet';
 
   @override
-  String get weeklyMenuEmptyHint =>
-      'Generate a weekly menu from the prompt above and we\'ll lay out the days for you.';
-
-  @override
   String weeklyMenuOvrigtSheetTitle(String day) {
     return 'Other dishes on $day';
   }
@@ -14149,9 +14145,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pantryShowRecipes => 'Show recipes';
-
-  @override
-  String get pantryRecipesPromptExpiring => 'Want recipe ideas that use them?';
 
   @override
   String get pantryRecipesTitle => 'Recipes with what you have';
@@ -16498,6 +16491,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shoppingMergeMarkMaybeHome => 'Maybe at home';
+
+  @override
+  String shoppingRowInsteadOf(String original) {
+    return 'Instead of $original';
+  }
 
   @override
   String get shoppingMergeMarkCheckDate => 'Check the date';
@@ -21468,6 +21466,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeSaveNeedsInstruction => 'Add at least one step to save.';
 
   @override
+  String get saveBlockedTitleTooShort => 'The title is too short';
+
+  @override
+  String get saveBlockedTitleTooLong => 'The title is too long';
+
+  @override
+  String get saveBlockedTitleNotAllowed =>
+      'The title has a word that is not allowed';
+
+  @override
+  String get saveBlockedDescriptionTooLong => 'The description is too long';
+
+  @override
+  String get saveBlockedDescriptionNotAllowed =>
+      'The description has a word that is not allowed';
+
+  @override
   String saveBlockedStepTooLong(int n) {
     return 'Step $n is too long';
   }
@@ -25790,4 +25805,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get cookingModeSubstitutionUnreadable =>
       'This line can\'t be swapped automatically. Edit it in the recipe.';
+
+  @override
+  String get usualWeekSummaryAllDays => 'every day';
+
+  @override
+  String get usualWeekSummaryNoDay => 'no day';
+
+  @override
+  String usualWeekSummaryDinner(String days) {
+    return 'Dinner $days';
+  }
+
+  @override
+  String usualWeekSummaryLunchbox(String days) {
+    return 'lunchbox $days';
+  }
 }

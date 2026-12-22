@@ -13909,10 +13909,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get weeklyMenuEmptyTitle => 'Ingen planering än';
 
   @override
-  String get weeklyMenuEmptyHint =>
-      'Skapa en veckomeny från prompten ovan så fyller vi i dagarna åt dig.';
-
-  @override
   String weeklyMenuOvrigtSheetTitle(String day) {
     return 'Övrigt på $day';
   }
@@ -14035,10 +14031,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get pantryShowRecipes => 'Visa recept';
-
-  @override
-  String get pantryRecipesPromptExpiring =>
-      'Vill du ha förslag på recept som använder dem?';
 
   @override
   String get pantryRecipesTitle => 'Recept med det du har';
@@ -16372,6 +16364,11 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get shoppingMergeMarkMaybeHome => 'Kanske hemma';
+
+  @override
+  String shoppingRowInsteadOf(String original) {
+    return 'I stället för $original';
+  }
 
   @override
   String get shoppingMergeMarkCheckDate => 'Kolla datum';
@@ -21287,6 +21284,23 @@ class AppLocalizationsSv extends AppLocalizations {
       'Lägg till minst ett steg för att kunna spara.';
 
   @override
+  String get saveBlockedTitleTooShort => 'Titeln är för kort';
+
+  @override
+  String get saveBlockedTitleTooLong => 'Titeln är för lång';
+
+  @override
+  String get saveBlockedTitleNotAllowed =>
+      'Titeln har ett ord som inte tillåts';
+
+  @override
+  String get saveBlockedDescriptionTooLong => 'Beskrivningen är för lång';
+
+  @override
+  String get saveBlockedDescriptionNotAllowed =>
+      'Beskrivningen har ett ord som inte tillåts';
+
+  @override
   String saveBlockedStepTooLong(int n) {
     return 'Steg $n är för långt';
   }
@@ -25576,4 +25590,20 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get cookingModeSubstitutionUnreadable =>
       'Den här raden kan inte bytas automatiskt. Ändra den i receptet.';
+
+  @override
+  String get usualWeekSummaryAllDays => 'alla dagar';
+
+  @override
+  String get usualWeekSummaryNoDay => 'ingen dag';
+
+  @override
+  String usualWeekSummaryDinner(String days) {
+    return 'Middag $days';
+  }
+
+  @override
+  String usualWeekSummaryLunchbox(String days) {
+    return 'matlåda $days';
+  }
 }

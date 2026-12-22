@@ -3433,7 +3433,7 @@
         {
           "from": "v-veckomeny",
           "to": "v-recurring-day-rules",
-          "payload": "band överst i veckomenyn med antal regler → Navigator.push av RecurringDayRulesView: fritextfält, tabell dag × måltid och ett cellark per ruta (även ”Gör fast varje vecka” på en dag i kalendern)",
+          "payload": "raden Fasta dagar i veckomenyn (RecurringRulesEntryBand), som i en rad säger middagsdagar, matlådedagar när de är på och aktiva fasta dagar (usualWeekSummary; dagarna läses från UsualWeekDays på enheten, reglerna från profilen i minnet) → Navigator.push av RecurringDayRulesView: fritextfält, tabell dag × måltid och ett cellark per ruta (även ”Gör fast varje vecka” på en dag i kalendern)",
           "transport": "navigation",
           "verified": true
         },
@@ -6211,7 +6211,7 @@
         {
           "from": "svc-menu-shopping-generator",
           "to": "svc-menu-shopping-aggregator",
-          "payload": "aggregera receptens ingredienser till rader (summera kompatibla enheter, exkludera skafferivaror); varje rad får origins (vilka rätter, dagar och mål som kräver den, ShoppingOriginParts) och pantryMark som egna fält, inte i radens anteckning",
+          "payload": "aggregera receptens ingredienser till rader (summera kompatibla enheter, exkludera skafferivaror); varje rad får origins (vilka rätter, dagar och mål som kräver den, ShoppingOriginParts) och pantryMark som egna fält, inte i radens anteckning; en rätt där veckan valt ett annat alternativ än det receptet nämner först bär insteadOf i sin origins-post, och raden visar ”I stället för smör” när alla dess rätter bytt bort samma sak (ShoppingItemOrigins.insteadOf → ShoppingRowExtras)",
           "transport": "method call",
           "verified": true
         },
