@@ -12,7 +12,6 @@ import 'package:butlery/repositories/firestore_repository.dart';
 import 'package:butlery/repositories/interfaces/comments_repository.dart';
 import 'package:butlery/services/social/blocking/blocked_user_filter.dart';
 import 'package:butlery/services/analytics_service.dart';
-import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/social/activity_feed_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 
@@ -47,13 +46,12 @@ class SocialRecipeOperations {
     required String? Function() getCurrentUserDisplayName,
     required List<Recipe> Function() getRecipes,
     required Future<bool> Function(Recipe) updateRecipe,
-    required CreateCollaborativeRecipeFn createCollaborativeRecipe,
+    required ShareRecipeFn shareRecipe,
     required CreatePersonalRecipeFn createPersonalRecipe,
     required RatingsRepository ratingsRepository,
     required FirestoreRepository firestoreRepository,
     required AnalyticsService analyticsService,
     required NotificationService? notificationService,
-    required PermissionService permissionService,
     required OwnProfileReader userService,
     required ActivityFeedService activityFeedService,
     required CommentsRepository? commentsRepository,
@@ -70,13 +68,9 @@ class SocialRecipeOperations {
       getCurrentUserId: getCurrentUserId,
       getCurrentUserDisplayName: getCurrentUserDisplayName,
       getRecipes: getRecipes,
-      createCollaborativeRecipe: createCollaborativeRecipe,
+      shareRecipe: shareRecipe,
       createPersonalRecipe: createPersonalRecipe,
-      updateRecipe: updateRecipe,
       notificationService: _notificationService,
-      firestoreRepository: _firestoreRepository,
-      permissionService: permissionService,
-      userService: userService,
       activityFeedService: activityFeedService,
       blockedUserFilter: blockedUserFilter,
       onShareError: onShareError,
@@ -123,18 +117,12 @@ class SocialRecipeOperations {
     required String recipeId,
     required List<String> memberIds,
     required Map<String, String> memberDisplayNames,
-    String? collaborativeDescription,
-    bool allowGuestViewing = false,
-    bool allowMemberInvites = true,
     List<String>? categoryIds,
   }) async {
     return await _sharingManager.shareRecipe(
       recipeId: recipeId,
       memberIds: memberIds,
       memberDisplayNames: memberDisplayNames,
-      collaborativeDescription: collaborativeDescription,
-      allowGuestViewing: allowGuestViewing,
-      allowMemberInvites: allowMemberInvites,
       categoryIds: categoryIds,
     );
   }
@@ -146,28 +134,6 @@ class SocialRecipeOperations {
     return await _sharingManager.makeRecipePersonal(
       collaborativeRecipeId: collaborativeRecipeId,
       newTitle: newTitle,
-    );
-  }
-
-  Future<String?> duplicateAndShareRecipe({
-    required String recipeId,
-    required List<String> memberIds,
-    required Map<String, String> memberDisplayNames,
-    String? newTitle,
-    String? collaborativeDescription,
-    bool allowGuestViewing = false,
-    bool allowMemberInvites = true,
-    List<String>? categoryIds,
-  }) async {
-    return await _sharingManager.duplicateAndShareRecipe(
-      recipeId: recipeId,
-      memberIds: memberIds,
-      memberDisplayNames: memberDisplayNames,
-      newTitle: newTitle,
-      collaborativeDescription: collaborativeDescription,
-      allowGuestViewing: allowGuestViewing,
-      allowMemberInvites: allowMemberInvites,
-      categoryIds: categoryIds,
     );
   }
 

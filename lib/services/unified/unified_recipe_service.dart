@@ -1,5 +1,6 @@
 // lib/services/unified/unified_recipe_service.dart
 
+import 'package:butlery/services/unified/operations/modules/recipe_sharing_manager.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/friend_category.dart';
 import 'package:butlery/services/ingredients/ingredient_id_resolver.dart';
@@ -101,6 +102,7 @@ class UnifiedRecipeService
   final Future<void> Function(String recipeId)? _removeFromWeeklyMenus;
   final RecipePhotoCopier? Function()? _getPhotoCopier;
   final NotificationService? Function()? _getNotificationService;
+  final ShareRecipeFn _shareRecipe;
   // User-scoped and optional: read when the modules are built, not when the
   // service is constructed.
   final TaggingService? Function()? _getTaggingService;
@@ -241,6 +243,7 @@ class UnifiedRecipeService
     required FirestoreRepository firestoreRepository,
     required FirebaseSharedRecipeRepository sharedRecipeRepository,
     required FriendCategory? Function(String groupId) findFriendGroup,
+    required ShareRecipeFn shareRecipe,
     CommentsRepository? commentsRepository,
     BlockedUserFilter? blockedUserFilter,
     required RatingsRepository ratingsRepository,
@@ -279,6 +282,7 @@ class UnifiedRecipeService
        _trashRepository = trashRepository,
        _sharedRecipeRepository = sharedRecipeRepository,
        _findFriendGroup = findFriendGroup,
+       _shareRecipe = shareRecipe,
        _commentsRepository = commentsRepository,
        _blockedUserFilter = blockedUserFilter,
        _ratingsRepository = ratingsRepository,
@@ -483,24 +487,17 @@ class UnifiedRecipeService
     getCurrentUserId: _userIdGetter,
     getCurrentUserDisplayName: _displayNameGetter,
     getRecipes: _recipesGetter,
-    // BUT-1785 root cause. Since BUT-1797 this seam has TWO consumers, both in
-    // `social_recipe_operations.dart`: `RecipeSharingManager`, whose
-    // `_grantAccessOnReshare` writes an already-collaborative recipe, and
-    // `RecipeMemberManager`, whose every entry point filters `r.isCollaborative`
-    // and rebuilds with `type: recipe.type`. Both therefore need a writer that
-    // ACCEPTS collaborative recipes, which is the whole point below. Bound to
-    // `updateRecipe` it reached `PersonalRecipeCrud.updateRecipe` →
-    // `personal_recipe_module.dart:242`, which is
-    // `if (!updatedRecipe.isPersonal) return false;` — and personal and
-    // collaborative are mutually exclusive (recipe_unified.dart:1474-1476).
-    // So add-member, remove-member and remove-group have never once written:
-    // each returned false and surfaced as a generic error.
+    // BUT-1785 root cause. `RecipeMemberManager` filters `r.isCollaborative`
+    // and rebuilds with `type: recipe.type`, so it needs a writer that ACCEPTS
+    // collaborative recipes. Bound to `updateRecipe` it reached
+    // `personal_recipe_module.dart`, which returns false for them, and
+    // add-member, remove-member and remove-group never once wrote.
     //
     // `saveRecipeForSocialModule` exists for precisely this and says so on its
     // own doc comment; `SocialRecipeModule` already uses it two bindings up.
     // The member-manager tests missed it by stubbing this seam to `true`.
     updateRecipe: saveRecipeForSocialModule,
-    createCollaborativeRecipe: createCollaborativeRecipe,
+    shareRecipe: _shareRecipe,
     createPersonalRecipe: createRecipeFrom,
     // BUT-1056: surface share-cap rejection from the RecipeSharingManager
     // path through the same error sink the UI already observes.
@@ -510,7 +507,6 @@ class UnifiedRecipeService
     firestoreRepository: _firestoreRepository,
     analyticsService: _analyticsService,
     notificationService: _getNotificationService?.call(),
-    permissionService: _permissionService,
     userService: _userService,
     activityFeedService: _activityFeedService,
     commentsRepository: _commentsRepository,

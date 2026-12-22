@@ -45,8 +45,7 @@ import 'package:butlery/services/parsing/sanitizers/html_sanitizer.dart';
 /// the private sanitizer this replaced used a bare `copyWith`, so `update()`
 /// restamped on every call. It no longer does. The rule, rather than a roster
 /// that goes stale: any caller that REUSES the stored `recipe.core` — every
-/// membership operation in `RecipeMemberManager`, and `_grantAccessOnReshare` —
-/// now leaves `updatedAt` alone, so those no longer re-sort the recipe. A
+/// membership operation in `RecipeMemberManager` — now leaves `updatedAt` alone, so those no longer re-sort the recipe. A
 /// caller that goes through `copyWith` still restamps, which is what
 /// `SocialRecipeMembershipService` does. That is the
 /// better behaviour (a share is not an edit either), but it is a change.
@@ -77,32 +76,7 @@ Recipe sanitizeRecipeText(Recipe recipe) {
 
 /// The denormalized recipe text a `shared_content` row carries, cleaned.
 ///
-/// BUT-1819. Two writers put the same two facts into that collection under
-/// DIFFERENT key names — `FirebaseSharedRecipeRepository.toFirestore` writes
-/// `recipeTitle`/`recipeDescription`, `RecipeSharingManager` builds its own
-/// payload with `title`/`description`. The spellings predate this ticket and
-/// are not this ticket's to change; what is worth sharing is the DECISION, so
-/// that a third field added later cannot land in only one of them.
-///
-/// This is the failure mode `ACCEPTED_DEVIATIONS.md` already names for this
-/// collection: three sections implementing one decision separately is how they
-/// drift. The drift that file RECORDS is a different pair of keys on the same
-/// collection — the membership field, `sharedToUserIds` vs `sharedWithUserIds`
-/// (2026-08-03) — not these two. Same collection, same failure mode, different
-/// keys; do not read it as a record of this pair drifting.
-///
-/// Hygiene rather than a hole: no LINK-TARGET url is copied on either path.
-/// URLs ARE copied — `recipeImageUrl` on the repository path, `imageUrl` and
-/// `sharedByAvatarUrl` on the manager's. The property that matters, and the
-/// one to re-check if a reader is added: **none of the three is passed to a
-/// launcher by any reader of this collection.** Those that render at all
-/// render images (e.g. `shared_recipe_card.dart`); the rest copy or null-check
-/// the value. That "e.g." is deliberate — FOUR attempts to enumerate these
-/// readers were each one short, including one written to fix the last. Verify
-/// the property against the LAUNCHERS, which are a closed set a single grep
-/// finds; the readers are not. An earlier version said "no URL is copied", which is simply false
-/// and was a false reassurance about a security property in the doc of the
-/// helper that provides it. Flutter renders the text literally.
+/// BUT-1819.
 ({String title, String description}) sanitizeSharedRecipeText(
   String title,
   String description,

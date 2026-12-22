@@ -237,6 +237,12 @@ void main() {
       firestoreRepository: mockFirestoreRepository,
       sharedRecipeRepository: MockFirebaseSharedRecipeRepository(),
       findFriendGroup: (_) => null,
+      shareRecipe:
+          ({
+            required recipeId,
+            required friendIds,
+            required groupIds,
+          }) async => true,
       commentsRepository: commentsRepository,
       blockedUserFilter: blockedUserFilter,
       ratingsRepository: ratingsRepository ?? mockRatingsRepository,

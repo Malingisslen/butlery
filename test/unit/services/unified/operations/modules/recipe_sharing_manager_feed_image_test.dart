@@ -9,12 +9,9 @@ import 'package:butlery/core/providers/application_provider.dart'
 import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/social/activity_event.dart';
-import 'package:butlery/repositories/firestore_repository.dart';
 import 'package:butlery/services/notifications/notification_types.dart';
-import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/social/activity_feed_service.dart';
 import 'package:butlery/services/unified/operations/modules/recipe_sharing_manager.dart';
-import 'package:butlery/services/user_service.dart';
 
 import '../../../../../infrastructure/di/test_service_locator.dart';
 import '../../../../../infrastructure/mocks/production_mocks.dart';
@@ -52,7 +49,11 @@ Recipe _personal(String id, List<String> imageUrls) => Recipe(
   type: RecipeType.personal,
 );
 
-Recipe _collaborative(String id, List<String> imageUrls) => Recipe(
+Recipe _collaborative(
+  String id,
+  List<String> imageUrls, {
+  required String createdBy,
+}) => Recipe(
   core: RecipeCore(
     id: id,
     title: 'Pasta',
@@ -61,7 +62,7 @@ Recipe _collaborative(String id, List<String> imageUrls) => Recipe(
     instructions: ['koka'],
     mealType: 'Middag',
     imageUrls: imageUrls,
-    createdBy: 'user_123',
+    createdBy: createdBy,
     createdAt: DateTime(2026, 1, 1),
     updatedAt: DateTime(2026, 1, 1),
   ),
@@ -112,14 +113,14 @@ void main() {
       getCurrentUserId: () => parent.currentUserId,
       getCurrentUserDisplayName: () => parent.currentUserDisplayName,
       getRecipes: () => parent.recipes,
-      createCollaborativeRecipe: parent.createCollaborativeRecipe,
+      shareRecipe:
+          ({
+            required recipeId,
+            required friendIds,
+            required groupIds,
+          }) async => true,
       createPersonalRecipe: parent.createRecipeFrom,
-      updateRecipe: (_) async => true,
       notificationService: notifications,
-      firestoreRepository:
-          app_provider.ServiceLocator.get<FirestoreRepository>(),
-      permissionService: app_provider.ServiceLocator.get<PermissionService>(),
-      userService: app_provider.ServiceLocator.get<UserService>(),
       activityFeedService: feed,
     );
   });
@@ -167,16 +168,31 @@ void main() {
     },
   );
 
+  test('a shared recipe by someone else does not send its image to the '
+      'feed', () async {
+    await share(
+      _collaborative('c1', [
+        'https://example.invalid/someone-elses.jpg',
+      ], createdBy: 'user_789'),
+    );
+
+    expect(feed.extraData, hasLength(1));
+    expect(feed.extraData.single!.containsKey('recipeImageUrl'), isFalse);
+  });
+
   test(
-    're-sharing an already collaborative recipe does not send its image to '
-    'the feed',
+    "sharing one's own recipe a second time still shows its image",
     () async {
       await share(
-        _collaborative('c1', ['https://example.invalid/someone-elses.jpg']),
+        _collaborative('c1', [
+          'https://example.invalid/mine.jpg',
+        ], createdBy: 'user_123'),
       );
 
-      expect(feed.extraData, hasLength(1));
-      expect(feed.extraData.single!.containsKey('recipeImageUrl'), isFalse);
+      expect(
+        feed.extraData.single!['recipeImageUrl'],
+        'https://example.invalid/mine.jpg',
+      );
     },
   );
 }

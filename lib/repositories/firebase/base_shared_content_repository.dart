@@ -239,27 +239,21 @@ abstract class BaseSharedContentRepository<T>
           .collection(FirestoreCollections.members)
           .doc(userId);
 
-      // BUT-1152: re-adding an existing member must not reset their original
-      // addedAt.
-      // Read existing membership first and treat re-add as an idempotent
-      // metadata update.
-      final existing = await memberRef.get();
-      final isNewMember = !existing.exists;
-      final addedAt = isNewMember
-          ? clock.now().toUtc()
-          : SharedContentMember.fromFirestore(existing.data()!).addedAt;
-
-      final member = SharedContentMember(
-        userId: userId,
-        // V1-QP-001: Use provided displayName or fallback for legacy callers
-        displayName: displayName ?? 'Användare',
-        avatarUrl: avatarUrl,
-        addedAt: addedAt,
-        addedBy: addedBy,
-        role: role,
-      );
-
-      await memberRef.set(member.toFirestore());
+      // Someone who is already a member keeps their row as it is:
+      // `firestore.rules` has no update on it, so writing it again would refuse
+      // the whole share (BUT-2649).
+      if (!(await memberRef.get()).exists) {
+        final member = SharedContentMember(
+          userId: userId,
+          // V1-QP-001: Use provided displayName or fallback for legacy callers
+          displayName: displayName ?? 'Användare',
+          avatarUrl: avatarUrl,
+          addedAt: clock.now().toUtc(),
+          addedBy: addedBy,
+          role: role,
+        );
+        await memberRef.set(member.toFirestore());
+      }
 
       // Maintain denormalized sharedToUserIds for group queries
       await getCollectionRef().doc(contentId).update({

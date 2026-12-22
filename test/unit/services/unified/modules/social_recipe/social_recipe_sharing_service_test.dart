@@ -45,6 +45,8 @@
 /// they are flagged in the report-back at the end of the session.
 library;
 
+import 'package:clock/clock.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 
@@ -79,6 +81,11 @@ class _FakeSharedRecipeRepo extends Fake
   Object transientError = Exception('transient shared_recipes write failure');
   int attemptCount = 0;
 
+  /// Refuses a create sooner than this after the last one that landed, as
+  /// `rateLimitStamped('shared_content', 3, …)` in `firestore.rules` does.
+  Duration? minGap;
+  DateTime? _lastCreate;
+
   final List<({String recipeId, List<String> userIds})> trimCalls = [];
   Object? throwOnTrim;
 
@@ -100,6 +107,12 @@ class _FakeSharedRecipeRepo extends Fake
     attemptCount++;
     if (throwOnCreate != null) throw throwOnCreate!;
     if (attemptCount <= failFirstNAttempts) throw transientError;
+    final now = clock.now();
+    final last = _lastCreate;
+    if (minGap != null && last != null && now.difference(last) < minGap!) {
+      throw Exception('permission-denied');
+    }
+    _lastCreate = now;
     calls.add((
       doc: sharedRecipe,
       recipientIds: recipientIds,
@@ -759,6 +772,37 @@ void main() {
       );
     });
 
+    test('three recipes shared straight after each other all reach the friend '
+        '(BUT-2649)', () {
+      fakeAsync((async) {
+        final h = _Harness();
+        h.repo.minGap = const Duration(seconds: 3);
+        final svc = h.build();
+        final results = <RecipeShareResult>[];
+
+        Future<void> shareAll() async {
+          for (final id in ['r1', 'r2', 'r3']) {
+            h.seed(_personal(id: id));
+            results.add(
+              await svc.shareRecipeWithUsers(id, [
+                'friend-A',
+              ], ResourcePermission.read),
+            );
+          }
+        }
+
+        shareAll();
+        async.elapse(const Duration(minutes: 1));
+
+        expect(results, List.filled(3, RecipeShareResult.full));
+        expect(h.repo.calls.map((c) => c.doc.originalRecipeId), [
+          'r1',
+          'r2',
+          'r3',
+        ]);
+      });
+    });
+
     /// BUT-1503 self-heal: a secondary write that fails once then succeeds on
     /// retry must land exactly one `shared_recipes` doc and return true — the
     /// bounded retry absorbs a transient failure without bothering the user.
@@ -1254,6 +1298,31 @@ void main() {
           ResourcePermission.viewer,
         );
         expect(social.grants?['friend-B'], [RecipeSocialData.directGrant]);
+      },
+    );
+
+    test(
+      'sharing again as read keeps an editor an editor (BUT-2649)',
+      () async {
+        final h = _Harness(currentUserId: 'me-uid');
+        h.seed(
+          _collaborative(
+            id: 'r1',
+            members: const {
+              'me-uid': ResourcePermission.admin,
+              'friend-A': ResourcePermission.editor,
+            },
+          ),
+        );
+
+        await h.build().shareRecipeWithUsers('r1', [
+          'friend-A',
+          'friend-B',
+        ], ResourcePermission.read);
+
+        final permissions = h.saved.single.socialData!.memberPermissions!;
+        expect(permissions['friend-A'], ResourcePermission.editor);
+        expect(permissions['friend-B'], ResourcePermission.read);
       },
     );
 

@@ -46,6 +46,12 @@ void main() {
     firestoreRepository: mocks.FakeFirestoreRepository(),
     sharedRecipeRepository: _SharedRecipes(),
     findFriendGroup: (_) => null,
+    shareRecipe:
+        ({
+          required recipeId,
+          required friendIds,
+          required groupIds,
+        }) async => true,
     ratingsRepository: mocks.MockRatingsRepository(),
     analyticsService: analytics,
     permissionService: TestServiceLocator.get<PermissionService>(),
