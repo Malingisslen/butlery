@@ -339,7 +339,7 @@ class _Denying extends FirebasePantryRepository {
   var _listenerRefused = false;
 
   @override
-  Stream<List<PantryItem>> watchAll(String userId) {
+  Stream<PantrySnapshot> watchAllWithSource(String userId) {
     if (_listenerRefused) return const Stream.empty();
     _listenerRefused = true;
     return Stream.error(
