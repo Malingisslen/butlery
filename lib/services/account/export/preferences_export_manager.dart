@@ -4,7 +4,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:butlery/core/utils/logger.dart' as app_logger;
 import 'package:butlery/repositories/firebase/firebase_data_export_repository.dart';
 import 'package:butlery/services/account/export/export_pagination_helper.dart'
-    show ExportPaginationHelper, sanitizeForJson, sanitizeTimestamp;
+    show
+        ExportPaginationHelper,
+        normalizeRecipeDocumentStamps,
+        sanitizeForJson,
+        sanitizeTimestamp;
 import 'package:butlery/services/account/export/isolated_section_reads.dart';
 
 /// Handles export of user preferences: settings, notifications.
@@ -103,12 +107,15 @@ class PreferencesExportManager {
           others.add({'setting_id': doc['id'], 'unreadable_shape': true});
           continue;
         }
+        final row = sanitizeForJson(data) as Map<String, dynamic>;
+        // `shared_recipe_*` holds a recipe's own fields (BUT-2607).
+        normalizeRecipeDocumentStamps(row);
         others.add({
           // Spread FIRST, id LAST: `settings` document shape is unconstrained
           // by `firestore.rules`, so a stored `setting_id` field would
           // otherwise overwrite the real document id. Same order, same
           // reason, as `exportDeliveredNotifications` below.
-          ...sanitizeForJson(data) as Map<String, dynamic>,
+          ...row,
           'setting_id': doc['id'],
         });
       }

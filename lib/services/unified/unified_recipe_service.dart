@@ -411,12 +411,7 @@ class UnifiedRecipeService
       // after the first sync, so a fresh install would stay empty.
       onRecipeUpdated: _handleDirectRecipeUpdate,
       onRecipeRemoved: _handleDirectRecipeRemoval,
-      hasUnsentWrite: (recipeId) async {
-        final userId = currentUserId;
-        final queue = _tryGetOfflineService();
-        if (userId == null || queue == null) return false;
-        return queue.hasUnsentRecipeWrite(recipeId, userId);
-      },
+      hasUnsentWrite: _hasUnsentWrite,
       readRecipe: (recipeId) => _getRecipeRepository().read(recipeId),
     );
     unawaited(_queueSentSubscription?.cancel());
@@ -461,9 +456,17 @@ class UnifiedRecipeService
       setError: _setError,
       setLoading: (loading) => _isLoading = loading,
       notifyListeners: notifyListeners,
+      hasUnsentWrite: _hasUnsentWrite,
     );
 
     _modulesInitialized = true;
+  }
+
+  Future<bool> _hasUnsentWrite(String recipeId) async {
+    final userId = currentUserId;
+    final queue = _tryGetOfflineService();
+    if (userId == null || queue == null) return false;
+    return queue.hasUnsentRecipeWrite(recipeId, userId);
   }
 
   String? _userIdGetter() => currentUserId;
@@ -513,9 +516,10 @@ class UnifiedRecipeService
     personal = PersonalRecipeOperations(this);
     collaboration = CollaborationManagementModule(
       getRecipes: _recipesGetter,
-      createCollaborativeRecipe: createCollaborativeRecipe,
-      createPersonalRecipe: createRecipeFrom,
-      deleteRecipe: deleteRecipe,
+      startSharing: (recipeId, socialData) =>
+          _utilityOps.startSharing(recipeId, socialData),
+      stopSharing: unshareRecipe,
+      getOwnerDisplayName: _displayNameGetter,
       permissionService: _permissionService,
     );
 

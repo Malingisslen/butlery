@@ -13,6 +13,7 @@ import 'package:butlery/services/tagging/tag_generator.dart'
     show kTagGeneratorVersion;
 
 import '../../../infrastructure/factories/recipe_factory.dart';
+import '../../../infrastructure/helpers/correction_reader.dart';
 
 TagResult _tags(
   Map<String, TriState> allergen, {
@@ -31,11 +32,13 @@ Recipe _recipe({
   TagResult? tags,
   TagOverrides? overrides,
   List<EmbeddedPart>? parts,
-}) => RecipeFactory.build(id: 'r1', title: 'r1').copyWith(
-  tagResult: tags,
-  tagOverrides: overrides,
-  embeddedParts: parts,
-);
+}) => RecipeFactory.build(id: 'r1', title: 'r1')
+    .copyWith(
+      tagResult: tags,
+      tagOverrides: overrides,
+      embeddedParts: parts,
+    )
+    .correctedBy();
 
 const _missingPart = [
   EmbeddedPart(
@@ -62,6 +65,8 @@ TagResult _dietTags(Map<String, TriState> diet) => TagResult(
 );
 
 void main() {
+  setUp(() => readRecipesAs(kViewerId));
+
   group('AllergenVerdict.forAllergen', () {
     test('an untagged recipe is unsettled, not free', () {
       final verdict = AllergenVerdict.forAllergen(_recipe(), 'gluten');
