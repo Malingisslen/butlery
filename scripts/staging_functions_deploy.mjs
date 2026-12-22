@@ -182,6 +182,8 @@ async function main() {
   const wanted = fingerprints(REPO);
   const landed = readState(stateFile);
   const { live, ready } = observe();
+  // Deleted by hand, or by a run that ended before it could say so.
+  for (const n of Object.keys(landed)) if (!wanted.has(n) && !live.has(n)) delete landed[n];
   const pending = ({ live: l, ready: r }) => selectFunctions({ wanted, landed, live: l, notReady: notReadyNames(l, r) });
 
   let names = named;
