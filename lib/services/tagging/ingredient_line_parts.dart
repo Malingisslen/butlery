@@ -1,6 +1,9 @@
+import 'package:butlery/constants/grocery_brands.dart';
 import 'package:butlery/constants/known_ingredients.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/tagging/ingredient_line.dart';
+import 'package:butlery/services/tagging/match_certainty.dart';
+import 'package:butlery/services/tagging/merged_row.dart';
 import 'package:butlery/utils/text/ingredient_alternatives.dart';
 import 'package:butlery/utils/text/ingredient_normalizer.dart';
 import 'package:butlery/utils/text/ingredient_parser.dart';
@@ -37,10 +40,13 @@ abstract final class IngredientLineParts {
       for (final name in namesToNormalize)
         (
           parsed: name,
-          normalized: IngredientNormalizer.normalize(
-            name,
-            additionalKnown: additionalKnown,
-          ).normalized,
+          normalized: _uncut(
+            IngredientNormalizer.normalize(
+              name,
+              additionalKnown: additionalKnown,
+            ).normalized,
+            raw,
+          ),
         ),
     ].where((part) => part.normalized.isNotEmpty).toList();
   }
@@ -48,9 +54,8 @@ abstract final class IngredientLineParts {
   /// The names a verdict on [raw] has to see: the line's saved name
   /// ([IngredientProcessor], what tagging read before), each part of an
   /// "och" line, and every alternative the line offers, since the cook may
-  /// pick any ("smör eller margarin" is "smör" and "margarin"). Every name
-  /// tagging read before that the registry holds is still read, so a verdict
-  /// can only gain what the rest brings (BUT-2549).
+  /// pick any ("smör eller margarin" is "smör" and "margarin")
+  /// (BUT-2549).
   static List<({String parsed, String normalized})> withAlternatives(
     String raw, {
     Set<String>? additionalKnown,
@@ -69,6 +74,11 @@ abstract final class IngredientLineParts {
     List<ChoiceNames>? choice,
   })
   read(String raw, {Set<String>? additionalKnown}) {
+    raw = raw.replaceAllMapped(_pure, (m) => m[1]!);
+    final pieces = MergedRow.pieces(raw);
+    if (pieces.length > 1) {
+      return (names: _namesOfMerged(pieces, additionalKnown), choice: null);
+    }
     final known = additionalKnown ?? KnownIngredients.all;
     bool isKnown(String name) => known.contains(name.toLowerCase());
     List<({String parsed, String normalized})> partsOf(String text) =>
@@ -76,15 +86,41 @@ abstract final class IngredientLineParts {
 
     final alternatives = IngredientAlternatives.split(raw, isKnown: isKnown);
     final seen = <String>{};
+    // The saved name can be cut out of another word. Out of a describing word
+    // or a brand it is no food of the line ("mal", a fish, in "mald
+    // spiskummin"; "ris" in "Risenta müsli"); out of a food's name the food
+    // itself is still to be read ("kex" in "kexchoklad") (BUT-2483).
+    var savedNameCut = false;
+    bool isOfLine(({String parsed, String normalized}) part) {
+      final from = _word
+          .allMatches(raw.toLowerCase())
+          .map((m) => m[0]!)
+          .where((w) => w.startsWith(part.normalized));
+      final onlyDescribed =
+          from.isNotEmpty &&
+          from.every(
+            (w) => MatchCertainty.describes(w) || GroceryBrands.isBrand(w),
+          );
+      if (!onlyDescribed &&
+          (!isKnown(part.normalized) ||
+              _names((parsed: raw, normalized: part.normalized), isKnown) ||
+              from.any((w) => MatchCertainty.isFormOf(w, part.normalized)))) {
+        return true;
+      }
+      savedNameCut = true;
+      return !onlyDescribed;
+    }
+
     // What tagging read before: the saved name, built without the registry
     // as on save. On a line with a choice it is the last alternative as the
     // normalizer cut it ("jordnött"); unknown, it gives way to the
     // alternatives' own names below.
     final parts = [
       for (final part in partsOf(
-        IngredientProcessor.parseAndNormalize(raw).normalizedName,
+        _uncut(IngredientProcessor.parseAndNormalize(raw).normalizedName, raw),
       ))
         if ((alternatives.length < 2 || isKnown(part.normalized)) &&
+            isOfLine(part) &&
             seen.add(part.normalized))
           part,
     ];
@@ -170,7 +206,10 @@ abstract final class IngredientLineParts {
           .replaceAll(RegExp(r'\s*\([^()]*\)\s*'), ' ')
           .replaceAll(RegExp(r'\s+'), ' ')
           .trim();
-      if (whole.length > 1 || single != described || _comma.hasMatch(single)) {
+      if (savedNameCut ||
+          whole.length > 1 ||
+          single != described ||
+          _comma.hasMatch(single)) {
         add(namesIn(whole));
       }
     }
@@ -179,6 +218,60 @@ abstract final class IngredientLineParts {
     return (names: parts.isEmpty ? partsOf(raw) : parts, choice: choice);
   }
 
+  /// English food words that end like a Swedish plural and are none.
+  static const _englishSingulars = {
+    'batter', 'beer', 'burger', 'butter', 'cauliflower', 'caviar', //
+    'chowder', 'cider', 'coriander', 'cracker', 'cucumber', 'flounder',
+    'ginger', 'grouper', 'lager', 'lavender', 'liver', 'lobster', 'nectar',
+    'oyster', 'paneer', 'pear', 'pepper', 'porter', 'powder', 'shoulder',
+    'snapper', 'sugar', 'sunflower', 'sweetener', 'vinegar', 'water',
+  };
+
+  /// [name] with the ending the normalizer took for a Swedish plural put
+  /// back, when [text] holds the English word: "beer" cut to "be" reads as
+  /// beetroot, "peanut butt" as cookie butter.
+  static String _uncut(String name, String text) {
+    final cut = name.split(' ').last;
+    for (final m in _word.allMatches(text.toLowerCase())) {
+      final word = m[0]!;
+      if (word.length == cut.length + 2 &&
+          word.startsWith(cut) &&
+          _englishSingulars.contains(word)) {
+        return name + word.substring(cut.length);
+      }
+    }
+    return name;
+  }
+
+  /// The names in a row several ingredients ran together in: each piece read
+  /// as a row of its own, and any known food word a piece still hides, since
+  /// an ingredient without an amount starts no piece ("ströbröd salt smör").
+  static List<({String parsed, String normalized})> _namesOfMerged(
+    List<String> pieces,
+    Set<String>? additionalKnown,
+  ) {
+    final known = additionalKnown ?? KnownIngredients.all;
+    final seen = <String>{};
+    return [
+      for (final piece in pieces) ...[
+        for (final part in read(piece, additionalKnown: additionalKnown).names)
+          if (seen.add(part.normalized)) part,
+        for (final word in _word.allMatches(piece.toLowerCase()))
+          for (final part in of(word[0]!, additionalKnown: additionalKnown))
+            if (_names(part, (n) => known.contains(n.toLowerCase())) &&
+                seen.add(part.normalized))
+              part,
+      ],
+    ];
+  }
+
+  /// "ren vaniljextrakt" is pure vanilla, not reindeer.
+  static final _pure = RegExp(
+    r'(?<![a-zåäö])ren\s+(vanilj|kakao|choklad|lönnsirap|honung|apelsin)',
+    caseSensitive: false,
+  );
+
+  static final _word = RegExp('[a-zåäöéü]+');
   static final _comma = RegExp('[,;]');
 
   /// The known foods in the pieces of [parsed] after its first comma: a piece
@@ -191,6 +284,8 @@ abstract final class IngredientLineParts {
   ) {
     final found = <({String parsed, String normalized})>[];
     for (final piece in parsed.split(_comma).skip(1)) {
+      // "lök, gula, stora": "gula" is also a name for egg yolks.
+      if (IngredientAlternatives.describesOnly(piece.trim())) continue;
       final whole = [
         for (final p in partsOf(piece))
           if (_names(p, isKnown)) p,
@@ -228,17 +323,18 @@ abstract final class IngredientLineParts {
         .any(
           (word) =>
               word == name ||
-              (word.startsWith(name) &&
-                  (_endings.contains(word.substring(name.length)) ||
-                      _pieces.contains(
-                        word
-                            .substring(name.length)
-                            .replaceFirst(RegExp('^s'), ''),
-                      ))) ||
-              (word.startsWith(stem) &&
-                  _endings.contains(word.substring(stem.length))),
+              // "mager" is no form of "mage".
+              (!MatchCertainty.describes(word) && _isFormOf(word, name, stem)),
         );
   }
+
+  static bool _isFormOf(String word, String name, String stem) =>
+      (word.startsWith(name) &&
+          (_endings.contains(word.substring(name.length)) ||
+              _pieces.contains(
+                word.substring(name.length).replaceFirst(RegExp('^s'), ''),
+              ))) ||
+      (word.startsWith(stem) && _endings.contains(word.substring(stem.length)));
 
   // "hasselnötskärnor" is hazelnuts, "dillkvistar" is dill.
   static const _pieces = {
@@ -260,6 +356,8 @@ abstract final class IngredientLineParts {
     'fileer',
     'flingor',
     'pulver',
+    'frukt',
+    'frukter',
   };
 
   static const _endings = {

@@ -8797,3 +8797,44 @@ SUPERSEDES, in the BUT-2607 entry above, "members see "free from" even when the 
   file is named `shared_*`, also when that copy is copied again, and `isOwnStorageImage` drops the
   name. A copy of the user's own photo is named `copy_*` and may be shown.
 - Recipes saved before this change are not rewritten.
+
+## SUPERSEDES "it is 2.4.7" in the BUT-2571 entry and extends the BUT-2573 one: a match that does not account for the whole name proves nothing free (BUT-2483, Malin 2026-12-21)
+
+- `kTagGeneratorVersion` is 2.4.8.
+- `MatchCertainty.unexplained` judges each registry match against the recipe line. A match that
+  leaves part of the name unread ("kexchoklad" as "kex", "geisha choklad" as "choklad", "chili
+  cheese" as "chili") adds what it contains, and the name counts as unmatched, as a BUT-2234 dish
+  row does.
+- Malin approved the correction (card "Ja, rätta märkesvarorna"). The word lists in the class are a
+  default taken.
+- A shopping row matched in part still gives its allergy reminder.
+- The saved name (`ingredientsNormalized`) is unchanged. Tagging drops it when it was cut out of a
+  describing word or a brand ("mal" from "mald spiskummin", "ris" from "Risenta müsli").
+- An exact registry name keeps full verdict authority, so an entry that lacks a property still
+  reads free ("blodpudding" of gluten, "potatismos" of milk).
+
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.8" in the BUT-2483 entry above: plant drinks, "free of" claims and rows run together (BUT-2608, BUT-2612, 2026-12-22, default taken)
+
+- `kTagGeneratorVersion` is 2.4.9.
+- A row that says its food is made without what the match is made of ("vegansk mjölk", "dairy-free
+  milk", "äggfri majonnäs") loses what the claim rules out and keeps the rest (`FreeOfClaim`):
+  "vegansk smördeg" still contains gluten. The row is unknown, not free: the app does not know what
+  the product holds instead. "Mjölk eller vegansk mjölk" is milk and unknown for the rest. An entry the registry itself names so ("vegokorv") is read as it stands. "Laktosfri" is no such word, since
+  lactose-free milk still holds milk protein.
+- A row in which several ingredients ran together ("1 kg potatis 2 dl mjölk 1 klick smör") is read
+  piece by piece (`MergedRow`), adds what each piece contains and is never fully known.
+- `FirebaseIngredientRepository` tries the longest ending of the line's name, never under two
+  words, that is itself a registry name ("almond milk" in "unsweetened almond milk") before the
+  fuzzy match, and the last word as an exact name before it is matched fuzzily. The registry's
+  English names count as a food before the last word. Aliases that only describe ("fryst",
+  "färdig", "mix") are not indexed.
+- A shopping row that names a plant version beside the food still gives the food's allergy reminder.
+- A row whose words are also the name of another registry food with an allergen the match lacks
+  ("pannkaka", matched to the pancake mix) is unknown (`RivalName`), unless they are the match's own
+  name. Kinds of meat are left out: "köttfärs" is read as beef mince and stays free of pork. So
+  are sulfites: "torkad frukt" is read as fruit, with the package warning of the BUT-2483 entry.
+- "or" splits a choice and "and" splits an addition, as "eller" and "och" do.
+- The shopping list's own word forms (`swedish_pluralization.dart`) are not changed: saved rows and
+  the server's pantry keys are built from them, so a change would split rows people already have.
+- An exact registry name keeps full verdict authority, as in the entry above. A plant product whose
+  registry entry lacks soy, gluten or nuts still reads free of them until the registry is corrected.

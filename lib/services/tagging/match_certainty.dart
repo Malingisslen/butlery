@@ -1,0 +1,419 @@
+import 'package:butlery/constants/grocery_brands.dart';
+import 'package:butlery/models/tagging/ingredient_data.dart';
+import 'package:butlery/utils/text/ingredient_alternatives.dart';
+
+/// Whether a registry match accounts for the food a recipe line names.
+///
+/// A match that does not ("Kexchoklad" read as "kex", "Geisha choklad" as
+/// "choklad") still says what the row CONTAINS, but nothing about what it is
+/// free of, so its row counts as unknown (BUT-2483).
+abstract final class MatchCertainty {
+  /// Foods made of several others: the maker's recipe decides the allergens,
+  /// so a word the app cannot read may name one the registry entry lacks.
+  static const _composedGroups = {
+    'grain/bread',
+    'grain/pasta-bread',
+    'grain/cereal',
+    'other/baking',
+    'other/dessert',
+    'other/sweetener',
+    'other/condiment',
+    'other/prepared-meal',
+    'protein/plant-based',
+  };
+
+  static const _inflections = {
+    '', 'a', 'e', 'n', 'r', 's', 't', 'ar', 'er', 'or', 'en', 'et', 'na', //
+    'an', 'ter', 'rna', 'erna', 'arna', 'orna',
+  };
+
+  /// Endings that name a part or form of the food before them, so the food
+  /// is still all the row holds ("paprikapulver", "kycklinglever").
+  static const _parts = {
+    'pulver', 'pulv', 'karna', 'karnor', 'karn', 'fro', 'fron', 'skiva', //
+    'skivor', 'skiv', 'vit', 'vita', 'vitor', 'gula', 'gulor', 'bit', 'bitar',
+    'flingor', 'blad', 'kvist', 'kvistar', 'klyfta', 'klyftor', 'skal', 'rasp',
+    'strimlor', 'remsor', 'tarning', 'tarningar', 'ringar', 'huvud', 'krona',
+    'kronor', 'kron', 'korn', 'skott', 'stjalk', 'stjalkar', 'rot', 'mjol',
+    'gryn', 'saft', 'juice', 'pure', 'file', 'fileer', 'filear', 'kott',
+    'brost', 'lar', 'stek', 'fars', 'kotlett', 'kotletter', 'lagg', 'bog',
+    'frukt',
+    'frukter',
+    'not',
+    'notter',
+    'lever',
+    'hjarta',
+    'fiol',
+    'skinn',
+    'ben',
+  };
+
+  /// Words that say how much, how or for what, beside those
+  /// [IngredientAlternatives.describesOnly] knows.
+  static const _describing = {
+    'akta', 'kopt', 'kopta', 'fardig', 'fardiga', 'fardigt', 'fardigkopt', //
+    'fardigkopta', 'fardiglagad', 'fardiglagade', 'hemgjord', 'hemgjorda',
+    'hemgjort', 'hemlagad', 'hemlagat', 'koncentrerad', 'koncentrerat',
+    'medelstark', 'medelstarkt', 'het', 'heta', 'hett', 'svensk', 'svenska',
+    'svenskt', 'italiensk', 'italienska', 'italienskt', 'fransk', 'franska',
+    'franskt', 'ekologisk', 'ekologiska', 'ekologiskt', 'glutenfri',
+    'glutenfria', 'glutenfritt', 'laktosfri', 'laktosfria', 'laktosfritt',
+    'mjuk', 'mjuka', 'mjukt', 'hard', 'harda', 'hart', 'tunn', 'tunna',
+    'tjock', 'tjocka', 'tjockt', 'rund', 'runda', 'runt', 'avlang', 'avlanga',
+    'fyrkantig', 'fyrkantiga', 'torr', 'torra', 'torrt', 'dagsgammal',
+    'dagsgammalt', 'delad', 'delade', 'delat', 'skuren', 'skuret', 'skurna',
+    'kantskuren', 'kantskurna', 'forkokt', 'forkokta', 'flagad', 'flagade',
+    'osockrad', 'osockrat', 'lattsockrad', 'lattsockrat', 'lag', 'lagt',
+    'hog', 'hogt', 'salthalt', 'fetthalt', 'kvalitet', 'konsistens',
+    'valfria', 'blandad', 'blandade', 'blandat', 'ragad', 'ragat', 'ragade',
+    'struken', 'strukna', 'dryg', 'drygt', 'knapp', 'knappt', 'sats',
+    'satser', 'handfull', 'burk', 'burkar', 'paket', 'pase', 'pasar',
+    'forpackning', 'sid', 'sida', 'sidan', 'se', 'recept', 'varje',
+    'vardera', 'skiva', 'skivor', 'bit', 'bitar', 'strimlor', 'klyftor',
+    'kvistar',
+    'samt',
+    'mer',
+    'fler',
+    'mix',
+    'special',
+    'extra',
+    'riktigt',
+    'kryddad',
+    'kryddat', 'mald', 'siktat', 'siktad', 'klippt', 'klippta',
+    'magert', 'mager', 'magra', 'repad', 'plockad', 'farskriven',
+    'farskrivet', 'farskrivna', 'farskpressad', 'farskpressat',
+    'farskmalen',
+    'farskmald',
+    'skallad',
+    'skallade',
+    'oskallad',
+    'cirka',
+    'ca',
+    'till',
+    'servering',
+    'dekor',
+    'dekoration',
+    'garnering', 'garnityr', 'stekning', 'pensling', 'dek', 'kan',
+    'uteslutas', 'utan', 'kant', 'kanter', 'eller', 'och', 'med', 'av', 'fran',
+    'for', 'som', 'om', 'pa', 'att', 'per', 'mot', 'efter', 'fore', 'gott',
+    'alt', 'alternativt', 'ex', 'resp', 'plus', 'ocksa', 'funkar', 'gar',
+    'passar',
+    'racker',
+    'laggs',
+    'behovs',
+    'ar',
+    'garna',
+    'eventuellt',
+    'ev',
+    'helst',
+    'en',
+    'ett',
+    'st',
+    'gr',
+    'gram',
+    'kg',
+    'dl', 'cl', 'ml', 'msk', 'tsk', 'krm', 'liter',
+    ..._describingEnglish,
+  };
+
+  /// Without "and", which is also a Swedish duck.
+  static const _describingEnglish = {
+    'teaspoon', 'teaspoons', 'tablespoon', 'tablespoons', 'cup', 'cups', //
+    'ounce', 'ounces', 'pound', 'pounds', 'lb', 'lbs', 'oz', 'inch', 'can',
+    'cans', 'clove', 'cloves', 'sprig', 'sprigs', 'bunch', 'pinch', 'slices',
+    'pieces', 'cubes', 'large', 'small', 'medium', 'thick', 'thin', 'chopped',
+    'finely', 'roughly', 'sliced', 'diced', 'minced', 'grated', 'shredded',
+    'crushed', 'crumbled', 'peeled', 'drained', 'rinsed', 'cooked', 'steamed',
+    'frozen', 'fresh', 'freshly', 'dried', 'ground', 'whole', 'low', 'fat',
+    'full', 'boneless', 'skinless', 'organic', 'unsalted', 'salted',
+    'softened', 'melted', 'firm', 'optional', 'garnish', 'serving', 'taste',
+    'leaves', 'the', 'or', 'of', 'to', 'into', 'about', 'more',
+    'divided', 'room', 'temperature', 'cold', 'warm', 'hot', 'packed',
+  };
+
+  static const _dishHeads = {
+    'sallad', 'rora', 'soppa', 'gryta', 'gratang', 'paj', 'pudding', //
+    'stuvning', 'cocktail', 'pastej', 'tarta',
+  };
+
+  /// First parts that name a kind of the same food ("fiberhavregryn").
+  static const _kindStems = {
+    'fiber', 'raror', 'ror', 'lant', 'mat', 'form', 'hushalls', //
+  };
+
+  /// Endings that only say what a row of that kind already is
+  /// ("roquefort|ost", "tabasco|sås").
+  static bool _saysItsKind(String rest, IngredientData hit) => switch (rest) {
+    'ost' || 'osten' => hit.properties.contains('dairy'),
+    'sas' || 'sasen' => hit.group == 'other/condiment',
+    _ => false,
+  };
+
+  /// A brand in [GroceryBrands] whose own products are composed, so its name
+  /// says more than who packed the food ("Marabou Oreo" holds milk).
+  static const _composingBrands = {'marabou'};
+
+  /// Null when [hit], found for [name], accounts for what the row names;
+  /// otherwise a name for the row. [line] is the recipe
+  /// line and [written] the part of it [name] was read from. [isFood] answers
+  /// for a lower-case Swedish name.
+  static String? unexplained({
+    required String line,
+    required String written,
+    required String name,
+    required IngredientData hit,
+    required bool Function(String) isFood,
+  }) {
+    final cut = _wordCutTo(line, name, hit);
+    if (cut != null) return cut;
+    if (_openedAnotherFood(line, hit)) return name;
+    final composed = _composedGroups.contains(hit.group);
+    if (_words(written).any(_composingBrands.contains)) return name;
+    final bare = _withoutBrand(written);
+    final explained =
+        [
+          hit.swedish,
+          hit.english,
+          ...hit.aliasesSv,
+          ...hit.aliasesEn,
+        ].any(
+          (n) => _covers(
+            _words(n),
+            bare,
+            hit: hit,
+            composed: composed,
+            isFood: isFood,
+          ),
+        );
+    if (explained) return null;
+    // "köttfärs" for beef mince. A search term is looser than a name, so only
+    // the whole of it counts, and never where the maker's recipe decides.
+    final whole = _joined(bare);
+    return !composed && hit.searchTerms.any((t) => _joined(t) == whole)
+        ? null
+        : name;
+  }
+
+  static String _joined(String text) => _words(text).map(_fold).join();
+
+  /// Whether [hit] is the registry's own entry for [written].
+  static bool isOwnName(String written, IngredientData hit) {
+    final name = _joined(written);
+    return [hit.swedish, hit.english, ...hit.aliasesSv, ...hit.aliasesEn].any(
+      (n) => _same(_joined(n), name),
+    );
+  }
+
+  /// The word of [line] the normalizer cut down to [name], when what it cut
+  /// away was more than an ending or a part. Swedish puts the food last, so
+  /// the rest is the food itself ("lingon|grova", "bacon|ost").
+  static String? _wordCutTo(String line, String name, IngredientData hit) {
+    final nameWords = _words(name);
+    if (nameWords.isEmpty) return null;
+    final head = _fold(nameWords.last);
+    if (head.length < 3) return null;
+    String? cut;
+    for (final word in _words(line)) {
+      final folded = _fold(word);
+      if (_same(folded, head) || folded.endsWith(head)) return null;
+      if (!folded.startsWith(head)) continue;
+      final rest = folded.substring(head.length);
+      if (_isPart(rest) || _saysItsKind(rest, hit)) return null;
+      // "emmentaler|ost": the row's own names already end in it.
+      if ([hit.swedish, ...hit.aliasesSv].any(
+        (n) => _fold(n.toLowerCase()).endsWith(rest),
+      )) {
+        return null;
+      }
+      cut ??= word;
+    }
+    return cut;
+  }
+
+  /// Describing words come before the food in Swedish, so a bare word right
+  /// after it makes another product of the two ("chili cheese"). Read from
+  /// the line, because the saved name keeps only the first of them.
+  static bool _openedAnotherFood(String line, IngredientData hit) {
+    final own = {
+      for (final n in [
+        hit.swedish,
+        hit.english,
+        ...hit.aliasesSv,
+        ...hit.aliasesEn,
+      ])
+        for (final word in _words(n))
+          if (!describes(word)) _fold(word),
+    };
+    bool isOwn(String word) => own.any(
+      (n) => _same(_fold(word), n) || (n.length > 3 && _fold(word).endsWith(n)),
+    );
+    for (final phrase in line.split(_break)) {
+      final words = _words(_withoutBrand(phrase.trim()));
+      for (var i = 0; i + 1 < words.length; i++) {
+        if (isOwn(words[i]) && !isOwn(words[i + 1])) {
+          return !describes(words[i + 1]);
+        }
+      }
+    }
+    return false;
+  }
+
+  static bool _covers(
+    List<String> name,
+    String text, {
+    required IngredientData hit,
+    required bool composed,
+    required bool Function(String) isFood,
+  }) {
+    if (name.isEmpty) return false;
+    final folded = [for (final n in name) _fold(n)];
+    final joined = folded.join();
+    var found = false;
+    for (final phrase in text.split(_break)) {
+      for (final word in _words(phrase)) {
+        final reading = _read(
+          word,
+          folded,
+          name,
+          joined,
+          composed,
+          isFood,
+          hit,
+        );
+        if (reading == null) return false;
+        if (reading) {
+          found = true;
+        } else if (composed &&
+            !describes(word) &&
+            !_isFoodOrLinked(word, isFood)) {
+          return false;
+        }
+      }
+    }
+    return found;
+  }
+
+  /// True when [word] is the matched food, false when it is something else,
+  /// null when it shows that the match is not what the row names.
+  static bool? _read(
+    String word,
+    List<String> folded,
+    List<String> name,
+    String joined,
+    bool composed,
+    bool Function(String) isFood,
+    IngredientData hit,
+  ) {
+    final f = _fold(word);
+    if (_same(f, joined) || folded.any((n) => _same(f, n))) return true;
+    // "sallat" for "isbergssallat", "spätta" for "rödspätta". Compared with
+    // its dots, so "likör" is not "nejlikor".
+    if (!composed && word.length >= 4 && name.any((n) => n.endsWith(word))) {
+      return true;
+    }
+    for (final n in folded) {
+      if (n.length < 3) continue;
+      final at = f.lastIndexOf(n);
+      // A stem of one or two letters is no word ("randigt fl|äsk").
+      if (at < 0 || at == 1 || at == 2) continue;
+      final rest = f.substring(at + n.length);
+      if (!_isPart(rest) && !_saysItsKind(rest, hit)) continue;
+      if (at == 0) return true;
+      // "räk|sallad" is a dish with more in it than the salad.
+      if (_dishHeads.contains(n)) return null;
+      final stem = word.substring(0, at);
+      if (_overrunsAFood(stem, isFood)) return null;
+      if (composed &&
+          !_isFoodOrLinked(stem, isFood) &&
+          !_kindStems.contains(_fold(stem)) &&
+          !describes(stem)) {
+        return null;
+      }
+      return true;
+    }
+    return false;
+  }
+
+  /// "lingong|rova": a food plus a stray letter or two before the match means
+  /// the word was split in the wrong place.
+  static bool _overrunsAFood(String stem, bool Function(String) isFood) {
+    if (_isFoodOrLinked(stem, isFood)) return false;
+    for (var over = 1; over <= 2; over++) {
+      final end = stem.length - over;
+      if (end < 4) return false;
+      if (stem.substring(end) == 's') continue;
+      if (isFood(stem.substring(0, end))) return true;
+    }
+    return false;
+  }
+
+  static bool _isFoodOrLinked(String word, bool Function(String) isFood) =>
+      isFood(word) ||
+      (word.length > 3 &&
+          word.endsWith('s') &&
+          isFood(word.substring(0, word.length - 1)));
+
+  /// Whether [word] says how a food is, how much or for what, and is itself no
+  /// food.
+  static bool describes(String word) =>
+      word.length < 2 ||
+      _describing.contains(_fold(word)) ||
+      IngredientAlternatives.describesOnly(word);
+
+  /// "polentagryn" for "polenta": the food with an ending or a part of it.
+  static bool isFormOf(String word, String name) =>
+      word.startsWith(name) && _isPart(_fold(word.substring(name.length)));
+
+  static bool _isPart(String rest) =>
+      _inflections.contains(rest) ||
+      _parts.contains(rest) ||
+      (rest.startsWith('s') && _parts.contains(rest.substring(1)));
+
+  /// The same word give or take an ending, or cut short in the text
+  /// ("avokad").
+  static bool _same(String a, String b) {
+    if (a.length == b.length) return a == b;
+    final [short, long] = [a, b]..sort((x, y) => x.length.compareTo(y.length));
+    if (long.startsWith(short) &&
+        _inflections.contains(long.substring(short.length))) {
+      return true;
+    }
+    if (a.length >= 5 && b.startsWith(a) && b.length - a.length <= 2) {
+      return true;
+    }
+    if (short.length < 4 || !(short.endsWith('a') || short.endsWith('e'))) {
+      return false;
+    }
+    final stem = short.substring(0, short.length - 1);
+    return long.startsWith(stem) &&
+        _inflections.contains(long.substring(stem.length));
+  }
+
+  static String _withoutBrand(String written) {
+    var text = _fold(written.toLowerCase());
+    var original = written.toLowerCase();
+    while (true) {
+      final rest = GroceryBrands.strip(text);
+      if (rest == null) return original;
+      // The brand is at one end, and folding keeps every letter's place.
+      final at = text.indexOf(rest);
+      original = original.substring(at, at + rest.length);
+      text = rest;
+    }
+  }
+
+  static final _break = RegExp(r'[,;:()/+.–]');
+  static final _word = RegExp('[a-zåäöéèêüñ]+');
+
+  static List<String> _words(String text) => [
+    for (final m in _word.allMatches(text.toLowerCase())) m[0]!,
+  ];
+
+  static const _folds = {
+    'å': 'a', 'ä': 'a', 'ö': 'o', 'é': 'e', 'è': 'e', 'ê': 'e', 'ü': 'u', //
+    'ñ': 'n',
+  };
+
+  static String _fold(String word) =>
+      word.split('').map((c) => _folds[c] ?? c).join();
+}
