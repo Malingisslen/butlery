@@ -85,6 +85,20 @@ class HeadingWordLists {
   /// and again per line per block in MultiRecipeSplitter.
   static final _whitespace = RegExp(r'\s');
 
+  /// Foods named in two letters. Any other word this short is what a photo's
+  /// reading cut loose ("av", "ml"), so a row this short stays only when it is
+  /// listed here (BUT-2636).
+  static const _twoLetterFoods = {'öl', 'ål', 'te', 'is', 'id', 'æg', 'øl'};
+
+  static bool isTwoLetterFood(String text) => _twoLetterFoods.contains(
+    text.toLowerCase().replaceAll(_edgePunctuation, ''),
+  );
+
+  static final _edgePunctuation = RegExp(
+    r'^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$',
+    unicode: true,
+  );
+
   /// Whole-line headings after which a web or magazine page stops being the
   /// recipe (BUT-2455). Whole line only: "Kommentar: koka gärna längre" is the
   /// author's own note, and "Se kommentarer i appen" is a step.

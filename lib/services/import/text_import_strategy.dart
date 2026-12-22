@@ -615,6 +615,107 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     return _isQuantityRow(lines[i + 1]);
   }
 
+  /// Which [lines] stand as rows over the first measured row in a list with no
+  /// ingredient header ([PageTextRows.aboveFirstAmount]).
+  Set<int> _aboveFirstAmount(List<String> lines, String titleKey) {
+    final first = lines.indexWhere(_isMeasuredFood);
+    if (first < 1 || lines.take(first).any(_isIngredientMarker)) return {};
+    final pageText = PageTextRows.find(lines);
+    return PageTextRows.aboveFirstAmount(
+      lines,
+      first,
+      endsList: (i) =>
+          _titleKey(lines[i]) == titleKey ||
+          pageText.contains(i) ||
+          _isAllCapsLabel(lines[i]) ||
+          _metadataLabel.hasMatch(lines[i].trim()) ||
+          _byline.hasMatch(lines[i].trim()) ||
+          RecipeSectionDetector.isSectionHeader(lines[i]) ||
+          RecipeSectionDetector.isInstructionHeader(lines[i].toLowerCase()) ||
+          IngredientRowJudge.opensOnVerb(lines[i]),
+    );
+  }
+
+  /// "2 dl yoghurt", "3 ägg", and not the numbered step "2 Stek fisken".
+  bool _isMeasuredFood(String line) =>
+      _isRowOfFood(line) &&
+      (IngredientRowJudge.judge(line) == RowVerdict.ingredient ||
+          PageTextRows.countsFood(line));
+
+  /// Whether the heading at [i], below the method, opens the list of a new
+  /// part: a measured row of food stands right under it.
+  bool _opensListBelowMethod(List<String> lines, int i) {
+    final line = lines[i].trim();
+    return i + 1 < lines.length &&
+        _isMeasuredFood(lines[i + 1]) &&
+        (_ingredientSubHeading(line) != null ||
+            (RecipeSectionDetector.isSectionHeader(line) &&
+                !RecipeSectionDetector.isInstructionSectionHeader(line)));
+  }
+
+  /// Whether the line at [i], right below a step or another such row, is an
+  /// ingredient and not more of the method: it counts food or is only food,
+  /// and the line under it does not go on with the sentence.
+  bool _isRowBelowMethod(
+    List<String> lines,
+    int i,
+    List<bool> startsBlock, {
+    required bool Function(String) isRow,
+  }) {
+    final line = lines[i].trim();
+    if (RecipeSectionDetector.isSectionHeader(line) || !isRow(line)) {
+      return false;
+    }
+    if (i + 1 >= lines.length || startsBlock[i + 1]) return true;
+    final next = lines[i + 1].trim();
+    return isRow(next) || !_opensInLowerCase.hasMatch(next);
+  }
+
+  static final _opensInLowerCase = RegExp(r'^[a-zåäöéü]');
+
+  static bool _isOnlyFoodRow(String line) =>
+      PageTextRows.isOnlyFood(line) || PageTextRows.countsFood(line);
+
+  /// Food by its words or its amount, where a heading already said that a list
+  /// stands here: "Riven ost", "Rostade hasselnötter.", "3 ägg".
+  bool _isFoodRow(String line) {
+    final text = line.trim();
+    if (_isOnlyFoodRow(text) || _isMeasuredFood(text)) return true;
+    return !IngredientRowJudge.opensOnVerb(text) &&
+        !_isMethodLine(text.replaceFirst(RegExp(r'\.$'), '')) &&
+        !IngredientRowJudge.hasInnerVerb(text) &&
+        text.split(_whitespace).length <= (text.endsWith('.') ? 3 : 5) &&
+        PageTextRows.namesFood(text);
+  }
+
+  /// Below a step that ended the list again, a full stop is a step's.
+  bool _isFoodRowAfterPart(String line) =>
+      _isOnlyFoodRow(line) || (!line.trim().endsWith('.') && _isFoodRow(line));
+
+  /// A step, the rest of a sentence, or a wish to the reader.
+  bool _isMethodLine(String line) {
+    final text = line.trim();
+    return IngredientRowJudge.opensOnVerb(text) ||
+        text.endsWith('.') ||
+        text.endsWith('!') ||
+        _sentenceContinuation.hasMatch(text) ||
+        _greeting.hasMatch(text);
+  }
+
+  static final _greeting = RegExp(
+    r'^(?:smaklig|njut|lycka till|hoppas|varsågod|väl bekomme)(?![a-zåäö])',
+    caseSensitive: false,
+  );
+
+  /// "(Ål)" is a row of its own and not a remark on one, and the line parser
+  /// drops every parenthesis.
+  static String _withoutOuterParentheses(String line) {
+    final inner = _allInParentheses.firstMatch(line)?.group(1);
+    return inner != null && PageTextRows.isOnlyFood(inner) ? inner : line;
+  }
+
+  static final _allInParentheses = RegExp(r'^\(([^()]+)\)$');
+
   int _rowsAbove(List<String> lines, int i) =>
       lines.take(i).where(_isQuantityRow).length;
 
@@ -955,6 +1056,11 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     bool listStarted = false;
     final introLines = <String>[];
     final stepLines = <String>{};
+    final aboveFirstAmount = _aboveFirstAmount(lines, titleKey);
+    // The last line taken as a row right below the method.
+    int? rowBelowMethod;
+    var listReopened = false;
+    var partBelowMethod = false;
     void takeStep(String line, String instruction) {
       instructions.add(instruction);
       stepLines.add(line);
@@ -963,7 +1069,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     }
 
     for (int i = 0; i < lines.length; i++) {
-      final line = lines[i].trim();
+      final line = _withoutOuterParentheses(lines[i].trim());
       final lowerLine = line.toLowerCase();
       listStarted |= inIngredients || inInstructions || afterIngredientRow;
 
@@ -1004,6 +1110,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       if (RecipeSectionDetector.isIngredientHeader(lowerLine)) {
         inIngredients = true;
         inInstructions = false;
+        listReopened = false;
         afterIngredientRow = true;
         // A fresh ingredient block ("Ingredienser:") clears any sub-group
         // carried over from an earlier block.
@@ -1014,6 +1121,8 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       if (RecipeSectionDetector.isInstructionHeader(lowerLine)) {
         inIngredients = false;
         inInstructions = true;
+        listReopened = false;
+        partBelowMethod = false;
         afterIngredientRow = false;
         continue;
       }
@@ -1031,6 +1140,8 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         );
         inIngredients = ingredientSide;
         inInstructions = !ingredientSide;
+        listReopened = false;
+        if (!ingredientSide) partBelowMethod = false;
         afterIngredientRow = ingredientSide;
         currentSection = null;
         continue;
@@ -1063,6 +1174,57 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         }
       }
 
+      if (aboveFirstAmount.contains(i)) {
+        final ingredient = _parseIngredientLine(line);
+        if (ingredient != null) {
+          takeIngredient(i, ingredient, vouched: true);
+          afterIngredientRow = true;
+          continue;
+        }
+      }
+
+      // Rows below the method (BUT-2636).
+      if (!inIngredients && instructions.isNotEmpty) {
+        final above = lines[i - 1].trim();
+        final belowStep =
+            rowBelowMethod == i - 1 ||
+            above.endsWith('.') ||
+            above.endsWith('!') ||
+            (startsBlock[i] && stepLines.contains(above)) ||
+            (partBelowMethod &&
+                (startsBlock[i] || !_opensInLowerCase.hasMatch(line)));
+        final colonIngredient = belowStep ? _colonIngredient(line) : null;
+        if (colonIngredient != null) {
+          takeIngredient(i, colonIngredient, rescued: true);
+          rowBelowMethod = i;
+          continue;
+        }
+        if (inInstructions && _opensListBelowMethod(lines, i)) {
+          inIngredients = true;
+          inInstructions = false;
+          listReopened = true;
+          partBelowMethod = true;
+          // BUT-2242: on this path a heading with no colon groups nothing.
+          currentSection = _ingredientSubHeading(line);
+          afterIngredientRow = true;
+          continue;
+        }
+        if (belowStep &&
+            _isRowBelowMethod(
+              lines,
+              i,
+              startsBlock,
+              isRow: partBelowMethod ? _isFoodRowAfterPart : _isOnlyFoodRow,
+            )) {
+          final ingredient = _parseIngredientLine(line);
+          if (ingredient != null) {
+            takeIngredient(i, ingredient, vouched: true);
+            rowBelowMethod = i;
+            continue;
+          }
+        }
+      }
+
       // A bare step number ("1.") is what the sentence splitter leaves of
       // "1. Blötlägg ärtorna": the steps have started, whatever the next
       // line scores. Not inside an "Ingredienser" block, where a numbered
@@ -1084,6 +1246,8 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         if (RecipeSectionDetector.isInstructionSectionHeader(lowerLine)) {
           inIngredients = false;
           inInstructions = true;
+          listReopened = false;
+          partBelowMethod = false;
           afterIngredientRow = false;
           continue;
         }
@@ -1111,6 +1275,17 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
 
       final verdict = IngredientRowJudge.judge(line);
       if (verdict == RowVerdict.noise) continue;
+      if (listReopened &&
+          inIngredients &&
+          !_isFoodRow(line) &&
+          (_isMethodLine(line) ||
+              (startsBlock[i] &&
+                  !(i + 1 < lines.length && _isFoodRow(lines[i + 1]))))) {
+        inIngredients = false;
+        inInstructions = true;
+        listReopened = false;
+        afterIngredientRow = false;
+      }
       // Prose the photo's columns put among the rows is a step wherever it
       // sits, and it does not end the ingredient list around it. Only a page
       // that already reads as a recipe gets it: a page of plain prose with one
@@ -1124,6 +1299,11 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
             takeStep(line, instruction);
           }
           afterIngredientRow = false;
+          if (listReopened) {
+            inIngredients = false;
+            inInstructions = true;
+            listReopened = false;
+          }
           continue;
         }
       }
@@ -1133,6 +1313,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
             RecipeSectionDetector.isValidIngredient(ingredient)) {
           takeIngredient(i, ingredient);
           afterIngredientRow = true;
+          if (inInstructions) rowBelowMethod = i;
         }
         continue;
       }
@@ -1376,7 +1557,8 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
 
       if (!row.rescued &&
           !row.vouched &&
-          !IngredientRowJudge.isPlausibleBareRow(row.text)) {
+          !IngredientRowJudge.isPlausibleBareRow(row.text) &&
+          !PageTextRows.isOnlyFood(row.text)) {
         continue;
       }
       if (!row.rescued && IngredientRowJudge.endsMidSentence(row.text)) {

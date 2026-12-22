@@ -419,4 +419,240 @@ void main() {
     expect(structure.ingredients, ['2 dl grädde', '1 citron', 'Mjölk']);
     expect(structure.ingredientSections, [null, 'Räkor', 'Räkor']);
   });
+
+  group('short rows (BUT-2636)', () {
+    for (final row in ['Öl', 'Ål', 'Te', 'Is', '🦐', '🥜']) {
+      test('"$row" on a line of its own is a row', () {
+        final structure = _parse([
+          'Provrätt',
+          'Ingredienser',
+          '2 dl grädde',
+          row,
+          '1 dl mjölk',
+          ..._method,
+        ]);
+
+        expect(structure.ingredients, ['2 dl grädde', row, '1 dl mjölk']);
+      });
+    }
+
+    test('a stray word and a decoration are not', () {
+      final structure = _parse([
+        'Provrätt',
+        'Ingredienser',
+        '2 dl grädde',
+        for (final line in ['ok', 'na', 'av', 'ml', '👇', '❤️', '⭐', '🍽️'])
+          line,
+        '1 dl mjölk',
+        ..._method,
+      ]);
+
+      expect(structure.ingredients, ['2 dl grädde', '1 dl mjölk']);
+    });
+
+    test('a counted food right below the last step is a row', () {
+      for (final row in ['2 nötkluster', '3 ägg', '2 pumpernickel']) {
+        final structure = _parse([
+          'Provrätt',
+          'Ingredienser',
+          '2 dl grädde',
+          ..._method,
+          row,
+        ]);
+
+        expect(structure.ingredients, ['2 dl grädde', row], reason: row);
+        expect(structure.instructions, _method.skip(1), reason: row);
+      }
+    });
+
+    for (final (name, above) in [
+      ('a step with no full stop', ['Gör så här', 'Blanda allt i en bunke']),
+      ('a method with no heading', _method.sublist(1)),
+    ]) {
+      test('counted rows in a run below $name are rows', () {
+        final structure = _parse([
+          'Provrätt',
+          'Ingredienser',
+          '2 dl grädde',
+          ...above,
+          '2 pumpernickel',
+          '2 nötkluster',
+        ]);
+
+        expect(structure.ingredients, [
+          '2 dl grädde',
+          '2 pumpernickel',
+          '2 nötkluster',
+        ]);
+      });
+    }
+
+    test('a counted food below a one-step method with no heading is a row', () {
+      // Touching lines, so the step above decides the classifier's label.
+      final structure = SwedishLineClassifier.instance.parseStructure(
+        [
+          'Provrätt',
+          'Ingredienser',
+          '2 dl grädde',
+          _method[1],
+          '2 pumpernickel',
+        ].join('\n'),
+      );
+
+      expect(structure.ingredients, ['2 dl grädde', '2 pumpernickel']);
+    });
+
+    test('a step with its number, and a count of no food, are not', () {
+      for (final line in [
+        '2 Stek fisken',
+        '3 Klart',
+        '87 kommentarer',
+        '12 röster',
+        '21 december 2026',
+      ]) {
+        // Touching lines, so the steps above decide the label.
+        final structure = SwedishLineClassifier.instance.parseStructure(
+          [
+            'Provrätt',
+            'Ingredienser',
+            '2 dl grädde',
+            ..._method,
+            line,
+          ].join('\n'),
+        );
+
+        expect(structure.ingredients, ['2 dl grädde'], reason: line);
+      }
+    });
+
+    test('a yield under the page\'s intro is not a row', () {
+      final structure = _parse([
+        'Provrätt',
+        'En saftig rätt som är perfekt till fikat.',
+        '8 bitar',
+        '2 ägg',
+        ..._method,
+      ]);
+
+      expect(structure.ingredients, ['2 ägg']);
+    });
+
+    for (final (above, rows) in [
+      (['Räkor'], ['Räkor']),
+      (['Smör till formen'], ['Smör till formen']),
+      (['Salt och peppar'], ['Salt och peppar']),
+      (['Öl'], ['Öl']),
+      (['Ål'], ['Ål']),
+      (['Is'], ['Is']),
+      (['Räkor', 'Nougat'], ['Räkor', 'Nougat']),
+      (['4 portioner', 'Räkor'], ['Räkor']),
+      (['En god rätt för hela familjen.', 'Räkor'], ['Räkor']),
+    ]) {
+      test('$above over the first measured row, no header', () {
+        final structure = _parse([
+          'Provrätt',
+          ...above,
+          '2 dl grädde',
+          '1 dl mjölk',
+          ..._method,
+        ]);
+
+        expect(structure.ingredients, [...rows, '2 dl grädde', '1 dl mjölk']);
+        expect(structure.title, 'Provrätt');
+      });
+    }
+
+    test('what stands over the list and is no food by itself stays out', () {
+      for (final above in [
+        ['Krämig räkpasta med dill'],
+        ['Middag', '30 min', '4 portioner'],
+        ['Av Prov Provsson'],
+        ['Fisk', 'Alla recept', '4 portioner'],
+        ['En god rätt med räkor.'],
+      ]) {
+        final structure = _parse([
+          'Provrätt',
+          ...above,
+          '2 dl grädde',
+          '1 dl mjölk',
+          ..._method,
+        ]);
+
+        expect(
+          structure.ingredients,
+          ['2 dl grädde', '1 dl mjölk'],
+          reason: '$above',
+        );
+      }
+    });
+
+    test('a title that is a food stays the title', () {
+      final structure = _parse([
+        'Pannkakor',
+        '3 dl vetemjöl',
+        '6 dl mjölk',
+        ..._method,
+      ]);
+
+      expect(structure.title, 'Pannkakor');
+      expect(structure.ingredients, ['3 dl vetemjöl', '6 dl mjölk']);
+    });
+
+    test('the dish named again under the page title is no row', () {
+      final structure = _parse([
+        'Pannkakor - Provsajten',
+        'Pannkakor',
+        'Snabbt och gott',
+        '3 dl vetemjöl',
+        '6 dl mjölk',
+        ..._method,
+      ]);
+
+      expect(structure.ingredients, ['3 dl vetemjöl', '6 dl mjölk']);
+    });
+
+    test('salted nuts stay with and without the ingredient header', () {
+      for (final header in [true, false]) {
+        final structure = _parse([
+          'Provrätt',
+          if (header) 'Ingredienser',
+          'Salta jordnötter och mandlar',
+          '2 dl grädde',
+          ..._method,
+        ]);
+
+        expect(
+          structure.ingredients,
+          ['Salta jordnötter och mandlar', '2 dl grädde'],
+          reason: 'header: $header',
+        );
+      }
+    });
+
+    test('an amount and a stray letter below the method is no row', () {
+      for (final line in ['1 r', '1 t', '2 n', '1 h', '5 v']) {
+        final structure = _parse([
+          'Provrätt',
+          'Ingredienser',
+          '2 dl grädde',
+          ..._method,
+          line,
+        ]);
+
+        expect(structure.ingredients, ['2 dl grädde'], reason: line);
+      }
+    });
+
+    test('with a header, what stands over it is not read', () {
+      final structure = _parse([
+        'Provrätt',
+        'Räkor',
+        'Ingredienser',
+        '2 dl grädde',
+        ..._method,
+      ]);
+
+      expect(structure.ingredients, ['2 dl grädde']);
+    });
+  });
 }

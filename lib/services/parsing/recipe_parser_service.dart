@@ -27,7 +27,7 @@ import 'package:butlery/services/parsing/tiers/site_config_tier.dart';
 import 'package:butlery/core/cache/cache_dao_interface.dart';
 
 /// Parser version for cache invalidation.
-const String parserVersion = '2.0.2';
+const String parserVersion = '2.0.3';
 
 /// Quality threshold for accepting a tier result without continuing.
 const double defaultQualityThreshold = 0.65;
