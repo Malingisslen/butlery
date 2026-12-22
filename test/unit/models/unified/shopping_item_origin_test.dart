@@ -33,7 +33,11 @@ ShoppingItemOrigin _origin(
 
 /// The largest row the bounds allow: eight entries, every field at its cap,
 /// names in two-byte letters, four extra amounts.
-ShoppingItemOrigins _largest({int idLength = ShoppingItemOrigins.maxIdLength}) {
+/// The first [swaps] dishes are swaps, with that name at its cap too.
+ShoppingItemOrigins _largest({
+  int idLength = ShoppingItemOrigins.maxIdLength,
+  int swaps = 0,
+}) {
   final name = 'å' * ShoppingItemOrigins.maxNameLength;
   final unit = 'x' * ShoppingItemOrigins.maxUnitLength;
   return ShoppingItemOrigins.of(
@@ -46,6 +50,9 @@ ShoppingItemOrigins _largest({int idLength = ShoppingItemOrigins.maxIdLength}) {
           meal: ShoppingOriginMeal.lunchbox,
           amount: 99999.123456789,
           unit: unit,
+          insteadOf: i < swaps
+              ? 'ö' * ShoppingItemOrigins.maxInsteadOfLength
+              : null,
         ),
     ],
     extraAmounts: [
@@ -356,6 +363,94 @@ void main() {
     });
   });
 
+  group('a dish bought as another alternative (V-104)', () {
+    ShoppingItemOrigin swap(String id, [String? insteadOf = 'smör']) =>
+        ShoppingItemOrigin(
+          recipeId: id,
+          recipeName: 'Rätt $id',
+          amount: 50,
+          unit: 'g',
+          insteadOf: insteadOf,
+        );
+
+    test('the row is a swap when every dish swapped away from one thing', () {
+      expect(
+        ShoppingItemOrigins.of([swap('a'), swap('b')]).insteadOf,
+        'smör',
+      );
+    });
+
+    test('a row also bought as itself, or for two things, is no swap', () {
+      expect(
+        ShoppingItemOrigins.of([swap('a'), swap('b', null)]).insteadOf,
+        isNull,
+      );
+      expect(
+        ShoppingItemOrigins.of([swap('a', null), swap('b')]).insteadOf,
+        isNull,
+      );
+      expect(
+        ShoppingItemOrigins.of([swap('a'), swap('b', 'olja')]).insteadOf,
+        isNull,
+      );
+      expect(ShoppingItemOrigins.of(const []).insteadOf, isNull);
+    });
+
+    test('a dish the cap leaves out still counts', () {
+      final eight = [for (var i = 0; i < 8; i++) swap('$i')];
+
+      expect(ShoppingItemOrigins.of([...eight, swap('x')]).insteadOf, 'smör');
+      final mixed = ShoppingItemOrigins.of([...eight, swap('x', null)]);
+      expect(mixed.more, 1);
+      expect(mixed.insteadOf, isNull);
+      expect(ShoppingItemOrigins.fromMap(mixed.toMap())!.insteadOf, isNull);
+    });
+
+    test('survives a stored round trip, and is stored only when set', () {
+      final stored = ShoppingItemOrigins.of([swap('a')]);
+      expect(ShoppingItemOrigins.fromMap(stored.toMap()), stored);
+      expect(swap('a').toMap()['insteadOf'], 'smör');
+      expect(swap('a', null).toMap().keys, isNot(contains('insteadOf')));
+    });
+
+    test('a value out of bounds is dropped and the dish is kept', () {
+      for (final bad in <Object?>['', '  ', 'x' * 61, 5]) {
+        final read = ShoppingItemOrigins.fromMap({
+          'entries': [
+            {...swap('a', null).toMap(), 'insteadOf': bad},
+          ],
+        })!;
+        expect(read.entries, [swap('a', null)], reason: '$bad');
+      }
+    });
+
+    test('joined with a row that swapped nothing, the row is no swap', () {
+      final swapped = ShoppingItemOrigins.of([swap('a')]);
+      final plain = ShoppingItemOrigins.of([swap('b', null)]);
+
+      expect(ShoppingItemOrigins.join(swapped, swapped)!.insteadOf, 'smör');
+      expect(ShoppingItemOrigins.join(swapped, plain)!.insteadOf, isNull);
+      expect(ShoppingItemOrigins.join(swapped, null)!.insteadOf, isNull);
+      expect(ShoppingItemOrigins.join(null, swapped)!.insteadOf, isNull);
+    });
+
+    test('a renamed row is no swap; another edit keeps it', () {
+      final row = UnifiedShoppingItem(
+        name: 'margarin',
+        amount: 50,
+        unit: 'g',
+        origins: ShoppingItemOrigins.of([swap('a')]).withWeek('2026-W51'),
+      );
+
+      expect(row.copyWith(amount: 100).origins!.insteadOf, 'smör');
+      expect(row.copyWith(name: 'margarin').origins!.insteadOf, 'smör');
+      final renamed = row.copyWith(name: 'olja').origins!;
+      expect(renamed.insteadOf, isNull);
+      expect(renamed.entries.single.recipeId, 'a');
+      expect(renamed.week, '2026-W51');
+    });
+  });
+
   group('size of a shared list (BUT-2485 villkor 4)', () {
     UnifiedShoppingList listOf(
       ShoppingItemOrigins origins,
@@ -383,10 +478,11 @@ void main() {
       ],
     );
 
-    // Measured 2026-12-06 with this test: 759 497 B at every bound,
-    // 586 697 B with 20-character recipe ids, 120 297 B without dishes.
+    // Measured 2026-12-21 with this test: 969 097 B at every bound,
+    // 586 697 B with 20-character recipe ids and no swaps, 120 297 B without
+    // dishes.
     test('200 rows with eight dishes each fit in one document', () {
-      final worst = listOf(_largest());
+      final worst = listOf(_largest(swaps: 8));
       final realistic = listOf(_largest(idLength: 20));
       final none = listOf(ShoppingItemOrigins.of(const []));
 
@@ -428,7 +524,7 @@ void main() {
           amount: 600,
           unit: 'g',
           category: ShoppingCategory.meat,
-          origins: _largest(),
+          origins: _largest(swaps: 1),
           pantryMark: ShoppingRowPantryMark.maybeAtHome,
         ),
       ], ShoppingRowOrigin.plan).single,

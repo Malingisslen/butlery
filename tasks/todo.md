@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-21): Veckomenyns sista löften (BUT-2592)
+
+Se `tasks/veckomenyn-sista-plan.md`.
+
 # Aktiv plan (2026-12-21): Fynd från telefonprovet
 
 Se `tasks/telefonprov-fynd-plan.md`.

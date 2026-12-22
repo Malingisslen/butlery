@@ -70,24 +70,33 @@ class ShoppingRowExtras {
     return ShoppingRowExtras(line: line, badge: _badgeFor(l10n, item));
   }
 
-  /// At most one badge. Later badges ("I stället för", "Har du hemma?",
-  /// "Köp senare") go ahead of or after the pantry mark here, in the plan's
-  /// order, and nowhere else.
+  /// At most one badge: what the row is bought instead of goes ahead of the
+  /// pantry mark.
   static ShoppingRowBadge? _badgeFor(
     AppLocalizations l10n,
     UnifiedShoppingItem item,
-  ) => switch (item.pantryMark) {
-    ShoppingRowPantryMark.maybeAtHome => ShoppingRowBadge(
-      icon: ButleryIcons.house,
-      label: l10n.shoppingMergeMarkMaybeHome,
-    ),
-    ShoppingRowPantryMark.checkDate => ShoppingRowBadge(
-      icon: ButleryIcons.clock,
-      label: l10n.shoppingMergeMarkCheckDate,
-      warning: true,
-    ),
-    null => null,
-  };
+  ) {
+    if (item.origins?.insteadOf case final original?) {
+      return item.bought
+          ? null
+          : ShoppingRowBadge(
+              icon: ButleryIcons.swapHorizontal,
+              label: l10n.shoppingRowInsteadOf(original),
+            );
+    }
+    return switch (item.pantryMark) {
+      ShoppingRowPantryMark.maybeAtHome => ShoppingRowBadge(
+        icon: ButleryIcons.house,
+        label: l10n.shoppingMergeMarkMaybeHome,
+      ),
+      ShoppingRowPantryMark.checkDate => ShoppingRowBadge(
+        icon: ButleryIcons.clock,
+        label: l10n.shoppingMergeMarkCheckDate,
+        warning: true,
+      ),
+      null => null,
+    };
+  }
 }
 
 /// The dishes of [origins] for row 2: one or two by name, from three the

@@ -47,14 +47,14 @@ void main() {
     return ticked;
   }
 
-  UnifiedShoppingItem withOrigins() => UnifiedShoppingItem(
+  UnifiedShoppingItem withOrigins({String? insteadOf}) => UnifiedShoppingItem(
     id: 'c1',
     name: 'Grädde',
     amount: 3,
     unit: 'dl',
     category: 'Mejeri',
     pantryMark: ShoppingRowPantryMark.maybeAtHome,
-    origins: ShoppingItemOrigins.of(const [
+    origins: ShoppingItemOrigins.of([
       ShoppingItemOrigin(
         recipeId: 'a',
         recipeName: 'Kycklinggryta',
@@ -62,6 +62,7 @@ void main() {
         meal: ShoppingOriginMeal.middag,
         amount: 3,
         unit: 'dl',
+        insteadOf: insteadOf,
       ),
     ]),
   );
@@ -78,6 +79,14 @@ void main() {
     expect(ticked, isEmpty);
     expect(find.text('Till de här rätterna'), findsOneWidget);
     expect(find.text('Måndag · Middag'), findsOneWidget);
+  });
+
+  testWidgets('a swap is the one badge on a shared list too (V-104)', (
+    tester,
+  ) async {
+    await pump(tester, withOrigins(insteadOf: 'crème fraiche'));
+    expect(find.text('I stället för crème fraiche'), findsOneWidget);
+    expect(find.text('Kanske hemma'), findsNothing);
   });
 
   testWidgets('the name still ticks off', (tester) async {

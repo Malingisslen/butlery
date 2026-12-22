@@ -8696,3 +8696,12 @@ account of a failed dish scrub.
 - A scheduled erasure counts an attempt when it starts, keeps its request until it is done, and
   gives up with the alert after three attempts, a run that threw or timed out included.
   "Radera nu" has no automatic retry; it raises the alert when a run it finished was incomplete.
+### SUPERSEDES the row fields and the size figure in the BUT-2485 origins entry (V-104, 2026-12-21)
+
+- A dish in `origins` may also carry `insteadOf`: what the recipe names first, when the dish's
+  chosen alternative is another. At most 60 UTF-16 code units; a longer value is dropped and the
+  dish kept. It travels with the row as the dish's name does, and holds no reason and no person.
+  Retires: "recipe id, recipe name, day, meal, amount and unit per dish".
+- Measured 2026-12-21 by `shopping_item_origin_test.dart`: a shared list of 200 rows with 8 dishes
+  each at every bound, `insteadOf` included, is 969 097 B. Retires: "a shared list of 200 rows with
+  8 dishes each at every bound is 759 497 B".
