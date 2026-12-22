@@ -6,6 +6,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/core/utils/reduced_motion.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/theme/app_motion.dart';
 import 'package:butlery/viewmodels/collaborative_status_viewmodel.dart';
 import 'package:butlery/viewmodels/recipe_form/missing_part_resolution.dart';
@@ -81,6 +82,7 @@ extension RecipeFormSaveFlow on RecipeFormPageState {
     try {
       final viewModel = context.read<RecipeFormViewModel>();
       final typedParts = viewModel.typedPartDrafts();
+      _dropUndo(context);
       final savedRecipe = await viewModel.saveRecipe();
 
       if (mounted) {
@@ -241,7 +243,16 @@ extension RecipeFormSaveFlow on RecipeFormPageState {
     final typedParts = viewModel.suggestsChange
         ? const <TypedPartDraft>[]
         : viewModel.typedPartDrafts();
-    final savedRecipe = await viewModel.saveRecipe();
+    _dropUndo(context);
+    // Covers the form from the tap: the view model may first wait for an
+    // auto-save, and a photo removed then would get an Ångra of its own.
+    update(() => isSaving = true);
+    final Recipe? savedRecipe;
+    try {
+      savedRecipe = await viewModel.saveRecipe();
+    } finally {
+      if (mounted) update(() => isSaving = false);
+    }
 
     if (context.mounted && savedRecipe != null && typedParts.isNotEmpty) {
       await SavePartAsOwnPrompt.ask(
@@ -297,6 +308,12 @@ extension RecipeFormSaveFlow on RecipeFormPageState {
       }
     }
   }
+
+  /// BUT-2641: the save names the removed photos for the server to delete, so
+  /// an Ångra left on screen could bring back a photo whose file is then gone.
+  void _dropUndo(BuildContext context) => ScaffoldMessenger.of(context)
+    ..clearSnackBars()
+    ..removeCurrentSnackBar();
 
   /// Försök igen only where trying again can help: not for an incomplete
   /// recipe, a missing permission or nothing to copy.
