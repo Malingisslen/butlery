@@ -137,7 +137,7 @@ Already modular services or well-organized modules within service facades. Furth
 | `recipe_detail_viewmodel.dart` | 663 | Detail VM with explicit "does not handle" SRP doc comment; analytics+display only |
 | `tag_generator.dart` | 556 | Orchestrator for the five tagging phases, which already live in their own files under `phases/`. Resolves config once per run and invokes the phases in order with a per-phase failure fallback; `TagResult` is constructed at the end of a run, not accumulated across phases |
 | `feature_flag_service.dart` | 544 | Remote Config wrapper holding `FeatureFlagService` and the `FeatureFlags` constant roster: per-flag defaults, typed accessors, a rollout hash, per-session analytics dedup and a real-time config listener |
-| `schema_org_tier.dart` | 567 | Tier 1 of the parsing ladder — normalises the JSON-LD and Microdata output of `recipe_scraper.dart` into one contract; the two formats share every normaliser below them, with no format branch in the file |
+| `schema_org_tier.dart` | 593 | Tier 1 of the parsing ladder — normalises the JSON-LD and Microdata output of `recipe_scraper.dart` into one contract; the two formats share every normaliser below them, with no format branch in the file |
 | `optimized_image_loader.dart` | 531 | A widget (`OptimizedImageLoader`) plus its ~280-line State, with `ImageOptimizationParams`, `ImageMemoryCacheManager` and `ImageLoadCacheRecorder` helpers and one extension. The State is over half the file and is the split candidate if this is ever revisited |
 | `clause_parser.dart` | 522 | Per-clause Swedish menu parsing — count, meal-type and subdivision detection over one grammar |
 | `logger.dart` | 531 | Structured logging with severity levels and categories, plus the Crashlytics and analytics plumbing and its PII sanitisation; it is a widely shared dependency |
@@ -176,7 +176,7 @@ UI files that are already extracted or represent cohesive single-screen implemen
 |------|-------|--------|
 | `recipe_image_manager.dart` | 1,428 | Already uses facade pattern (5 sub-managers) |
 | `personal_tag_dialogs.dart` | 405 | 14 static dialog functions — already extracted from view |
-| `recipe_parser_service.dart` | 802 | Multi-tier recipe text parsing pipeline |
+| `recipe_parser_service.dart` | 826 | Multi-tier recipe text parsing pipeline |
 | `recipe_list_viewmodel.dart` | 1,323 | Recipe list with filtering, search, tags |
 | `recipe_detail_view.dart` | 1400 | Recipe detail screen (source-artefact sheet in recipe_detail/recipe_source_artefact_sheet.dart, sticky action bar in recipe_detail/recipe_action_bar.dart) |
 | `weekly_menu_plan_viewmodel.dart` | 2334 | Weekly-menu VM: the week read, the write paths, the optimistic-publish/rollback pair and the overflow tray. The write paths split cleanly into a manager if it grows further (BUT-1975); the suggested week's fridge and freezer boxes are read and planned in `stock_lunch_fill.dart`, leaving the VM only the wiring (BUT-2486 part 6), and so are its leftover lunches in `leftover_lunch_fill.dart` (meny-inkop 3c) |
@@ -186,7 +186,7 @@ UI files that are already extracted or represent cohesive single-screen implemen
 | `mina_recept_view.dart` | 909 | Main recipe list screen, the Hem tab — facade-extracted to `lib/views/mina_recept/` per BUT-441; the Hem top (greeting, tonight, empty state) lives in `lib/views/hem/` (HEM-HERO) |
 | `recipe_card.dart` | 741 | Recipe list card widget. |
 | `di_container.dart` | 585 | DI registrations — grows with each new service/repo |
-| `content_module.dart` | 846 | DI registrations for content layer |
+| `content_module.dart` | 1100 | DI registrations for content layer |
 | `ui_module.dart` | 532 | DI registrations for view models — pure registration, no business logic; grows with each new view model (BUT-2089 took it over the line) |
 | `user_profile_edit_view.dart` | 353 | Facade-extracted to `lib/views/social/user_profile_edit/` per BUT-1154 (was 832, now 390 — well under 500; kept in table for history) |
 | `ocr_extraction_service.dart` | 865 | OCR-based recipe image extraction (+121 for the free on-device tier 0, 2026-08-02) |

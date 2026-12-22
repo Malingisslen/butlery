@@ -13,6 +13,7 @@ import 'package:butlery/models/parsing/parsed_recipe.dart';
 import 'package:butlery/models/parsing/parse_metadata.dart';
 import 'package:butlery/models/parsing/tier_result.dart';
 import 'package:butlery/services/import/parsers/line_role.dart';
+import 'package:butlery/services/parsing/heading_food.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
 import 'package:butlery/services/parsing/tiers/parsing_context.dart';
 import 'package:butlery/services/parsing/tiers/parsing_tier.dart';
@@ -30,11 +31,15 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
 
   final FeatureFlagService? Function() _getFeatureFlags;
 
+  final Set<String>? Function()? _knownIngredients;
+
   SchemaOrgTier({
     IngredientParsingStrategy? ingredientStrategy,
     required FeatureFlagService? Function() getFeatureFlags,
+    Set<String>? Function()? knownIngredients,
   }) : _ingredientStrategy = ingredientStrategy ?? IngredientParsingStrategy(),
-       _getFeatureFlags = getFeatureFlags;
+       _getFeatureFlags = getFeatureFlags,
+       _knownIngredients = knownIngredients;
 
   @override
   FeatureFlagService? Function() get featureFlagsSource => _getFeatureFlags;
@@ -250,9 +255,9 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
   }
 
   /// Splits a flat recipeIngredient list into (ingredient lines, per-line
-  /// section labels). Heading entries are removed from the returned lines and
-  /// set as the current group for subsequent lines. A trailing heading (no
-  /// ingredient follows) is dropped entirely — it groups nothing.
+  /// section labels). Heading entries are set as the current group for
+  /// subsequent lines. A trailing heading (no ingredient follows) is dropped
+  /// entirely — it groups nothing.
   (List<String>, List<String?>) _splitHeadings(
     List<String> rawLines,
     Document page,
@@ -285,14 +290,35 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
           // the row unmatched.
           lines.add(role.label!);
           sections.add(current);
-        case LineRoleKind.undecided when onPage.contains(i):
-          current = line;
         case LineRoleKind.undecided:
+          if (onPage.contains(i)) {
+            current = line;
+            // A heading whose food no row repeats also stays a row: tagging
+            // reads only the rows, so "Räkor" would become free of shellfish.
+            final group = _group(rawLines, i, onPage);
+            final known = _knownIngredients?.call();
+            if (headingFoodIsInRows(line, group, known: known)) break;
+          }
           lines.add(line);
           sections.add(current);
       }
     }
     return (lines, sections);
+  }
+
+  /// The entries under the heading at [index], up to the next heading.
+  Iterable<String> _group(
+    List<String> lines,
+    int index,
+    Set<int> onPage,
+  ) sync* {
+    for (var i = index + 1; i < lines.length && !onPage.contains(i); i++) {
+      final kind = LineRoles.of(lines[i]).kind;
+      if (kind == LineRoleKind.heading || kind == LineRoleKind.blockMarker) {
+        return;
+      }
+      yield lines[i];
+    }
   }
 
   /// Entries the page itself draws as group headings (BUT-2621). Each must

@@ -1090,11 +1090,13 @@ void main() {
 <ol><li>Stek svampen i smör.</li></ol>''',
       );
 
-      test('they name the group and leave the rows', () async {
+      test('they name the group, and leave the rows only when a row under '
+          'them is the same food', () async {
         expect(await sectionsOf(groupedPage), [
           null,
           'Zucchini',
           'Zucchini',
+          'Svampsås',
           'Svampsås',
           'Svampsås',
         ]);
@@ -1102,6 +1104,7 @@ void main() {
           '2 dl grädde',
           '3 zucchini',
           'salt',
+          'Svampsås',
           '200 g svamp',
           'smör',
         ]);
@@ -1138,15 +1141,15 @@ void main() {
           'stands above it on the page', () async {
         final sections = await sectionsOf(
           pageWithGroups(
-            ingredients: ['Svampsås', '200 g svamp', 'smör'],
+            ingredients: ['Svamp', '200 g svamp', 'smör'],
             body: '''
 <nav><ul><li>Recept</li><li>Kockar</li></ul></nav>
-<h3>Svampsås</h3><ul><li>200 g svamp</li><li>smör</li></ul>''',
+<h3>Svamp</h3><ul><li>200 g svamp</li><li>smör</li></ul>''',
           ),
         );
 
         expect(strategy.receivedLines, ['200 g svamp', 'smör']);
-        expect(sections, ['Svampsås', 'Svampsås']);
+        expect(sections, ['Svamp', 'Svamp']);
       });
 
       test('a heading text that is a list row in other casing stays a '

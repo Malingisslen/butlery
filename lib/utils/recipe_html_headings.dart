@@ -5,7 +5,7 @@ import 'package:html/dom.dart';
 /// headings (BUT-2621: Köket lists "Tomatsås" among its ingredients as a
 /// plain string and draws it as an `h3` above that group's rows).
 ///
-/// Returned as indices into [entries]. An entry taken for a heading leaves
+/// Returned as indices into [entries]. An entry taken for a heading may leave
 /// the list allergen tagging reads, so every condition must hold: a heading
 /// element carries exactly the entry's text, the row above that heading is
 /// the entry before, the first row of the list below it is the entry after,

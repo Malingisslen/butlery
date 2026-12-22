@@ -502,6 +502,9 @@ class ContentModule implements DIModule {
         getFeatureFlags: () => container.isRegistered<FeatureFlagService>()
             ? container<FeatureFlagService>()
             : null,
+        knownIngredients: () => app.isRegistered<IngredientRegistryService>()
+            ? app<IngredientRegistryService>().allIngredients
+            : null,
         cacheDao: () => app<OfflineService>().database.cacheDao,
         parseTracker: () => app<AnalyticsService>().parse,
       );
