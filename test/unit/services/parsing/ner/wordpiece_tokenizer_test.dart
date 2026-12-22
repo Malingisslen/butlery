@@ -175,4 +175,15 @@ void main() {
       expect(result.inputIds[1], isNot(uncased.unkTokenId));
     });
   });
+
+  test('a word of exactly the longest allowed length is still split', () {
+    // 200 characters is the cap; 'salt' and '##s' are in the vocabulary.
+    final word = 'salt'.padRight(200, 's');
+
+    final result = tokenizer.tokenizeWords([word]);
+    final tooLong = tokenizer.tokenizeWords(['${word}s']);
+
+    expect(tooLong.inputIds[1], tokenizer.unkTokenId);
+    expect(result.inputIds[1], isNot(tokenizer.unkTokenId));
+  });
 }

@@ -52,6 +52,7 @@ class SocialRecipeCreationService extends BaseService with UserContextMixin {
     int? cookingTime,
     List<String>? personalTagIds,
     List<String>? categoryIds,
+    RecipeCore? contentFrom,
   }) async {
     try {
       AppLogger.info('🤝 Creating collaborative recipe: $title');
@@ -74,18 +75,22 @@ class SocialRecipeCreationService extends BaseService with UserContextMixin {
       }
 
       // Create base recipe structure using factory
-      final newRecipe = RecipeFactory.createCollaborative(
-        title: title,
-        ingredients: ingredients,
-        instructions: instructions,
-        mealType: 'Middag', // Default meal type
-        ownerId: currentUserId,
-        ownerDisplayName: currentUserDisplayName.orEmpty(),
-        description: description.orEmpty(),
-        portions: portions,
-        timeMinutes: cookingTime,
-        personalTagIds: personalTagIds ?? [],
-        memberPermissions: {},
+      final newRecipe = _withContentOf(
+        contentFrom,
+        RecipeFactory.createCollaborative(
+          title: title,
+          ingredients: ingredients,
+          instructions: instructions,
+          mealType: contentFrom?.mealType ?? 'Middag',
+          ownerId: currentUserId,
+          ownerDisplayName: currentUserDisplayName.orEmpty(),
+          description: description.orEmpty(),
+          portions: portions,
+          timeMinutes: cookingTime,
+          personalTagIds: personalTagIds ?? [],
+          sourceUrl: contentFrom?.sourceUrl,
+          memberPermissions: {},
+        ),
       );
 
       // Set up initial permissions
@@ -158,6 +163,34 @@ class SocialRecipeCreationService extends BaseService with UserContextMixin {
       _handleError('Failed to create collaborative recipe: $e');
       return null;
     }
+  }
+
+  /// Gives [recipe] the source credit and dish content of [source]
+  /// (BUT-2599). Members read the result, so what is the owner's own stays
+  /// behind: tag corrections, captured source text, heirloom, related-recipe
+  /// links, tag names and rating. Photos stay behind too: the file belongs to
+  /// the source recipe and is deleted with it.
+  Recipe _withContentOf(RecipeCore? source, Recipe recipe) {
+    if (source == null) return recipe;
+    return Recipe(
+      core: recipe.core.copyWith(
+        sourceAuthor: source.sourceAuthor,
+        structuredIngredients: source.structuredIngredients,
+        instructionSections: source.instructionSections,
+        // A missing part must stay missing, or the shared dish reads
+        // allergen-free (BUT-2519).
+        embeddedParts: source.embeddedParts
+            ?.map((p) => p.withoutSourceLink())
+            .toList(),
+        prepTimeMinutes: source.prepTimeMinutes,
+        cookTimeMinutes: source.cookTimeMinutes,
+        cuisine: source.cuisine,
+        difficulty: source.difficulty,
+        nutritionInfo: source.nutritionInfo,
+      ),
+      type: recipe.type,
+      socialData: recipe.socialData,
+    );
   }
 
   /// Validates collaborative recipe data before creation

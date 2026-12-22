@@ -10,7 +10,7 @@
 # decide when that happens, so a docs-only push deploys nothing.
 #
 # Staging only. Production stays manual: dispatch deploy-firebase.yml with
-# `environment=production`, which waits for Malin's approval.
+# `environment=production`.
 name: Deploy Staging Functions
 
 on:

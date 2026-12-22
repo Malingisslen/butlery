@@ -202,8 +202,8 @@ void main() {
       ).thenAnswer((_) => const Stream.empty());
     });
 
-    testWidgets('renders the empty-hint notice card when '
-        'the fetched plan has no entries and overflow is empty', (
+    testWidgets('an empty week draws no notice card: the prompt field '
+        'above it says it (V-30)', (
       tester,
     ) async {
       final emptyPlan = _plan(weekStart: DateTime(2026, 4, 13));
@@ -224,10 +224,7 @@ void main() {
       // Let the post-frame callback + async load resolve.
       await tester.pumpAndSettle();
 
-      // Empty-hint path: the Hem-style notice card with the l10n "Ingen
-      // planering än" title, pointing at the prompt above in words.
-      expect(find.byType(EmptyNoticeCard), findsOneWidget);
-      expect(find.text('Ingen planering än'), findsOneWidget);
+      expect(find.byType(EmptyNoticeCard), findsNothing);
     });
 
     testWidgets(

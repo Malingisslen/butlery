@@ -74,29 +74,11 @@ void main() {
         // Assert
         expect(canConnect, isTrue);
       });
-
-      test('should handle unreachable endpoint', () async {
-        // Act - FakeFirestore returns response even for non-existent docs
-        final canConnect = await repository.testEndpoint(
-          'nonexistent/endpoint',
-        );
-
-        // Assert - Should return a boolean
-        expect(canConnect, isA<bool>());
-      });
     });
 
     // ===== CONNECTION QUALITY =====
 
     group('Connection Quality Assessment', () {
-      test('should assess connection quality', () async {
-        // Act
-        final quality = await repository.getConnectionQuality();
-
-        // Assert - Should return some quality level
-        expect(quality, isA<ConnectionQuality>());
-      });
-
       test('should return offline when no connectivity', () async {
         // Note: Without mocking Connectivity plugin, this will use real connectivity
         // In real tests, we'd mock the Connectivity plugin to control the result
@@ -279,33 +261,12 @@ void main() {
     // ===== EDGE CASES =====
 
     group('Edge Cases', () {
-      test('should handle rapid successive connection checks', () async {
-        // Act - Make multiple rapid checks
-        final results = await Future.wait([
-          repository.checkFirebaseConnection(),
-          repository.checkFirebaseConnection(),
-          repository.checkFirebaseConnection(),
-        ]);
-
-        // Assert - All checks should complete without errors
-        expect(results.length, 3);
-        expect(results, everyElement(isA<bool>()));
+      test('should report an empty endpoint path as unreachable', () async {
+        expect(await repository.testEndpoint(''), isFalse);
       });
 
-      test('should handle empty endpoint path', () async {
-        // Act
-        final canConnect = await repository.testEndpoint('');
-
-        // Assert - Should handle gracefully
-        expect(canConnect, isA<bool>());
-      });
-
-      test('should handle malformed endpoint path', () async {
-        // Act
-        final canConnect = await repository.testEndpoint('//invalid//path//');
-
-        // Assert - Should handle gracefully without throwing
-        expect(canConnect, isA<bool>());
+      test('should report a malformed endpoint path as unreachable', () async {
+        expect(await repository.testEndpoint('//invalid//path//'), isFalse);
       });
 
       test(

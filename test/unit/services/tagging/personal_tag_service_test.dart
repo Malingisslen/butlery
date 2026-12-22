@@ -446,6 +446,8 @@ void main() {
 
         // Assert
         expect(result, isEmpty);
+        // Without rules there is nothing to match, so no paid group read.
+        verifyNever(() => mockGroupRepository.getAllSorted());
       });
 
       test('evaluates rules for multiple recipes', () async {
@@ -552,6 +554,41 @@ void main() {
 
         // Assert
         expect(result, isEmpty);
+      });
+    });
+
+    group('isRecipeStale', () {
+      final older = DateTime(2026, 3, 1);
+      final newest = DateTime(2026, 4, 1);
+
+      setUp(() {
+        when(() => mockTagRepository.getAllSorted()).thenAnswer(
+          (_) async => [
+            PersonalTagBuilder()
+                .withId('a')
+                .build()
+                .copyWith(updatedAt: newest),
+            PersonalTagBuilder().withId('b').build().copyWith(updatedAt: older),
+          ],
+        );
+      });
+
+      Future<bool> staleAt(int? version) {
+        final recipe = RecipeBuilder().build();
+        return service.isRecipeStale(
+          version == null
+              ? recipe
+              : recipe.copyWith(personalTagVersion: version),
+        );
+      }
+
+      test('a recipe tagged at the newest tag change is not stale', () async {
+        expect(await staleAt(newest.millisecondsSinceEpoch), isFalse);
+      });
+
+      test('a recipe tagged before the newest change, or never, is', () async {
+        expect(await staleAt(newest.millisecondsSinceEpoch - 1), isTrue);
+        expect(await staleAt(null), isTrue);
       });
     });
 

@@ -492,7 +492,7 @@ class UnifiedRecipeService
     // The member-manager tests missed it by stubbing this seam to `true`.
     updateRecipe: saveRecipeForSocialModule,
     createCollaborativeRecipe: createCollaborativeRecipe,
-    createPersonalRecipe: createPersonalRecipe,
+    createPersonalRecipe: createRecipeFrom,
     // BUT-1056: surface share-cap rejection from the RecipeSharingManager
     // path through the same error sink the UI already observes.
     onShareError: _setError,
@@ -514,7 +514,7 @@ class UnifiedRecipeService
     collaboration = CollaborationManagementModule(
       getRecipes: _recipesGetter,
       createCollaborativeRecipe: createCollaborativeRecipe,
-      createPersonalRecipe: createPersonalRecipe,
+      createPersonalRecipe: createRecipeFrom,
       deleteRecipe: deleteRecipe,
       permissionService: _permissionService,
     );
@@ -846,6 +846,9 @@ class UnifiedRecipeService
     bool allowGuestViewing = false,
     bool allowMemberInvites = true,
     List<String>? categoryIds,
+
+    /// The recipe the shared one is made from (BUT-2599).
+    RecipeCore? contentFrom,
   }) async {
     // BUT-1797: `categoryIds` was accepted here and silently dropped, so the app
     // forgot which group you picked the moment you tapped share — which is why
@@ -861,6 +864,16 @@ class UnifiedRecipeService
       cookingTime: timeMinutes,
       personalTagIds: personalTagIds,
       categoryIds: categoryIds,
+      contentFrom:
+          contentFrom ??
+          RecipeCore(
+            title: title,
+            description: description,
+            ingredients: ingredients,
+            instructions: instructions,
+            mealType: mealType,
+            sourceUrl: sourceUrl,
+          ),
     );
 
     // Note: Recipe is already added to _recipes in saveRecipeForSocialModule

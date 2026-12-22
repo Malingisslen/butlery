@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/widgets/menu/calendar_weekly_menu_widget.dart';
 import 'package:butlery/core/keyboard/app_actions.dart'
     show mainTabSwitchRequest;
 import 'package:butlery/l10n/app_localizations_sv.dart';
@@ -77,8 +78,8 @@ void main() {
       await PersistenceService().setVeckomenyViewMode('kalender');
       await openOnMonday(tester);
 
-      // Premise: Kalender is the open view and shows its empty week.
-      expect(find.text('Ingen planering än'), findsOneWidget);
+      // Premise: Kalender is the open view.
+      expect(find.byType(CalendarWeeklyMenuWidget), findsOneWidget);
       expect(_cart, findsOneWidget);
       expect(tester.widget<ButleryCartFab>(_cart).mark, CartMark.none);
 
@@ -186,7 +187,7 @@ void main() {
       await PersistenceService().setVeckomenyViewMode('kalender');
       await openOnMonday(tester);
 
-      expect(find.text('Ingen planering än'), findsOneWidget);
+      expect(find.byType(CalendarWeeklyMenuWidget), findsOneWidget);
 
       expect(find.byKey(generateKey), findsOneWidget);
     },

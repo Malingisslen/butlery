@@ -32,6 +32,7 @@ UserProfile _profile({required bool isMinor}) => UserProfile(
   joinedAt: DateTime(2026, 6, 1),
   lastActiveAt: DateTime(2026, 6, 1),
   isMinor: isMinor,
+  settingsMerged: true,
 );
 
 void main() {
@@ -44,6 +45,7 @@ void main() {
     guestAuth = _MockGuestAuth();
     age = _MockAge();
     users = _MockUsers();
+    when(() => users.hasError).thenReturn(false);
     auth = FakeAuthService(FakeUser(isAnonymous: true))
       ..offeredProviders = {SignInProvider.google, SignInProvider.apple};
     registerAuth(auth);

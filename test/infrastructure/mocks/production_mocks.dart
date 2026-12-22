@@ -1152,6 +1152,7 @@ class MockUnifiedRecipeService extends Mock
     bool allowGuestViewing = false,
     bool allowMemberInvites = true,
     List<String>? categoryIds,
+    RecipeCore? contentFrom,
   }) async {
     _createCollaborativeRecipeCalls.add({
       'title': title,
@@ -1174,6 +1175,7 @@ class MockUnifiedRecipeService extends Mock
       'categoryIds': categoryIds == null
           ? null
           : List<String>.from(categoryIds),
+      'contentFrom': contentFrom,
     });
     return _collaborativeShouldSucceed ? 'collab-$title' : null;
   }
@@ -3746,7 +3748,7 @@ class FakeNotificationPreferences {
 /// Mock implementation of RealtimeSyncService
 ///
 /// Provides comprehensive real-time synchronization mocking for collaborative features.
-/// Supports stream management, caching, and connection state simulation.
+/// Supports stream management and caching.
 class MockRealtimeSyncService extends Mock
     with ChangeNotifier
     implements realtime.RealtimeSyncService {
@@ -3756,15 +3758,8 @@ class MockRealtimeSyncService extends Mock
   // ignore: close_sinks - Closed in disposeStreams()
   final StreamController<realtime.SyncError> _errorStreamController =
       StreamController<realtime.SyncError>.broadcast();
-  bool _isConnected = false;
   bool _isInitialized = false;
   realtime.SyncError? _lastError;
-
-  /// Configure connection state
-  void setConnectionState(bool connected) {
-    _isConnected = connected;
-    notifyListeners();
-  }
 
   /// Set cached resource for testing
   void setCachedResource(String id, RealtimeResource resource) {
@@ -3798,9 +3793,6 @@ class MockRealtimeSyncService extends Mock
   }
 
   // Getters for configured state
-  @override
-  bool get isConnected => _isConnected;
-
   bool get isInitialized => _isInitialized;
 
   @override
@@ -3843,17 +3835,11 @@ class MockRealtimeSyncService extends Mock
   void reset() {
     _cache.clear();
     disposeStreams();
-    _isConnected = false;
     _isInitialized = false;
     _lastError = null;
   }
 
   // ===== MISSING TEST-SPECIFIC METHODS =====
-
-  /// Trigger connection change for testing
-  void triggerConnectionChange(bool connected) {
-    setConnectionState(connected);
-  }
 
   /// Emit error for testing error scenarios
   void emitError(realtime.SyncError error) {

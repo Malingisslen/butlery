@@ -34,7 +34,8 @@
         "day": "mon",
         "meal": "lunchbox",
         "amount": 99999.123456789,
-        "unit": "xxxxxxxxxxxxxxxxxxxxxxxx"
+        "unit": "xxxxxxxxxxxxxxxxxxxxxxxx",
+        "insteadOf": "öööööööööööööööööööööööööööööööööööööööööööööööööööööööööööö"
       },
       {
         "recipeId": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr1",

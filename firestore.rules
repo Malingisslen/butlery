@@ -2385,8 +2385,9 @@ service cloud.firestore {
     match /household_allergen_shares/{shareId} {
       function allergenShareValid(d) {
         return d.keys().hasOnly(['householdId', 'userId', 'trackedAllergens',
-                 'trackedDietary', 'includeUnknownInMenu', 'consentGranted',
-                 'consentVersion', 'consentGrantedAt', 'updatedAt'])
+                 'trackedDietary', 'includeUnknownInMenu', 'noAllergies',
+                 'consentGranted', 'consentVersion', 'consentGrantedAt',
+                 'updatedAt'])
           && d.keys().hasAll(['householdId', 'userId', 'trackedAllergens',
                  'trackedDietary', 'includeUnknownInMenu', 'consentGranted',
                  'consentVersion', 'consentGrantedAt'])
@@ -2398,6 +2399,9 @@ service cloud.firestore {
           && d.trackedAllergens is list && d.trackedAllergens.size() <= 50
           && d.trackedDietary is list && d.trackedDietary.size() <= 20
           && d.includeUnknownInMenu is bool
+          // "I have no allergies" cannot stand beside a listed allergen.
+          && (!('noAllergies' in d) || d.noAllergies == false
+              || (d.noAllergies == true && d.trackedAllergens.size() == 0))
           && d.consentGranted == true
           && d.consentVersion is string
           && d.consentVersion.size() > 0 && d.consentVersion.size() <= 20

@@ -13,11 +13,16 @@ is our own lab. Plan and decisions: BUT-451, `tasks/firebase-staging-plan.md` (d
    An index-only change does not trigger that suite; dispatch the workflow by hand.
 3. Functions reach staging by themselves: `deploy-staging-functions.yml` dispatches
    `deploy-firebase.yml` with `environment=staging` after the "Cloud Functions Unit
-   Tests" suite is green on `main`.
+   Tests" suite is green on `main`. Only functions whose code changed since they last
+   landed, or whose service is not Ready, are sent, in batches
+   (`scripts/staging_functions_deploy.mjs`). `functions_only=ALL` sends every one, which
+   a changed value in the GitHub environment or a new Secret Manager version needs.
+   The run ends red while any function on staging lacks the commit's code, also after a
+   named deploy.
 4. `staging-verify.yml` smoke-tests staging after each green staging deploy
    (`functions/scripts/staging-smoke.js`: Cloud Run services Ready, callables answer,
    anonymous Firestore reads denied, seed data present) and stays red until a later
-   green run replaces it.
+   green run replaces it. A revision whose functions are not on staging gets no verdict.
    `staging-journeys.yml` (manual start from `main`) goes further: synthetic accounts run the
    deletion grace period and a full erasure against staging and clean up after themselves
    (`functions/scripts/staging-journeys.js`, BUT-2424).
@@ -26,8 +31,11 @@ is our own lab. Plan and decisions: BUT-451, `tasks/firebase-staging-plan.md` (d
    (`staging-gate`) refuses to continue unless the latest Staging Verify run is green and
    the backend code (`functions/src`, rules, indexes, Storage rules, function
    dependencies) is identical to what staging was verified with. While staging is still
-   deploying or verifying it waits, at most 45 minutes. That happens before
-   Malin is asked to approve, so a red staging never reaches her approval prompt.
+   deploying or verifying it waits, at most 45 minutes. There
+   is no approval click after that: the run goes straight to production. Its guard step
+   (`scripts/production_guard.mjs`) refuses a run from another ref than `main`, one that
+   would delete a live function missing from `scripts/retired_functions.txt`, and one that
+   adds or loses a TTL policy Malin has not said yes to (`accept_ttl`).
 
 Deploy only through the Firebase CLI (the workflows), never through the MCP
 `firebase_deploy` tool, and verify every deploy on the resource itself.
@@ -35,7 +43,7 @@ Deploy only through the Firebase CLI (the workflows), never through the MCP
 ## What keeps staging and production apart
 
 - **Credentials.** Production's deploy key lives only in the GitHub environment
-  `production`, which requires Malin's approval and accepts only `main` and `v*` tags.
+  `production`, which accepts only `main` and `v*` tags.
   Staging has no key: CI signs in through Workload Identity Federation, and the pool only
   trusts jobs running in the GitHub environment `staging`. The staging service account
   has no role in production.

@@ -1760,12 +1760,6 @@ abstract class AppLocalizations {
   /// **'Radera meddelandet'**
   String get chatDeleteMessage;
 
-  /// No description provided for @statusConnecting.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ansluter …'**
-  String get statusConnecting;
-
   /// No description provided for @statusSaving.
   ///
   /// In sv, this message translates to:
@@ -3001,6 +2995,48 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Alla i hushållet får se vilka allergier och kostval du har angett, och att de är dina. Ditt namn visas tillsammans med dem.\n\nDet används så här: veckomenyn planeras runt dem, ”Vilka äter?” visar när en rätt innehåller något du inte tål, och inköpslistan påminner om varor som ofta innehåller något du undviker. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser det, även de som är under 18 och de som går med senare. Påminnelserna på inköpslistan visas bara för hushållets medlemmar, aldrig för andra som har tillgång till listan.\n\nKostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny vegansk.\n\nDu kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.'**
   String get householdAllergenShareConfirmBody;
+
+  /// BUT-2606: title of the question asked when a member shares a list with no allergens chosen
+  ///
+  /// In sv, this message translates to:
+  /// **'Har du inga allergier?'**
+  String get householdAllergenNoneTitle;
+
+  /// BUT-2606: body of the question; a yes is stored as noAllergies. Annex A of docs/legal/dpia-household-allergen-sharing.md holds the text
+  ///
+  /// In sv, this message translates to:
+  /// **'Du har inte valt några allergier. Ska hushållet räkna med att du inte har några?\n\nSvarar du nej räknar hushållet med vanliga allergier åt dig, som för den som inte delar.'**
+  String get householdAllergenNoneBody;
+
+  /// BUT-2606: the answer that tells the household this member has no allergies
+  ///
+  /// In sv, this message translates to:
+  /// **'Ja, jag har inga'**
+  String get householdAllergenNoneYes;
+
+  /// BUT-2606: the answer that keeps the common allergens counted for this member
+  ///
+  /// In sv, this message translates to:
+  /// **'Nej'**
+  String get householdAllergenNoneNo;
+
+  /// BUT-2606: shown when a member with no allergens chosen answered no and nothing was shared
+  ///
+  /// In sv, this message translates to:
+  /// **'Din lista delas inte. Välj dina allergier under Allergener & kost först.'**
+  String get householdAllergenNoneNotShared;
+
+  /// BUT-2606: toggle subtitle when the member shares a list with no allergens without having said there are none
+  ///
+  /// In sv, this message translates to:
+  /// **'Du har inga allergier valda. Hushållet räknar med vanliga allergier åt dig.'**
+  String get householdAllergenNoneSubtitle;
+
+  /// BUT-2606: row under the sharing toggle that opens the question for a member whose shared list has no allergens
+  ///
+  /// In sv, this message translates to:
+  /// **'Jag har inga allergier'**
+  String get householdAllergenNoneAction;
 
   /// BUT-1693: confirm button on the consent dialog
   ///
@@ -15014,12 +15050,6 @@ abstract class AppLocalizations {
   /// **'Ingen redigeringsbehörighet'**
   String get errorNoEditPermission;
 
-  /// No description provided for @errorNoInternetConnection.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ingen internetanslutning'**
-  String get errorNoInternetConnection;
-
   /// No description provided for @errorNoRecipesAvailable.
   ///
   /// In sv, this message translates to:
@@ -15727,18 +15757,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Frånkopplad'**
   String get statusDisconnected;
-
-  /// No description provided for @statusCheckingConnection.
-  ///
-  /// In sv, this message translates to:
-  /// **'Kontrollerar anslutning …'**
-  String get statusCheckingConnection;
-
-  /// No description provided for @statusReconnecting.
-  ///
-  /// In sv, this message translates to:
-  /// **'Återansluter …'**
-  String get statusReconnecting;
 
   /// No description provided for @statusDone.
   ///
@@ -21419,12 +21437,6 @@ abstract class AppLocalizations {
   /// **'Ingen planering än'**
   String get weeklyMenuEmptyTitle;
 
-  /// No description provided for @weeklyMenuEmptyHint.
-  ///
-  /// In sv, this message translates to:
-  /// **'Skapa en veckomeny från prompten ovan så fyller vi i dagarna åt dig.'**
-  String get weeklyMenuEmptyHint;
-
   /// No description provided for @weeklyMenuOvrigtSheetTitle.
   ///
   /// In sv, this message translates to:
@@ -21604,12 +21616,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Visa recept'**
   String get pantryShowRecipes;
-
-  /// No description provided for @pantryRecipesPromptExpiring.
-  ///
-  /// In sv, this message translates to:
-  /// **'Vill du ha förslag på recept som använder dem?'**
-  String get pantryRecipesPromptExpiring;
 
   /// No description provided for @pantryRecipesTitle.
   ///
@@ -25216,6 +25222,12 @@ abstract class AppLocalizations {
   /// **'Kanske hemma'**
   String get shoppingMergeMarkMaybeHome;
 
+  /// BUT-2483, V-104: badge on a shopping row bought as another alternative than the one the recipe names first (margarine where the recipe says butter or margarine). {original} is the recipe's first alternative. States the swap only, never that the item is safe.
+  ///
+  /// In sv, this message translates to:
+  /// **'I stället för {original}'**
+  String shoppingRowInsteadOf(String original);
+
   /// P6-U02: row mark.
   ///
   /// In sv, this message translates to:
@@ -27817,7 +27829,7 @@ abstract class AppLocalizations {
   /// BUT-2221: subtitle in place of the description when the account is a minor; the toggle is disabled.
   ///
   /// In sv, this message translates to:
-  /// **'Inte tillgängligt för konton under 18 år.'**
+  /// **'Går att slå på från nyåret efter att du fyllt 18.'**
   String get privacyShowNameOnDishesMinor;
 
   /// Privacy toggle title: whether recipes the user saves from now on start public. Off by default.
@@ -27835,7 +27847,7 @@ abstract class AppLocalizations {
   /// Subtitle in place of the description when the account is a minor; the toggle is disabled and off.
   ///
   /// In sv, this message translates to:
-  /// **'Publika recept kräver att du är 18 år'**
+  /// **'Publika recept går att slå på från nyåret efter att du fyllt 18'**
   String get privacyPublicRecipesMinor;
 
   /// Snackbar when saving the new-recipes-are-public setting fails.
@@ -31902,7 +31914,7 @@ abstract class AppLocalizations {
   /// Second line under the disabled menu row for a minor
   ///
   /// In sv, this message translates to:
-  /// **'Publika recept kräver att du är 18 år'**
+  /// **'Publika recept går att slå på från nyåret efter att du fyllt 18'**
   String get recipeProfileVisibilityMinorHint;
 
   /// Title of the confirmation before a recipe is published on the profile
@@ -32618,6 +32630,36 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Lägg till minst ett steg för att kunna spara.'**
   String get recipeSaveNeedsInstruction;
+
+  /// No description provided for @saveBlockedTitleTooShort.
+  ///
+  /// In sv, this message translates to:
+  /// **'Titeln är för kort'**
+  String get saveBlockedTitleTooShort;
+
+  /// No description provided for @saveBlockedTitleTooLong.
+  ///
+  /// In sv, this message translates to:
+  /// **'Titeln är för lång'**
+  String get saveBlockedTitleTooLong;
+
+  /// No description provided for @saveBlockedTitleNotAllowed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Titeln har ett ord som inte tillåts'**
+  String get saveBlockedTitleNotAllowed;
+
+  /// No description provided for @saveBlockedDescriptionTooLong.
+  ///
+  /// In sv, this message translates to:
+  /// **'Beskrivningen är för lång'**
+  String get saveBlockedDescriptionTooLong;
+
+  /// No description provided for @saveBlockedDescriptionNotAllowed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Beskrivningen har ett ord som inte tillåts'**
+  String get saveBlockedDescriptionNotAllowed;
 
   /// Above Spara: names the row that stops the save; n counts from 1 as the row hint does.
   ///
@@ -38728,6 +38770,30 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Den här raden kan inte bytas automatiskt. Ändra den i receptet.'**
   String get cookingModeSubstitutionUnreadable;
+
+  /// No description provided for @usualWeekSummaryAllDays.
+  ///
+  /// In sv, this message translates to:
+  /// **'alla dagar'**
+  String get usualWeekSummaryAllDays;
+
+  /// No description provided for @usualWeekSummaryNoDay.
+  ///
+  /// In sv, this message translates to:
+  /// **'ingen dag'**
+  String get usualWeekSummaryNoDay;
+
+  /// V-74: middag days in the Fasta dagar row's summary.
+  ///
+  /// In sv, this message translates to:
+  /// **'Middag {days}'**
+  String usualWeekSummaryDinner(String days);
+
+  /// V-74: lunchbox days in the Fasta dagar row's summary.
+  ///
+  /// In sv, this message translates to:
+  /// **'matlåda {days}'**
+  String usualWeekSummaryLunchbox(String days);
 }
 
 class _AppLocalizationsDelegate

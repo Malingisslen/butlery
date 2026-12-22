@@ -153,7 +153,7 @@ class OwnProfileLoader with ErrorHandlingMixin {
           displayName: displayName,
           email: user.email.orEmpty(),
           avatarUrl: identical(avatarUrl, _unset) ? null : avatarUrl as String?,
-          isSearchable: isSearchable ?? true,
+          isSearchable: isSearchable ?? false,
           allowEmailSearch: allowEmailSearch ?? false,
           publicRecipeCount: 0,
           friendsCount: 0,
@@ -422,7 +422,8 @@ class OwnProfileLoader with ErrorHandlingMixin {
     _port.setTermsPending(false);
     final created = await createOrUpdateProfile(
       displayName: displayName,
-      isSearchable: true,
+      // The age is asked after this step (BUT-2600).
+      isSearchable: false,
       allowEmailSearch: false,
     );
     if (!_isStillSignedInAs(user.uid)) return false;

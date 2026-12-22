@@ -11,6 +11,8 @@ import 'package:butlery/repositories/firebase/firebase_meal_box_repository.dart'
 import 'package:butlery/repositories/household_pantry_scope.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/repositories/meal_box_router.dart';
+import 'package:butlery/services/menu/meal_box_service.dart';
+import 'package:butlery/viewmodels/pantry/meal_boxes_viewmodel.dart';
 
 import '../../infrastructure/mocks/production_mocks.dart';
 
@@ -232,6 +234,94 @@ void main() {
     expect(lookups, 2);
   });
 
+  test('the fridge list, read again at every scope change, ends when the '
+      'household always refuses (BUT-2615)', () async {
+    final boxes = _Denying('h1', db, auth);
+    final service = _Service(routerWith(household: (_) => boxes));
+    final vm = MealBoxesViewModel(
+      service: () => service,
+      scopeChanges: scope.changes,
+    );
+
+    scope.invalidate();
+    await pumpEventQueue(times: 500);
+
+    expect(boxes.lists, 2);
+    expect(lookups, 2);
+    vm.dispose();
+  });
+
+  test(
+    'a call the household answers makes the next refusal tell again',
+    () async {
+      final boxes = _Denying('h1', db, auth)..denies = false;
+      final r = routerWith(household: (_) => boxes);
+      var changes = 0;
+      scope.changes.listen((_) => changes++);
+      Future<void> refused() =>
+          expectLater(r.list(), throwsA(isA<FirebaseException>()));
+
+      boxes.denies = true;
+      await refused();
+      await refused();
+      await pumpEventQueue();
+      expect(changes, 1);
+
+      boxes.denies = false;
+      await r.list();
+      boxes.denies = true;
+      await refused();
+      await pumpEventQueue();
+      expect(changes, 2);
+    },
+  );
+
+  test('the fridge list ends when the household answers the list but refuses '
+      'to tidy one of its boxes (BUT-2615)', () async {
+    final boxes = _RefusesTidy(
+      [
+        for (final id in ['fine', 'refused']) _stored(id),
+      ],
+      db,
+      auth,
+    );
+    final service = _Service(routerWith(household: (_) => boxes));
+    final vm = MealBoxesViewModel(
+      service: () => service,
+      scopeChanges: scope.changes,
+    );
+    var changes = 0;
+    scope.changes.listen((_) => changes++);
+
+    scope.invalidate();
+    await pumpEventQueue(times: 1000);
+
+    expect(boxes.lists, 1);
+    expect(boxes.refusals, 1);
+    expect(changes, 1);
+    expect(lookups, 1);
+    expect(vm.boxes, hasLength(2));
+    vm.dispose();
+  });
+
+  test('a refusal in an earlier sign-in does not silence the next', () async {
+    final boxes = _Denying('h1', db, auth);
+    final denying = routerWith(household: (_) => boxes);
+    await expectLater(denying.list(), throwsA(isA<FirebaseException>()));
+
+    scope = HouseholdPantryScope(
+      weekEnabled: () => true,
+      listEnabled: () => true,
+      standing: (_) async => stand(),
+    );
+    var changes = 0;
+    scope.changes.listen((_) => changes++);
+    await expectLater(denying.list(), throwsA(isA<FirebaseException>()));
+    await pumpEventQueue();
+
+    expect(changes, 1);
+  });
+
   test('a refusal of the own boxes does not touch the standing', () async {
     standing = null;
     var changes = 0;
@@ -310,6 +400,40 @@ void main() {
   });
 }
 
+MealBox _stored(String id) => MealBox(
+  id: id,
+  recipeTitle: 'Gryta',
+  location: MealBoxLocation.fridge,
+  storedOn: DateTime(2026, 12, 1),
+  count: 2,
+);
+
+/// `list` as `MealBoxService` makes it, tidying included, without the
+/// signed-in check that needs the locator.
+class _Service extends Fake implements MealBoxService {
+  _Service(this._router);
+
+  final MealBoxRouter _router;
+
+  @override
+  Future<List<MealBox>> list() async {
+    final shown = <MealBox>[];
+    for (final box in await _router.list()) {
+      try {
+        final tidied = await _router.tidy(
+          box,
+          today: DateTime(2026, 12, 22),
+          emptyGrace: const Duration(days: 1),
+        );
+        if (tidied != null) shown.add(tidied);
+      } catch (_) {
+        shown.add(box);
+      }
+    }
+    return shown;
+  }
+}
+
 class _Denying extends FirebaseMealBoxRepository {
   _Denying(super.hid, FakeFirebaseFirestore db, auth)
     : super.household(firestore: db, authRepository: auth);
@@ -318,9 +442,40 @@ class _Denying extends FirebaseMealBoxRepository {
   Future<String> add(MealBox box) async =>
       throw FirebaseException(plugin: 'firestore', code: 'permission-denied');
 
+  bool denies = true;
+  int lists = 0;
+
+  /// Past 50 it answers, so a caller asking forever fails instead of hanging.
+  @override
+  Future<List<MealBox>> list({int limit = 200}) async => ++lists > 50 || !denies
+      ? const []
+      : throw FirebaseException(plugin: 'firestore', code: 'permission-denied');
+}
+
+/// Answers the list and tidies every box but the one called "refused".
+class _RefusesTidy extends FirebaseMealBoxRepository {
+  _RefusesTidy(this._boxes, FakeFirebaseFirestore db, auth)
+    : super.household('h1', firestore: db, authRepository: auth);
+
+  final List<MealBox> _boxes;
+  int lists = 0;
+  int refusals = 0;
+
+  /// Past 50 it is empty, so a caller asking forever fails instead of hanging.
   @override
   Future<List<MealBox>> list({int limit = 200}) async =>
-      throw FirebaseException(plugin: 'firestore', code: 'permission-denied');
+      ++lists > 50 ? const [] : _boxes;
+
+  @override
+  Future<MealBox?> tidy(
+    MealBox box, {
+    required DateTime today,
+    required Duration emptyGrace,
+  }) async {
+    if (box.id != 'refused') return box;
+    refusals++;
+    throw FirebaseException(plugin: 'firestore', code: 'permission-denied');
+  }
 }
 
 class _DenyingOwn extends FirebaseMealBoxRepository {

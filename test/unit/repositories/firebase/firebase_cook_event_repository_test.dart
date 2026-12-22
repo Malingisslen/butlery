@@ -293,4 +293,21 @@ void main() {
       expect((await eventRef.get()).exists, isTrue);
     });
   });
+
+  group('undoCookEvent without ids', () {
+    test('an empty event id or recipe id is a failed undo', () async {
+      final firestore = FakeFirebaseFirestore();
+      await _seedRecipe(firestore);
+      await _eventDoc(firestore, 'ev-1').set({'recipeId': _recipeId});
+      final repo = _repo(firestore);
+
+      expect(
+        await repo.undoCookEvent('', _recipeId),
+        CookUndoOutcome.failed,
+      );
+      expect(await repo.undoCookEvent('ev-1', ''), CookUndoOutcome.failed);
+      expect((await _eventDoc(firestore, 'ev-1').get()).exists, isTrue);
+      expect((await _core(firestore))['cookCount'], 3);
+    });
+  });
 }

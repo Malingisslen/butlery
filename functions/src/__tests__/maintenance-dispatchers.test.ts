@@ -120,10 +120,11 @@ async function testRegistryMembership(): Promise<void> {
     "importTierWeekly",
     "reconcileBlockMirrors",
     "quarantineSweep",
+    "releaseGrownUpMinors",
   ];
   const actualWeekly = WEEKLY_REPORT_TASKS.map((t) => t.name);
   record(
-    "WEEKLY_REPORT_TASKS holds the digest, the reports, then the two sweeps",
+    "WEEKLY_REPORT_TASKS holds the digest, the reports, then the sweeps",
     JSON.stringify(actualWeekly) === JSON.stringify(expectedWeekly),
     `got ${JSON.stringify(actualWeekly)}`,
   );

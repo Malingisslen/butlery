@@ -11,25 +11,37 @@ typedef ShoppingPlacementSlot = ({DayOfWeek? day, ShoppingOriginMeal? meal});
 
 /// BUT-2485: what each placement asks of one aggregated line, one part per
 /// placement and unit, in the unit its recipe wrote. A recipe naming the
-/// ingredient on two lines in one unit is one part.
+/// ingredient on two lines in one unit is one part, and that part is a swap
+/// only when both lines swapped away from the same thing.
 class ShoppingOriginParts {
   final List<_Part> _parts = [];
 
-  void add(int placement, double? amount, String unit) {
+  void add(
+    int placement,
+    double? amount,
+    String unit, {
+    String? insteadOf,
+  }) {
     for (final part in _parts) {
       if (part.placement == placement && part.unit == unit) {
         part.add(amount);
+        if (part.insteadOf != insteadOf) part.insteadOf = null;
         return;
       }
     }
-    _parts.add(_Part(placement, unit)..add(amount));
+    _parts.add(_Part(placement, unit, insteadOf)..add(amount));
   }
 
   /// Joins [others] into this, kept in placement order.
   void addAll(Iterable<ShoppingOriginParts> others) {
     for (final other in others) {
       for (final part in other._parts) {
-        add(part.placement, part.amount, part.unit);
+        add(
+          part.placement,
+          part.amount,
+          part.unit,
+          insteadOf: part.insteadOf,
+        );
       }
     }
     _parts.sort((a, b) => a.placement.compareTo(b.placement));
@@ -49,6 +61,7 @@ class ShoppingOriginParts {
         meal: slots?[part.placement].meal,
         amount: part.amount,
         unit: part.unit,
+        insteadOf: part.insteadOf,
       ),
   ];
 
@@ -59,9 +72,10 @@ class ShoppingOriginParts {
 }
 
 class _Part {
-  _Part(this.placement, this.unit);
+  _Part(this.placement, this.unit, this.insteadOf);
   final int placement;
   final String unit;
+  String? insteadOf;
 
   /// Null while every line it joined stated no amount.
   double? amount;

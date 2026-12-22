@@ -405,7 +405,9 @@ class HouseholdService extends BaseService {
         // BUT-1693: unless they SHARED, in which case their real list is
         // already in the union above and guessing on top of it would put four
         // allergens back that they have told the household they do not have.
-        if (!profile.settingsMerged && shared == null) {
+        // An empty list they have not confirmed tells the household nothing,
+        // so it keeps the floor (BUT-2606).
+        if (!profile.settingsMerged && (shared?.allergensUnanswered ?? true)) {
           unionAllergens.addAll(_allergenSafetyFloor);
         }
         continue;

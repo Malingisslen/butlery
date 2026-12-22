@@ -6,9 +6,6 @@
 library;
 
 import 'package:flutter/material.dart';
-import 'package:butlery/theme/app_text_styles.dart';
-import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
-import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
@@ -22,6 +19,7 @@ import 'package:butlery/viewmodels/pantry/meal_boxes_viewmodel.dart';
 import 'package:butlery/viewmodels/pantry/pantry_selection_manager.dart';
 import 'package:butlery/viewmodels/pantry/pantry_viewmodel.dart';
 import 'package:butlery/views/pantry/add_pantry_item_sheet.dart';
+import 'package:butlery/views/pantry/expiring_soon_box.dart';
 import 'package:butlery/views/pantry/household_pantry_merge_row.dart';
 import 'package:butlery/views/pantry/pantry_item_card.dart';
 import 'package:butlery/widgets/common/layout_components.dart';
@@ -275,11 +273,6 @@ class _PantrySections extends StatelessWidget {
         ? -1
         : places.indexWhere((p) => p.items.isNotEmpty);
 
-    // Malin 2026-12-07 (Skafferiet C): the card sits under "Går ut snart".
-    final recipesCard = _PantryRecipesCard(
-      onShow: () => showPantryRecipesSheet(context, vm.items),
-    );
-
     return ListView(
       padding: const EdgeInsets.only(
         top: AppDimensions.space16,
@@ -298,16 +291,12 @@ class _PantrySections extends StatelessWidget {
               onTap: () => showPantryRecipesSheet(context, vm.items),
             ),
           ),
-        if (expiring.isNotEmpty) ...[
-          _PantrySection(
+        if (expiring.isNotEmpty)
+          ExpiringSoonBox(
             key: const ValueKey('pantry-section-expiring'),
-            title: l10n.pantrySectionExpiring,
             items: expiring,
-            initiallyExpanded: true,
-            urgent: true,
+            onShowRecipes: () => showPantryRecipesSheet(context, vm.items),
           ),
-          recipesCard,
-        ],
         for (final (i, place) in places.indexed)
           _PantrySection(
             key: ValueKey('pantry-section-${place.title}'),
@@ -326,15 +315,11 @@ class _PantrySection extends StatefulWidget {
     required this.title,
     required this.items,
     this.initiallyExpanded = false,
-    this.urgent = false,
   });
 
   final String title;
   final List<PantryItem> items;
   final bool initiallyExpanded;
-
-  /// "Utgår snart" takes the warning tone; the places do not.
-  final bool urgent;
 
   @override
   State<_PantrySection> createState() => _PantrySectionState();
@@ -361,52 +346,12 @@ class _PantrySectionState extends State<_PantrySection> {
             title: widget.title,
             count: '${widget.items.length}',
             expanded: _open,
-            tone: widget.urgent
-                ? SectionBandTone.warning
-                : SectionBandTone.standard,
             onTap: () => setState(() => _open = !_open),
           ),
           if (_open)
             for (final item in widget.items)
               PantryItemCard(key: ValueKey(item.id), item: item),
         ],
-      ),
-    );
-  }
-}
-
-class _PantryRecipesCard extends StatelessWidget {
-  const _PantryRecipesCard({required this.onShow});
-
-  final VoidCallback onShow;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: AppDimensions.layoutMarginOf(context),
-        vertical: AppDimensions.space12,
-      ),
-      child: ButleryCardSurface(
-        key: const ValueKey('pantry-show-recipes-card'),
-        padding: const EdgeInsets.all(AppDimensions.space16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.pantryRecipesPromptExpiring,
-              style: AppTextStyles.bodyMedium,
-            ),
-            const SizedBox(height: AppDimensions.space8),
-            ButleryTextButton(
-              key: const ValueKey('pantry-show-recipes'),
-              label: l10n.pantryShowRecipes,
-              onPressed: onShow,
-              tone: ButleryTextButtonTone.link,
-            ),
-          ],
-        ),
       ),
     );
   }

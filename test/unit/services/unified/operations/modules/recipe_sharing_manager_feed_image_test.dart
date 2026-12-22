@@ -113,7 +113,7 @@ void main() {
       getCurrentUserDisplayName: () => parent.currentUserDisplayName,
       getRecipes: () => parent.recipes,
       createCollaborativeRecipe: parent.createCollaborativeRecipe,
-      createPersonalRecipe: parent.createPersonalRecipe,
+      createPersonalRecipe: parent.createRecipeFrom,
       updateRecipe: (_) async => true,
       notificationService: notifications,
       firestoreRepository:

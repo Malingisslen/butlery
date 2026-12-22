@@ -1,10 +1,9 @@
 /// Real-time synchronization service for Firebase-based collaborative editing with conflict resolution.
-/// Provides realtime document streams, intelligent conflict resolution, and connection management.
+/// Provides realtime document streams and intelligent conflict resolution.
 
 import 'dart:async';
 import 'package:clock/clock.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart' as auth;
-import 'package:flutter/foundation.dart';
 import 'package:butlery/repositories/firestore_repository.dart';
 import 'package:butlery/models/realtime/realtime_resource.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -20,13 +19,12 @@ import 'package:butlery/repositories/interfaces/recipe_suggestion_repository.dar
 
 // Realtime modules
 import 'package:butlery/services/realtime/realtime_types.dart';
-import 'package:butlery/services/realtime/connection_state_module.dart';
 import 'package:butlery/services/realtime/resource_parser_module.dart';
 import 'package:butlery/services/realtime/conflict_resolution_module.dart';
 import 'package:butlery/services/realtime/conflict_release_gate.dart';
 import 'package:butlery/services/realtime/queued_recipe_conflicts.dart';
 
-/// Real-time synchronization service with modular connection, parsing, and conflict resolution.
+/// Real-time synchronization service with modular parsing and conflict resolution.
 class RealtimeSyncService extends BaseService with StreamManagementMixin {
   @override
   String get serviceName => 'RealtimeSyncService';
@@ -47,7 +45,6 @@ class RealtimeSyncService extends BaseService with StreamManagementMixin {
   final OwnRecipeWriter? _writeOwnRecipe;
 
   // Modules
-  late final ConnectionStateModule _connectionModule;
   late final ResourceParserModule _parserModule;
   late final ConflictResolutionModule _conflictModule;
   late final QueuedRecipeConflicts _queuedRecipes;
@@ -70,9 +67,6 @@ class RealtimeSyncService extends BaseService with StreamManagementMixin {
        _suggestions = suggestions,
        _writeOwnRecipe = writeOwnRecipe {
     // Initialize StreamControllers using StreamManagementMixin
-    _connectionController = createBroadcastController<bool>(
-      name: 'connection_state',
-    );
     _errorController = createBroadcastController<SyncError>(
       name: 'sync_errors',
     );
@@ -90,8 +84,6 @@ class RealtimeSyncService extends BaseService with StreamManagementMixin {
     _initializeModules();
   }
 
-  // ignore: close_sinks - Disposed in onDispose() via disposeStreamResources()
-  late final StreamController<bool> _connectionController;
   // ignore: close_sinks - Disposed in onDispose() via disposeStreamResources()
   late final StreamController<SyncError> _errorController;
   // ignore: close_sinks - Disposed in onDispose() via disposeStreamResources()
@@ -112,18 +104,6 @@ class RealtimeSyncService extends BaseService with StreamManagementMixin {
   );
   SyncError? _lastError;
   void _initializeModules() {
-    _connectionModule = ConnectionStateModule(
-      firestoreRepository: _firestoreRepository,
-      authRepository: _authRepository,
-      connectionController: _connectionController,
-      onConnectionStateChanged: (_) {},
-      notifyListeners: () => notifyListeners(),
-      onUserLoggedOut: () {
-        _cachedResources.clear();
-        _queuedRecipes.clear();
-      },
-    );
-
     _parserModule = ResourceParserModule(
       firestoreRepository: _firestoreRepository,
     );
@@ -160,12 +140,6 @@ class RealtimeSyncService extends BaseService with StreamManagementMixin {
     }
   }
 
-  /// Are we connected to Firebase?
-  bool get isConnected => _connectionModule.isConnected;
-
-  /// Stream for connection status
-  Stream<bool> get connectionStream => _connectionController.stream;
-
   /// BUT-1031: broadcast stream of collaborative-edit conflicts the resolver
   /// has settled. UI surfaces (e.g. `ConflictBanner`) subscribe to render a
   /// non-blocking banner so users notice when their edit was overwritten.
@@ -183,39 +157,6 @@ class RealtimeSyncService extends BaseService with StreamManagementMixin {
 
   /// Current user
   String? get _currentUserId => _authRepository.currentUserId;
-
-  /// Add listener for state changes
-  void addListener(VoidCallback listener) {
-    _connectionModule.addListener(listener);
-  }
-
-  /// Remove listener for state changes
-  void removeListener(VoidCallback listener) {
-    _connectionModule.removeListener(listener);
-  }
-
-  /// Notify all listeners of state changes
-  void notifyListeners() {
-    _connectionModule.notifyAllListeners();
-  }
-
-  /// Initialize the service
-  @override
-  Future<void> initialize() async {
-    await safeExecute(
-      () async {
-        AppLogger.info('🔄 Initialiserar RealtimeSyncService...');
-
-        // Start connection monitoring and auth listeners via module
-        _connectionModule.startConnectionMonitoring(_handleError);
-        _connectionModule.setupAuthStateListener();
-
-        AppLogger.success('✅ RealtimeSyncService initierad');
-      },
-      operationName: 'Initialize RealtimeSync Service',
-      customErrorMessage: 'Could not initialize realtime sync service',
-    );
-  }
 
   /// Watch a resource for real-time updates
   Stream<T> watchResource<T extends RealtimeResource>(String resourceId) {
@@ -620,20 +561,11 @@ class RealtimeSyncService extends BaseService with StreamManagementMixin {
 
     _errorController.add(_lastError!);
     AppLogger.error('🔥 SyncError: $message', originalError);
-    notifyListeners();
   }
 
   /// Rensa felstatus
   void clearError() {
     _lastError = null;
-    notifyListeners();
-  }
-
-  /// Force update of all active listeners (for refresh)
-  void refreshAllResources() {
-    AppLogger.info('🔄 Tvinga refresh av alla aktiva resurser');
-    // Listeners uppdateras automatiskt via Firebase snapshots
-    notifyListeners();
   }
 
   /// Get cached version of resource (without Firebase call)
@@ -661,6 +593,5 @@ class RealtimeSyncService extends BaseService with StreamManagementMixin {
     _cachedResources.clear();
     _queuedRecipes.clear();
     _conflictModule.clearTracking();
-    _connectionModule.dispose();
   }
 }

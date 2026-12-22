@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/core/base/base_service.dart';
+import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/serialization_utils.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
@@ -197,6 +198,7 @@ class BackupService extends BaseService {
       final backupData =
           jsonData['butlery_backup'] ?? jsonData['butlery_export'];
       final recipesJson = backupData['recipes'] as List;
+      final exporterId = backupData['user_id'];
 
       final recipeService = _recipeService();
       int successCount = 0;
@@ -221,64 +223,12 @@ class BackupService extends BaseService {
             continue;
           }
 
-          final newRecipe = Recipe(
-            core: RecipeCore(
-              id: '',
-              title: recipe.title,
-              description: recipe.description,
-              ingredients: recipe.ingredients,
-              instructions: recipe.instructions,
-              instructionSections: recipe.core.instructionSections,
-              // A missing part must survive a restore, or the dish reads
-              // allergen-free (BUT-2519).
-              embeddedParts: recipe.core.embeddedParts,
-              imageUrls: recipe.imageUrls,
-              mealType: recipe.mealType,
-              portions: recipe.portions,
-              timeMinutes: recipe.timeMinutes,
-              rating: recipe.rating,
-              personalTagIds: recipe.personalTagIds,
-              sourceUrl: AppLocale.current.backupImportedFromBackup(
-                _formatDate(clock.now()),
-              ),
-              createdAt: clock.now(),
-              updatedAt: clock.now(),
-              createdBy: '',
-              isOwnerCopy: recipe.isOwnerCopy,
-            ),
-            type: RecipeType.personal,
+          final added = await recipeService.personal.addUnifiedRecipe(
+            _restoredDraft(recipe, exporterId: exporterId),
           );
-
-          if (newRecipe.isOwnerCopy ||
-              newRecipe.core.embeddedParts != null ||
-              newRecipe.core.instructionSections != null) {
-            // createRecipe has no way to carry the owner-copy flag, baked-in
-            // parts or step headings (BUT-2518/2519).
-            final added = await recipeService.personal.addUnifiedRecipe(
-              newRecipe,
-            );
-            // addUnifiedRecipe reports a refusal instead of throwing.
-            if (!added.isSuccess) {
-              throw StateError('addUnifiedRecipe refused the recipe');
-            }
-          } else {
-            final createdId = await recipeService.personal.createRecipe(
-              title: newRecipe.title,
-              description: newRecipe.description,
-              ingredients: newRecipe.ingredients,
-              instructions: newRecipe.instructions,
-              imageUrls: newRecipe.imageUrls,
-              mealType: newRecipe.mealType,
-              portions: newRecipe.portions,
-              timeMinutes: newRecipe.timeMinutes,
-              rating: newRecipe.rating,
-              personalTagIds: newRecipe.personalTagIds,
-              sourceUrl: newRecipe.sourceUrl,
-            );
-            // createRecipe reports a failed save as null instead of throwing.
-            if (createdId == null) {
-              throw StateError('createRecipe returned no id');
-            }
+          // addUnifiedRecipe reports a refusal instead of throwing.
+          if (!added.isSuccess) {
+            throw StateError('addUnifiedRecipe refused the recipe');
           }
           successCount++;
         } catch (e, stackTrace) {
@@ -325,6 +275,57 @@ class BackupService extends BaseService {
       );
       return ImportResult.unexpected();
     }
+  }
+
+  /// The dish and its source credit as a new recipe (BUT-2599). Left out on
+  /// purpose: the allergen verdict and tag corrections (the save tags it
+  /// again), profile and public flags, counters, related-recipe links (a
+  /// restored recipe gets a new id) and the heirloom scan, whose file belongs
+  /// to the old recipe.
+  Recipe _restoredDraft(Recipe recipe, {required Object? exporterId}) {
+    final core = recipe.core;
+    final creator = core.createdBy;
+    final own = creator.isNullOrEmpty || creator == exporterId;
+    return Recipe(
+      core: RecipeCore(
+        id: '',
+        title: core.title,
+        description: core.description,
+        ingredients: core.ingredients,
+        structuredIngredients: core.structuredIngredients,
+        instructions: core.instructions,
+        instructionSections: core.instructionSections,
+        // A missing part must survive a restore, or the dish reads
+        // allergen-free (BUT-2519).
+        embeddedParts: core.embeddedParts,
+        imageUrls: core.imageUrls,
+        thumbnailUrl: core.thumbnailUrl,
+        mealType: core.mealType,
+        portions: core.portions,
+        timeMinutes: core.timeMinutes,
+        prepTimeMinutes: core.prepTimeMinutes,
+        cookTimeMinutes: core.cookTimeMinutes,
+        cuisine: core.cuisine,
+        difficulty: core.difficulty,
+        nutritionInfo: core.nutritionInfo,
+        rating: core.rating,
+        personalTagIds: core.personalTagIds,
+        personalTags: own ? core.personalTags : null,
+        sourceUrl: core.sourceUrl.isNullOrWhitespace
+            ? AppLocale.current.backupImportedFromBackup(
+                _formatDate(clock.now()),
+              )
+            : core.sourceUrl,
+        sourceAuthor: core.sourceAuthor,
+        sourceArtefact: core.sourceArtefact,
+        // The save makes the signed-in user the owner. Another person's id
+        // here makes it leave behind what is theirs
+        // (RecipeFactory.newPersonalFrom).
+        createdBy: own ? '' : creator,
+        isOwnerCopy: core.isOwnerCopy,
+      ),
+      type: RecipeType.personal,
+    );
   }
 
   /// BUT-2230: a `FormatException` from `json.decode` prints an excerpt of

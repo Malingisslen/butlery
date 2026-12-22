@@ -684,9 +684,7 @@ void main() {
       // Dispose immediately, before the SharedPreferences future
       // has a chance to complete.
       manager.dispose();
-      // The expect here is that the future completes cleanly.
-      await saveFuture;
-      expect(true, isTrue);
+      await expectLater(saveFuture, completes);
     });
   });
 

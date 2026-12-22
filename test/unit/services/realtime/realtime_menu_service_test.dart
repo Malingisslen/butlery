@@ -106,7 +106,6 @@ void main() {
       defaultHasPermission: true,
       userDisplayName: 'Auth Handle',
     );
-    mockSyncService.setConnectionState(true);
     mockSyncService.setInitialized(true);
 
     // Stub fetchLatestResource to return null (falls through to cache)

@@ -1,9 +1,4 @@
 /// Widget tests for the LayoutComponents facade.
-///
-/// Covers the parts of the facade that can be exercised without standing up
-/// the production ServiceLocator (offline service, menu viewmodels, profile
-/// service stack). Heavy-dependency entry points are documented with
-/// `// SKIP:` markers below.
 library;
 
 import 'package:flutter/material.dart';
@@ -528,48 +523,5 @@ void main() {
       // PQ-17: "Lägg till" is no longer a destination.
       expect(find.byKey(const ValueKey('test-nav-/laggTill')), findsNothing);
     });
-  });
-
-  // ---------------------------------------------------------------------
-  // SKIPPED — entry points that require production ServiceLocator wiring.
-  //
-  // The following facade methods are NOT covered here because they require
-  // standing up production services (OfflineService, MenuViewModel,
-  // ProfileViewModel, FriendsService, AppRouter, etc.) which is heavier than
-  // a per-widget unit test should pull in. They are exercised by integration
-  // tests / view-level smoke tests instead:
-  //
-  // SKIP: LayoutComponents.offlineIndicator/offlineStatusIcon — need
-  //                                          OfflineService registered in
-  //                                          ServiceLocator.
-  // SKIP: LayoutComponents.showSaveMenuDialog / showLoadMenuDialog — need a
-  //       real MenuViewModel (full service stack).
-  // ---------------------------------------------------------------------
-  group('Heavy-dependency facade methods', () {
-    testWidgets('offlineIndicator — covered by status indicator tests', (
-      tester,
-    ) async {
-      // SKIP: needs OfflineService registered in ServiceLocator. The banner
-      // (anatomy, pendingCount, onTap, announcements) is covered in
-      // test/widget/common/layout/status_indicators_simplified_test.dart.
-    }, skip: true);
-
-    testWidgets('offlineStatusIcon — covered by status indicator tests', (
-      tester,
-    ) async {
-      // SKIP: needs OfflineService registered in ServiceLocator.
-    }, skip: true);
-
-    testWidgets('showSaveMenuDialog — covered by menu dialog tests', (
-      tester,
-    ) async {
-      // SKIP: requires a fully wired MenuViewModel.
-    }, skip: true);
-
-    testWidgets('showLoadMenuDialog — covered by menu dialog tests', (
-      tester,
-    ) async {
-      // SKIP: requires a fully wired MenuViewModel.
-    }, skip: true);
   });
 }

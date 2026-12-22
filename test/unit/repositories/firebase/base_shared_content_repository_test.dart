@@ -22,6 +22,7 @@ import 'package:butlery/repositories/firebase/shared_content/shared_shopping_eng
 import 'package:butlery/repositories/firebase/shared_content/shared_shopping_view_repository.dart';
 
 import '../../../infrastructure/mocks/production_mocks.dart';
+import '../../../test_support/failing_firestore.dart';
 
 const _userId = 'user-alice';
 const _otherUserId = 'user-bob';
@@ -712,5 +713,33 @@ void main() {
 
       expect(await repo.validateDeletePermission(_userId, 'ghost'), isFalse);
     });
+  });
+
+  test('an unreadable dismissal reads as not dismissed', () async {
+    final auth = FakeAuthRepository()
+      ..setAuthState(
+        user: FakeUser(uid: _userId),
+        userId: _userId,
+        isAuthenticated: true,
+      );
+    final firestore = FakeFirebaseFirestore();
+    final repo = FirebaseSharedShoppingRepository(
+      firestore: firestore,
+      authRepository: auth,
+      viewRepository: SharedShoppingViewRepository(
+        firestore: firestore,
+        authRepository: auth,
+      ),
+      engagementRepository: SharedShoppingEngagementRepository(
+        firestore: firestore,
+        authRepository: auth,
+      ),
+      dismissalRepository: SharedShoppingDismissalRepository(
+        firestore: FailingFirestore(),
+        authRepository: auth,
+      ),
+    );
+
+    expect(await repo.hasDismissed(_listId, _userId), isFalse);
   });
 }

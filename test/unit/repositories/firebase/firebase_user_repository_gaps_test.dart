@@ -599,6 +599,30 @@ void main() {
         expect(await settingsOf(firestore), isNotNull);
       });
 
+      test('a stored "no allergies" is cleared by a save that adds an '
+          'allergen (BUT-2606)', () async {
+        final firestore = FakeFirebaseFirestore();
+        final doc = firestore
+            .collection('household_allergen_shares')
+            .doc(share().id);
+        await doc.set({
+          ...share().toFirestore(),
+          'trackedAllergens': <String>[],
+          'noAllergies': true,
+        });
+
+        await _repo(firestore).updateAllergenPreferences(
+          _alice,
+          prefs,
+          replaces: UserAllergenPreferences.none,
+          sharedCopies: [share()],
+        );
+
+        final stored = (await doc.get()).data()!;
+        expect(stored['trackedAllergens'], ['jordnötter']);
+        expect(stored['noAllergies'], isFalse);
+      });
+
       test('a share revoked before the write is not re-created', () async {
         final firestore = FakeFirebaseFirestore();
         final refusals = <Object>[];

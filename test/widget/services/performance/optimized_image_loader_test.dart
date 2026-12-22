@@ -502,19 +502,6 @@ void main() {
       expect(mainSizedBox.width, equals(300));
       expect(mainSizedBox.height, equals(200));
     });
-
-    testWidgets(
-      'should handle double.infinity width correctly',
-      (WidgetTester tester) async {
-        // Skip this test - CachedNetworkImage's memCacheWidth/Height
-        // cannot handle infinity values (toInt() fails)
-        // This is a known limitation when using infinity for targetSize
-
-        // In production, the getOptimalCacheSize method should handle this
-        // by converting infinity to a reasonable finite value before caching
-      },
-      skip: true,
-    ); // CachedNetworkImage cannot handle infinity for cache dimensions
   });
 
   group('OptimizedImageLoader Factory Constructors', () {

@@ -686,14 +686,8 @@ void main() {
   });
 
   group('Export', () {
-    test('exportList returns text', () {
-      final text = viewModel.exportList();
-      expect(text, isA<String>());
-    });
-
-    test('exportListAsText returns text', () {
-      final text = viewModel.exportListAsText();
-      expect(text, isA<String>());
+    test('exportList returns the service text for the list', () {
+      expect(viewModel.exportList(), 'Mjolk - 2 liter');
     });
   });
 
@@ -764,8 +758,8 @@ void main() {
       },
     );
 
-    test('listSummary returns string', () {
-      expect(viewModel.listSummary, isA<String>());
+    test('listSummary is the active list summary', () {
+      expect(viewModel.listSummary, testList.summary);
     });
   });
 

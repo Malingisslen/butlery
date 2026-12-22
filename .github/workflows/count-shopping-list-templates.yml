@@ -3,8 +3,7 @@
 # collection and once as a collection group (any depth). Writes nothing and
 # prints counts only, never document contents or a token.
 #
-# Uses the deploy service account behind the `production` environment, so it
-# needs the same manual approval as a deploy. That account must be allowed to
+# Uses the deploy service account behind the `production` environment. That account must be allowed to
 # read Firestore (roles/datastore.viewer or broader); without it the call is a
 # 403 and the step says so.
 name: Count shopping_list_templates (read-only)

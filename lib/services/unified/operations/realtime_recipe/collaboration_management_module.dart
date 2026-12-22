@@ -1,7 +1,10 @@
 // lib/services/unified/operations/realtime_recipe/collaboration_management_module.dart
 
+import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/models/recipe/recipe_factory.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:uuid/uuid.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/unified/operations/modules/recipe_sharing_manager.dart'
     show CreateCollaborativeRecipeFn, CreatePersonalRecipeFn;
@@ -73,6 +76,7 @@ class CollaborationManagementModule {
         rating: recipe.rating,
         personalTagIds: recipe.personalTagIds,
         sourceUrl: recipe.sourceUrl,
+        contentFrom: recipe.core,
       );
 
       if (collaborativeRecipeId != null) {
@@ -115,17 +119,11 @@ class CollaborationManagementModule {
 
       // Convert back to personal recipe
       final personalRecipeId = await _createPersonalRecipe(
-        title: recipe.title,
-        description: recipe.description,
-        ingredients: recipe.ingredients,
-        instructions: recipe.instructions,
-        imageUrls: recipe.imageUrls,
-        mealType: recipe.mealType,
-        portions: recipe.portions,
-        timeMinutes: recipe.timeMinutes,
-        rating: recipe.rating,
-        personalTagIds: recipe.personalTagIds,
-        sourceUrl: recipe.sourceUrl,
+        RecipeFactory.newPersonalFrom(
+          recipe,
+          ownerId: _permissionService.currentUserId.orEmpty(),
+          id: const Uuid().v4(),
+        ),
       );
 
       if (personalRecipeId != null) {

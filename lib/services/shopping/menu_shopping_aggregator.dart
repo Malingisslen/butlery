@@ -163,7 +163,12 @@ class MenuShoppingAggregator {
         );
         acc.sourceCount++;
         acc.placements.add(index);
-        acc.origins.add(index, hasAmount ? amount * factor : null, unit);
+        acc.origins.add(
+          index,
+          hasAmount ? amount * factor : null,
+          unit,
+          insteadOf: _swappedFrom(placement.recipe, row, alternative, nameKey),
+        );
         // The line's registry id names the line as written, which may be
         // another alternative than the one written here.
         if (entry.ingredientId case final id? when alternative == null) {
@@ -226,6 +231,21 @@ class MenuShoppingAggregator {
       rawRowCount: rawRows,
       convertedCount: converted.value,
     );
+  }
+
+  /// What the recipe names first on the choice line at [row] when the list
+  /// writes another alternative than that one, else null.
+  static String? _swappedFrom(
+    Recipe recipe,
+    int row,
+    String? alternative,
+    String nameKey,
+  ) {
+    if (alternative == null) return null;
+    final first = EntryChoices.lineAt(recipe, row)?.alternatives.first.name;
+    return first == null || IngredientIdentity.nameKey(first) == nameKey
+        ? null
+        : first;
   }
 
   /// The aisle of [name], read from its base form first, so a plural or a

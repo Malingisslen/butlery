@@ -1,6 +1,5 @@
 /// Performance optimization module for app performance services.
 /// This module provides performance optimization services including:
-/// - Intelligent caching with predictive loading
 /// - Optimized image loading with progressive rendering
 /// - Performance monitoring and metrics
 /// This is an optional module that enhances app performance.
@@ -12,14 +11,10 @@ import 'package:get_it/get_it.dart';
 import 'package:butlery/core/di/interfaces/di_module.dart';
 
 // Performance services
-import 'package:butlery/services/performance/intelligent_cache_manager.dart';
 import 'package:butlery/services/performance/performance_monitoring_service.dart';
 import 'package:butlery/services/performance/firebase_performance_service.dart';
 import 'package:butlery/core/cache/json_cache_helper.dart';
 import 'package:butlery/services/offline_service.dart';
-import 'package:butlery/services/permission_service.dart';
-import 'package:butlery/services/unified/unified_friends_service.dart';
-import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/monitoring/app_monitoring_service.dart';
 import 'package:butlery/services/monitoring/web_error_reporter.dart';
 import 'package:butlery/services/account/consent_service.dart';
@@ -48,7 +43,6 @@ class PerformanceModule implements DIModule {
 
   @override
   List<Type> get provides => [
-    IntelligentCacheManager,
     PerformanceMonitoringService,
     AppMonitoringService,
     JsonCacheHelper,
@@ -69,19 +63,6 @@ class PerformanceModule implements DIModule {
         offlineService.database.cacheDao,
       );
     });
-
-    container.registerLazySingleton<IntelligentCacheManager>(
-      () => IntelligentCacheManager(
-        recipeService: () => app<UnifiedRecipeService>(),
-        friendsService: () => app<UnifiedFriendsService>(),
-        permissionService: () => app<PermissionService>(),
-        behaviorCache: () => JsonCacheHelper(
-          'intelligent_cache_behavior',
-          app<OfflineService>().database.cacheDao,
-        ),
-      ),
-      dispose: (s) => s.clearCache(),
-    );
   }
 
   @override
@@ -126,8 +107,6 @@ class PerformanceModule implements DIModule {
       if (deferInitSideEffects) return;
 
       await runInitSideEffects();
-
-      // Note: IntelligentCacheManager is lazy and will initialize on first use
     } catch (e) {
       throw DIModuleException(
         name,
@@ -169,10 +148,6 @@ class PerformanceModule implements DIModule {
       if (container.isRegistered<JsonCacheHelper>()) {
         services['JsonCacheHelper'] = container<JsonCacheHelper>();
       }
-      if (container.isRegistered<IntelligentCacheManager>()) {
-        services['IntelligentCacheManager'] =
-            container<IntelligentCacheManager>();
-      }
 
       // Basic validation - services are not null
       for (final entry in services.entries) {
@@ -195,7 +170,6 @@ class PerformanceModuleFactory {
 
   /// Create PerformanceModule with custom configuration.
   static PerformanceModule createWithConfig({
-    bool enableIntelligentCache = true,
     bool enablePerformanceMonitoring = true,
   }) {
     // For now, return standard module

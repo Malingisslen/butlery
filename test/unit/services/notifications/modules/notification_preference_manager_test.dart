@@ -184,7 +184,7 @@ void main() {
 
     group('Quiet Hours Logic', () {
       test('should detect when in quiet hours', () async {
-        // Arrange - Set quiet hours from 22:00 to 08:00
+        // Arrange - Quiet hours cover the whole day, whatever the clock says
         final prefs = await preferenceManager.getPreferences();
         final updatedPrefs = NotificationPreferences(
           enabled: prefs.enabled,
@@ -192,18 +192,18 @@ void main() {
           typeSettings: prefs.typeSettings,
           allowBatching: prefs.allowBatching,
           digestFrequency: prefs.digestFrequency,
-          quietHoursStart: const TimeOfDay(hour: 22, minute: 0),
-          quietHoursEnd: const TimeOfDay(hour: 8, minute: 0),
+          quietHoursStart: const TimeOfDay(hour: 0, minute: 0),
+          quietHoursEnd: const TimeOfDay(hour: 23, minute: 59),
           lastUpdated: DateTime.now(),
         );
         await preferenceManager.updatePreferences(updatedPrefs);
 
-        // Act - This will use current time, so we can't test exact behavior
-        // Instead, test that the method works without errors
+        final before = TimeOfDay.now();
         final inQuietHours = await preferenceManager.isInQuietHours();
 
-        // Assert
-        expect(inQuietHours, isA<bool>());
+        // Assert. The end minute is outside the window.
+        final atEnd = before.hour == 23 && before.minute == 59;
+        expect(inQuietHours, !atEnd);
       });
 
       test('should allow immediate notifications during quiet hours', () async {

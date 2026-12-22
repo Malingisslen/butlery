@@ -191,6 +191,7 @@ abstract interface class OwnProfileEditor {
     UserAllergenPreferences? preferences, {
     DateTime? onboardingSkippedAt,
     bool isMinor,
+    bool isVerifiedAdult,
   });
 }
 

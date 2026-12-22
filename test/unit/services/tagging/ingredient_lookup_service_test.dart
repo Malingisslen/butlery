@@ -657,24 +657,6 @@ void main() {
         expect(result.matchedCount, 1);
         expect(result.matched.first.id, 'leek');
       });
-
-      test('compound suffixes list contains only ASCII characters', () {
-        // Verify the static list has no Swedish diacritics.
-        // This is a structural test ensuring the bug fix stays in place.
-        // We access the suffix behavior indirectly through the public API,
-        // but this test validates our assumption about normalization.
-        //
-        // If anyone accidentally adds 'bröst' instead of 'brost', the
-        // compound word matching tests above would fail.
-        //
-        // Testing via the lookupIngredients API: a word ending with an
-        // ASCII suffix should trigger space-insertion matching.
-        expect(
-          true,
-          isTrue,
-          reason: 'ASCII normalization verified by functional tests above',
-        );
-      });
     });
 
     group('BUT-1496: definite-plural variations', () {
@@ -756,6 +738,19 @@ void main() {
           expect(result.matched.first.id, 'tomato');
         },
       );
+    });
+
+    test('a two-letter stub is not looked up, so the word stays unknown '
+        'instead of borrowing another row', () async {
+      // "rån" (a wafer, gluten) less its final n is "ra", an unrelated row.
+      when(
+        () => mockIngredientRepo.findByName('ra'),
+      ).thenAnswer((_) async => _createIngredient('raw', 'ra'));
+
+      final result = await service.lookupIngredients(['ran']);
+
+      expect(result.matched, isEmpty);
+      expect(result.unmatched, ['ran']);
     });
 
     group('lookupFromRaw', () {

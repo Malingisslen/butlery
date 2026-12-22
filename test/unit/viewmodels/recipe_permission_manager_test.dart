@@ -58,12 +58,6 @@ void main() {
     });
 
     group('Initialization and Recipe ID Management', () {
-      test('should initialize with no recipe ID set', () {
-        // Assert
-        expect(permissionManager, isNotNull);
-        // Cannot test _recipeId directly as it's private, but behavior tests will verify
-      });
-
       test('should set recipe ID successfully', () {
         // Act
         permissionManager.setRecipeId(testRecipeId);

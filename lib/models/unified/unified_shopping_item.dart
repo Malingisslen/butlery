@@ -611,7 +611,13 @@ class UnifiedShoppingItem {
           (name == null || name == this.name ? this.ingredientId : null),
       generatedFrom: generatedFrom ?? this.generatedFrom,
       generatedAs: generatedAs ?? this.generatedAs,
-      origins: clearOrigins ? null : (origins ?? this.origins),
+      // Nor is a renamed row known to stand in for what the recipe named.
+      origins: clearOrigins
+          ? null
+          : origins ??
+                (name == null || name == this.name
+                    ? this.origins
+                    : this.origins?.withoutSwaps()),
       pantryMark: clearPantryMark ? null : (pantryMark ?? this.pantryMark),
     );
   }

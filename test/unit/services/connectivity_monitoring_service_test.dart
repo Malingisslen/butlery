@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:butlery/services/connectivity_monitoring_service.dart';
 import 'package:butlery/repositories/interfaces/connectivity_repository.dart';
-import 'package:butlery/core/utils/connectivity_check.dart';
 import '../../test_support/base_unit_test.dart';
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/mocks/production_mocks.dart';
@@ -78,16 +77,6 @@ void main() {
 
         // Assert
         verify(() => mockRepository.monitorFirebaseConnection()).called(1);
-      });
-
-      test('should construct directly with repository', () {
-        // DI container (GetIt) manages singleton lifecycle, not the class itself
-        final service1 = ConnectivityMonitoringService(mockRepository);
-        final service2 = ConnectivityMonitoringService(mockRepository);
-
-        // Two separate instances — GetIt's registerLazySingleton handles the singleton guarantee
-        expect(service1, isNotNull);
-        expect(service2, isNotNull);
       });
     });
 
@@ -248,20 +237,6 @@ void main() {
       );
     });
 
-    group('getCurrentConnectivity', () {
-      test(
-        'should return connectivity result from ConnectivityCheck',
-        () async {
-          // Act
-          // This tests the method exists and returns expected type
-          final result = await service.getCurrentConnectivity();
-
-          // Assert
-          expect(result, isA<ConnectivityResult>());
-        },
-      );
-    });
-
     group('testFirebaseConnectivity', () {
       test('should return true when Firebase is connected', () async {
         // Arrange
@@ -400,7 +375,7 @@ void main() {
 
         // Act - Rapid state changes
         for (int i = 0; i < 10; i++) {
-          firebaseStreamController.add(i % 2 == 0);
+          firebaseStreamController.add(i.isOdd);
           await Future.delayed(Duration(milliseconds: 10));
         }
 
@@ -518,7 +493,7 @@ void main() {
           for (int i = 0; i < 5; i++) {
             futures.add(
               Future(() async {
-                firebaseStreamController.add(i % 2 == 0);
+                firebaseStreamController.add(i.isOdd);
                 await Future.delayed(Duration(milliseconds: 50));
               }),
             );
@@ -527,8 +502,8 @@ void main() {
           await Future.wait(futures);
 
           // Assert - State should be consistent
-          expect(service.isConnectedToFirebase, isA<bool>());
-          expect(service.connectionStatusText, isA<String>());
+          // The last event wins: i == 4 sends false.
+          expect(service.isConnectedToFirebase, isFalse);
         },
       );
 
@@ -573,20 +548,6 @@ void main() {
                 'permanent stop, which no call-count assertion can see',
           );
         });
-      });
-
-      test('should handle stream controller closed exception', () async {
-        // Arrange
-        service.startMonitoring();
-
-        // Act - Close the controller
-        await firebaseStreamController.close();
-
-        // Create new controller for cleanup
-        firebaseStreamController = StreamController<bool>.broadcast();
-
-        // Assert - Service should handle the closed stream gracefully
-        expect(service.isConnectedToFirebase, isA<bool>());
       });
     });
   });

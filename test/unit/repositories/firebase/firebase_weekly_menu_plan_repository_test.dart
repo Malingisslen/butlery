@@ -1235,6 +1235,26 @@ void main() {
       );
     });
   });
+
+  test('a plan can only be created for oneself', () async {
+    final repo = _repo(FakeFirebaseFirestore());
+    final date = DateTime(2026, 12, 14);
+
+    expect(
+      await repo.validateCreatePermission(
+        _alice,
+        _plan(userId: _alice, date: date),
+      ),
+      isTrue,
+    );
+    expect(
+      await repo.validateCreatePermission(
+        _alice,
+        _plan(userId: _bob, date: date),
+      ),
+      isFalse,
+    );
+  });
 }
 
 FirebaseWeeklyMenuPlanRepository _mockedRepo(_MockCollectionRef col) {
