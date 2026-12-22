@@ -75,6 +75,38 @@ void main() {
     );
   });
 
+  test('a changed swap is not in the fingerprint, and rewrites an untouched '
+      'row once (V-104)', () {
+    ShoppingItemOrigin dish(String? insteadOf) => ShoppingItemOrigin(
+      recipeId: 'kaka',
+      recipeName: 'Kaka',
+      day: DayOfWeek.mon,
+      amount: 50,
+      unit: 'g',
+      insteadOf: insteadOf,
+    );
+    final onList = _written('m', 'margarin', [dish('smör')]);
+    expect(
+      WeekListReconciler.fingerprint(onList),
+      WeekListReconciler.fingerprint(_row('n', 'margarin', [dish(null)])),
+    );
+
+    final write = _sync(
+      [onList],
+      [
+        _row('n', 'margarin', [dish(null)]),
+      ],
+    );
+    expect(write.update.single.id, 'm');
+    expect(write.update.single.origins!.insteadOf, isNull);
+    expect(
+      _sync(write.update, [
+        _row('x', 'margarin', [dish(null)]),
+      ]).isEmpty,
+      isTrue,
+    );
+  });
+
   test('a dish moved to another day rewrites each row it touches once, '
       'in one write, and leaves the others alone', () {
     final onList = [

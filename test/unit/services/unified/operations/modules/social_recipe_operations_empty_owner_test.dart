@@ -64,7 +64,7 @@ void main() {
       getRecipes: () => [recipe],
       updateRecipe: (_) async => true,
       createCollaborativeRecipe: mockParent.createCollaborativeRecipe,
-      createPersonalRecipe: mockParent.createPersonalRecipe,
+      createPersonalRecipe: mockParent.createRecipeFrom,
       ratingsRepository: MockRatingsRepository(),
       firestoreRepository:
           app_provider.ServiceLocator.get<FirestoreRepository>(),

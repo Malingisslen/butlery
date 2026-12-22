@@ -1382,6 +1382,34 @@
   "@householdAllergenShareConfirmBody": {
     "description": "BUT-1693, samtycke-namn: the Art. 9(2)(a) consent copy, version v3, approved in docs/legal/dpia-household-allergen-sharing.md Annex A — do not reword without re-approving it there"
   },
+  "householdAllergenNoneTitle": "Har du inga allergier?",
+  "@householdAllergenNoneTitle": {
+    "description": "BUT-2606: title of the question asked when a member shares a list with no allergens chosen"
+  },
+  "householdAllergenNoneBody": "Du har inte valt några allergier. Ska hushållet räkna med att du inte har några?\n\nSvarar du nej räknar hushållet med vanliga allergier åt dig, som för den som inte delar.",
+  "@householdAllergenNoneBody": {
+    "description": "BUT-2606: body of the question; a yes is stored as noAllergies. Annex A of docs/legal/dpia-household-allergen-sharing.md holds the text"
+  },
+  "householdAllergenNoneYes": "Ja, jag har inga",
+  "@householdAllergenNoneYes": {
+    "description": "BUT-2606: the answer that tells the household this member has no allergies"
+  },
+  "householdAllergenNoneNo": "Nej",
+  "@householdAllergenNoneNo": {
+    "description": "BUT-2606: the answer that keeps the common allergens counted for this member"
+  },
+  "householdAllergenNoneNotShared": "Din lista delas inte. Välj dina allergier under Allergener & kost först.",
+  "@householdAllergenNoneNotShared": {
+    "description": "BUT-2606: shown when a member with no allergens chosen answered no and nothing was shared"
+  },
+  "householdAllergenNoneSubtitle": "Du har inga allergier valda. Hushållet räknar med vanliga allergier åt dig.",
+  "@householdAllergenNoneSubtitle": {
+    "description": "BUT-2606: toggle subtitle when the member shares a list with no allergens without having said there are none"
+  },
+  "householdAllergenNoneAction": "Jag har inga allergier",
+  "@householdAllergenNoneAction": {
+    "description": "BUT-2606: row under the sharing toggle that opens the question for a member whose shared list has no allergens"
+  },
   "householdAllergenShareConfirmAction": "Dela",
   "@householdAllergenShareConfirmAction": {
     "description": "BUT-1693: confirm button on the consent dialog"
@@ -9427,7 +9455,6 @@
     }
   },
   "weeklyMenuEmptyTitle": "Ingen planering än",
-  "weeklyMenuEmptyHint": "Skapa en veckomeny från prompten ovan så fyller vi i dagarna åt dig.",
   "weeklyMenuOvrigtSheetTitle": "Övrigt på {day}",
   "@weeklyMenuOvrigtSheetTitle": {
     "placeholders": {
@@ -12059,6 +12086,13 @@
   "@shoppingMergeMarkMaybeHome": {
     "description": "P6-U02: row mark."
   },
+  "shoppingRowInsteadOf": "I stället för {original}",
+  "@shoppingRowInsteadOf": {
+    "description": "BUT-2483, V-104: badge on a shopping row bought as another alternative than the one the recipe names first (margarine where the recipe says butter or margarine). {original} is the recipe's first alternative. States the swap only, never that the item is safe.",
+    "placeholders": {
+      "original": {"type": "String"}
+    }
+  },
   "shoppingMergeMarkCheckDate": "Kolla datum",
   "@shoppingMergeMarkCheckDate": {
     "description": "P6-U02: row mark."
@@ -13827,7 +13861,7 @@
   "@privacyShowNameOnDishesSubtitle": {
     "description": "BUT-2339: toggle subtitle. States that every shared menu holding the user's dishes shows the name, forwarded ones included, and the 30-minute profile cache."
   },
-  "privacyShowNameOnDishesMinor": "Inte tillgängligt för konton under 18 år.",
+  "privacyShowNameOnDishesMinor": "Går att slå på från nyåret efter att du fyllt 18.",
   "@privacyShowNameOnDishesMinor": {
     "description": "BUT-2221: subtitle in place of the description when the account is a minor; the toggle is disabled."
   },
@@ -13839,7 +13873,7 @@
   "@privacyNewRecipesPublicSubtitle": {
     "description": "Toggle subtitle: the setting is not retroactive."
   },
-  "privacyPublicRecipesMinor": "Publika recept kräver att du är 18 år",
+  "privacyPublicRecipesMinor": "Publika recept går att slå på från nyåret efter att du fyllt 18",
   "@privacyPublicRecipesMinor": {
     "description": "Subtitle in place of the description when the account is a minor; the toggle is disabled and off."
   },
@@ -17253,7 +17287,7 @@
   "@recipeProfileVisibilityHide": {
     "description": "Menu row that removes a recipe from the owner's public profile"
   },
-  "recipeProfileVisibilityMinorHint": "Publika recept kräver att du är 18 år",
+  "recipeProfileVisibilityMinorHint": "Publika recept går att slå på från nyåret efter att du fyllt 18",
   "@recipeProfileVisibilityMinorHint": {
     "description": "Second line under the disabled menu row for a minor"
   },
@@ -21537,5 +21571,17 @@
   "cookingModeSubstitutionUnreadable": "Den här raden kan inte bytas automatiskt. Ändra den i receptet.",
   "@cookingModeSubstitutionUnreadable": {
     "description": "Substitution sheet: the ingredient line has a shape a swap would garble"
+  },
+  "usualWeekSummaryAllDays": "alla dagar",
+  "usualWeekSummaryNoDay": "ingen dag",
+  "usualWeekSummaryDinner": "Middag {days}",
+  "@usualWeekSummaryDinner": {
+    "description": "V-74: middag days in the Fasta dagar row's summary.",
+    "placeholders": { "days": { "type": "String" } }
+  },
+  "usualWeekSummaryLunchbox": "matlåda {days}",
+  "@usualWeekSummaryLunchbox": {
+    "description": "V-74: lunchbox days in the Fasta dagar row's summary.",
+    "placeholders": { "days": { "type": "String" } }
   }
 }

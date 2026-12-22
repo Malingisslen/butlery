@@ -51,6 +51,7 @@ import { drainPoolAggregationQueue } from "../ratings/pool-aggregation";
 import { updateRecipeRatingStats } from "../ratings/update-recipe-rating-stats";
 import { recordRatingReads } from "../ratings/rating-read-counter";
 import { updatePooledRatingStats } from "../ratings/update-pooled-rating-stats";
+import { runReleaseGrownUpMinors } from "../account/release-grown-up-minors";
 import { runQuarantineSweep } from "../storage/quarantine-restore";
 import { refreshDirtyIndexes } from "../family/household-recipe-index-store";
 import { getFirestore } from "firebase-admin/firestore";
@@ -166,6 +167,11 @@ export const WEEKLY_REPORT_TASKS: MaintenanceTask[] = [
   },
   // BUT-818: stopped images go once the appeal window is over.
   { name: "quarantineSweep", run: () => runQuarantineSweep(), timeoutMs: TASK_TIMEOUT_MS },
+  {
+    name: "releaseGrownUpMinors",
+    run: () => runReleaseGrownUpMinors(),
+    timeoutMs: TASK_TIMEOUT_MS,
+  },
 ];
 
 /** The body of `dailyAnalyticsTask`. */

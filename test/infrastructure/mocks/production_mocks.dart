@@ -1152,6 +1152,7 @@ class MockUnifiedRecipeService extends Mock
     bool allowGuestViewing = false,
     bool allowMemberInvites = true,
     List<String>? categoryIds,
+    RecipeCore? contentFrom,
   }) async {
     _createCollaborativeRecipeCalls.add({
       'title': title,
@@ -1174,6 +1175,7 @@ class MockUnifiedRecipeService extends Mock
       'categoryIds': categoryIds == null
           ? null
           : List<String>.from(categoryIds),
+      'contentFrom': contentFrom,
     });
     return _collaborativeShouldSucceed ? 'collab-$title' : null;
   }

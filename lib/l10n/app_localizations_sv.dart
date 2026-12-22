@@ -1890,6 +1890,30 @@ class AppLocalizationsSv extends AppLocalizations {
       'Alla i hushållet får se vilka allergier och kostval du har angett, och att de är dina. Ditt namn visas tillsammans med dem.\n\nDet används så här: veckomenyn planeras runt dem, ”Vilka äter?” visar när en rätt innehåller något du inte tål, och inköpslistan påminner om varor som ofta innehåller något du undviker. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser det, även de som är under 18 och de som går med senare. Påminnelserna på inköpslistan visas bara för hushållets medlemmar, aldrig för andra som har tillgång till listan.\n\nKostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny vegansk.\n\nDu kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.';
 
   @override
+  String get householdAllergenNoneTitle => 'Har du inga allergier?';
+
+  @override
+  String get householdAllergenNoneBody =>
+      'Du har inte valt några allergier. Ska hushållet räkna med att du inte har några?\n\nSvarar du nej räknar hushållet med vanliga allergier åt dig, som för den som inte delar.';
+
+  @override
+  String get householdAllergenNoneYes => 'Ja, jag har inga';
+
+  @override
+  String get householdAllergenNoneNo => 'Nej';
+
+  @override
+  String get householdAllergenNoneNotShared =>
+      'Din lista delas inte. Välj dina allergier under Allergener & kost först.';
+
+  @override
+  String get householdAllergenNoneSubtitle =>
+      'Du har inga allergier valda. Hushållet räknar med vanliga allergier åt dig.';
+
+  @override
+  String get householdAllergenNoneAction => 'Jag har inga allergier';
+
+  @override
   String get householdAllergenShareConfirmAction => 'Dela';
 
   @override
@@ -13885,10 +13909,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get weeklyMenuEmptyTitle => 'Ingen planering än';
 
   @override
-  String get weeklyMenuEmptyHint =>
-      'Skapa en veckomeny från prompten ovan så fyller vi i dagarna åt dig.';
-
-  @override
   String weeklyMenuOvrigtSheetTitle(String day) {
     return 'Övrigt på $day';
   }
@@ -16350,6 +16370,11 @@ class AppLocalizationsSv extends AppLocalizations {
   String get shoppingMergeMarkMaybeHome => 'Kanske hemma';
 
   @override
+  String shoppingRowInsteadOf(String original) {
+    return 'I stället för $original';
+  }
+
+  @override
   String get shoppingMergeMarkCheckDate => 'Kolla datum';
 
   @override
@@ -18094,7 +18119,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get privacyShowNameOnDishesMinor =>
-      'Inte tillgängligt för konton under 18 år.';
+      'Går att slå på från nyåret efter att du fyllt 18.';
 
   @override
   String get privacyNewRecipesPublicTitle => 'Nya recept är publika';
@@ -18105,7 +18130,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get privacyPublicRecipesMinor =>
-      'Publika recept kräver att du är 18 år';
+      'Publika recept går att slå på från nyåret efter att du fyllt 18';
 
   @override
   String get errorCouldNotSaveNewRecipesPublic =>
@@ -20761,7 +20786,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get recipeProfileVisibilityMinorHint =>
-      'Publika recept kräver att du är 18 år';
+      'Publika recept går att slå på från nyåret efter att du fyllt 18';
 
   @override
   String recipeProfileVisibilityConfirmTitle(String title) {
@@ -25552,4 +25577,20 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get cookingModeSubstitutionUnreadable =>
       'Den här raden kan inte bytas automatiskt. Ändra den i receptet.';
+
+  @override
+  String get usualWeekSummaryAllDays => 'alla dagar';
+
+  @override
+  String get usualWeekSummaryNoDay => 'ingen dag';
+
+  @override
+  String usualWeekSummaryDinner(String days) {
+    return 'Middag $days';
+  }
+
+  @override
+  String usualWeekSummaryLunchbox(String days) {
+    return 'matlåda $days';
+  }
 }

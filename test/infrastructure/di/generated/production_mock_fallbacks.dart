@@ -271,21 +271,20 @@ import 'package:butlery/viewmodels/universal_share_dialog_viewmodel.dart'
 import 'package:butlery/repositories/interfaces/ingredient_repository.dart'
     as p184;
 import 'package:butlery/viewmodels/user_profile_viewmodel.dart' as p185;
-import 'package:butlery/services/menu/usual_week_days.dart' as p186;
-import 'package:butlery/services/voice/voice_capture_service.dart' as p187;
+import 'package:butlery/services/voice/voice_capture_service.dart' as p186;
 import 'package:butlery/repositories/interfaces/week_review_repository.dart'
-    as p188;
+    as p187;
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart'
-    as p189;
+    as p188;
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart'
-    as p190;
-import 'package:butlery/services/voice/whisper_model_manager.dart' as p191;
+    as p189;
+import 'package:butlery/services/voice/whisper_model_manager.dart' as p190;
 import 'package:butlery/services/analytics/winback_attribution_service.dart'
-    as p192;
+    as p191;
 import 'package:butlery/services/import/youtube/youtube_import_strategy.dart'
-    as p193;
+    as p192;
 import 'package:butlery/services/import/youtube/youtube_transcript_service.dart'
-    as p194;
+    as p193;
 
 class _M0 extends Mock implements p0.AccountDeletionService {}
 
@@ -659,23 +658,21 @@ class _M184 extends Mock implements p184.UserIngredientRepository {}
 
 class _M185 extends Mock implements p185.UserProfileViewModel {}
 
-class _M186 extends Mock implements p186.UsualWeekDays {}
+class _M186 extends Mock implements p186.VoiceCaptureService {}
 
-class _M187 extends Mock implements p187.VoiceCaptureService {}
+class _M187 extends Mock implements p187.WeekReviewRepository {}
 
-class _M188 extends Mock implements p188.WeekReviewRepository {}
+class _M188 extends Mock implements p188.WeeklyMenuPlanRepository {}
 
-class _M189 extends Mock implements p189.WeeklyMenuPlanRepository {}
+class _M189 extends Mock implements p189.WeeklyMenuPlanViewModel {}
 
-class _M190 extends Mock implements p190.WeeklyMenuPlanViewModel {}
+class _M190 extends Mock implements p190.WhisperModelManager {}
 
-class _M191 extends Mock implements p191.WhisperModelManager {}
+class _M191 extends Mock implements p191.WinbackAttributionService {}
 
-class _M192 extends Mock implements p192.WinbackAttributionService {}
+class _M192 extends Mock implements p192.YouTubeImportStrategy {}
 
-class _M193 extends Mock implements p193.YouTubeImportStrategy {}
-
-class _M194 extends Mock implements p194.YouTubeTranscriptService {}
+class _M193 extends Mock implements p193.YouTubeTranscriptService {}
 
 void registerProductionMockFallbacks(GetIt getIt) {
   if (!getIt.isRegistered<p0.AccountDeletionService>()) {
@@ -1248,31 +1245,28 @@ void registerProductionMockFallbacks(GetIt getIt) {
   if (!getIt.isRegistered<p185.UserProfileViewModel>()) {
     getIt.registerLazySingleton<p185.UserProfileViewModel>(_M185.new);
   }
-  if (!getIt.isRegistered<p186.UsualWeekDays>()) {
-    getIt.registerLazySingleton<p186.UsualWeekDays>(_M186.new);
+  if (!getIt.isRegistered<p186.VoiceCaptureService>()) {
+    getIt.registerLazySingleton<p186.VoiceCaptureService>(_M186.new);
   }
-  if (!getIt.isRegistered<p187.VoiceCaptureService>()) {
-    getIt.registerLazySingleton<p187.VoiceCaptureService>(_M187.new);
+  if (!getIt.isRegistered<p187.WeekReviewRepository>()) {
+    getIt.registerLazySingleton<p187.WeekReviewRepository>(_M187.new);
   }
-  if (!getIt.isRegistered<p188.WeekReviewRepository>()) {
-    getIt.registerLazySingleton<p188.WeekReviewRepository>(_M188.new);
+  if (!getIt.isRegistered<p188.WeeklyMenuPlanRepository>()) {
+    getIt.registerLazySingleton<p188.WeeklyMenuPlanRepository>(_M188.new);
   }
-  if (!getIt.isRegistered<p189.WeeklyMenuPlanRepository>()) {
-    getIt.registerLazySingleton<p189.WeeklyMenuPlanRepository>(_M189.new);
+  if (!getIt.isRegistered<p189.WeeklyMenuPlanViewModel>()) {
+    getIt.registerLazySingleton<p189.WeeklyMenuPlanViewModel>(_M189.new);
   }
-  if (!getIt.isRegistered<p190.WeeklyMenuPlanViewModel>()) {
-    getIt.registerLazySingleton<p190.WeeklyMenuPlanViewModel>(_M190.new);
+  if (!getIt.isRegistered<p190.WhisperModelManager>()) {
+    getIt.registerLazySingleton<p190.WhisperModelManager>(_M190.new);
   }
-  if (!getIt.isRegistered<p191.WhisperModelManager>()) {
-    getIt.registerLazySingleton<p191.WhisperModelManager>(_M191.new);
+  if (!getIt.isRegistered<p191.WinbackAttributionService>()) {
+    getIt.registerLazySingleton<p191.WinbackAttributionService>(_M191.new);
   }
-  if (!getIt.isRegistered<p192.WinbackAttributionService>()) {
-    getIt.registerLazySingleton<p192.WinbackAttributionService>(_M192.new);
+  if (!getIt.isRegistered<p192.YouTubeImportStrategy>()) {
+    getIt.registerLazySingleton<p192.YouTubeImportStrategy>(_M192.new);
   }
-  if (!getIt.isRegistered<p193.YouTubeImportStrategy>()) {
-    getIt.registerLazySingleton<p193.YouTubeImportStrategy>(_M193.new);
-  }
-  if (!getIt.isRegistered<p194.YouTubeTranscriptService>()) {
-    getIt.registerLazySingleton<p194.YouTubeTranscriptService>(_M194.new);
+  if (!getIt.isRegistered<p193.YouTubeTranscriptService>()) {
+    getIt.registerLazySingleton<p193.YouTubeTranscriptService>(_M193.new);
   }
 }

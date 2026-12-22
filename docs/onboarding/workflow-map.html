@@ -2223,7 +2223,7 @@
       "id": "repo-pantry",
       "label": "Skafferi-repository (PantryRouter: eget skafferi eller hushållets)",
       "context": "repository",
-      "path": "lib/repositories/pantry_router.dart, lib/repositories/household_pantry_scope.dart, lib/repositories/firebase/firebase_pantry_repository.dart"
+      "path": "lib/repositories/pantry_router.dart, lib/repositories/pantry_follow.dart, lib/repositories/household_pantry_scope.dart, lib/repositories/firebase/firebase_pantry_repository.dart"
     },
     {
       "id": "ds-pantry",
@@ -3225,7 +3225,7 @@
         {
           "from": "vm-present-diner-resolver",
           "to": "svc-household",
-          "payload": "tryGetRoster(householdId) via HouseholdRosterService (konton + matgästprofiler), sedan aggregateAllergenPreferencesFor(presentAccountIds) för de närvarande KONTONA — samma per-medlem-upplösning (BUT-1663-golvet, BUT-1693 delade listor) som hela hushållsvägen; närvarande MATGÄSTPROFILER bidrar direkt ur rostern. En rosterläsning som misslyckas widenar nu med säkerhetsgolvet i stället för att tyst falla igenom (BUT-2076)",
+          "payload": "tryGetRoster(householdId) via HouseholdRosterService (konton + matgästprofiler), sedan aggregateAllergenPreferencesFor(presentAccountIds) för de närvarande KONTONA — samma per-medlem-upplösning (BUT-1663-golvet, BUT-1693 delade listor; en tom delad lista utan noAllergies får golvet, BUT-2606) som hela hushållsvägen; närvarande MATGÄSTPROFILER bidrar direkt ur rostern. En rosterläsning som misslyckas widenar nu med säkerhetsgolvet i stället för att tyst falla igenom (BUT-2076)",
           "transport": "method call",
           "verified": true
         },
@@ -3427,7 +3427,7 @@
         {
           "from": "v-veckomeny",
           "to": "v-recurring-day-rules",
-          "payload": "band överst i veckomenyn med antal regler → Navigator.push av RecurringDayRulesView: fritextfält, tabell dag × måltid och ett cellark per ruta (även ”Gör fast varje vecka” på en dag i kalendern)",
+          "payload": "raden Fasta dagar i veckomenyn (RecurringRulesEntryBand), som i en rad säger middagsdagar, matlådedagar när de är på och aktiva fasta dagar (usualWeekSummary; dagarna läses från UsualWeekDays på enheten, reglerna från profilen i minnet) → Navigator.push av RecurringDayRulesView: fritextfält, tabell dag × måltid och ett cellark per ruta (även ”Gör fast varje vecka” på en dag i kalendern)",
           "transport": "navigation",
           "verified": true
         },
@@ -4252,7 +4252,7 @@
         {
           "from": "cf-verify-signup-age",
           "to": "ds-users",
-          "payload": "sätter ageCompliant-claim + skriver birthYear/isMinor (godkänd), eller raderar Auth-kontot (under 15)",
+          "payload": "sätter ageCompliant-claim + skriver birthYear/isMinor (godkänd) och tar första gången en minderårigs profil ur sökningen (BUT-2600), eller raderar Auth-kontot (under 15)",
           "transport": "Firestore write",
           "verified": true
         }
@@ -4369,7 +4369,7 @@
     {
       "id": "flow-auth-4",
       "label": "onboarding",
-      "description": "Val av allergener och kostpreferenser i guiden, slutförande med sparade preferenser, samt möjlighet att återuppta en avbruten guide i en senare session. BUT-2513: completeOnboardingWithPreferences skriver bara hasCompletedOnboarding, de valda allergenerna och, för en minderårig, isSearchable. BUT-1939: exempelmenyn sås inte alls om veckan inte gick att läsa — idempotensvakten (hoppa över om veckan redan har innehåll) kunde inte se skillnad på en tom vecka och en misslyckad läsning.",
+      "description": "Val av allergener och kostpreferenser i guiden, slutförande med sparade preferenser, samt möjlighet att återuppta en avbruten guide i en senare session. BUT-2513: completeOnboardingWithPreferences skriver bara hasCompletedOnboarding, de valda allergenerna och isSearchable: av för en minderårig, på för en vuxen vars ålder kontrollerats i samma session (BUT-2600; en ny profil skapas inte sökbar). BUT-1939: exempelmenyn sås inte alls om veckan inte gick att läsa — idempotensvakten (hoppa över om veckan redan har innehåll) kunde inte se skillnad på en tom vecka och en misslyckad läsning.",
       "features": [
         "AUTH-07",
         "AUTH-08"
@@ -5886,7 +5886,7 @@
         {
           "from": "v-eaters-sheet",
           "to": "vm-meal-eater-allergen-reader",
-          "payload": "sourcesFor(roster): allergier per person; en annan vuxens delning läses bara under v3 (HouseholdAllergenShare.namedConsentVersions) och visas då med namn, v1/v2 ger ingen källa",
+          "payload": "sourcesFor(roster): allergier per person; en annan vuxens delning läses bara under v3 (HouseholdAllergenShare.namedConsentVersions) och visas då med namn, v1/v2 ger ingen källa; en delning utan allergener och utan noAllergies ger okänt (BUT-2606)",
           "transport": "method call",
           "verified": true
         },
@@ -6205,7 +6205,7 @@
         {
           "from": "svc-menu-shopping-generator",
           "to": "svc-menu-shopping-aggregator",
-          "payload": "aggregera receptens ingredienser till rader (summera kompatibla enheter, exkludera skafferivaror); varje rad får origins (vilka rätter, dagar och mål som kräver den, ShoppingOriginParts) och pantryMark som egna fält, inte i radens anteckning",
+          "payload": "aggregera receptens ingredienser till rader (summera kompatibla enheter, exkludera skafferivaror); varje rad får origins (vilka rätter, dagar och mål som kräver den, ShoppingOriginParts) och pantryMark som egna fält, inte i radens anteckning; en rätt där veckan valt ett annat alternativ än det receptet nämner först bär insteadOf i sin origins-post, och raden visar ”I stället för smör” när alla dess rätter bytt bort samma sak (ShoppingItemOrigins.insteadOf → ShoppingRowExtras)",
           "transport": "method call",
           "verified": true
         },
@@ -6821,7 +6821,7 @@
     {
       "id": "flow-soc-2",
       "label": "profiler",
-      "description": "Visa offentlig/vän-profil och redigera egen profil inkl. de fyra sekretessreglagen (sökbarhet, e-postsökning, online-status, dela till aktivitetsflöde + per-händelsetyp). Vänprofilen återanvänder FriendsViewModel snarare än en egen visnings-VM. BUT-1322: saveProfile() skickar numera även ett hushållsstorlek-sentinelvärde till svc-user, men profilredigeringsvyn saknar UI-kontroll för fältet så det förblir alltid opåverkat här — fältet redigeras istället via arket Portioner som standard på Familj & hushåll (lib/views/family/household_portions_sheet.dart) som delar samma vm-profile-edit/svc-user/repo-user-kedja men ligger utanför detta flödes vynoder. BUT-1629: sökbarhetsreglaget har två helt olika skrivvägar beroende på ålder. För en VUXEN är det som förr en lokal ändring som sparas med profilen (repo-user-vägen). För en MINDERÅRIG (15–17, serverbekräftad) kan varken en klientskrivning eller den vanliga profilsparningen göra kontot sökbart — firestore.rules nekar klientskrivningen och UserProfile.toFirestore nollar isSearchable för varje minderårig-sparning — så reglaget routas i stället genom setSearchableOptIn → svc-user.setMinorSearchable → svc-searchability → den Admin-SDK-callable cf-set-searchability som kringgår reglerna (enda tillåtna opt-in-vägen, riktad enbart mot inloggat konto, App Check + rate limit, fail-closed om profil saknas). Effekten är omedelbar (skrivningen ÄR callablen), inte fördröjd till Spara. Eftersom varje helprofilsparning nollar fältet gör svc-user.saveProfile dessutom en villkorad återförsäkran efteråt: en minderårig som REDAN opt-in:at får sitt val återställt via samma callable (en ny opt-in kan aldrig självbeviljas), och serverns faktiska svar bärs tillbaka — aldrig det begärda. Reglaget är avstängt medan en sparning pågår (vm.isSaving) så de två skrivvägarna inte kan varva och återaktivera sökbarhet direkt efter en medveten opt-out.",
+      "description": "Visa offentlig/vän-profil och redigera egen profil inkl. de fyra sekretessreglagen (sökbarhet, e-postsökning, online-status, dela till aktivitetsflöde + per-händelsetyp). Vänprofilen återanvänder FriendsViewModel snarare än en egen visnings-VM. BUT-1322: saveProfile() skickar numera även ett hushållsstorlek-sentinelvärde till svc-user, men profilredigeringsvyn saknar UI-kontroll för fältet så det förblir alltid opåverkat här — fältet redigeras istället via arket Portioner som standard på Familj & hushåll (lib/views/family/household_portions_sheet.dart) som delar samma vm-profile-edit/svc-user/repo-user-kedja men ligger utanför detta flödes vynoder. BUT-1629: sökbarhetsreglaget har två helt olika skrivvägar beroende på ålder. För en VUXEN är det som förr en lokal ändring som sparas med profilen (repo-user-vägen). För en MINDERÅRIG (serverbekräftad, till nyåret efter 18-årsåret) kan varken en klientskrivning eller den vanliga profilsparningen göra kontot sökbart — firestore.rules nekar klientskrivningen och UserProfile.toFirestore nollar isSearchable för varje minderårig-sparning — så reglaget routas i stället genom setSearchableOptIn → svc-user.setMinorSearchable → svc-searchability → den Admin-SDK-callable cf-set-searchability som kringgår reglerna (enda tillåtna opt-in-vägen, riktad enbart mot inloggat konto, App Check + rate limit, fail-closed om profil saknas). Effekten är omedelbar (skrivningen ÄR callablen), inte fördröjd till Spara. Eftersom varje helprofilsparning nollar fältet gör svc-user.saveProfile dessutom en villkorad återförsäkran efteråt: en minderårig som REDAN opt-in:at får sitt val återställt via samma callable (en ny opt-in kan aldrig självbeviljas), och serverns faktiska svar bärs tillbaka — aldrig det begärda. Reglaget är avstängt medan en sparning pågår (vm.isSaving) så de två skrivvägarna inte kan varva och återaktivera sökbarhet direkt efter en medveten opt-out.",
       "features": [
         "SOC-06",
         "SOC-07",

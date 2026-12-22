@@ -1376,6 +1376,34 @@
   "@householdAllergenShareConfirmBody": {
     "description": "BUT-1693, samtycke-namn: the Art. 9(2)(a) consent copy, version v3, approved in docs/legal/dpia-household-allergen-sharing.md Annex A — do not reword without re-approving it there"
   },
+  "householdAllergenNoneTitle": "Do you have no allergies?",
+  "@householdAllergenNoneTitle": {
+    "description": "BUT-2606: title of the question asked when a member shares a list with no allergens chosen"
+  },
+  "householdAllergenNoneBody": "You have not chosen any allergies. Should the household count on you having none?\n\nIf you answer no, the household counts common allergies for you, as for someone who does not share.",
+  "@householdAllergenNoneBody": {
+    "description": "BUT-2606: body of the question; a yes is stored as noAllergies. Annex A of docs/legal/dpia-household-allergen-sharing.md holds the text"
+  },
+  "householdAllergenNoneYes": "Yes, I have none",
+  "@householdAllergenNoneYes": {
+    "description": "BUT-2606: the answer that tells the household this member has no allergies"
+  },
+  "householdAllergenNoneNo": "No",
+  "@householdAllergenNoneNo": {
+    "description": "BUT-2606: the answer that keeps the common allergens counted for this member"
+  },
+  "householdAllergenNoneNotShared": "Your list is not shared. Choose your allergies under Allergens & diet first.",
+  "@householdAllergenNoneNotShared": {
+    "description": "BUT-2606: shown when a member with no allergens chosen answered no and nothing was shared"
+  },
+  "householdAllergenNoneSubtitle": "You have no allergies chosen. The household counts common allergies for you.",
+  "@householdAllergenNoneSubtitle": {
+    "description": "BUT-2606: toggle subtitle when the member shares a list with no allergens without having said there are none"
+  },
+  "householdAllergenNoneAction": "I have no allergies",
+  "@householdAllergenNoneAction": {
+    "description": "BUT-2606: row under the sharing toggle that opens the question for a member whose shared list has no allergens"
+  },
   "householdAllergenShareConfirmAction": "Share",
   "@householdAllergenShareConfirmAction": {
     "description": "BUT-1693: confirm button on the consent dialog"
@@ -9343,7 +9371,6 @@
     }
   },
   "weeklyMenuEmptyTitle": "No plan yet",
-  "weeklyMenuEmptyHint": "Generate a weekly menu from the prompt above and we'll lay out the days for you.",
   "weeklyMenuOvrigtSheetTitle": "Other dishes on {day}",
   "@weeklyMenuOvrigtSheetTitle": {
     "placeholders": {
@@ -11756,6 +11783,13 @@
   "shoppingMergeUndoFailed": "The undo could not be completed",
   "shoppingMergeUndoFailedKept": "The items are still on the list.",
   "shoppingMergeMarkMaybeHome": "Maybe at home",
+  "shoppingRowInsteadOf": "Instead of {original}",
+  "@shoppingRowInsteadOf": {
+    "description": "BUT-2483, V-104: badge on a shopping row bought as another alternative than the one the recipe names first (margarine where the recipe says butter or margarine). {original} is the recipe's first alternative. States the swap only, never that the item is safe.",
+    "placeholders": {
+      "original": {"type": "String"}
+    }
+  },
   "shoppingMergeMarkCheckDate": "Check the date",
   "signOutPendingTitle": "{count, plural, =1{1 change has not been saved} other{{count} changes have not been saved}}",
   "@signOutPendingTitle": {
@@ -13313,7 +13347,7 @@
   "weekMenuPlanningCancelNote": "Cancelling keeps your latest suggestion. Nothing is overwritten until you save.",
   "privacyShowNameOnDishesTitle": "Show my name on my dishes in shared menus",
   "privacyShowNameOnDishesSubtitle": "Anyone who opens a shared menu sees your name under the dishes you have made and can go to your profile. This applies to every shared menu that contains your dishes, older ones and ones others have forwarded too. If you turn it off, your name disappears within 30 minutes.",
-  "privacyShowNameOnDishesMinor": "Not available for accounts under 18.",
+  "privacyShowNameOnDishesMinor": "Available from the New Year after you turn 18.",
   "privacyNewRecipesPublicTitle": "New recipes are public",
   "@privacyNewRecipesPublicTitle": {
     "description": "Privacy toggle title: whether recipes the user saves from now on start public. Off by default."
@@ -13322,7 +13356,7 @@
   "@privacyNewRecipesPublicSubtitle": {
     "description": "Toggle subtitle: the setting is not retroactive."
   },
-  "privacyPublicRecipesMinor": "Public recipes require you to be 18",
+  "privacyPublicRecipesMinor": "Public recipes are available from the New Year after you turn 18",
   "@privacyPublicRecipesMinor": {
     "description": "Subtitle in place of the description when the account is a minor; the toggle is disabled and off."
   },
@@ -16686,7 +16720,7 @@
   "@recipeProfileVisibilityHide": {
     "description": "Menu row that removes a recipe from the owner's public profile"
   },
-  "recipeProfileVisibilityMinorHint": "Public recipes require you to be 18",
+  "recipeProfileVisibilityMinorHint": "Public recipes are available from the New Year after you turn 18",
   "@recipeProfileVisibilityMinorHint": {
     "description": "Second line under the disabled menu row for a minor"
   },
@@ -21525,5 +21559,17 @@
   "cookingModeSubstitutionUnreadable": "This line can't be swapped automatically. Edit it in the recipe.",
   "@cookingModeSubstitutionUnreadable": {
     "description": "Substitution sheet: the ingredient line has a shape a swap would garble"
+  },
+  "usualWeekSummaryAllDays": "every day",
+  "usualWeekSummaryNoDay": "no day",
+  "usualWeekSummaryDinner": "Dinner {days}",
+  "@usualWeekSummaryDinner": {
+    "description": "V-74: middag days in the Fasta dagar row's summary.",
+    "placeholders": { "days": { "type": "String" } }
+  },
+  "usualWeekSummaryLunchbox": "lunchbox {days}",
+  "@usualWeekSummaryLunchbox": {
+    "description": "V-74: lunchbox days in the Fasta dagar row's summary.",
+    "placeholders": { "days": { "type": "String" } }
   }
 }

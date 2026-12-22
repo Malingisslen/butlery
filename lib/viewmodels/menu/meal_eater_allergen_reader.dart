@@ -76,7 +76,8 @@ class MealEaterAllergenReader {
           )
         else if (uid != null && member.memberId == uid)
           _ownSource(uid)
-        else if (shares?[member.memberId] case final share?)
+        else if (shares?[member.memberId] case final share?
+            when !share.allergensUnanswered)
           EaterAllergenSource.known(member.memberId, share.toPreferences())
         else
           EaterAllergenSource.unknown(member.memberId),

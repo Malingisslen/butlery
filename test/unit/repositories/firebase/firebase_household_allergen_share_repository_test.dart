@@ -10,6 +10,7 @@ library;
 
 // ignore_for_file: subtype_of_sealed_class
 
+import 'package:clock/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -616,6 +617,48 @@ void main() {
         expect(() => repo.watchAll(), throwsUnsupportedError);
       },
     );
+
+    group('declaring "no allergies" (BUT-2606)', () {
+      test('touches only the answer and the date, so an allergen stored after '
+          'the caller read survives', () async {
+        final repo = _repo(fs);
+        await repo.create(_share(allergens: const {}));
+        final doc = fs
+            .collection('household_allergen_shares')
+            .doc('${_householdId}_$_malin');
+        // Another device adds one behind this caller's back.
+        await doc.update({
+          'trackedAllergens': ['soja'],
+        });
+        final before = (await doc.get()).data()!;
+
+        final now = DateTime.utc(2026, 12, 22, 10);
+        await withClock(
+          Clock.fixed(now),
+          () => repo.declareNoAllergies(_householdId),
+        );
+
+        final after = (await doc.get()).data()!;
+        expect(after['trackedAllergens'], ['soja']);
+        expect(after['noAllergies'], isTrue);
+        expect((after['updatedAt'] as Timestamp).toDate().toUtc(), now);
+        const touched = {'noAllergies', 'updatedAt'};
+        expect(
+          {...after}..removeWhere((key, _) => touched.contains(key)),
+          {...before}..removeWhere((key, _) => touched.contains(key)),
+        );
+      });
+
+      test('throws when the member holds no share, and creates none', () async {
+        await expectLater(
+          _repo(fs).declareNoAllergies(_householdId),
+          throwsA(isA<FirebaseException>()),
+        );
+
+        final all = await fs.collection('household_allergen_shares').get();
+        expect(all.docs, isEmpty);
+      });
+    });
 
     group('withdrawal', () {
       test(

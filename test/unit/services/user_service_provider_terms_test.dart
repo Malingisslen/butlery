@@ -237,6 +237,11 @@ void main() {
       );
       expect(service.termsPending, isFalse);
       expect(service.currentUserProfile?.displayName, 'Anna');
+      expect(
+        service.currentUserProfile?.isSearchable,
+        isFalse,
+        reason: 'the age is not known yet (BUT-2600)',
+      );
     },
   );
 

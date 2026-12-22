@@ -34,6 +34,7 @@ class ShoppingItemOrigin {
     this.meal,
     this.amount,
     this.unit = '',
+    this.insteadOf,
   });
 
   final String recipeId;
@@ -48,6 +49,22 @@ class ShoppingItemOrigin {
   final double? amount;
   final String unit;
 
+  /// What the recipe names first where the dish has another alternative
+  /// chosen ("smör" on a margarine row), null when this row is what the recipe
+  /// asks for. States the swap only: never why, or for whom.
+  final String? insteadOf;
+
+  ShoppingItemOrigin withoutSwap() => insteadOf == null
+      ? this
+      : ShoppingItemOrigin(
+          recipeId: recipeId,
+          recipeName: recipeName,
+          day: day,
+          meal: meal,
+          amount: amount,
+          unit: unit,
+        );
+
   Map<String, dynamic> toMap() => {
     'recipeId': recipeId,
     'recipeName': recipeName,
@@ -55,6 +72,7 @@ class ShoppingItemOrigin {
     'meal': meal?.name,
     'amount': amount,
     'unit': unit,
+    'insteadOf': ?insteadOf,
   };
 
   @override
@@ -65,11 +83,12 @@ class ShoppingItemOrigin {
       other.day == day &&
       other.meal == meal &&
       other.amount == amount &&
-      other.unit == unit;
+      other.unit == unit &&
+      other.insteadOf == insteadOf;
 
   @override
   int get hashCode =>
-      Object.hash(recipeId, recipeName, day, meal, amount, unit);
+      Object.hash(recipeId, recipeName, day, meal, amount, unit, insteadOf);
 }
 
 /// The dishes a shopping row is for, bounded so a row stays small: shared
@@ -93,6 +112,9 @@ class ShoppingItemOrigins {
   static const int maxNameLength = 80;
   static const int maxIdLength = 128;
   static const int maxUnitLength = 24;
+
+  /// As long as a recipe's stored alternative may be.
+  static const int maxInsteadOfLength = 60;
   static const double maxAmount = 100000;
   static const int maxCount = 999;
   static const int maxExtraAmounts = 4;
@@ -118,6 +140,27 @@ class ShoppingItemOrigins {
   final String? week;
 
   static final _weekKey = RegExp(r'^\d{4}-W\d{2}$');
+
+  /// What the whole row is bought instead of: set only when every dish on it
+  /// swapped away from the same thing. A row that is also bought as itself,
+  /// or for two different things, has no one answer and gives null.
+  String? get insteadOf => _sharedSwap(entries);
+
+  static String? _sharedSwap(List<ShoppingItemOrigin> entries) {
+    final first = entries.firstOrNull?.insteadOf;
+    if (first == null) return null;
+    return entries.every((e) => e.insteadOf == first) ? first : null;
+  }
+
+  /// This with no dish marked as a swap, for a row that now also holds
+  /// something the dishes did not ask for.
+  ShoppingItemOrigins withoutSwaps() => ShoppingItemOrigins._(
+    entries: List.unmodifiable([for (final e in entries) e.withoutSwap()]),
+    more: more,
+    dishCount: dishCount,
+    extraAmounts: extraAmounts,
+    week: week,
+  );
 
   /// This with [week] set; a value that is not a week key is dropped.
   ShoppingItemOrigins withWeek(String? week) => ShoppingItemOrigins._(
@@ -155,8 +198,14 @@ class ShoppingItemOrigins {
         );
         return byDish != 0 ? byDish : a.compareTo(b);
       });
+    // An entry the cap leaves out can be the one that is not a swap, and then
+    // the kept ones must not read as if the whole row were.
+    final mixed =
+        keptIndexes.length < valid.length && _sharedSwap(valid) == null;
     return ShoppingItemOrigins._(
-      entries: List.unmodifiable([for (final i in keptIndexes) valid[i]]),
+      entries: List.unmodifiable([
+        for (final i in keptIndexes) mixed ? valid[i].withoutSwap() : valid[i],
+      ]),
       more: _count(valid.length - keptIndexes.length),
       dishCount: _count(dishOrder.length),
       extraAmounts: _boundedExtras(extraAmounts),
@@ -203,13 +252,14 @@ class ShoppingItemOrigins {
   /// row already on the list. Bounded as [ShoppingItemOrigins.of] bounds;
   /// entries either side had left out stay in [more], and a dish one side had
   /// left out counts as a dish of its own, since its id is not kept.
-  /// [extraAmounts] in one unit are summed.
+  /// [extraAmounts] in one unit are summed. A side that does not know its
+  /// dishes may be bought as itself, so the other side's swaps are dropped.
   static ShoppingItemOrigins? join(
     ShoppingItemOrigins? a,
     ShoppingItemOrigins? b,
   ) {
-    if (a == null) return b;
-    if (b == null) return a;
+    if (a == null) return b?.withoutSwaps();
+    if (b == null) return a.withoutSwaps();
     final extras = <String, double>{};
     for (final extra in [...a.extraAmounts, ...b.extraAmounts]) {
       extras.update(
@@ -288,12 +338,17 @@ class ShoppingItemOrigins {
       meal: parsedMeal,
       amount: (amount as num?)?.toDouble(),
       unit: unit,
+      insteadOf: switch (raw['insteadOf']) {
+        final String name => name,
+        _ => null,
+      },
     );
   }
 
   /// [origin] within the bounds, or null when it cannot be kept: no usable
   /// recipe id, an empty name, an amount that is not a finite quantity, or a
-  /// unit longer than any real one. A long name is cut, not dropped.
+  /// unit longer than any real one. A long name is cut, not dropped, and an
+  /// [ShoppingItemOrigin.insteadOf] out of bounds is dropped alone.
   static ShoppingItemOrigin? _bounded(ShoppingItemOrigin origin) {
     final id = origin.recipeId;
     if (id.isEmpty || id.length > maxIdLength) return null;
@@ -301,7 +356,12 @@ class ShoppingItemOrigins {
     if (name.isEmpty) return null;
     if (!_isAmount(origin.amount)) return null;
     if (origin.unit.length > maxUnitLength) return null;
-    return name == origin.recipeName
+    final swap = origin.insteadOf?.trim();
+    final insteadOf =
+        swap == null || swap.isEmpty || swap.length > maxInsteadOfLength
+        ? null
+        : swap;
+    return name == origin.recipeName && insteadOf == origin.insteadOf
         ? origin
         : ShoppingItemOrigin(
             recipeId: id,
@@ -310,6 +370,7 @@ class ShoppingItemOrigins {
             meal: origin.meal,
             amount: origin.amount,
             unit: origin.unit,
+            insteadOf: insteadOf,
           );
   }
 

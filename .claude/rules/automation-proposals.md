@@ -2,12 +2,11 @@
 paths:
   - ".claude/hooks/**"
   - ".claude/commands/**"
-  - ".claude/workflows/**"
 ---
 
 # Automation and parallel-agent proposals
 
-Detail behind two workflow-discipline stubs. Loads when editing a hook, skill, or the
+Detail behind workflow-discipline. Loads when editing a hook, skill, or the
 delivery workflow engine — the places a new automated loop or a parallel-agent fan-out
 gets proposed. Kept out of always-on because these rules govern a PROPOSAL, not an edit;
 the path trigger is an imperfect proxy, which is why workflow-discipline.md keeps a

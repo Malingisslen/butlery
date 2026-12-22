@@ -166,15 +166,15 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
   }
 
   Widget _buildEmptyHint(BuildContext context) {
-    // A teen has no prompt: the hint names what they can do instead.
+    // Only a teen gets the card: everyone else has the prompt field above the
+    // empty week, and a teen has none.
     final teen = context.watch<HouseholdWeekViewModel?>()?.isTeen ?? false;
+    if (!teen) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: AppDimensions.space16),
       child: EmptyNoticeCard(
         title: context.l10n.weeklyMenuEmptyTitle,
-        body: teen
-            ? context.l10n.weeklyMenuEmptyHintTeen
-            : context.l10n.weeklyMenuEmptyHint,
+        body: context.l10n.weeklyMenuEmptyHintTeen,
       ),
     );
   }
