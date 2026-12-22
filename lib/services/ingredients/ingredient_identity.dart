@@ -1,6 +1,7 @@
 import 'package:butlery/constants/grocery_brands.dart';
 import 'package:butlery/constants/preparation_words.dart';
 import 'package:butlery/services/ingredients/free_from_marks.dart';
+import 'package:butlery/services/ingredients/product_marks.dart';
 import 'package:butlery/utils/text/swedish_character_normalizer.dart';
 import 'package:butlery/utils/text/swedish_pluralization.dart';
 
@@ -178,13 +179,18 @@ class IngredientIdentity {
   ) => sameId(name, id, otherName, otherId) || same(name, otherName);
 
   /// Whether the registry id makes two rows one product. A stored id can be
-  /// the ordinary product's on a row that says "laktosfri" (BUT-2631).
+  /// the ordinary product's on a row that says "laktosfri" (BUT-2631) or
+  /// "veganmajonnäs" (BUT-2637).
   static bool sameId(
     String name,
     String? id,
     String otherName,
     String? otherId,
-  ) => id != null && id == otherId && FreeFromMarks.same(name, otherName);
+  ) =>
+      id != null &&
+      id == otherId &&
+      FreeFromMarks.same(name, otherName) &&
+      ProductMarks.same(name, otherName);
 
   static bool same(String a, String b) => nameKey(a) == nameKey(b);
 }

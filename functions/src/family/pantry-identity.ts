@@ -4,7 +4,7 @@
  * row the app's check-off would add to.
  *
  * The sources are `IngredientIdentity` (lib/services/ingredients/
- * ingredient_identity.dart), `FreeFromMarks` beside it, the word lists it reads (`PreparationWords`,
+ * ingredient_identity.dart), `FreeFromMarks` and `ProductMarks` beside it, the word lists it reads (`PreparationWords`,
  * `GroceryBrands`, `SwedishPluralization.normalizeToSingular`,
  * `SwedishCharacterNormalizer`) and `UnitDefinitions.canonical`. A change to
  * any of them changes which rows the merge joins, so change this file with
@@ -234,7 +234,20 @@ const MARK_WORDS = new Map<string, string>([
   ["gf", "glutenfri"],
   ["alpro", "alpro"],
   ["valio", "valio"],
+  ["oatly", "oatly"],
+  ["planti", "planti"],
+  ["violife", "violife"],
+  ["naturli", "naturli"],
+  ["låglaktos", "låglaktos"],
+  ["laktosreducerad", "laktosreducerad"],
+  ["laktosreducerat", "laktosreducerad"],
+  ["laktosreducerade", "laktosreducerad"],
+  ["laktosbefriad", "laktosfri"],
+  ["laktosbefriat", "laktosfri"],
+  ["laktosbefriade", "laktosfri"],
 ]);
+
+const PLANT_BRANDS = new Set(["alpro", "oatly", "planti", "violife", "naturli"]);
 
 const ANY_SORT = new Set(["valfri", "valfritt", "valfria"]);
 
@@ -243,8 +256,6 @@ const PURPOSE = new Set(["till", "för"]);
 const SAYS_WHICH = new Set([
   "gluten",
   "laktos",
-  "låglaktos",
-  "laktosreducerad",
   "mjölk",
   "mjölkprotein",
   "mejeri",
@@ -266,10 +277,6 @@ const SAYS_WHICH = new Set([
   "lupin",
   "quorn",
   "tofu",
-  "oatly",
-  "planti",
-  "violife",
-  "naturli",
   "soy",
   "oat",
   "almond",
@@ -333,8 +340,76 @@ function freeFromMarks(name: string): { words: string[]; marks: string[] } {
     words = words.filter((w) => w.replace(EDGES, "") !== "").map((w) => w.replace(/[,;:]+$/, ""));
   }
   if (marks.has("laktosfri")) marks.delete("valio");
-  if (words.some((w) => PLANT.test(w))) marks.delete("alpro");
+  if (words.some((w) => PLANT.test(w))) {
+    for (const brand of PLANT_BRANDS) marks.delete(brand);
+  }
   return { words, marks: [...marks].sort() };
+}
+
+// ProductMarks (BUT-2637): words written together count as marks too.
+
+const ALLERGEN = "gluten|laktos|mjölkprotein|mjölk|mejeri|ägg|jordnöts?|nöts?|mandel|soja|" +
+  "vete|råg|korn|havre|sesam|senap|selleri|lupin|fisk|skaldjurs?";
+const ENGLISH = "lactose|milk|dairy|egg|nut|soy|wheat";
+const AND = "(?:och|eller|samt|and|or)";
+const LISTABLE = `${ALLERGEN}|${ENGLISH}|nötter|jordnötter|socker|jäst`;
+const IS_FREE = "(?:fritt|fria|fri|free)(?![a-zåäöéü])";
+const LISTED_WORD = `(?:${LISTABLE}|mejeriprodukter)`;
+
+const JOINED_KIND = new RegExp(
+  "(?<![a-zåäöéü])(vegansk|vegan|vego|växtbaserad|växt(?!hus|od)|låglaktos|" +
+  "laktosreducerad|laktosbefriad)-?(?=[a-zåäöéü]{3}|(?<=växt) )" +
+  "(?!sk[at]?(?![a-zåäöéü])|baserad|baserat)", "g");
+const JOINED_FREE = new RegExp(
+  `(?<![a-zåäöéü])(${ALLERGEN})-?(?:fritt|fria|fri)-?(?=[a-zåäöéü]{3})` +
+  "(?!t?t(?:er|yr)|tes(?![a-zåäöéü])|kadell|kass)", "g");
+const JOINED_ENGLISH = /(?<![a-zåäöéü])(lactose|gluten|milk|dairy|egg|nut|soy|wheat)-?free/g;
+const HYPHENATED = /(?<![a-zåäöéü])(lf|gf|alpro|valio|oatly|planti|violife|naturli)-/g;
+const SHARED_ENDING = new RegExp(
+  `(?<![a-zåäöéü])((?:(?:[a-zåäöéü]+-|(?:${LISTABLE})(?![a-zåäöéü]))` +
+  `[ ,/&+]*(?:${AND} )?)+)(?=[a-zåäöéü]{2,}?[ -]?${IS_FREE})`, "g");
+const SPREADS = /-(?![a-zåäöéü])|\/|gluten|laktos|lactose/;
+const SHARING = new RegExp(
+  `(?<![a-zåäöéü])(${LISTABLE})(?![a-zåäöéü])-?[ ,/&+]*(?:${AND} )?`, "g");
+const LISTED = new RegExp(
+  "(?<![a-zåäöéü])(?:(?:fritt|fria|fri) från|free from|utan|without) " +
+  `(?:(?:salt|fett)(?:,? ${AND} |, ))?` +
+  `(${LISTED_WORD}(?:(?:,? ${AND} |, ?| ?[/&+] ?)${LISTED_WORD})*)(?![a-zåäöéü])`, "g");
+const ENGLISH_WORD = new RegExp(`^(?:${ENGLISH})$`);
+const AND_WORD = new RegExp(`^${AND}$`);
+const PLANT_DAIRY = new RegExp(
+  "(?<![a-zåäöéü])(ärt|ris|potatis|hampa|lin|quinoa)" +
+  "-?(?=grädd|mjölk|dryck|yoghurt|fraiche|kvarg|ost(?![a-zåäöéü]))", "g");
+const PLANT_BRAND = /(?<![a-zåäöéü])(alpro|oatly|planti|violife|naturli)(?![a-zåäöéü])/;
+const PLANT_PRODUCT = new RegExp(
+  "^(?:soja|havre|mandel|kokos|cashew|hampa|växt|ärt|ris).*" +
+  "(?:mjölk|dryck|yoghurt|gurt|grädde?|fraiche|kvarg|ost|glass|smör)$");
+
+const freeOf = (word: string) => ENGLISH_WORD.test(word) ? `${word} free ` : `${word}fri `;
+
+function spelled(name: string): string {
+  return name.toLowerCase()
+    .replace(LISTED, (_, list: string) => (list.match(/[a-zåäöéü]+/g) ?? [])
+      .filter((w) => !AND_WORD.test(w)).map(freeOf).join(""))
+    .replace(SHARED_ENDING, (list: string) => SPREADS.test(list)
+      ? list.replace(SHARING, (_, word: string) => freeOf(word)) : list)
+    .replace(JOINED_KIND, (_, kind: string) => `${kind === "växt" ? "växtbaserad" : kind} `)
+    .replace(JOINED_FREE, "$1fri ")
+    .replace(JOINED_ENGLISH, "$1 free ")
+    .replace(HYPHENATED, "$1 ");
+}
+
+const CUTS = new Set(["benfri", "skinnfri", "kärnfri", "stenfri"]);
+
+/** `ProductMarks.of(name).marks`, joined by `ProductMarks.join`. */
+export function productMarks(name: string): string {
+  const { words, marks } = freeFromMarks(spelled(name));
+  const all = new Set(marks.filter((m) => !CUTS.has(m)));
+  const lower = name.toLowerCase();
+  const brand = PLANT_BRAND.exec(lower)?.[1];
+  if (brand !== undefined && !words.some((w) => PLANT_PRODUCT.test(w))) all.add(brand);
+  for (const match of lower.matchAll(PLANT_DAIRY)) all.add(match[1]);
+  return [...all].sort().join(" ");
 }
 
 /** `IngredientIdentity.nameKey`. */
@@ -372,7 +447,8 @@ export function sameItem(
   otherId: string | null,
 ): boolean {
   const sameId = id !== null && id === otherId &&
-    freeFromMarks(name).marks.join(" ") === freeFromMarks(otherName).marks.join(" ");
+    freeFromMarks(name).marks.join(" ") === freeFromMarks(otherName).marks.join(" ") &&
+    productMarks(name) === productMarks(otherName);
   return sameId || nameKey(name) === nameKey(otherName);
 }
 
@@ -395,6 +471,7 @@ export const LISTS = {
   SAME_PRODUCT: SAME_PRODUCT as ReadonlyMap<string, string>,
   MARK_WORDS: MARK_WORDS as ReadonlyMap<string, string>,
   ANY_SORT: ANY_SORT as ReadonlySet<string>,
+  PLANT_BRANDS: PLANT_BRANDS as ReadonlySet<string>,
   PURPOSE: PURPOSE as ReadonlySet<string>,
   SAYS_WHICH: SAYS_WHICH as ReadonlySet<string>,
   ENGLISH_FREE_OF: ENGLISH_FREE_OF as ReadonlyMap<string, string>,

@@ -4,7 +4,7 @@
  * household pick.
  *
  * `fixtures/pantry-identity-vectors.json` holds the keys and units the Dart
- * `IngredientIdentity.nameKey` and `UnitDefinitions.canonical` produced for
+ * `IngredientIdentity.nameKey`, `ProductMarks` and `UnitDefinitions.canonical` produced for
  * its inputs; the pairs below are `ingredient_identity_test.dart`'s.
  *
  * Run: npx ts-node src/__tests__/pantry-identity.test.ts
@@ -14,7 +14,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { runTests, UnitCase, assertEqual } from "./_unit-runner";
-import { LISTS, canonicalUnit, nameKey, sameItem } from "../family/pantry-identity";
+import { LISTS, canonicalUnit, nameKey, productMarks, sameItem } from "../family/pantry-identity";
 import { assertGuardTriggersCoverItsDartInputs } from "./_dart-guard-triggers";
 import {
   PantryRowView,
@@ -28,7 +28,7 @@ import { pickActiveHousehold } from "../family/active-household";
 
 const vectors = JSON.parse(fs.readFileSync(
   path.join(__dirname, "fixtures", "pantry-identity-vectors.json"), "utf8",
-)) as { nameKeys: [string, string][]; units: [string, string][] };
+)) as { nameKeys: [string, string][]; productMarks: [string, string][]; units: [string, string][] };
 
 /** The keys `householdPantryItemValid()` allows (firestore.rules). */
 const RULE_KEYS = new Set(["ingredientId", "ingredientName", "quantity", "unit",
@@ -43,6 +43,8 @@ const SAME: [string, string][] = [
   ["Zeta kapris", "kapris"], ["röd lök", "rödlök"], ["röda lökar", "rödlök"],
   ["gullök", "lök"], ["gula lökar", "lök"], ["matlök", "lök"],
   ["svarta bönor", "svart böna"], ["gul stor lök", "lök"], ["svart peppar", "peppar"],
+  ["laktosbefriad grädde", "grädde (laktosfri)"], ["Oatly havredryck", "havredryck"],
+  ["Planti yoghurt", "yoghurt (Planti)"],
 ];
 const DIFFERENT: [string, string][] = [
   ["mjölk", "mjöl"], ["ägg", "äggula"], ["socker", "sock"], ["rökt lax", "lax"],
@@ -62,12 +64,17 @@ const DIFFERENT: [string, string][] = [
   ["färs (quorn)", "färs"],
   ["mjölk (ärtdryck)", "mjölk"],
   ["grädde (Planti)", "grädde"],
+  ["Planti yoghurt", "yoghurt"], ["Violife ost", "ost"], ["Naturli smör", "smör"],
+  ["Oatly grädde", "grädde"], ["laktosreducerad mjölk", "mjölk"],
+  ["laktosreducerad mjölk", "laktosfri mjölk"], ["låglaktos mjölk", "mjölk"],
+  ["grädde laktosbefriad", "grädde"],
 ];
 
 const ROOT = path.resolve(__dirname, "..", "..", "..");
 const DART = {
   identity: path.join(ROOT, "lib/services/ingredients/ingredient_identity.dart"),
   marks: path.join(ROOT, "lib/services/ingredients/free_from_marks.dart"),
+  productMarks: path.join(ROOT, "lib/services/ingredients/product_marks.dart"),
   preparation: path.join(ROOT, "lib/constants/preparation_words.dart"),
   brands: path.join(ROOT, "lib/constants/grocery_brands.dart"),
   plurals: path.join(ROOT, "lib/utils/text/swedish_pluralization.dart"),
@@ -118,6 +125,15 @@ const cases: UnitCase[] = [
     },
   },
   {
+    name: "productMarks gives the Dart marks for every fixture input",
+    fn: () => {
+      if (vectors.productMarks.length < 80) throw new Error("fixture shrank");
+      const wrong = vectors.productMarks.map(([input, marks]) => [input, marks, productMarks(input)])
+        .filter(([, dart, ts]) => dart !== ts);
+      assertEqual(JSON.stringify(wrong), "[]", "mismatches");
+    },
+  },
+  {
     name: "canonicalUnit gives the Dart unit for every fixture input",
     fn: () => {
       const wrong = vectors.units.filter(([input, unit]) => canonicalUnit(input) !== unit);
@@ -133,6 +149,7 @@ const cases: UnitCase[] = [
         ["_sameProduct", dartStrings(DART.identity, "_sameProduct"), flat(LISTS.SAME_PRODUCT)],
         ["_notJoined", dartStrings(DART.identity, "_notJoined"), [...LISTS.NOT_JOINED]],
         ["_markWords", dartStrings(DART.marks, "_markWords"), flat(LISTS.MARK_WORDS)],
+        ["_plantBrands", dartStrings(DART.marks, "_plantBrands"), [...LISTS.PLANT_BRANDS]],
         ["_anySort", dartStrings(DART.marks, "_anySort"), [...LISTS.ANY_SORT]],
         ["_purpose", dartStrings(DART.marks, "_purpose"), [...LISTS.PURPOSE]],
         ["_saysWhich", dartStrings(DART.marks, "_saysWhich"), [...LISTS.SAYS_WHICH]],
@@ -190,6 +207,12 @@ const cases: UnitCase[] = [
         "different ids, same name");
       assertEqual(sameItem("mjölk (laktosfri)", "milk", "mjölk", "milk"), false,
         "same id, but one is lactose-free");
+      assertEqual(sameItem("veganmajonnäs", "mayonnaise", "majonnäs", "mayonnaise"), false,
+        "same id, but one is vegan in a joined word");
+      assertEqual(sameItem("Alpro yoghurt med mandel", "yoghurt", "yoghurt", "yoghurt"), false,
+        "same id, but one is a plant brand");
+      assertEqual(sameItem("benfri kyckling", "chicken", "benfri kycklingfilé", "chicken"), true,
+        "same id, same cut");
     },
   },
   {

@@ -10,6 +10,7 @@ import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
 import 'package:butlery/repositories/interfaces/pantry_repository.dart';
 import 'package:butlery/services/ingredient_match_service.dart';
+import 'package:butlery/services/ingredients/product_marks.dart';
 import 'package:butlery/services/ingredients/ingredient_identity.dart';
 import 'package:butlery/services/pantry/cooked_pantry_plan.dart';
 
@@ -403,11 +404,18 @@ class PantryService extends BaseService {
             final items = pantryItems ?? await _pantryRepository.getAll(userId);
             if (items.isEmpty) return const [];
 
+            // "mjölk (laktosfri)" can be stored with the ordinary milk's id.
+            final byName = {
+              for (final item in items)
+                if (item.ingredientId == null ||
+                    ProductMarks.any(item.ingredientName))
+                  item,
+            };
             final pantryIngredientIds = {
-              ...items.map((item) => item.ingredientId).whereType<String>(),
+              for (final item in items)
+                if (!byName.contains(item)) item.ingredientId!,
               ...await _matchService.keysForNames([
-                for (final item in items)
-                  if (item.ingredientId == null) item.ingredientName,
+                for (final item in byName) item.ingredientName,
               ]),
             };
             if (pantryIngredientIds.isEmpty) return const [];

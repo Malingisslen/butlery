@@ -54,7 +54,7 @@ class FreeFromMarks {
     }
     // The brand says nothing the name does not already say.
     if (marks.contains('laktosfri')) marks.remove('valio');
-    if (words.any(_plant.hasMatch)) marks.remove('alpro');
+    if (words.any(_plant.hasMatch)) marks.removeAll(_plantBrands);
     return FreeFromMarks._(words, marks.toList()..sort());
   }
 
@@ -63,6 +63,13 @@ class FreeFromMarks {
 
   /// Each mark once, in one form and in a fixed order.
   final List<String> marks;
+
+  /// [marks] without the ones about how a piece is cut ("benfri"), which a
+  /// recipe search must not take for another product.
+  List<String> get contentMarks => [
+    for (final mark in marks)
+      if (!_cuts.contains(mark)) mark,
+  ];
 
   static bool same(String a, String b) =>
       FreeFromMarks.of(a).marks.join(' ') ==
@@ -95,7 +102,28 @@ class FreeFromMarks {
     'gf': 'glutenfri',
     'alpro': 'alpro',
     'valio': 'valio',
+    'oatly': 'oatly',
+    'planti': 'planti',
+    'violife': 'violife',
+    'naturli': 'naturli',
+    'låglaktos': 'låglaktos',
+    'laktosreducerad': 'laktosreducerad',
+    'laktosreducerat': 'laktosreducerad',
+    'laktosreducerade': 'laktosreducerad',
+    'laktosbefriad': 'laktosfri',
+    'laktosbefriat': 'laktosfri',
+    'laktosbefriade': 'laktosfri',
   };
+
+  static const _plantBrands = {
+    'alpro',
+    'oatly',
+    'planti',
+    'violife',
+    'naturli',
+  };
+
+  static const _cuts = {'benfri', 'skinnfri', 'kärnfri', 'stenfri'};
 
   // "valfri" is any kind, not free from anything.
   static const _anySort = {'valfri', 'valfritt', 'valfria'};
@@ -106,8 +134,6 @@ class FreeFromMarks {
   static const _saysWhich = {
     'gluten',
     'laktos',
-    'låglaktos',
-    'laktosreducerad',
     'mjölk',
     'mjölkprotein',
     'mejeri',
@@ -129,10 +155,6 @@ class FreeFromMarks {
     'lupin',
     'quorn',
     'tofu',
-    'oatly',
-    'planti',
-    'violife',
-    'naturli',
     'soy',
     'oat',
     'almond',

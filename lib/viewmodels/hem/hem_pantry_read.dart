@@ -6,6 +6,7 @@ library;
 
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
+import 'package:butlery/services/ingredients/product_marks.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/viewmodels/hem/hem_suggestion_pool.dart';
@@ -30,8 +31,12 @@ class HemPantryRead {
   Future<List<PantryItem>> items() =>
       _inFlight ??= _read().whenComplete(() => _inFlight = null);
 
-  Future<Set<String>> ingredientIds() async =>
-      (await items()).map((i) => i.ingredientId).whereType<String>().toSet();
+  /// "mjölk (laktosfri)" can be stored with the ordinary milk's id, so such a
+  /// row covers nothing here.
+  Future<Set<String>> ingredientIds() async => {
+    for (final item in await items())
+      if (!ProductMarks.any(item.ingredientName)) ?item.ingredientId,
+  };
 
   Future<Map<String, int>> expiringSoon() async =>
       hemExpiringSoon(await items());

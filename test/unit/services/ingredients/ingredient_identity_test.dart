@@ -131,6 +131,37 @@ void main() {
         IngredientIdentity.sameItem('Alpro yoghurt', 'y', 'yoghurt', 'y'),
         isFalse,
       );
+      for (final joined in ['veganmajonnäs', 'gf-majonnäs', 'äggfrimajonnäs']) {
+        expect(
+          IngredientIdentity.sameItem(joined, 'm', 'majonnäs', 'm'),
+          isFalse,
+          reason: joined,
+        );
+      }
+    });
+
+    test('a plant brand or low lactose counts outside a parenthesis too', () {
+      for (final (special, ordinary) in [
+        ('Planti yoghurt', 'yoghurt'),
+        ('Violife ost', 'ost'),
+        ('Naturli smör', 'smör'),
+        ('Oatly grädde', 'grädde'),
+        ('laktosreducerad mjölk', 'mjölk'),
+        ('låglaktos mjölk', 'mjölk'),
+        ('laktosbefriad grädde', 'grädde'),
+        ('laktosreducerad mjölk', 'laktosfri mjölk'),
+      ]) {
+        expect(
+          IngredientIdentity.sameItem(special, 'x', ordinary, 'x'),
+          isFalse,
+          reason: '$special / $ordinary',
+        );
+      }
+      expect(
+        IngredientIdentity.same('laktosbefriad grädde', 'grädde (laktosfri)'),
+        isTrue,
+      );
+      expect(IngredientIdentity.same('Oatly havredryck', 'havredryck'), isTrue);
     });
 
     test('different ids do not keep two rows of one name apart', () {

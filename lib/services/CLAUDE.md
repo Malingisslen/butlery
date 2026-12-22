@@ -27,6 +27,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
   registry food; no async, no Firebase)
 - `lib/services/search/recipe_search_matcher.dart` (pure function — the one text-search rule
   every recipe search box uses; no async, no Firebase)
+- `lib/services/ingredients/product_marks.dart` (pure function — which words in a name say it
+  is not the ordinary product, as the recipe match reads them; no async, no Firebase)
 - `lib/services/shopping/ingredient_categorizer.dart` (pure-compute rule engine — no async, no Firebase)
 - `lib/services/shopping/shopping_dietary_hints.dart` (pure function — which allergy reminder
   a shopping row gets from its ingredient properties; no async, no Firebase)
