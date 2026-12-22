@@ -148,6 +148,7 @@ void main() {
         matching: find.byType(ButleryCardSurface),
       ),
     );
+    expect(find.text('Går ut snart'), findsOneWidget);
     expect(box.edgeColor, AppModeColors.actionPrimary(cs.brightness));
   });
 
