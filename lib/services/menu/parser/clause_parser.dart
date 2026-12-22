@@ -18,49 +18,10 @@ final _timeRe = RegExp(
   r'(?:max|under|tar|på)?\s*(\d+)\s*(?:minuter|minut|min)(?![a-zåäö])',
 );
 final _tokenSplitRe = RegExp(r'[\s\-_]+');
+final _pluralAdjectiveRe = RegExp(r'^[a-zåäö]+a(?![a-zåäö])');
 final _digitOnlyRe = RegExp(r'^\d+$');
 final _subClauseSplitRe = RegExp(r' och | eller |,');
 final _whitespaceSplitRe = RegExp(r'\s+');
-
-const _stopWords = {
-  'och',
-  'eller',
-  'samt',
-  'plus',
-  'som',
-  'ska',
-  'vara',
-  'är',
-  'ar',
-  'en',
-  'ett',
-  'med',
-  'till',
-  'för',
-  'for',
-  'av',
-  'i',
-  'på',
-  'pa',
-  'denna',
-  'vecka',
-  'veckan',
-  'helst',
-  'gärna',
-  'garna',
-  'minst',
-  'dagar',
-  'dag',
-  // Spoken-register correction markers: an unresolved stray marker (no
-  // same-vocabulary pair for last-wins) carries no constraint meaning and
-  // must not pollute the not-understood trace. Deliberately NOT included:
-  // 'vänta'/'jag'/'menar' — they carry meaning in typed prompts ("vänta med
-  // fisken till fredag") and suppressing them would hide legitimate
-  // not-understood feedback.
-  'nej',
-  'förlåt',
-  'ursäkta',
-};
 
 const _softMarkers = {'helst', 'gärna', 'garna', 'minst'};
 
@@ -78,7 +39,7 @@ bool _hasReportableToken(String text) => text
     .any(
       (tok) =>
           tok.isNotEmpty &&
-          !_stopWords.contains(tok) &&
+          !wishStopWords.contains(tok) &&
           !_digitOnlyRe.hasMatch(tok),
     );
 
@@ -97,7 +58,11 @@ SlotRequest? parseClause(
   final firstWord = _wordRe.firstMatch(rest)?.group(1);
   if (firstWord != null && verbs.containsKey(firstWord)) return null;
 
-  final countResult = detectCount(rest, lexicon);
+  var countResult = detectCount(rest, lexicon);
+  // "en vegetarisk veckomeny" is one week, not one dish.
+  if (countResult.label != null && isOneWeek(rest)) {
+    countResult = CountResult(count: 1, remaining: countResult.remaining);
+  }
   final count = countResult.count;
   rest = countResult.remaining.trim();
 
@@ -109,8 +74,12 @@ SlotRequest? parseClause(
     if (weekWide != null && countResult.label == null) {
       rest = takeWeekWide(rest, lexicon, weekWide, understood);
       if (rest.isEmpty) return null;
+      if (takeWeekLook(rest, lexicon, weekWide, understood, notUnderstood)) {
+        return null;
+      }
     }
     if (hasAnyModifier(rest, lexicon)) {
+      if (countResult.label != null) weekWide?.countsDishes = true;
       return _buildSlot(
         'middag',
         count,
@@ -126,6 +95,15 @@ SlotRequest? parseClause(
   }
 
   final effectiveMealType = mealType ?? 'middag';
+
+  if (countResult.label != null) {
+    weekWide?.countsDishes = true;
+  } else if (weekWide != null &&
+      effectiveMealType == 'middag' &&
+      _namesSeveral(mealResult.matchedStem, rest) &&
+      takeWeekDinners(rest, lexicon, weekWide, understood, notUnderstood)) {
+    return null;
+  }
 
   if (countResult.label != null) {
     understood.add(
@@ -154,6 +132,13 @@ SlotRequest? parseClause(
     warnings,
   );
 }
+
+// "snabba middagar", "vegetariska recept": several dishes with no number.
+bool _namesSeveral(String? stem, String rest) => switch (stem) {
+  'middagar' || 'dinners' || 'rätter' || 'ratter' => true,
+  'recept' => _pluralAdjectiveRe.hasMatch(rest),
+  _ => false,
+};
 
 SlotRequest _buildSlot(
   String mealType,
@@ -345,7 +330,7 @@ RecipeConstraint extractModifierSet(
     if (consumed.contains(i)) continue;
     final tok = tokens[i];
     if (tok.length < 3) continue;
-    if (_stopWords.contains(tok)) continue;
+    if (wishStopWords.contains(tok)) continue;
     if (_digitOnlyRe.hasMatch(tok)) continue;
     notUnderstood.add(tok);
   }

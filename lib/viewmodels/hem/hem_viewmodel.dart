@@ -24,6 +24,8 @@ import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/menu/cook_quick_pool.dart';
+import 'package:butlery/services/menu/week_wish.dart';
+import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
@@ -60,6 +62,7 @@ class HemViewModel extends BaseViewModel {
     bool Function()? moveEnabled,
     Set<DayOfWeek> Function()? fixedDinnerDays,
     bool Function()? isAdult,
+    Future<WeekWish> Function(DateTime week)? weekWish,
   }) : _readWeek = readWeek,
        _recipeById = recipeById,
        _pantryIngredientIds = pantryIngredientIds,
@@ -69,6 +72,7 @@ class HemViewModel extends BaseViewModel {
        _householdPrefs = householdPrefs,
        _currentUserId = currentUserId,
        _replaceDish = replaceDish,
+       _weekWish = weekWish,
        _cooks = HemCookRoster(householdRoster) {
     dinnerMover = HemDinnerMover(
       write: moveDinner,
@@ -114,6 +118,7 @@ class HemViewModel extends BaseViewModel {
         profile: () => ServiceLocator.get<UserService>().currentUserProfile,
       ),
       householdRoster: readHouseholdRoster,
+      weekWish: ServiceLocator.tryGet<WeekWishes>()?.of,
       moveDinner: (move) => hemMoveDinner(
         weeks,
         move,
@@ -158,6 +163,8 @@ class HemViewModel extends BaseViewModel {
   final String? Function()? _currentUserId;
   final HemReplaceDish? _replaceDish;
   final HemCookRoster _cooks;
+  final Future<WeekWish> Function(DateTime week)? _weekWish;
+  WeekWish _wish = WeekWish.none;
 
   /// "Inte i kväll".
   late final HemDinnerMover dinnerMover;
@@ -231,7 +238,9 @@ class HemViewModel extends BaseViewModel {
     final picked = hemHeroEntry(read.plan, now);
     final recipe = picked == null ? null : _recipeById(picked.entry.recipeId);
     final allInPantry = recipe == null ? false : await _allInPantry(recipe);
+    final wish = await _weekWish?.call(read.plan.weekStartDate);
     if (isDisposed || generation != _generation) return;
+    _wish = wish ?? WeekWish.none;
     if (!keepPool) {
       _suggestions = HemSuggestions(const []);
       _suggestionSkip = 0;
@@ -333,6 +342,7 @@ class HemViewModel extends BaseViewModel {
 
   List<Recipe> _dishCandidates(WeeklyMenuPlanEntry entry) => hemSwapCandidates(
     _cooks.poolFor(_suggestionPool, entry.cookId),
+    fits: (r) => _wish.fits(r, entry.slot),
     currentRecipeId: entry.recipeId,
     inWeek: _weekRecipeIds,
   );
@@ -346,10 +356,12 @@ class HemViewModel extends BaseViewModel {
     if (entry == null || weekOf == null || _swappingDish) {
       return const HemSwapResult(HemSwapStatus.unchanged);
     }
+    // Hem stays loaded while the week gets a new wish in Meny.
+    _wish = await _weekWish?.call(weekOf) ?? WeekWish.none;
     final candidates = _dishCandidates(entry);
     if (candidates.isEmpty) return const HemSwapResult(HemSwapStatus.unchanged);
-    final recipe = candidates[(_dayNumber() + _dishSkip) % candidates.length];
-    final swap = hemDishSwapTo(weekOf, entry, recipe);
+    final at = (hemDayNumber(clock.now()) + _dishSkip) % candidates.length;
+    final swap = hemDishSwapTo(weekOf, entry, candidates[at]);
     final status = await _writeDish(swap);
     if (status != HemSwapStatus.swapped) return HemSwapResult(status);
     _dishSkip++;
@@ -453,7 +465,9 @@ class HemViewModel extends BaseViewModel {
     final ranked = await _expiryRanking.rankedFor(pool);
     final (:recipe, :forTonight) = hemPickSuggestion(
       ranked ?? pool,
-      ranked != null ? _suggestionSkip : _dayNumber() + _suggestionSkip,
+      ranked != null
+          ? _suggestionSkip
+          : hemDayNumber(clock.now()) + _suggestionSkip,
       without: left,
     );
     final allInPantry = hemAllInPantry(recipe, await pantryIds);
@@ -470,16 +484,6 @@ class HemViewModel extends BaseViewModel {
       forTonight: forTonight,
     );
     notifyListeners();
-  }
-
-  /// The same dish all day, a new one tomorrow.
-  int _dayNumber() {
-    final today = clock.now();
-    return DateTime.utc(
-      today.year,
-      today.month,
-      today.day,
-    ).difference(DateTime.utc(2026)).inDays;
   }
 
   Future<bool> _allInPantry(Recipe recipe) async =>

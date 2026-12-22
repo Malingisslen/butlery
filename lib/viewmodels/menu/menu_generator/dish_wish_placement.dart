@@ -20,6 +20,8 @@ import 'package:butlery/services/family/household_dish_wish_service.dart';
 import 'package:butlery/services/family/household_recipe_pool_service.dart';
 import 'package:butlery/services/household_service.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
+import 'package:butlery/services/menu/week_wish.dart';
+import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/services/menu_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
@@ -114,6 +116,7 @@ class DishWishPlacement {
     required this.handOut,
     required this.dayPins,
     required this.currentUserId,
+    this.weekWish,
     DateTime Function()? now,
   }) : _now = now ?? clock.now;
 
@@ -143,6 +146,10 @@ class DishWishPlacement {
   /// The day pins the suggestion was generated with.
   final Future<List<DayPin>> Function() dayPins;
   final String? currentUserId;
+
+  /// What the suggestion was asked to be: a wished dish that does not follow it
+  /// waits for a later week.
+  final Future<WeekWish> Function()? weekWish;
   final DateTime Function() _now;
 
   /// The wiring the menu generator uses.
@@ -189,6 +196,7 @@ class DishWishPlacement {
           (await menuService.parsePrompt(prompt, scope: scope))?.dayPins ??
           const [],
       currentUserId: uid,
+      weekWish: () => WeekWishes.read([prompt], menuService.loadLexicon),
     );
   }
 
@@ -265,6 +273,7 @@ class DishWishPlacement {
     final prefs = await householdPrefs();
     if (prefs == null) return _read(householdId, generated);
     final shared = await sharedPool();
+    final weekWish = await this.weekWish?.call() ?? WeekWish.none;
     final placed = <HouseholdDishWish>[];
     final placedRecipes = <Recipe>[];
     for (final wish in candidates) {
@@ -279,6 +288,10 @@ class DishWishPlacement {
         prefs,
         ownIds: const {},
       ).isEmpty) {
+        continue;
+      }
+      if (!weekWish.fits(recipe, MealSlot.middag) ||
+          !(scope?.admits?.call(recipe) ?? true)) {
         continue;
       }
       if (foreign) handOut!(wish.recipeOwnerId, wish.recipeId);

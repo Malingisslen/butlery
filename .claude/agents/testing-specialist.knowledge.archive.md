@@ -40341,3 +40341,6 @@ Added 5 tests to nutrition_reliable_test.dart. Probes (all red as predicted, eac
 `recurring_rules_summary_test.dart`: a `LunchboxDaysStore` subclass gating `readDinnerDays` on a `Completer` built in `setUp` left both row tests red (0 widgets with the summary text) after `release.complete()` + `pumpAndSettle()`. Building the store inside the test body turned them green.
 ### 2026-12-21 — ingredient swap owner gate (BUT-2557)
 Trigger: a new `canSaveSwap` owner check turned the swap suite red. The fixtures' creator (`test_user`) differed from the locator account (`test-user-123`). Added `test/test_support/ingredient_swap_service.dart`, an in-memory `UnifiedRecipeService` fake over the real `RecipeContentOperations`.
+
+### 2026-12-22 — BUT-2628 week wish (triggers: week wish, swap, remember-on-apply, parsePrompt stub)
+`WeekEditViewModel._rememberAvoided` runs only after an applied change with a live avoid queue; "utan nötter" typed on a week with no dish to change records nothing (red test in week_edit_viewmodel_test.dart). `menu_live_session_test` failed with `type 'Null' is not a subtype of type 'Future<ParsedMenuRequest?>'` once `swapSingleRecipe` read the prompt; fixed by stubbing.

@@ -22,6 +22,9 @@ import 'package:butlery/repositories/interfaces/household_dish_wish_repository.d
 import 'package:butlery/repositories/interfaces/household_recipe_index_repository.dart';
 import 'package:butlery/services/family/household_dish_wish_service.dart';
 import 'package:butlery/services/family/household_recipe_pool_service.dart';
+import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
+import 'package:butlery/services/menu/parser/menu_constraint_parser.dart';
+import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/tagging/tag_generator.dart'
     show kTagGeneratorVersion;
 import 'package:butlery/viewmodels/menu/menu_generator/dish_wish_placement.dart';
@@ -134,21 +137,24 @@ void main() {
   void stored(List<HouseholdDishWish> wishes) =>
       when(() => repo.list(_hid)).thenAnswer((_) async => wishes);
 
-  DishWishPlacement placement({List<Recipe> shared = const []}) =>
-      DishWishPlacement(
-        householdIdFor: () async => household,
-        wishes: service,
-        sharedPool: () async => shared,
-        readRecipe: (owner, id) async {
-          if (id == 'denied') throw Exception('permission-denied');
-          return readable[id];
-        },
-        householdPrefs: () async => _prefs,
-        handOut: canHandOut ? (owner, id) => handedOut.add('$owner/$id') : null,
-        dayPins: () async => pins,
-        currentUserId: _me,
-        now: () => _now,
-      );
+  DishWishPlacement placement({
+    List<Recipe> shared = const [],
+    WeekWish? weekWish,
+  }) => DishWishPlacement(
+    weekWish: weekWish == null ? null : () async => weekWish,
+    householdIdFor: () async => household,
+    wishes: service,
+    sharedPool: () async => shared,
+    readRecipe: (owner, id) async {
+      if (id == 'denied') throw Exception('permission-denied');
+      return readable[id];
+    },
+    householdPrefs: () async => _prefs,
+    handOut: canHandOut ? (owner, id) => handedOut.add('$owner/$id') : null,
+    dayPins: () async => pins,
+    currentUserId: _me,
+    now: () => _now,
+  );
 
   Future<DishWishPlaced> place(
     Map<String, List<Recipe>> generated, {
@@ -179,6 +185,52 @@ void main() {
     expect(_ids(placed.menu['middag']), ['loved', 'older', 'newer', 'g1']);
     expect(placed.result.count, 3);
     expect(placed.result.householdId, _hid);
+  });
+
+  test('a wished dish with nuts waits when the week is "utan nötter" '
+      '(BUT-2628)', () async {
+    final lexicon = await const CodeLexiconProvider().load();
+    // The household's own gluten check passes both: only the wish differs.
+    Recipe withNuts(String id, TriState nuts) {
+      final base = _recipe(id);
+      final tags = base.tagResult!;
+      return base.copyWith(
+        tagResult: TagResult(
+          tags: tags.tags,
+          allergenStatus: {...tags.allergenStatus, 'nötter': nuts},
+          dietaryStatus: tags.dietaryStatus,
+          coverage: 1.0,
+          generatedAt: DateTime(2026),
+          generatorVersion: kTagGeneratorVersion,
+        ),
+      );
+    }
+
+    stored([
+      _wish('cashew', votes: ['a', 'b']),
+      _wish('safe'),
+    ]);
+    readable.addAll({
+      'cashew': withNuts('cashew', TriState.contains),
+      'safe': withNuts('safe', TriState.free),
+    });
+    final nutFree = WeekWish([
+      MenuConstraintParser.parse('utan nötter', lexicon),
+    ]);
+
+    Future<DishWishPlaced> run(WeekWish? wish) => withClock(
+      Clock.fixed(_now),
+      () => placement(weekWish: wish).place(generated, scope: _scope),
+    );
+
+    expect(
+      (await run(null)).result.placed.map((w) => w.recipeId),
+      ['cashew', 'safe'],
+    );
+    expect(
+      (await run(nutFree)).result.placed.map((w) => w.recipeId),
+      ['safe'],
+    );
   });
 
   test('never more wishes than free middag places', () async {

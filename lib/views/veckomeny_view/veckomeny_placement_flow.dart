@@ -19,6 +19,7 @@ import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/widgets/menu/allergy_doubt_dialog.dart';
+import 'package:butlery/widgets/menu/calendar/week_wish_of.dart';
 import 'package:butlery/widgets/menu/planning_reminder_offer_sheet.dart';
 import 'package:butlery/widgets/menu/veckomeny_selection_widgets.dart';
 
@@ -99,7 +100,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
     final effective = action == WeekAction.suggest && plan.isNotEmpty
         ? WeekAction.fillRest
         : action;
-    final scope = WeekFillRest.scopeFor(
+    var scope = WeekFillRest.scopeFor(
       effective,
       plan,
       now: clock.now(),
@@ -114,7 +115,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
         skipConfirm: true,
         action: effective,
         boxesOnly: true,
-        onPublished: _publishedHandler(effective),
+        onPublished: _publishedHandler(effective, boxesOnly: true, wish: ''),
       );
       return;
     }
@@ -123,6 +124,16 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
     final promptText = typed.trim().isEmpty
         ? WeekFillRest.defaultWish(math.max(1, scope.dinnerDays.length))
         : typed;
+    if (effective == WeekAction.fillRest) {
+      // The rest follows the week's wish; what is typed now wins over its
+      // diet and time, never over what it was to be without.
+      final wish = await weekWishOf(plan);
+      if (!mounted) return;
+      final asked = typed.trim().isNotEmpty;
+      scope = scope.admitting(
+        (r) => wish.joins(r, MealSlot.middag, asked: asked),
+      );
+    }
     // BUT-2157: a cancelled run places nothing, so the week stays as it was.
     final end = await menuVm.generateMenu(
       promptText,
@@ -192,6 +203,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
         onPublished: _publishedHandler(
           effective,
           unmatchedNotice: unmatchedNotice,
+          wish: typed.trim(),
         ),
       );
     }
@@ -202,16 +214,30 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
     }
   }
 
+  // Whether the placement under way has put its wish on the week.
+  bool _wishRecorded = false;
+
   /// What happens the moment the suggestion is in the week on screen.
   void Function(int, WeeklyMenuPlan?) _publishedHandler(
     WeekAction? action, {
     String? unmatchedNotice,
+    bool boxesOnly = false,
+    String? wish,
   }) {
     final menuVm = context.read<MenuViewModel>();
     final calendarVm = context.read<WeeklyMenuPlanViewModel>();
     return (placed, base) {
       // BUT-2157: once the suggestion is in the week it is no longer a draft.
       unawaited(menuVm.markDraftSaved());
+      final plan = calendarVm.plan;
+      if (plan != null) {
+        rememberWeekWish(
+          plan,
+          wish ?? menuVm.lastPrompt,
+          adds: boxesOnly || action == WeekAction.fillRest,
+        );
+        _wishRecorded = true;
+      }
       if (!mounted) return;
       markSuggestionPlaced(true);
       // The saved week is drawn in Kalender, where Till inköpslista is.
@@ -303,6 +329,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
         ),
       );
     }
+    _wishRecorded = false;
     final placed = await calendarVm.applyGeneratedMenu(
       boxesOnly ? const {} : menuVm.menu,
       replaceExisting: what != WeekAction.fillRest,
@@ -312,6 +339,11 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
       choiceAdmitted: boxesOnly ? null : menuVm.choiceAdmitted,
       dishWishes: boxesOnly ? null : menuVm.lastDishWishes,
     );
+    if (placed == null &&
+        _wishRecorded &&
+        calendarVm.lastApplyLeftWeekUnchanged) {
+      forgetWeekWish(plan);
+    }
     if (placed == null && mounted) {
       final error = calendarVm.error;
       if (error != null) {
@@ -419,6 +451,8 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
     // The suggestion lives in the tray now, which outlasts a restart, so it
     // is no longer a draft (BUT-2157).
     unawaited(menuVm.markDraftSaved());
+    final plan = calendarVm.plan;
+    if (plan != null) rememberWeekWish(plan, menuVm.lastPrompt, adds: true);
     markSuggestionPlaced(true);
     await setViewMode(VeckomenyViewMode.kalender);
   }

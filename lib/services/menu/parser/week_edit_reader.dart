@@ -169,6 +169,7 @@ abstract final class WeekEditReader {
         read.dinnerDaysOff.isNotEmpty ||
         read.lunchboxDayChange != null ||
         read.globalDietaryRequire.isNotEmpty ||
+        read.weekMaxTimeMinutes != null ||
         (read.globalAllergenAvoid.isNotEmpty &&
             read.globalExcludedTags.isNotEmpty);
     if (changes > 1 || more) return const OneAtATime();

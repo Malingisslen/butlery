@@ -6,7 +6,10 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/analytics/analytics_events.dart';
 import 'package:butlery/services/menu_service.dart';
+import 'package:butlery/services/menu/meal_slot_mapper.dart';
 import 'package:butlery/services/menu/recurring_rule_pins.dart';
+import 'package:butlery/services/menu/week_wish.dart';
+import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
@@ -490,17 +493,28 @@ class MenuGenerator {
     String category,
     Map<String, List<Recipe>> currentMenu, {
     MenuWeekScope? scope,
+    String prompt = '',
   }) async {
     final currentMenuRecipeIds = <String>{
       for (final recipes in currentMenu.values) ...recipes.map((r) => r.id),
       ...?scope?.excludeRecipeIds,
     };
 
-    final allEligible = SwapCandidates.filterEligible(
-      await getAvailableRecipesAsync(),
-      currentMenuRecipeIds,
-      category,
-    );
+    // A swap keeps the wish the menu was made from (BUT-2628).
+    final wish = prompt.trim().isEmpty
+        ? WeekWish.none
+        : await WeekWishes.read([prompt], _menuService.loadLexicon);
+    final meal = mapMealTypeToSlot(category);
+    final allEligible =
+        SwapCandidates.filterEligible(
+              await getAvailableRecipesAsync(),
+              currentMenuRecipeIds,
+              category,
+            )
+            .where(
+              (r) => wish.fits(r, meal) && (scope?.admits?.call(r) ?? true),
+            )
+            .toList();
     var eligibleRecipes = allEligible;
     // BUT-1625: a replacement nobody at home dislikes comes first; the rest
     // stay as the fallback so a dislike never exhausts the swap.
