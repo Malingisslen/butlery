@@ -3,6 +3,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
+import 'package:butlery/services/ingredients/product_marks.dart';
 import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
 
 /// Result of matching a recipe against a set of selected ingredients.
@@ -40,6 +41,9 @@ class IngredientMatchService extends BaseService {
 
   /// Session cache: recipe ID and rows → registry ingredient IDs.
   final Map<String, Set<String>> _normalizationCache = {};
+
+  /// The match keys that are text, not registry ids ([_keyOf]).
+  final Set<String> _textKeys = {};
 
   IngredientMatchService({
     required IngredientLookupService lookupService,
@@ -85,7 +89,8 @@ class IngredientMatchService extends BaseService {
   /// same group, and a word of its Swedish name starts with the selected
   /// one's ("kycklingfilé", "hel kyckling" for "kyckling"). The group keeps
   /// "kycklingbuljong" out of "kyckling", and the word start keeps
-  /// "sötpotatis" out of "potatis". If the registry cannot be read, [ids]
+  /// "sötpotatis" out of "potatis". "laktosfri mjölk" is not a form of
+  /// "mjölk" ([ProductMarks]). If the registry cannot be read, [ids]
   /// is returned as it is.
   Future<Set<String>> expandToSpecificForms(Set<String> ids) async {
     if (ids.isEmpty) return ids;
@@ -101,10 +106,12 @@ class IngredientMatchService extends BaseService {
     for (final base in selected) {
       final name = base.swedish.trim().toLowerCase();
       if (name.isEmpty) continue;
+      final marks = ProductMarks.join(ProductMarks.of(name).marks);
       for (final other in all) {
         if (other.group != base.group) continue;
         final otherName = other.swedish.trim().toLowerCase();
-        if (otherName.startsWith(name) || otherName.contains(' $name')) {
+        if ((otherName.startsWith(name) || otherName.contains(' $name')) &&
+            ProductMarks.join(ProductMarks.of(otherName).marks) == marks) {
           expanded.add(other.id);
         }
       }
@@ -119,13 +126,100 @@ class IngredientMatchService extends BaseService {
   Future<Set<String>> keysForNames(List<String> names) async {
     if (names.isEmpty) return const {};
     try {
-      final lookupResult = await _lookupService.lookupFromRaw(names);
-      return lookupResult.matchKeys;
+      return await _matchKeys(names);
     } catch (e) {
       AppLogger.warning('Failed to look up ingredient names: $e');
       return const {};
     }
   }
+
+  /// The match keys of [rows]. The lookup reads "mjölk (laktosfri)" and
+  /// "Alpro yoghurt" as the ordinary product, so a row with such a word
+  /// ([ProductMarks]) is keyed on its own. Where a row names several foods
+  /// the word counts for all of them: a missed match costs less than ordinary
+  /// milk covering a lactose-free recipe.
+  Future<Set<String>> _matchKeys(List<String> rows) async {
+    final plain = <String>[];
+    final keys = <String>{};
+    for (final row in rows) {
+      final marks = ProductMarks.of(row).marks;
+      marks.isEmpty
+          ? plain.add(row)
+          : keys.addAll(await _markedKeys(row, marks));
+    }
+    if (plain.isNotEmpty) {
+      keys.addAll((await _lookupService.lookupFromRaw(plain)).matchKeys);
+    }
+    return keys;
+  }
+
+  Future<Set<String>> _markedKeys(String row, Set<String> marks) async {
+    final result = await _lookupService.lookupFromRaw([row]);
+    final entries = {for (final entry in result.matched) entry.id: entry};
+    final rowWords = ProductMarks.of(row).words;
+    final keys = <String>{};
+    for (final key in result.matchKeys) {
+      final entry = entries[key];
+      final name = entry?.swedish ?? key;
+      final product = ProductMarks.of(name).words.join(' ');
+      if (entry != null && _carries(entry, marks)) {
+        keys.add(entry.id);
+      } else if (product.isNotEmpty && !_isTheMark(product, marks, rowWords)) {
+        // "Flora Plant (glutenfri)" is plant butter although only the entry
+        // says so.
+        keys.add(
+          await _keyOf({...marks, ...ProductMarks.of(name).marks}, product),
+        );
+      }
+    }
+    // A row must never vanish: the recipe would look covered without it.
+    return keys.isNotEmpty ? keys : {await _keyOf(marks, rowWords.join(' '))};
+  }
+
+  /// The parser reads "äggfri majonnäs" as egg and mayonnaise, and "risgrädde"
+  /// as rice and cream. A food the row also names by itself is kept.
+  static bool _isTheMark(
+    String product,
+    Set<String> marks,
+    List<String> rowWords,
+  ) {
+    final isMark =
+        marks.contains(product) ||
+        marks.contains('${product}fri') ||
+        (product == 'vetegluten' && marks.contains('glutenfri'));
+    return isMark &&
+        !rowWords.any(
+          (word) =>
+              word.startsWith(product) && !ProductMarks.isPlantDairy(word),
+        );
+  }
+
+  /// The id of the registry entry that is [product] and carries [marks], or a
+  /// text key ("laktosfri smör") that no ordinary product has.
+  Future<String> _keyOf(Set<String> marks, String product) async {
+    final unsaid = ProductMarks.join(
+      marks.difference(ProductMarks.of(product).marks),
+    );
+    final text = '$unsaid $product'.trim();
+    final result = await _lookupService.lookupFromRaw([text]);
+    for (final entry in result.matched) {
+      if (_carries(entry, marks)) return entry.id;
+    }
+    _textKeys.add(text);
+    return text;
+  }
+
+  /// Learned aliases are left out: they are collected from what users typed,
+  /// so one can tie "laktosfri kvarg" to the ordinary quark.
+  static bool _carries(IngredientData entry, Set<String> marks) =>
+      [
+        entry.swedish,
+        ...entry.aliasesSv,
+      ].any(
+        (name) =>
+            ProductMarks.join(ProductMarks.of(name).marks) ==
+            ProductMarks.join(marks),
+      );
 
   Future<List<IngredientMatchResult>> _matchWithResolver({
     required Set<String> selectedIngredientIds,
@@ -182,6 +276,11 @@ class IngredientMatchService extends BaseService {
         names[id] = data.swedish;
         continue;
       }
+      // The name search would show "laktosfri smör" as the ordinary butter.
+      if (_textKeys.contains(id)) {
+        names[id] = id;
+        continue;
+      }
       // ID might be an English name (from legacy normalization) — try lookup
       final byEnglish = await _ingredientRepository.findByName(
         id,
@@ -216,8 +315,7 @@ class IngredientMatchService extends BaseService {
     if (cached != null) return cached;
 
     try {
-      final lookupResult = await _lookupService.lookupFromRaw(rawIngredients);
-      final ids = lookupResult.matchKeys;
+      final ids = await _matchKeys(rawIngredients);
       if (ids.isNotEmpty) {
         _normalizationCache[cacheKey] = ids;
       }
@@ -233,5 +331,6 @@ class IngredientMatchService extends BaseService {
   @override
   Future<void> onDispose() async {
     _normalizationCache.clear();
+    _textKeys.clear();
   }
 }

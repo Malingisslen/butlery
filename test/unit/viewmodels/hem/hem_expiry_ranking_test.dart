@@ -188,6 +188,19 @@ void main() {
       expect(reads, 2);
     });
 
+    test('a row named as gluten-free does not count as the ordinary '
+        'product it was stored as', () async {
+      final pantry = HemPantryRead(
+        () async => [
+          _item('pasta (glutenfri)', 'pasta', 9),
+          _item('veganmajonnäs', 'mayonnaise', 9),
+          _item('ris', 'rice', 9),
+        ],
+      );
+
+      expect(await pantry.ingredientIds(), {'rice'});
+    });
+
     test(
       'a failed read reaches every caller and the next call retries',
       () async {

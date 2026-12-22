@@ -224,6 +224,35 @@ void main() {
       expect(result.first.matchPercent, closeTo(0.5, 1e-9));
     });
 
+    test('a row named as lactose-free is matched on its name, not on the '
+        "ordinary milk's id it was stored with (BUT-2637)", () async {
+      when(() => mockPantryRepository.getAll(userId)).thenAnswer(
+        (_) async => [
+          _pantryItem(
+            id: 'p1',
+            ingredientId: 'milk',
+            ingredientName: 'mjölk (laktosfri)',
+          ),
+          _pantryItem(id: 'p2', ingredientId: 'rice'),
+        ],
+      );
+      when(
+        () => mockMatchService.keysForNames(['mjölk (laktosfri)']),
+      ).thenAnswer((_) async => {'milk-lactose-free'});
+
+      Future<double> share(String milk) async =>
+          (await service.getMatchingRecipes(userId, [
+            _recipeWithNormalizedIngredients(
+              id: 'r1',
+              title: 'Risgrynsgröt',
+              normalized: [milk, 'rice'],
+            ),
+          ])).single.matchPercent;
+
+      expect(await share('milk'), closeTo(0.5, 1e-9));
+      expect(await share('milk-lactose-free'), closeTo(1, 1e-9));
+    });
+
     test(
       'should exclude recipes with zero ingredient overlap from the result',
       () async {

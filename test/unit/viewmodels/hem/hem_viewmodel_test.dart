@@ -167,6 +167,23 @@ void main() {
       expect(hemAllInPantry(_recipe('r'), {'a'}), isFalse);
       expect(hemAllInPantry(_recipe('r', normalized: []), {'a'}), isFalse);
     });
+
+    test('ordinary pasta at home does not cover a gluten-free row', () {
+      Recipe pasta(String row) =>
+          (RecipeBuilder()
+                ..id = 'r'
+                ..title = 'R'
+                ..ingredients = [row])
+              .build()
+            ..core.ingredientsNormalized = ['pasta'];
+
+      expect(hemAllInPantry(pasta('400 g pasta'), {'pasta'}), isTrue);
+      expect(
+        hemAllInPantry(pasta('400 g pasta (glutenfri)'), {'pasta'}),
+        isFalse,
+      );
+      expect(hemAllInPantry(pasta('400 g gf-pasta'), {'pasta'}), isFalse);
+    });
   });
 
   group('HemViewModel', () {
