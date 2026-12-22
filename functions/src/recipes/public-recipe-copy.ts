@@ -184,9 +184,15 @@ function embeddedPartList(value: unknown): Data[] | null {
 }
 
 /**
- * A Firebase Storage download URL for an object under the owner's own
- * `users/{uid}/` prefix. Anything else (another user's photo carried by a
- * copy, an outside host that would log every viewer's IP) is dropped.
+ * File names the app gives another user's photo when it copies it into the
+ * saver's folder (BUT-2618, `RecipePhotoCopier.sharedPrefix`).
+ */
+const COPIED_FROM_ANOTHER = /^recipes\/(thumbnails\/)?shared_/;
+
+/**
+ * A Firebase Storage download URL for the owner's own photo under
+ * `users/{uid}/`. Anything else (another user's photo, by link or copied into
+ * this folder, an outside host that would log every viewer's IP) is dropped.
  */
 export function isOwnStorageImage(url: unknown, uid: string): url is string {
   if (typeof url !== "string") return false;
@@ -206,7 +212,9 @@ export function isOwnStorageImage(url: unknown, uid: string): url is string {
   } catch {
     return false;
   }
-  return objectPath.startsWith(`users/${uid}/`) && !objectPath.includes("..");
+  const prefix = `users/${uid}/`;
+  if (!objectPath.startsWith(prefix) || objectPath.includes("..")) return false;
+  return !COPIED_FROM_ANOTHER.test(objectPath.slice(prefix.length));
 }
 
 /** A Firestore Timestamp, or null: anything else could carry a nested map. */

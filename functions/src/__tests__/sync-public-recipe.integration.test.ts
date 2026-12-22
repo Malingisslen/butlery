@@ -188,6 +188,22 @@ async function pure(): Promise<void> {
     "a path escaping the owner's prefix is not an own image",
     !isOwnStorageImage(ownImage(uid, "../../other/x.jpg"), uid),
   );
+  // BUT-2618: names from `RecipePhotoCopier`; its Dart test pins the same ones.
+  const friendsPhoto = buildPublicCopy(uid, "r", recipe(uid, {
+    imageUrls: [ownImage(uid, "shared_1.jpg"), ownImage(uid, "copy_1.jpg"), ownImage(uid)],
+    thumbnailUrl: ownImage(uid, "thumbnails/shared_1_thumb.jpg"),
+  }));
+  check(
+    "a photo copied from another user stays out, a copy of the owner's own stays in",
+    JSON.stringify(friendsPhoto.imageUrls) === JSON.stringify([ownImage(uid, "copy_1.jpg"), ownImage(uid)]) &&
+      friendsPhoto.thumbnailUrl === null,
+    JSON.stringify([friendsPhoto.imageUrls, friendsPhoto.thumbnailUrl]),
+  );
+  const ownThumb = ownImage(uid, "thumbnails/copy_1_thumb.jpg");
+  check(
+    "the thumbnail of the owner's own copy stays in",
+    buildPublicCopy(uid, "r", recipe(uid, { thumbnailUrl: ownThumb })).thumbnailUrl === ownThumb,
+  );
   check("a javascript: source URL is dropped", buildPublicCopy(uid, "r", recipe(uid, { sourceUrl: "javascript:alert(1)" })).sourceUrl === null);
   check("a photo import is a scan", isPhotoScan(recipe(uid, { sourceArtefact: { type: "photoOcr", payload: "x" } })));
   check("a web import is not a scan", !isPhotoScan(recipe(uid, { sourceArtefact: { type: "url", payload: "x" } })));

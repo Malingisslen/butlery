@@ -3,15 +3,24 @@
 // OfflineService.currentUserId, which the app never sets. Otherwise the view
 // would say "Allt är sparat" while changes wait.
 
+import 'dart:convert';
+
 import 'package:butlery/core/storage/drift/app_database.dart';
 import 'package:butlery/core/storage/drift/tables/sync_queue.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/services/offline/sync_queue_source.dart';
 import 'package:butlery/services/offline_service.dart';
+import 'package:butlery/services/recipe/recipe_photo_copier.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:mocktail/mocktail.dart';
+
+import '../../../infrastructure/factories/recipe_factory.dart';
+import '../../../infrastructure/mocks/repositories/mock_storage_repository.dart';
 
 class _MockOffline extends Mock implements OfflineService {}
 
@@ -109,6 +118,110 @@ void main() {
 
     verify(() => offline.announceRecipeDropped('r2')).called(1);
     verifyNever(() => offline.announceRecipeLeftQueue(any()));
+  });
+
+  group('Spara som kopia, BUT-2618', () {
+    String photo(String name) =>
+        'https://firebasestorage.googleapis.com/v0/b/'
+        'butlery-prod.firebasestorage.app/o/users%2Fu1%2Frecipes%2F$name'
+        '?alt=media&token=t';
+
+    late MockStorageRepository storage;
+    late OfflineSyncQueueSource source;
+
+    setUp(() async {
+      registerFallbackValue(Uint8List(0));
+      when(() => auth.currentUserId).thenReturn('u1');
+      when(() => offline.isOnline).thenReturn(false);
+      storage = MockStorageRepository();
+      when(
+        () => storage.uploadImageData(
+          imageData: any(named: 'imageData'),
+          userId: any(named: 'userId'),
+          path: any(named: 'path'),
+        ),
+      ).thenAnswer((_) async => photo('copied.jpg'));
+      when(() => storage.deleteImage(any())).thenAnswer((_) async => true);
+      source = OfflineSyncQueueSource(
+        offlineService: () => offline,
+        authRepository: () => auth,
+        messaging: () =>
+            throw StateError('no messaging repository in this test'),
+        photoCopier: () => RecipePhotoCopier(
+          storage: storage,
+          client: MockClient(
+            (_) async => http.Response.bytes([0xFF, 0xD8, 0xFF, 1], 200),
+          ),
+          isOnline: () => true,
+        ),
+      );
+      await db.recipeDao.upsertRecipe(
+        id: 'r1',
+        userId: 'u1',
+        recipeJson: jsonEncode(
+          RecipeFactory.build(
+            id: 'r1',
+            createdBy: 'u1',
+          ).copyWith(imageUrls: [photo('original.jpg')]).toJson(),
+        ),
+        needsSync: true,
+      );
+      await db.syncQueueDao.markPermanentlyFailed('op-1', reason: 'not-found');
+    });
+
+    Future<Map<String, List<String>>> storedImages() async => {
+      for (final row in await db.select(db.offlineRecipes).get())
+        row.id: Recipe.fromJson(
+          jsonDecode(row.recipeJson) as Map<String, dynamic>,
+        ).imageUrls,
+    };
+
+    test('the copy gets its own photo and the original keeps its', () async {
+      final change = (await source.watchChanges().first).needsUser.single;
+
+      await source.saveAsCopy(change, copyTitle: (t) => '$t (kopia)');
+
+      final images = await storedImages();
+      expect(images.remove('r1'), [photo('original.jpg')]);
+      expect(images.values.single, [photo('copied.jpg')]);
+    });
+
+    test('another account signing in during the photo copy stops the save, and '
+        'the failure stays', () async {
+      final change = (await source.watchChanges().first).needsUser.single;
+      when(
+        () => storage.uploadImageData(
+          imageData: any(named: 'imageData'),
+          userId: any(named: 'userId'),
+          path: any(named: 'path'),
+        ),
+      ).thenAnswer((_) async {
+        when(() => auth.currentUserId).thenReturn('u2');
+        return photo('copied.jpg');
+      });
+
+      await expectLater(
+        source.saveAsCopy(change, copyTitle: (t) => t),
+        throwsStateError,
+      );
+
+      expect((await storedImages()).keys, ['r1']);
+      final queued = await db.select(db.syncQueueEntries).get();
+      expect(queued.single.opId, 'op-1');
+      expect(queued.single.userId, 'u1');
+    });
+
+    test('a copy that could not be saved leaves no file behind', () async {
+      final change = (await source.watchChanges().first).needsUser.single;
+
+      await expectLater(
+        source.saveAsCopy(change, copyTitle: (_) => throw StateError('no')),
+        throwsStateError,
+      );
+
+      verify(() => storage.deleteImage(photo('copied.jpg'))).called(1);
+      expect((await storedImages()).keys, ['r1']);
+    });
   });
 
   settledTests();
