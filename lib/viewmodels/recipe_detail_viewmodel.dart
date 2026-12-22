@@ -650,6 +650,11 @@ class RecipeDetailViewModel extends BaseViewModel {
     if (!result.isSuccess || extracted == null) {
       return ReextractOutcome.failure;
     }
+    // A pasted text the AI read is re-read by the rules alone, which found no
+    // ingredients in it then either.
+    if (extracted.ingredients.isEmpty && _recipe.ingredients.isNotEmpty) {
+      return ReextractOutcome.failure;
+    }
 
     // Overwrite only the parsed fields; copyWith keeps id + createdAt, and we
     // re-pass the ORIGINAL sourceArtefact so the capture metadata is preserved.

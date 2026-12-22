@@ -5236,7 +5236,7 @@
     {
       "id": "flow-imp-2",
       "label": "Text/klistra in-import",
-      "description": "Inklistrad text (från extern app, klippbord eller efter social/URL-extraktion) körs genom samma regelbaserade textparser som fotoimporten — ingen skillnad mot foto-vägens parsning bortsett från att OCR-steget saknas.",
+      "description": "Inklistrad text (från extern app, klippbord eller efter social/URL-extraktion) körs genom samma regelbaserade textparser som fotoimporten — ingen skillnad mot foto-vägens parsning bortsett från att OCR-steget saknas. Hittar reglerna inga ingredienser i texten läser AI den en gång, om användaren har samtyckt till AI (BUT-2625).",
       "features": [
         "IMP-05"
       ],
@@ -5258,7 +5258,7 @@
         {
           "from": "vm-text-import",
           "to": "svc-import-manager",
-          "payload": "parseText() → autoParseMulti",
+          "payload": "parseText() → autoParseMulti (aiWhenNoIngredients, utom för text från fotoimporten)",
           "transport": "method-call",
           "verified": true
         },
@@ -5287,6 +5287,13 @@
           "from": "svc-text-import-strategy",
           "to": "svc-import-manager",
           "payload": "Recipe(s) med källartefakt (textPaste). Tillagningstiden kommer från `RecipeTimeExtractor` med strategins `_extractTime` som fallback (2026-08-05).",
+          "transport": "method-call",
+          "verified": true
+        },
+        {
+          "from": "svc-import-manager",
+          "to": "svc-llm-enhancement",
+          "payload": "Hela texten (PastedTextAiStrategy → structureRecipe), högst en gång per text och bara när reglerna läste den som ett enda recept utan ingredienser, med AI-samtycke. Inte för flera recept, text från fotoimporten eller en ensam länk. Hittar AI inga ingredienser står reglernas resultat kvar",
           "transport": "method-call",
           "verified": true
         },
@@ -5417,7 +5424,7 @@
         {
           "from": "v-smart-import",
           "to": "svc-import-manager",
-          "payload": "autoImport(url/text) via SmartImportViewModel",
+          "payload": "autoImport(url/text) via SmartImportViewModel; för inklistrad text med aiWhenNoIngredients, så att AI läser den en gång när reglerna inte hittar några ingredienser (som i flow-imp-2)",
           "transport": "method-call",
           "verified": true
         },

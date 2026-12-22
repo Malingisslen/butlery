@@ -221,6 +221,25 @@ void main() {
         expect(persisted!.imageUrls, ['extracted-1.jpg', 'extracted-2.jpg']);
       });
 
+      test('a recipe without ingredients can be re-read into one that still '
+          'has none (BUT-2625)', () async {
+        original = original.copyWith(ingredients: []);
+        when(
+          () => recipeService.updateRecipe(any()),
+        ).thenAnswer((_) async => true);
+        reimportAnswers(
+          () async =>
+              ImportManagerResult.success(extracted.copyWith(ingredients: [])),
+        );
+        final vm = buildViewModel();
+        addTearDown(vm.dispose);
+
+        final outcome = await vm.reextractFromSource(originalArtefact);
+
+        expect(outcome, ReextractOutcome.success);
+        expect(vm.recipe.title, 'Re-extracted Title');
+      });
+
       test('the old step headings do not stay on the re-read steps '
           '(BUT-2518)', () async {
         original = original.copyWith(
@@ -295,6 +314,22 @@ void main() {
           verifyNever(() => recipeService.updateRecipe(any()));
         },
       );
+
+      test('a re-read without ingredients never empties a recipe that has '
+          'them (BUT-2625)', () async {
+        reimportAnswers(
+          () async =>
+              ImportManagerResult.success(extracted.copyWith(ingredients: [])),
+        );
+        final vm = buildViewModel();
+        addTearDown(vm.dispose);
+
+        final outcome = await vm.reextractFromSource(originalArtefact);
+
+        expect(outcome, ReextractOutcome.failure);
+        expect(vm.recipe, original);
+        verifyNever(() => recipeService.updateRecipe(any()));
+      });
 
       test('updateRecipe returning false → failure, recipe unchanged', () async {
         when(

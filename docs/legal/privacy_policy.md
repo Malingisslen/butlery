@@ -55,7 +55,7 @@ We use on-device machine learning models for:
 
 These models run locally on your device. The input text, images, and audio processed by these models are **not transmitted to our servers** as part of model inference. The models themselves are downloaded from our content delivery network (Firebase Storage) once per version and verified by SHA-256 hash before use.
 
-Cloud-based AI processing (Gemini via Vertex AI) is used for recipe parsing from URLs and OCR enhancement. When you trigger these features, the input is sent to Google Cloud's Vertex AI within the EU: text to the `europe-west4` region (the Netherlands) and photos to Google's EU multi-region (`eu`). If the AI model is not available in one location, the other is used.
+Cloud-based AI processing (Gemini via Vertex AI) is used for recipe parsing from URLs, for pasted text in which the app itself finds no ingredients, and for OCR enhancement. When you trigger these features, the input is sent to Google Cloud's Vertex AI within the EU: text to the `europe-west4` region (the Netherlands) and photos to Google's EU multi-region (`eu`). If the AI model is not available in one location, the other is used.
 
 ## 6. Data retention
 
