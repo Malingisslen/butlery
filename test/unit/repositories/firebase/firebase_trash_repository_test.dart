@@ -21,8 +21,13 @@ import 'package:mock_exceptions/mock_exceptions.dart';
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
+import 'package:butlery/models/recipe/embedded_part.dart';
+import 'package:butlery/models/recipe/heirloom_metadata.dart';
+import 'package:butlery/models/recipe/recipe_owner_fields.dart';
 import 'package:butlery/models/recipe/recipe_serialization.dart';
+import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/recipe_personal_tag.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
@@ -560,5 +565,180 @@ void main() {
 
     expect((await recipesOf(_me).doc('r1').get()).exists, isTrue);
     expect((await trashOf(_me).get()).docs, isEmpty);
+  });
+
+  // BUT-2634: a copy an older app or a stale device made lacks what was kept
+  // from a shared recipe's members, so it is still in the owner's settings.
+  group('restoreRecipe with fields still kept in settings', () {
+    final added = DateTime.utc(2026, 9, 1, 8);
+    late TrashItem item;
+
+    DocumentReference<Map<String, dynamic>> keptOf(String uid, String id) =>
+        col(uid, FirestoreCollections.userSettings).doc('shared_recipe_$id');
+
+    /// Everything `RecipeOwnerFields.of` keeps, of a recipe the copy matches.
+    Map<String, dynamic> keptFields() => RecipeOwnerFields.of(
+      _ownRecipe('r1').core.copyWith(
+        rating: 4.5,
+        familyAverage: 4.8,
+        familyRatingCount: 2,
+        personalTagIds: const ['t1'],
+        personalTags: const [
+          RecipePersonalTag(tagId: 't1', name: 'Barnens', sources: ['manual']),
+        ],
+        relatedRecipeIds: const ['related-1'],
+        sourceArtefact: SourceArtefact(
+          type: SourceArtefactType.textPaste,
+          payload: 'Farmors text',
+          fetchedAt: added,
+        ),
+        heirloom: HeirloomMetadata(
+          sourceImageUrl: 'https://example.com/lapp.jpg',
+          writerName: 'Farmor',
+          addedAt: added,
+          addedByUserId: _me,
+        ),
+        embeddedParts: const [
+          EmbeddedPart(
+            heading: 'Sås',
+            sourceTitle: 'Min sås',
+            status: EmbeddedPartStatus.ready,
+            sourceRecipeId: 'own-sauce',
+          ),
+        ],
+        tagOverrides: const TagOverrides(addedTags: {'egen'}),
+      ),
+    );
+
+    /// A copy of `r1` as an app that does not know of the kept fields makes
+    /// it: what the members could read, with [change] on top.
+    Future<TrashItem> copyWithoutKept([
+      RecipeCore Function(RecipeCore core)? change,
+    ]) async {
+      final core = RecipeOwnerFields.sharedCore(
+        _ownRecipe('r1').core.copyWith(
+          rating: null,
+          personalTags: null,
+          personalTagIds: const ['t1'],
+          embeddedParts: const [
+            EmbeddedPart(
+              heading: 'Sås',
+              sourceTitle: 'Min sås',
+              status: EmbeddedPartStatus.ready,
+            ),
+          ],
+        ),
+      );
+      final copy = TrashItem.fromRecipe(
+        Recipe(
+          core: change == null ? core : change(core),
+          type: RecipeType.collaborative,
+          rev: 3,
+        ),
+        ownerId: _me,
+      );
+      await trashOf(_me).doc('r1').set(copy.toFirestore());
+      return copy;
+    }
+
+    setUp(() async {
+      item = await copyWithoutKept();
+      await keptOf(_me, 'r1').set({'recipeId': 'r1', 'core': keptFields()});
+    });
+
+    test('every kept field comes back and the settings row goes', () async {
+      final restored = await repository.restoreRecipe(item);
+
+      final stored = Recipe.fromMap(
+        'r1',
+        (await recipesOf(_me).doc('r1').get()).data()!,
+      );
+      for (final recipe in [restored, stored]) {
+        expect(RecipeOwnerFields.of(recipe.core), keptFields());
+        expect(recipe.type, RecipeType.personal);
+        expect(recipe.rev, 4);
+      }
+      expect((await keptOf(_me, 'r1').get()).exists, isFalse);
+      expect((await trashOf(_me).doc('r1').get()).exists, isFalse);
+    });
+
+    test("the copy's own values win over the kept ones", () async {
+      item = await copyWithoutKept(
+        (core) => core.copyWith(
+          rating: 2.0,
+          tagOverrides: const TagOverrides(removedTags: {'egen'}),
+        ),
+      );
+
+      final restored = await repository.restoreRecipe(item);
+
+      expect(restored.core.rating, 2.0);
+      expect(restored.core.tagOverrides?.addedTags, isEmpty);
+      expect(restored.core.tagOverrides?.removedTags, {'egen'});
+      expect(restored.core.heirloom?.writerName, 'Farmor');
+    });
+
+    test('given tags still replace the stored ones', () async {
+      final restored = await repository.restoreRecipe(
+        item,
+        tagResult: TagResult.failed(reason: 'probe'),
+      );
+
+      expect(restored.tagResult?.generatorVersion, 'failed');
+      expect(restored.core.rating, 4.5);
+    });
+
+    test("another recipe's and another user's kept fields stay", () async {
+      await keptOf(_me, 'r2').set({
+        'recipeId': 'r2',
+        'core': {'rating': 1.0},
+      });
+      await keptOf(_other, 'r1').set({
+        'recipeId': 'r1',
+        'core': {'rating': 1.0},
+      });
+
+      final restored = await repository.restoreRecipe(item);
+
+      expect(restored.core.rating, 4.5);
+      expect((await keptOf(_me, 'r2').get()).exists, isTrue);
+      expect((await keptOf(_other, 'r1').get()).exists, isTrue);
+    });
+
+    test('a refused restore keeps them', () async {
+      await storeRecipe(_me, _ownRecipe('r1', rev: 9));
+
+      await expectLater(
+        repository.restoreRecipe(item),
+        throwsA(isA<TrashItemGoneException>()),
+      );
+
+      expect((await keptOf(_me, 'r1').get()).data()!['core'], keptFields());
+    });
+
+    test('nothing is written when they cannot be read', () async {
+      whenCalling(Invocation.method(#get, null))
+          .on(keptOf(_me, 'r1'))
+          .thenThrow(
+            FirebaseException(plugin: 'firestore', code: 'unavailable'),
+          );
+
+      await expectLater(
+        repository.restoreRecipe(item),
+        throwsA(isA<Exception>()),
+      );
+
+      expect((await recipesOf(_me).doc('r1').get()).exists, isFalse);
+      expect((await trashOf(_me).doc('r1').get()).exists, isTrue);
+    });
+
+    test('a settings row nothing can be read from is left', () async {
+      await keptOf(_me, 'r1').set({'recipeId': 'r1', 'core': 'okänd form'});
+
+      await repository.restoreRecipe(item);
+
+      expect((await recipesOf(_me).doc('r1').get()).exists, isTrue);
+      expect((await keptOf(_me, 'r1').get()).exists, isTrue);
+    });
   });
 }
