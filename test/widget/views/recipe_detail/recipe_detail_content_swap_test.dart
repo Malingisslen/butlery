@@ -16,6 +16,7 @@ import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/cooking/substitution_safety_filter.dart';
 import 'package:butlery/services/cooking/substitution_suggestion_service.dart';
+import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/recipe/recipe_cooking_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/theme/app_theme.dart';
@@ -43,6 +44,7 @@ Future<void> _pump(
   required Recipe recipe,
   Set<String>? allergens = const {'mjölk'},
   bool writeSucceeds = true,
+  String userId = 'test_user',
 }) async {
   tester.view.physicalSize = const Size(420, 2400);
   tester.view.devicePixelRatio = 1.0;
@@ -57,6 +59,10 @@ Future<void> _pump(
     () => _service.updateIngredient(any(), any(), any()),
   ).thenAnswer((_) async => writeSucceeds);
   TestServiceLocator.registerMock<UnifiedRecipeService>(_service);
+  // RecipeFactory's recipes are created by 'test_user'.
+  TestServiceLocator.registerMock<PermissionService>(
+    MockFactory.createPermissionService(currentUserId: userId),
+  );
   final cooking = MockFactory.createRecipeCookingService();
   TestServiceLocator.registerMock<RecipeCookingService>(cooking);
 
@@ -196,10 +202,83 @@ void main() {
     },
   );
 
+  testWidgets('the confirmation offers Ångra, which restores the line', (
+    tester,
+  ) async {
+    await _pump(tester, recipe: own());
+    when(
+      () => _service.restoreIngredient(any(), any(), any(), any()),
+    ).thenAnswer((_) async => true);
+    await tester.tap(find.textContaining('Byt till').last);
+    await tester.pumpAndSettle();
+    // The mock does not write, so put the saved line where Ångra reads it.
+    _service.applyRecipeWriteToState(
+      own().copyWith(ingredients: ['500 g köttfärs', '2 dl havregrädde']),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Ångra'));
+    await tester.pumpAndSettle();
+
+    verify(
+      () => _service.restoreIngredient('swap-1', 1, '2 dl grädde', any()),
+    ).called(1);
+  });
+
+  testWidgets('an Ångra that cannot restore says so', (tester) async {
+    await _pump(tester, recipe: own());
+    when(
+      () => _service.restoreIngredient(any(), any(), any(), any()),
+    ).thenAnswer((_) async => false);
+    await tester.tap(find.textContaining('Byt till').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Ångra'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Bytet kunde inte ångras'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a line a swap would garble gets no row', (tester) async {
+    await _pump(
+      tester,
+      recipe: RecipeFactory.build(
+        id: 'swap-3',
+        ingredients: ['saften av 1 citron', '2 dl grädde'],
+      ),
+    );
+
+    expect(find.textContaining('Byt till'), findsOneWidget);
+  });
+
+  testWidgets('a write that throws tells the user', (tester) async {
+    await _pump(tester, recipe: own());
+    when(
+      () => _service.updateIngredient(any(), any(), any()),
+    ).thenAnswer((_) async => throw Exception('unavailable'));
+
+    await tester.tap(find.textContaining('Byt till').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ingrediensen gick inte att byta'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('another person\'s recipe offers no swap', (tester) async {
     final shared = RecipeFactory.buildShared(id: 'swap-2');
     expect(shared.isPersonal, isFalse);
     await _pump(tester, recipe: shared);
+
+    expect(find.textContaining('Byt till'), findsNothing);
+  });
+
+  testWidgets('a recipe another account created offers no swap', (
+    tester,
+  ) async {
+    await _pump(tester, recipe: own(), userId: 'someone-else');
 
     expect(find.textContaining('Byt till'), findsNothing);
   });

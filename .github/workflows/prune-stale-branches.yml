@@ -1,0 +1,33 @@
+name: Prune stale branches
+
+# Deletes branches whose work is finished for 14 days (Malin 2026-12-21). The
+# rules are in tools/prune_stale.mjs. Every deletion is logged with its sha; a
+# branch with a pull request can also be restored from that pull request.
+on:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only list what would be deleted'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: prune-stale-branches
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Prune
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: node tools/prune_stale.mjs remote $DRY_RUN

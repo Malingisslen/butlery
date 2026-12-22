@@ -1,5 +1,6 @@
 // lib/services/unified/helpers/recipe_content_operations.dart
 
+import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe/recipe_operations.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -37,6 +38,19 @@ class RecipeContentOperations {
         index,
         newIngredient,
       ),
+    );
+  }
+
+  Future<bool> restoreIngredient(
+    String recipeId,
+    int index,
+    String line,
+    RecipeIngredient? entry,
+  ) {
+    return _edit(
+      recipeId,
+      (recipe) =>
+          RecipeOperations.restoreIngredient(recipe, index, line, entry),
     );
   }
 

@@ -1,0 +1,146 @@
+name: Test guards proof
+
+# Runs the two test guards of test.yml against a historic range, to see each one
+# pass on a good change and fail on a bad one. The tools come from the ref the
+# run is dispatched from, the code under test from `base` and `head`.
+#
+#   fix-red  tools/check_fix_has_red_test.sh over base..head.
+#   planted  tools/mutation_probe.sh over base..head, in a checkout of head.
+#            `weaken` first empties every unit test that imports a changed lib/
+#            file, so this run is expected to go red.
+
+on:
+  workflow_dispatch:
+    inputs:
+      guard:
+        description: Guard to run
+        type: choice
+        options: [fix-red, planted]
+        required: true
+      base:
+        description: Base commit (SHA)
+        required: true
+      head:
+        description: Head commit (SHA)
+        required: true
+      title:
+        description: Pull request title (fix-red only)
+        required: false
+      weaken:
+        description: Empty the covering unit tests first (planted only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: '3.44.9'
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GUARD: ${{ inputs.guard }}
+      IN_BASE: ${{ inputs.base }}
+      IN_HEAD: ${{ inputs.head }}
+      TITLE: ${{ inputs.title }}
+      WEAKEN: ${{ inputs.weaken }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      # Copied out before any checkout of an older head can replace them.
+      - name: Keep this ref's tools
+        run: |
+          mkdir -p "$RUNNER_TEMP/tools"
+          cp tools/check_fix_has_red_test.sh tools/mutation_probe.sh \
+            tools/test_run_verdict.mjs "$RUNNER_TEMP/tools/"
+
+      - name: Resolve the range
+        run: |
+          base=$(git rev-parse --verify --end-of-options "$IN_BASE^{commit}")
+          head=$(git rev-parse --verify --end-of-options "$IN_HEAD^{commit}")
+          echo "BASE_SHA=$base" >> "$GITHUB_ENV"
+          echo "HEAD_SHA=$head" >> "$GITHUB_ENV"
+
+      - name: Check out head
+        if: env.GUARD == 'planted'
+        run: git checkout --quiet --detach "$HEAD_SHA"
+
+      - name: Plan
+        id: plan
+        run: |
+          if [ "$GUARD" = planted ]; then
+            bash "$RUNNER_TEMP/tools/mutation_probe.sh" --plan --range "$BASE_SHA" "$HEAD_SHA"
+          else
+            bash "$RUNNER_TEMP/tools/check_fix_has_red_test.sh" \
+              --plan --range "$BASE_SHA" "$HEAD_SHA" --title "$TITLE"
+          fi
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0 — BUT-790 SHA-pin
+        if: steps.plan.outputs.flutter == 'true'
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: 'stable'
+          cache: true
+
+      - uses: actions/setup-node@v4
+        if: steps.plan.outputs.node == 'true'
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: functions/package-lock.json
+
+      - name: Weaken the covering tests
+        if: env.GUARD == 'planted' && env.WEAKEN == 'true'
+        run: |
+          mb=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
+          declare -A imports=()
+          while read -r f; do
+            uri="package:butlery/${f#lib/}"
+            while read -r t; do
+              imports[$t]+="import '$uri';"$'\n'
+            done < <(grep -rlF -e "$uri'" -e "$uri\"" test/unit --include='*_test.dart' || true)
+          done < <(git diff --no-renames --name-only --diff-filter=AM "$mb" "$HEAD_SHA" -- 'lib/*.dart')
+          if [ ${#imports[@]} -eq 0 ]; then
+            echo "No unit test imports a changed lib file: nothing to weaken." >&2
+            exit 1
+          fi
+          # The imports stay, so the probe still picks these files.
+          for t in "${!imports[@]}"; do
+            {
+              echo "// ignore_for_file: unused_import"
+              printf '%s' "${imports[$t]}"
+              echo "import 'package:flutter_test/flutter_test.dart';"
+              echo
+              echo "void main() {"
+              echo "  test('weakened', () {});"
+              echo "}"
+            } > "$t"
+            echo "weakened $t"
+          done
+
+      - name: Install Flutter packages
+        if: env.GUARD == 'planted' && steps.plan.outputs.flutter == 'true'
+        run: flutter pub get
+
+      - name: Install function packages
+        if: env.GUARD == 'planted' && steps.plan.outputs.node == 'true'
+        working-directory: functions
+        run: npm ci
+
+      - name: Run the guard
+        run: |
+          rc=0
+          if [ "$GUARD" = planted ]; then
+            bash "$RUNNER_TEMP/tools/mutation_probe.sh" --range "$BASE_SHA" "$HEAD_SHA" \
+              --fail-on-survivor --report "$RUNNER_TEMP/probe.md" || rc=$?
+            [ -f "$RUNNER_TEMP/probe.md" ] && tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/probe.md"
+          else
+            bash "$RUNNER_TEMP/tools/check_fix_has_red_test.sh" \
+              --range "$BASE_SHA" "$HEAD_SHA" --title "$TITLE" | tee -a "$GITHUB_STEP_SUMMARY" || rc=$?
+          fi
+          exit $rc

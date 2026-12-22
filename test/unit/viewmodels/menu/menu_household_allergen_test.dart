@@ -133,7 +133,6 @@ void main() {
       expect(menuService.lastGenerateRecipes!.map((r) => r.id), ['safe']);
       // PM condition 1: the hidden count feeding the UI hint is populated.
       expect(generator.lastPoolStats?.hiddenByAllergenFilter, 1);
-      expect(generator.lastPoolStats?.trackedAllergenCount, 1);
     },
   );
 
@@ -339,8 +338,8 @@ void main() {
   );
 
   test(
-    'analytics: generation fires menu_recipes_hidden_by_household once, '
-    'with count + tracked allergens + pref source',
+    'BUT-2569: a generation that filtered on household allergens logs no '
+    'analytics event naming allergens',
     () async {
       stubHousehold();
       final analytics = MockAnalyticsService();
@@ -359,15 +358,16 @@ void main() {
 
       await generator.generateMenuFromPrompt('veckomeny');
 
-      final events = analytics.capturedEvents
-          .where((e) => e.name == 'menu_recipes_hidden_by_household')
-          .toList();
-      expect(events, hasLength(1));
-      expect(events.single.parameters, {
-        'hidden_count': 1,
-        'tracked_allergen_count': 1,
-        'pref_source': 'household',
-      });
+      // The filter did bite, so an event about it would have had its chance.
+      expect(generator.lastPoolStats?.hiddenByAllergenFilter, 1);
+      final logged = [
+        for (final e in analytics.capturedEvents)
+          '${e.name} ${e.parameters ?? ''}',
+      ].join('\n');
+      expect(
+        logged,
+        isNot(matches(RegExp('allerg|gluten|hidden|pref_source'))),
+      );
     },
   );
 
@@ -397,8 +397,6 @@ void main() {
           unresolvedMemberIds: const ['kid'],
         ),
       );
-      final analytics = MockAnalyticsService();
-      TestServiceLocator.registerSingleton<AnalyticsService>(analytics);
 
       // Must be proven free of the FLOOR allergens too, not just gluten —
       // with includeUnknownInMenu false, an unproven floor allergen is enough
@@ -430,20 +428,11 @@ void main() {
 
       await generator.generateMenuFromPrompt('veckomeny');
 
-      final events = analytics.capturedEvents
-          .where((e) => e.name == 'menu_recipes_hidden_by_household')
-          .toList();
-      expect(events, hasLength(1));
-      // Whole map, like the sibling test above — asserting only the two keys
-      // this test is "about" would let a regression in the third through.
-      expect(events.single.parameters, {
-        'hidden_count': 2,
-        'tracked_allergen_count': {
-          'gluten',
-          ...UserAllergenPreferences.defaults.trackedAllergens,
-        }.length,
-        'pref_source': 'householdIncomplete',
-      });
+      expect(
+        generator.lastPoolStats?.prefSource,
+        MenuPrefSource.householdIncomplete,
+      );
+      expect(generator.lastPoolStats?.hiddenByAllergenFilter, 2);
       // The direct proof of what reached the selection service, as every other
       // test in this file does it.
       expect(menuService.lastGenerateRecipes?.map((r) => r.id), ['safe']);

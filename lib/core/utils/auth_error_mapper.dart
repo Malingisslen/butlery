@@ -7,11 +7,18 @@ import 'package:butlery/core/l10n/app_locale.dart';
 ///
 /// [passwordSignIn] is true for a sign-in with an existing password account,
 /// where the guest list can only be refusing an unverified address.
+/// [passwordRecheck] is true when a signed-in person confirms their password,
+/// which the guest list lets through with a pass (BUT-2590).
 String mapAuthErrorToMessage(
   FirebaseAuthException e, {
   bool passwordSignIn = false,
+  bool passwordRecheck = false,
 }) {
-  final blocked = blockingRefusalMessage(e, passwordSignIn: passwordSignIn);
+  final blocked = blockingRefusalMessage(
+    e,
+    passwordSignIn: passwordSignIn,
+    passwordRecheck: passwordRecheck,
+  );
   if (blocked != null) return blocked;
   final l = AppLocale.current;
   return switch (e.code) {
@@ -52,6 +59,7 @@ String mapAuthErrorToMessage(
 String? blockingRefusalMessage(
   FirebaseAuthException e, {
   bool passwordSignIn = false,
+  bool passwordRecheck = false,
 }) {
   final l = AppLocale.current;
   final text = '${e.message.orEmpty()} $e';
@@ -59,7 +67,9 @@ String? blockingRefusalMessage(
     return l.errorSignupGateUnavailable;
   }
   if (text.contains('SIGNUP_EMAIL_UNVERIFIED')) {
-    return l.errorSignInEmailUnverified;
+    return passwordRecheck
+        ? l.errorPasswordRecheckRefused
+        : l.errorSignInEmailUnverified;
   }
   if (text.contains('SIGNUP_NOT_INVITED')) return l.errorSignupNotInvited;
   // Android hands over the code without the server's text, so the marker is
@@ -67,6 +77,7 @@ String? blockingRefusalMessage(
   // address. Anything else may be "not invited" or a gate that failed, and
   // the text has to be true for both (BUT-2471).
   if (e.code == 'blocking-function-error-response') {
+    if (passwordRecheck) return l.errorPasswordRecheckRefused;
     return passwordSignIn
         ? l.errorSignInEmailUnverified
         : l.errorSignupRefusedUnmarked;

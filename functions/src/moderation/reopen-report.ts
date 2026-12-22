@@ -131,6 +131,8 @@ export async function runReopenReportWithDb(
       status: "actioned",
       reviewRound: round,
       reopenedAt: Timestamp.fromDate(now),
+      // BUT-2566: an open case never expires.
+      expireAt: FieldValue.delete(),
       moderatorAction: standing ? action : FieldValue.delete(),
       // A takedown this round also stamps moderatorAction, so the app needs
       // the decision being reviewed apart from it.

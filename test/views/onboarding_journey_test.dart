@@ -19,6 +19,8 @@ import 'package:provider/provider.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/l10n/app_localizations_sv.dart';
+import 'package:butlery/views/onboarding/onboarding_allergen_page.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/account/age_verification_service.dart';
 import 'package:butlery/services/analytics_service.dart';
@@ -192,21 +194,9 @@ class _OnboardingBody extends StatelessWidget {
           child: Text('Välkommen till Butlery'),
         );
       case 2:
-        return SingleChildScrollView(
-          key: const Key('page_allergens'),
-          padding: const EdgeInsets.all(16),
-          child: Wrap(
-            spacing: 8,
-            children: AllergenPreferenceOptions.allergens.entries.map((e) {
-              final selected = viewModel.isAllergenSelected(e.key);
-              return FilterChip(
-                key: Key('allergen_${e.key}'),
-                label: Text(e.value),
-                selected: selected,
-                onSelected: (_) => viewModel.toggleAllergen(e.key),
-              );
-            }).toList(),
-          ),
+        return const KeyedSubtree(
+          key: Key('page_allergens'),
+          child: OnboardingAllergenPage(),
         );
       case 3:
       default:
@@ -406,15 +396,17 @@ void main() {
         expect(find.text('Sida 3 / 4'), findsOneWidget);
 
         // Toggle gluten — chip becomes selected, VM tracks it.
-        await tester.tap(find.byKey(const Key('allergen_gluten')));
+        final gluten = find.byKey(
+          const ValueKey('onboarding.allergen.gluten'),
+        );
+        await tester.ensureVisible(gluten);
+        await tester.tap(gluten);
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.text(AppLocalizationsSv().ownAllergenConsentAgree),
+        );
         await tester.pumpAndSettle();
         expect(viewModel.isAllergenSelected('gluten'), isTrue);
-        expect(
-          tester
-              .widget<FilterChip>(find.byKey(const Key('allergen_gluten')))
-              .selected,
-          isTrue,
-        );
 
         // Advance to import page — primary button becomes "Kom igång".
         await tester.tap(find.byKey(const Key('next')));
@@ -442,19 +434,17 @@ void main() {
         final skippedAt = captured[1] as DateTime?;
         expect(prefs, isNotNull);
         expect(prefs!.trackedAllergens, contains('gluten'));
+        expect(prefs.hasOwnConsent, isTrue);
         expect(
           skippedAt,
           isNull,
           reason: 'Finished from last page is not a skip',
         );
 
-        // Completed analytics fired with the selection counts.
+        // Completed analytics fired, saying nothing about allergies.
         verify(
           () => mockAnalyticsService.logEvent(
             name: 'onboarding_completed',
-            parameters: {
-              'allergen_count': 1,
-            },
           ),
         ).called(1);
 

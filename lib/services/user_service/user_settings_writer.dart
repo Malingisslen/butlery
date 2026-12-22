@@ -6,9 +6,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/menu_wish.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/nutrition/portion_size.dart';
-import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/repositories/interfaces/user_repository.dart';
-import 'package:butlery/services/family/own_allergen_share_mirror.dart';
 import 'package:butlery/services/social/profile_searchability_service.dart';
 import 'package:butlery/services/user_service/own_profile_port.dart';
 
@@ -20,16 +18,13 @@ class UserSettingsWriter {
     required OwnProfilePort port,
     required UserRepository repository,
     required ProfileSearchabilityService? Function() profileSearchability,
-    required OwnAllergenShareMirror allergenShareMirror,
   }) : _port = port,
        _repository = repository,
-       _profileSearchability = profileSearchability,
-       _allergenShareMirror = allergenShareMirror;
+       _profileSearchability = profileSearchability;
 
   final OwnProfilePort _port;
   final UserRepository _repository;
   final ProfileSearchabilityService? Function() _profileSearchability;
-  final OwnAllergenShareMirror _allergenShareMirror;
   String? _localeWritePending;
 
   /// See [UserService.setMinorSearchable].
@@ -160,53 +155,6 @@ class UserSettingsWriter {
     } catch (e) {
       AppLogger.error('❌ Failed to update notification settings', e);
       _port.setError(AppLocale.current.errorCouldNotUpdateNotificationSettings);
-    }
-  }
-
-  /// Update user's allergen preferences.
-  Future<bool> updateAllergenPreferences(
-    UserAllergenPreferences preferences,
-  ) async {
-    final userId = _port.userId;
-    if (userId == null || _port.profile == null) {
-      AppLogger.warning(
-        '⚠️ Cannot update allergen preferences - no current user',
-      );
-      return false;
-    }
-
-    try {
-      _port.setLoading(true);
-      _port.clearError();
-      AppLogger.info(
-        '🍽️ Updating allergen preferences for user: ${userId.maskedUserId}',
-      );
-
-      final sharedCopies = await _allergenShareMirror.sharesFor(
-        userId,
-        preferences,
-      );
-      await _repository.updateAllergenPreferences(
-        userId,
-        preferences,
-        sharedCopies: sharedCopies,
-      );
-
-      _port.profile = _port.profile!.copyWith(
-        allergenPreferences: preferences,
-      );
-
-      _port.cacheProfile(userId, _port.profile!);
-      _port.notifyListeners();
-
-      AppLogger.success('✅ Allergen preferences updated successfully');
-      return true;
-    } catch (e) {
-      AppLogger.error('❌ Failed to update allergen preferences', e);
-      _port.setError(AppLocale.current.errorCouldNotUpdateAllergenSettings);
-      return false;
-    } finally {
-      _port.setLoading(false);
     }
   }
 

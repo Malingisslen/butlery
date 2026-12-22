@@ -18,3 +18,26 @@
 | HM-12 | "Byt rätt" / "Byt förslag" i Ikväll-bandet är en rund konturad knapp med bara bytespilen (40 dp synlig, 48 dp träffyta), namnet kvar som semantiketikett och tooltip, så att raden "IKVÄLL · 45 MIN · 4 PORT." står på en rad vid 360 dp | Malin 2026-12-21, "B: rund knapp med bara pilen" (bilderna ikvall_B_ljust.png och ikvall_B_morkt.png) | BYGGT | `AppIconButton(outlinedOnInk: true)` med `outlinedOnInkIconButtonStyle` i button_themes.dart, använd i `HemTonightCard`; test hem_section_test.dart (ikon-only, 48 dp, eyebrow på en rad vid 360 dp) och app_icon_button_test.dart |
 | HM-13 | Kortet "Hur gick veckan?" och bandet "Förra veckans varor drogs av" står direkt under Ikväll-bandet på Hem, även en vecka utan kvarvarande middag | Plan hushållet del 8 (startskärmens mockup godkänd 2026-12-07), K13 | BYGGT | `HemWeekReview` i hem_week_review.dart, hem_section.dart (under HemFetchedAtLine och när ingen rätt finns ikväll); test test/widget/views/hem/week_review_test.dart, test/widget/views/hem/hem_section_week_review_test.dart |
 | HM-14 | Stämmer på kortet är Hems primärknapp (saffran), Ändra och Ångra är textknappar | Plan hushållet del 8 K13: "den som redan gäller Hem" | BYGGT | HeroButton i week_review_card.dart, filen i `_flowStarts` i test/architecture/primary_button_by_place_test.dart; ButleryTextButton för Ändra och Ångra |
+
+## Utseende
+
+Facit för hur Hem ser ut i ljust läge vid 360 dp. Malin godkände hela vyn 2026-12-22 (bilderna facit-hem-overst.png, facit-hem-rutnat.png och facit-hem-lista.png i /mnt/project-files/designglidning/, ej i repot). Mått är prototypens; mörkt läge följer appens befintliga mörka färger och är inte visat för henne.
+
+| ID | Löfte | Källa | Status | Bevis/Saknas |
+|---|---|---|---|---|
+| HM-15 | Ikväll är ett kort med rundade hörn (14), 16 från kanterna, cirka 156 högt vid 360 dp, med rättens foto | Malin 2026-12-22, kort "Ja, så ska Hem se ut" cmsg_01F5P6nMEdkertEC5ocVYr7SYSZbS87HqxTWbq4C5T2mhC | EJ BYGGT | Appen har ett band från kant till kant, cirka 190 högt |
+| HM-16 | Fotot på Ikväll är orört upptill och tonas mörkt nertill (från 30 % av höjden till 86 % mörkt), så att texten går att läsa | Malin 2026-12-22, samma kort som HM-15 | EJ BYGGT | Appen tonar hela fotot grönt |
+| HM-17 | Börja laga är en liten saffransknapp (36 hög, 48 dp träffyta) till höger om rättens namn | Malin 2026-12-22, samma kort som HM-15 | EJ BYGGT | Knappen ligger på egen rad |
+| HM-18 | Bytesknappen är en rund mörk halvgenomskinlig knapp (40) i kortets övre högra hörn; ersätter konturen i HM-12, resten av HM-12 gäller | Malin 2026-12-22, samma kort som HM-15 | EJ BYGGT | Appens knapp har kontur |
+| HM-19 | "Inte i kväll" är en mörk halvgenomskinlig knapp med text till vänster om bytesknappen | Malin 2026-12-22, samma kort som HM-15 | EJ BYGGT | Funktionen finns (S-93), utseendet är nytt |
+| HM-20 | Hushållets rad ligger mellan hälsningen och Ikväll | Malin 2026-12-22, samma kort som HM-15 | EJ BEVISAT | Raden finns (HM-08) men syns inte i testbilden |
+| HM-21 | Ordningen är flikar, sökfält, chips, hylla, "Dina recept · N", recept | Malin 2026-12-22, samma kort som HM-15 | EJ BYGGT | "Dina recept" ligger ovanför sökfältet |
+| HM-22 | Sökfältet är fyllt ljusgrönt utan kant, 44 högt, hörn 10; listknappen är en likadan ruta till höger om det. Gäller Hem; andra vyer frågas var för sig | Malin 2026-12-22, samma kort som HM-15 | EJ BYGGT | Appen har papper med mörk kant och listknappen på raden Dina recept |
+| HM-23 | Filter och sortering är gröntonade chips; sorteringens chip visar vald sortering, till exempel "Senast lagad" | Malin 2026-12-22, samma kort som HM-15 | DELVIS | Färgen stämmer; chipet säger "Sortera" |
+| HM-24 | Hyllans flikar är textflikar med mörkt streck under den valda, storlek 15, och recepten ligger i en vit ruta ut till kanterna | Malin 2026-12-22, samma kort som HM-15 | EJ BYGGT | Appen har orange streck, delad bredd och ingen vit ruta |
+| HM-25 | "Dina recept · N" är rubrik (17, fet) med vald sortering under och Välj som gröntonad knapp till höger | Malin 2026-12-22, samma kort som HM-15 | EJ BYGGT | Appen har en liten rad i versaler |
+| HM-26 | Receptkorten är vita med mjuk skugga, hörn 14, utan kant; gäller rutnät och lista på Hem och ersätter "papper med kant" (11 okt) där | Malin 2026-12-22, samma kort som HM-15 | EJ BYGGT | Appen har papper med kant |
+| HM-27 | Tid och betyg på receptkorten är små gröntonade piller, betyget med stjärna | Malin 2026-12-22, samma kort som HM-15 | EJ BYGGT | Appen har en textrad |
+| HM-28 | Recept utan foto får en ljusgrön platta med stor bokstav där fotot annars sitter, i rutnät, lista och hylla | Malin 2026-12-22, samma kort som HM-15 | EJ BYGGT | Rutnätet har en liten bokstavsruta |
+| HM-29 | Listan har ett eget vitt kort per recept, 8 mellan korten, foto 64 | Malin 2026-12-22, samma kort som HM-15 | EJ BYGGT | Appen har rader med linjer |
+| HM-30 | Testbilderna för Hem har receptfoton, hushållsraden och Inte i kväll, så att allt ovan syns | Malin 2026-12-22, samma kort som HM-15 | EJ BYGGT | Rutnätets recept saknar foto i dag |

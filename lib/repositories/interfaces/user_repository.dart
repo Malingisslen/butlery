@@ -14,6 +14,18 @@ export 'package:butlery/models/profile_field.dart';
 /// how many of the old household's weeks were copied to the person's own.
 typedef HomeHouseholdChange = ({bool changed, int weeksCopied});
 
+/// The consent behind the stored allergen list was given or withdrawn on
+/// another device since the edit's list was read; nothing was written.
+class AllergenConsentChangedException implements Exception {
+  const AllergenConsentChangedException(this.stored);
+
+  /// What the server holds.
+  final UserAllergenPreferences stored;
+
+  @override
+  String toString() => 'AllergenConsentChangedException';
+}
+
 /// Repository interface for user profile data operations and management.
 /// This interface extends the base Repository pattern to provide specialized
 /// user profile operations including profile management, statistics tracking,
@@ -136,14 +148,30 @@ abstract class UserRepository extends Repository<UserProfile> {
   /// One read of `users/{userId}`; the field is written by the server only.
   Future<DateTime?> fetchSessionsRevokedAt(String userId);
 
-  /// Update allergen preferences for a user, and in the SAME batch every
+  /// Update allergen preferences for a user, and in the SAME write every
   /// allergen share of theirs in [sharedCopies] (DPIA R4, BUT-2267): either
   /// both land or neither does, so a household never filters on a list its
   /// owner has already changed.
+  ///
+  /// [replaces] is the list the edit was built on. Throws
+  /// [AllergenConsentChangedException] when the stored consent is neither that
+  /// list's nor [preferences]' own, so an old copy on another device cannot
+  /// undo a withdrawal or empty a list. Null, for a withdrawal, overwrites
+  /// whatever is stored.
   Future<void> updateAllergenPreferences(
     String userId,
     UserAllergenPreferences preferences, {
+    required UserAllergenPreferences? replaces,
     List<HouseholdAllergenShare> sharedCopies = const [],
+  });
+
+  /// The evidence that the user gave or withdrew consent to storing their own
+  /// allergen list (BUT-2569). Kept apart from the list, because withdrawing
+  /// erases the record stored with it. Best effort: never throws.
+  Future<void> logOwnAllergenConsent(
+    String userId, {
+    required bool granted,
+    String? version,
   });
 
   /// BUT-1220: persist the one-time activity-feed hint flag with a targeted

@@ -9,6 +9,7 @@ import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:butlery/services/user_service.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -58,6 +59,8 @@ void main() {
     container = DIContainer();
     container.container.registerSingleton<BackupService>(backup);
     container.container.registerSingleton<ReportService>(reports);
+    // Samtycken also shows the user's own allergy row.
+    container.container.registerSingleton<UserService>(MockUserService());
     ServiceLocator.initialize(container);
   });
 

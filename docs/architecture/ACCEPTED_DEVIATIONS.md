@@ -6752,6 +6752,17 @@ Decided with the gate (ADR-0034; Malin 2026-10-24, "Lösenord med verifiering").
   on that one device; every later sign-in is refused". `signUpSessionOf` lets an unverified
   sign-in through while the account was created less than `SIGN_UP_SESSION_WINDOW_MS` (two
   minutes) ago; after that every unverified sign-in is refused.
+- **Superseded 2026-12-21 (BUT-2590), "after that every unverified sign-in is refused":**
+  `beforeSignInAllowlist` lets an unverified password sign-in through when `consumeSignInPass`
+  finds a valid pass (`system_rate_limits/{uid}_signInPass`, 60 seconds, deleted when read), or
+  when the account carries the `deletionScheduledFor` claim (Malin 2026-12-21, "Släpp igenom den
+  som redan är inloggad", "Ja, tillåt ångra i 7 dagar"). `issueSignInPass` gives a pass only to a
+  password session that is not revoked, on an account that is not disabled. The pass names the
+  account and not the session: whoever knows the password can use it within the 60 seconds, so a
+  squatter with a live session can admit another device until the owner resets the password.
+- **The pass is not in the Art. 15 export (BUT-2138's line for `system_rate_limits`).** It holds
+  two timestamps. An unspent pass stays until account erasure or `cleanupOldRateLimits`; one
+  written while the account is being erased stays until that cleanup (BUT-2590, 2026-12-21).
 - **An erased admin's uid stays on their invites until the invites expire** (BUT-2474, Malin
   2026-10-28). Each `signup_allowlist` document carries the inviting admin's uid in `invitedBy`,
   and the deletion cascade does not reach the collection. The document goes when it is used, when
@@ -8696,3 +8707,28 @@ account of a failed dish scrub.
 - A scheduled erasure counts an attempt when it starts, keeps its request until it is done, and
   gives up with the alert after three attempts, a run that threw or timed out included.
   "Radera nu" has no automatic retry; it raises the alert when a run it finished was incomplete.
+
+**2026-12-21 — the user's own allergy list needs a consent record (BUT-2569, Malin "Ja, bygg allt i rekommendationen").** The list in `users/{uid}/settings/preferences.allergenPreferences` is stored only together with `consentVersion` and `consentGrantedAt` in the same map. The app asks before the first choice, in onboarding and on Allergener & kost, and `FirebaseUserRepository.updateAllergenPreferences` and `completeOnboardingWithPreferences` refuse a list without the record. `firestore.rules` does not check it: only the owner reads or writes the document, so a hand-rolled client can only skip its owner's own question. A list stored without the record reads as nothing chosen (`UserAllergenPreferences.fromOwnSettings`) and filters nothing until its owner chooses again; there are no users before the test group (Malin 2026-12-21). Withdrawal deletes every household share first, since an emptied share reads as "no allergies", then the list and the record. A week's already chosen alternatives keep their `reasonKey` until the week is deleted (Malin 2026-12-21, "Ja, godkänn alla tre"). A save on Allergener & kost is a transaction that throws `AllergenConsentChangedException` when the stored consent is neither the one the edit was built on nor the one being written, so an old copy on another device cannot undo a withdrawal; it needs the server and fails offline. Two devices under the same consent still overwrite each other's list, last writer wins. The event `menu_recipes_hidden_by_household` and `allergen_count` on `onboarding_completed` are gone. Assessment: `docs/legal/dpia-own-allergens.md`.
+
+**2026-12-21 — imported recipes keep the whole page text and may be shown on the profile (BUT-2575, Malin "Hela sidan, som i dag" and "Allt, som i dag").** Offered: storing only the recipe's part of the page, and hiding the site's picture and steps on the profile. Malin kept both as built (ADR-0048 for the text). The policy names legitimate interest as the basis for the text and how long it is kept.
+
+## BUT-2566 — a closed report expires with its decision record (2026-12-21)
+
+- **Malin's call, 2026-12-21, "12 månader efter beslutet".** `recordDecision` gives the closed
+  report the `expireAt` of `moderation_decisions/{reportId}`, in the same transaction, and a
+  Firestore TTL on `reports.expireAt` deletes it. An unchanged re-close keeps the record's date.
+  `reopenReport` removes the date. The rules refuse `expireAt` from a client.
+- **A misattribution report gets no date.** `onMenuDishCreatorWrite` reads it to keep a disowned
+  name off the dish (BUT-2352). It stays until the reporter erases their account.
+- **SUPERSEDES, for a report deleted while closed only, "It names no other type, and the scope
+  is the decision rather than a first increment" (2026-09-20).** `onReportEvidenceLifecycle`
+  deletes `system_events/content_report_{reportId}` with such a report. No clock was added to
+  `cleanupOldSystemEvents`, and the row of an open report is left.
+- **A frozen text copy (BUT-2329) outlives the report.** Who reported it and what they wrote go
+  with the report.
+- **A hide older than its report is no longer seen by `anotherHideStands`.** Once report A and its
+  record have expired, reversing a later `profile_hidden` decision on the same person shows the
+  profile again, although A's decision was never changed.
+- **The first half of the ticket needed no change.** A reported group's name and description are
+  already copied (BUT-1842); its member list is not, and `handOverGroup` refuses while a report on
+  the group is open.

@@ -547,6 +547,13 @@ void main() {
           // Puts the profile in memory, as a load does.
           await userService.createOrUpdateProfile(displayName: 'Test User');
           written.clear();
+          when(
+            () => mockUserRepository.logOwnAllergenConsent(
+              any(),
+              granted: any(named: 'granted'),
+              version: any(named: 'version'),
+            ),
+          ).thenAnswer((_) async {});
 
           await userService.markOnboardingComplete();
           await userService.completeOnboardingWithPreferences(null);
@@ -554,7 +561,7 @@ void main() {
             const UserAllergenPreferences(
               trackedAllergens: {'milk'},
               trackedDietary: {},
-            ),
+            ).withOwnConsent(DateTime.utc(2026, 12, 21)),
           );
 
           expect(written, [
@@ -565,6 +572,70 @@ void main() {
               ProfileField.allergenPreferences,
             },
           ]);
+          // Only the call that stored a list recorded a grant.
+          verify(
+            () => mockUserRepository.logOwnAllergenConsent(
+              any(),
+              granted: true,
+              version: UserAllergenPreferences.currentConsentVersion,
+            ),
+          ).called(1);
+        });
+
+        test(
+          'a completion whose write fails logs no grant (BUT-2569)',
+          () async {
+            await userService.createOrUpdateProfile(displayName: 'Test User');
+            when(
+              () => mockUserRepository.saveProfile(
+                any(),
+                fields: any(named: 'fields'),
+              ),
+            ).thenThrow(StateError('offline'));
+            when(
+              () => mockUserRepository.logOwnAllergenConsent(
+                any(),
+                granted: any(named: 'granted'),
+                version: any(named: 'version'),
+              ),
+            ).thenAnswer((_) async {});
+
+            await expectLater(
+              userService.completeOnboardingWithPreferences(
+                const UserAllergenPreferences(
+                  trackedAllergens: {'milk'},
+                  trackedDietary: {},
+                ).withOwnConsent(DateTime.utc(2026, 12, 21)),
+              ),
+              throwsStateError,
+            );
+
+            verifyNever(
+              () => mockUserRepository.logOwnAllergenConsent(
+                any(),
+                granted: any(named: 'granted'),
+                version: any(named: 'version'),
+              ),
+            );
+          },
+        );
+
+        test('finishing the introduction with allergens but no consent '
+            'record writes nothing (BUT-2569)', () async {
+          await userService.createOrUpdateProfile(displayName: 'Test User');
+          written.clear();
+
+          await expectLater(
+            userService.completeOnboardingWithPreferences(
+              const UserAllergenPreferences(
+                trackedAllergens: {'milk'},
+                trackedDietary: {},
+              ),
+            ),
+            throwsStateError,
+          );
+
+          expect(written, isEmpty);
         });
 
         // Each passed or changed field reaches the write on its own, so a
@@ -2321,7 +2392,9 @@ void main() {
         ).thenAnswer((_) async {});
         when(
           () => mockUserRepository.fetchProfile('test_user_123'),
-        ).thenAnswer((_) async => testProfile);
+        ).thenAnswer(
+          (_) async => testProfile.copyWith(settingsMerged: true),
+        );
         await userService.initialize();
 
         final households = _MockHouseholdRepository();
@@ -2344,6 +2417,7 @@ void main() {
           () => mockUserRepository.updateAllergenPreferences(
             any(),
             prefs,
+            replaces: any(named: 'replaces'),
             sharedCopies: any(named: 'sharedCopies'),
           ),
         ).thenAnswer((_) async {});
@@ -2359,6 +2433,7 @@ void main() {
                     () => mockUserRepository.updateAllergenPreferences(
                       'test_user_123',
                       prefs,
+                      replaces: UserAllergenPreferences.none,
                       sharedCopies: captureAny(named: 'sharedCopies'),
                     ),
                   ).captured.single
@@ -2376,6 +2451,7 @@ void main() {
           () => mockUserRepository.updateAllergenPreferences(
             any(),
             any(),
+            replaces: any(named: 'replaces'),
             sharedCopies: any(named: 'sharedCopies'),
           ),
         );
