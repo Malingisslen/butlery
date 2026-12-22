@@ -10,6 +10,8 @@ import 'package:butlery/services/import/import_links.dart';
 import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/import/import_rate_limiter.dart';
 import 'package:butlery/services/import/import_strategy.dart';
+import 'package:butlery/services/import/models/ai_not_read.dart';
+import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
 import 'package:butlery/services/import/text_import_strategy.dart';
 import 'package:butlery/services/parsing/parse_event_logger.dart';
@@ -294,6 +296,79 @@ Grädda i våffeljärn tills gyllene.''';
       expect(spy.events.last.usedLlm, isFalse);
     },
   );
+
+  group('a text AI did not read says why', () {
+    ImportResult refused() => ImportResult.failure(
+      'AI was not asked',
+      metadata: AiNotRead.consentMissing.asMetadata,
+    );
+
+    test('beside what the rules found, on both paste screens', () async {
+      ai = _Strategy(refused);
+      final m = manager(rules(const []));
+
+      final batch = await m.autoParseMulti(paste, aiWhenNoIngredients: true);
+      expect(batch.results.single.aiNotRead, AiNotRead.consentMissing);
+      expect(batch.successfulRecipes.single.title, 'rules');
+
+      final one = await m.autoImport(paste, aiWhenNoIngredients: true);
+      expect(one.aiNotRead, AiNotRead.consentMissing);
+      expect(one.withoutAiNotRead().aiNotRead, isNull);
+      expect(one.withoutAiNotRead().recipe?.title, 'rules');
+
+      // A call that timed out may be paid for and still have read nothing.
+      ai = _Strategy(
+        () => ImportResult.failure(
+          'nej',
+          metadata: {'usedLlm': true, ...AiNotRead.unavailable.asMetadata},
+        ),
+      );
+      final slow = await manager(
+        rules(const []),
+      ).autoImport(paste, aiWhenNoIngredients: true);
+      expect(slow.aiNotRead, AiNotRead.unavailable);
+      expect(slow.metadata?['usedLlm'], isTrue);
+    });
+
+    test(
+      'also when a later strategy ends the import, but not on a recipe',
+      () async {
+        ImportManager after(ImportResult Function() last) =>
+            ImportManager.withStrategies(
+              MockPersonalRecipeOperations(),
+              [
+                _Strategy(refused, name: 'URL Import'),
+                _Strategy(last),
+              ],
+              eventLogger: spy,
+            );
+        const link = 'https://exempel.se/pasta';
+
+        expect(
+          (await after(
+            // Kept over the first failure, which carries the reason.
+            () => ImportResult.failure(
+              'nej',
+              errorCode: ImportErrorCode.noRecipeContent,
+            ),
+          ).autoImport(link)).aiNotRead,
+          AiNotRead.consentMissing,
+        );
+        expect(
+          (await after(
+            () => ImportResult.assistance(extractedText: 'text'),
+          ).autoImport(link)).aiNotRead,
+          AiNotRead.consentMissing,
+        );
+        expect(
+          (await after(
+            () => ImportResult.success(_recipe('r', ['3 ägg'])),
+          ).autoImport(link)).aiNotRead,
+          isNull,
+        );
+      },
+    );
+  });
 
   group('one recipe through autoImport, as Smart import does', () {
     test('no ingredients by the rules: the AI recipe is the answer, measured '

@@ -33261,6 +33261,66 @@ abstract class AppLocalizations {
   /// **'AI-tolkning kräver ditt samtycke. Du kan ge det under Integritet i inställningarna.'**
   String get llmAiConsentRequired;
 
+  /// BUT-2609: an import whose text AI did not read.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vill du att AI läser texten?'**
+  String get textAiConsentTitle;
+
+  /// BUT-2609: an import whose text AI did not read.
+  ///
+  /// In sv, this message translates to:
+  /// **'Appen hittade inget helt recept på egen hand. Säger du ja skickas texten till Google för att läsas. Ditt ja gäller AI-tolkning i appen tills du ändrar det under Integritet.'**
+  String get textAiConsentBody;
+
+  /// BUT-2609: an import whose text AI did not read.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ja, läs texten'**
+  String get textAiConsentAccept;
+
+  /// BUT-2609: an import whose text AI did not read.
+  ///
+  /// In sv, this message translates to:
+  /// **'Nej tack'**
+  String get textAiConsentDecline;
+
+  /// BUT-2609: an import whose text AI did not read.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ditt svar kunde inte sparas, så texten skickades inte. Försök igen.'**
+  String get textAiConsentSaveFailed;
+
+  /// BUT-2609: an import whose text AI did not read.
+  ///
+  /// In sv, this message translates to:
+  /// **'AI:n svarar inte just nu'**
+  String get textAiUnavailableTitle;
+
+  /// BUT-2609: an import whose text AI did not read.
+  ///
+  /// In sv, this message translates to:
+  /// **'Appen hittade inget helt recept på egen hand och AI:n kunde inte läsa texten. Försök igen om en stund.'**
+  String get textAiUnavailableBody;
+
+  /// BUT-2609: an import whose text AI did not read.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fortsätt utan AI'**
+  String get textAiGoOnWithout;
+
+  /// BUT-2609: an import whose text AI did not read.
+  ///
+  /// In sv, this message translates to:
+  /// **'AI-tolkningarna är slut'**
+  String get textAiQuotaTitle;
+
+  /// BUT-2609: an import whose text AI did not read.
+  ///
+  /// In sv, this message translates to:
+  /// **'Appen hittade inget helt recept på egen hand, och du har använt alla AI-tolkningar för den här gången. Du kan gå vidare utan AI.'**
+  String get textAiQuotaBody;
+
   /// Photo import: saving the AI consent failed, nothing was sent
   ///
   /// In sv, this message translates to:

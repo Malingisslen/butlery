@@ -12,6 +12,7 @@ import 'package:butlery/services/guest/guest_import_session.dart';
 import 'package:butlery/services/import/caption_rules_reader.dart';
 import 'package:butlery/services/import/import_strategy.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
+import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/text_import_strategy.dart';
 import 'package:butlery/services/import/youtube/youtube_import_strategy.dart';
@@ -250,6 +251,31 @@ void main() {
         await asked();
       },
     );
+
+    test('a text AI did not read says why', () async {
+      videos.answer = const YouTubeVideoText(
+        status: YouTubeVideoStatus.ok,
+        title: 'Pasta',
+        description: _loose,
+      );
+      llm.answer = const ImportFailure(
+        message: 'nej',
+        errorCode: ImportErrorCode.parsingFailed,
+        aiNotRead: AiNotRead.consentMissing,
+      );
+      final refused = await strategy().import(_watch);
+      expect(AiNotRead.of(refused.metadata), AiNotRead.consentMissing);
+
+      llm.error = StateError('zebra');
+      final failed = await strategy().import(_watch);
+      expect(AiNotRead.of(failed.metadata), AiNotRead.unavailable);
+
+      llm
+        ..error = null
+        ..answer = _aiFound(_recipe(ingredients: const [], steps: const []));
+      final read = await strategy().import(_watch);
+      expect(AiNotRead.of(read.metadata), isNull);
+    });
 
     test('an empty description goes straight to the screenshot', () async {
       describe('  \n ');

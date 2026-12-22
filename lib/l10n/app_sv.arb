@@ -18327,6 +18327,46 @@
   "@llmAiConsentRequired": {
     "description": "LLM error: the server refused because the user has not consented to AI processing"
   },
+  "textAiConsentTitle": "Vill du att AI läser texten?",
+  "@textAiConsentTitle": {
+    "description": "BUT-2609: an import whose text AI did not read."
+  },
+  "textAiConsentBody": "Appen hittade inget helt recept på egen hand. Säger du ja skickas texten till Google för att läsas. Ditt ja gäller AI-tolkning i appen tills du ändrar det under Integritet.",
+  "@textAiConsentBody": {
+    "description": "BUT-2609: an import whose text AI did not read."
+  },
+  "textAiConsentAccept": "Ja, läs texten",
+  "@textAiConsentAccept": {
+    "description": "BUT-2609: an import whose text AI did not read."
+  },
+  "textAiConsentDecline": "Nej tack",
+  "@textAiConsentDecline": {
+    "description": "BUT-2609: an import whose text AI did not read."
+  },
+  "textAiConsentSaveFailed": "Ditt svar kunde inte sparas, så texten skickades inte. Försök igen.",
+  "@textAiConsentSaveFailed": {
+    "description": "BUT-2609: an import whose text AI did not read."
+  },
+  "textAiUnavailableTitle": "AI:n svarar inte just nu",
+  "@textAiUnavailableTitle": {
+    "description": "BUT-2609: an import whose text AI did not read."
+  },
+  "textAiUnavailableBody": "Appen hittade inget helt recept på egen hand och AI:n kunde inte läsa texten. Försök igen om en stund.",
+  "@textAiUnavailableBody": {
+    "description": "BUT-2609: an import whose text AI did not read."
+  },
+  "textAiGoOnWithout": "Fortsätt utan AI",
+  "@textAiGoOnWithout": {
+    "description": "BUT-2609: an import whose text AI did not read."
+  },
+  "textAiQuotaTitle": "AI-tolkningarna är slut",
+  "@textAiQuotaTitle": {
+    "description": "BUT-2609: an import whose text AI did not read."
+  },
+  "textAiQuotaBody": "Appen hittade inget helt recept på egen hand, och du har använt alla AI-tolkningar för den här gången. Du kan gå vidare utan AI.",
+  "@textAiQuotaBody": {
+    "description": "BUT-2609: an import whose text AI did not read."
+  },
   "photoAiConsentSaveFailed": "Ditt svar kunde inte sparas, så fotot skickades inte. Försök igen.",
   "@photoAiConsentSaveFailed": {
     "description": "Photo import: saving the AI consent failed, nothing was sent"

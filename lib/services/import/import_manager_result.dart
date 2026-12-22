@@ -2,6 +2,7 @@
 
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/import/import_strategy.dart';
+import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/models/photo_ai_recipes.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
@@ -153,6 +154,26 @@ class ImportManagerResult {
       llmUse.isEmpty || metadata?['usedLlm'] == true
       ? this
       : ImportManagerResult._withMetadata(this, {...?metadata, ...llmUse});
+
+  /// Why AI could not read the text this import needed it for, or null.
+  AiNotRead? get aiNotRead => AiNotRead.of(metadata);
+
+  /// This result, saying that AI could not read the text. Null changes
+  /// nothing.
+  ImportManagerResult withAiNotRead(AiNotRead? reason) => reason == null
+      ? this
+      : ImportManagerResult._withMetadata(
+          this,
+          {...?metadata, ...reason.asMetadata},
+        );
+
+  /// The result to go on with once the user has been told.
+  ImportManagerResult withoutAiNotRead() => aiNotRead == null
+      ? this
+      : ImportManagerResult._withMetadata(
+          this,
+          {...metadata!}..remove(AiNotRead.metadataKey),
+        );
 
   /// This result without the page text a link import carries for the parser
   /// shadow comparison.

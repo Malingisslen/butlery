@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/viewmodels/text_import_viewmodel.dart';
 import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
@@ -139,6 +140,97 @@ void main() {
 
     tearDownAll(() async {
       await BaseUnitTest.teardownUnit();
+    });
+
+    group('a text AI did not read (BUT-2609)', () {
+      late AiNotRead? reason;
+      late int reads;
+      late bool saves;
+      late bool paid;
+      var granted = 0;
+
+      setUp(() {
+        reason = AiNotRead.consentMissing;
+        reads = 0;
+        granted = 0;
+        saves = true;
+        paid = false;
+        when(
+          () => mockImportManager.autoParseMulti(
+            any(),
+            preferredStrategy: any(named: 'preferredStrategy'),
+            options: any(named: 'options'),
+            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+          ),
+        ).thenAnswer((_) async {
+          reads++;
+          final recipe = RecipeFactory.build(
+            title: reason == null ? 'AI' : 'Reglerna',
+          );
+          return BatchImportResult(
+            results: [
+              ImportManagerResult.success(
+                recipe,
+              ).withLlmUse(paid ? {'usedLlm': true} : {}).withAiNotRead(reason),
+            ],
+            successfulRecipes: [recipe],
+            errors: const [],
+            totalProcessed: 1,
+            successCount: 1,
+            failureCount: 0,
+          );
+        });
+        viewModel
+          ..hasAiConsentOverride = (() async => false)
+          ..grantAiConsentOverride = () async {
+            granted++;
+            return saves;
+          }
+          ..updateInputText('Räksallad som mormor gjorde den');
+      });
+
+      test('waits for the answer, and a yes reads the text again', () async {
+        expect(await viewModel.parseText(), isFalse);
+        expect(viewModel.aiNotRead, AiNotRead.consentMissing);
+        expect(viewModel.hasError, isFalse);
+        expect(viewModel.parsedRecipe, isNull);
+
+        reason = null;
+        expect(await viewModel.readWithAi(), isTrue);
+        expect(granted, 1);
+        expect(viewModel.aiNotRead, isNull);
+        expect(viewModel.parsedRecipe?.title, 'AI');
+      });
+
+      test('a no keeps what the rules read', () async {
+        await viewModel.parseText();
+
+        expect(viewModel.goOnWithoutAi(), isTrue);
+        expect(viewModel.parsedRecipe?.title, 'Reglerna');
+        expect(viewModel.aiNotRead, isNull);
+        expect((granted, reads), (0, 1));
+      });
+
+      test('a new try after an answer that took too long asks the AI again, '
+          'and reading the same text does not', () async {
+        reason = AiNotRead.unavailable;
+        paid = true;
+        await viewModel.parseText();
+        await viewModel.parseText();
+        expect(reads, 1);
+
+        await viewModel.readWithAi();
+        expect(reads, 2);
+      });
+
+      test('a yes that could not be saved reads nothing', () async {
+        await viewModel.parseText();
+        saves = false;
+
+        expect(await viewModel.readWithAi(), isFalse);
+        expect(reads, 1);
+        expect(viewModel.error, contains('skickades inte'));
+      });
     });
 
     group('Initialization', () {

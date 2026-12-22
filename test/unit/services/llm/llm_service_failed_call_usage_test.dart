@@ -8,6 +8,7 @@ import 'package:butlery/models/account/user_consent.dart';
 import 'package:butlery/services/account/consent_service.dart';
 import 'package:butlery/services/import/import_rate_limiter.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
+import 'package:butlery/services/llm/llm_models.dart';
 import 'package:butlery/services/llm/llm_service.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,8 +30,11 @@ class _RecordingRateLimiter extends Fake implements ImportRateLimiter {
 }
 
 class _FakeConsentService extends Fake implements ConsentService {
+  _FakeConsentService({this.given = true});
+  final bool given;
+
   @override
-  Future<bool> hasConsent(ConsentPurpose purpose) async => true;
+  Future<bool> hasConsent(ConsentPurpose purpose) async => given;
 }
 
 class _FailedResult extends Fake
@@ -59,10 +63,13 @@ class _FailingCallable extends Fake implements HttpsCallable {
 class _FakeFunctions extends Fake implements FirebaseFunctions {
   _FakeFunctions(this.cost);
   final double cost;
+  int asked = 0;
 
   @override
-  HttpsCallable httpsCallable(String name, {HttpsCallableOptions? options}) =>
-      _FailingCallable(cost);
+  HttpsCallable httpsCallable(String name, {HttpsCallableOptions? options}) {
+    asked++;
+    return _FailingCallable(cost);
+  }
 }
 
 void main() {
@@ -99,6 +106,28 @@ void main() {
       expect(limiter.recorded, [LlmOperationType.ingredientLines]);
     },
   );
+
+  test('without AI consent nothing is sent, and the refusal says so by code, '
+      'which is what makes the import ask', () async {
+    final functions = _FakeFunctions(0.0012);
+    final refusing = LlmService(
+      rateLimiter: limiter,
+      consentService: _FakeConsentService(given: false),
+      functions: functions,
+    );
+
+    await expectLater(
+      refusing.structureRecipe(text: 'Pannkakor'),
+      throwsA(
+        isA<LlmException>().having(
+          (e) => e.code,
+          'code',
+          LlmException.aiConsentRequiredCode,
+        ),
+      ),
+    );
+    expect(functions.asked, 0);
+  });
 
   test('a kill-switch answer, which cost nothing, is not recorded', () async {
     final response = await serviceAnswering(0).structureRecipe(

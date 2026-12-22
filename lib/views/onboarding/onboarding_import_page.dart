@@ -22,6 +22,7 @@ import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
+import 'package:butlery/widgets/import/ai_not_read_dialog.dart';
 import 'package:butlery/widgets/onboarding/onboarding_parts.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
@@ -80,6 +81,11 @@ class _OnboardingImportContentState extends State<_OnboardingImportContent> {
     final cs = Theme.of(context).colorScheme;
     final l10n = context.l10n;
     final viewModel = context.watch<SmartImportViewModel>();
+    final failure = viewModel.lastResult is ImportNeedsUserHelp
+        ? l10n.errorImportFailed
+        : viewModel.phase == ImportPhase.error
+        ? viewModel.error
+        : null;
 
     return SingleChildScrollView(
       child: Column(
@@ -184,12 +190,12 @@ class _OnboardingImportContentState extends State<_OnboardingImportContent> {
             ),
           ],
 
-          // Error state
-          if (viewModel.phase == ImportPhase.error &&
-              viewModel.error != null) ...[
+          // Error state. The wizard has no screen for finishing a recipe by
+          // hand, so an import that needs it is told as a failed one.
+          if (failure != null) ...[
             const SizedBox(height: AppDimensions.space16),
             Text(
-              viewModel.error!,
+              failure,
               style: AppTextStyles.bodySmall.copyWith(color: cs.error),
             ),
             const SizedBox(height: AppDimensions.space4),
@@ -257,7 +263,15 @@ class _OnboardingImportContentState extends State<_OnboardingImportContent> {
     // request never resolves.
     AnalyticsService.tryLog(AnalyticsEvents.onboardingImportAttempted);
 
-    final result = await viewModel.startImport();
+    var result = await viewModel.startImport();
+    while (result is ImportAiNotRead) {
+      if (!mounted) return;
+      final readWithAi = await askAboutAiReading(context, result.reason);
+      if (!mounted) return;
+      result = readWithAi
+          ? await viewModel.readWithAi()
+          : await viewModel.goOnWithoutAi();
+    }
     if (!mounted) return;
 
     if (result is ImportSucceeded) {

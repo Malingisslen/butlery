@@ -27,6 +27,8 @@ import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/guest/guest_import_session.dart';
 import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/import/import_rate_limiter.dart';
+import 'package:butlery/services/import/import_strategy.dart';
+import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
 import 'package:butlery/services/llm/llm_service.dart';
 import 'package:butlery/services/parsing/ingredient_registry_service.dart';
@@ -175,7 +177,7 @@ void main() {
   group('the AI read of a paste (BUT-2625)', () {
     const paste = 'Räksallad som mormor gjorde den på midsommar';
 
-    Future<void> read() async =>
+    Future<ImportResult> read() async =>
         ImportRegistrations.pastedTextAi(userScope).import(paste);
 
     test('goes to the server with AI consent', () async {
@@ -187,8 +189,9 @@ void main() {
     test('sends nothing without AI consent', () async {
       await signInAs(anonymous: false);
       consent.ai = false;
-      await read();
+      final r = await read();
       expect(platform.sent, isEmpty);
+      expect(AiNotRead.of(r.metadata), AiNotRead.consentMissing);
     });
 
     test('the import manager the module builds sends it too', () async {
@@ -215,10 +218,13 @@ void main() {
       SharedPreferences.setMockInitialValues({
         'guest_imports_used_uid-1': ['a', 'b', 'c'],
       });
+      // A guest with none left is not asked for a consent that buys nothing.
+      consent.ai = false;
 
-      await read();
+      final r = await read();
 
       expect(platform.sent, isEmpty);
+      expect(AiNotRead.of(r.metadata), AiNotRead.quotaUsed);
     });
 
     test('sends a guest\'s paste until the three imports are used', () async {

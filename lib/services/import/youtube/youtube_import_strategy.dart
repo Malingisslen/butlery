@@ -22,6 +22,7 @@ import 'package:butlery/services/import/caption_rules_reader.dart';
 import 'package:butlery/services/import/fetchers/http_content_fetcher.dart';
 import 'package:butlery/services/import/import_strategy.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
+import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/post_text/post_text_cleaner.dart';
 import 'package:butlery/services/import/post_text/recipe_link_finder.dart';
@@ -195,13 +196,15 @@ class YouTubeImportStrategy extends ImportStrategy with ImportValidationMixin {
       AppLogger.warning(
         'YouTubeImportStrategy: AI step failed (${e.runtimeType})',
       );
-      return _screenshot(url);
+      return _screenshot(url, notRead: AiNotRead.unavailable);
     }
-    // No consent, a used-up quota and an answer without a recipe all leave
-    // the user with the same way forward.
     if (answer is! ImportSuccess ||
         !CaptionRulesReader.holdsRecipe(answer.recipe)) {
-      return _screenshot(url, llmUse: answer.llmUse);
+      return _screenshot(
+        url,
+        llmUse: answer.llmUse,
+        notRead: answer is ImportFailure ? answer.aiNotRead : null,
+      );
     }
     return _success(
       CaptionRulesReader.linkedOnly(answer.recipe, title, url),
@@ -249,12 +252,14 @@ class YouTubeImportStrategy extends ImportStrategy with ImportValidationMixin {
   static ImportNeedsScreenshot _screenshot(
     String url, {
     Map<String, dynamic> llmUse = const {},
+    AiNotRead? notRead,
   }) => ImportNeedsScreenshot(
     platform: 'YouTube',
     url: url,
     message: AppLocale.current.youtubeNoRecipeTitle,
     usedLlm: llmUse['usedLlm'] == true,
     llmCost: (llmUse['llmCost'] as num?)?.toDouble(),
+    aiNotRead: notRead,
   );
 
   static ImportFailure _failure(ImportErrorCode code, [String? message]) =>
