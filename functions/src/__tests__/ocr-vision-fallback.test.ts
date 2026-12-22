@@ -265,6 +265,26 @@ const cases: UnitCase[] = [
       assertEqual(r.modelId, MODEL_ID, "response modelId");
     },
   },
+  {
+    name: "a retry answered by another model is stamped that model's id",
+    fn: async () => {
+      const r = await runOcrRecipeImage({
+        data: ARGS,
+        ...okSeams(async () => ({
+          content: "Pannkakor: 3 dl mjölk, 2 ägg. Vispa ihop allt och stek.",
+          cost: 0.01,
+          modelId: VISION_MODEL,
+        })),
+        structureRecipe: async () => ({
+          success: true,
+          recipe: JSON.parse(RECIPE_JSON),
+          estimatedCost: 0.002,
+          modelId: "retry-model",
+        }),
+      });
+      assertEqual(r.modelId, "retry-model", "response modelId");
+    },
+  },
 ];
 
 runTests("ocr-vision-fallback", cases);
