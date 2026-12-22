@@ -2945,13 +2945,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get socialShared => 'Delat';
 
   @override
-  String get socialEditingTogether => 'Du redigerar tillsammans med andra';
-
-  @override
-  String get socialChangesSyncAutomatically =>
-      'Ändringar synkas automatiskt med andra deltagare';
-
-  @override
   String get socialActive => 'Aktiv';
 
   @override

@@ -442,8 +442,8 @@ void main() {
       expect(find.byType(RecipeFormCollabStatus), findsNothing);
     });
 
-    testWidgets('an edit of a shared recipe shows the collaboration banner '
-        'and badge', (tester) async {
+    testWidgets('an edit of a shared recipe shows the badge and does not '
+        'say that others edit it too', (tester) async {
       TestServiceLocator.registerMock<AuthService>(
         MockFactory.createAuthService(
           isAuthenticated: true,
@@ -469,7 +469,9 @@ void main() {
       await open(tester, EditRecipeViewForTest.of(shared));
 
       expect(find.byType(RecipeFormCollabBanners), findsOneWidget);
-      expect(find.text('Du redigerar tillsammans med andra'), findsOneWidget);
+      // BUT-2642: only the owner can write a recipe, so the banner that said
+      // so was never true.
+      expect(find.textContaining('tillsammans'), findsNothing);
       expect(find.text('Delat'), findsOneWidget);
     });
   });

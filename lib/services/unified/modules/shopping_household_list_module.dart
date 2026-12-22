@@ -15,12 +15,14 @@ class ShoppingHouseholdListModule {
     required List<UnifiedShoppingList> lists,
     required String? Function() getActiveListId,
     required Future<bool> Function(String listId) setActiveList,
+    required Future<void> Function(String goneListId) openAnotherListIfOpen,
     required void Function() notifyListeners,
     required JsonCacheHelper Function() getCacheHelper,
   }) : _feed = feed,
        _lists = lists,
        _getActiveListId = getActiveListId,
        _setActiveList = setActiveList,
+       _openAnotherListIfOpen = openAnotherListIfOpen,
        _notifyListeners = notifyListeners,
        _getCacheHelper = getCacheHelper;
 
@@ -28,6 +30,7 @@ class ShoppingHouseholdListModule {
   final List<UnifiedShoppingList> _lists;
   final String? Function() _getActiveListId;
   final Future<bool> Function(String listId) _setActiveList;
+  final Future<void> Function(String goneListId) _openAnotherListIfOpen;
   final void Function() _notifyListeners;
   final JsonCacheHelper Function() _getCacheHelper;
 
@@ -44,8 +47,12 @@ class ShoppingHouseholdListModule {
 
   void _onList(UnifiedShoppingList? list) {
     final arrived = list != null && _current?.ownerId != list.ownerId;
+    final left = list == null && _current != null;
     _current = list;
     reinsert();
+    if (left) {
+      unawaited(_openAnotherListIfOpen(UnifiedShoppingList.householdListId));
+    }
     _notifyListeners();
     if (arrived) unawaited(_preselect(list));
   }

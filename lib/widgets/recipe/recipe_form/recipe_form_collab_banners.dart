@@ -1,9 +1,8 @@
 // lib/widgets/recipe/recipe_form/recipe_form_collab_banners.dart
 //
 // What the recipe form shows only while a stored recipe is edited: the
-// collaborative-editing banner, the permissions banner and the badge in the
-// top bar. Needs `CollaborativeStatusViewModel` and `RecipeFormViewModel`
-// above it.
+// permissions banner and the badge in the top bar. Needs
+// `CollaborativeStatusViewModel` and `RecipeFormViewModel` above it.
 library;
 
 import 'package:flutter/material.dart';
@@ -22,40 +21,20 @@ class RecipeFormCollabBanners extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Selector<CollaborativeStatusViewModel, bool>(
-          selector: (_, vm) => vm
-              .getRecipeCollaborativeStatus(recipe.id, recipe)
-              .isCollaborative,
-          builder: (context, isCollaborative, child) {
-            if (!isCollaborative) return const SizedBox.shrink();
-
-            return CollaborativeIndicators.collaborativeBanner(
-              title: context.l10n.socialEditingTogether,
-              subtitle: context.l10n.socialChangesSyncAutomatically,
-              context: context,
-              contentId: recipe.id,
-              contentType: 'recipe',
-            );
-          },
-        ),
-        Selector<RecipeFormViewModel, String?>(
-          selector: (_, vm) => vm.editMode,
-          builder: (context, _, __) {
-            return CollaborativeIndicators.smartPermissionsBanner(
-              context: context,
-              viewModel: context.read<RecipeFormViewModel>(),
-            );
-          },
-        ),
-      ],
+    return Selector<RecipeFormViewModel, String?>(
+      selector: (_, vm) => vm.editMode,
+      builder: (context, _, __) {
+        return CollaborativeIndicators.smartPermissionsBanner(
+          context: context,
+          viewModel: context.read<RecipeFormViewModel>(),
+        );
+      },
     );
   }
 }
 
-/// Shared editing is carried by this label and the banner, not by a tinted
-/// bar.
+/// Says that the recipe is shared, never that others edit it: only the owner
+/// may write a recipe (`firestore.rules`).
 class RecipeFormCollabStatus extends StatelessWidget {
   const RecipeFormCollabStatus({super.key, required this.recipe});
 

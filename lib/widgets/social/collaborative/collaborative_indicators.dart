@@ -45,29 +45,6 @@ class CollaborativeIndicators {
     );
   }
 
-  /// Larger banner for collaborative context - WITH REAL PARTICIPANTS
-  static Widget collaborativeBanner({
-    required String title,
-    required String subtitle,
-    String? contentId,
-    String contentType = 'recipe',
-    Color? backgroundColor,
-    VoidCallback? onTap,
-    Widget? trailing,
-    BuildContext? context, // Needed to fetch real participants
-  }) {
-    return CollaborativeStatusWidgets.banner(
-      title: title,
-      subtitle: subtitle,
-      contentId: contentId,
-      contentType: contentType,
-      backgroundColor: backgroundColor,
-      onTap: onTap,
-      trailing: trailing,
-      context: context,
-    );
-  }
-
   /// Smart collaborative banner with ViewModel integration
   static Widget smartCollaborativeBanner({
     required BuildContext context,

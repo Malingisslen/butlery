@@ -4562,18 +4562,6 @@ abstract class AppLocalizations {
   /// **'Delat'**
   String get socialShared;
 
-  /// No description provided for @socialEditingTogether.
-  ///
-  /// In sv, this message translates to:
-  /// **'Du redigerar tillsammans med andra'**
-  String get socialEditingTogether;
-
-  /// No description provided for @socialChangesSyncAutomatically.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ändringar synkas automatiskt med andra deltagare'**
-  String get socialChangesSyncAutomatically;
-
   /// No description provided for @socialActive.
   ///
   /// In sv, this message translates to:

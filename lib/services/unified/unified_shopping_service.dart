@@ -128,6 +128,8 @@ class UnifiedShoppingService
         lists: _lists,
         getActiveListId: () => _activeListId,
         setActiveList: setActiveList,
+        openAnotherListIfOpen: (id) =>
+            _listManagement.openAnotherListIfOpen(id),
         notifyListeners: notifyListeners,
         getCacheHelper: () => cacheHelper,
       );
@@ -188,6 +190,9 @@ class UnifiedShoppingService
       getPersonalLists: () => personalLists,
       createCollaborativeList: createCollaborativeList,
       deleteList: deleteList,
+      moveOpenList: (from, to) async {
+        if (_activeListId == from) await setActiveList(to);
+      },
       createPersonalList: createPersonalList,
       confirmPersistedItemCount: _shoppingRepository.confirmPersistedItemCount,
       permissionService: _permissionService,
@@ -447,10 +452,21 @@ class UnifiedShoppingService
 
   void _startCollaborativeStream() {
     _collaborativeStreamSub?.cancel();
+    var streamedIds = <String>{};
     _collaborativeStreamSub = _shoppingRepository.collaborativeListsStream().listen(
       (collabLists) {
+        final openId = _activeListId;
+        final openWasStreamed = streamedIds.contains(openId);
+        streamedIds = {for (final list in collabLists) list.id};
         _lists.removeWhere((l) => l.isCollaborative);
         _lists.addAll(collabLists);
+        // Only a list an earlier snapshot held is known to be gone; one just
+        // created may not have reached the stream yet.
+        if (openId != null &&
+            openWasStreamed &&
+            !_lists.any((l) => l.id == openId)) {
+          unawaited(_listManagement.openAnotherListIfOpen(openId));
+        }
         notifyListeners();
       },
       onError: (Object e, StackTrace _) {
