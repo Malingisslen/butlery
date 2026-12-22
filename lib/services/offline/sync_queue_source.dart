@@ -17,6 +17,7 @@ import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/messaging_repository.dart';
 import 'package:butlery/services/offline/queued_change.dart';
 import 'package:butlery/services/offline_service.dart';
+import 'package:butlery/services/recipe/recipe_photo_copier.dart';
 import 'package:butlery/services/offline/sync_queue_reader.dart'
     if (dart.library.html) 'package:butlery/services/offline/sync_queue_reader_web.dart';
 
@@ -91,13 +92,15 @@ class OfflineSyncQueueSource extends SyncQueueSource {
     required this.offlineService,
     required this.authRepository,
     required this.messaging,
+    this.photoCopier = _none,
   });
 
   /// Nothing is wired: every read says nothing waits.
   const OfflineSyncQueueSource.unwired()
     : offlineService = _none,
       authRepository = _none,
-      messaging = _noMessaging;
+      messaging = _noMessaging,
+      photoCopier = _none;
 
   static Null _none() => null;
 
@@ -111,6 +114,8 @@ class OfflineSyncQueueSource extends SyncQueueSource {
   final AuthRepository? Function() authRepository;
 
   final MessagingRepository Function() messaging;
+
+  final RecipePhotoCopier? Function() photoCopier;
 
   ({OfflineService offline, String userId})? _signedIn() {
     try {
@@ -222,12 +227,35 @@ class OfflineSyncQueueSource extends SyncQueueSource {
     final signedIn = _signedIn();
     if (signedIn == null) return;
     final offline = signedIn.offline;
-    await saveQueuedChangeAsCopy(
-      offline.database,
-      signedIn.userId,
-      change,
-      copyTitle: copyTitle,
-    );
+    final copier = photoCopier();
+    final original = copier == null
+        ? null
+        : await readQueuedRecipe(offline.database, signedIn.userId, change);
+    // BUT-2618: the original's photos go with the original.
+    final photos = original == null
+        ? RecipePhotoCopies.none
+        : await copier!.copyFor(
+            original,
+            userId: signedIn.userId,
+            others: [original],
+          );
+    // The copy can take long enough for another account to sign in. The copied
+    // files stay: only their owner may delete them.
+    if (_signedIn()?.userId != signedIn.userId) {
+      throw StateError('The signed-in user changed during the save');
+    }
+    try {
+      await saveQueuedChangeAsCopy(
+        offline.database,
+        signedIn.userId,
+        change,
+        copyTitle: copyTitle,
+        withOwnPhotos: photos.applyTo,
+      );
+    } catch (_) {
+      await copier?.discard(photos);
+      rethrow;
+    }
     await offline.refreshSyncState();
     if (offline.isOnline) unawaited(offline.syncNow());
   }
