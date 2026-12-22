@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:butlery/viewmodels/recipe_form/clip_description.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -277,7 +278,9 @@ class _OnboardingImportContentState extends State<_OnboardingImportContent> {
       Navigator.of(context).pushNamed(
         Routes.manualEntry,
         arguments: {
-          'initialRecipe': result.recipe,
+          'initialRecipe': result.recipe.copyWith(
+            description: clipDescription(result.recipe.description),
+          ),
           // Keep the wizard flow: save pops back here, not out to a recipe detail.
           'navigateToDetailOnSave': false,
         },

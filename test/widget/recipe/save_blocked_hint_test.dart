@@ -17,6 +17,12 @@ void main() {
   testWidgets('each missing piece has its own sentence', (tester) async {
     final expected = {
       RecipeSaveBlocker.title: 'Skriv en titel för att kunna spara.',
+      RecipeSaveBlocker.titleTooShort: 'Titeln är för kort',
+      RecipeSaveBlocker.titleTooLong: 'Titeln är för lång',
+      RecipeSaveBlocker.titleNotAllowed: 'Titeln har ett ord som inte tillåts',
+      RecipeSaveBlocker.descriptionTooLong: 'Beskrivningen är för lång',
+      RecipeSaveBlocker.descriptionNotAllowed:
+          'Beskrivningen har ett ord som inte tillåts',
       RecipeSaveBlocker.ingredients:
           'Lägg till minst en ingrediens för att kunna spara.',
       RecipeSaveBlocker.instructions:

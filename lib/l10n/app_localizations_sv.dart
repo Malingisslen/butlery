@@ -21263,6 +21263,23 @@ class AppLocalizationsSv extends AppLocalizations {
       'Lägg till minst ett steg för att kunna spara.';
 
   @override
+  String get saveBlockedTitleTooShort => 'Titeln är för kort';
+
+  @override
+  String get saveBlockedTitleTooLong => 'Titeln är för lång';
+
+  @override
+  String get saveBlockedTitleNotAllowed =>
+      'Titeln har ett ord som inte tillåts';
+
+  @override
+  String get saveBlockedDescriptionTooLong => 'Beskrivningen är för lång';
+
+  @override
+  String get saveBlockedDescriptionNotAllowed =>
+      'Beskrivningen har ett ord som inte tillåts';
+
+  @override
   String saveBlockedStepTooLong(int n) {
     return 'Steg $n är för långt';
   }

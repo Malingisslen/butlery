@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/core/validators/form_validators.dart';
+import 'package:butlery/models/recipe/recipe_line_limits.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
@@ -165,8 +166,14 @@ class RecipeFormFields extends StatelessWidget {
             showWarning: viewModel.fieldsNeedingImprovement.contains('title'),
             validator: FormValidators.combine([
               FormValidators.required(l10n.recipeTitle),
-              FormValidators.minLength(3, l10n.recipeTitle),
-              FormValidators.maxLength(100, l10n.recipeTitle),
+              FormValidators.minLength(
+                RecipeLineLimits.titleMin,
+                l10n.recipeTitle,
+              ),
+              FormValidators.maxLength(
+                RecipeLineLimits.title,
+                l10n.recipeTitle,
+              ),
               viewModel.state.recipeTextCheck(l10n.recipeTitle),
             ]),
           ),
@@ -213,7 +220,10 @@ class RecipeFormFields extends StatelessWidget {
             textInputAction: TextInputAction.next,
             onChanged: viewModel.setDescription,
             validator: FormValidators.combine([
-              FormValidators.maxLength(500, l10n.recipeDescription),
+              FormValidators.maxLength(
+                RecipeLineLimits.description,
+                l10n.recipeDescription,
+              ),
               viewModel.state.recipeTextCheck(l10n.recipeDescription),
             ]),
           ),

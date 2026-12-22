@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-22): BUT-2611 sparande och ihopslagna rader
+
+Se `tasks/but-2611-plan.md`.
+
 # Aktiv plan (2026-12-21): BUT-2600 minderårigas profiler
 
 Se `tasks/but-2600-plan.md`.
