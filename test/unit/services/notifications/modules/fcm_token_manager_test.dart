@@ -217,6 +217,9 @@ void main() {
         verify(
           () => mockRepo.saveTokenToFirestore(any(), any()),
         ).called(greaterThanOrEqualTo(2));
+        // The device has one document: switching the old token off would
+        // switch off the one just saved.
+        verifyNever(() => mockRepo.removeOldToken(any(), any()));
 
         await controller.close();
       });
@@ -260,6 +263,19 @@ void main() {
           () => mockRepo.updateTokenTimestamp(any()),
         ).called(greaterThanOrEqualTo(1));
       });
+    });
+
+    test('a changed token found by a refresh stays active', () async {
+      await tokenManager.initialize();
+      mockMessaging.setFirebaseMessagingState(token: 'test-token-002');
+
+      await tokenManager.refreshToken();
+
+      final saved = verify(
+        () => mockRepo.saveTokenToFirestore(any(), captureAny()),
+      ).captured.last;
+      expect(saved, containsPair('token', 'test-token-002'));
+      verifyNever(() => mockRepo.removeOldToken(any(), any()));
     });
 
     group('Error Handling', () {
