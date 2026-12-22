@@ -61,7 +61,10 @@ class NutritionStrip extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    line,
+                    // Said first, so a narrow screen never cuts it off.
+                    viewModel.stripBasis == NutritionBasis.wholeRecipe
+                        ? '${context.l10n.nutritionBasisWhole} · $line'
+                        : line,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.bodyMedium.copyWith(
