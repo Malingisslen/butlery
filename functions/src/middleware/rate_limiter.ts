@@ -296,6 +296,15 @@ export const RATE_LIMIT_CONFIGS: Record<string, RateLimitConfig> = {
     dailyLimit: 10,
   },
 
+  // BUT-2590: one per password re-check on an unverified account, so a few
+  // mistyped passwords fit.
+  issueSignInPass: {
+    maxTokens: 10,
+    refillRate: 10,
+    refillIntervalMs: 3600000, // 1 hour
+    dailyLimit: 30,
+  },
+
   // BUT-2222: called once each time "Mina anmälningar" loads.
   getMyReportOutcomes: {
     maxTokens: 20,

@@ -12,7 +12,7 @@
  * again. That year was written by the client, which is what ADR-0002 stopped
  * trusting; the audit row records that it came from this backfill.
  *
- * Only an adult year (18+) is granted. A stored year that makes the account a
+ * Only a year past the one the person turns 18 is granted, as in `ageVerdict`. A stored year that makes the account a
  * minor, under 15, two locations that disagree, or no stored year at all is
  * left untouched and counted: a minor also needs `isMinor` and search
  * suppression, which onboarding applies and this script does not.
@@ -72,7 +72,7 @@ function classify(years, currentYear) {
   }
   const age = currentYear - birthYear;
   if (age < MIN_AGE_YEARS) return { outcome: "under15" };
-  if (age < AGE_OF_MAJORITY_YEARS) return { outcome: "minor" };
+  if (age <= AGE_OF_MAJORITY_YEARS) return { outcome: "minor" };
   return { outcome: "grant", birthYear };
 }
 

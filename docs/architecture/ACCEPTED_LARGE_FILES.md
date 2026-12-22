@@ -40,7 +40,7 @@ Domain models with serialization, factory methods, schema migration. Splitting f
 | `realtime_recipe.dart` | 591 | Realtime collaboration recipe model |
 | `ingredient_data.dart` | 530 | Ingredient data model — nutritional properties, Swedish/English names |
 | `shared_recipe.dart` | 592 | Shared recipe model with denormalized metadata and copy-on-write mixins |
-| `user_profile.dart` | 939 | Core user profile model — social fields, settings, notification prefs, serialization. Row refreshed 2026-12-20 (was recorded at 927). |
+| `user_profile.dart` | 943 | Core user profile model — social fields, settings, notification prefs, serialization. Row refreshed 2026-12-20 (was recorded at 927). |
 
 ## Infrastructure Mixins
 
@@ -65,7 +65,8 @@ Tightly coupled to base classes. Extraction yields only 15-25% reduction while a
 | `firebase_recipe_repository.dart` | 983 | Recipe CRUD + sync/caching — module-extracted (tag/query/gdpr-export ops) per BUT-536 (was 931, drifted to 1104, now 998). Refreshed 2026-12-09: 978 before the källtext follow-ups and 983 after they added `deleteSourceText`. |
 | `base_shared_content_repository.dart` | 834 | Base class for shared content metadata |
 | `firebase_storage_repository.dart` | 682 | Storage operations — upload, resize, cache |
-| `firebase_user_repository.dart` | 1292 | User profile CRUD + settings + GDPR cascade methods (BUT-498). Row refreshed 2026-12-20 (was recorded at 1265). |
+| `firebase_user_repository.dart` | 1337 | User profile CRUD + settings + GDPR cascade methods (BUT-498). Row refreshed 2026-12-20 (was recorded at 1265). |
+| `firebase_household_allergen_share_repository.dart` | 518 | Allergen shares under consent, so the guards stay in one file (BUT-2569) |
 | `firebase_ingredient_repository.dart` | 717 | Ingredient CRUD + batch operations |
 | `firebase_friends_repository.dart` | 522 | Explicit facade coordinating three focused sub-repositories |
 | `firebase_data_export_repository.dart` | 1412 | Read-only GDPR export gateway — funnels residual-collection reads through one ownership-guarded query helper (`_guardSelfExport`/`_queryList`). Transitional-by-design per BUT-501 (shrinks as typed `exportXxxByUser` repos grow); cohesive one-method-per-collection, splitting would scatter the single ownership choke-point. +80 from BUT-1450 notification analytics. +94 from BUT-1774/1775/1798 (shared_content legs repointed, and the shopping-list leg that had never been exported at all). +69 from BUT-1832 (the per-poll vote probe, its read budget and its failure logging). +26 from BUT-1957 (the `users/{uid}/notifications` export leg). +72 from BUT-1992 (three `users/{uid}` export legs the deletion cascade already erased, and the settings read widened from one document to its collection). Row refreshed 2026-09-16 (BUT-1693 added the household-allergen-share export leg). Row refreshed 2026-10-09 (BUT-1701 `countConversations`, BUT-2114 `exportLikesByUser`). +18 from BUT-907 (the `users/{uid}/trash` export leg). Row refreshed 2026-10-09 (BUT-2082 `exportRecipeTitles`). Row refreshed 2026-10-19 (BUT-2413 replaced the per-poll vote probe with `exportPollVotesByUser`). +18 from BUT-2486 part 5 (the `users/{uid}/meal_boxes` export leg). |
@@ -164,7 +165,7 @@ Intentionally centralized reference data.
 | `ingredient_normalizer.dart` | 536 | Ingredient name normalization — lookup tables |
 | `swedish_pluralization.dart` | 545 | Swedish pluralization rules |
 | `code_lexicon_provider.dart` | 526 | Large static lexicon constant (menu-code entries); splitting loses the lookup locality |
-| `social_module.dart` | 769 | DI wiring module — pure registration, no business logic; grows with every new social service |
+| `social_module.dart` | 776 | DI wiring module — pure registration, no business logic; grows with every new social service |
 | `app_router.dart` | 768 | Centralized routing config — grows with every new screen; splitting would scatter route definitions |
 
 ## Views / Widgets

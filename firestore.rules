@@ -2385,8 +2385,9 @@ service cloud.firestore {
     match /household_allergen_shares/{shareId} {
       function allergenShareValid(d) {
         return d.keys().hasOnly(['householdId', 'userId', 'trackedAllergens',
-                 'trackedDietary', 'includeUnknownInMenu', 'consentGranted',
-                 'consentVersion', 'consentGrantedAt', 'updatedAt'])
+                 'trackedDietary', 'includeUnknownInMenu', 'noAllergies',
+                 'consentGranted', 'consentVersion', 'consentGrantedAt',
+                 'updatedAt'])
           && d.keys().hasAll(['householdId', 'userId', 'trackedAllergens',
                  'trackedDietary', 'includeUnknownInMenu', 'consentGranted',
                  'consentVersion', 'consentGrantedAt'])
@@ -2398,6 +2399,9 @@ service cloud.firestore {
           && d.trackedAllergens is list && d.trackedAllergens.size() <= 50
           && d.trackedDietary is list && d.trackedDietary.size() <= 20
           && d.includeUnknownInMenu is bool
+          // "I have no allergies" cannot stand beside a listed allergen.
+          && (!('noAllergies' in d) || d.noAllergies == false
+              || (d.noAllergies == true && d.trackedAllergens.size() == 0))
           && d.consentGranted == true
           && d.consentVersion is string
           && d.consentVersion.size() > 0 && d.consentVersion.size() <= 20
@@ -4715,7 +4719,9 @@ service cloud.firestore {
         // BUT-2330: `moderatorAction` is stamped by a moderator's takedown,
         // so a reporter must not be able to file a report that already
         // carries one. BUT-1528: the same for the reopen's round and time.
-        && !request.resource.data.keys().hasAny(['moderatorAction', 'reviewRound', 'reopenedAt', 'reopenedDecision'])
+        // BUT-2566: `expireAt` arms the TTL, so a planted one would delete the
+        // report before anyone reviewed it.
+        && !request.resource.data.keys().hasAny(['moderatorAction', 'reviewRound', 'reopenedAt', 'reopenedDecision', 'expireAt'])
         && (
           request.resource.data.reason == 'misattribution'
           || !exists(/databases/$(database)/documents/users/$(request.auth.uid)/report_throttle/$(request.resource.data.contentOwnerId))
@@ -4729,7 +4735,7 @@ service cloud.firestore {
       // `reopenReport` function.
       allow update: if isAdmin()
         && cannotModify(['reporterId', 'contentType', 'contentId', 'dishId', 'createdAt',
-                          'reviewRound', 'reopenedAt', 'reopenedDecision'])
+                          'reviewRound', 'reopenedAt', 'reopenedDecision', 'expireAt'])
         && (
           (resource.data.status == 'new'
              && request.resource.data.status in ['new', 'in_review'])

@@ -132,11 +132,6 @@ abstract final class AnalyticsEvents {
   // on top of it. Parameter: `outcome` (merged, same_dish, lost); no uid,
   // name or week.
   static const householdWeekMerged = 'household_week_merged';
-  // BUT-1464 follow-up: fired once per generation when household allergen
-  // filtering shrinks the candidate pool, carrying the hidden-count and the
-  // preference source — the "how often does allergen filtering bite" signal.
-  static const menuRecipesHiddenByHousehold =
-      'menu_recipes_hidden_by_household';
   static const menuGenerationStarted = 'menu_generation_started';
   static const menuGenerationFailed = 'menu_generation_failed';
   // BUT-2157: "Avbryt planeringen" stopped a generation. Not a failure.

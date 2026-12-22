@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/models/user_profile.dart';
 
 void main() {
   group('UserAllergenPreferences.fromFirestore', () {
@@ -217,4 +220,129 @@ void main() {
       });
     },
   );
+
+  group('own consent record (BUT-2569)', () {
+    const list = UserAllergenPreferences(
+      trackedAllergens: {'gluten'},
+      trackedDietary: {},
+    );
+    final at = DateTime.utc(2026, 12, 21, 9, 30);
+
+    test('survives the Firestore map and the JSON profile cache', () {
+      final consented = list.withOwnConsent(at);
+
+      final decoded = jsonDecode(jsonEncode(consented.toFirestore()));
+      final back = UserAllergenPreferences.fromFirestore(
+        decoded as Map<String, dynamic>,
+      );
+
+      expect(back.consentGrantedAt, at);
+      expect(
+        back.consentVersion,
+        UserAllergenPreferences.currentConsentVersion,
+      );
+      expect(back.hasOwnConsent, isTrue);
+      expect(back, consented);
+    });
+
+    test('is written as null to the own settings and omitted elsewhere', () {
+      expect(list.toFirestore().containsKey('consentVersion'), isFalse);
+      expect(list.toFirestore().containsKey('consentGrantedAt'), isFalse);
+
+      final own = list.toOwnSettings();
+      expect(own.containsKey('consentVersion'), isTrue);
+      expect(own.containsKey('consentGrantedAt'), isTrue);
+      expect(own['consentVersion'], isNull);
+      expect(own['consentGrantedAt'], isNull);
+    });
+
+    test('toOwnSettings carries a set record through', () {
+      final own = list.withOwnConsent(at).toOwnSettings();
+
+      expect(own['consentVersion'], isNotNull);
+      expect(own['consentGrantedAt'], at.toIso8601String());
+    });
+
+    test('consent is needed for a tracked list without a whole record', () {
+      expect(list.needsOwnConsent, isTrue);
+      expect(UserAllergenPreferences.none.needsOwnConsent, isFalse);
+      expect(list.withOwnConsent(at).needsOwnConsent, isFalse);
+      final undated = UserAllergenPreferences.fromFirestore(const {
+        'trackedAllergens': ['gluten'],
+        'consentVersion': 'v1',
+        'consentGrantedAt': 'not a date',
+      });
+      expect(undated.needsOwnConsent, isTrue);
+    });
+
+    test('withoutChoices empties both lists and the record only', () {
+      final cleared = const UserAllergenPreferences(
+        trackedAllergens: {'gluten'},
+        trackedDietary: {'vegansk'},
+        showOnDetail: false,
+        includeUnknownInMenu: false,
+      ).withOwnConsent(at).withoutChoices();
+
+      expect(cleared.hasAnyPreferences, isFalse);
+      expect(cleared.hasOwnConsent, isFalse);
+      expect(cleared.showOnDetail, isFalse);
+      expect(cleared.includeUnknownInMenu, isFalse);
+    });
+  });
+
+  group('reading the own settings (BUT-2569)', () {
+    const unconsented = <String, dynamic>{
+      'trackedAllergens': ['gluten'],
+      'trackedDietary': ['vegansk'],
+      'showOnDetail': false,
+      'showCoverage': false,
+      'includeUnknownInMenu': false,
+    };
+    const consented = <String, dynamic>{
+      ...unconsented,
+      'consentVersion': 'v1',
+      'consentGrantedAt': '2026-12-21T09:30:00.000Z',
+    };
+
+    test('a list without a record reads as nothing chosen, display switches '
+        'kept', () {
+      final read = UserAllergenPreferences.fromOwnSettings(unconsented);
+
+      expect(read.trackedAllergens, isEmpty);
+      expect(read.trackedDietary, isEmpty);
+      expect(read.showOnDetail, isFalse);
+      expect(read.showCoverage, isFalse);
+      expect(read.includeUnknownInMenu, isFalse);
+    });
+
+    test('a list with a record is read whole', () {
+      final read = UserAllergenPreferences.fromOwnSettings(consented);
+
+      expect(read.trackedAllergens, {'gluten'});
+      expect(read.trackedDietary, {'vegansk'});
+      expect(read.consentGrantedAt, DateTime.utc(2026, 12, 21, 9, 30));
+    });
+
+    for (final (name, decode) in [
+      ('fromMap', (Map<String, dynamic> m) => UserProfile.fromMap('u1', m)),
+      ('fromJson', UserProfile.fromJson),
+    ]) {
+      test('UserProfile.$name drops an unconsented list and keeps a consented '
+          'one', () {
+        final json = UserProfile(
+          uid: 'u1',
+          displayName: 'Test',
+          email: 'test@example.com',
+          joinedAt: DateTime(2026),
+          lastActiveAt: DateTime(2026),
+        ).toJson();
+
+        final without = decode({...json, 'allergenPreferences': unconsented});
+        final with_ = decode({...json, 'allergenPreferences': consented});
+
+        expect(without.allergenPreferences!.hasAnyPreferences, isFalse);
+        expect(with_.allergenPreferences!.trackedAllergens, {'gluten'});
+      });
+    }
+  });
 }

@@ -1,7 +1,7 @@
 # Privacy Policy for Butlery
 
-**Last updated:** December 20, 2026
-**Version:** 1.56
+**Last updated:** December 21, 2026
+**Version:** 1.57
 
 ---
 
@@ -83,6 +83,8 @@ We process your personal data based on the following legal grounds under GDPR:
 | Analytics and improvements | Consent (Art. 6.1.a) | You can withdraw at any time |
 | Marketing and newsletters | Consent (Art. 6.1.a) | You can withdraw at any time |
 | Social features | Consent (Art. 6.1.a) | You can withdraw at any time |
+| Your own allergies and dietary choices (see section 5.2) | Explicit consent (Art. 6.1.a and 9.2.a) | You can withdraw at any time |
+| The text from the page you import a recipe from (see section 3.3) | Legitimate interest (Art. 6.1.f) | Being able to compare the recipe with the original; you can object (Art. 21) and remove the text yourself |
 | Push notifications | Consent (Art. 6.1.a) | You can withdraw at any time |
 | Security and fraud prevention | Legitimate interest (Art. 6.1.f) | Protect the service |
 | Pooled community ratings ("Butlery-betyget") | Legitimate interest (Art. 6.1.f) | You can object at any time (Art. 21) — see section 5.3 |
@@ -162,6 +164,10 @@ We use your personal data for the following purposes:
 These features use AI (Google Cloud Vertex AI / Gemini, processed within the EU — see section 6). Content produced with AI assistance — such as a recipe read from a photo or a suggested menu — is generated to help you and is always presented for your review and editing before it is saved; you decide what to keep. In line with the EU AI Act (Regulation (EU) 2024/1689, Article 50), we tell you here when you receive AI-assisted content. Butlery does not use AI chatbots, emotion recognition, or AI-generated media presented as real.
 
 **Samples from AI recipe reading.** When AI reads a recipe from a photo or a web page, we store the text sent to the AI and the AI's answer, but never the image itself. Email addresses, phone numbers, personal identity numbers, street addresses and names are removed first. For a small share of the recipes you import by photo, link or pasted text, we may also let the AI read the recipe when our own parsing has already succeeded, to compare the two. The comparison does not change your recipe. We only do this if you have consented to AI processing. We use the samples to improve Butlery's own recipe reading. They are labelled with a code derived from your user id, never with your name or email. No one can read them in the app, and they are deleted automatically after 30 days, even if you have deleted your account. The AI runs in Google Cloud Vertex AI within the EU (Google's EU multi-region for photos, otherwise europe-west4; europe-west4/the Netherlands for text). Legal basis: your consent. If you withdraw your AI consent, no further comparisons are made.
+
+**Your own allergies and dietary choices (if you have consented):**
+
+If you enter allergies or dietary choices, we store them, and when you said yes, to adapt recipes, the weekly menu and the shopping list. They can say something about your health and are therefore processed on the basis of your **explicit consent (Art. 6(1)(a) and 9(2)(a))**. The app asks before the first choice is saved. If you say no, nothing is saved and you can still use the app. Only you see the list, unless you choose to share it with your household. You withdraw your consent by removing the choices under Consents. The list is then deleted and no longer shared with your household. An alternative the app has already picked for you on a dish in your own weekly menu, and the allergy or diet behind it, remains until the week or the account is deleted.
 
 **Shared allergies within your household (if you have consented):**
 
@@ -317,6 +323,8 @@ If you sign in with Google or Apple, sign-in goes through Firebase Authenticatio
 | Sign-in methods from Google or Apple (user ID, email address and name from there, and from Google a link to the profile picture, which is not shown) | Until you remove the sign-in method under Account and security → Sign-in methods or delete the account | Performance of contract |
 | Guest account and everything you saved as a guest, with the AI import counter | Until you create an account, sign out, or 30 days after you last used the app | Performance of contract |
 | Recipes and menus | Until you delete them or the account | Performance of contract |
+| The text from the page you imported a recipe from | Until you remove the text, delete the recipe for good or delete the account. While the recipe is in the trash, the text is kept as long as the recipe | Legitimate interest (so that you can compare the recipe with the original) |
+| Your allergies and dietary choices, and when you consented | Until you remove them or delete the account | Explicit consent (Art. 6.1.a and 9.2.a) |
 | Cooked recipes, with the rating and note you add after cooking | Until you delete the account | Performance of contract |
 | Fixed days in the weekly menu | Until you remove them or delete the account | Performance of contract |
 | A group's fixed days | Until the group's admin removes them or the group is deleted | Performance of contract |
@@ -477,7 +485,7 @@ We may update this policy when:
 For significant changes:
 - We may request renewed consent (if applicable)
 
-**Last change:** December 19, 2026
+**Last change:** December 21, 2026
 **Version history:** Available upon request
 
 ---
@@ -523,7 +531,7 @@ To exercise your GDPR rights:
 | **Erasure** | Delete the account | More > Privacy and data > Delete account permanently |
 | **Portability** | Export data | More > Privacy and data > Export my data |
 | **Restriction** | Pause processing | Contact integritet@butlery.se |
-| **Withdraw consent** | Take back approval | More > Privacy and data > Consents; for shared allergies More > My household > Allergies in the household, for a child's allergy details More > My household > the child's row |
+| **Withdraw consent** | Take back approval | More > Privacy and data > Consents, also for your own allergies; for shared allergies More > My household > Allergies in the household, for a child's allergy details More > My household > the child's row |
 | **Object** | Protest processing | Contact integritet@butlery.se |
 | **Complain** | Report to authority | Contact IMY (imy.se) |
 

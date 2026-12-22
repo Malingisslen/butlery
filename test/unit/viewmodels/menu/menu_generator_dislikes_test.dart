@@ -123,7 +123,6 @@ void main() {
       expect(withProvider, baseline);
       expect(stats.hiddenByAllergenFilter, baseStats.hiddenByAllergenFilter);
       expect(stats.unknownSoftRecipeIds, baseStats.unknownSoftRecipeIds);
-      expect(stats.trackedAllergenCount, baseStats.trackedAllergenCount);
       expect(stats.prefSource, baseStats.prefSource);
     });
 

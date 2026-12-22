@@ -43,7 +43,7 @@ If you shared with the newer consent text, or approved it later, your name is sh
 | Recipe & social data storage | Contract |
 | Crash reporting | Legitimate interest (Art. 6(1)(f)) — service stability |
 | Analytics (anonymized) | Legitimate interest |
-| Allergen filtering | Consent (Art. 9(2)(a)) given on first onboarding |
+| Allergen filtering | Explicit consent (Art. 9(2)(a)), asked before the first choice is saved |
 
 ## 5. On-device AI processing
 
@@ -107,7 +107,7 @@ You have the right to:
 - **Restrict** processing (Article 18) — contact us.
 - **Data portability** (Article 20) — JSON export available in-app.
 - **Object** to processing (Article 21) — contact us.
-- **Withdraw consent** (Article 7(3)) — manage allergen disclosure in Profile settings, or delete your account.
+- **Withdraw consent** (Article 7(3)) — remove your allergies under Consents, or delete your account.
 - **Lodge a complaint** with the Swedish Authority for Privacy Protection (IMY): https://www.imy.se
 
 ## 10. Children's privacy

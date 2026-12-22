@@ -4794,3 +4794,10 @@ Date: 2026-12-21
 Trigger: Hushållets sista löften (H-23, H-39, H-42, H-46). Jag ändrade ett tiotal produktionsfiler med python och sed i Bash. Plangrinden lyssnar bara på Edit/Write, så den sa aldrig till, och planfilen skrevs i efterhand.
 Rule: Plangrinden gäller arbetet, inte verktyget. Räkna produktionsfilerna innan första ändringen; vid två eller fler, skriv `tasks/<initiativ>-plan.md` först, oavsett om ändringarna görs med Edit eller Bash.
 Example: 2026-12-21 — `tasks/hushallet-sista-loften-plan.md` skrevs efter koden; inga avsteg från besluten, men ordningen var fel.
+
+
+### Appen har inga användare före testgruppen: bygg ingen övergång för sparad data (2026-12-21)
+Date: 2026-12-21
+Trigger: BUT-2569. Jag byggde en fråga vid start till den som redan hade en allergilista sparad. Malin svarade "men behöver vi detta? vi har ju inga användare?". Beslutet "vi är i pre-production" från 2026-12-11 låg redan i projektminnet.
+Rule: Fråga för varje del av en plan vem som är i det läget i dag. Är svaret "ingen före testgruppen", bygg den inte: låt den gamla formen läsas som tom och skriv det i avvikelselistan.
+Example: 2026-12-21 — frågan, spärren vid start och policymeningen togs bort; en lista utan samtycke läses som tom.

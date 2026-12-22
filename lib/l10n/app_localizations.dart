@@ -722,6 +722,12 @@ abstract class AppLocalizations {
   /// **'Autentiseringsfel ({code}). Logga in igen.'**
   String errorAuthenticationWithCode(String code);
 
+  /// No description provided for @errorPasswordRecheckRefused.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att kontrollera lösenordet just nu. Försök igen senare.'**
+  String get errorPasswordRecheckRefused;
+
   /// No description provided for @errorSignupClosed.
   ///
   /// In sv, this message translates to:
@@ -2894,6 +2900,78 @@ abstract class AppLocalizations {
   /// **'Vi kunde inte läsa alla i hushållet just nu, så listan över allergier kan vara ofullständig.'**
   String get householdAllergenRosterIncomplete;
 
+  /// Question before the user's first own allergy or diet is stored (BUT-2569)
+  ///
+  /// In sv, this message translates to:
+  /// **'Får vi spara dina allergier och kostval?'**
+  String get ownAllergenConsentTitle;
+
+  /// The explicit consent text (GDPR Art. 9(2)(a)); a wording that asks for more raises UserAllergenPreferences.currentConsentVersion
+  ///
+  /// In sv, this message translates to:
+  /// **'Allergier och kostval kan säga något om din hälsa. Säger du ja sparar Butlery dina val för att anpassa recept, veckomeny och inköpslista. Bara du ser dem, om du inte väljer att dela dem med ditt hushåll.\n\nSäger du nej sparas inget, och du kan använda appen ändå. Du kan ta tillbaka ditt ja när som helst under Samtycken.'**
+  String get ownAllergenConsentBody;
+
+  /// Gives the consent to storing own allergies
+  ///
+  /// In sv, this message translates to:
+  /// **'Jag samtycker'**
+  String get ownAllergenConsentAgree;
+
+  /// Declines or puts off the own-allergy question
+  ///
+  /// In sv, this message translates to:
+  /// **'Inte nu'**
+  String get ownAllergenConsentNotNow;
+
+  /// Row on Allergener & kost that empties the list
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort alla mina val'**
+  String get ownAllergenRemoveRow;
+
+  /// Title of the confirmation before the list and the consent are removed
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort dina allergier och kostval?'**
+  String get ownAllergenRemoveTitle;
+
+  /// Body of the confirmation before the list and the consent are removed
+  ///
+  /// In sv, this message translates to:
+  /// **'Dina val och ditt samtycke tas bort, och hushållet ser dem inte längre. Recept, veckomeny och inköpslista anpassas inte efter dem mer. Rätter som redan ligger i en vecka ändras inte.'**
+  String get ownAllergenRemoveBody;
+
+  /// Confirmation after the removal
+  ///
+  /// In sv, this message translates to:
+  /// **'Dina allergier och kostval är borttagna'**
+  String get ownAllergenRemoved;
+
+  /// Row on Samtycken for the own list
+  ///
+  /// In sv, this message translates to:
+  /// **'Mina allergier och kostval'**
+  String get ownAllergenRowTitle;
+
+  /// Samtycken row subtitle when a list is saved
+  ///
+  /// In sv, this message translates to:
+  /// **'Sparade. Tryck för att ta bort dem.'**
+  String get ownAllergenRowStored;
+
+  /// Samtycken row subtitle when nothing is saved
+  ///
+  /// In sv, this message translates to:
+  /// **'Inget sparat. Du väljer dem under Allergener & kost.'**
+  String get ownAllergenRowNone;
+
+  /// The stored list could not be read, so nothing is shown or changed
+  ///
+  /// In sv, this message translates to:
+  /// **'Dina allergier och kostval kunde inte hämtas.'**
+  String get ownAllergenUnread;
+
   /// BUT-1693: settings toggle that shares the member's own allergen list with their household (GDPR Art. 9 consent)
   ///
   /// In sv, this message translates to:
@@ -2923,6 +3001,48 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Alla i hushållet får se vilka allergier och kostval du har angett, och att de är dina. Ditt namn visas tillsammans med dem.\n\nDet används så här: veckomenyn planeras runt dem, ”Vilka äter?” visar när en rätt innehåller något du inte tål, och inköpslistan påminner om varor som ofta innehåller något du undviker. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser det, även de som är under 18 och de som går med senare. Påminnelserna på inköpslistan visas bara för hushållets medlemmar, aldrig för andra som har tillgång till listan.\n\nKostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny vegansk.\n\nDu kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.'**
   String get householdAllergenShareConfirmBody;
+
+  /// BUT-2606: title of the question asked when a member shares a list with no allergens chosen
+  ///
+  /// In sv, this message translates to:
+  /// **'Har du inga allergier?'**
+  String get householdAllergenNoneTitle;
+
+  /// BUT-2606: body of the question; a yes is stored as noAllergies. Annex A of docs/legal/dpia-household-allergen-sharing.md holds the text
+  ///
+  /// In sv, this message translates to:
+  /// **'Du har inte valt några allergier. Ska hushållet räkna med att du inte har några?\n\nSvarar du nej räknar hushållet med vanliga allergier åt dig, som för den som inte delar.'**
+  String get householdAllergenNoneBody;
+
+  /// BUT-2606: the answer that tells the household this member has no allergies
+  ///
+  /// In sv, this message translates to:
+  /// **'Ja, jag har inga'**
+  String get householdAllergenNoneYes;
+
+  /// BUT-2606: the answer that keeps the common allergens counted for this member
+  ///
+  /// In sv, this message translates to:
+  /// **'Nej'**
+  String get householdAllergenNoneNo;
+
+  /// BUT-2606: shown when a member with no allergens chosen answered no and nothing was shared
+  ///
+  /// In sv, this message translates to:
+  /// **'Din lista delas inte. Välj dina allergier under Allergener & kost först.'**
+  String get householdAllergenNoneNotShared;
+
+  /// BUT-2606: toggle subtitle when the member shares a list with no allergens without having said there are none
+  ///
+  /// In sv, this message translates to:
+  /// **'Du har inga allergier valda. Hushållet räknar med vanliga allergier åt dig.'**
+  String get householdAllergenNoneSubtitle;
+
+  /// BUT-2606: row under the sharing toggle that opens the question for a member whose shared list has no allergens
+  ///
+  /// In sv, this message translates to:
+  /// **'Jag har inga allergier'**
+  String get householdAllergenNoneAction;
 
   /// BUT-1693: confirm button on the consent dialog
   ///
@@ -3572,12 +3692,6 @@ abstract class AppLocalizations {
   /// **'Spara inställningar'**
   String get allergenSaveSettings;
 
-  /// No description provided for @allergenResetToDefaults.
-  ///
-  /// In sv, this message translates to:
-  /// **'Återställ till standard'**
-  String get allergenResetToDefaults;
-
   /// No description provided for @allergenSettingsSaved.
   ///
   /// In sv, this message translates to:
@@ -3649,12 +3763,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Bearbetningen tog för lång tid.'**
   String get tierFailureDeadlineExceeded;
-
-  /// No description provided for @allergenReset.
-  ///
-  /// In sv, this message translates to:
-  /// **'Återställ'**
-  String get allergenReset;
 
   /// No description provided for @personalTagCouldNotLoad.
   ///
@@ -5729,7 +5837,7 @@ abstract class AppLocalizations {
   /// No description provided for @consentRevokeAllMessage.
   ///
   /// In sv, this message translates to:
-  /// **'Detta kommer att inaktivera alla valfria funktioner som analysdata, sociala funktioner och push-notiser. Du kan aktivera dem igen när som helst. Allergier i hushållet påverkas inte – dem ändrar du under Mitt hushåll.'**
+  /// **'Detta kommer att inaktivera alla valfria funktioner som analysdata, sociala funktioner och push-notiser. Du kan aktivera dem igen när som helst. Allergier påverkas inte: dina egna tar du bort under Mina allergier och kostval, hushållets ändrar du under Mitt hushåll.'**
   String get consentRevokeAllMessage;
 
   /// No description provided for @consentRevokeAll.
@@ -27751,7 +27859,7 @@ abstract class AppLocalizations {
   /// BUT-2221: subtitle in place of the description when the account is a minor; the toggle is disabled.
   ///
   /// In sv, this message translates to:
-  /// **'Inte tillgängligt för konton under 18 år.'**
+  /// **'Går att slå på från nyåret efter att du fyllt 18.'**
   String get privacyShowNameOnDishesMinor;
 
   /// Privacy toggle title: whether recipes the user saves from now on start public. Off by default.
@@ -27769,7 +27877,7 @@ abstract class AppLocalizations {
   /// Subtitle in place of the description when the account is a minor; the toggle is disabled and off.
   ///
   /// In sv, this message translates to:
-  /// **'Publika recept kräver att du är 18 år'**
+  /// **'Publika recept går att slå på från nyåret efter att du fyllt 18'**
   String get privacyPublicRecipesMinor;
 
   /// Snackbar when saving the new-recipes-are-public setting fails.
@@ -28671,18 +28779,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Uppdatera märkningen på alla recept'**
   String get allergenRetagRow;
-
-  /// Title of the reset confirmation dialog on the allergens page
-  ///
-  /// In sv, this message translates to:
-  /// **'Återställ till standard?'**
-  String get allergenResetTitle;
-
-  /// Body of the reset confirmation dialog on the allergens page
-  ///
-  /// In sv, this message translates to:
-  /// **'Dina val av allergener och specialkost återställs till standardvalen.'**
-  String get allergenResetBody;
 
   /// Master toggle row on the notification settings page
   ///
@@ -31848,7 +31944,7 @@ abstract class AppLocalizations {
   /// Second line under the disabled menu row for a minor
   ///
   /// In sv, this message translates to:
-  /// **'Publika recept kräver att du är 18 år'**
+  /// **'Publika recept går att slå på från nyåret efter att du fyllt 18'**
   String get recipeProfileVisibilityMinorHint;
 
   /// Title of the confirmation before a recipe is published on the profile
@@ -38656,6 +38752,24 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Kunde inte ångra. Varan ligger kvar i skafferiet.'**
   String get shoppingPantryUndoFailed;
+
+  /// Substitution sheet in cooking mode, on a recipe the user cannot save
+  ///
+  /// In sv, this message translates to:
+  /// **'Du kan inte ändra det här receptet, så bytet kan inte sparas.'**
+  String get cookingModeSubstitutionNotYours;
+
+  /// Undo after an ingredient swap could not restore the line
+  ///
+  /// In sv, this message translates to:
+  /// **'Bytet kunde inte ångras'**
+  String get ingredientSwapUndoFailed;
+
+  /// Substitution sheet: the ingredient line has a shape a swap would garble
+  ///
+  /// In sv, this message translates to:
+  /// **'Den här raden kan inte bytas automatiskt. Ändra den i receptet.'**
+  String get cookingModeSubstitutionUnreadable;
 }
 
 class _AppLocalizationsDelegate

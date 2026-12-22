@@ -479,6 +479,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get errorPasswordRecheckRefused =>
+      'Your password couldn\'t be checked right now. Please try again later.';
+
+  @override
   String get errorSignupClosed => 'New accounts can\'t be created right now.';
 
   @override
@@ -1863,6 +1867,46 @@ class AppLocalizationsEn extends AppLocalizations {
       'We could not read everyone in the household just now, so the list of allergies may be incomplete.';
 
   @override
+  String get ownAllergenConsentTitle => 'May we save your allergies and diet?';
+
+  @override
+  String get ownAllergenConsentBody =>
+      'Allergies and dietary choices can say something about your health. If you say yes, Butlery saves your choices to adapt recipes, the weekly menu and the shopping list. Only you see them, unless you choose to share them with your household.\n\nIf you say no, nothing is saved and you can still use the app. You can take back your yes at any time under Consents.';
+
+  @override
+  String get ownAllergenConsentAgree => 'I consent';
+
+  @override
+  String get ownAllergenConsentNotNow => 'Not now';
+
+  @override
+  String get ownAllergenRemoveRow => 'Remove all my choices';
+
+  @override
+  String get ownAllergenRemoveTitle => 'Remove your allergies and diet?';
+
+  @override
+  String get ownAllergenRemoveBody =>
+      'Your choices and your consent are removed, and your household no longer sees them. Recipes, the weekly menu and the shopping list are no longer adapted to them. Dishes already in a week are not changed.';
+
+  @override
+  String get ownAllergenRemoved => 'Your allergies and diet have been removed';
+
+  @override
+  String get ownAllergenRowTitle => 'My allergies and diet';
+
+  @override
+  String get ownAllergenRowStored => 'Saved. Tap to remove them.';
+
+  @override
+  String get ownAllergenRowNone =>
+      'Nothing saved. You choose them under Allergens & diet.';
+
+  @override
+  String get ownAllergenUnread =>
+      'Your allergies and diet could not be loaded.';
+
+  @override
   String get householdAllergenShareTitle =>
       'Share my allergies with the household';
 
@@ -1880,6 +1924,30 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get householdAllergenShareConfirmBody =>
       'Everyone in the household can see the allergies and dietary choices you have entered, and that they are yours. Your name is shown with them.\n\nThey are used like this: the weekly menu is planned around them, “Who’s eating?” shows when a dish contains something you can’t eat, and the shopping list reminds you about items that often contain something you avoid. Today Butlery guesses on your behalf – it assumes four common allergies and misses the rest.\n\nEveryone in the household sees this, including members under 18 and anyone who joins later. Shopping list reminders are only shown to household members, never to anyone else who has access to the list.\n\nDietary choices count as a requirement: if you share “vegan”, the whole household’s menu is planned vegan.\n\nYou can stop sharing at any time with one tap under My household. The list is removed immediately and the menu goes back to being cautious on your behalf.';
+
+  @override
+  String get householdAllergenNoneTitle => 'Do you have no allergies?';
+
+  @override
+  String get householdAllergenNoneBody =>
+      'You have not chosen any allergies. Should the household count on you having none?\n\nIf you answer no, the household counts common allergies for you, as for someone who does not share.';
+
+  @override
+  String get householdAllergenNoneYes => 'Yes, I have none';
+
+  @override
+  String get householdAllergenNoneNo => 'No';
+
+  @override
+  String get householdAllergenNoneNotShared =>
+      'Your list is not shared. Choose your allergies under Allergens & diet first.';
+
+  @override
+  String get householdAllergenNoneSubtitle =>
+      'You have no allergies chosen. The household counts common allergies for you.';
+
+  @override
+  String get householdAllergenNoneAction => 'I have no allergies';
 
   @override
   String get householdAllergenShareConfirmAction => 'Share';
@@ -2328,9 +2396,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get allergenSaveSettings => 'Save settings';
 
   @override
-  String get allergenResetToDefaults => 'Reset to defaults';
-
-  @override
   String get allergenSettingsSaved => 'Settings saved';
 
   @override
@@ -2367,9 +2432,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tierFailureDeadlineExceeded => 'Processing took too long.';
-
-  @override
-  String get allergenReset => 'Reset';
 
   @override
   String get personalTagCouldNotLoad => 'Could not load tags';
@@ -3756,7 +3818,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get consentRevokeAllMessage =>
-      'This will disable all optional features such as analytics, social features and push notifications. You can enable them again at any time. Allergies in the household are not affected – you change those under My household.';
+      'This will disable all optional features such as analytics, social features and push notifications. You can enable them again at any time. Allergies are not affected: you remove your own under My allergies and diet, and change the household’s under My household.';
 
   @override
   String get consentRevokeAll => 'Revoke all';
@@ -18208,7 +18270,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyShowNameOnDishesMinor =>
-      'Not available for accounts under 18.';
+      'Available from the New Year after you turn 18.';
 
   @override
   String get privacyNewRecipesPublicTitle => 'New recipes are public';
@@ -18218,7 +18280,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Applies to recipes you save from now on. Existing recipes don\'t change.';
 
   @override
-  String get privacyPublicRecipesMinor => 'Public recipes require you to be 18';
+  String get privacyPublicRecipesMinor =>
+      'Public recipes are available from the New Year after you turn 18';
 
   @override
   String get errorCouldNotSaveNewRecipesPublic =>
@@ -18751,13 +18814,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get allergenRetagRow => 'Update the labelling on all recipes';
-
-  @override
-  String get allergenResetTitle => 'Reset to default?';
-
-  @override
-  String get allergenResetBody =>
-      'Your allergen and diet choices go back to the defaults.';
 
   @override
   String get notifAllowRow => 'Allow notifications';
@@ -20904,7 +20960,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeProfileVisibilityMinorHint =>
-      'Public recipes require you to be 18';
+      'Public recipes are available from the New Year after you turn 18';
 
   @override
   String recipeProfileVisibilityConfirmTitle(String title) {
@@ -25723,4 +25779,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get shoppingPantryUndoFailed =>
       'Could not undo. The item is still in the pantry.';
+
+  @override
+  String get cookingModeSubstitutionNotYours =>
+      'You can\'t edit this recipe, so the swap can\'t be saved.';
+
+  @override
+  String get ingredientSwapUndoFailed => 'The swap could not be undone';
+
+  @override
+  String get cookingModeSubstitutionUnreadable =>
+      'This line can\'t be swapped automatically. Edit it in the recipe.';
 }

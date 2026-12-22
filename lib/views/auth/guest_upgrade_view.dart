@@ -192,7 +192,14 @@ class _GuestUpgradeViewState extends State<GuestUpgradeView> {
       // The profile reads its e-mail from Auth, which only has one now, and
       // isMinor from the server's age check.
       await userService.retryLoadProfile();
-      final isMinor = userService.currentUserProfile?.isMinor ?? true;
+      // Unread settings say nothing about the age, so they count as a minor's,
+      // and so does a failed reload, which keeps the guest's old profile.
+      final loaded = userService.currentUserProfile;
+      final isMinor =
+          userService.hasError ||
+          loaded == null ||
+          !loaded.settingsMerged ||
+          loaded.isMinor;
       await userService.createOrUpdateProfile(
         displayName: _linkedWithProvider
             ? (_providerName ?? userService.currentUserProfile?.displayName)

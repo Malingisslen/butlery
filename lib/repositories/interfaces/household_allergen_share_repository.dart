@@ -35,6 +35,11 @@ abstract class HouseholdAllergenShareRepository
   /// shared. Null is the answer that keeps the floor on.
   Future<HouseholdAllergenShare?> getOwn(String householdId);
 
+  /// Records the caller's answer that they have no allergies on the share they
+  /// hold in [householdId] (BUT-2606). Throws when they hold none, and the
+  /// server refuses it when the stored list names an allergen.
+  Future<void> declareNoAllergies(String householdId);
+
   /// Withdraws the consent: deletes the document. The list itself must not
   /// survive the consent.
   ///
@@ -43,4 +48,9 @@ abstract class HouseholdAllergenShareRepository
   /// implementation after the delete succeeds (DPIA R5). Its `resourceType`
   /// separates it from the account-level consent document's own row.
   Future<void> revoke(String householdId);
+
+  /// Withdraws every share the caller holds, a leftover one from a household
+  /// they have left included. Read from the server, so it throws offline
+  /// rather than miss one the cache does not hold.
+  Future<void> revokeAll();
 }

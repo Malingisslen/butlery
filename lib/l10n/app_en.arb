@@ -399,6 +399,7 @@
       }
     }
   },
+  "errorPasswordRecheckRefused": "Your password couldn't be checked right now. Please try again later.",
   "errorSignupClosed": "New accounts can't be created right now.",
   "errorSignupNotInvited": "Butlery is open to invited people only right now.",
   "errorSignupGateUnavailable": "The account could not be created right now. Please try again in a moment.",
@@ -1307,6 +1308,54 @@
   "@householdAllergenRosterIncomplete": {
     "description": "BUT-1663/BUT-1820: warning shown when at least one household member's profile could not be read, so the named allergens cannot be trusted. It appears appended to the household-filter opt-out dialog, as a row above the generated menu, and under the menu generation error"
   },
+  "ownAllergenConsentTitle": "May we save your allergies and diet?",
+  "@ownAllergenConsentTitle": {
+    "description": "Question before the user's first own allergy or diet is stored (BUT-2569)"
+  },
+  "ownAllergenConsentBody": "Allergies and dietary choices can say something about your health. If you say yes, Butlery saves your choices to adapt recipes, the weekly menu and the shopping list. Only you see them, unless you choose to share them with your household.\n\nIf you say no, nothing is saved and you can still use the app. You can take back your yes at any time under Consents.",
+  "@ownAllergenConsentBody": {
+    "description": "The explicit consent text (GDPR Art. 9(2)(a)); a wording that asks for more raises UserAllergenPreferences.currentConsentVersion"
+  },
+  "ownAllergenConsentAgree": "I consent",
+  "@ownAllergenConsentAgree": {
+    "description": "Gives the consent to storing own allergies"
+  },
+  "ownAllergenConsentNotNow": "Not now",
+  "@ownAllergenConsentNotNow": {
+    "description": "Declines or puts off the own-allergy question"
+  },
+  "ownAllergenRemoveRow": "Remove all my choices",
+  "@ownAllergenRemoveRow": {
+    "description": "Row on Allergener & kost that empties the list"
+  },
+  "ownAllergenRemoveTitle": "Remove your allergies and diet?",
+  "@ownAllergenRemoveTitle": {
+    "description": "Title of the confirmation before the list and the consent are removed"
+  },
+  "ownAllergenRemoveBody": "Your choices and your consent are removed, and your household no longer sees them. Recipes, the weekly menu and the shopping list are no longer adapted to them. Dishes already in a week are not changed.",
+  "@ownAllergenRemoveBody": {
+    "description": "Body of the confirmation before the list and the consent are removed"
+  },
+  "ownAllergenRemoved": "Your allergies and diet have been removed",
+  "@ownAllergenRemoved": {
+    "description": "Confirmation after the removal"
+  },
+  "ownAllergenRowTitle": "My allergies and diet",
+  "@ownAllergenRowTitle": {
+    "description": "Row on Samtycken for the own list"
+  },
+  "ownAllergenRowStored": "Saved. Tap to remove them.",
+  "@ownAllergenRowStored": {
+    "description": "Samtycken row subtitle when a list is saved"
+  },
+  "ownAllergenRowNone": "Nothing saved. You choose them under Allergens & diet.",
+  "@ownAllergenRowNone": {
+    "description": "Samtycken row subtitle when nothing is saved"
+  },
+  "ownAllergenUnread": "Your allergies and diet could not be loaded.",
+  "@ownAllergenUnread": {
+    "description": "The stored list could not be read, so nothing is shown or changed"
+  },
   "householdAllergenShareTitle": "Share my allergies with the household",
   "@householdAllergenShareTitle": {
     "description": "BUT-1693: settings toggle that shares the member's own allergen list with their household (GDPR Art. 9 consent)"
@@ -1326,6 +1375,34 @@
   "householdAllergenShareConfirmBody": "Everyone in the household can see the allergies and dietary choices you have entered, and that they are yours. Your name is shown with them.\n\nThey are used like this: the weekly menu is planned around them, “Who’s eating?” shows when a dish contains something you can’t eat, and the shopping list reminds you about items that often contain something you avoid. Today Butlery guesses on your behalf – it assumes four common allergies and misses the rest.\n\nEveryone in the household sees this, including members under 18 and anyone who joins later. Shopping list reminders are only shown to household members, never to anyone else who has access to the list.\n\nDietary choices count as a requirement: if you share “vegan”, the whole household’s menu is planned vegan.\n\nYou can stop sharing at any time with one tap under My household. The list is removed immediately and the menu goes back to being cautious on your behalf.",
   "@householdAllergenShareConfirmBody": {
     "description": "BUT-1693, samtycke-namn: the Art. 9(2)(a) consent copy, version v3, approved in docs/legal/dpia-household-allergen-sharing.md Annex A — do not reword without re-approving it there"
+  },
+  "householdAllergenNoneTitle": "Do you have no allergies?",
+  "@householdAllergenNoneTitle": {
+    "description": "BUT-2606: title of the question asked when a member shares a list with no allergens chosen"
+  },
+  "householdAllergenNoneBody": "You have not chosen any allergies. Should the household count on you having none?\n\nIf you answer no, the household counts common allergies for you, as for someone who does not share.",
+  "@householdAllergenNoneBody": {
+    "description": "BUT-2606: body of the question; a yes is stored as noAllergies. Annex A of docs/legal/dpia-household-allergen-sharing.md holds the text"
+  },
+  "householdAllergenNoneYes": "Yes, I have none",
+  "@householdAllergenNoneYes": {
+    "description": "BUT-2606: the answer that tells the household this member has no allergies"
+  },
+  "householdAllergenNoneNo": "No",
+  "@householdAllergenNoneNo": {
+    "description": "BUT-2606: the answer that keeps the common allergens counted for this member"
+  },
+  "householdAllergenNoneNotShared": "Your list is not shared. Choose your allergies under Allergens & diet first.",
+  "@householdAllergenNoneNotShared": {
+    "description": "BUT-2606: shown when a member with no allergens chosen answered no and nothing was shared"
+  },
+  "householdAllergenNoneSubtitle": "You have no allergies chosen. The household counts common allergies for you.",
+  "@householdAllergenNoneSubtitle": {
+    "description": "BUT-2606: toggle subtitle when the member shares a list with no allergens without having said there are none"
+  },
+  "householdAllergenNoneAction": "I have no allergies",
+  "@householdAllergenNoneAction": {
+    "description": "BUT-2606: row under the sharing toggle that opens the question for a member whose shared list has no allergens"
   },
   "householdAllergenShareConfirmAction": "Share",
   "@householdAllergenShareConfirmAction": {
@@ -1618,7 +1695,6 @@
   "allergenDisplayOnDetailSubtitle": "Show complete allergen status on recipe page",
   "allergenDisplayCoverageSubtitle": "Show what proportion of ingredients are known",
   "allergenSaveSettings": "Save settings",
-  "allergenResetToDefaults": "Reset to defaults",
   "allergenSettingsSaved": "Settings saved",
   "notificationSettingsSaved": "Settings saved",
   "tierFailureRateLimited": "Daily limit reached. Try again tomorrow.",
@@ -1631,7 +1707,6 @@
   "tierFailureSecurityBlocked": "The content was blocked for security reasons.",
   "tierFailureInputTooLarge": "The text is too long to process.",
   "tierFailureDeadlineExceeded": "Processing took too long.",
-  "allergenReset": "Reset",
   "personalTagCouldNotLoad": "Could not load tags",
   "personalTagManage": "Manage",
   "personalTagChipSelectedA11y": "{name}, selected. Double tap to remove.",
@@ -2491,7 +2566,7 @@
   "consentPushNotificationsDescription": "The system's permission is set separately, in the settings.",
   "consentSaved": "Consents have been saved",
   "consentRevokeAllTitle": "Revoke all optional consents?",
-  "consentRevokeAllMessage": "This will disable all optional features such as analytics, social features and push notifications. You can enable them again at any time. Allergies in the household are not affected – you change those under My household.",
+  "consentRevokeAllMessage": "This will disable all optional features such as analytics, social features and push notifications. You can enable them again at any time. Allergies are not affected: you remove your own under My allergies and diet, and change the household’s under My household.",
   "consentRevokeAll": "Revoke all",
   "consentAllRevoked": "The choices on this page have been withdrawn",
   "consentHouseholdAllergiesTitle": "Allergies in the household",
@@ -13266,7 +13341,7 @@
   "weekMenuPlanningCancelNote": "Cancelling keeps your latest suggestion. Nothing is overwritten until you save.",
   "privacyShowNameOnDishesTitle": "Show my name on my dishes in shared menus",
   "privacyShowNameOnDishesSubtitle": "Anyone who opens a shared menu sees your name under the dishes you have made and can go to your profile. This applies to every shared menu that contains your dishes, older ones and ones others have forwarded too. If you turn it off, your name disappears within 30 minutes.",
-  "privacyShowNameOnDishesMinor": "Not available for accounts under 18.",
+  "privacyShowNameOnDishesMinor": "Available from the New Year after you turn 18.",
   "privacyNewRecipesPublicTitle": "New recipes are public",
   "@privacyNewRecipesPublicTitle": {
     "description": "Privacy toggle title: whether recipes the user saves from now on start public. Off by default."
@@ -13275,7 +13350,7 @@
   "@privacyNewRecipesPublicSubtitle": {
     "description": "Toggle subtitle: the setting is not retroactive."
   },
-  "privacyPublicRecipesMinor": "Public recipes require you to be 18",
+  "privacyPublicRecipesMinor": "Public recipes are available from the New Year after you turn 18",
   "@privacyPublicRecipesMinor": {
     "description": "Subtitle in place of the description when the account is a minor; the toggle is disabled and off."
   },
@@ -13891,14 +13966,6 @@
   "allergenRetagRow": "Update the labelling on all recipes",
   "@allergenRetagRow": {
     "description": "Row that starts retagging all recipes"
-  },
-  "allergenResetTitle": "Reset to default?",
-  "@allergenResetTitle": {
-    "description": "Title of the reset confirmation dialog on the allergens page"
-  },
-  "allergenResetBody": "Your allergen and diet choices go back to the defaults.",
-  "@allergenResetBody": {
-    "description": "Body of the reset confirmation dialog on the allergens page"
   },
   "notifAllowRow": "Allow notifications",
   "@notifAllowRow": {
@@ -16647,7 +16714,7 @@
   "@recipeProfileVisibilityHide": {
     "description": "Menu row that removes a recipe from the owner's public profile"
   },
-  "recipeProfileVisibilityMinorHint": "Public recipes require you to be 18",
+  "recipeProfileVisibilityMinorHint": "Public recipes are available from the New Year after you turn 18",
   "@recipeProfileVisibilityMinorHint": {
     "description": "Second line under the disabled menu row for a minor"
   },
@@ -21474,5 +21541,17 @@
   "shoppingPantryUndoFailed": "Could not undo. The item is still in the pantry.",
   "@shoppingPantryUndoFailed": {
     "description": "Shown when Ångra after a shopping check-off could not take the item back out of the pantry (H-39)."
+  },
+  "cookingModeSubstitutionNotYours": "You can't edit this recipe, so the swap can't be saved.",
+  "@cookingModeSubstitutionNotYours": {
+    "description": "Substitution sheet in cooking mode, on a recipe the user cannot save"
+  },
+  "ingredientSwapUndoFailed": "The swap could not be undone",
+  "@ingredientSwapUndoFailed": {
+    "description": "Undo after an ingredient swap could not restore the line"
+  },
+  "cookingModeSubstitutionUnreadable": "This line can't be swapped automatically. Edit it in the recipe.",
+  "@cookingModeSubstitutionUnreadable": {
+    "description": "Substitution sheet: the ingredient line has a shape a swap would garble"
   }
 }

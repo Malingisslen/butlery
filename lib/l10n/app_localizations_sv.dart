@@ -442,6 +442,10 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get errorPasswordRecheckRefused =>
+      'Det gick inte att kontrollera lösenordet just nu. Försök igen senare.';
+
+  @override
   String get errorSignupClosed => 'Det går inte att skapa nya konton just nu.';
 
   @override
@@ -1827,6 +1831,47 @@ class AppLocalizationsSv extends AppLocalizations {
       'Vi kunde inte läsa alla i hushållet just nu, så listan över allergier kan vara ofullständig.';
 
   @override
+  String get ownAllergenConsentTitle =>
+      'Får vi spara dina allergier och kostval?';
+
+  @override
+  String get ownAllergenConsentBody =>
+      'Allergier och kostval kan säga något om din hälsa. Säger du ja sparar Butlery dina val för att anpassa recept, veckomeny och inköpslista. Bara du ser dem, om du inte väljer att dela dem med ditt hushåll.\n\nSäger du nej sparas inget, och du kan använda appen ändå. Du kan ta tillbaka ditt ja när som helst under Samtycken.';
+
+  @override
+  String get ownAllergenConsentAgree => 'Jag samtycker';
+
+  @override
+  String get ownAllergenConsentNotNow => 'Inte nu';
+
+  @override
+  String get ownAllergenRemoveRow => 'Ta bort alla mina val';
+
+  @override
+  String get ownAllergenRemoveTitle => 'Ta bort dina allergier och kostval?';
+
+  @override
+  String get ownAllergenRemoveBody =>
+      'Dina val och ditt samtycke tas bort, och hushållet ser dem inte längre. Recept, veckomeny och inköpslista anpassas inte efter dem mer. Rätter som redan ligger i en vecka ändras inte.';
+
+  @override
+  String get ownAllergenRemoved => 'Dina allergier och kostval är borttagna';
+
+  @override
+  String get ownAllergenRowTitle => 'Mina allergier och kostval';
+
+  @override
+  String get ownAllergenRowStored => 'Sparade. Tryck för att ta bort dem.';
+
+  @override
+  String get ownAllergenRowNone =>
+      'Inget sparat. Du väljer dem under Allergener & kost.';
+
+  @override
+  String get ownAllergenUnread =>
+      'Dina allergier och kostval kunde inte hämtas.';
+
+  @override
   String get householdAllergenShareTitle => 'Dela mina allergier med hushållet';
 
   @override
@@ -1843,6 +1888,30 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get householdAllergenShareConfirmBody =>
       'Alla i hushållet får se vilka allergier och kostval du har angett, och att de är dina. Ditt namn visas tillsammans med dem.\n\nDet används så här: veckomenyn planeras runt dem, ”Vilka äter?” visar när en rätt innehåller något du inte tål, och inköpslistan påminner om varor som ofta innehåller något du undviker. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser det, även de som är under 18 och de som går med senare. Påminnelserna på inköpslistan visas bara för hushållets medlemmar, aldrig för andra som har tillgång till listan.\n\nKostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny vegansk.\n\nDu kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.';
+
+  @override
+  String get householdAllergenNoneTitle => 'Har du inga allergier?';
+
+  @override
+  String get householdAllergenNoneBody =>
+      'Du har inte valt några allergier. Ska hushållet räkna med att du inte har några?\n\nSvarar du nej räknar hushållet med vanliga allergier åt dig, som för den som inte delar.';
+
+  @override
+  String get householdAllergenNoneYes => 'Ja, jag har inga';
+
+  @override
+  String get householdAllergenNoneNo => 'Nej';
+
+  @override
+  String get householdAllergenNoneNotShared =>
+      'Din lista delas inte. Välj dina allergier under Allergener & kost först.';
+
+  @override
+  String get householdAllergenNoneSubtitle =>
+      'Du har inga allergier valda. Hushållet räknar med vanliga allergier åt dig.';
+
+  @override
+  String get householdAllergenNoneAction => 'Jag har inga allergier';
 
   @override
   String get householdAllergenShareConfirmAction => 'Dela';
@@ -2286,9 +2355,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get allergenSaveSettings => 'Spara inställningar';
 
   @override
-  String get allergenResetToDefaults => 'Återställ till standard';
-
-  @override
   String get allergenSettingsSaved => 'Inställningarna sparades';
 
   @override
@@ -2326,9 +2392,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get tierFailureDeadlineExceeded => 'Bearbetningen tog för lång tid.';
-
-  @override
-  String get allergenReset => 'Återställ';
 
   @override
   String get personalTagCouldNotLoad => 'Kunde inte ladda taggar';
@@ -3700,7 +3763,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get consentRevokeAllMessage =>
-      'Detta kommer att inaktivera alla valfria funktioner som analysdata, sociala funktioner och push-notiser. Du kan aktivera dem igen när som helst. Allergier i hushållet påverkas inte – dem ändrar du under Mitt hushåll.';
+      'Detta kommer att inaktivera alla valfria funktioner som analysdata, sociala funktioner och push-notiser. Du kan aktivera dem igen när som helst. Allergier påverkas inte: dina egna tar du bort under Mina allergier och kostval, hushållets ändrar du under Mitt hushåll.';
 
   @override
   String get consentRevokeAll => 'Återkalla alla';
@@ -18055,7 +18118,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get privacyShowNameOnDishesMinor =>
-      'Inte tillgängligt för konton under 18 år.';
+      'Går att slå på från nyåret efter att du fyllt 18.';
 
   @override
   String get privacyNewRecipesPublicTitle => 'Nya recept är publika';
@@ -18066,7 +18129,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get privacyPublicRecipesMinor =>
-      'Publika recept kräver att du är 18 år';
+      'Publika recept går att slå på från nyåret efter att du fyllt 18';
 
   @override
   String get errorCouldNotSaveNewRecipesPublic =>
@@ -18595,13 +18658,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get allergenRetagRow => 'Uppdatera märkningen på alla recept';
-
-  @override
-  String get allergenResetTitle => 'Återställ till standard?';
-
-  @override
-  String get allergenResetBody =>
-      'Dina val av allergener och specialkost återställs till standardvalen.';
 
   @override
   String get notifAllowRow => 'Tillåt notiser';
@@ -20729,7 +20785,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get recipeProfileVisibilityMinorHint =>
-      'Publika recept kräver att du är 18 år';
+      'Publika recept går att slå på från nyåret efter att du fyllt 18';
 
   @override
   String recipeProfileVisibilityConfirmTitle(String title) {
@@ -25509,4 +25565,15 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get shoppingPantryUndoFailed =>
       'Kunde inte ångra. Varan ligger kvar i skafferiet.';
+
+  @override
+  String get cookingModeSubstitutionNotYours =>
+      'Du kan inte ändra det här receptet, så bytet kan inte sparas.';
+
+  @override
+  String get ingredientSwapUndoFailed => 'Bytet kunde inte ångras';
+
+  @override
+  String get cookingModeSubstitutionUnreadable =>
+      'Den här raden kan inte bytas automatiskt. Ändra den i receptet.';
 }

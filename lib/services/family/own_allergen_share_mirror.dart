@@ -5,7 +5,7 @@ import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/family/household_links.dart';
 
 /// The member's own allergen shares, carrying preferences they are about to
-/// save (DPIA R4, BUT-2267). The settings save writes these in the same batch
+/// save (DPIA R4, BUT-2267). The settings save writes these in the same write
 /// as the settings, so a household never filters on a list its owner has
 /// already changed.
 ///
@@ -54,5 +54,15 @@ class OwnAllergenShareMirror {
       );
     }
     return mirrored;
+  }
+
+  /// Withdraws every share the signed-in user holds. Throws when there is no
+  /// repository to ask, because "nothing to withdraw" would then be a guess.
+  Future<void> revokeAll() async {
+    final shares = _links.allergenShares();
+    if (shares == null) {
+      throw StateError('No allergen share repository to withdraw from');
+    }
+    await shares.revokeAll();
   }
 }

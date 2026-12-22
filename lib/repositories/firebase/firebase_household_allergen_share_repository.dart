@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/core/exceptions/repository_exception.dart';
+import 'package:butlery/core/types/app_timestamp.dart';
 import 'package:butlery/core/utils/log_sanitizer.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/household_allergen_share.dart';
@@ -421,6 +422,19 @@ class FirebaseHouseholdAllergenShareRepository
     return share.isValidConsent ? share : null;
   }
 
+  /// Two fields, never the whole document: a stale empty copy written back
+  /// would erase an allergen just added on another device.
+  @override
+  Future<void> declareNoAllergies(String householdId) async {
+    final userId = requireCurrentUserId();
+    await collection
+        .doc(HouseholdAllergenShare.documentId(householdId, userId))
+        .update({
+          'noAllergies': true,
+          'updatedAt': AppTimestamp.fromDateTime(clock.now()).toFirestore(),
+        });
+  }
+
   @override
   Future<void> revoke(String householdId) async {
     final userId = requireCurrentUserId();
@@ -446,6 +460,23 @@ class FirebaseHouseholdAllergenShareRepository
       await _logConsent('consent_revoked', userId, id, {
         'householdId': householdId,
         'consentVersion': ?consentVersion,
+      });
+    }
+  }
+
+  @override
+  Future<void> revokeAll() async {
+    final userId = requireCurrentUserId();
+    final own = await collection
+        .where('userId', isEqualTo: userId)
+        .get(const GetOptions(source: Source.server));
+    for (final doc in own.docs) {
+      final data = doc.data();
+      await delete(doc.id);
+      await _logConsent('consent_revoked', userId, doc.id, {
+        if (data['householdId'] is String) 'householdId': data['householdId'],
+        if (data['consentVersion'] is String)
+          'consentVersion': data['consentVersion'],
       });
     }
   }

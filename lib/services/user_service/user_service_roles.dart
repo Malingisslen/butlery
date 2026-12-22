@@ -136,6 +136,11 @@ abstract interface class OwnProfileEditor {
   /// Update user's allergen preferences.
   Future<bool> updateAllergenPreferences(UserAllergenPreferences preferences);
 
+  /// Removes the user's own allergen and diet list, the consent behind it and
+  /// every household share of it (BUT-2569). False when nothing or only the
+  /// shares went; repeating it is safe.
+  Future<bool> withdrawAllergenConsent();
+
   /// See `ProfileStatusWriter.setQueuedAvatar`.
   Future<AvatarWriteOutcome> setQueuedAvatar({
     required String? expected,
@@ -186,6 +191,7 @@ abstract interface class OwnProfileEditor {
     UserAllergenPreferences? preferences, {
     DateTime? onboardingSkippedAt,
     bool isMinor,
+    bool isVerifiedAdult,
   });
 }
 

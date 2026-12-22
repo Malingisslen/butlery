@@ -66,6 +66,21 @@ void main() {
     );
   });
 
+  test('a refused password re-check never points to the inbox (BUT-2590)', () {
+    for (final refusal in [
+      FirebaseAuthException(
+        code: 'internal-error',
+        message: 'SIGNUP_EMAIL_UNVERIFIED: x',
+      ),
+      FirebaseAuthException(code: 'blocking-function-error-response'),
+    ]) {
+      expect(
+        mapAuthErrorToMessage(refusal, passwordRecheck: true),
+        l.errorPasswordRecheckRefused,
+      );
+    }
+  });
+
   test('admin-restricted-operation → errorSignupClosed', () {
     expect(
       mapAuthErrorToMessage(_err('admin-restricted-operation')),

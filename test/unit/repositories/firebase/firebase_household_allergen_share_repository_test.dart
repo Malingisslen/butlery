@@ -8,9 +8,13 @@
 /// that member keeps BUT-1663's safety floor.
 library;
 
+// ignore_for_file: subtype_of_sealed_class
+
+import 'package:clock/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/models/household.dart';
@@ -156,7 +160,52 @@ HouseholdAllergenShare _share({
   updatedAt: DateTime.utc(2026, 8, 12),
 );
 
+class _MockFirestore extends Mock implements FirebaseFirestore {}
+
+class _MockCollection extends Mock
+    implements CollectionReference<Map<String, dynamic>> {}
+
+class _MockQuery extends Mock implements Query<Map<String, dynamic>> {}
+
+class _MockSnapshot extends Mock
+    implements QuerySnapshot<Map<String, dynamic>> {}
+
 void main() {
+  test('revokeAll asks the server, so a share the cache lacks is not missed '
+      '(BUT-2569)', () async {
+    registerFallbackValue(const GetOptions());
+    final firestore = _MockFirestore();
+    final collection = _MockCollection();
+    final query = _MockQuery();
+    final snapshot = _MockSnapshot();
+    when(() => firestore.collection(any())).thenReturn(collection);
+    when(
+      () => collection.where('userId', isEqualTo: _malin),
+    ).thenReturn(query);
+    when(() => query.get(any())).thenAnswer((_) async => snapshot);
+    when(() => snapshot.docs).thenReturn([]);
+    final auth = FakeAuthRepository()
+      ..setAuthState(
+        user: FakeUser(uid: _malin),
+        userId: _malin,
+        isAuthenticated: true,
+      );
+
+    await FirebaseHouseholdAllergenShareRepository(
+      firestore: firestore,
+      authRepository: auth,
+      householdRepository: FirebaseHouseholdRepository(
+        homeHouseholdFor: (_) => null,
+        firestore: FakeFirebaseFirestore(),
+        authRepository: auth,
+      ),
+    ).revokeAll();
+
+    final options =
+        verify(() => query.get(captureAny())).captured.single as GetOptions;
+    expect(options.source, Source.server);
+  });
+
   group('FirebaseHouseholdAllergenShareRepository', () {
     late FakeFirebaseFirestore fs;
 
@@ -569,6 +618,48 @@ void main() {
       },
     );
 
+    group('declaring "no allergies" (BUT-2606)', () {
+      test('touches only the answer and the date, so an allergen stored after '
+          'the caller read survives', () async {
+        final repo = _repo(fs);
+        await repo.create(_share(allergens: const {}));
+        final doc = fs
+            .collection('household_allergen_shares')
+            .doc('${_householdId}_$_malin');
+        // Another device adds one behind this caller's back.
+        await doc.update({
+          'trackedAllergens': ['soja'],
+        });
+        final before = (await doc.get()).data()!;
+
+        final now = DateTime.utc(2026, 12, 22, 10);
+        await withClock(
+          Clock.fixed(now),
+          () => repo.declareNoAllergies(_householdId),
+        );
+
+        final after = (await doc.get()).data()!;
+        expect(after['trackedAllergens'], ['soja']);
+        expect(after['noAllergies'], isTrue);
+        expect((after['updatedAt'] as Timestamp).toDate().toUtc(), now);
+        const touched = {'noAllergies', 'updatedAt'};
+        expect(
+          {...after}..removeWhere((key, _) => touched.contains(key)),
+          {...before}..removeWhere((key, _) => touched.contains(key)),
+        );
+      });
+
+      test('throws when the member holds no share, and creates none', () async {
+        await expectLater(
+          _repo(fs).declareNoAllergies(_householdId),
+          throwsA(isA<FirebaseException>()),
+        );
+
+        final all = await fs.collection('household_allergen_shares').get();
+        expect(all.docs, isEmpty);
+      });
+    });
+
     group('withdrawal', () {
       test(
         'a corrupt or forged row at your OWN id is still erasable',
@@ -721,6 +812,55 @@ void main() {
 
         final rows = await consentRows();
         expect(rows.map((r) => r['operation']), ['consent_granted']);
+      });
+
+      test('revokeAll deletes every share of the caller, one from a household '
+          'they left included, and nobody else\'s', () async {
+        await _seedOtherHousehold(fs);
+        final repo = _repo(fs, auditRepository: FirebaseAuditRepository(fs));
+        await repo.create(_share());
+        await repo.create(_share(householdId: _otherHouseholdId));
+        await _repo(fs, authedUserId: _johan).create(_share(userId: _johan));
+        final left = _share(householdId: 'hh-left');
+        await fs
+            .collection('household_allergen_shares')
+            .doc(left.id)
+            .set(left.toFirestore());
+
+        await repo.revokeAll();
+
+        final remaining = await fs
+            .collection('household_allergen_shares')
+            .get();
+        expect(remaining.docs.map((d) => d.data()['userId']), [_johan]);
+        final revoked = (await consentRows()).where(
+          (r) => r['operation'] == 'consent_revoked',
+        );
+        expect(revoked.map((r) => r['resourceId']).toSet(), {
+          '${_householdId}_$_malin',
+          '${_otherHouseholdId}_$_malin',
+          left.id,
+        });
+        expect(revoked.map((r) => r['userId']).toSet(), {_malin});
+        // The share is gone, so the row is what says which wording and which
+        // household the withdrawn consent was about.
+        expect(
+          {
+            for (final r in revoked)
+              r['resourceId']: {...r['metadata'] as Map}..remove('timestamp'),
+          },
+          {
+            for (final householdId in [
+              _householdId,
+              _otherHouseholdId,
+              'hh-left',
+            ])
+              '${householdId}_$_malin': {
+                'householdId': householdId,
+                'consentVersion': HouseholdAllergenShare.currentConsentVersion,
+              },
+          },
+        );
       });
 
       test('a withdrawal writes consent_revoked after the delete', () async {

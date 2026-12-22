@@ -77,6 +77,26 @@ void main() {
     expect(inside, 1.0);
   });
 
+  testWidgets('large text starts at 1.3, Android\'s float 1.3 included', (
+    tester,
+  ) async {
+    for (final (scale, large) in [
+      (1.0, false),
+      (1.15, false),
+      (1.29, false),
+      (1.2999999523162842, true),
+      (1.3, true),
+      (2.0, true),
+    ]) {
+      bool? seen;
+      await _pump(tester, scale, (context) {
+        seen = isLargeText(context);
+        return const SizedBox.shrink();
+      });
+      expect(seen, large, reason: 'at $scale');
+    }
+  });
+
   testWidgets('buttons share a line at 1.0 and stack at 200 % text', (
     tester,
   ) async {

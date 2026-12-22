@@ -23,6 +23,7 @@ import 'package:butlery/services/user_service/home_household_writer.dart';
 import 'package:butlery/services/user_service/profile_cache.dart';
 import 'package:butlery/services/user_service/profile_lookups.dart';
 import 'package:butlery/services/user_service/own_profile_port.dart';
+import 'package:butlery/services/user_service/own_allergen_settings_writer.dart';
 import 'package:butlery/services/user_service/own_profile_loader.dart';
 import 'package:butlery/services/user_service/profile_status_writer.dart';
 import 'package:butlery/services/user_service/user_settings_writer.dart';
@@ -101,7 +102,11 @@ class UserService extends ChangeNotifier
     port: _port,
     repository: _repository,
     profileSearchability: _profileSearchability,
-    allergenShareMirror: _allergenShareMirror,
+  );
+  late final OwnAllergenSettingsWriter _allergens = OwnAllergenSettingsWriter(
+    port: _port,
+    repository: _repository,
+    shareMirror: _allergenShareMirror,
   );
   late final ProfileStatusWriter _status = ProfileStatusWriter(
     port: _port,
@@ -375,7 +380,10 @@ class UserService extends ChangeNotifier
 
   @override
   Future<bool> updateAllergenPreferences(UserAllergenPreferences preferences) =>
-      _settings.updateAllergenPreferences(preferences);
+      _allergens.update(preferences);
+
+  @override
+  Future<bool> withdrawAllergenConsent() => _allergens.withdraw();
 
   @override
   Future<AvatarWriteOutcome> setQueuedAvatar({
@@ -446,10 +454,12 @@ class UserService extends ChangeNotifier
     UserAllergenPreferences? preferences, {
     DateTime? onboardingSkippedAt,
     bool isMinor = false,
+    bool isVerifiedAdult = false,
   }) => _status.completeOnboardingWithPreferences(
     preferences,
     onboardingSkippedAt: onboardingSkippedAt,
     isMinor: isMinor,
+    isVerifiedAdult: isVerifiedAdult,
   );
 
   @override

@@ -156,6 +156,10 @@ Admin actions (status transitions, deletes) currently rely on
 Firestore's built-in audit logs only; a richer moderator-action log is
 tracked in a follow-up ticket.
 
+**A closed report disappears 12 months after its decision** (BUT-2566), with its
+`content_report` row and its line in the reporter's "Mina anmälningar". Reopening it
+stops the clock. A "Det här är inte min rätt" report is kept.
+
 **What an account deletion leaves behind** (BUT-2032). Read this before
 concluding from the console that nothing happened:
 

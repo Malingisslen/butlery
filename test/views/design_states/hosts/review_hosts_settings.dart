@@ -20,6 +20,7 @@ import 'package:butlery/views/settings/decision_detail_view.dart';
 import 'package:butlery/views/settings/my_cases_view.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
+import '../../../infrastructure/helpers/own_preferences_stub.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../state_host.dart';
 
@@ -71,13 +72,14 @@ final reviewSettingsHosts = <String, StateHost>{
     build: (ctx) async {
       registerFallbackValue(UserAllergenPreferences.defaults);
       final user = MockUserService();
-      when(() => user.allergenPreferences).thenReturn(
+      stubOwnPreferences(
+        user,
         const UserAllergenPreferences(
           trackedAllergens: {'gluten', 'mjölk'},
           trackedDietary: {'vegansk'},
           showOnDetail: true,
           showCoverage: true,
-        ),
+        ).withOwnConsent(DateTime.utc(2026, 12, 21)),
       );
       when(
         () => user.updateAllergenPreferences(any()),

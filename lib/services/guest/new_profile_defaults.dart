@@ -28,7 +28,8 @@ class NewProfileDefaults {
     return NewProfileDefaults._(
       displayName:
           user.displayName ?? registrationName(email) ?? email.split('@')[0],
-      isSearchable: true,
+      // The age is not known yet; onboarding settles it (BUT-2600).
+      isSearchable: false,
       completedOnboarding: false,
     );
   }

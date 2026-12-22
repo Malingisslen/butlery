@@ -63,6 +63,10 @@ class _HouseholdAllergenSharingTileState
   /// member to approve the current text (samtycke-namn).
   bool _needsRenewal = false;
 
+  /// Shares a list with no allergens without having said there are none
+  /// (BUT-2606).
+  bool _allergensUnanswered = false;
+
   /// Read once in [initState] — the widgets layer resolves services there, not
   /// in `build`.
   late final bool _featureEnabled;
@@ -94,6 +98,7 @@ class _HouseholdAllergenSharingTileState
       _householdId = state.householdId;
       _isSharing = state.isSharing;
       _needsRenewal = state.needsRenewal;
+      _allergensUnanswered = state.allergensUnanswered;
     });
   }
 
@@ -119,6 +124,42 @@ class _HouseholdAllergenSharingTileState
       primaryActionText: l10n.householdAllergenShareConfirmAction,
       secondaryActionText: l10n.commonCancel,
     );
+  }
+
+  /// Only a yes may tell the household "no allergies": an empty list also
+  /// comes from someone who never filled theirs in.
+  Future<bool> _confirmNoAllergies() async {
+    final l10n = context.l10n;
+    final answer = await ConfirmationDialog.show(
+      context,
+      title: l10n.householdAllergenNoneTitle,
+      message: l10n.householdAllergenNoneBody,
+      primaryActionText: l10n.householdAllergenNoneYes,
+      secondaryActionText: l10n.householdAllergenNoneNo,
+    );
+    return answer == true;
+  }
+
+  Future<void> _declareNoAllergies() async {
+    final householdId = _householdId;
+    final shares = ServiceLocator.tryGet<HouseholdAllergenShareRepository>();
+    if (_busy || householdId == null || shares == null) return;
+    setState(() => _busy = true);
+    try {
+      if (!await _confirmNoAllergies()) return;
+      await shares.declareNoAllergies(householdId);
+      if (mounted) setState(() => _allergensUnanswered = false);
+    } catch (e) {
+      AppLogger.warning('Could not save the no-allergies answer: $e');
+      if (mounted) {
+        SnackBarUtils.showFailure(
+          context,
+          what: context.l10n.householdAllergenShareFailed,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   /// A sharer under an older wording approving the current one. A consent
@@ -190,33 +231,42 @@ class _HouseholdAllergenSharingTileState
       // person's declaration, so do not delete it as redundant.
       if (profile == null || !profile.settingsMerged || profile.uid != userId) {
         // We cannot read this member's own settings, so there is nothing
-        // truthful to share. Refuse rather than invent — an empty share would
-        // read downstream as "I have no allergies" and take away the floor they
-        // have today.
+        // truthful to share. Refuse rather than invent.
         SnackBarUtils.showFailure(
           context,
           what: context.l10n.householdAllergenShareSettingsUnread,
         );
         return;
       }
-      // Legitimately null: settings were read and the member entered nothing.
-      // That IS a declaration of "no allergies", and it is theirs to make.
-      final prefs = profile.allergenPreferences;
+      // A member who entered nothing shares an EMPTY list, not the
+      // defaults: `UserAllergenPreferences.defaults` names four allergens.
+      final shared =
+          profile.allergenPreferences ?? UserAllergenPreferences.none;
+      final noAllergies =
+          shared.trackedAllergens.isEmpty && await _confirmNoAllergies();
+      if (!mounted) return;
+      if (shared.trackedAllergens.isEmpty && !noAllergies) {
+        if (!replacing) {
+          SnackBarUtils.showInfo(
+            context,
+            context.l10n.householdAllergenNoneNotShared,
+          );
+        }
+        return;
+      }
 
       // One construction site: two copies drifted once already, and two
       // separate `clock.now()` calls can straddle a tick, leaving the consent
       // timestamp and the mirror timestamp disagreeing about the same act.
       HouseholdAllergenShare buildShare() {
         final now = clock.now();
-        // A member who entered nothing shares an EMPTY list, not the
-        // defaults: `UserAllergenPreferences.defaults` names four allergens.
-        final shared = prefs ?? UserAllergenPreferences.none;
         return HouseholdAllergenShare(
           householdId: householdId,
           userId: userId,
           trackedAllergens: shared.trackedAllergens,
           trackedDietary: shared.trackedDietary,
           includeUnknownInMenu: shared.includeUnknownInMenu,
+          noAllergies: noAllergies,
           consentGranted: true,
           consentVersion: HouseholdAllergenShare.currentConsentVersion,
           consentGrantedAt: now,
@@ -240,6 +290,7 @@ class _HouseholdAllergenSharingTileState
           setState(() {
             _isSharing = true;
             _needsRenewal = false;
+            _allergensUnanswered = false;
           });
         }
       } on ValidationException {
@@ -254,6 +305,7 @@ class _HouseholdAllergenSharingTileState
           setState(() {
             _isSharing = true;
             _needsRenewal = false;
+            _allergensUnanswered = false;
           });
         }
       }
@@ -311,17 +363,20 @@ class _HouseholdAllergenSharingTileState
 
     final l10n = context.l10n;
     final renew = sharing && _needsRenewal;
+    final unanswered = sharing && !renew && _allergensUnanswered;
     final row = ButleryListRow.toggle(
       label: l10n.householdAllergenShareTitle,
       subtitle: renew
           ? l10n.householdAllergenShareRenewSubtitle
+          : unanswered
+          ? l10n.householdAllergenNoneSubtitle
           : (sharing
                 ? l10n.householdAllergenShareSubtitleOn
                 : l10n.householdAllergenShareSubtitleOff),
       checked: sharing,
       onChanged: _onChanged,
     );
-    if (!widget.dividerAbove && !renew) return row;
+    if (!widget.dividerAbove && !renew && !unanswered) return row;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -331,6 +386,11 @@ class _HouseholdAllergenSharingTileState
           ButleryListRow(
             label: l10n.householdAllergenShareRenewAction,
             onTap: _renew,
+          ),
+        if (unanswered)
+          ButleryListRow(
+            label: l10n.householdAllergenNoneAction,
+            onTap: _declareNoAllergies,
           ),
       ],
     );

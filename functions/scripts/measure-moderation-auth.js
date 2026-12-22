@@ -8,6 +8,9 @@
  *   how many of those no recipe of the named person backs (same creator and
  *   title), which the check may have let through unchecked.
  *
+ * - BUT-2566: closed reports without `expireAt` (misattribution aside), and
+ *   open or misattribution ones with it, which the TTL would delete.
+ *
  * Prints counts only, never a uid, document id or log text. Writes nothing.
  *
  * Usage (from functions/):
@@ -16,7 +19,7 @@
  */
 
 const { initializeApp, applicationDefault } = require("firebase-admin/app");
-const { getFirestore } = require("firebase-admin/firestore");
+const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const { requireProject } = require("../lib/admin/require-project");
 
 const project = requireProject();
@@ -65,6 +68,17 @@ async function decisionRecords() {
   console.log(`moderation_decisions_without_moderator=${none}`);
 }
 
+async function reportExpiry() {
+  const reports = await db.collection("reports").select("status", "reason", "expireAt").get();
+  const dated = (d) => d.get("expireAt") instanceof Timestamp;
+  const expires = (d) => d.get("status") === "closed" && d.get("reason") !== "misattribution";
+  const undated = reports.docs.filter((d) => expires(d) && !dated(d));
+  const wronglyDated = reports.docs.filter((d) => !expires(d) && dated(d));
+  console.log(`reports=${reports.size}`);
+  console.log(`reports_closed_without_expiry=${undated.length}`);
+  console.log(`reports_wrongly_with_expiry=${wronglyDated.length}`);
+}
+
 function core(recipe) {
   const c = recipe.core;
   return typeof c === "object" && c !== null && !Array.isArray(c) ? c : recipe;
@@ -104,6 +118,7 @@ async function foreignDishNames() {
 (async () => {
   await decisionLogsByAuthType();
   await decisionRecords();
+  await reportExpiry();
   await foreignDishNames();
 })().catch((err) => {
   console.error(`measure-moderation-auth failed: ${err.code || err.name}`);
