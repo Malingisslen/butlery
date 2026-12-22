@@ -1382,6 +1382,34 @@
   "@householdAllergenShareConfirmBody": {
     "description": "BUT-1693, samtycke-namn: the Art. 9(2)(a) consent copy, version v3, approved in docs/legal/dpia-household-allergen-sharing.md Annex A — do not reword without re-approving it there"
   },
+  "householdAllergenNoneTitle": "Har du inga allergier?",
+  "@householdAllergenNoneTitle": {
+    "description": "BUT-2606: title of the question asked when a member shares a list with no allergens chosen"
+  },
+  "householdAllergenNoneBody": "Du har inte valt några allergier. Ska hushållet räkna med att du inte har några?\n\nSvarar du nej räknar hushållet med vanliga allergier åt dig, som för den som inte delar.",
+  "@householdAllergenNoneBody": {
+    "description": "BUT-2606: body of the question; a yes is stored as noAllergies. Annex A of docs/legal/dpia-household-allergen-sharing.md holds the text"
+  },
+  "householdAllergenNoneYes": "Ja, jag har inga",
+  "@householdAllergenNoneYes": {
+    "description": "BUT-2606: the answer that tells the household this member has no allergies"
+  },
+  "householdAllergenNoneNo": "Nej",
+  "@householdAllergenNoneNo": {
+    "description": "BUT-2606: the answer that keeps the common allergens counted for this member"
+  },
+  "householdAllergenNoneNotShared": "Din lista delas inte. Välj dina allergier under Allergener & kost först.",
+  "@householdAllergenNoneNotShared": {
+    "description": "BUT-2606: shown when a member with no allergens chosen answered no and nothing was shared"
+  },
+  "householdAllergenNoneSubtitle": "Du har inga allergier valda. Hushållet räknar med vanliga allergier åt dig.",
+  "@householdAllergenNoneSubtitle": {
+    "description": "BUT-2606: toggle subtitle when the member shares a list with no allergens without having said there are none"
+  },
+  "householdAllergenNoneAction": "Jag har inga allergier",
+  "@householdAllergenNoneAction": {
+    "description": "BUT-2606: row under the sharing toggle that opens the question for a member whose shared list has no allergens"
+  },
   "householdAllergenShareConfirmAction": "Dela",
   "@householdAllergenShareConfirmAction": {
     "description": "BUT-1693: confirm button on the consent dialog"

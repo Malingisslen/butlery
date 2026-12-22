@@ -41,10 +41,8 @@ class OwnAllergenSettingsWriter {
   }
 
   /// Withdraws the consent: the lists and the record go, and so does every
-  /// household share. The shares go first. An emptied share would tell the
-  /// household "no allergies", while a missing one gives it the
-  /// common-allergen floor, and a failure after it leaves the own list in
-  /// place, so repeating the call finishes the job.
+  /// household share. The shares go first: a failure after them leaves the own
+  /// list in place, so repeating the call finishes the job.
   Future<bool> withdraw() {
     final cleared =
         (_port.profile?.allergenPreferences ?? UserAllergenPreferences.none)

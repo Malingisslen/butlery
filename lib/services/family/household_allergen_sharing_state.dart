@@ -10,6 +10,7 @@ class HouseholdAllergenSharingState {
     required this.householdId,
     required this.isSharing,
     required this.needsRenewal,
+    this.allergensUnanswered = false,
   });
 
   /// The household this member would share into.
@@ -23,6 +24,10 @@ class HouseholdAllergenSharingState {
   /// Still a valid consent where its wording reaches; the name waits for the
   /// member to approve the current text (samtycke-namn).
   final bool needsRenewal;
+
+  /// Shares a list with no allergens without having said there are none, so
+  /// the household still counts common allergens for them (BUT-2606).
+  final bool allergensUnanswered;
 }
 
 /// Null wherever the sharing row stays hidden: the feature is off, a
@@ -86,6 +91,7 @@ Future<HouseholdAllergenSharingState?> resolveHouseholdAllergenSharingState(
       householdId: householdId,
       isSharing: own != null || corrupt,
       needsRenewal: own != null && !own.showsMemberName,
+      allergensUnanswered: own?.allergensUnanswered ?? false,
     );
   } catch (e) {
     // Leaving the row hidden is the honest outcome: we cannot say whether

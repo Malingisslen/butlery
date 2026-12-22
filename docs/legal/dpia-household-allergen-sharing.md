@@ -476,6 +476,19 @@ shares given under consent wording `v3` only:
   week image.
 - **Residual:** Low. The leftover `reasonKey` names an allergen, not a person.
 
+### R14 — An empty list is read as "no allergies" (2026-12-22, BUT-2606)
+- **What happens:** a member who never chose any allergies, or unticked the last
+  one, shares an empty list. The household then stopped counting common allergens
+  for them, on no word from the member.
+- **Mitigation:** the share carries `noAllergies`, `true` only after the member
+  answers yes to a question of its own (Annex A). Without it the menu keeps the
+  common-allergen floor for them and "Vilka äter?" says it does not know. Adding an
+  allergen clears the answer.
+- **New data:** one yes/no about the member's own health, under the same consent
+  (`v3`), purposes, recipients, storage and deletion as the list, and in the
+  Art. 15 export.
+- **Residual:** Low.
+
 ---
 
 ## 4. Relationship to the parent DPIA's premise
@@ -797,6 +810,31 @@ and granted a new one under `v2`.
 > goes back to being cautious on your behalf.
 
 **Buttons:** `Dela` / `Avbryt` (SV), `Share` / `Cancel` (EN).
+
+### The question when no allergies are chosen (Malin 2026-12-22, BUT-2606)
+
+Shown after the consent dialog when the member's list has no allergens, and from
+the row "Jag har inga allergier" for a member whose shared list has become empty.
+
+> **Har du inga allergier?**
+>
+> Du har inte valt några allergier. Ska hushållet räkna med att du inte har några?
+>
+> Svarar du nej räknar hushållet med vanliga allergier åt dig, som för den som inte
+> delar.
+>
+> [Nej] [Ja, jag har inga]
+
+English:
+
+> **Do you have no allergies?**
+>
+> You have not chosen any allergies. Should the household count on you having none?
+>
+> If you answer no, the household counts common allergies for you, as for someone who
+> does not share.
+>
+> [No] [Yes, I have none]
 
 ### Turning it OFF
 

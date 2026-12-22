@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/core/exceptions/repository_exception.dart';
+import 'package:butlery/core/types/app_timestamp.dart';
 import 'package:butlery/core/utils/log_sanitizer.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/household_allergen_share.dart';
@@ -419,6 +420,19 @@ class FirebaseHouseholdAllergenShareRepository
     if (!doc.exists) return null;
     final share = fromFirestore(doc);
     return share.isValidConsent ? share : null;
+  }
+
+  /// Two fields, never the whole document: a stale empty copy written back
+  /// would erase an allergen just added on another device.
+  @override
+  Future<void> declareNoAllergies(String householdId) async {
+    final userId = requireCurrentUserId();
+    await collection
+        .doc(HouseholdAllergenShare.documentId(householdId, userId))
+        .update({
+          'noAllergies': true,
+          'updatedAt': AppTimestamp.fromDateTime(clock.now()).toFirestore(),
+        });
   }
 
   @override

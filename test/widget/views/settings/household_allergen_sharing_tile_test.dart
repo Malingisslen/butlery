@@ -109,10 +109,11 @@ Household _household({int memberCount = 2}) => Household(
 
 HouseholdAllergenShare _share({
   String version = HouseholdAllergenShare.currentConsentVersion,
+  Set<String> allergens = const {'ägg'},
 }) => HouseholdAllergenShare(
   householdId: _householdId,
   userId: _userId,
-  trackedAllergens: const {'ägg'},
+  trackedAllergens: allergens,
   trackedDietary: const {},
   includeUnknownInMenu: true,
   consentGranted: true,
@@ -178,6 +179,9 @@ void main() {
     ).thenAnswer((_) async => existingShare);
     when(() => shares.create(any())).thenAnswer((_) async => _share());
     when(() => shares.revoke(_householdId)).thenAnswer((_) async {});
+    when(
+      () => shares.declareNoAllergies(_householdId),
+    ).thenAnswer((_) async {});
 
     // The tile reads its collaborators through the PRODUCTION ServiceLocator,
     // so the mocks have to be in that container — registering them anywhere
@@ -433,10 +437,13 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text(sv.householdAllergenShareConfirmAction));
         await tester.pumpAndSettle();
+        await tester.tap(find.text(sv.householdAllergenNoneYes));
+        await tester.pumpAndSettle();
 
         final written =
             verify(() => shares.create(captureAny())).captured.single
                 as HouseholdAllergenShare;
+        expect(written.noAllergies, isTrue);
         expect(written.trackedAllergens, isEmpty);
         expect(
           written.trackedDietary,
@@ -456,8 +463,6 @@ void main() {
     testWidgets(
       'a member whose own settings could not be READ cannot share at all',
       (tester) async {
-        // Not a declaration of anything: an empty share would read downstream
-        // as "I have no allergies" and remove the floor they have today.
         wire(household: _household(), profile: _unreadProfile());
         await pump(tester);
 
@@ -838,6 +843,188 @@ void main() {
       verifyNever(() => shares.revoke(any()));
       verifyNever(() => shares.create(any()));
       expect(renewRow, findsOneWidget);
+    });
+  });
+
+  group('a list with no allergens asks before "no allergies" (BUT-2606)', () {
+    final question = find.text(sv.householdAllergenNoneBody);
+    final actionRow = find.text(sv.householdAllergenNoneAction);
+
+    bool switchedOn(WidgetTester tester) => tester
+        .widget<ButleryListRow>(find.byType(ButleryListRow).first)
+        .checked;
+
+    Future<void> consent(WidgetTester tester) async {
+      await tester.tap(find.byType(ButleryListRow).first);
+      await tester.pumpAndSettle();
+      expect(question, findsNothing, reason: 'consent comes first');
+      await tester.tap(find.text(sv.householdAllergenShareConfirmAction));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('no: nothing is written, the switch stays off and says so', (
+      tester,
+    ) async {
+      wire(household: _household(), profile: _emptyProfile());
+      await pump(tester);
+
+      await consent(tester);
+      expect(question, findsOneWidget);
+      verifyNever(() => shares.create(any()));
+      await tester.tap(find.text(sv.householdAllergenNoneNo));
+      await tester.pumpAndSettle();
+
+      verifyNever(() => shares.create(any()));
+      expect(switchedOn(tester), isFalse);
+      expect(find.text(sv.householdAllergenNoneNotShared), findsOneWidget);
+    });
+
+    testWidgets('the question closed without an answer is not a yes', (
+      tester,
+    ) async {
+      wire(household: _household(), profile: _emptyProfile());
+      await pump(tester);
+
+      await consent(tester);
+      expect(question, findsOneWidget);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+
+      expect(question, findsNothing, reason: 'the tap closed the question');
+      verifyNever(() => shares.create(any()));
+      expect(switchedOn(tester), isFalse);
+    });
+
+    testWidgets('an old empty share offers only the renewal, and a yes there '
+        'answers both', (tester) async {
+      wire(
+        household: _household(),
+        profile: _emptyProfile(),
+        existingShare: _share(version: 'v2', allergens: const {}),
+      );
+      await pump(tester);
+      expect(actionRow, findsNothing);
+
+      await tester.tap(find.text(sv.householdAllergenShareRenewAction));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(sv.householdAllergenShareConfirmAction));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(sv.householdAllergenNoneYes));
+      await tester.pumpAndSettle();
+
+      verify(() => shares.revoke(_householdId)).called(1);
+      final written =
+          verify(() => shares.create(captureAny())).captured.single
+              as HouseholdAllergenShare;
+      expect(written.noAllergies, isTrue);
+      expect(actionRow, findsNothing);
+      expect(find.text(sv.householdAllergenShareSubtitleOn), findsOneWidget);
+    });
+
+    testWidgets('a member with allergens is never asked', (tester) async {
+      wire(household: _household());
+      await pump(tester);
+
+      await consent(tester);
+
+      expect(question, findsNothing);
+      final written =
+          verify(() => shares.create(captureAny())).captured.single
+              as HouseholdAllergenShare;
+      expect(written.noAllergies, isFalse);
+    });
+
+    testWidgets('unread settings never ask', (tester) async {
+      wire(household: _household(), profile: _unreadProfile());
+      await pump(tester);
+
+      await consent(tester);
+
+      expect(question, findsNothing);
+      verifyNever(() => shares.create(any()));
+    });
+
+    testWidgets('renewal answered no keeps the old share', (tester) async {
+      wire(
+        household: _household(),
+        profile: _emptyProfile(),
+        existingShare: _share(version: 'v2'),
+      );
+      await pump(tester);
+
+      await tester.tap(find.text(sv.householdAllergenShareRenewAction));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(sv.householdAllergenShareConfirmAction));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(sv.householdAllergenNoneNo));
+      await tester.pumpAndSettle();
+
+      verifyNever(() => shares.revoke(any()));
+      verifyNever(() => shares.create(any()));
+      expect(switchedOn(tester), isTrue);
+      expect(find.text(sv.householdAllergenNoneNotShared), findsNothing);
+    });
+
+    testWidgets('an unanswered share says so, and a yes records the answer', (
+      tester,
+    ) async {
+      wire(
+        household: _household(),
+        existingShare: _share(allergens: const {}),
+      );
+      await pump(tester);
+      expect(find.text(sv.householdAllergenNoneSubtitle), findsOneWidget);
+      expect(find.text(sv.householdAllergenShareSubtitleOn), findsNothing);
+
+      await tester.tap(actionRow);
+      await tester.pumpAndSettle();
+      expect(question, findsOneWidget);
+      verifyNever(() => shares.declareNoAllergies(any()));
+      await tester.tap(find.text(sv.householdAllergenNoneYes));
+      await tester.pumpAndSettle();
+
+      verify(() => shares.declareNoAllergies(_householdId)).called(1);
+      expect(actionRow, findsNothing);
+      expect(find.text(sv.householdAllergenShareSubtitleOn), findsOneWidget);
+    });
+
+    testWidgets('an unanswered share answered no writes nothing', (
+      tester,
+    ) async {
+      wire(
+        household: _household(),
+        existingShare: _share(allergens: const {}),
+      );
+      await pump(tester);
+
+      await tester.tap(actionRow);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(sv.householdAllergenNoneNo));
+      await tester.pumpAndSettle();
+
+      verifyNever(() => shares.declareNoAllergies(any()));
+      expect(actionRow, findsOneWidget);
+    });
+
+    testWidgets('a refused answer says so and keeps the question open', (
+      tester,
+    ) async {
+      wire(
+        household: _household(),
+        existingShare: _share(allergens: const {}),
+      );
+      when(
+        () => shares.declareNoAllergies(_householdId),
+      ).thenThrow(StateError('denied'));
+      await pump(tester);
+
+      await tester.tap(actionRow);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(sv.householdAllergenNoneYes));
+      await tester.pumpAndSettle();
+
+      expect(find.text(sv.householdAllergenShareFailed), findsOneWidget);
+      expect(actionRow, findsOneWidget);
     });
   });
 }

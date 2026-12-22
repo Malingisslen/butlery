@@ -50,12 +50,14 @@ HouseholdAllergenShare _share(
   Set<String> allergens, {
   String version = _naming,
   bool granted = true,
+  bool noAllergies = false,
 }) => HouseholdAllergenShare(
   householdId: _hh,
   userId: userId,
   trackedAllergens: allergens,
   trackedDietary: const {},
   includeUnknownInMenu: true,
+  noAllergies: noAllergies,
   consentGranted: granted,
   consentVersion: version,
   consentGrantedAt: DateTime(2026, 11, 1),
@@ -212,8 +214,16 @@ void main() {
       });
     });
 
-    test('a naming share with no allergies is a declaration', () async {
-      stubShares([_share(_anna, const {})]);
+    test('a v3 share with an empty, unanswered list is unknown', () async {
+      stubShares([_share(_anna, const {}, version: 'v3')]);
+
+      expect(verdicts(await production().sourcesFor([_adult(_anna)])), {
+        _anna: 'unknown',
+      });
+    });
+
+    test('a naming share answered "no allergies" is known', () async {
+      stubShares([_share(_anna, const {}, noAllergies: true)]);
 
       expect(verdicts(await naming().sourcesFor([_adult(_anna)])), {
         _anna: 'clear',
