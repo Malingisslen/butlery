@@ -18,20 +18,28 @@ abstract final class IngredientBlock {
   static Set<int> rows(List<ClassifiedLine> lines, Set<int> pageText) {
     final found = <int>{};
     var open = false;
+    var opened = false;
     var methodSeen = false;
+    // The line above ends a step, or is a row right below one.
+    var belowStep = false;
     for (var i = 0; i < lines.length; i++) {
       final text = lines[i].text.trim();
       if (text.isEmpty) continue;
       if (_isMethodHeader(text)) {
         open = false;
         methodSeen = true;
+        belowStep = false;
         continue;
       }
       if (_isIngredientHeader(text)) {
         open = true;
+        opened = true;
         continue;
       }
       final measured = _statesAmountOfFood(lines[i]);
+      if (!methodSeen && measured && !opened) {
+        found.addAll(_aboveFirstAmount(lines, i, pageText));
+      }
       // Below the method an amount alone can be a comment or a shop's offer. A new part needs a heading over it, the text path's rule.
       if (!methodSeen && measured) open = true;
       if (LineRoles.of(text).kind == LineRoleKind.heading &&
@@ -39,8 +47,20 @@ abstract final class IngredientBlock {
           _nextStatesAmountOfFood(lines, i)) {
         open = true;
       }
+      opened |= open;
       if (!open) {
-        if (measured || _isBetweenAmounts(lines, i, pageText)) found.add(i);
+        // The classifier calls "2 nötkluster" a step for the steps above it.
+        final counted =
+            methodSeen &&
+            belowStep &&
+            !pageText.contains(i) &&
+            PageTextRows.countsFood(text) &&
+            !_goesOnInLowerCase(lines, i);
+        if (measured || counted || _isBetweenAmounts(lines, i, pageText)) {
+          found.add(i);
+        } else {
+          belowStep = _isFinishedStep(lines, i);
+        }
         continue;
       }
       if (_isStep(lines[i])) {
@@ -48,12 +68,52 @@ abstract final class IngredientBlock {
         if (goesOn && _isShortFood(lines[i])) found.add(i);
         open = goesOn;
         methodSeen |= !goesOn;
+        belowStep = !goesOn && _isFinishedStep(lines, i);
         continue;
       }
       if (!pageText.contains(i) && _couldBeRow(lines, i)) found.add(i);
     }
     return found;
   }
+
+  static Set<int> _aboveFirstAmount(
+    List<ClassifiedLine> lines,
+    int first,
+    Set<int> pageText,
+  ) {
+    final title = lines.indexWhere((line) => line.type == LineType.title);
+    // A page's own title is "Pannkakor - Sajten", and the dish stands again
+    // over the recipe.
+    final dish = title < 0
+        ? null
+        : lines[title].text.split(_siteName).first.trim().toLowerCase();
+    return PageTextRows.aboveFirstAmount(
+      [for (final line in lines) line.text],
+      first,
+      endsList: (i) =>
+          i == title ||
+          lines[i].text.trim().toLowerCase() == dish ||
+          pageText.contains(i) ||
+          _isStep(lines[i]) ||
+          !_couldBeRow(lines, i),
+    );
+  }
+
+  static final _siteName = RegExp(r'\s[-–|·]\s');
+
+  /// A step that ends as a sentence or stands a blank line apart: what
+  /// follows is not the rest of it.
+  static bool _isFinishedStep(List<ClassifiedLine> lines, int i) =>
+      _isStep(lines[i]) &&
+      (_sentenceEnd.hasMatch(lines[i].text.trim()) ||
+          (i + 1 < lines.length && lines[i + 1].text.trim().isEmpty));
+
+  /// "2 dadlar" over "och en nypa salt": one sentence broken over two lines.
+  static bool _goesOnInLowerCase(List<ClassifiedLine> lines, int i) =>
+      i + 1 < lines.length &&
+      _lowerCaseStart.hasMatch(lines[i + 1].text.trim());
+
+  static final _lowerCaseStart = RegExp(r'^\p{Ll}', unicode: true);
 
   static bool _nextStatesAmountOfFood(List<ClassifiedLine> lines, int i) {
     final next = _neighbour(lines, i, 1);

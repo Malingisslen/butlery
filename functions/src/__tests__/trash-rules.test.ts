@@ -16,7 +16,8 @@
  * BUT-2619: the server's half, run with the Admin SDK against the same
  * emulator. The owner's fields parked while a recipe was shared
  * (`users/{uid}/settings/shared_recipe_{id}`) go only when neither the recipe
- * nor a trash copy exists.
+ * nor a trash copy exists. BUT-2635: a photo another of the owner's records
+ * shows survives the cleanup, with the real queries.
  *
  * Prerequisite: Firestore emulator running locally
  *   (`firebase emulators:start --only firestore`).
@@ -46,9 +47,9 @@ const admin = getFirestore();
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { deleteParkedOwnerFields } = require("../cleanup/parked-owner-fields");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { onRecipeDeleted } = require("../cleanup/cleanup-recipe-storage");
+const { handleRecipeDeleted, onRecipeDeleted } = require("../cleanup/cleanup-recipe-storage");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { onTrashItemDeleted } = require("../cleanup/cleanup-trash-storage");
+const { handleTrashItemDeleted, onTrashItemDeleted } = require("../cleanup/cleanup-trash-storage");
 const RULES_PATH = path.resolve(__dirname, "../../../firestore.rules");
 
 const OWNER = "user-owner";
@@ -459,7 +460,12 @@ function bucketSpy() {
   const deleted: string[] = [];
   return {
     deleted,
-    file: (p: string) => ({ delete: async () => { deleted.push(p); } }),
+    file: (p: string) => ({
+      delete: async () => { deleted.push(p); },
+      getMetadata: async () => [
+        { metadata: { firebaseStorageDownloadTokens: "t,t2" } },
+      ],
+    }),
   };
 }
 
@@ -540,11 +546,11 @@ test("a scan is kept when the check for other holders fails", async () => {
       doc: () => ({
         collection: (name: string) => ({
           doc: (docId: string) => owner.collection(name).doc(docId),
-          where: () => {
-            throw new Error("query refused");
-          },
         }),
       }),
+      where: () => {
+        throw new Error("query refused");
+      },
     }),
   };
   const bucket = bucketSpy();
@@ -615,6 +621,75 @@ test("an open report: the copy goes and the parked fields with it", async () => 
   await recipeDeleted(id);
   expect(!(await admin.doc(trashDoc(OWNER, id)).get()).exists, "the copy is gone");
   expect(!(await isParked(OWNER, id)), "the parked fields are gone");
+});
+
+// ── photos another of the owner's records shows (BUT-2635) ──
+
+const photoPath = (id: string): string => `users/${OWNER}/recipes/${id}.jpg`;
+const photoUrl = (id: string, token = "t"): string =>
+  `https://firebasestorage.googleapis.com/v0/b/b/o/${encodeURIComponent(photoPath(id))}?alt=media&token=${token}`;
+const photoRecipe = (id: string): Record<string, unknown> => ({
+  core: { title: "Gryta", imageUrls: [photoUrl(id)], createdBy: OWNER },
+});
+/** The handlers with the real Firestore and a bucket that only records. */
+async function cleanUp(kind: "recipe" | "copy", id: string): Promise<string[]> {
+  const bucket = bucketSpy();
+  const deps = { db: admin, bucket, feed: admin };
+  if (kind === "recipe") {
+    await handleRecipeDeleted(deps, OWNER, id, photoRecipe(id), Date.now());
+  } else {
+    await handleTrashItemDeleted(deps, OWNER, id, item(OWNER, id, { payload: photoRecipe(id) }));
+  }
+  return bucket.deleted;
+}
+
+test("both triggers keep a photo any record shows, in every stored shape", async () => {
+  const links = (id: string) => ["https://x/1.jpg", photoUrl(id, "t2")];
+  const holders: ((id: string, by: string) => [string, Record<string, unknown>])[] = [
+    (id, by) => [recipeDoc(OWNER, by), { core: { imageUrls: links(id) } }],
+    (id, by) => [recipeDoc(OWNER, by), { imageUrls: links(id) }],
+    (id, by) => [recipeDoc(OWNER, by), { core: { thumbnailUrl: photoUrl(id, "t2") } }],
+    (id, by) => [recipeDoc(OWNER, by), { thumbnailUrl: photoUrl(id) }],
+    (id, by) => [recipeDoc(OWNER, by), { core: { heirloom: { sourceImageUrl: photoUrl(id) } } }],
+    (id, by) => [recipeDoc(OWNER, by), { heirloom: { sourceImageUrl: photoUrl(id) } }],
+    (id, by) => [trashDoc(OWNER, by), { payload: { core: { imageUrls: links(id) } } }],
+    (id, by) => [trashDoc(OWNER, by), { payload: { core: { thumbnailUrl: photoUrl(id) } } }],
+    (id, by) => [trashDoc(OWNER, by), { payload: { imageUrls: links(id) } }],
+    (id, by) => [trashDoc(OWNER, by), { payload: { thumbnailUrl: photoUrl(id) } }],
+    (id, by) => [trashDoc(OWNER, by), { payload: { heirloom: { sourceImageUrl: photoUrl(id) } } }],
+    (id, by) => [trashDoc(OWNER, by), { thumbnailUrl: photoUrl(id) }],
+    (id, by) => [parkedDoc(OWNER, by), { core: { heirloom: { sourceImageUrl: photoUrl(id) } } }],
+  ];
+  for (const holder of holders) {
+    for (const kind of ["recipe", "copy"] as const) {
+      const id = freshId();
+      const [docPath, data] = holder(id, freshId());
+      await admin.doc(docPath).set(data);
+      const kept = await cleanUp(kind, id);
+      expect(kept.length === 0, `${kind}, ${docPath} ${JSON.stringify(data)}: ${kept}`);
+      await admin.doc(docPath).delete();
+      const gone = await cleanUp(kind, id);
+      expect(gone.includes(photoPath(id)), `${kind}, ${docPath}: goes with the last record`);
+    }
+  }
+});
+
+test("another user's record with the same link does not keep the photo", async () => {
+  const id = freshId();
+  await admin.doc(recipeDoc(OTHER, freshId())).set(photoRecipe(id));
+  expect((await cleanUp("recipe", id)).includes(photoPath(id)), "recipe: deleted");
+  expect((await cleanUp("copy", id)).includes(photoPath(id)), "copy: deleted");
+});
+
+test("a scan both on the recipe and parked for it goes once nothing shows it", async () => {
+  const id = await parked();
+  const bucket = bucketSpy();
+  const data = { core: { heirloom: { sourceImageUrl: scanUrl(id) } } };
+  const deps = { db: admin, bucket, feed: admin };
+  await handleRecipeDeleted(deps, OWNER, id, data, Date.now());
+  expect(bucket.deleted.length === 0, "the parked document still shows it");
+  await drop(bucket, id);
+  expect(bucket.deleted.includes(scanPath(id)), `deleted: ${bucket.deleted}`);
 });
 
 async function run(): Promise<void> {

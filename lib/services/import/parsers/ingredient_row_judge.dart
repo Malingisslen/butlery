@@ -5,6 +5,8 @@
 library;
 
 import 'package:butlery/models/unified/unified_shopping_item.dart';
+import 'package:butlery/services/import/parsers/heading_word_lists.dart';
+import 'package:butlery/services/import/parsers/page_text_rows.dart';
 import 'package:butlery/services/shopping/ingredient_categorizer.dart';
 
 enum RowVerdict { ingredient, step, noise, undecided }
@@ -82,6 +84,17 @@ abstract final class IngredientRowJudge {
     'tahini|pesto|hummus|tamari|tempeh|seitan|quorn|edamame|miso',
   );
 
+  // Nothing but pictures of something to eat or drink (BUT-2636). Cutlery and
+  // chopsticks stand in the same Unicode blocks and are left out.
+  static final _foodPicture = RegExp(
+    r'^(?:[\u{1F32D}-\u{1F330}\u{1F336}\u{1F33D}\u{1F344}-\u{1F373}'
+    r'\u{1F375}-\u{1F37C}\u{1F37E}\u{1F37F}\u{1F419}\u{1F41F}'
+    r'\u{1F950}-\u{1F961}\u{1F963}-\u{1F96F}\u{1F980}\u{1F990}\u{1F991}'
+    r'\u{1F99E}\u{1F9AA}\u{1F9C0}-\u{1F9C2}\u{1F9C4}-\u{1F9C8}'
+    r'\u{1FAD0}-\u{1FAD5}\u{1FAD8}\u{1FADA}\u{1FADB}]\u{FE0F}?\s*)+$',
+    unicode: true,
+  );
+
   static final _bulletPrefix = RegExp(r'^[•\-\*·]+\s*');
   static final _whitespace = RegExp(r'\s+');
   static final _letter = RegExp(r'[A-Za-zÅÄÖåäöÉéü]');
@@ -99,7 +112,12 @@ abstract final class IngredientRowJudge {
     final letters = _letter.allMatches(text).length;
     final hasAmount = _amount.hasMatch(text);
 
-    if (letters <= 2 && !hasAmount) return RowVerdict.noise;
+    if (letters <= 2 && !hasAmount) {
+      return HeadingWordLists.isTwoLetterFood(text) ||
+              _foodPicture.hasMatch(text)
+          ? RowVerdict.undecided
+          : RowVerdict.noise;
+    }
     // "1 r", "2 n", "1 t": an amount and one stray letter.
     if (hasAmount && _amountAndOneLetter.hasMatch(text)) {
       return RowVerdict.noise;
@@ -109,7 +127,7 @@ abstract final class IngredientRowJudge {
       return RowVerdict.noise;
     }
 
-    final opensImperative = _imperativeOpening.hasMatch(text);
+    final opensImperative = opensOnVerb(text);
     final endsSentence = text.endsWith('.') || text.endsWith('!');
 
     if (hasAmount && _timeOrTemperature.hasMatch(text)) return RowVerdict.step;
@@ -163,7 +181,8 @@ abstract final class IngredientRowJudge {
   );
 
   static bool opensOnVerb(String line) =>
-      _imperativeOpening.hasMatch(_unwrap(line));
+      _imperativeOpening.hasMatch(_unwrap(line)) &&
+      !PageTextRows.isSaltedFood(_unwrap(line));
 
   static bool hasInnerVerb(String line) => _innerVerb.hasMatch(_unwrap(line));
 
@@ -193,7 +212,9 @@ abstract final class IngredientRowJudge {
         _imperativeOpening.hasMatch(withoutOptional)) {
       return false;
     }
-    if (_letter.allMatches(text).length < 3) return false;
+    if (_letter.allMatches(text).length < 3) {
+      return HeadingWordLists.isTwoLetterFood(text);
+    }
     // A row that names no food at all is a word the reader cut loose.
     final lower = text.toLowerCase();
     return _foodWord.hasMatch(lower) ||

@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-22): BUT-2636 korta ingrediensrader som försvinner vid import
+
+Se `tasks/but-2636-short-rows-plan.md`.
+
 # Aktiv plan (2026-12-22): BUT-2637 receptförslag håller isär allergivaror
 
 Se `tasks/but-2637-plan.md`.

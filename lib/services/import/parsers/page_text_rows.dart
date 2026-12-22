@@ -68,17 +68,131 @@ abstract final class PageTextRows {
         .toList(growable: false);
     for (var i = 0; i < words.length; i++) {
       for (var n = 1; n <= _longestName && i + n <= words.length; n++) {
-        final phrase = words.sublist(i, i + n).join(' ');
-        if (_knownFoods.contains(phrase) ||
-            _knownFoods.contains(
-              SwedishPluralization.normalizeToSingular(phrase),
-            )) {
-          return true;
-        }
+        if (_isKnownFood(words.sublist(i, i + n).join(' '))) return true;
       }
     }
     return false;
   }
+
+  static bool _isKnownFood(String phrase) =>
+      _knownFoods.contains(phrase) ||
+      _knownFoods.contains(SwedishPluralization.normalizeToSingular(phrase));
+
+  /// Whether all of [line] is food the register names, with or without what
+  /// it is for: "Hasselnötter", "Smör till formen", "Salt och peppar"
+  /// (BUT-2636). Asked where nothing around the line vouches for it, so
+  /// "Krämig räkpasta med dill" is a no.
+  static bool isOnlyFood(String line) {
+    final text = line.trim().replaceFirst(_bullet, '').toLowerCase();
+    if (isSaltedFood(text)) return true;
+    // "Lägg till sist" opens on the verb and not on the cut of meat.
+    if (!_wordsOnly.hasMatch(text) || IngredientRowJudge.opensOnVerb(text)) {
+      return false;
+    }
+    return text
+        .replaceFirst(_purpose, '')
+        .split(_listed)
+        .every((part) => _isFoodName(part.trim()));
+  }
+
+  /// "Salta jordnötter" is a row although it opens on a cooking verb.
+  static bool isSaltedFood(String line) {
+    final rest = _salted.firstMatch(line.trim().toLowerCase())?.group(1);
+    return rest != null && isOnlyFood(rest);
+  }
+
+  static final _salted = RegExp(r'^salta\s+(\p{L}.*)$', unicode: true);
+
+  static bool _isFoodName(String name) {
+    if (_letter.allMatches(name).length <= 2) {
+      return HeadingWordLists.isTwoLetterFood(name);
+    }
+    return _isKnownFood(
+      name.split(_nonWord).where((w) => w.isNotEmpty).join(' '),
+    );
+  }
+
+  static final _wordsOnly = RegExp(r'^[\p{L}\s,()/-]+$', unicode: true);
+  static final _purpose = RegExp(r'\s*\(.*\)$|,?\s(?:till|för)\s.*$');
+  static final _listed = RegExp(r'\s*[,/]\s*|\s(?:och|eller|samt)\s');
+
+  /// Whether [line] counts something to eat although no list may know it:
+  /// "3 ägg", "2 nötkluster", "2 pumpernickel" (BUT-2636). A numbered step
+  /// ("2 Stek fisken", "3 Klart") and a page's counters ("87 kommentarer",
+  /// "21 december 2026") do not.
+  static bool countsFood(String line) {
+    final text = line.trim().replaceFirst(_bullet, '');
+    final counted = _counted.firstMatch(text);
+    // "8 bitar": an amount of nothing.
+    if (counted == null ||
+        !_letter.hasMatch(text.replaceFirst(_amountAndUnit, ''))) {
+      return false;
+    }
+    final what = counted.group(1)!;
+    // "1 r", "5 v": an amount and what a photo's reading left of a word.
+    if (_letter.allMatches(what).length <= 2) {
+      return HeadingWordLists.isTwoLetterFood(what);
+    }
+    if (IngredientRowJudge.opensOnVerb('$what ') ||
+        IngredientRowJudge.hasInnerVerb(what) ||
+        _countedOnPages.hasMatch(what.toLowerCase())) {
+      return false;
+    }
+    // A step's number stands before a capital letter.
+    return what[0] == what[0].toLowerCase() || isOnlyFood(what);
+  }
+
+  static final _counted = RegExp(
+    r'^(?:ca\.?\s*)?(?:\d{1,3}(?:\s*[-–]\s*\d{1,3})?|[½¼¾⅓⅔⅛])\s+'
+    r'(\p{L}[\p{L}-]*(?:\s[\p{L}-]+){0,2})$',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Whole words, since "port", "min" and "mars" open names of food.
+  static final _countedOnPages = RegExp(
+    r'(?<!\p{L})(?:kommentar(?:er)?|röst(?:er)?|gilla|gillar|gillningar|'
+    r'delning(?:ar)?|visning(?:ar)?|följare|inlägg|svar|betyg|omdömen?|'
+    r'recension(?:er)?|recept|artik(?:el|lar)|bild(?:er)?|stjärn(?:a|or)|'
+    r'pers|person(?:er)?|port|portion(?:er)?|sid(?:a|or|an)|steg|gång(?:er)?|'
+    r'kr|kronor|poäng|kcal|kj|kalorier|grader|min|minut(?:er)?|tim|'
+    r'timm(?:e|ar)|sek|sekund(?:er)?|dag(?:ar)?|veck(?:a|or)|månad(?:er)?|'
+    r'år|sedan|januari|februari|mars|april|maj|juni|juli|augusti|september|'
+    r'oktober|november|december)(?!\p{L})',
+    unicode: true,
+  );
+
+  /// The rows a list with no heading over it opens with: the lines right over
+  /// its first measured row at [first], up to and with the topmost that
+  /// [isOnlyFood]. "Nougat" between "Räkor" and "2 dl grädde" is one of them
+  /// although no list knows it. [endsList] says where the page above begins.
+  static Set<int> aboveFirstAmount(
+    List<String> lines,
+    int first, {
+    required bool Function(int) endsList,
+  }) {
+    final rows = <int>{};
+    final unknown = <int>[];
+    for (var i = first - 1; i >= 0; i--) {
+      final text = lines[i].trim();
+      if (text.isEmpty) continue;
+      if (endsList(i)) break;
+      if (isOnlyFood(text)) {
+        rows.addAll([...unknown, i]);
+        unknown.clear();
+      } else if (_shortName.hasMatch(text)) {
+        unknown.add(i);
+      } else {
+        break;
+      }
+    }
+    return rows;
+  }
+
+  static final _shortName = RegExp(
+    r'^\p{L}[\p{L}-]*(?:\s[\p{L}-]+){0,2}$',
+    unicode: true,
+  );
 
   // The word lists find "ägg" in it.
   static final _putVerb = RegExp(

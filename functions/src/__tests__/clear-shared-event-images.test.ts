@@ -150,7 +150,10 @@ class FakeDb {
     const q = {
       where: () => q,
       limit: () => q,
-      get: async () => ({ empty: !(name === "reports" && this.openReport) }),
+      get: async () => ({
+        empty: !(name === "reports" && this.openReport),
+        docs: [],
+      }),
     };
     return { where: q.where };
   }
@@ -160,6 +163,7 @@ class FakeBucket {
   deleted: string[] = [];
   file(path: string) {
     return {
+      getMetadata: async () => [{ metadata: { firebaseStorageDownloadTokens: "t" } }],
       delete: async () => {
         this.deleted.push(path);
       },

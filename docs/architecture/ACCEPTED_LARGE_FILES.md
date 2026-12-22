@@ -98,7 +98,7 @@ Already modular services or well-organized modules within service facades. Furth
 | `friends_state_manager.dart` | 657 | Friends list state + stream management |
 | `tagging_service.dart` | 565 | Auto-tagging orchestrator (BUT-553: per-phase budget runner extracted to `tagging_pipeline_runner.dart`) |
 | `messaging_service.dart` | 871 | Chat/messaging service. Poll close and winner resolution live in `messaging/poll_resolution_operations.dart` (BUT-1923). |
-| `text_import_strategy.dart` | 1798 | Text-based recipe import strategy. Row refreshed 2026-10-30, re-measured 2026-12-22. |
+| `text_import_strategy.dart` | 1980 | Text-based recipe import strategy. Row refreshed 2026-10-30, re-measured 2026-12-22. |
 | `friends_management_operations.dart` | 809 | Add/remove/block friends operations |
 | `friend_categories_operations.dart` | 681 | Friend category CRUD operations |
 | `social_menu_coordinator.dart` | 626 | Social menu sharing coordinator |
@@ -161,7 +161,7 @@ Intentionally centralized reference data.
 | `cuisine_config.dart` | 683 | Cuisine classification config — 22-cuisine data table; splitting harms lookup clarity |
 | `app_dimensions.dart` | 743 | Theme dimension constants — intentionally centralized |
 | `swedish_line_classifier.dart` | 727 | Swedish text line classification — enum + classification rules |
-| `recipe_section_detector.dart` | 575 | The single audited heading/ingredient safety hinge — the heuristics must be read together, and each carries the reasoning that stops an allergen-dropping regression; vocabularies already extracted to `heading_word_lists.dart` (BUT-1714) |
+| `recipe_section_detector.dart` | 623 | The single audited heading/ingredient safety hinge — the heuristics must be read together, and each carries the reasoning that stops an allergen-dropping regression; vocabularies already extracted to `heading_word_lists.dart` (BUT-1714) |
 | `html_sanitizer.dart` | 618 | HTML sanitizer rules — cleaning rules table |
 | `ingredient_normalizer.dart` | 536 | Ingredient name normalization — lookup tables |
 | `swedish_pluralization.dart` | 545 | Swedish pluralization rules |
