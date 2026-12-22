@@ -97,7 +97,11 @@ final _csv = Csv(autoDetect: false);
 List<Map<String, String>> parseCsv(String text) {
   // The delimiter is fixed: guessing it would read a comment full of
   // semicolons as columns.
-  final table = _csv.decode(text);
+  final table = [
+    for (final cells in _csv.decode(text))
+      // Spreadsheets export blank rows as bare commas, and csv keeps those.
+      if (cells.any((c) => c != '')) cells,
+  ];
   final header = [for (final c in table.first) c.toString()];
   return [
     for (final cells in table.skip(1))
