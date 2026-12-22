@@ -4809,3 +4809,10 @@ Date: 2026-12-22
 Trigger: BUT-2616. `sendNotification` släppte igenom en notis om mottagaren fanns i AVSÄNDARENS vänlista. Den listan skriver avsändaren själv, så vem som helst kunde skicka valfri text till vem som helst.
 Rule: Fråga för varje behörighetskontroll vem som kan skriva dokumentet den läser. Kan den som ber om tillgång skriva det är det inget bevis. Läs motpartens rad, och läs blockeringen åt båda hållen.
 Example: 2026-12-22 — `mayNotify` läser `users/{mottagare}/friends/{avsändare}`.
+
+
+### En strängare server kan slå ut en klient som levde på hålet (2026-12-22)
+Date: 2026-12-22
+Trigger: BUT-2623. `acceptFriendRequest` lagade en gammal godkänd förfrågan. Appen slog upp förfrågan på avsändare och mottagare och kunde skicka den gamla radens id när två personer blev vänner på nytt. Det fungerade bara för att servern lagade. Ärendets förslag, laga när exakt en rad saknas, hade lämnat hålet öppet: mottagaren får skriva den ena raden själv.
+Rule: Innan en server börjar neka, läs vilket id och vilken status varje klient faktiskt skickar, och rätta klienten i samma ändring. Fråga också vem som kan skriva det halvfärdiga läge som en reparation litar på.
+Example: 2026-12-22 — testet "accepts the request asked for, not an older one between the two".

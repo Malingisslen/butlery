@@ -73,8 +73,10 @@ async function seedRequest(
   fromUserId: string,
   toUserId: string,
   status: string,
+  type = "friend",
 ): Promise<void> {
   await db.collection("social_requests").doc(requestId).set({
+    type,
     fromUserId,
     toUserId,
     status,
@@ -100,6 +102,31 @@ async function friendDocExists(ownerUid: string, friendUid: string): Promise<boo
     .collection("friends").doc(friendUid)
     .get();
   return snap.exists;
+}
+
+async function requestStatus(requestId: string): Promise<unknown> {
+  const snap = await db.collection("social_requests").doc(requestId).get();
+  return snap.data()?.status;
+}
+
+/** Two people with an accepted request, who became friends through it. */
+async function seedFriends(tag: string): Promise<{
+  from: string; to: string; reqId: string;
+}> {
+  const from = `from-${tag}-${RUN}`;
+  const to = `to-${tag}-${RUN}`;
+  const reqId = `req-${tag}-${RUN}`;
+  await seedProfile(from, "Alice");
+  await seedProfile(to, "Bob");
+  await seedRequest(reqId, from, to, "pending");
+  await acceptFriendRequestWithDeps(db, to, reqId);
+  return { from, to, reqId };
+}
+
+/** What the app's `removeMutualFriends` does to the friend docs. */
+async function endFriendship(a: string, b: string): Promise<void> {
+  await db.doc(`users/${a}/friends/${b}`).delete();
+  await db.doc(`users/${b}/friends/${a}`).delete();
 }
 
 async function run_(): Promise<void> {
@@ -162,6 +189,97 @@ async function run_(): Promise<void> {
       () => acceptFriendRequestWithDeps(db, to, reqId),
       "failed-precondition",
     );
+  }
+
+  // ── BUT-2623: a request is consent once ──
+  {
+    const { from, to, reqId } = await seedFriends("ended");
+    await endFriendship(from, to);
+    await expectThrows(
+      "ended friendship: the spent request is refused",
+      () => acceptFriendRequestWithDeps(db, to, reqId),
+      "failed-precondition",
+    );
+    check("ended friendship: sender's friend doc not recreated", !(await friendDocExists(from, to)));
+    check("ended friendship: recipient's friend doc not recreated", !(await friendDocExists(to, from)));
+
+    // The rules let the removed person write the row in their OWN list.
+    await db.doc(`users/${to}/friends/${from}`).set({ displayNameLower: "alice" });
+    await expectThrows(
+      "ended friendship: a self-written half does not revive it",
+      () => acceptFriendRequestWithDeps(db, to, reqId),
+      "failed-precondition",
+    );
+    check("self-written half: sender's friend doc not recreated", !(await friendDocExists(from, to)));
+    await db.doc(`users/${to}/friends/${from}`).delete();
+
+    // A new request makes them friends again, beside the old spent row.
+    await seedRequest(`${reqId}-new`, from, to, "pending");
+    const again = await acceptFriendRequestWithDeps(db, to, `${reqId}-new`);
+    check("a new request makes them friends again",
+      again.alreadyFriends === false &&
+        (await friendDocExists(from, to)) && (await friendDocExists(to, from)));
+  }
+
+  // ── BUT-2623: accepting closes the pair's other unanswered requests ──
+  {
+    const from = `from-dup-${RUN}`;
+    const to = `to-dup-${RUN}`;
+    await seedProfile(from, "Alice");
+    await seedProfile(to, "Bob");
+    await seedRequest(`dup-1-${RUN}`, from, to, "pending");
+    await seedRequest(`dup-2-${RUN}`, from, to, "pending");
+    await seedRequest(`dup-crossed-${RUN}`, to, from, "pending");
+    await seedRequest(`dup-group-${RUN}`, from, to, "pending", "groupInvitation");
+    await acceptFriendRequestWithDeps(db, to, `dup-1-${RUN}`);
+    check("duplicates: the accepted one is accepted", (await requestStatus(`dup-1-${RUN}`)) === "accepted");
+    check("duplicates: a second one the same way is closed", (await requestStatus(`dup-2-${RUN}`)) === "expired");
+    check("duplicates: a crossed one is closed", (await requestStatus(`dup-crossed-${RUN}`)) === "expired");
+    check("duplicates: a group invitation is left alone", (await requestStatus(`dup-group-${RUN}`)) === "pending");
+    await endFriendship(from, to);
+    await expectThrows(
+      "duplicates: the closed one cannot revive the friendship",
+      () => acceptFriendRequestWithDeps(db, to, `dup-2-${RUN}`),
+      "failed-precondition",
+    );
+    await expectThrows(
+      "duplicates: nor can the crossed one",
+      () => acceptFriendRequestWithDeps(db, from, `dup-crossed-${RUN}`),
+      "failed-precondition",
+    );
+  }
+
+  // ── BUT-2623: only a friend request is consent to a friendship ──
+  for (const type of ["groupInvitation", "recipeShareRequest", "listInvitation"]) {
+    const from = `from-${type}-${RUN}`;
+    const to = `to-${type}-${RUN}`;
+    await seedRequest(`req-${type}-${RUN}`, from, to, "pending", type);
+    await expectThrows(
+      `a ${type} is refused`,
+      () => acceptFriendRequestWithDeps(db, to, `req-${type}-${RUN}`),
+      "failed-precondition",
+    );
+    check(`${type}: no friend doc created`,
+      !(await friendDocExists(from, to)) && !(await friendDocExists(to, from)));
+  }
+
+  // ── BUT-2623: a block either way refuses, with a spent request's answer ──
+  for (const side of ["sender", "recipient"]) {
+    const from = `from-block-${side}-${RUN}`;
+    const to = `to-block-${side}-${RUN}`;
+    await seedRequest(`req-block-${side}-${RUN}`, from, to, "pending");
+    const id = side === "sender" ? `${from}_${to}` : `${to}_${from}`;
+    await db.collection("blocks").doc(id).set({});
+    let message = "";
+    try {
+      await acceptFriendRequestWithDeps(db, to, `req-block-${side}-${RUN}`);
+    } catch (err) {
+      message = (err as Error).message;
+    }
+    check(`blocked by the ${side}: refused without naming the block`,
+      message === "Friend request is no longer pending.", message);
+    check(`blocked by the ${side}: no friend doc created`,
+      !(await friendDocExists(from, to)) && !(await friendDocExists(to, from)));
   }
 
   // ── Missing request is rejected ──

@@ -409,6 +409,68 @@ void main() {
     });
   });
 
+  group('Answering one request leaves the others between the two alone', () {
+    late FakeFirebaseFirestore fakeFirestore;
+    late FriendsFirebaseSyncOperations syncOps;
+
+    setUp(() async {
+      fakeFirestore = FakeFirebaseFirestore();
+      syncOps = FriendsFirebaseSyncOperations(
+        firestore: fakeFirestore,
+        getCurrentUserId: () => 'me',
+      );
+      final requests = fakeFirestore.collection('social_requests');
+      for (final (id, type, status) in [
+        ('a-old', 'friend', 'accepted'),
+        ('b-group', 'groupInvitation', 'pending'),
+        ('c-new', 'friend', 'pending'),
+        ('d-duplicate', 'friend', 'pending'),
+      ]) {
+        await requests.doc(id).set({
+          'type': type,
+          'fromUserId': 'sender',
+          'toUserId': 'me',
+          'status': status,
+        });
+      }
+    });
+
+    FriendRequest answered(FriendRequestStatus status) => FriendRequest(
+      id: 'c-new',
+      fromUserId: 'sender',
+      toUserId: 'me',
+      sentAt: DateTime.utc(2026, 12, 22),
+      status: status,
+    );
+
+    Future<Map<String, Object?>> statuses() async => {
+      for (final doc
+          in (await fakeFirestore.collection('social_requests').get()).docs)
+        doc.id: doc.data()['status'],
+    };
+
+    test('a rejection reaches every unanswered friend request', () async {
+      await syncOps.updateFriendRequestStatus(
+        answered(FriendRequestStatus.rejected),
+      );
+
+      expect(await statuses(), {
+        'a-old': 'accepted',
+        'b-group': 'pending',
+        'c-new': 'rejected',
+        'd-duplicate': 'rejected',
+      });
+    });
+
+    test('a cancel deletes every unanswered friend request only', () async {
+      await syncOps.updateFriendRequestStatus(
+        answered(FriendRequestStatus.cancelled),
+      );
+
+      expect(await statuses(), {'a-old': 'accepted', 'b-group': 'pending'});
+    });
+  });
+
   group('Friend Relationship Firebase Sync', () {
     late FakeFirebaseFirestore fakeFirestore;
     late FriendsFirebaseSyncOperations syncOps;

@@ -141,6 +141,13 @@
   `onDocumentWritten` trigger (fires on delete unconditionally) over an explicit cascade
   call.
 
+- A consent row (request, invitation) outlives the relation it created, so a callable that
+  answers `accepted` must compare the relation, never repair it: one half is writable by the
+  caller in their own subcollection. Then check the rules cannot move a spent row back to
+  `pending`, that unspent siblings between the same pair (both directions) are closed, that
+  the row's `type` is pinned, and that fan-out writers of the counterpart row (`onProfileUpdated`
+  walks the caller's OWN friends list) use `update`, never `set(merge)`.
+
 - A standalone admin script is safe to delete once: no exports; not exported from
   `index.ts`; no `package.json` entry; no dedicated test; not named in CI/deploy config.
   Reference `firestore.rules` branches by path+rule type in comments, never line number.
