@@ -13,7 +13,12 @@ is our own lab. Plan and decisions: BUT-451, `tasks/firebase-staging-plan.md` (d
    An index-only change does not trigger that suite; dispatch the workflow by hand.
 3. Functions reach staging by themselves: `deploy-staging-functions.yml` dispatches
    `deploy-firebase.yml` with `environment=staging` after the "Cloud Functions Unit
-   Tests" suite is green on `main`.
+   Tests" suite is green on `main`. Only functions whose code changed since they last
+   landed, or whose service is not Ready, are sent, in batches
+   (`scripts/staging_functions_deploy.mjs`). `functions_only=ALL` sends every one, which
+   a changed value in the GitHub environment or a new Secret Manager version needs.
+   The run ends red while any function on staging lacks the commit's code, also after a
+   named deploy.
 4. `staging-verify.yml` smoke-tests staging after each green staging deploy
    (`functions/scripts/staging-smoke.js`: Cloud Run services Ready, callables answer,
    anonymous Firestore reads denied, seed data present) and stays red until a later
