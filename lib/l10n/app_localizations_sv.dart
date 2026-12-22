@@ -442,6 +442,10 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get errorPasswordRecheckRefused =>
+      'Det gick inte att kontrollera lösenordet just nu. Försök igen senare.';
+
+  @override
   String get errorSignupClosed => 'Det går inte att skapa nya konton just nu.';
 
   @override
@@ -25510,6 +25514,17 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get shoppingPantryUndoFailed =>
       'Kunde inte ångra. Varan ligger kvar i skafferiet.';
+
+  @override
+  String get cookingModeSubstitutionNotYours =>
+      'Du kan inte ändra det här receptet, så bytet kan inte sparas.';
+
+  @override
+  String get ingredientSwapUndoFailed => 'Bytet kunde inte ångras';
+
+  @override
+  String get cookingModeSubstitutionUnreadable =>
+      'Den här raden kan inte bytas automatiskt. Ändra den i receptet.';
 
   @override
   String get usualWeekSummaryAllDays => 'alla dagar';

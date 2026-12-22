@@ -1,5 +1,6 @@
 // lib/views/recipe_detail/recipe_detail_actions.dart
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
@@ -41,6 +42,27 @@ class RecipeDetailActions {
   // re-apply ([refreshHouseholdDefault]) must never clobber a manual choice.
   bool _manualOverride = false;
 
+  /// The unscaled lines [_scaledIngredients] was built from.
+  List<String> _sourceIngredients = const [];
+
+  /// Rescales when the recipe's lines were rewritten while the page is open
+  /// (an ingredient swap or its Ångra), at the portion count already shown.
+  /// A stale list would offer the same swap again and apply its ratio twice.
+  void syncWithRecipe(Recipe recipe) {
+    if (recipe.id != _recipeId) return;
+    if (listEquals(recipe.ingredients, _sourceIngredients)) return;
+    _sourceIngredients = List.of(recipe.ingredients);
+    final base = recipe.portions;
+    _scaledIngredients = base != null && base > 0 && base != _currentPortions
+        ? PortionScalerLogic.scaleEntries(
+            recipe.structuredIngredients,
+            base,
+            _currentPortions,
+            false,
+          )
+        : List.from(recipe.ingredients);
+  }
+
   // Getters
   List<String> get scaledIngredients => _scaledIngredients;
   bool get isCommentsExpanded => _isCommentsExpanded;
@@ -69,6 +91,7 @@ class RecipeDetailActions {
         ? _resolveHouseholdDefault()
         : null;
     _currentPortions = household ?? base;
+    _sourceIngredients = List.of(recipe.ingredients);
     if (_currentPortions != base) {
       _scaledIngredients = PortionScalerLogic.scaleEntries(
         recipe.structuredIngredients,
@@ -120,6 +143,7 @@ class RecipeDetailActions {
     if (household == null || household == _currentPortions) return false;
 
     _currentPortions = household;
+    _sourceIngredients = List.of(recipe.ingredients);
     _scaledIngredients = PortionScalerLogic.scaleEntries(
       recipe.structuredIngredients,
       declared,

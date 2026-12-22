@@ -22,6 +22,12 @@ import {
   firestoreAllowlistDeps,
   runSignupAllowlistWithDeps,
 } from "../account/signup-allowlist";
+import {
+  SIGN_IN_PASS_TTL_MS,
+  consumeSignInPass,
+  signInPassRef,
+  writeSignInPass,
+} from "../account/sign-in-pass";
 
 const RUN = Date.now().toString(36);
 let run = 0;
@@ -90,6 +96,23 @@ async function main(): Promise<void> {
     String(loser?.reason?.message).includes("SIGNUP_NOT_INVITED"),
     `reason=${loser?.reason?.message}`);
   check("the raced invite is gone", !(await exists(c)));
+
+  // BUT-2590: the single-use sign-in pass.
+  const uid = `p${RUN}`;
+  const now = Date.now();
+  check("no pass → not admitted", !(await consumeSignInPass(db, uid, now)));
+  await writeSignInPass(db, uid, now);
+  const spent = await Promise.all([
+    consumeSignInPass(db, uid, now).catch(() => false),
+    consumeSignInPass(db, uid, now).catch(() => false),
+  ]);
+  check("two concurrent sign-ins on one pass → exactly one admitted",
+    spent.filter(Boolean).length === 1, `spent=${spent}`);
+  check("the spent pass is gone", !(await signInPassRef(db, uid).get()).exists);
+  await writeSignInPass(db, uid, now);
+  check("an expired pass → not admitted, and removed",
+    !(await consumeSignInPass(db, uid, now + SIGN_IN_PASS_TTL_MS)) &&
+      !(await signInPassRef(db, uid).get()).exists);
 
   console.log(`\n${run - failed}/${run} passed` + (failed ? `, ${failed} failed` : ""));
   if (failed > 0) process.exit(1);

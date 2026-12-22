@@ -785,18 +785,21 @@ void main() {
         );
       });
 
-      test('a password re-check says to confirm the email', () async {
-        when(
-          () => mockAuthRepository.reauthenticateWithPassword(any()),
-        ).thenAnswer((_) async => throw unmarked);
+      test(
+        'a password re-check does not send the person to their inbox',
+        () async {
+          when(
+            () => mockAuthRepository.reauthenticateWithPassword(any()),
+          ).thenAnswer((_) async => throw unmarked);
 
-        await authService.reauthenticateWithPassword('password');
+          await authService.reauthenticateWithPassword('password');
 
-        expect(
-          authService.errorMessage,
-          AppLocale.current.errorSignInEmailUnverified,
-        );
-      });
+          expect(
+            authService.errorMessage,
+            AppLocale.current.errorPasswordRecheckRefused,
+          );
+        },
+      );
 
       test('a sign-up gets the text that is true for every refusal', () async {
         when(

@@ -805,6 +805,18 @@ test("BUT-1528: a report filed with a round or a reopen time is refused", async 
   await assertFails(plainReport(db, "rr-decision", { ...recipe, reopenedDecision: "no_action" }).commit());
 });
 
+test("BUT-2566: a report filed with an expiry is refused", async () => {
+  const db = env.authenticatedContext(USER_A_UID).firestore();
+  const recipe = { contentType: "recipe", reason: "abuse" };
+  await assertFails(plainReport(db, "rr-expiry", { ...recipe, expireAt: new Date(0) }).commit());
+  await assertFails(plainReport(db, "rr-expiry-null", { ...recipe, expireAt: null }).commit());
+  await assertSucceeds(plainReport(db, "rr-expiry", recipe).commit());
+  const asAdmin = env.authenticatedContext(ADMIN_UID).firestore().doc("reports/rr-expiry");
+  await assertFails(asAdmin.update({ expireAt: new Date() }));
+  await assertFails(asAdmin.update({ status: "in_review", expireAt: new Date() }));
+  await assertSucceeds(asAdmin.update({ status: "in_review" }));
+});
+
 async function run(): Promise<void> {
   console.log("BUT-417/548: moderation rules tests\n");
   console.log("===================================\n");

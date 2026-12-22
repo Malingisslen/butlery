@@ -157,7 +157,15 @@ const TARGETS: {
     field: "expireAt",
     retention: "365d",
     writer: "functions/src/moderation/report-decision.ts",
-    stamp: /expireAt:\s*Timestamp\.fromDate\(/,
+    stamp: /expireAt:\s*freshExpiry/,
+  },
+  // BUT-2566 — a closed report goes when its decision record does.
+  {
+    group: "reports",
+    field: "expireAt",
+    retention: "365d",
+    writer: "functions/src/moderation/report-decision.ts",
+    stamp: /reportUpdate\.expireAt\s*=\s*expireAt/,
   },
   // BUT-2353 — an appeal goes when its decision record does.
   {
@@ -443,6 +451,7 @@ const EXPECTED_TTL_GROUPS = [
   "report_evidence",
   "report_history",
   "report_processing_markers",
+  "reports",
   "rate_limits",
   "recipe_suggestions",
   "scheduled_notifications",

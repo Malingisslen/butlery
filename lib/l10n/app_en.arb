@@ -399,6 +399,7 @@
       }
     }
   },
+  "errorPasswordRecheckRefused": "Your password couldn't be checked right now. Please try again later.",
   "errorSignupClosed": "New accounts can't be created right now.",
   "errorSignupNotInvited": "Butlery is open to invited people only right now.",
   "errorSignupGateUnavailable": "The account could not be created right now. Please try again in a moment.",
@@ -21480,6 +21481,18 @@
   "shoppingPantryUndoFailed": "Could not undo. The item is still in the pantry.",
   "@shoppingPantryUndoFailed": {
     "description": "Shown when Ångra after a shopping check-off could not take the item back out of the pantry (H-39)."
+  },
+  "cookingModeSubstitutionNotYours": "You can't edit this recipe, so the swap can't be saved.",
+  "@cookingModeSubstitutionNotYours": {
+    "description": "Substitution sheet in cooking mode, on a recipe the user cannot save"
+  },
+  "ingredientSwapUndoFailed": "The swap could not be undone",
+  "@ingredientSwapUndoFailed": {
+    "description": "Undo after an ingredient swap could not restore the line"
+  },
+  "cookingModeSubstitutionUnreadable": "This line can't be swapped automatically. Edit it in the recipe.",
+  "@cookingModeSubstitutionUnreadable": {
+    "description": "Substitution sheet: the ingredient line has a shape a swap would garble"
   },
   "usualWeekSummaryAllDays": "every day",
   "usualWeekSummaryNoDay": "no day",

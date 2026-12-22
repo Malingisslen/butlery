@@ -40339,3 +40339,5 @@ Added 5 tests to nutrition_reliable_test.dart. Probes (all red as predicted, eac
 
 ### 2026-12-22 — held load created in setUp never resumed [widget, async, V-74]
 `recurring_rules_summary_test.dart`: a `LunchboxDaysStore` subclass gating `readDinnerDays` on a `Completer` built in `setUp` left both row tests red (0 widgets with the summary text) after `release.complete()` + `pumpAndSettle()`. Building the store inside the test body turned them green.
+### 2026-12-21 — ingredient swap owner gate (BUT-2557)
+Trigger: a new `canSaveSwap` owner check turned the swap suite red. The fixtures' creator (`test_user`) differed from the locator account (`test-user-123`). Added `test/test_support/ingredient_swap_service.dart`, an in-memory `UnifiedRecipeService` fake over the real `RecipeContentOperations`.

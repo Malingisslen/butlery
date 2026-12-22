@@ -11930,3 +11930,14 @@ and the previous fallback `errorAuthenticationWithCode` already exposed the raw 
 oracle. Logging unchanged (bounded `e.code` only). Onboarding `unfocus()` sits after the age-gate
 verdict switch, so it cannot advance past the gate. Unverified-account reauth refusal is BUT-2590
 (not re-filed). No new principle.
+
+## 2026-12-21 — BUT-2590 `issueSignInPass` and the sign-in gate (gate review, verified clean)
+
+`runIssueSignInPass` refuses a non-`password` session, a disabled account and an `auth_time` older
+than `tokensValidAfterTime` before any write. `consumeSignInPass` reads and deletes in one
+transaction and answers true only for an unexpired `expiresAt`; the gate treats a throw as no pass.
+firebase-functions maps `sign_in_method == "emailLink"` to `providerId: "password"`, so
+`GateUser.passwordSignIn` is also true for an e-mail link. The pass id `{uid}_signInPass` is inside
+the cascade's `{uid}_` range on `system_rate_limits`, and `updatedAt` puts it under
+`cleanupOldRateLimits`. Production `AuthService` gets the registered `AuthRepository`, the only
+construction that passes `requestSignInPass`. No new principle.

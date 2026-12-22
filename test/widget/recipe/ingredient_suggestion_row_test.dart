@@ -206,8 +206,8 @@ void main() {
       expect(swappedIngredientLine('2 dl grädde', _oat), '2 dl havregrädde');
     });
 
-    test('falls back to the substitute name when the line has no name', () {
-      expect(swappedIngredientLine('', _oat), 'havregrädde');
+    test('gives no line when there is no name to replace', () {
+      expect(swappedIngredientLine('', _oat), isNull);
     });
   });
 }

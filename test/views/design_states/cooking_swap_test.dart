@@ -1,0 +1,111 @@
+/// BUT-2557: swapping from cooking mode shows the new line with its amount,
+/// Ångra brings the old one back, and another account's recipe gets no replace
+/// button.
+library;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:butlery/models/cooking/ingredient_substitution.dart';
+import 'package:butlery/services/cooking/substitution_suggestion_service.dart';
+import 'package:butlery/services/permission_service.dart';
+import 'package:butlery/services/unified/unified_recipe_service.dart';
+import 'package:butlery/views/cooking_mode_view.dart';
+
+import '../../infrastructure/di/test_service_locator.dart';
+import '../../infrastructure/factories/mock_factory.dart';
+import '../../test_support/ingredient_swap_service.dart';
+import 'state_harness.dart';
+import 'state_runner.dart';
+
+class _OneSwap extends Fake implements SubstitutionSuggestionService {
+  @override
+  Future<List<IngredientSubstitution>> suggestFor(
+    String ingredientName,
+  ) async => const [IngredientSubstitution(name: 'havregrädde', ratio: 0.75)];
+}
+
+void main() {
+  final row = StateFixture.load().rows.firstWhere(
+    (r) => r.view == 'matlagningsläge' && r.state == 'DEFAULT',
+  );
+
+  Future<(StateRun, InMemorySwapRecipeService)> openSheet(
+    WidgetTester tester, {
+    required String userId,
+    String? line,
+  }) async {
+    final run = await pumpState(tester, row, Brightness.light);
+    final recipe = tester
+        .widget<CookingModeView>(find.byType(CookingModeView))
+        .recipe;
+    // A line a swap would garble, in the place of the one long-pressed.
+    if (line != null) recipe.core.ingredients[1] = line;
+    final service = InMemorySwapRecipeService(recipe);
+    TestServiceLocator.registerMock<UnifiedRecipeService>(service);
+    TestServiceLocator.registerMock<SubstitutionSuggestionService>(_OneSwap());
+    TestServiceLocator.registerMock<PermissionService>(
+      MockFactory.createPermissionService(currentUserId: userId),
+    );
+
+    await tester.longPress(find.text('grädde').first);
+    await tester.pumpAndSettle();
+    expect(find.text('havregrädde'), findsOneWidget);
+    return (run, service);
+  }
+
+  testWidgets('the swapped line is shown and Ångra brings the old one back', (
+    tester,
+  ) async {
+    final (run, service) = await openSheet(tester, userId: 'test_user');
+
+    await tester.tap(find.text('Byt i receptet'));
+    await tester.pumpAndSettle();
+
+    expect(service.stored.ingredients[1], '2 ¼ dl havregrädde');
+    expect(find.text('havregrädde'), findsOneWidget);
+    expect(find.text('2 ¼ dl'), findsOneWidget);
+
+    await tester.tap(find.text('Ångra'));
+    await tester.pumpAndSettle();
+
+    expect(service.stored.ingredients[1], '3 dl grädde');
+    expect(find.text('havregrädde'), findsNothing);
+    expect(find.text('3 dl'), findsOneWidget);
+    await finishState(tester, run);
+  });
+
+  testWidgets('another account\'s recipe has no replace button', (
+    tester,
+  ) async {
+    final (run, _) = await openSheet(tester, userId: 'someone-else');
+
+    expect(find.text('Byt i receptet'), findsNothing);
+    expect(
+      find.text(
+        'Du kan inte ändra det här receptet, så bytet kan inte sparas.',
+      ),
+      findsOneWidget,
+    );
+    await finishState(tester, run);
+  });
+
+  testWidgets('a line a swap would garble has no replace button', (
+    tester,
+  ) async {
+    final (run, _) = await openSheet(
+      tester,
+      userId: 'test_user',
+      line: 'grädde av 1 paket',
+    );
+
+    expect(find.text('Byt i receptet'), findsNothing);
+    expect(
+      find.text(
+        'Den här raden kan inte bytas automatiskt. Ändra den i receptet.',
+      ),
+      findsOneWidget,
+    );
+    await finishState(tester, run);
+  });
+}
