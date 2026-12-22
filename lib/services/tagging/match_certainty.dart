@@ -327,17 +327,14 @@ abstract final class MatchCertainty {
   /// The same word give or take an ending, or cut short in the text
   /// ("avokad").
   static bool _same(String a, String b) {
-    if (a == b) return true;
-    if (a.isEmpty || b.isEmpty) return false;
-    final (long, short) = a.length > b.length ? (a, b) : (b, a);
+    // Two words of one length differ in more than an ending ("lake", "laks").
+    if (a.length == b.length) return a == b;
+    final [short, long] = [a, b]..sort((x, y) => x.length.compareTo(y.length));
     if (long.startsWith(short) &&
         _inflections.contains(long.substring(short.length))) {
       return true;
     }
-    if (b.length > a.length &&
-        a.length >= 5 &&
-        b.startsWith(a) &&
-        b.length - a.length <= 2) {
+    if (a.length >= 5 && b.startsWith(a) && b.length - a.length <= 2) {
       return true;
     }
     if (short.length < 4 || !(short.endsWith('a') || short.endsWith('e'))) {

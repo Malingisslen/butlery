@@ -1,0 +1,136 @@
+import 'package:butlery/models/tagging/ingredient_data.dart';
+import 'package:butlery/services/tagging/match_certainty.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  const foods = {
+    'kex',
+    'choklad',
+    'ris',
+    'räka',
+    'räk',
+    'lingon',
+    'gröt',
+    'bröd',
+    'paprika', //
+    'mjölk', 'havre', 'tomat', 'ost', 'bacon', 'sallad', 'vitlök', 'sås',
+    'ål',
+  };
+
+  IngredientData food(
+    String name, {
+    String group = 'vegetable/fresh',
+    List<String> aliases = const [],
+    Set<String> properties = const {},
+    String english = '',
+  }) => IngredientData(
+    id: name,
+    swedish: name,
+    english: english,
+    group: group,
+    properties: properties,
+    aliasesSv: aliases,
+  );
+
+  String? unexplained(String line, String name, IngredientData hit) =>
+      MatchCertainty.unexplained(
+        line: line,
+        written: line,
+        name: name,
+        hit: hit,
+        isFood: foods.contains,
+      );
+
+  final bread = food('bröd', group: 'grain/bread');
+  final chocolate = food('choklad', group: 'other/dessert');
+  final cheese = food('ost', group: 'dairy/cheese', properties: {'dairy'});
+
+  group('accounts for the row', () {
+    for (final (line, name, hit) in [
+      ('paprikapulver', 'paprika', food('paprika')),
+      ('tomater', 'tomat', food('tomat')),
+      ('hackad färsk tomat', 'tomat', food('tomat')),
+      ('polentagryn', 'polenta', food('polenta', group: 'grain/other')),
+      ('rödspätta', 'spätta', food('rödspätta', group: 'protein/fish')),
+      ('havrebröd', 'bröd', bread),
+      ('skivat bröd', 'bröd', bread),
+      (
+        'roquefortost',
+        'roquefort',
+        food('roquefort', group: 'dairy/cheese', properties: {'dairy'}),
+      ),
+      (
+        'tabascosås',
+        'tabasco',
+        food('tabasco', group: 'other/condiment'),
+      ),
+      ('fiberhavregryn', 'havregryn', food('havregryn', group: 'grain/cereal')),
+      ('färsk timjan', 'timjan', food('kryddtimjan', aliases: ['timjan'])),
+      ('körsbärstomat till tomatsoppa', 'tomat', food('tomat')),
+      ('sommartomat', 'tomat', food('tomat')),
+      ('cream cheese', 'cheese', food('färskost', english: 'cream cheese')),
+      ('spätta', 'spätta', food('rödspätta', group: 'protein/fish')),
+      ('fetaost', 'ost', cheese),
+      ('fetaost zorka', 'ost', cheese),
+      ('sill', 'sill', food('ättiksill', group: 'protein/fish')),
+      ('avoka', 'avokado', food('avokado')),
+      ('avokad', 'avokado', food('stor avokado')),
+      ('räkor', 'räka', food('räka', group: 'protein/shellfish')),
+      ('fresh thyme', 'thyme', food('timjan', english: 'thyme')),
+    ]) {
+      test('"$line" as $name', () {
+        expect(unexplained(line, name, hit), isNull);
+      });
+    }
+  });
+
+  group('leaves something unread', () {
+    for (final (line, name, hit, unread) in [
+      ('kexchoklad', 'kex', food('kex', group: 'grain/bread'), 'kexchoklad'),
+      ('geisha choklad', 'choklad', chocolate, 'choklad'),
+      ('marabou choklad', 'choklad', chocolate, 'choklad'),
+      ('baconost', 'bacon', food('bacon', group: 'protein/meat'), 'baconost'),
+      ('chili cheese', 'chili', food('chili'), 'chili'),
+      ('räksallad', 'sallad', food('sallad'), 'sallad'),
+      ('lingongrova', 'rova', food('rova'), 'rova'),
+      ('lingongrova', 'ova', food('ova'), 'ova'),
+      ('grötrova', 'ova', food('ova'), 'ova'),
+      ('ålsbröd', 'bröd', bread, 'bröd'),
+      ('tomater cheese', 'tomat', food('tomat'), 'tomat'),
+      ('lake', 'lake', food('laks', group: 'protein/fish'), 'lake'),
+      ('saler', 'saler', food('salt'), 'saler'),
+      ('räksallad', 'räka', food('räka'), 'räka'),
+      ('zorkabröd', 'bröd', bread, 'bröd'),
+      ('likör', 'likör', food('nejlikor'), 'likör'),
+      ('roquefortost', 'roquefort', food('roquefort'), 'roquefortost'),
+      ('fläsk', 'äsk', food('äsk'), 'äsk'),
+    ]) {
+      test('"$line" as $name', () {
+        expect(unexplained(line, name, hit), unread);
+      });
+    }
+  });
+
+  test('an unknown word beside a plain food says how it is, not what', () {
+    expect(unexplained('zorka tomat', 'tomat', food('tomat')), isNull);
+    expect(unexplained('zorka bröd', 'bröd', bread), 'bröd');
+    expect(unexplained('smulad ost', 'ost', cheese), isNull);
+  });
+
+  test('a describing word is no food, a food is no describing word', () {
+    for (final word in ['mald', 'siktat', 'färskriven', 'glutenfri', 'g']) {
+      expect(MatchCertainty.describes(word), isTrue, reason: word);
+    }
+    for (final word in ['choklad', 'tomat', 'ris', 'ål']) {
+      expect(MatchCertainty.describes(word), isFalse, reason: word);
+    }
+  });
+
+  test('a form of a name ends in an ending or a part of the food', () {
+    expect(MatchCertainty.isFormOf('polentagryn', 'polenta'), isTrue);
+    expect(MatchCertainty.isFormOf('tomatskivor', 'tomat'), isTrue);
+    expect(MatchCertainty.isFormOf('kexchoklad', 'kex'), isFalse);
+    expect(MatchCertainty.isFormOf('tomatsoppa', 'tomat'), isFalse);
+    expect(MatchCertainty.isFormOf('rödlök', 'lök'), isFalse);
+  });
+}
