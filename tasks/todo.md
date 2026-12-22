@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-22): BUT-2625 loggning av inläsning utan ingredienser
+
+Se `tasks/but-2625-logging-plan.md`.
+
 # Aktiv plan (2026-12-22): BUT-2625 AI-reserven för länkimport
 
 Se `tasks/but-2625-ai-reserve-plan.md`.

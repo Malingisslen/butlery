@@ -54,9 +54,12 @@ class ImportEvent {
     required Duration elapsed,
   }) {
     final meta = result.metadata ?? const <String, dynamic>{};
-    final outcome = result.isSuccess && result.recipe != null
+    // A recipe without a single ingredient is not a successful reading: the
+    // user has to fill it in.
+    final recipe = result.isSuccess ? result.recipe : null;
+    final outcome = recipe != null && recipe.ingredients.isNotEmpty
         ? 'recipe'
-        : result.needsAssistance
+        : recipe != null || result.needsAssistance
         ? 'assistance'
         : 'failure';
     final quality = meta['overallQuality'];
