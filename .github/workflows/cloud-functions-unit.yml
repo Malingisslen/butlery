@@ -80,6 +80,7 @@ on:
       - "docs/architecture/ACCEPTED_DEVIATIONS.md"
       # BUT-2561: `pantry-identity.test.ts` compares its word lists with these.
       - "lib/services/ingredients/free_from_marks.dart"
+      - "lib/services/ingredients/product_marks.dart"
       - "lib/services/ingredients/ingredient_identity.dart"
       - "lib/constants/preparation_words.dart"
       - "lib/constants/grocery_brands.dart"
@@ -133,6 +134,7 @@ on:
       - "lib/models/unified/shopping_row_snapshot.dart"
       - "docs/architecture/ACCEPTED_DEVIATIONS.md"
       - "lib/services/ingredients/free_from_marks.dart"
+      - "lib/services/ingredients/product_marks.dart"
       - "lib/services/ingredients/ingredient_identity.dart"
       - "lib/constants/preparation_words.dart"
       - "lib/constants/grocery_brands.dart"

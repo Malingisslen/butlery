@@ -113,7 +113,13 @@ Map<String, num> readTagFloors(File f) =>
 /// Over the registry copy in
 /// `scripts/crf/data` (`test/tools/ingredient_snapshot_test.dart` keeps it
 /// equal to the registry's own file).
-Future<({IngredientLookupService lookup, TaggingService tagger})>
+Future<
+  ({
+    IngredientLookupService lookup,
+    IngredientRepository repository,
+    TaggingService tagger,
+  })
+>
 buildTagger() async {
   final firestore = FakeFirebaseFirestore();
   final rows =
@@ -140,6 +146,7 @@ buildTagger() async {
   );
   return (
     lookup: lookup,
+    repository: repo,
     tagger: TaggingService(
       lookupService: lookup,
       permissionService: FakePermissionService(),
@@ -148,7 +155,7 @@ buildTagger() async {
 }
 
 Future<TagGateScore> scoreTags(List<ImportedRecipe> imported) async {
-  final (:lookup, :tagger) = await buildTagger();
+  final (:lookup, repository: _, :tagger) = await buildTagger();
   final score = TagGateScore();
   for (final i in imported) {
     final tags = await tagger.generateTags(i.recipe);
