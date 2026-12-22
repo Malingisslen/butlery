@@ -3,6 +3,7 @@
 /// headless browser technology with timeout management and proper resource cleanup.
 
 import 'package:clock/clock.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'dart:async';
 import 'package:butlery/core/constants/http_constants.dart';
@@ -286,12 +287,6 @@ class WebScraper {
 
   /// Platform-specific selectors
   static final Map<pd.SourcePlatform, List<String>> _platformSelectors = {
-    pd.SourcePlatform.instagram: [
-      'article div span[dir="auto"]',
-      'article div h1',
-      'meta[property="og:description"]',
-      'meta[name="description"]',
-    ],
     pd.SourcePlatform.facebook: [
       'div[data-ad-preview="message"]',
       'div[role="article"] span[dir="auto"]',
@@ -360,7 +355,27 @@ class WebScraper {
 
   /// Fetches raw HTML from a URL via headless browser.
   /// Use when simple HTTP fails (bot protection, JS-rendered pages).
-  Future<String?> fetchRawHtml(String url, pd.SourcePlatform platform) async {
+  Future<String?> fetchRawHtml(String url, pd.SourcePlatform platform) =>
+      _loadHtml(url, userAgent: _getUserAgent(platform));
+
+  /// The page of an Instagram post, handed out once [isLoaded] says that what
+  /// is wanted is there, or as it stands when the time is up.
+  ///
+  /// With a phone's user agent: that is the page the text was found in.
+  Future<String?> fetchInstagramPage(
+    String url, {
+    required bool Function(String html) isLoaded,
+  }) => _loadHtml(
+    url,
+    userAgent: HttpConstants.mobileUserAgent,
+    isLoaded: isLoaded,
+  );
+
+  Future<String?> _loadHtml(
+    String url, {
+    required String userAgent,
+    bool Function(String html)? isLoaded,
+  }) async {
     if (_isDisposed) return null;
 
     // Clean up any previous WebView
@@ -375,14 +390,15 @@ class WebScraper {
 
     final completer = Completer<String?>();
     bool hasCompleted = false;
-    // Handed out when the wait ends, so the caller can tell a robot check
-    // from a page that never loaded.
-    String? challengeHtml;
+    bool isReading = false;
+    // Handed out when the wait ends, so the caller can tell a robot check, or
+    // a page without what was wanted, from a page that never loaded.
+    String? latestHtml;
 
     final timeoutTimer = Timer(_extractionTimeout, () {
       if (!hasCompleted && !_isDisposed) {
         hasCompleted = true;
-        completer.complete(challengeHtml);
+        completer.complete(latestHtml);
         Future.delayed(const Duration(milliseconds: 500), () {
           _safeCleanup();
         });
@@ -393,42 +409,56 @@ class WebScraper {
       _headlessWebView = HeadlessInAppWebView(
         initialUrlRequest: URLRequest(url: WebUri(url)),
         initialSettings: InAppWebViewSettings(
-          userAgent: _getUserAgent(platform),
+          userAgent: userAgent,
           javaScriptEnabled: true,
+          useShouldOverrideUrlLoading: true,
           domStorageEnabled: true,
           databaseEnabled: false,
           clearCache: true,
         ),
-        onProgressChanged: (controller, progress) {
-          if (_isDisposed || hasCompleted) return;
-
-          if (progress == 100 && !hasCompleted) {
+        // A page can send its reader on to the platform's own app, which
+        // would end the load.
+        shouldOverrideUrlLoading: (controller, navigationAction) async =>
+            isAppLink(navigationAction.request.url)
+            ? NavigationActionPolicy.CANCEL
+            : NavigationActionPolicy.ALLOW,
+        onProgressChanged: (controller, progress) async {
+          if (progress != 100 || isReading) return;
+          isReading = true;
+          while (!hasCompleted && !_isDisposed) {
             // Wait briefly for JS to finish rendering
-            Future.delayed(const Duration(milliseconds: 500), () async {
-              if (hasCompleted || _isDisposed) return;
+            await Future<void>.delayed(const Duration(milliseconds: 500));
+            if (hasCompleted || _isDisposed) return;
 
-              String? html;
-              try {
-                html = await controller.getHtml();
-              } catch (e) {
-                html = null;
-              }
-              if (hasCompleted || _isDisposed) return;
-              if (html != null && isBotChallengePage(html)) {
-                challengeHtml = html;
-                return;
-              }
-              hasCompleted = true;
-              timeoutTimer.cancel();
-              completer.complete(html);
+            String? html;
+            try {
+              html = await controller.getHtml();
+            } catch (e) {
+              html = null;
+            }
+            if (hasCompleted || _isDisposed) return;
+            if (html != null && isBotChallengePage(html)) {
+              latestHtml = html;
+              // The page itself arrives on the next load.
+              isReading = false;
+              return;
+            }
+            if (isLoaded != null && (html == null || !isLoaded(html))) {
+              latestHtml = html ?? latestHtml;
+              continue;
+            }
+            hasCompleted = true;
+            timeoutTimer.cancel();
+            completer.complete(html);
 
-              await Future.delayed(const Duration(milliseconds: 500));
-              _safeCleanup();
-            });
+            await Future<void>.delayed(const Duration(milliseconds: 500));
+            _safeCleanup();
           }
         },
         onReceivedError: (controller, request, error) {
           if (hasCompleted || _isDisposed) return;
+          // A picture that fails does not take the page's text with it.
+          if (request.isForMainFrame == false) return;
           hasCompleted = true;
           timeoutTimer.cancel();
           completer.complete(null);
@@ -450,6 +480,13 @@ class WebScraper {
 
     return completer.future;
   }
+
+  /// Whether [url] opens an app instead of a page.
+  @visibleForTesting
+  static bool isAppLink(Uri? url) =>
+      url != null &&
+      url.scheme.isNotEmpty &&
+      !const {'http', 'https', 'about', 'data', 'blob'}.contains(url.scheme);
 
   /// Dispose method to clean up resources
   void dispose() {

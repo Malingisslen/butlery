@@ -16,9 +16,6 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 5
-    labels:
-      - "dependency"
-      - "auto"
     commit-message:
       prefix: "chore"
     groups:
@@ -50,6 +47,15 @@ updates:
       #   connectivity_plus 7.1.0+: NWPath.isUltraConstrained (#3787/#3816)
       - dependency-name: "device_info_plus"
       - dependency-name: "connectivity_plus"
+      # Security primitives pinned in pubspec.yaml (BUT-793): bumped by hand.
+      - dependency-name: "firebase_app_check"
+      - dependency-name: "http_certificate_pinning"
+      # Needs Dart 3.13; one such version fails the whole group. Remove with the
+      # next Flutter upgrade.
+      - dependency-name: "web"
+        versions: [">=1.1.2"]
+      # A new minor adds lints, and CI fails on every new one: bumped by hand.
+      - dependency-name: "very_good_analysis"
 
   # Cloud Functions (Node/TypeScript)
   - package-ecosystem: "npm"
@@ -58,9 +64,6 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 5
-    labels:
-      - "dependency"
-      - "auto"
     commit-message:
       prefix: "chore"
     groups:
@@ -94,9 +97,6 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 5
-    labels:
-      - "dependency"
-      - "auto"
     commit-message:
       prefix: "chore"
     groups:

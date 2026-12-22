@@ -8917,3 +8917,10 @@ först": at least 14 reads per removed photo, and photos removed offline are del
 **Run-together captions go to the AI.** All 22 captions measured had lost their line breaks, and the rules, which read a row per line, returned recipes with foods missing (an egg, a salmon fillet, cream cheese). `CaptionRulesReader.isRunTogether` refuses such a text for every caption and description, and at a re-read. Cost: one AI call per such import, and a user without AI consent or quota marks up the text by hand (TikTok) or takes a screenshot (YouTube).
 
 **The caption is kept as `sourceArtefact`,** as before, so people the recipe is shared with can read it; policy 1.65 says so.
+
+**2026-12-22 — SUPERSEDES the waiting half of "TikTok nu, Instagram efter prov": Instagram is read too (BUT-2609, Malin's answer on that card).** The test ran on Malin's phone with three posts (a picture, a carousel, a reel), not signed in. The page showed at most the first line; its `og:description` tag held the whole caption inside Instagram's own words (`N likes, N comments - name date: "caption". `). `InstagramPostPage` takes the text between the quotes, and reads nothing when the closing quote is missing, since a cut text would lose ingredients. `enable_instagram_caption` turns it off.
+
+- Instagram's terms and its robots.txt speak against automated reading. For the test group, taken up again before open launch together with TikTok's.
+- The link kept with the recipe is the post's address without the query, which names the person who shared it.
+- Links in an Instagram text are not followed: the privacy policy says that only of YouTube and TikTok.
+- Not measured: more than three posts, and how the page answers a phone that has opened many.

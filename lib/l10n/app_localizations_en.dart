@@ -5533,11 +5533,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importTakePhoto => 'Take a photo';
 
   @override
-  String get importVideoNoText => 'Video has no text';
+  String get importPostNoRecipe => 'No recipe to read';
 
   @override
-  String get importVideoNoTextDescription =>
-      'This video has no subtitles we can read.\n\nYou can take a screenshot of the recipe in the video and import it instead.';
+  String get importPostNoRecipeDescription =>
+      'We found no recipe that we can read in this post.\n\nYou can take a screenshot of the recipe and import it instead.';
 
   @override
   String get groupAddMembers => 'Add members';

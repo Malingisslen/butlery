@@ -446,8 +446,8 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
     final action = await showButleryDialog<String>(
       context: context,
       builder: (dialogContext) => ButleryDialog.confirm(
-        title: context.l10n.importVideoNoText,
-        message: context.l10n.importVideoNoTextDescription,
+        title: context.l10n.importPostNoRecipe,
+        message: context.l10n.importPostNoRecipeDescription,
         primaryLabel: context.l10n.importPhotoImport,
         primaryIcon: ButleryIcons.camera,
         onPrimary: () => Navigator.of(dialogContext).pop('photo'),
