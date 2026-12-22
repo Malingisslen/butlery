@@ -25,6 +25,7 @@ import 'package:butlery/services/import/youtube/youtube_link.dart';
 import 'package:butlery/viewmodels/smart_import_viewmodel.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/import/ai_not_read_dialog.dart';
 import 'package:butlery/widgets/import/import_progress_widget.dart';
 import 'package:butlery/widgets/import/platform_badge_widget.dart';
 import 'package:butlery/widgets/import/youtube_import_outcomes.dart';
@@ -324,9 +325,15 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
     FocusScope.of(context).unfocus();
 
     final result = await viewModel.startImport();
-
     if (!context.mounted) return;
+    await _handleResult(context, viewModel, result);
+  }
 
+  Future<void> _handleResult(
+    BuildContext context,
+    SmartImportViewModel viewModel,
+    SmartImportResult result,
+  ) async {
     switch (result) {
       case ImportSucceeded(:final recipe, :final relatedNames):
         final proceed = await ImportResultHandler.checkForDuplicates(
@@ -350,6 +357,15 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
 
       case ImportNeedsUserHelp():
         await _showAssistedImportDialog(context, viewModel, result);
+
+      case ImportAiNotRead(:final reason):
+        final readWithAi = await askAboutAiReading(context, reason);
+        if (!context.mounted) return;
+        final next = readWithAi
+            ? await viewModel.readWithAi()
+            : await viewModel.goOnWithoutAi();
+        if (!context.mounted) return;
+        await _handleResult(context, viewModel, next);
 
       case ImportRateLimited(:final rateLimitResult):
         await _showRateLimitDialog(context, viewModel, rateLimitResult);
@@ -433,6 +449,7 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
           ),
         );
       case ImportNeedsUserHelp() ||
+          ImportAiNotRead() ||
           ImportRateLimited() ||
           ImportSucceededMultiple():
         break;

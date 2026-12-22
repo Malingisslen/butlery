@@ -13,6 +13,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/import/fetchers/http_content_fetcher.dart';
 import 'package:butlery/services/import/import_strategy.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
+import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/pipelines/tiktok_pipeline.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -711,6 +712,28 @@ Pannkakor receptet jag lovat! ✨
         'En lång och fin beskrivning av mitt favoritrecept på pannkakor som '
         'är längre än femtio tecken så vi hamnar i lång-caption-grenen.';
 
+    test('a caption AI did not read says why, also when it is too short to '
+        'mark up', () async {
+      for (final (text, reason) in [
+        (caption, AiNotRead.consentMissing),
+        ('Pasta med grädde och lök', AiNotRead.unavailable),
+      ]) {
+        llm.responses.add(
+          ImportFailure(
+            message: 'nej',
+            errorCode: ImportErrorCode.parsingFailed,
+            aiNotRead: reason,
+          ),
+        );
+        final result = await _pipelineWith(
+          llm: llm,
+          responder: (_) async => _videoPage(text),
+        ).importV2(input);
+
+        expect(AiNotRead.of(result.toLegacyResult().metadata), reason);
+      }
+    });
+
     test('LLM returns rateLimited ⇒ ImportNeedsAssistance with caption + '
         'partial data (NOT ImportFailure)', () async {
       llm.responses.add(
@@ -718,6 +741,7 @@ Pannkakor receptet jag lovat! ✨
           message: 'rate limited',
           errorCode: ImportErrorCode.rateLimited,
           retryAfter: Duration(minutes: 5),
+          aiNotRead: AiNotRead.quotaUsed,
         ),
       );
 
@@ -746,6 +770,10 @@ Pannkakor receptet jag lovat! ✨
       expect(a.partialData?['videoUrl'], input);
       expect(a.partialData?['authorName'], 'testkocken');
       expect(a.suggestedTitle, isNotNull);
+      expect(
+        AiNotRead.of(result.toLegacyResult().metadata),
+        AiNotRead.quotaUsed,
+      );
     });
   });
 

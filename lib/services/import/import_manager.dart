@@ -30,6 +30,7 @@ import 'package:butlery/services/import/pipelines/instagram_pipeline.dart';
 import 'package:butlery/services/import/import_event.dart';
 import 'package:butlery/services/import/parser_shadow_sampler.dart';
 import 'package:butlery/services/import/import_manager_result.dart';
+import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/models/photo_ai_recipes.dart';
 import 'package:butlery/services/import/import_rate_limiter.dart';
@@ -314,7 +315,9 @@ class ImportManager {
       // strategy has made a call, later strategies run without AI and the
       // call's cost rides on whatever result the import ends with.
       var spent = const <String, dynamic>{};
+      AiNotRead? unread;
       void noteCall(ImportManagerResult result) {
+        unread ??= result.aiNotRead;
         if (result.metadata?['usedLlm'] != true) return;
         spent = _llmUseOf(result);
         options = {...?options, 'skipLlm': true};
@@ -415,14 +418,16 @@ class ImportManager {
             return result.withLlmUse(spent);
           }
           if (result.needsAssistance) {
-            return result.withLlmUse(spent);
+            return result.withLlmUse(spent).withAiNotRead(unread);
           }
           noteCall(result);
           failure = _keepBetterFailure(failure, result);
         }
       }
 
-      return _noRecipeResult(failure).withLlmUse(spent);
+      return _noRecipeResult(
+        failure,
+      ).withLlmUse(spent).withAiNotRead(unread);
     } catch (e) {
       return ImportManagerResult.failure(
         'Import manager error: $e',
@@ -953,8 +958,10 @@ class ImportManager {
 
     final read = await _parseWithStrategy(ai, input, null);
     if (read.isSuccess && hasIngredients(read)) return read;
-    if (read.metadata?['usedLlm'] != true) return ruled;
-    return ruled.withLlmUse(_llmUseOf(read));
+    final kept = ruled.withAiNotRead(read.aiNotRead);
+    return read.metadata?['usedLlm'] == true
+        ? kept.withLlmUse(_llmUseOf(read))
+        : kept;
   }
 
   static Map<String, dynamic> _llmUseOf(ImportManagerResult asked) => {

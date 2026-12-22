@@ -1,5 +1,6 @@
 import 'package:butlery/services/import/import_strategy.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
+import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -7,15 +8,22 @@ import 'package:butlery/core/utils/logger.dart';
 /// What the AI fallback did for one import: the recipe it found, if any, and
 /// the cost of the call when one reached the model (BUT-2239).
 class LlmFallbackOutcome {
-  const LlmFallbackOutcome({this.result, this.llmUse = const {}});
+  const LlmFallbackOutcome({
+    this.result,
+    this.llmUse = const {},
+    this.notRead,
+  });
 
-  /// No call was made: no service, no quota, or the client refused it.
+  /// No call was made: there is no service.
   static const none = LlmFallbackOutcome();
 
   final ImportResult? result;
 
   /// `usedLlm` and `llmCost`, ready to merge into the import's final result.
   final Map<String, dynamic> llmUse;
+
+  /// Set when AI could not read the page at all.
+  final AiNotRead? notRead;
 }
 
 /// Handles LLM-based recipe extraction as a fallback when structured data is unavailable.
@@ -64,8 +72,12 @@ class LlmExtractionFallback {
 
     final isAvailable = await llm.isAvailable();
     if (!isAvailable) {
-      AppLogger.info('LlmExtractionFallback: LLM rate limited, skipping');
-      return LlmFallbackOutcome.none;
+      AppLogger.info('LlmExtractionFallback: LLM not available, skipping');
+      return LlmFallbackOutcome(
+        notRead: llm.isSwitchedOff
+            ? AiNotRead.unavailable
+            : AiNotRead.quotaUsed,
+      );
     }
 
     AppLogger.info('LlmExtractionFallback: Trying LLM extraction for $url');
@@ -108,10 +120,13 @@ class LlmExtractionFallback {
       } else if (llmResult is ImportNeedsAssistance) {
         AppLogger.info('LlmExtractionFallback: LLM needs user assistance');
       }
-      return LlmFallbackOutcome(llmUse: llmResult.llmUse);
+      return LlmFallbackOutcome(
+        llmUse: llmResult.llmUse,
+        notRead: llmResult is ImportFailure ? llmResult.aiNotRead : null,
+      );
     } catch (e) {
       AppLogger.warning('LlmExtractionFallback: LLM extraction error - $e');
-      return LlmFallbackOutcome.none;
+      return const LlmFallbackOutcome(notRead: AiNotRead.unavailable);
     }
   }
 }

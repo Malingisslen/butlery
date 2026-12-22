@@ -66,6 +66,7 @@ import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/import/fallbacks/llm_extraction_fallback.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
 import 'package:butlery/services/unified/operations/personal_recipe_operations.dart';
+import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/fetchers/http_content_fetcher.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -1579,8 +1580,8 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
     });
 
     /// BUT-1650 floor: when NOTHING beats the below-threshold parse (prose page
-    /// with no JSON-LD, Tier 5 fails its own quality gate, no LLM reachable in
-    /// tests), the held parse is returned as the floor — never dropped to
+    /// with no JSON-LD, Tier 5 fails its own quality gate, the LLM not allowed
+    /// to read), the held parse is returned as the floor — never dropped to
     /// user-assist or hard failure. It carries the real parsed structure.
     test('below-threshold enhanced parse is the floor when no other tier '
         'produces a recipe', () async {
@@ -1589,6 +1590,8 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
       final strategy = _strategyWith(
         (req) async => _htmlResponse(_unstructuredHtml()),
       );
+      _linkedLlm = _ConsentMissingLlm();
+      addTearDown(() => _linkedLlm = null);
       final result = await strategy.import('http://8.8.8.8/prose');
 
       expect(
@@ -1596,6 +1599,7 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
         isTrue,
         reason: 'the held rough parse must be returned rather than lost',
       );
+      expect(AiNotRead.of(result.metadata), isNull);
       expect(result.needsAssistance, isFalse);
       expect(
         result.metadata?['extraction_method'],
@@ -1718,6 +1722,16 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
       expect(llm.seen, hasLength(1));
       expect(llm.seen.single.length, LlmExtractionFallback.maxInputChars);
       expect(llm.seen.single, isNot(contains('<')));
+    });
+
+    test('a page the AI was not allowed to read says why', () async {
+      _linkedLlm = _ConsentMissingLlm();
+
+      final result = await _strategyWith(
+        (req) async => _htmlResponse(_unstructuredHtml()),
+      ).import('http://8.8.8.8/blog');
+
+      expect(AiNotRead.of(result.metadata), AiNotRead.consentMissing);
     });
 
     test('a recipe the AI read keeps the page text it was read from', () async {
@@ -1921,6 +1935,22 @@ class _CountingLlm extends Fake implements LlmEnhancementService {
       message: 'nej',
       errorCode: ImportErrorCode.parsingFailed,
       llmCost: 0.0012,
+    );
+  }
+}
+
+class _ConsentMissingLlm extends _CountingLlm {
+  @override
+  Future<ImportResultV2> extractFromPageText(
+    String pageText,
+    String url, {
+    int currentTier = 3,
+  }) async {
+    seen.add(pageText);
+    return const ImportFailure(
+      message: 'nej',
+      errorCode: ImportErrorCode.parsingFailed,
+      aiNotRead: AiNotRead.consentMissing,
     );
   }
 }

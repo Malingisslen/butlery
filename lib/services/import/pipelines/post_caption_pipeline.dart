@@ -15,6 +15,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/import/caption_rules_reader.dart';
 import 'package:butlery/services/import/import_strategy.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
+import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/pipelines/captioned_post.dart';
 import 'package:butlery/services/import/post_text/recipe_link_finder.dart';
@@ -218,6 +219,8 @@ abstract class PostCaptionPipeline extends ImportStrategy
       );
     }
 
+    final notRead = llmResult is ImportFailure ? llmResult.aiNotRead : null;
+
     // Check for rate limit
     if (llmResult is ImportFailure &&
         llmResult.errorCode == ImportErrorCode.rateLimited) {
@@ -227,13 +230,20 @@ abstract class PostCaptionPipeline extends ImportStrategy
         thumbnailUrl: post?.coverUrl,
         message: messages.quota,
         partialData: {
+          ...?notRead?.asMetadata,
           addressKey: input,
           'authorName': post?.authorName,
         },
       );
     }
 
-    return _withoutRecipe(caption, input, post, llmResult.llmUse);
+    return _withoutRecipe(
+      caption,
+      input,
+      post,
+      llmResult.llmUse,
+      notRead: notRead,
+    );
   }
 
   /// Tier 4: the caption for the user to mark up, or a screenshot request when
@@ -242,8 +252,9 @@ abstract class PostCaptionPipeline extends ImportStrategy
     String caption,
     String input,
     CaptionedPost? post,
-    Map<String, dynamic> llmUse,
-  ) {
+    Map<String, dynamic> llmUse, {
+    AiNotRead? notRead,
+  }) {
     if (caption.length > 50) {
       return ImportNeedsAssistance(
         extractedText: caption,
@@ -252,26 +263,29 @@ abstract class PostCaptionPipeline extends ImportStrategy
         message: messages.notFound,
         partialData: {
           ...llmUse,
+          ...?notRead?.asMetadata,
           addressKey: input,
           'authorName': post?.authorName,
         },
       );
     }
 
-    return _screenshot(input, post, llmUse);
+    return _screenshot(input, post, llmUse, notRead: notRead);
   }
 
   ImportNeedsScreenshot _screenshot(
     String input,
     CaptionedPost? post,
-    Map<String, dynamic> llmUse,
-  ) => ImportNeedsScreenshot(
+    Map<String, dynamic> llmUse, {
+    AiNotRead? notRead,
+  }) => ImportNeedsScreenshot(
     platform: platformName,
     url: input,
     thumbnailUrl: post?.coverUrl,
     message: messages.noRecipe,
     usedLlm: llmUse['usedLlm'] == true,
     llmCost: (llmUse['llmCost'] as num?)?.toDouble(),
+    aiNotRead: notRead,
   );
 
   /// A post often shows the steps and lists the ingredients only, so an

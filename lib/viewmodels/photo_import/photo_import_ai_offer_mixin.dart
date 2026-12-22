@@ -1,8 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
-import 'package:butlery/core/providers/application_provider.dart';
-import 'package:butlery/models/account/user_consent.dart';
 import 'package:butlery/services/account/consent_service.dart';
+import 'package:butlery/viewmodels/import/ai_consent_mixin.dart';
 import 'package:butlery/viewmodels/import_base_viewmodel.dart';
 
 /// Why the photo import is offering to let AI read the photo.
@@ -34,16 +33,10 @@ enum PhotoAiOfferReason {
 /// 2026-10-31): the phone reads first, and a photo leaves the device only
 /// after the person says yes in the offer. Saying yes is the AI-processing
 /// consent, recorded through [ConsentService] before anything is sent.
-mixin PhotoImportAiOfferMixin on ImportBaseViewModel {
+mixin PhotoImportAiOfferMixin on ImportBaseViewModel, AiConsentMixin {
   PhotoAiOfferReason? _aiOffer;
   bool _aiConsentGiven = false;
   bool _missedOfferMade = false;
-
-  /// Test seams for the consent store.
-  @visibleForTesting
-  Future<bool> Function()? hasAiConsentOverride;
-  @visibleForTesting
-  Future<bool> Function()? grantAiConsentOverride;
 
   /// The offer the view shows, or null when there is none.
   PhotoAiOfferReason? get aiOffer => _aiOffer;
@@ -51,15 +44,6 @@ mixin PhotoImportAiOfferMixin on ImportBaseViewModel {
   /// Whether the person had already consented when the offer was made. The
   /// view then leaves out the consent sentence, but still asks before sending.
   bool get aiConsentAlreadyGiven => _aiConsentGiven;
-
-  @protected
-  Future<bool> hasAiConsent() async {
-    final override = hasAiConsentOverride;
-    if (override != null) return override();
-    final service = ServiceLocator.tryGet<ConsentService>();
-    if (service == null) return false;
-    return service.hasConsent(ConsentPurpose.aiProcessing);
-  }
 
   @protected
   Future<void> offerAi(PhotoAiOfferReason reason) async {
@@ -102,20 +86,8 @@ mixin PhotoImportAiOfferMixin on ImportBaseViewModel {
   /// the error is shown and nothing may be sent.
   @protected
   Future<bool> ensureAiConsent() async {
-    if (await hasAiConsent()) return true;
-    final granted = await _grantAiConsent();
+    final granted = await recordAiConsent();
     if (!granted) setError(AppLocale.current.photoAiConsentSaveFailed);
     return granted;
-  }
-
-  Future<bool> _grantAiConsent() async {
-    final override = grantAiConsentOverride;
-    if (override != null) return override();
-    final service = ServiceLocator.tryGet<ConsentService>();
-    if (service == null) return false;
-    final existing = await service.getUserConsent();
-    final purposes = (existing?.purposes ?? ConsentPurposes.defaults())
-        .copyWith(aiProcessing: true);
-    return service.saveConsent(purposes);
   }
 }

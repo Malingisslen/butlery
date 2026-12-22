@@ -18,9 +18,11 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/connectivity_monitoring_service.dart';
 import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/import/input_detector.dart';
+import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
 import 'package:butlery/services/import/youtube/youtube_link.dart';
+import 'package:butlery/viewmodels/import/ai_consent_mixin.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:butlery/viewmodels/import_progress_tracker.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
@@ -103,6 +105,14 @@ class ImportRateLimited extends SmartImportResult {
   const ImportRateLimited(this.rateLimitResult);
 }
 
+/// The text needed AI and AI did not read it. The view tells the user, and
+/// goes on with [SmartImportViewModel.readWithAi] or
+/// [SmartImportViewModel.goOnWithoutAi].
+class ImportAiNotRead extends SmartImportResult {
+  final AiNotRead reason;
+  const ImportAiNotRead(this.reason);
+}
+
 /// Import failed with error.
 class ImportFailed extends SmartImportResult {
   final String message;
@@ -129,7 +139,8 @@ enum ImportRoute {
 }
 
 /// ViewModel for SmartImportView.
-class SmartImportViewModel extends BaseViewModel with AsyncOperationMixin {
+class SmartImportViewModel extends BaseViewModel
+    with AsyncOperationMixin, AiConsentMixin {
   final ImportManager _importManager;
   final InputDetector _inputDetector;
 
@@ -233,6 +244,9 @@ class SmartImportViewModel extends BaseViewModel with AsyncOperationMixin {
   /// Bumped by every start and every cancel, so an answer that arrives for an
   /// older run is dropped instead of showing up after "Avbryt".
   int _importRun = 0;
+
+  /// What the import gave without AI, kept while the user is asked.
+  ImportManagerResult? _withoutAi;
 
   bool get hasPendingImport => _hasPendingImport;
 
@@ -338,6 +352,7 @@ class SmartImportViewModel extends BaseViewModel with AsyncOperationMixin {
     if (_phase != ImportPhase.idle) {
       _phase = ImportPhase.idle;
       _lastResult = null;
+      _withoutAi = null;
       _savedForLater = false;
       clearError();
     }
@@ -370,6 +385,7 @@ class SmartImportViewModel extends BaseViewModel with AsyncOperationMixin {
     _lastResult = null;
     _importedRecipe = null;
     _savedForLater = false;
+    _withoutAi = null;
 
     // Pre-check connectivity before starting network-dependent import
     if (!isOnline && _detection?.isUrl == true) {
@@ -454,10 +470,47 @@ class SmartImportViewModel extends BaseViewModel with AsyncOperationMixin {
 
   SmartImportResult _cancelledResult() => const ImportFailed('');
 
+  /// The user wants AI to read the text: records a consent that was missing
+  /// and imports again. Nothing is sent when the consent could not be saved.
+  Future<SmartImportResult> readWithAi() async {
+    final held = _withoutAi;
+    if (held == null) return startImport();
+    if (held.aiNotRead == AiNotRead.consentMissing) {
+      var saved = false;
+      try {
+        saved = await recordAiConsent();
+      } catch (e) {
+        AppLogger.error('AI consent could not be saved', e);
+      }
+      if (isDisposed) return _cancelledResult();
+      if (!saved) return _fail(AppLocale.current.textAiConsentSaveFailed);
+    }
+    // A slow answer is kept as a paid one; asking again is a new call.
+    _aiReading = null;
+    return startImport();
+  }
+
+  /// The user goes on with what the import gave without AI.
+  Future<SmartImportResult> goOnWithoutAi() async {
+    final held = _withoutAi;
+    if (held == null) return _cancelledResult();
+    _withoutAi = null;
+    return _handleImportResult(held.withoutAiNotRead());
+  }
+
   /// Handle import result from ImportManager.
   Future<SmartImportResult> _handleImportResult(
     ImportManagerResult result,
   ) async {
+    final aiNotRead = result.aiNotRead;
+    if (aiNotRead != null) {
+      _withoutAi = result;
+      _setPhase(ImportPhase.needsHelp);
+      final notReadResult = ImportAiNotRead(aiNotRead);
+      _lastResult = notReadResult;
+      return notReadResult;
+    }
+
     // Check if user assistance is needed
     if (result.needsAssistance) {
       _setPhase(ImportPhase.needsHelp);

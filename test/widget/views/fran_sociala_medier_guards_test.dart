@@ -15,6 +15,7 @@ import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/router/shared_import_route.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/text_import_viewmodel.dart';
 import 'package:butlery/views/fran_sociala_medier_view.dart';
@@ -143,6 +144,72 @@ void main() {
 
     verifyNever(() => mockVm.parseText());
     expect((pushedArgs as SmartImportRouteArgs?)?.url, link);
+  });
+
+  testWidgets('a text that needs AI asks, and a yes reads it again', (
+    tester,
+  ) async {
+    const text = 'Pannkakor\n3 dl mjöl\n6 dl mjölk\nVispa och stek.';
+    AiNotRead? reason;
+    when(() => mockVm.inputText).thenReturn(text);
+    when(() => mockVm.aiNotRead).thenAnswer((_) => reason);
+    when(() => mockVm.parseText()).thenAnswer((_) async {
+      reason = AiNotRead.consentMissing;
+      return false;
+    });
+    when(() => mockVm.readWithAi()).thenAnswer((_) async {
+      reason = null;
+      return false;
+    });
+    await tester.pumpWidget(_wrap(const FranSocialaMedierView()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hämta receptet'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Ja, läs texten'));
+    await tester.pumpAndSettle();
+
+    verify(() => mockVm.readWithAi()).called(1);
+    verifyNever(() => mockVm.goOnWithoutAi());
+    expect(find.text('Vill du att AI läser texten?'), findsNothing);
+  });
+
+  testWidgets('a shared text asks on arrival, and a no keeps what the rules '
+      'read', (tester) async {
+    AiNotRead? reason;
+    when(
+      () => mockVm.updateTextAndSource(
+        any(),
+        sourceUrl: any(named: 'sourceUrl'),
+      ),
+    ).thenReturn(null);
+    when(() => mockVm.aiNotRead).thenAnswer((_) => reason);
+    when(() => mockVm.parseText()).thenAnswer((_) async {
+      reason = AiNotRead.consentMissing;
+      return false;
+    });
+    when(() => mockVm.goOnWithoutAi()).thenAnswer((_) {
+      reason = null;
+      return true;
+    });
+    await tester.pumpWidget(
+      _wrap(
+        FranSocialaMedierView.fromRouteArguments(
+          const SharedTextImportArgs(
+            'Pannkakor och mjölk',
+            sourceUrl: 'https://exempel.se/r',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Vill du att AI läser texten?'), findsOneWidget);
+
+    await tester.tap(find.text('Nej tack'));
+    await tester.pumpAndSettle();
+
+    verify(() => mockVm.goOnWithoutAi()).called(1);
+    verifyNever(() => mockVm.readWithAi());
   });
 
   testWidgets(

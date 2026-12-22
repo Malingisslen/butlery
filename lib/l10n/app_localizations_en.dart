@@ -21832,6 +21832,40 @@ class AppLocalizationsEn extends AppLocalizations {
       'AI reading needs your consent. You can give it under Privacy in settings.';
 
   @override
+  String get textAiConsentTitle => 'Do you want AI to read the text?';
+
+  @override
+  String get textAiConsentBody =>
+      'The app found no complete recipe on its own. If you say yes, the text is sent to Google to be read. Your yes covers AI reading in the app until you change it under Privacy.';
+
+  @override
+  String get textAiConsentAccept => 'Yes, read the text';
+
+  @override
+  String get textAiConsentDecline => 'No thanks';
+
+  @override
+  String get textAiConsentSaveFailed =>
+      'Your answer could not be saved, so the text was not sent. Try again.';
+
+  @override
+  String get textAiUnavailableTitle => 'AI is not answering right now';
+
+  @override
+  String get textAiUnavailableBody =>
+      'The app found no complete recipe on its own, and AI could not read the text. Try again in a little while.';
+
+  @override
+  String get textAiGoOnWithout => 'Go on without AI';
+
+  @override
+  String get textAiQuotaTitle => 'No AI readings left';
+
+  @override
+  String get textAiQuotaBody =>
+      'The app found no complete recipe on its own, and you have used all your AI readings for now. You can go on without AI.';
+
+  @override
   String get photoAiConsentSaveFailed =>
       'Your answer could not be saved, so the photo was not sent. Try again.';
 

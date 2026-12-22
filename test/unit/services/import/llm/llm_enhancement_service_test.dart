@@ -44,6 +44,7 @@ import 'dart:typed_data';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
 import 'package:butlery/services/import/import_rate_limiter.dart';
+import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
 import 'package:butlery/services/llm/llm_models.dart';
@@ -672,6 +673,57 @@ void main() {
         expect(result, isA<ImportFailure>());
       },
     );
+  });
+
+  group('extractFromPageText says why AI did not read the text', () {
+    Future<AiNotRead?> reasonFor(LlmException thrown) async {
+      llm.structureThrow = thrown;
+      final r = await service.extractFromPageText('Pasta och grädde', 'u');
+      return (r as ImportFailure).aiNotRead;
+    }
+
+    for (final (code, reason) in [
+      (LlmException.aiConsentRequiredCode, AiNotRead.consentMissing),
+      (LlmException.costCeilingCode, AiNotRead.quotaUsed),
+      ('resource-exhausted', AiNotRead.unavailable),
+      ('unavailable', AiNotRead.unavailable),
+      ('deadline-exceeded', AiNotRead.unavailable),
+      ('invalid-argument', null),
+      (LlmException.guestImportLimitCode, null),
+      (LlmException.guestCallLimitCode, null),
+      (LlmException.guestCapacityCode, null),
+    ]) {
+      test('$code is ${reason?.name}', () async {
+        expect(await reasonFor(LlmException('x', code: code)), reason);
+      });
+    }
+
+    test('a used-up quota on the phone', () async {
+      limiter.result = const RateLimitDenied(
+        message: 'nope',
+        retryAfter: Duration(seconds: 5),
+        limitType: LimitType.perDay,
+        suggestedAction: FallbackAction.retryLater,
+      );
+      final r = await service.extractFromPageText('Pasta och grädde', 'u');
+      expect((r as ImportFailure).aiNotRead, AiNotRead.quotaUsed);
+    });
+
+    test('an answer that cost nothing never reached the model, one that was '
+        'paid for read the text', () async {
+      for (final (cost, reason) in [
+        (0.0, AiNotRead.unavailable),
+        (0.001, null),
+      ]) {
+        llm.structureResponse = StructureRecipeResponse(
+          success: false,
+          error: 'nej',
+          estimatedCost: cost,
+        );
+        final r = await service.extractFromPageText('Pasta och grädde', 'u');
+        expect((r as ImportFailure).aiNotRead, reason);
+      }
+    });
   });
 
   group('extractFromImage', () {

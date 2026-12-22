@@ -17,6 +17,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/llm/llm_models.dart';
 import 'package:butlery/services/parsing/ingredient_conversion.dart';
 import 'package:butlery/services/llm/llm_service.dart';
+import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/photo_ai_recipes.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/import_rate_limiter.dart';
@@ -260,6 +261,7 @@ class LlmEnhancementService extends BaseService {
       return ImportFailure.rateLimited(
         message: denied.swedishMessage,
         retryAfter: denied.retryAfter,
+        aiNotRead: AiNotRead.quotaUsed,
       );
     }
 
@@ -293,6 +295,8 @@ class LlmEnhancementService extends BaseService {
         pipeline: 'website',
         tier: currentTier + 1,
         llmCost: _paidCost(response),
+        // An answer that cost nothing came before the model was asked.
+        aiNotRead: _paidCost(response) == null ? AiNotRead.unavailable : null,
       );
     } on LlmException catch (e) {
       return ImportFailure(
@@ -303,6 +307,7 @@ class LlmEnhancementService extends BaseService {
         retryAfter: e.retryAfter,
         pipeline: 'website',
         tier: currentTier + 1,
+        aiNotRead: _whyNotRead(e),
       );
     }
   }
@@ -383,6 +388,8 @@ class LlmEnhancementService extends BaseService {
   /// Check if LLM enhancement is available (not rate limited).
   Future<bool> isAvailable() => _llmService.isAvailable();
 
+  bool get isSwitchedOff => _llmService.isSwitchedOff;
+
   /// The cost of a call that reached the model, or null when the answer came
   /// before any call: a denied or short-circuited request is
   /// answered with a cost of 0, and the server bills at least 0.001.
@@ -390,6 +397,19 @@ class LlmEnhancementService extends BaseService {
       response.estimatedCost > 0 ? response.estimatedCost : null;
 
   // Private Helpers
+
+  /// Null for a refusal of the text itself, and for a guest whose imports are
+  /// used up: the guest import session has its own answer to that.
+  static AiNotRead? _whyNotRead(LlmException e) => switch (e.code) {
+    LlmException.aiConsentRequiredCode => AiNotRead.consentMissing,
+    LlmException.costCeilingCode => AiNotRead.quotaUsed,
+    LlmException.guestImportLimitCode ||
+    LlmException.guestCallLimitCode ||
+    LlmException.guestCapacityCode ||
+    'unauthenticated' ||
+    'invalid-argument' => null,
+    _ => AiNotRead.unavailable,
+  };
 
   /// Convert ExtractedRecipe (from LLM) to Recipe model.
   Recipe _extractedToRecipe(ExtractedRecipe extracted) {
