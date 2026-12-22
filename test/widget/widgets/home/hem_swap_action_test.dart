@@ -46,7 +46,7 @@ Future<HemViewModel> _vm(List<Future<HemDishWrite> Function()> writes) async {
   final vm = HemViewModel(
     readWeek: (_) async => WeeklyMenuPlanRead(plan: plan, readFailed: false),
     recipeById: (id) => id == 'r1' ? _recipe('r1', _planned) : null,
-    pantryIngredientIds: () async => const {},
+    pantry: () async => const [],
     isOnline: () => true,
     library: () => [_recipe('r1', _planned), _recipe('r2', _swappedTo)],
     householdPrefs: () async => UserAllergenPreferences.none,

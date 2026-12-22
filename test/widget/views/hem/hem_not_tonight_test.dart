@@ -99,7 +99,7 @@ Future<HemViewModel> _vm(
     readWeek: (_) async =>
         WeeklyMenuPlanRead(plan: world.plan, readFailed: false),
     recipeById: (id) => id == 'r1' ? _recipe() : null,
-    pantryIngredientIds: () async => {},
+    pantry: () async => const [],
     isOnline: () => true,
     library: () => [_recipe()],
     householdPrefs: () async => UserAllergenPreferences.none,

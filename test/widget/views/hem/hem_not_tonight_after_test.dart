@@ -134,7 +134,7 @@ class _World {
     final vm = HemViewModel(
       readWeek: service.readWeek,
       recipeById: recipeById,
-      pantryIngredientIds: () async => <String>{},
+      pantry: () async => const [],
       isOnline: () => true,
       library: () => library,
       householdPrefs: () async => UserAllergenPreferences.none,

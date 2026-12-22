@@ -4,6 +4,7 @@
 /// shopping list are one computation.
 library;
 
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/pantry/pantry_item.dart';
@@ -866,6 +867,125 @@ void main() {
         )!.coveredAtHome,
         hasLength(3),
       );
+    });
+  });
+
+  group('allAtHome ("allt i skafferiet", BUT-2638)', () {
+    bool all(List<String> lines, List<PantryItem> pantry) =>
+        RecipePantryCheck.allAtHome(_recipe(lines), pantry);
+    final passed = DateTime(2020, 1, 1);
+
+    test('names in the recipe against rows stored with registry ids', () {
+      final pantry = [
+        _pantry('svamp', ingredientId: 'champinjon_raw'),
+        _pantry('pasta', ingredientId: 'pasta_dry'),
+      ];
+      expect(all(['400 g svamp', '300 g pasta'], pantry), isTrue);
+      expect(all(['400 g svamp', '300 g pasta', '2 ägg'], pantry), isFalse);
+    });
+
+    test('a shortage says no, enough says yes', () {
+      expect(
+        all(['500 g pasta'], [_pantry('pasta', quantity: 200, unit: 'g')]),
+        isFalse,
+      );
+      expect(
+        all(['500 g pasta'], [_pantry('pasta', quantity: 500, unit: 'g')]),
+        isTrue,
+      );
+    });
+
+    test('an amount nobody can count says yes', () {
+      expect(
+        all(['2 dl vetemjöl'], [_pantry('vetemjöl', quantity: 1, unit: 'kg')]),
+        isTrue,
+      );
+    });
+
+    test('one ingredient in two units: a shortage in either says no', () {
+      const lines = ['200 g smör', '2 msk smör'];
+      PantryItem butter(double grams) =>
+          _pantry('smör', quantity: grams, unit: 'g');
+      expect(all(lines, [butter(10)]), isFalse);
+      expect(all(lines, [butter(500)]), isTrue);
+      expect(
+        all(lines, [_pantry('smör', quantity: 1, unit: 'msk')]),
+        isFalse,
+      );
+    });
+
+    test('pieces written both ways are added before they are compared', () {
+      const lines = ['2 ägg', '1 st ägg'];
+      expect(all(lines, [_pantry('ägg', quantity: 2)]), isFalse);
+      expect(all(lines, [_pantry('ägg', quantity: 3)]), isTrue);
+    });
+
+    test('a shared registry id is a match, unless a special product hides '
+        'behind it', () {
+      final recipe = _recipe(
+        ['2 dl majonnäs'],
+        structured: const [
+          RecipeIngredient(
+            amount: 2,
+            unit: 'dl',
+            name: 'majonnäs',
+            raw: '2 dl majonnäs',
+            ingredientId: 'mayonnaise',
+          ),
+        ],
+      );
+      int? soonest(PantryItem item) =>
+          RecipePantryCheck.soonestExpiryIn([item])(recipe);
+      final soon = clock.now().add(const Duration(days: 1));
+      PantryItem stored(String name) =>
+          _pantry(name, expiry: soon, ingredientId: 'mayonnaise');
+
+      expect(
+        RecipePantryCheck.allAtHome(recipe, [stored('hellmanns')]),
+        isTrue,
+      );
+      expect(soonest(stored('hellmanns')), 1);
+      expect(
+        RecipePantryCheck.allAtHome(recipe, [stored('veganmajonnäs')]),
+        isFalse,
+      );
+      expect(soonest(stored('veganmajonnäs')), isNull);
+    });
+
+    test('a passed date says no', () {
+      expect(all(['5 dl mjölk'], [_pantry('mjölk', expiry: passed)]), isFalse);
+      expect(
+        all(
+          ['salt och peppar'],
+          [_pantry('salt'), _pantry('peppar', expiry: passed)],
+        ),
+        isFalse,
+      );
+    });
+
+    test('ordinary and special products do not cover each other', () {
+      expect(all(['5 dl laktosfri mjölk'], [_pantry('mjölk')]), isFalse);
+      expect(all(['5 dl mjölk'], [_pantry('laktosfri mjölk')]), isFalse);
+      expect(all(['400 g pasta (glutenfri)'], [_pantry('pasta')]), isFalse);
+      expect(all(['400 g gf-pasta'], [_pantry('pasta')]), isFalse);
+      expect(all(['200 g lax'], [_pantry('rökt lax')]), isFalse);
+    });
+
+    test('water is not asked for, but is not a match either', () {
+      final pasta = [_pantry('pasta')];
+      expect(all(['300 g pasta', '1 l vatten'], pasta), isTrue);
+      expect(all(['1 l vatten'], pasta), isFalse);
+    });
+
+    test('"salt och peppar" is met by both, not by one', () {
+      final salt = _pantry('salt');
+      expect(all(['salt och peppar'], [salt, _pantry('peppar')]), isTrue);
+      expect(all(['salt och peppar'], [salt]), isFalse);
+    });
+
+    test('no rows or no pantry is never "allt"', () {
+      expect(all(const [], [_pantry('salt')]), isFalse);
+      expect(all(['salt'], const []), isFalse);
     });
   });
 }

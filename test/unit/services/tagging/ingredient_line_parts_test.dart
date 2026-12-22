@@ -32,6 +32,37 @@ void main() {
     ('1 kg potatis', ['potatis']),
     ('salt och peppar', ['salt', 'peppar']),
     ('2 dl vatten, mjölk', ['vatten', 'mjölk']),
+    // An English description leaves; any other word keeps the row as written.
+    ('1 egg, lightly beaten', ['egg']),
+    ('1 cup flour (plus more for dusting)', ['flour']),
+    ('1 egg, peeled zebu', ['egg, peeled zebu', 'egg peeled zebu']),
+    ('2 cloves garlic, minced', ['garlic']),
+    ('100 g smör', ['smör']),
+    // A food in a parenthesis is read, one that is left out is not.
+    ('2 dl ris (med mjölk)', ['ris (med mjölk)', 'mjölk']),
+    ('2 dl ris (utan mjölk)', ['ris']),
+    ('2 dl ris (till mjölk)', ['ris']),
+    ('2 dl vatten. smör', ['vatten', 'smör']),
+    ('2 dl ris (ej mjölk)', ['ris']),
+    ('2 dl ris (inte mjölk)', ['ris']),
+    ('2 dl ris (utan salt, mjölk)', ['ris']),
+    ('2 dl ris (för mjölk)', ['ris']),
+    ('2 dl ris (se mjölk)', ['ris']),
+    ('2 dl ris (salt eller zorbin)', ['ris', 'salt', 'zorbin)']),
+    ('2 dl ris (salt, zorbin)', ['ris', 'salt']),
+    ('2 dl ris (eller salt)', ['ris', 'salt']),
+    // The split at "eller" keeps what it found and the main food is added.
+    (
+      '2 dl sik (ris, smör eller potatis)',
+      ['potatis)', 'potatis', 'ris', 'smör', 'sik'],
+    ),
+    ('2 dl ris (till salt, mjölk)', ['ris', 'mjölk']),
+    ('2 dl ris (mjölk till salt)', ['ris', 'mjölk']),
+    ('2 dl ris (mjölk utan salt, smör)', ['ris', 'mjölk', 'smör']),
+    ('2 dl ris (for example mjölk)', ['ris', 'mjölk']),
+    for (final word in ['without', 'not', 'no', 'for', 'see', 'instead'])
+      ('2 dl ris ($word mjölk)', ['ris']),
+    ('2 dl ris eller potatis (med mjölk)', ['ris', 'potatis', 'mjölk']),
   ]) {
     test('"$line" names $expected', () {
       expect(names(line), unorderedEquals(expected));
@@ -53,5 +84,9 @@ void main() {
     ).choice?.map((c) => c.label).toList();
     expect(choice('50 g smör'), isNull);
     expect(choice('50 g smör eller choklad'), ['smör', 'choklad']);
+    // The milk belongs to neither option, so there is nothing to choose.
+    expect(choice('50 g smör (eller choklad)'), isNotNull);
+    expect(choice('2 dl ris eller potatis'), isNotNull);
+    expect(choice('2 dl ris eller potatis (med mjölk)'), isNull);
   });
 }

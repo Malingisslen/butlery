@@ -23,6 +23,7 @@ import 'package:butlery/viewmodels/menu/menu_generator.dart';
 
 import '../../../infrastructure/builders/recipe_builder.dart';
 import '../../../test_support/week_wish_fixtures.dart';
+import '../../../test_support/pantry_rows.dart';
 
 // Thursday 9 July 2026, evening.
 final _thursday = DateTime(2026, 7, 9, 18);
@@ -40,14 +41,12 @@ WeeklyMenuPlan _plan(List<WeeklyMenuPlanEntry> entries) =>
       entries: entries,
     );
 
-Recipe _recipe(String id, {List<String>? normalized}) {
-  final recipe =
-      (RecipeBuilder()
-            ..id = id
-            ..title = 'Recept $id')
-          .build();
-  recipe.core.ingredientsNormalized = normalized;
-  return recipe;
+Recipe _recipe(String id, {List<String>? ingredients}) {
+  final builder = RecipeBuilder()
+    ..id = id
+    ..title = 'Recept $id';
+  if (ingredients != null) builder.ingredients = ingredients;
+  return builder.build();
 }
 
 Recipe _tagged(
@@ -85,14 +84,14 @@ const _glutenAllergy = UserAllergenPreferences(
 HemViewModel _vm({
   required WeeklyMenuPlanRead Function() read,
   Map<String, Recipe> recipes = const {},
-  Set<String> pantry = const {},
+  List<String> pantry = const [],
   bool online = true,
   List<Recipe>? library,
   UserAllergenPreferences? prefs = UserAllergenPreferences.none,
 }) => HemViewModel(
   readWeek: (_) async => read(),
   recipeById: (id) => recipes[id],
-  pantryIngredientIds: () async => pantry,
+  pantry: () async => [for (final name in pantry) pantryRow(name)],
   isOnline: () => online,
   library: library == null ? null : () => library,
   householdPrefs: library == null ? null : () async => prefs,
@@ -151,41 +150,6 @@ void main() {
     });
   });
 
-  group('hemAllInPantry', () {
-    test('every normalised ingredient at home', () {
-      expect(
-        hemAllInPantry(_recipe('r', normalized: ['a', 'b']), {'a', 'b', 'c'}),
-        isTrue,
-      );
-      expect(
-        hemAllInPantry(_recipe('r', normalized: ['a', 'b']), {'a'}),
-        isFalse,
-      );
-    });
-
-    test('no ingredient data is never "allt i skafferiet"', () {
-      expect(hemAllInPantry(_recipe('r'), {'a'}), isFalse);
-      expect(hemAllInPantry(_recipe('r', normalized: []), {'a'}), isFalse);
-    });
-
-    test('ordinary pasta at home does not cover a gluten-free row', () {
-      Recipe pasta(String row) =>
-          (RecipeBuilder()
-                ..id = 'r'
-                ..title = 'R'
-                ..ingredients = [row])
-              .build()
-            ..core.ingredientsNormalized = ['pasta'];
-
-      expect(hemAllInPantry(pasta('400 g pasta'), {'pasta'}), isTrue);
-      expect(
-        hemAllInPantry(pasta('400 g pasta (glutenfri)'), {'pasta'}),
-        isFalse,
-      );
-      expect(hemAllInPantry(pasta('400 g gf-pasta'), {'pasta'}), isFalse);
-    });
-  });
-
   group('HemViewModel', () {
     test('starts loading, then shows tonight with its recipe', () async {
       final vm = _vm(
@@ -194,9 +158,9 @@ void main() {
           readFailed: false,
         ),
         recipes: {
-          'a': _recipe('a', normalized: ['x']),
+          'a': _recipe('a', ingredients: ['400 g x']),
         },
-        pantry: {'x'},
+        pantry: ['x'],
       );
       expect(vm.status, HemPlanStatus.loading);
       await withClock(Clock.fixed(_thursday), vm.load);
@@ -248,11 +212,29 @@ void main() {
           plan: _plan([_dinner(DayOfWeek.thu, 'gone')]),
           readFailed: false,
         ),
-        pantry: {'x'},
+        pantry: ['x'],
       );
       await withClock(Clock.fixed(_thursday), vm.load);
       expect(vm.hero?.recipe, isNull);
       expect(vm.hero?.entry?.recipeTitle, 'Rätt gone');
+      expect(vm.hero?.allInPantry, isFalse);
+      vm.dispose();
+    });
+
+    test('a planned dish with one item missing is not "allt i '
+        'skafferiet"', () async {
+      final vm = _vm(
+        read: () => WeeklyMenuPlanRead(
+          plan: _plan([_dinner(DayOfWeek.thu, 'a')]),
+          readFailed: false,
+        ),
+        recipes: {
+          'a': _recipe('a', ingredients: ['400 g x', '2 dl y']),
+        },
+        pantry: ['x'],
+      );
+      await withClock(Clock.fixed(_thursday), vm.load);
+      expect(vm.hero?.recipe?.id, 'a');
       expect(vm.hero?.allInPantry, isFalse);
       vm.dispose();
     });
@@ -277,7 +259,7 @@ void main() {
           readFailed: false,
         ),
         recipes: recipes,
-        pantry: {'x'},
+        pantry: ['x'],
       );
       await withClock(Clock.fixed(_thursday), vm.load);
       expect(vm.hero?.entry?.recipeId, 'a');
@@ -288,7 +270,7 @@ void main() {
       await vm.resolveRecipe();
       expect(notified, 0, reason: 'nothing to fill in yet');
 
-      recipes['a'] = _recipe('a', normalized: ['x']);
+      recipes['a'] = _recipe('a', ingredients: ['400 g x']);
       await vm.resolveRecipe();
       expect(vm.hero?.recipe?.id, 'a');
       expect(vm.hero?.isTonight, isTrue);
@@ -471,7 +453,7 @@ void main() {
         final vm = HemViewModel(
           readWeek: (_) async => _emptyWeek(),
           recipeById: (_) => null,
-          pantryIngredientIds: () async => const {},
+          pantry: () async => const [],
           isOnline: () => true,
           library: () => library,
           householdPrefs: () async => UserAllergenPreferences.none,
@@ -546,7 +528,7 @@ void main() {
         readWeek: (_) async =>
             WeeklyMenuPlanRead(plan: _plan([entry]), readFailed: false),
         recipeById: (_) => null,
-        pantryIngredientIds: () async => const {},
+        pantry: () async => const [],
         isOnline: () => true,
         library: () => library,
         householdPrefs: () async => prefs,
@@ -647,7 +629,7 @@ void main() {
           readFailed: false,
         ),
         recipeById: (_) => null,
-        pantryIngredientIds: () async => const {},
+        pantry: () async => const [],
         isOnline: () => true,
         library: () => library,
         householdPrefs: () async => UserAllergenPreferences.none,
@@ -690,7 +672,7 @@ void main() {
           readFailed: false,
         ),
         recipeById: (_) => null,
-        pantryIngredientIds: () async => const {},
+        pantry: () async => const [],
         isOnline: () => true,
         library: () => [wishRecipe('cur'), cashewWok()],
         householdPrefs: () async => UserAllergenPreferences.none,

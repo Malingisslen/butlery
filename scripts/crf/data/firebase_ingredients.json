@@ -2261,10 +2261,11 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "contains-gluten",
       "plant-based",
       "processed",
-      "vegan-friendly",
-      "contains-gluten"
+      "soy",
+      "vegan-friendly"
     ]
   },
   {
@@ -2285,9 +2286,10 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "contains-gluten",
       "plant-based",
-      "vegan-friendly",
-      "contains-gluten"
+      "soy",
+      "vegan-friendly"
     ]
   },
   {
@@ -2705,6 +2707,7 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
+      "contains-gluten",
       "meat",
       "needs-cooking",
       "pork",
@@ -6394,6 +6397,7 @@
     "isCompoundName": false,
     "properties": [
       "animal-product",
+      "crustacean",
       "egg",
       "fish",
       "nightshade",
@@ -15354,6 +15358,7 @@
       "contains-lactose",
       "dairy",
       "processed",
+      "soy",
       "tree-nut"
     ]
   },
@@ -17157,21 +17162,21 @@
   {
     "id": "imat-fraiche",
     "swedish": "imat fraiche",
-    "english": "cooking crème fraîche",
+    "english": "oat fraiche",
     "group": "other/condiment",
     "aliasesSv": [
       "imat",
       "imat fraiche"
     ],
     "aliasesEn": [
-      "cooking crème fraîche",
-      "light soured cream"
+      "oat creme fraiche"
     ],
     "searchTerms": [
       "imat fraiche"
     ],
     "isCompoundName": false,
     "properties": [
+      "contains-gluten",
       "doesnt-freeze-well",
       "plant-based",
       "processed",
@@ -22712,9 +22717,7 @@
       "kycklingsoppa färdig",
       "hönsbuljong med kött"
     ],
-    "aliasesEn": [
-      "chicken noodle soup"
-    ],
+    "aliasesEn": [],
     "searchTerms": [],
     "isCompoundName": false,
     "properties": [
@@ -33487,8 +33490,9 @@
     ],
     "isCompoundName": false,
     "properties": [
-      "plant-based",
-      "vegan-friendly"
+      "animal-product",
+      "egg",
+      "processed"
     ]
   },
   {
@@ -35428,7 +35432,8 @@
     "english": "rye crispbread",
     "group": "grain/pasta-bread",
     "aliasesSv": [
-      "wasa"
+      "wasa",
+      "finn crisp"
     ],
     "aliasesEn": [
       "crispbread"
@@ -41823,6 +41828,7 @@
     "properties": [
       "animal-product",
       "contains-gluten",
+      "crustacean",
       "egg",
       "fish",
       "processed",
@@ -47111,6 +47117,7 @@
     "properties": [
       "plant-based",
       "processed",
+      "soy",
       "vegan-friendly"
     ]
   },
@@ -47248,6 +47255,7 @@
     "properties": [
       "plant-based",
       "processed",
+      "soy",
       "vegan-friendly"
     ]
   },
@@ -47495,8 +47503,7 @@
       "pasta"
     ],
     "aliasesEn": [
-      "wheat noodles",
-      "egg noodles"
+      "wheat noodles"
     ],
     "searchTerms": [
       "vetenoodles",
@@ -48959,6 +48966,7 @@
     "properties": [
       "plant-based",
       "processed",
+      "soy",
       "vegan-friendly"
     ]
   },

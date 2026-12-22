@@ -56,7 +56,7 @@ Future<HemViewModel> _vm({required bool withDinner}) async {
   final vm = HemViewModel(
     readWeek: (_) async => WeeklyMenuPlanRead(plan: plan, readFailed: false),
     recipeById: (id) => id == 'r1' ? _recipe() : null,
-    pantryIngredientIds: () async => <String>{},
+    pantry: () async => const [],
     isOnline: () => true,
     library: () => const [],
     householdPrefs: () async => UserAllergenPreferences.none,

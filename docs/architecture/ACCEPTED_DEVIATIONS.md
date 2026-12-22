@@ -8845,6 +8845,26 @@ SUPERSEDES, in the BUT-2607 entry above, "members see "free from" even when the 
 - An exact registry name keeps full verdict authority, as in the entry above. A plant product whose
   registry entry lacks soy, gluten or nuts still reads free of them until the registry is corrected.
 
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.9" in the entry above: described English rows, parentheses and brand-made foods (BUT-2483, 2026-12-22, default taken)
+
+- `kTagGeneratorVersion` is 2.4.10.
+- An English row is read without what follows its first comma, semicolon or parenthesis when every
+  word there is a known English describing word ("1 egg, lightly beaten"). Any other word leaves the
+  row as written, since it may be a food.
+- A match found only after the comma or parenthesis, with the food before it unread, adds what it
+  contains and proves nothing free ("soy sauce (low salt)" read as salt).
+- A known food in a parenthesis is a food of the row ("mjöl (med mjölk)"), except
+  what follows till, för, se, utan, ej or inte in that part. After a part that opens with utan,
+  ej or inte the rest of the parenthesis is left out too. A row that offers a choice and holds such a
+  food is no choice. This can mark an allergen the food lacks, never free it.
+- Ready-made foods whose recipe the brand decides never prove these free (`_brandDecides`): miso
+  (gluten), falafel, meatless mince, balls and sausage, vegan dairy, nuggets, dressings, ice cream,
+  fish balls, potato gratin, mash, lasagne, shellfish stock, streusel. Tamari is not among them: it
+  is read free of gluten, as it is sold in Sweden.
+- The registry gained crustacean on cocktailsås, whose alias "räksås" is, and soy, crustacean,
+  gluten or egg on the usual product where the row lacked it (vegofärs, nutella, biscoff, surimi,
+  blodpudding, quorn, oat fraiche). Those rows read CONTAINS also for a brand without the allergen.
+
 **2026-12-22 — the week's wish lives on the phone that made the week (BUT-2628, default taken, awaiting Malin).** `WeekWishStore` keeps, per account and week in SharedPreferences, the wishes a saved week was built from, at most seven, cleared on an explicit sign-out. The swap suggestions and the default picks for an empty day read them through `WeekWish.fits`. Another device, and another member of a household week, has no wish to read and suggests by the household's allergens and diets only. The alternative, a field on the week document, would put a free-text wish, which can name an allergy, where every household member reads it.
 A suggestion offered after the week was made needs a trusted FREE for the wish's "utan X", also on a recipe with no `tagResult`. That is stricter than `_passesGlobals`, which lets an unlabelled recipe into the generated week (2026-12-04) and stands. A dish the person names (typed search in an empty day, "byt tisdag till pasta") follows only what the wish was to be without, allergens and single ingredients, not its diet or time.
 "Fyll i resten av veckan" draws only recipes the week's wish lets in (`WeekWish.joins`): with something typed only what the wish was to be without binds, with an empty field its diet and time too. An unlabelled recipe passes "utan X" there as in generation, never a diet.

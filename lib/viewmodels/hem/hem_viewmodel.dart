@@ -19,6 +19,7 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
@@ -28,6 +29,7 @@ import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/permission_service.dart';
+import 'package:butlery/services/shopping/recipe_pantry_check.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
@@ -49,9 +51,8 @@ class HemViewModel extends BaseViewModel {
   HemViewModel({
     required Future<WeeklyMenuPlanRead> Function(DateTime date) readWeek,
     required Recipe? Function(String recipeId) recipeById,
-    required Future<Set<String>> Function() pantryIngredientIds,
+    required Future<List<PantryItem>> Function() pantry,
     required bool Function() isOnline,
-    Future<Map<String, int>> Function()? pantryExpiringSoon,
     List<Recipe> Function()? library,
     Future<UserAllergenPreferences?> Function()? householdPrefs,
     String? Function()? currentUserId,
@@ -65,9 +66,9 @@ class HemViewModel extends BaseViewModel {
     Future<WeekWish> Function(DateTime week)? weekWish,
   }) : _readWeek = readWeek,
        _recipeById = recipeById,
-       _pantryIngredientIds = pantryIngredientIds,
+       _pantry = pantry,
        _isOnline = isOnline,
-       _expiryRanking = HemExpiryRanking(pantryExpiringSoon),
+       _expiryRanking = HemExpiryRanking(pantry),
        _library = library,
        _householdPrefs = householdPrefs,
        _currentUserId = currentUserId,
@@ -98,12 +99,10 @@ class HemViewModel extends BaseViewModel {
     final offline = ServiceLocator.tryGet<OfflineService>();
     final weeks = ServiceLocator.get<WeeklyMenuPlanService>();
     final recipeById = ServiceLocator.get<UnifiedRecipeService>().getRecipeById;
-    final pantry = HemPantryRead.fromServices();
     return HemViewModel(
       readWeek: weeks.readWeek,
       recipeById: recipeById,
-      pantryIngredientIds: pantry.ingredientIds,
-      pantryExpiringSoon: pantry.expiringSoon,
+      pantry: HemPantryRead.fromServices().items,
       isOnline: () => offline?.isOnline ?? true,
       library: () =>
           ServiceLocator.tryGet<UnifiedRecipeService>()?.recipes ?? const [],
@@ -155,7 +154,7 @@ class HemViewModel extends BaseViewModel {
 
   final Future<WeeklyMenuPlanRead> Function(DateTime date) _readWeek;
   final Recipe? Function(String recipeId) _recipeById;
-  final Future<Set<String>> Function() _pantryIngredientIds;
+  final Future<List<PantryItem>> Function() _pantry;
   final bool Function() _isOnline;
   final HemExpiryRanking _expiryRanking;
   final List<Recipe> Function()? _library;
@@ -461,7 +460,7 @@ class HemViewModel extends BaseViewModel {
     if (pool.isEmpty) return;
     final generation = _generation;
     // Started before the ranking so both share one pantry read.
-    final pantryIds = _pantryIds();
+    final pantry = _pantryItems();
     final ranked = await _expiryRanking.rankedFor(pool);
     final (:recipe, :forTonight) = hemPickSuggestion(
       ranked ?? pool,
@@ -470,7 +469,7 @@ class HemViewModel extends BaseViewModel {
           : hemDayNumber(clock.now()) + _suggestionSkip,
       without: left,
     );
-    final allInPantry = hemAllInPantry(recipe, await pantryIds);
+    final allInPantry = RecipePantryCheck.allAtHome(recipe, await pantry);
     if (isDisposed ||
         generation != _generation ||
         !identical(suggestions, _suggestions)) {
@@ -487,14 +486,14 @@ class HemViewModel extends BaseViewModel {
   }
 
   Future<bool> _allInPantry(Recipe recipe) async =>
-      hemAllInPantry(recipe, await _pantryIds());
+      RecipePantryCheck.allAtHome(recipe, await _pantryItems());
 
-  Future<Set<String>> _pantryIds() async {
+  Future<List<PantryItem>> _pantryItems() async {
     try {
-      return await _pantryIngredientIds();
+      return await _pantry();
     } catch (_) {
       // The pantry line is extra information; without it the card stands.
-      return const {};
+      return const [];
     }
   }
 }
