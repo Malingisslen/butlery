@@ -135,6 +135,7 @@ import 'package:butlery/services/import/youtube/youtube_import_strategy.dart';
 import 'package:butlery/repositories/firebase/firebase_youtube_video_repository.dart';
 
 // TikTok import pipeline
+import 'package:butlery/services/import/fetchers/http_content_fetcher.dart';
 import 'package:butlery/services/import/pipelines/tiktok_pipeline.dart';
 import 'package:butlery/services/import/pipelines/instagram_pipeline.dart';
 
@@ -466,7 +467,11 @@ class ContentModule implements DIModule {
     container.registerLazySingleton<TikTokPipeline>(
       () => TikTokPipeline(
         llmService: container<LlmEnhancementService>(),
-        client: app<http.Client>(),
+        pages: HttpContentFetcher(httpClient: app<http.Client>()),
+        importPage: ImportRegistrations.linkedPage(container),
+        enabled: () => container<FeatureFlagService>().isEnabled(
+          FeatureFlags.enableTikTokCaption,
+        ),
         rules: ImportRegistrations.captionRules(container),
       ),
     );

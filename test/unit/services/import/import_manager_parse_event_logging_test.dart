@@ -570,13 +570,18 @@ void main() {
         spy.events.clear();
         final text = _CannedTextStrategy(ImportResult.success(recipe));
 
-        final r = await managerWith([
-          _CannedUrlStrategy(ImportResult.failure('fel väg')),
-          text,
-        ]).reimportFromArtefact(artefact(type, 'Pannkakor\n3 ägg'));
+        final r =
+            await managerWith([
+              _CannedUrlStrategy(ImportResult.failure('fel väg')),
+              text,
+            ]).reimportFromArtefact(
+              artefact(type, 'Pannkakor\n3 ägg\n6 dl mjölk\nVispa.'),
+            );
 
         expect(r.isSuccess, isTrue, reason: '$type');
-        expect(text.inputs, ['Pannkakor\n3 ägg'], reason: '$type');
+        expect(text.inputs, [
+          'Pannkakor\n3 ägg\n6 dl mjölk\nVispa.',
+        ], reason: '$type');
         // A post's text is cleaned, as it was the first time it was read;
         // other text is read as it stands.
         expect(
@@ -667,6 +672,36 @@ void main() {
       expect(r.recipe?.id, recipe.id);
     });
 
+    test('a stored caption whose rows have run together is read with AI, '
+        'even when the rules report a recipe', () async {
+      installLimiter();
+      final ai = _RecordingAiReread(recipe);
+      final dropped = Recipe.personal(
+        title: 'Donuts',
+        description: '',
+        mealType: 'dinner',
+        ingredients: const ['3 dl mjöl', '1 dl socker'],
+        instructions: const ['Grädda.'],
+      );
+
+      final r =
+          await ImportManager.withStrategies(
+            ops,
+            [_CannedTextStrategy(ImportResult.success(dropped))],
+            eventLogger: spy,
+            spokenTextReimport: ai,
+            links: ImportLinks(rateLimiter: () => linkedLimiter),
+          ).reimportFromArtefact(
+            artefact(
+              SourceArtefactType.tiktokCaption,
+              'Donuts 3 dl mjöl 1 dl socker 1 uppvispat ägg 1 msk smör',
+            ),
+          );
+
+      expect(ai.calls, 1);
+      expect(r.recipe?.id, recipe.id);
+    });
+
     test('a caption the rules can read never reaches AI', () async {
       installLimiter();
       final ai = _RecordingAiReread(recipe);
@@ -679,7 +714,10 @@ void main() {
             spokenTextReimport: ai,
             links: ImportLinks(rateLimiter: () => linkedLimiter),
           ).reimportFromArtefact(
-            artefact(SourceArtefactType.instagramCaption, 'Pannkakor\n3 ägg'),
+            artefact(
+              SourceArtefactType.instagramCaption,
+              'Pannkakor\n3 ägg\n6 dl mjölk\nVispa.',
+            ),
           );
 
       expect(r.isSuccess, isTrue);

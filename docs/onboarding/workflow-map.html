@@ -1273,7 +1273,7 @@
     },
     {
       "id": "ext-social-platforms",
-      "label": "Instagram (WebView-skrapning) / TikTok (oEmbed API)",
+      "label": "Instagram (WebView-skrapning) / TikTok (videons öppna sida)",
       "context": "external",
       "path": "lib/services/extraction/web_scraper.dart"
     },
@@ -5485,14 +5485,14 @@
         {
           "from": "svc-import-manager",
           "to": "svc-tiktok-pipeline",
-          "payload": "canHandle(tiktok-URL) → importV2 (oEmbed → regeltolkning → emoji-heuristik → LLM)",
+          "payload": "canHandle(tiktok-URL) → importV2 (videosidans bildtext → regeltolkning → länkad receptsida → emoji-heuristik → LLM)",
           "transport": "method-call",
           "verified": true
         },
         {
           "from": "svc-tiktok-pipeline",
           "to": "ext-social-platforms",
-          "payload": "oEmbed-API för bildtext",
+          "payload": "hämtar videons öppna sida (HTTP) för bildtexten",
           "transport": "https",
           "verified": true
         },

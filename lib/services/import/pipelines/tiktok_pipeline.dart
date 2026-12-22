@@ -1,49 +1,28 @@
-/// TikTok recipe import pipeline with multi-tier extraction.
+/// Reads a recipe from the text under a TikTok video.
 ///
-/// Handles TikTok recipe video imports with 4-tier approach:
-/// 1. oEmbed API caption extraction
-/// 2. Emoji-based ingredient detection
-/// 3. LLM with caption context
-/// 4. Request user screenshot
+/// The text comes from the video's public page ([TikTokVideoPage]) and is read
+/// in this order, cheapest first: the rules, the recipe page the text links
+/// to, the AI, and last the user, who marks up the text or takes a screenshot.
 library;
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
-import 'dart:convert';
 
 import 'package:clock/clock.dart';
-import 'package:http/http.dart' as http;
 
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/import/caption_rules_reader.dart';
+import 'package:butlery/services/import/fetchers/http_content_fetcher.dart';
 import 'package:butlery/services/import/import_strategy.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
+import 'package:butlery/services/import/pipelines/tiktok_video_page.dart';
+import 'package:butlery/services/import/post_text/recipe_link_finder.dart';
+import 'package:butlery/services/import/post_text/recipe_place_phrases.dart';
 
-/// TikTok video metadata from oEmbed.
-class TikTokMetadata {
-  final String? title;
-  final String? authorName;
-  final String? thumbnailUrl;
-  final String videoUrl;
-
-  const TikTokMetadata({
-    this.title,
-    this.authorName,
-    this.thumbnailUrl,
-    required this.videoUrl,
-  });
-}
-
-/// TikTok recipe import pipeline.
-///
-/// Tier structure:
-/// 1. oEmbed caption parsing, read with the rule-based parser first (free)
-/// 2. Emoji-based ingredient detection (free)
-/// 3. LLM extraction from caption (paid)
-/// 4. Request user screenshot (free)
 class TikTokPipeline extends ImportStrategy with ImportValidationMixin {
   @override
   String get strategyName => 'tiktok';
@@ -54,19 +33,6 @@ class TikTokPipeline extends ImportStrategy with ImportValidationMixin {
 
   @override
   String get inputExample => 'https://www.tiktok.com/@user/video/123456789';
-
-  /// TikTok URL patterns. `caseSensitive: false` because share-sheets and
-  /// iOS Safari often emit mixed-case hosts (BUT-1092).
-  static final _tiktokPatterns = [
-    // Standard: tiktok.com/@user/video/ID
-    RegExp(r'tiktok\.com/@[^/]+/video/(\d+)', caseSensitive: false),
-    // Short: vm.tiktok.com/XXX
-    RegExp(r'vm\.tiktok\.com/([A-Za-z0-9]+)', caseSensitive: false),
-    // Mobile: m.tiktok.com/v/ID
-    RegExp(r'm\.tiktok\.com/v/(\d+)', caseSensitive: false),
-    // Web player: tiktok.com/embed/ID
-    RegExp(r'tiktok\.com/embed/(\d+)', caseSensitive: false),
-  ];
 
   /// Swedish cooking-related emojis for ingredient detection.
   static const _cookingEmojis = [
@@ -127,37 +93,33 @@ class TikTokPipeline extends ImportStrategy with ImportValidationMixin {
 
   @visibleForTesting
   CaptionRulesReader get rules => _rules;
-  final http.Client _client;
-  final bool _ownsClient;
+  final HttpContentFetcher _pages;
+  final Future<ImportResult> Function(String url) _importPage;
+  final bool Function() _enabled;
 
+  /// [importPage] reads the recipe page a caption links to, without AI.
+  /// [enabled] off, no page is fetched and the user is asked for a screenshot.
   TikTokPipeline({
     required LlmEnhancementService llmService,
-    http.Client? client,
+    required HttpContentFetcher pages,
+    required Future<ImportResult> Function(String url) importPage,
     CaptionRulesReader? rules,
+    bool Function() enabled = _always,
   }) : _llmService = llmService,
+       _pages = pages,
+       _importPage = importPage,
        _rules = rules ?? CaptionRulesReader(),
-       _client = client ?? http.Client(),
-       _ownsClient = client == null;
+       _enabled = enabled;
+
+  static bool _always() => true;
+
+  static final _betweenSentences = RegExp(r'(?<=[.!?:])\s+');
 
   @override
-  bool canHandle(String input) {
-    return _isTikTokUrl(input);
-  }
+  bool canHandle(String input) => TikTokVideoPage.addressOf(input) != null;
 
   @override
-  bool validateInput(String input) {
-    return _isTikTokUrl(input);
-  }
-
-  bool _isTikTokUrl(String url) {
-    // Quick check first
-    final lowerUrl = url.toLowerCase();
-    if (!lowerUrl.contains('tiktok.com') && !lowerUrl.contains('vm.tiktok')) {
-      return false;
-    }
-    // Validate with patterns
-    return _tiktokPatterns.any((pattern) => pattern.hasMatch(url));
-  }
+  bool validateInput(String input) => canHandle(input);
 
   @override
   Future<ImportResult> import(
@@ -170,22 +132,22 @@ class TikTokPipeline extends ImportStrategy with ImportValidationMixin {
 
   /// Import using V2 result types.
   Future<ImportResultV2> importV2(
-    String input, {
+    String link, {
     Map<String, dynamic>? options,
   }) async {
-    AppLogger.info('TikTokPipeline: Starting import for $input');
-
-    // Tier 1: Fetch metadata via oEmbed
-    final metadata = await _fetchMetadata(input);
-    final caption = (metadata?.title).orEmpty();
+    final address = TikTokVideoPage.addressOf(link);
+    // Without the query, which can say who shared the link: the recipe keeps
+    // this address, and people it is shared with read it.
+    final input = address == null ? link : '$address';
+    final video = await _fetchVideo(address);
+    final caption = (video?.caption).orEmpty();
 
     if (caption.isEmpty) {
       AppLogger.warning('TikTokPipeline: No caption available');
-      // Skip to Tier 4: Request screenshot
       return ImportNeedsScreenshot(
         platform: 'TikTok',
         url: input,
-        thumbnailUrl: metadata?.thumbnailUrl,
+        thumbnailUrl: video?.coverUrl,
         message: AppLocale.current.tiktokCouldNotFetchDescription,
       );
     }
@@ -209,10 +171,41 @@ class TikTokPipeline extends ImportStrategy with ImportValidationMixin {
         metadata: {
           'successfulTier': 'RuleBased',
           'videoUrl': input,
-          'authorName': metadata?.authorName,
-          'thumbnailUrl': metadata?.thumbnailUrl,
+          'authorName': video?.authorName,
+          'thumbnailUrl': video?.coverUrl,
         },
       );
+    }
+
+    // The finder reads what stands on a link's own line and the line above.
+    // In a caption without line breaks that would be the whole text.
+    final sentences = caption.replaceAll(_betweenSentences, '\n');
+    final recipeLink = RecipeLinkFinder.find(sentences);
+    final page = recipeLink == null ? null : await _recipeAt(recipeLink.url);
+    if (page != null) {
+      return ImportSuccess(
+        recipe: page,
+        confidence: 0.6,
+        pipeline: 'tiktok',
+        tier: 1,
+        method: 'caption-link',
+        requiresReview: true,
+        metadata: {
+          'successfulTier': 'RuleBased',
+          'videoUrl': input,
+          'authorName': video?.authorName,
+          'thumbnailUrl': video?.coverUrl,
+        },
+      );
+    }
+
+    // What this text holds is a part of a recipe that is somewhere else. The
+    // AI would present the part as the whole.
+    // The phrases are looked for in the unsplit caption, since they run over
+    // "Full recipe: link in bio" and "Hela receptet? Länk i bio".
+    if (caption.split('\n').any(RecipePlacePhrases.isElsewhere) ||
+        RecipeLinkFinder.saysRecipeIsElsewhere(sentences)) {
+      return _screenshot(input, video, const {});
     }
 
     // Tier 2: an emoji-formatted caption is structured before the model
@@ -230,21 +223,21 @@ class TikTokPipeline extends ImportStrategy with ImportValidationMixin {
     }
 
     if (options?['skipLlm'] == true) {
-      return _withoutRecipe(caption, input, metadata, const {});
+      return _withoutRecipe(caption, input, video, const {});
     }
 
     // Tier 3: LLM extraction
-    final llmResult = await _llmService.extractFromTranscript(
+    // Page text and not a transcript: a caption is written, not spoken.
+    final llmResult = await _llmService.extractFromPageText(
       emojiInput ?? caption,
       input,
-      videoTitle: metadata?.title,
     );
 
-    if (llmResult.isSuccess) {
+    if (llmResult is ImportSuccess && _namesIngredients(llmResult.recipe)) {
       // BUT-980: persist TikTok video URL so the detail view can link back to
       // the original. LLM-extracted recipes don't carry source — has to be
       // wired in here on the success path.
-      final llmRecipe = (llmResult as ImportSuccess).recipe;
+      final llmRecipe = llmResult.recipe;
       // BUT-1045: persist the caption payload for offline re-extract.
       final artefact = SourceArtefact(
         type: SourceArtefactType.tiktokCaption,
@@ -266,8 +259,8 @@ class TikTokPipeline extends ImportStrategy with ImportValidationMixin {
           ...llmResult.llmUse,
           'successfulTier': 'LLM',
           'videoUrl': input,
-          'authorName': metadata?.authorName,
-          'thumbnailUrl': metadata?.thumbnailUrl,
+          'authorName': video?.authorName,
+          'thumbnailUrl': video?.coverUrl,
           if (fromEmoji) 'emojiIngredientCount': emojiCount,
         },
       );
@@ -279,16 +272,16 @@ class TikTokPipeline extends ImportStrategy with ImportValidationMixin {
       return ImportNeedsAssistance(
         extractedText: caption,
         suggestedTitle: _extractTitleFromCaption(caption),
-        thumbnailUrl: metadata?.thumbnailUrl,
+        thumbnailUrl: video?.coverUrl,
         message: AppLocale.current.tiktokAiQuotaExhausted,
         partialData: {
           'videoUrl': input,
-          'authorName': metadata?.authorName,
+          'authorName': video?.authorName,
         },
       );
     }
 
-    return _withoutRecipe(caption, input, metadata, llmResult.llmUse);
+    return _withoutRecipe(caption, input, video, llmResult.llmUse);
   }
 
   /// Tier 4: the caption for the user to mark up, or a screenshot request when
@@ -296,64 +289,63 @@ class TikTokPipeline extends ImportStrategy with ImportValidationMixin {
   ImportResultV2 _withoutRecipe(
     String caption,
     String input,
-    TikTokMetadata? metadata,
+    TikTokVideo? video,
     Map<String, dynamic> llmUse,
   ) {
     if (caption.length > 50) {
       return ImportNeedsAssistance(
         extractedText: caption,
         suggestedTitle: _extractTitleFromCaption(caption),
-        thumbnailUrl: metadata?.thumbnailUrl,
+        thumbnailUrl: video?.coverUrl,
         message: AppLocale.current.tiktokCouldNotExtractRecipe,
         partialData: {
           ...llmUse,
           'videoUrl': input,
-          'authorName': metadata?.authorName,
+          'authorName': video?.authorName,
         },
       );
     }
 
-    // Tier 4: Request screenshot
-    return ImportNeedsScreenshot(
-      platform: 'TikTok',
-      url: input,
-      thumbnailUrl: metadata?.thumbnailUrl,
-      message: AppLocale.current.tiktokNoRecipeInDescription,
-      usedLlm: llmUse['usedLlm'] == true,
-      llmCost: llmUse['llmCost'] as double?,
-    );
+    return _screenshot(input, video, llmUse);
   }
 
-  /// Fetch TikTok metadata via oEmbed API.
-  Future<TikTokMetadata?> _fetchMetadata(String url) async {
+  static ImportNeedsScreenshot _screenshot(
+    String input,
+    TikTokVideo? video,
+    Map<String, dynamic> llmUse,
+  ) => ImportNeedsScreenshot(
+    platform: 'TikTok',
+    url: input,
+    thumbnailUrl: video?.coverUrl,
+    message: AppLocale.current.tiktokNoRecipeInDescription,
+    usedLlm: llmUse['usedLlm'] == true,
+    llmCost: (llmUse['llmCost'] as num?)?.toDouble(),
+  );
+
+  /// A video often shows the steps and lists the ingredients only, so an
+  /// answer without steps is still a recipe here.
+  static bool _namesIngredients(Recipe recipe) =>
+      recipe.ingredients.where((i) => i.trim().isNotEmpty).length >= 2;
+
+  Future<Recipe?> _recipeAt(String url) async {
     try {
-      final oembedUrl = Uri.parse(
-        'https://www.tiktok.com/oembed?url=${Uri.encodeComponent(url)}',
-      );
-
-      final response = await _client
-          .get(oembedUrl)
-          .timeout(
-            const Duration(seconds: 10),
-          );
-
-      if (response.statusCode != 200) {
-        AppLogger.warning(
-          'TikTokPipeline: oEmbed request failed (${response.statusCode})',
-        );
-        return null;
-      }
-
-      final data = json.decode(response.body) as Map<String, dynamic>;
-
-      return TikTokMetadata(
-        title: data['title'] as String?,
-        authorName: data['author_name'] as String?,
-        thumbnailUrl: data['thumbnail_url'] as String?,
-        videoUrl: url,
-      );
+      final result = await _importPage(url);
+      return CaptionRulesReader.foundRecipe(result) ? result.recipe : null;
     } catch (e) {
-      AppLogger.warning('TikTokPipeline: Failed to fetch metadata: $e');
+      AppLogger.debug(
+        'TikTokPipeline: linked page not read (${e.runtimeType})',
+      );
+      return null;
+    }
+  }
+
+  Future<TikTokVideo?> _fetchVideo(Uri? address) async {
+    if (address == null || !_enabled()) return null;
+    try {
+      final html = await _pages.fetchHtmlWithTimeout('$address');
+      return html == null ? null : TikTokVideoPage.read(html);
+    } on HttpFetchException {
+      AppLogger.warning('TikTokPipeline: The page is too large');
       return null;
     }
   }
@@ -472,12 +464,6 @@ class TikTokPipeline extends ImportStrategy with ImportValidationMixin {
     }
 
     return null;
-  }
-
-  void dispose() {
-    if (_ownsClient) {
-      _client.close();
-    }
   }
 }
 

@@ -1,82 +1,17 @@
-/// Intent tests for [TikTokPipeline] — TikTok recipe-import pipeline.
+/// Intent tests for [TikTokPipeline]: the video's public page is fetched, and
+/// its caption is read by the rules, then the linked recipe page, then the AI,
+/// and last handed to the user (text to mark up, or a screenshot).
 ///
-/// What this file proves (one bullet per behaviour, in group order):
-///
-/// 1) **URL detection (canHandle / validateInput)** — every TikTok URL shape
-///    we claim to support in `inputExample` and the doc comment is detected,
-///    every non-TikTok shape (Instagram / YouTube / arbitrary http) is
-///    rejected. canHandle and validateInput agree (same predicate); a future
-///    diverger would silently bypass either the strategy router or input
-///    validation.
-///
-/// 2) **oEmbed fetch contract** — pipeline calls
-///    `https://www.tiktok.com/oembed?url=<percent-encoded-input>` with a
-///    10s timeout. Non-200 responses degrade gracefully (no throw, metadata
-///    null) and HTTP exceptions are swallowed (re-throw would crash an
-///    entire share flow).
-///
-/// 3) **No-caption → screenshot tier** — when oEmbed returns no title (or
-///    fetch failed), we MUST surface `ImportNeedsScreenshot` carrying the
-///    original input URL and the thumbnail (if any). Pinning this contract
-///    so a refactor doesn't accidentally return `ImportFailure` (which the
-///    UI handles very differently — failure = error toast; needsScreenshot
-///    = screenshot affordance).
-///
-/// 4) **Emoji-parsed tier-2 success** — when caption has ≥3 cooking-emoji
-///    measurement lines AND LLM succeeds, result is `ImportSuccess` with
-///    `tier=2`, `method='emoji-llm'`, `confidence=0.7`, `usedLlm=true`,
-///    `requiresReview=true`, and the LLM payload includes the formatted
-///    emoji block (Swedish "Identifierade ingredienser:" header).
-///
-/// 5) **Tier-2 BUT-980 / BUT-1045 invariants** — the LLM-returned recipe
-///    MUST be copyWith'd to carry `sourceUrl=input` and a `SourceArtefact`
-///    of type `tiktokCaption` whose `payload` equals the raw caption.
-///    Original LLM recipe almost never has these — if we forget to wire
-///    them in, the detail view loses its "Open on TikTok" link AND the
-///    offline re-extract loses its source payload.
-///
-/// 7) **Tier 3 caption-LLM success** — plain prose caption → tier 3,
-///    `method='caption-llm'`, confidence 0.65, recipe enriched with
-///    sourceUrl + SourceArtefact (BUT-980 / BUT-1045 on the tier-3 path).
-///
-/// 8) **Rate-limit short-circuit** — when LLM returns `ImportFailure` with
-///    `errorCode=rateLimited`, pipeline MUST return `ImportNeedsAssistance`
-///    (NOT `ImportFailure`) so the UI gives the user a path forward
-///    (paste / manual). Pins the quota-cost-attribution contract: rate-
-///    limit denial = manual fallback, not error toast.
-///
-/// 9) **Long-caption no-recipe-detected → ImportNeedsAssistance** — when
-///    LLM yields no recipe but caption > 50 chars, fall back to
-///    ImportNeedsAssistance carrying suggestedTitle from the first sentence.
-///
-/// 10) **Short-caption no-recipe → ImportNeedsScreenshot** — when caption
-///     is short (≤50 chars) AND LLM didn't recover a recipe, return
-///     ImportNeedsScreenshot. This is the exact 50-char boundary
-///     (off-by-one is the classic bug here).
-///
-/// 11) **Legacy `import()` adapter** — `import()` calls `importV2()` then
-///     wraps. ImportNeedsScreenshot must be surfaced as a *failure*
-///     (legacy ImportResult has no screenshot variant); the failure's
-///     metadata must carry `needsScreenshot: true` so the UI bridge can
-///     re-route. ImportNeedsAssistance must come through as
-///     `needsAssistance=true` with the extractedText preserved.
-///
-/// 12) **dispose() with owned client** — pipeline that owns its http.Client
-///     closes it on dispose; pipeline given an external client does NOT.
-///     Catching this prevents the leak class of bug where shared clients
-///     get closed mid-request.
-///
-/// Mocking strategy: a `Fake` LlmEnhancementService records all
-/// `extractFromTranscript` calls and serves canned `ImportResultV2`
-/// responses. The http.Client is `MockClient` from `package:http/testing.dart`
-/// so we control the oEmbed JSON response per test. We never mock the
-/// subject; we drive it through its public API.
+/// The page is served by a `MockClient` behind the real `HttpContentFetcher`.
 library;
 
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/import/fetchers/http_content_fetcher.dart';
+import 'package:butlery/services/import/import_strategy.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/pipelines/tiktok_pipeline.dart';
@@ -84,30 +19,29 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'tiktok_page_fixture.dart';
+
 // ---------------------------------------------------------------------------
 // Fakes
 // ---------------------------------------------------------------------------
 
-/// Records every call to [extractFromTranscript] and returns a queued
-/// `ImportResultV2`. Tests configure responses via [responses].
+/// Records every call to [extractFromPageText] and returns a queued
+/// `ImportResultV2`.
 class _FakeLlmEnhancement extends Fake implements LlmEnhancementService {
   /// FIFO queue of canned responses. If empty, returns a generic failure.
   final List<ImportResultV2> responses = [];
 
-  // Capture per-call detail
-  final List<String> seenTranscripts = [];
+  final List<String> seenTexts = [];
   final List<String> seenUrls = [];
-  final List<String?> seenVideoTitles = [];
 
   @override
-  Future<ImportResultV2> extractFromTranscript(
-    String transcript,
+  Future<ImportResultV2> extractFromPageText(
+    String pageText,
     String url, {
-    String? videoTitle,
+    int currentTier = 3,
   }) async {
-    seenTranscripts.add(transcript);
+    seenTexts.add(pageText);
     seenUrls.add(url);
-    seenVideoTitles.add(videoTitle);
     if (responses.isEmpty) {
       return const ImportFailure(
         message: 'no canned response',
@@ -122,32 +56,39 @@ class _FakeLlmEnhancement extends Fake implements LlmEnhancementService {
 // Builders
 // ---------------------------------------------------------------------------
 
-/// Standard oEmbed JSON response. Pass `null` for body fields to omit.
-http.Response _oembedJson({
-  String? title = 'Pannkakor recept',
-  String? authorName = 'chefanna',
-  String? thumbnailUrl = 'https://p16.tiktokcdn.com/thumb.jpg',
-  int status = 200,
-}) {
-  final body = <String, dynamic>{};
-  if (title != null) body['title'] = title;
-  if (authorName != null) body['author_name'] = authorName;
-  if (thumbnailUrl != null) body['thumbnail_url'] = thumbnailUrl;
-  return http.Response(
-    json.encode(body),
-    status,
-    headers: {'content-type': 'application/json; charset=utf-8'},
-  );
-}
+http.Response _html(String body, {int status = 200}) => http.Response.bytes(
+  utf8.encode(body),
+  status,
+  headers: {'content-type': 'text/html; charset=utf-8'},
+);
 
-/// Build a TikTokPipeline with a [MockClient] driven by [responder].
+/// The page of a video whose caption is [caption].
+http.Response _videoPage(
+  String? caption, {
+  String? authorName = 'Testkocken',
+  String? coverUrl = 'https://cdn.example/cover.jpg',
+}) => _html(
+  tikTokPage(
+    caption == null
+        ? null
+        : tikTokItem(desc: caption, nickname: authorName, cover: coverUrl),
+  ),
+);
+
 TikTokPipeline _pipelineWith({
   required Future<http.Response> Function(http.Request) responder,
   required _FakeLlmEnhancement llm,
-}) {
-  final client = MockClient((req) async => responder(req));
-  return TikTokPipeline(llmService: llm, client: client);
-}
+  Future<ImportResult> Function(String url)? importPage,
+  bool Function()? enabled,
+}) => TikTokPipeline(
+  llmService: llm,
+  pages: HttpContentFetcher(
+    httpClient: MockClient(responder),
+    dnsLookup: (_) async => [InternetAddress('93.184.216.34')],
+  ),
+  importPage: importPage ?? (_) async => ImportResult.failure('ingen sida'),
+  enabled: enabled ?? () => true,
+);
 
 /// Build a Recipe (used by tests that need the pipeline to copyWith on it).
 Recipe _recipe({
@@ -206,19 +147,18 @@ void main() {
   });
 
   // =========================================================================
-  // 1) URL detection
+  // URL detection
   // =========================================================================
   group('canHandle / validateInput', () {
     late TikTokPipeline pipeline;
 
     setUp(() {
-      pipeline = TikTokPipeline(llmService: llm);
+      pipeline = _pipelineWith(llm: llm, responder: (_) async => _html(''));
     });
 
-    tearDown(() => pipeline.dispose());
-
     test('accepts the standard tiktok.com/@user/video/ID format', () {
-      const url = 'https://www.tiktok.com/@chefanna/video/7123456789012345678';
+      const url =
+          'https://www.tiktok.com/@testkocken/video/7123456789012345678';
       expect(pipeline.canHandle(url), isTrue);
       expect(pipeline.validateInput(url), isTrue);
     });
@@ -240,13 +180,9 @@ void main() {
       expect(pipeline.canHandle(url), isTrue);
     });
 
-    test('BUT-1092 fix: mixed-case host TikTok.com is accepted '
-        '(case-insensitive regex)', () {
-      // After BUT-1092 fix: each pattern in `_tiktokPatterns` carries
-      // `caseSensitive: false`, so shared URLs with uppercase host letters
-      // (iOS Safari / share-sheets normalise to mixed case) extract
-      // correctly. Previously rejected silently.
-      const url = 'https://www.TikTok.com/@chefanna/video/7123456789012345678';
+    test('BUT-1092: a mixed-case host is accepted', () {
+      const url =
+          'https://www.TikTok.com/@testkocken/video/7123456789012345678';
       expect(
         pipeline.canHandle(url),
         isTrue,
@@ -277,7 +213,7 @@ void main() {
       // Bug class: profile URL passes the substring check but has no video id —
       // must fail pattern match.
       expect(
-        pipeline.canHandle('https://www.tiktok.com/@chefanna'),
+        pipeline.canHandle('https://www.tiktok.com/@testkocken'),
         isFalse,
       );
       expect(
@@ -306,124 +242,280 @@ void main() {
     });
   });
 
-  // =========================================================================
-  // 2) oEmbed fetch contract
-  // =========================================================================
-  group('_fetchMetadata (oEmbed)', () {
-    test(
-      'calls TikTok oEmbed endpoint with percent-encoded URL + timeout',
-      () async {
-        const input =
-            'https://www.tiktok.com/@chefanna/video/7123456789012345678';
-        Uri? captured;
-        final pipeline = _pipelineWith(
-          llm: llm,
-          responder: (req) async {
-            captured = req.url;
-            return _oembedJson(title: null); // forces NeedsScreenshot path
-          },
-        );
-        addTearDown(pipeline.dispose);
+  group('fetching the page', () {
+    const input =
+        'https://www.tiktok.com/@testkocken/video/7123456789012345678';
 
-        await pipeline.importV2(input);
+    test('asks for the video page over https and without the query', () async {
+      final asked = <Uri>[];
+      final pipeline = _pipelineWith(
+        llm: llm,
+        responder: (req) async {
+          asked.add(req.url);
+          return _videoPage('');
+        },
+      );
 
-        expect(captured, isNotNull);
-        expect(captured!.host, 'www.tiktok.com');
-        expect(captured!.path, '/oembed');
-        expect(
-          captured!.queryParameters['url'],
-          input,
-          reason: 'URL must round-trip through percent encoding intact',
-        );
-      },
+      await pipeline.importV2(
+        'http://www.tiktok.com/@testkocken/video/71?_t=8abc&u=456',
+      );
+
+      expect(asked, [
+        Uri.parse('https://www.tiktok.com/@testkocken/video/71'),
+      ]);
+    });
+
+    test('the recipe does not keep who shared the link', () async {
+      final result = await _pipelineWith(
+        llm: llm,
+        responder: (_) async => _videoPage(_recipeCaption),
+      ).importV2('https://www.tiktok.com/@testkocken/video/71?_t=8abc&u=456');
+
+      expect(
+        (result as ImportSuccess).recipe.sourceUrl,
+        'https://www.tiktok.com/@testkocken/video/71',
+      );
+      expect('${result.metadata}', isNot(contains('u=456')));
+    });
+
+    test('a short link is followed to the video page', () async {
+      final asked = <String>[];
+      final pipeline = _pipelineWith(
+        llm: llm,
+        responder: (req) async {
+          asked.add('${req.url}');
+          return req.url.host == 'vm.tiktok.com'
+              ? http.Response('', 301, headers: {'location': input})
+              : _videoPage(_recipeCaption);
+        },
+      );
+
+      final result = await pipeline.importV2('https://vm.tiktok.com/ZAbc12/');
+
+      expect(asked, ['https://vm.tiktok.com/ZAbc12/', input]);
+      expect((result as ImportSuccess).recipe.title, 'Krämig pasta');
+    });
+
+    test('switched off, no request is made and a screenshot is asked '
+        'for', () async {
+      var requests = 0;
+      final pipeline = _pipelineWith(
+        llm: llm,
+        responder: (_) async {
+          requests++;
+          return _videoPage(_recipeCaption);
+        },
+        enabled: () => false,
+      );
+
+      final result = await pipeline.importV2(input);
+
+      expect(requests, 0);
+      expect(llm.seenTexts, isEmpty);
+      expect((result as ImportNeedsScreenshot).url, input);
+    });
+
+    final unreadable = <String, Future<http.Response> Function(http.Request)>{
+      'a refusing answer': (_) async => http.Response('blocked', 403),
+      'a lost connection': (_) async =>
+          throw http.ClientException('connection reset'),
+      'a page without the video': (_) async => _videoPage(null),
+      'a page over 5 MB': (_) async => _html('x' * (5 * 1024 * 1024 + 1)),
+    };
+
+    for (final entry in unreadable.entries) {
+      test('${entry.key} asks for a screenshot without throwing', () async {
+        final pipeline = _pipelineWith(llm: llm, responder: entry.value);
+
+        final result = await pipeline.importV2(input);
+
+        final ns = result as ImportNeedsScreenshot;
+        expect(ns.platform, 'TikTok');
+        expect(ns.url, input);
+        expect(ns.thumbnailUrl, isNull);
+        expect(llm.seenTexts, isEmpty);
+      });
+    }
+
+    test('a video without text asks for a screenshot and keeps the cover, '
+        'without an AI call', () async {
+      final pipeline = _pipelineWith(
+        llm: llm,
+        responder: (_) async => _videoPage(''),
+      );
+
+      final result = await pipeline.importV2(input);
+
+      final ns = result as ImportNeedsScreenshot;
+      expect(ns.thumbnailUrl, 'https://cdn.example/cover.jpg');
+      expect(ns.message, isNotEmpty);
+      expect(llm.seenTexts, isEmpty);
+    });
+  });
+
+  group('the linked recipe page', () {
+    const input = 'https://www.tiktok.com/@testkocken/video/71';
+    const linked = 'https://exempel.se/recept/pasta';
+    const whole = 'Snabb pasta! Hela receptet: $linked';
+    const mentioned = 'Min snabba vardagsfavorit. Recept på pastan $linked';
+
+    TikTokPipeline pipelineFor(
+      String caption,
+      Future<ImportResult> Function(String url) importPage,
+    ) => _pipelineWith(
+      llm: llm,
+      responder: (_) async => _videoPage(caption),
+      importPage: importPage,
     );
 
-    test('non-200 oEmbed response degrades to no-metadata path', () async {
-      const input =
-          'https://www.tiktok.com/@chefanna/video/7123456789012345678';
-      final pipeline = _pipelineWith(
-        llm: llm,
-        responder: (_) async => http.Response('blocked', 403),
-      );
-      addTearDown(pipeline.dispose);
+    test('is read before the AI, and wins', () async {
+      final asked = <String>[];
+      final pipeline = pipelineFor(whole, (url) async {
+        asked.add(url);
+        return ImportResult.success(_recipe(title: 'Sidans pasta'));
+      });
 
-      final result = await pipeline.importV2(input);
+      final result = await pipeline.importV2(input) as ImportSuccess;
 
-      expect(result, isA<ImportNeedsScreenshot>());
-      final ns = result as ImportNeedsScreenshot;
-      expect(ns.platform, 'TikTok');
-      expect(ns.url, input);
-      expect(
-        ns.thumbnailUrl,
-        isNull,
-        reason: 'non-200 means no oEmbed data at all',
-      );
+      expect(asked, [linked]);
+      expect(result.recipe.title, 'Sidans pasta');
+      expect(result.method, 'caption-link');
+      expect(result.usedLlm, isFalse);
+      expect(result.requiresReview, isTrue);
+      expect(llm.seenTexts, isEmpty);
     });
 
-    test('http exception during oEmbed is swallowed (no rethrow)', () async {
-      const input =
-          'https://www.tiktok.com/@chefanna/video/7123456789012345678';
-      final pipeline = _pipelineWith(
-        llm: llm,
-        responder: (_) async => throw http.ClientException('connection reset'),
-      );
-      addTearDown(pipeline.dispose);
+    final failing = <String, Future<ImportResult> Function(String)>{
+      'fails': (_) async => ImportResult.failure('nej'),
+      'throws': (_) async => throw StateError('nej'),
+      'holds no steps': (_) async => ImportResult.success(
+        _recipe().copyWith(instructions: const []),
+      ),
+    };
 
-      // Must not throw — a share-extension flow can't surface raw exceptions.
-      final result = await pipeline.importV2(input);
-      expect(result, isA<ImportNeedsScreenshot>());
-      expect(
-        llm.seenTranscripts,
-        isEmpty,
-        reason: 'no caption ⇒ LLM must NEVER be called',
+    for (final entry in failing.entries) {
+      test('that ${entry.key} leaves the caption to the AI', () async {
+        llm.responses.add(_llmSuccess());
+        final pipeline = pipelineFor(mentioned, entry.value);
+
+        final result = await pipeline.importV2(input) as ImportSuccess;
+
+        expect(result.method, 'caption-llm');
+        expect(llm.seenTexts, [mentioned]);
+      });
+    }
+
+    test('that fails, when the caption says the whole recipe is there, asks '
+        'for a screenshot without an AI call', () async {
+      llm.responses.add(_llmSuccess());
+      final pipeline = pipelineFor(
+        whole,
+        (_) async => ImportResult.failure('nej'),
       );
+
+      final result = await pipeline.importV2(input);
+
+      expect(result, isA<ImportNeedsScreenshot>());
+      expect(llm.seenTexts, isEmpty);
     });
   });
 
-  // =========================================================================
-  // 3) No-caption → screenshot tier
-  // =========================================================================
-  group('no-caption path', () {
-    test('returns ImportNeedsScreenshot with platform / url / thumbnail '
-        'when title is empty', () async {
-      const input =
-          'https://www.tiktok.com/@chefanna/video/7123456789012345678';
-      final pipeline = _pipelineWith(
-        llm: llm,
-        responder: (_) async => _oembedJson(
-          title: '', // empty title from oEmbed
-          thumbnailUrl: 'https://cdn.tt/thumb.jpg',
+  group('what counts as a recipe', () {
+    const input = 'https://www.tiktok.com/@testkocken/video/71';
+    const caption =
+        'En lång och fin beskrivning av mina bästa pannkakor, rörda med ägg, '
+        'mjölk och mjöl i en stor bunke.';
+
+    TikTokPipeline pipelineFor(String text) => _pipelineWith(
+      llm: llm,
+      responder: (_) async => _videoPage(text),
+    );
+
+    test('a caption that says the whole recipe is in the bio asks for a '
+        'screenshot without an AI call', () async {
+      for (final place in [
+        'Hela receptet finns i min bio',
+        'Hela receptet: länk i bio',
+        'Hela receptet? Länk i bio',
+        'Full recipe: link in bio',
+      ]) {
+        llm.responses.add(_llmSuccess());
+
+        final result = await pipelineFor(
+          'Krämig pasta med 300 g pasta och 2 dl grädde. $place',
+        ).importV2(input);
+
+        expect(result, isA<ImportNeedsScreenshot>(), reason: place);
+        expect(llm.seenTexts, isEmpty, reason: place);
+      }
+    });
+
+    test('a link to something else after the recipe does not send the user '
+        'away from it', () async {
+      llm.responses.add(_llmSuccess());
+
+      final result = await pipelineFor(
+        'Recept: 3 dl mjöl 1 dl socker 2 ägg Vispa. '
+        'Förklädet https://exempel.se/forklade',
+      ).importV2(input);
+
+      expect(result, isA<ImportSuccess>());
+      expect(llm.seenTexts, hasLength(1));
+    });
+
+    test('an AI answer with one ingredient is not a recipe, and its cost is '
+        'kept', () async {
+      llm.responses.add(
+        ImportSuccess(
+          recipe: _recipe().copyWith(ingredients: const ['ägg', ' ']),
+          confidence: 0.7,
+          pipeline: 'video',
+          tier: 5,
+          method: 'llm',
+          usedLlm: true,
+          metadata: const {'llmCost': 0.0012},
         ),
       );
-      addTearDown(pipeline.dispose);
 
-      final result = await pipeline.importV2(input);
+      final result = await pipelineFor(caption).importV2(input);
 
-      expect(result, isA<ImportNeedsScreenshot>());
-      final ns = result as ImportNeedsScreenshot;
-      expect(ns.platform, 'TikTok');
-      expect(ns.url, input);
-      expect(
-        ns.thumbnailUrl,
-        'https://cdn.tt/thumb.jpg',
-        reason:
-            'thumbnail must survive even when caption is missing — '
-            'the UI uses it to show the user *which* video they shared',
+      final assist = result as ImportNeedsAssistance;
+      expect(assist.extractedText, caption);
+      expect(assist.partialData?['usedLlm'], isTrue);
+      expect(assist.partialData?['llmCost'], 0.0012);
+    });
+
+    test('an AI answer with ingredients and no steps is a recipe', () async {
+      llm.responses.add(
+        _llmSuccess(recipe: _recipe().copyWith(instructions: const [])),
       );
-      expect(ns.message, isNotEmpty);
-      expect(
-        llm.seenTranscripts,
-        isEmpty,
-        reason: 'empty caption ⇒ LLM must NOT be called (cost contract)',
-      );
+
+      final result = await pipelineFor(caption).importV2(input);
+
+      expect((result as ImportSuccess).recipe.ingredients, hasLength(3));
+    });
+
+    test('a caption whose ingredient rows have run together is left to the '
+        'AI, egg and all', () async {
+      const runTogether =
+          'Snabba donuts i ugn Du behöver: 3 dl mjöl 1 dl socker 1,5 dl mjölk '
+          '2 tsk bakpulver 1 uppvispat ägg 1 msk smält smör Vispa ihop alla '
+          'ingredienser. Grädda mitt i ugnen i ca 10 min.';
+      llm.responses.add(_llmSuccess());
+
+      final result = await pipelineFor(runTogether).importV2(input);
+
+      expect((result as ImportSuccess).method, 'caption-llm');
+      expect(llm.seenTexts.single, contains('1 uppvispat ägg'));
     });
   });
 
   // =========================================================================
-  // 4) Emoji-parsed tier-2 success
+  // Emoji-parsed tier-2 success
   // =========================================================================
   group('emoji-parsed tier-2 success', () {
-    const input = 'https://www.tiktok.com/@chefanna/video/7123456789012345678';
+    const input =
+        'https://www.tiktok.com/@testkocken/video/7123456789012345678';
 
     /// Caption with 3 emoji-prefixed measurement lines + 1 emoji instruction.
     // Valid emojis from `_cookingEmojis`: 🥚 egg, 🥛 milk, 🧈 butter,
@@ -442,13 +534,12 @@ Pannkakor receptet jag lovat! ✨
       llm.responses.add(_llmSuccess(recipe: _recipe(title: 'Pannkakor')));
       final pipeline = _pipelineWith(
         llm: llm,
-        responder: (_) async => _oembedJson(
-          title: emojiCaption,
-          authorName: 'chefanna',
-          thumbnailUrl: 'https://cdn.tt/thumb.jpg',
+        responder: (_) async => _videoPage(
+          emojiCaption,
+          authorName: 'testkocken',
+          coverUrl: 'https://cdn.tt/thumb.jpg',
         ),
       );
-      addTearDown(pipeline.dispose);
 
       final result = await pipeline.importV2(input);
 
@@ -465,7 +556,7 @@ Pannkakor receptet jag lovat! ✨
         reason: 'LLM extractions always need user review',
       );
       expect(s.metadata?['videoUrl'], input);
-      expect(s.metadata?['authorName'], 'chefanna');
+      expect(s.metadata?['authorName'], 'testkocken');
       expect(s.metadata?['thumbnailUrl'], 'https://cdn.tt/thumb.jpg');
       expect(
         s.metadata?['emojiIngredientCount'],
@@ -481,14 +572,13 @@ Pannkakor receptet jag lovat! ✨
       llm.responses.add(_llmSuccess());
       final pipeline = _pipelineWith(
         llm: llm,
-        responder: (_) async => _oembedJson(title: emojiCaption),
+        responder: (_) async => _videoPage(emojiCaption),
       );
-      addTearDown(pipeline.dispose);
 
       await pipeline.importV2(input);
 
-      expect(llm.seenTranscripts.length, 1);
-      final sent = llm.seenTranscripts.first;
+      expect(llm.seenTexts.length, 1);
+      final sent = llm.seenTexts.first;
       // The Swedish formatter header is the smoking gun that we routed
       // through _formatEmojiParsedForLlm, not just the raw caption.
       expect(sent, contains('Identifierade ingredienser:'));
@@ -500,10 +590,11 @@ Pannkakor receptet jag lovat! ✨
   });
 
   // =========================================================================
-  // 5) BUT-980 / BUT-1045 invariants
+  // BUT-980 / BUT-1045 invariants
   // =========================================================================
   group('BUT-980 sourceUrl + BUT-1045 sourceArtefact wiring', () {
-    const input = 'https://www.tiktok.com/@chefanna/video/7123456789012345678';
+    const input =
+        'https://www.tiktok.com/@testkocken/video/7123456789012345678';
 
     test('tier-2 success: LLM recipe gets sourceUrl=input and a tiktokCaption '
         'SourceArtefact whose payload equals the raw caption', () async {
@@ -518,9 +609,8 @@ Pannkakor receptet jag lovat! ✨
 
       final pipeline = _pipelineWith(
         llm: llm,
-        responder: (_) async => _oembedJson(title: caption),
+        responder: (_) async => _videoPage(caption),
       );
-      addTearDown(pipeline.dispose);
 
       final result = await pipeline.importV2(input) as ImportSuccess;
 
@@ -556,9 +646,8 @@ Pannkakor receptet jag lovat! ✨
       llm.responses.add(_llmSuccess(recipe: _recipe(title: 'Pannkakor')));
       final pipeline = _pipelineWith(
         llm: llm,
-        responder: (_) async => _oembedJson(title: caption),
+        responder: (_) async => _videoPage(caption),
       );
-      addTearDown(pipeline.dispose);
 
       final result = await pipeline.importV2(input) as ImportSuccess;
 
@@ -574,10 +663,11 @@ Pannkakor receptet jag lovat! ✨
   });
 
   // =========================================================================
-  // 6) Emoji parsing succeeded but LLM failed
+  // Emoji parsing succeeded but LLM failed
   // =========================================================================
   group('emoji-parsed but emoji-LLM failed', () {
-    const input = 'https://www.tiktok.com/@chefanna/video/7123456789012345678';
+    const input =
+        'https://www.tiktok.com/@testkocken/video/7123456789012345678';
 
     const emojiCaption = '''
 🥚 3 st ägg
@@ -597,26 +687,26 @@ Pannkakor receptet jag lovat! ✨
 
       final pipeline = _pipelineWith(
         llm: llm,
-        responder: (_) async => _oembedJson(title: emojiCaption),
+        responder: (_) async => _videoPage(emojiCaption),
       );
-      addTearDown(pipeline.dispose);
 
       final result = await pipeline.importV2(input);
 
       expect(result, isNot(isA<ImportSuccess>()));
-      expect(llm.seenTranscripts, hasLength(1));
+      expect(llm.seenTexts, hasLength(1));
       expect(
-        llm.seenTranscripts.single,
+        llm.seenTexts.single,
         contains('Identifierade ingredienser:'),
       );
     });
   });
 
   // =========================================================================
-  // 8) Rate-limit short-circuit → ImportNeedsAssistance
+  // Rate-limit short-circuit → ImportNeedsAssistance
   // =========================================================================
   group('rate-limit handling', () {
-    const input = 'https://www.tiktok.com/@chefanna/video/7123456789012345678';
+    const input =
+        'https://www.tiktok.com/@testkocken/video/7123456789012345678';
     const caption =
         'En lång och fin beskrivning av mitt favoritrecept på pannkakor som '
         'är längre än femtio tecken så vi hamnar i lång-caption-grenen.';
@@ -633,13 +723,12 @@ Pannkakor receptet jag lovat! ✨
 
       final pipeline = _pipelineWith(
         llm: llm,
-        responder: (_) async => _oembedJson(
-          title: caption,
-          authorName: 'chefanna',
-          thumbnailUrl: 'https://cdn.tt/thumb.jpg',
+        responder: (_) async => _videoPage(
+          caption,
+          authorName: 'testkocken',
+          coverUrl: 'https://cdn.tt/thumb.jpg',
         ),
       );
-      addTearDown(pipeline.dispose);
 
       final result = await pipeline.importV2(input);
 
@@ -655,16 +744,17 @@ Pannkakor receptet jag lovat! ✨
       expect(a.extractedText, caption);
       expect(a.thumbnailUrl, 'https://cdn.tt/thumb.jpg');
       expect(a.partialData?['videoUrl'], input);
-      expect(a.partialData?['authorName'], 'chefanna');
+      expect(a.partialData?['authorName'], 'testkocken');
       expect(a.suggestedTitle, isNotNull);
     });
   });
 
   // =========================================================================
-  // 9) + 10) Length-boundary fallbacks
+  // Length-boundary fallbacks
   // =========================================================================
   group('no-recipe fallback boundary', () {
-    const input = 'https://www.tiktok.com/@chefanna/video/7123456789012345678';
+    const input =
+        'https://www.tiktok.com/@testkocken/video/7123456789012345678';
 
     test('long caption (>50 chars) with no LLM recipe ⇒ '
         'ImportNeedsAssistance (paste path)', () async {
@@ -683,12 +773,11 @@ Pannkakor receptet jag lovat! ✨
 
       final pipeline = _pipelineWith(
         llm: llm,
-        responder: (_) async => _oembedJson(
-          title: caption,
+        responder: (_) async => _videoPage(
+          caption,
           authorName: 'someone',
         ),
       );
-      addTearDown(pipeline.dispose);
 
       final result = await pipeline.importV2(input);
 
@@ -714,9 +803,8 @@ Pannkakor receptet jag lovat! ✨
 
       final pipeline = _pipelineWith(
         llm: llm,
-        responder: (_) async => _oembedJson(title: caption),
+        responder: (_) async => _videoPage(caption),
       );
-      addTearDown(pipeline.dispose);
 
       final result = await pipeline.importV2(input);
 
@@ -733,21 +821,19 @@ Pannkakor receptet jag lovat! ✨
   });
 
   // =========================================================================
-  // 11) Legacy import() adapter
+  // Legacy import() adapter
   // =========================================================================
   group('legacy import() adapter (V2 → ImportResult)', () {
-    const input = 'https://www.tiktok.com/@chefanna/video/7123456789012345678';
+    const input =
+        'https://www.tiktok.com/@testkocken/video/7123456789012345678';
 
     test('ImportNeedsScreenshot is converted to a failure carrying '
         'needsScreenshot=true in metadata', () async {
       final pipeline = _pipelineWith(
         llm: llm,
-        responder: (_) async => _oembedJson(
-          title: null,
-          thumbnailUrl: 'https://cdn.tt/thumb.jpg',
-        ),
+        responder: (_) async =>
+            _videoPage('', coverUrl: 'https://cdn.tt/thumb.jpg'),
       );
-      addTearDown(pipeline.dispose);
 
       final legacy = await pipeline.import(input);
 
@@ -774,9 +860,8 @@ Pannkakor receptet jag lovat! ✨
 
       final pipeline = _pipelineWith(
         llm: llm,
-        responder: (_) async => _oembedJson(title: caption),
+        responder: (_) async => _videoPage(caption),
       );
-      addTearDown(pipeline.dispose);
 
       final legacy = await pipeline.import(input);
 
@@ -808,9 +893,8 @@ Pannkakor receptet jag lovat! ✨
 
       final pipeline = _pipelineWith(
         llm: llm,
-        responder: (_) async => _oembedJson(title: caption),
+        responder: (_) async => _videoPage(caption),
       );
-      addTearDown(pipeline.dispose);
 
       final legacy = await pipeline.import(input);
 
@@ -821,43 +905,9 @@ Pannkakor receptet jag lovat! ✨
     });
   });
 
-  // =========================================================================
-  // 12) dispose() ownership
-  // =========================================================================
-  group('dispose()', () {
-    test('closes its owned http.Client when no client was injected', () async {
-      // Construct with no client — pipeline owns it. dispose() should close.
-      // The only observable signal we can pin without poking internals is
-      // that dispose() runs to completion without throwing AND that calling
-      // it twice doesn't re-close (no double-close error from http).
-      final pipeline = TikTokPipeline(llmService: llm);
-      expect(() => pipeline.dispose(), returnsNormally);
-    });
-
-    test('does NOT close a caller-injected client on dispose', () async {
-      // Provide a tracking client. After dispose, it must still be usable.
-      var sendCount = 0;
-      final tracking = MockClient((req) async {
-        sendCount++;
-        return http.Response('{}', 200);
-      });
-      final pipeline = TikTokPipeline(llmService: llm, client: tracking);
-
-      pipeline.dispose();
-
-      // Caller-owned client must still serve requests. If the pipeline had
-      // wrongly closed it, MockClient is forgiving (no underlying socket),
-      // but on a real shared http.Client this would manifest as
-      // "Client is already closed" on the next .send(). We assert the
-      // contract by sending through and confirming the closure still fires.
-      final resp = await tracking.get(Uri.parse('https://example.com/'));
-      expect(resp.statusCode, 200);
-      expect(sendCount, 1);
-    });
-  });
-
   group('BUT-2239: the model call', () {
-    const input = 'https://www.tiktok.com/@chefanna/video/7123456789012345678';
+    const input =
+        'https://www.tiktok.com/@testkocken/video/7123456789012345678';
     const caption =
         'En lång och fin beskrivning av mitt favoritrecept på pannkakor som '
         'är längre än femtio tecken så vi hamnar i lång-caption-grenen.';
@@ -865,16 +915,15 @@ Pannkakor receptet jag lovat! ✨
     test('"utan AI" hands the caption to the user without a call', () async {
       final pipeline = _pipelineWith(
         llm: llm,
-        responder: (_) async => _oembedJson(title: caption),
+        responder: (_) async => _videoPage(caption),
       );
-      addTearDown(pipeline.dispose);
 
       final result = await pipeline.importV2(
         input,
         options: {'skipLlm': true},
       );
 
-      expect(llm.seenTranscripts, isEmpty);
+      expect(llm.seenTexts, isEmpty);
       expect(result, isA<ImportNeedsAssistance>());
       expect((result as ImportNeedsAssistance).extractedText, caption);
     });
@@ -889,9 +938,8 @@ Pannkakor receptet jag lovat! ✨
       );
       final pipeline = _pipelineWith(
         llm: llm,
-        responder: (_) async => _oembedJson(title: caption),
+        responder: (_) async => _videoPage(caption),
       );
-      addTearDown(pipeline.dispose);
 
       final result = await pipeline.import(input);
 
@@ -915,9 +963,8 @@ Pannkakor receptet jag lovat! ✨
       );
       final pipeline = _pipelineWith(
         llm: llm,
-        responder: (_) async => _oembedJson(title: caption),
+        responder: (_) async => _videoPage(caption),
       );
-      addTearDown(pipeline.dispose);
 
       final result = await pipeline.import(input);
 
@@ -928,19 +975,19 @@ Pannkakor receptet jag lovat! ✨
   });
 
   group('rules first', () {
-    const input = 'https://www.tiktok.com/@chefanna/video/7123456789012345678';
+    const input =
+        'https://www.tiktok.com/@testkocken/video/7123456789012345678';
 
     test('a caption laid out as a recipe is read by the rules and never '
         'reaches AI', () async {
       final pipeline = _pipelineWith(
         llm: llm,
-        responder: (_) async => _oembedJson(title: _recipeCaption),
+        responder: (_) async => _videoPage(_recipeCaption),
       );
-      addTearDown(pipeline.dispose);
 
       final result = await pipeline.importV2(input);
 
-      expect(llm.seenTranscripts, isEmpty);
+      expect(llm.seenTexts, isEmpty);
       final s = result as ImportSuccess;
       expect(s.method, 'caption-rules');
       expect(s.usedLlm, isFalse);
@@ -960,15 +1007,14 @@ Pannkakor receptet jag lovat! ✨
       llm.responses.add(_llmSuccess());
       final pipeline = _pipelineWith(
         llm: llm,
-        responder: (_) async => _oembedJson(
-          title: 'Krämig pasta på 15 min, koka pastan och häll i grädde!',
+        responder: (_) async => _videoPage(
+          'Krämig pasta på 15 min, koka pastan och häll i grädde!',
         ),
       );
-      addTearDown(pipeline.dispose);
 
       final result = await pipeline.importV2(input);
 
-      expect(llm.seenTranscripts, hasLength(1));
+      expect(llm.seenTexts, hasLength(1));
       expect(
         (result as ImportSuccess).metadata?['successfulTier'],
         'LLM',
@@ -979,9 +1025,8 @@ Pannkakor receptet jag lovat! ✨
         'without AI', () async {
       final pipeline = _pipelineWith(
         llm: llm,
-        responder: (_) async => _oembedJson(title: _recipeCaption),
+        responder: (_) async => _videoPage(_recipeCaption),
       );
-      addTearDown(pipeline.dispose);
 
       final result = await pipeline.importV2(
         input,

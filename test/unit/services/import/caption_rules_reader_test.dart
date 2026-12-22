@@ -1,6 +1,7 @@
 import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/services/import/caption_rules_reader.dart';
 import 'package:butlery/services/import/import_strategy.dart';
+import 'package:butlery/services/import/text_import_strategy.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -16,6 +17,11 @@ Ingredienser:
 Gör så här:
 Koka pastan enligt paketet.
 Fräs vitlöken och häll i grädden, låt puttra.''';
+
+const _runTogether =
+    'Snabba donuts i ugn Du behöver: 3 dl mjöl 1 dl socker 1,5 dl mjölk 2 tsk '
+    'bakpulver 1 uppvispat ägg 1 msk smält smör Vispa ihop alla ingredienser. '
+    'Grädda mitt i ugnen i ca 10 min.';
 
 void main() {
   setUpAll(() async {
@@ -101,6 +107,61 @@ void main() {
       expect(recipe.ingredients.join(), isNot(contains('Följ')));
     },
   );
+
+  group('a list whose rows have run together', () {
+    test('is told apart from one that has its line breaks', () {
+      expect(CaptionRulesReader.isRunTogether(_runTogether), isTrue);
+      expect(CaptionRulesReader.isRunTogether(_structured), isFalse);
+      expect(
+        CaptionRulesReader.isRunTogether(
+          'Kaka\n1 cup (240 ml) mjölk och 2 tbsp (30 g) smör\nVispa ihop.',
+        ),
+        isFalse,
+        reason: 'two units for one row are one amount',
+      );
+      expect(
+        CaptionRulesReader.isRunTogether(
+          '3 dl mjöl\n1 dl socker\n2 dl mjölk\n50 g smör\n'
+          'Blanda 3 dl mjöl, 1 dl socker och 2 dl mjölk.',
+        ),
+        isFalse,
+        reason: 'one step naming amounts does not hold most of them',
+      );
+    });
+
+    test('is recognised with fractions, without units and on few lines', () {
+      for (final text in [
+        'Donuts\nBehövs: 3 dl mjöl ½ dl mjölk 1½ tsk salt 1 ägg\nVispa.\nSe.',
+        'Pytt Du behöver: 3 ägg 2 lökar 1 gurka Stek allt i smör.',
+        'Pytt Du behöver: 3 ägg 2 lökar 1 gurka Stek allt.\n\n#pytt',
+      ]) {
+        expect(CaptionRulesReader.isRunTogether(text), isTrue, reason: text);
+      }
+    });
+
+    test(
+      'is not read by the rules, which would have dropped the egg',
+      () async {
+        // The premise: the text parser alone accepts the line.
+        final parsed = await TextImportStrategy().import(
+          _runTogether,
+          options: {TextImportStrategy.postTextOption: true},
+        );
+        expect(CaptionRulesReader.foundRecipe(parsed), isTrue);
+        expect(parsed.recipe!.ingredients.join(), isNot(contains('ägg')));
+
+        expect(await read(_runTogether), isNull);
+        expect(
+          await CaptionRulesReader().readUnstored(
+            _runTogether,
+            title: 'Donuts',
+            sourceUrl: 'https://www.tiktok.com/@a/video/1',
+          ),
+          isNull,
+        );
+      },
+    );
+  });
 
   group('holdsRecipe', () {
     Recipe recipeWith(List<String> ingredients, List<String> steps) =>

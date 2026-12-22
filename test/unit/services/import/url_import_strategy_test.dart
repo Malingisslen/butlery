@@ -49,7 +49,6 @@
 ///     `test/unit/services/extraction/web_scraper_test.dart` covers it).
 library;
 
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -1858,18 +1857,26 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
       SharedPreferences.setMockInitialValues({});
       final getIt = GetIt.instance;
       final client = MockClient(
-        (req) async =>
-            req.url.host == 'www.tiktok.com' && req.url.path == '/oembed'
+        (req) async => req.url.host == 'www.tiktok.com'
             ? http.Response(
-                jsonEncode({'title': 'Kvällsmat!'}),
+                '<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__">'
+                '{"__DEFAULT_SCOPE__":{"v":{"itemInfo":{"itemStruct":'
+                '{"desc":"Kvallsmat!"}}}}}</script>',
                 200,
-                headers: {'content-type': 'application/json'},
+                headers: {'content-type': 'text/html; charset=utf-8'},
               )
             : _htmlResponse(_unstructuredHtml()),
       );
       if (getIt.isRegistered<http.Client>()) getIt.unregister<http.Client>();
       getIt.registerSingleton<http.Client>(client);
-      final tiktok = TikTokPipeline(llmService: llm, client: client);
+      final tiktok = TikTokPipeline(
+        llmService: llm,
+        pages: HttpContentFetcher(
+          httpClient: client,
+          dnsLookup: (_) async => [InternetAddress('93.184.216.34')],
+        ),
+        importPage: (_) async => ImportResult.failure('nej'),
+      );
       addTearDown(() {
         if (getIt.isRegistered<http.Client>()) getIt.unregister<http.Client>();
       });
@@ -1886,14 +1893,9 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
       ).autoImport('https://www.tiktok.com/@kock/video/123');
 
       expect(
-        llm.transcripts,
-        hasLength(1),
-        reason: 'the premise: TikTok asked',
-      );
-      expect(
         llm.seen,
-        isEmpty,
-        reason: 'the link fallback asks no second time',
+        ['Kvallsmat!'],
+        reason: 'TikTok asked, and the link fallback asks no second time',
       );
       expect(spy.events.single.usedLlm, isTrue);
       expect(spy.events.single.estimatedCostUsd, 0.0012);
@@ -1907,22 +1909,6 @@ class _CountingLlm extends Fake implements LlmEnhancementService {
 
   @override
   Future<bool> isAvailable() async => true;
-
-  final List<String> transcripts = [];
-
-  @override
-  Future<ImportResultV2> extractFromTranscript(
-    String transcript,
-    String videoUrl, {
-    String? videoTitle,
-  }) async {
-    transcripts.add(transcript);
-    return ImportNeedsAssistance(
-      extractedText: transcript,
-      message: 'nej',
-      partialData: const {'usedLlm': true, 'llmCost': 0.0012},
-    );
-  }
 
   @override
   Future<ImportResultV2> extractFromPageText(

@@ -667,7 +667,9 @@ class ImportManager {
             parsed.rateLimitDenied != null) {
           return parsed;
         }
-        if (parsed.isSuccess && CaptionRulesReader.holdsRecipe(parsed.recipe)) {
+        if (parsed.isSuccess &&
+            !CaptionRulesReader.isRunTogether(artefact.payload) &&
+            CaptionRulesReader.holdsRecipe(parsed.recipe)) {
           return parsed;
         }
         return _rateLimitedParse(
