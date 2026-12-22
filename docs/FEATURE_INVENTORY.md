@@ -510,7 +510,7 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 #### IMP-03: Smart (unified) import
 - **Entry:** `/smartImport` — primary "Importera länk" tile, deep-link target, empty-state CTA.
 - **User story:** As a user, I want one box where I paste either a URL or recipe text and the app figures out what to do so that I don't have to choose an import method.
-- **Expected behavior:** Classifies URL vs text + platform; runs a fetching→analyzing→creating phase machine. Resolves to success (→ editor), needs-help (→ assisted dialog), rate-limited (→ dialog with real retryAfter), or failure. Clipboard checked once. Offline URL imports saved as pending + auto-retried on reconnect.
+- **Expected behavior:** Classifies URL vs text + platform; runs a fetching→analyzing→creating phase machine. Pasted text whose ingredients the rules cannot find is read once by AI, as in IMP-05 (BUT-2625). Resolves to success (→ editor), needs-help (→ assisted dialog), rate-limited (→ dialog with real retryAfter), or failure. Clipboard checked once. Offline URL imports saved as pending + auto-retried on reconnect.
 - **Edge cases:** Offline + URL → saved for later. Rate-limit routed structurally. User input wins over late-resolving pending prefs. Order-sensitive error matching avoids mislabeling.
 - **Validation:** `canImport` = non-empty trimmed; blocked while importing.
 - **Test coverage:** Verified — `smart_import_viewmodel_test.dart`, `smart_import_view_smoke_test.dart`, `import_result_handler_test.dart`.
@@ -526,10 +526,10 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 #### IMP-05: Text / paste import ("Från sociala medier")
 - **Entry:** `/franSocialaMedier` — also landing for share-intent text, social extraction, single-photo OCR handoff.
 - **User story:** As a user, I want to paste recipe text copied from anywhere and have it structured so that content without a scrapable URL still imports.
-- **Expected behavior:** Paste/type (max 10000 chars), auto-saved draft. A cheap recipe-likeness heuristic warns on non-recipe text (override allowed). Multi-recipe paste → picker; single → editor. 60s timeout message. Source URL attribution carried.
+- **Expected behavior:** Paste/type (max 10000 chars), auto-saved draft. A cheap recipe-likeness heuristic warns on non-recipe text (override allowed). Multi-recipe paste → picker; single → editor. 60s timeout message. Source URL attribution carried. When the rules find no ingredients in a single recipe's text, AI reads it once (`structureRecipe`, `PastedTextAiStrategy`), only with AI consent and never for text handed over from the photo import; if AI finds none either, the rules' result stands (BUT-2625).
 - **Edge cases:** Empty; <10 chars rejected; non-recipe → confirm dialog; server hang → timeout message.
 - **Validation:** Non-empty + ≥10 chars.
-- **Test coverage:** Verified — `text_import_viewmodel_test.dart`, `text_import_strategy_test.dart`, `text_import_normalizer_test.dart`.
+- **Test coverage:** Verified — `text_import_viewmodel_test.dart`, `text_import_strategy_test.dart`, `text_import_normalizer_test.dart`, `pasted_text_ai_strategy_test.dart`, `import_manager_pasted_ai_test.dart`.
 
 #### IMP-06: Receive-share (share intent from other apps)
 - **Entry:** OS share sheet → `IncomingShareHandler`: photos → `/photoImport`; text with a link → `/smartImport`, started without a tap; other text → `/franSocialaMedier` (BUT-2241). Web Share Target → `DeepLinkHandler`.

@@ -72,6 +72,26 @@ void main() {
     expect(en, contains('thrown away automatically after 30 days'));
   });
 
+  test('the privacy policy says when pasted text goes to AI', () {
+    final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();
+    final en = File('assets/legal/privacy_policy_en.md').readAsStringSync();
+
+    expect(
+      sv,
+      contains(
+        'från text du klistrar in eller delar till appen när appen själv inte '
+        'hittar några ingredienser i den',
+      ),
+    );
+    expect(
+      en,
+      contains(
+        'from text you paste or share to the app when the app itself finds no '
+        'ingredients in it',
+      ),
+    );
+  });
+
   test('the privacy policy names share links and their 14 days', () {
     final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();
     final en = File('assets/legal/privacy_policy_en.md').readAsStringSync();
