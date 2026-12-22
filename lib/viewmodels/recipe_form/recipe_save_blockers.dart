@@ -19,14 +19,16 @@ RecipeRowProblem? recipeRowProblem(
   return null;
 }
 
-/// Everything that stops a save, in the order the form shows it: the title,
-/// then each section that is empty or has a row the save refuses, then
+/// Everything that stops a save: the title and the description, then each section that is empty or has a row the save refuses, then
 /// [RecipeSaveBlocker.internal] when nothing the user typed is wrong but
 /// [bookkeepingConsistent] says the form's own state disagrees with itself.
 ///
 /// Empty rows are skipped: the save drops them.
 List<RecipeSaveBlocker> recipeSaveBlockers({
   required String title,
+  required String description,
+  required FormFieldValidator<String> titleCleanCheck,
+  required FormFieldValidator<String> descriptionCleanCheck,
   required List<String> ingredients,
   required List<String> steps,
   required FormFieldValidator<String> ingredientCleanCheck,
@@ -34,7 +36,18 @@ List<RecipeSaveBlocker> recipeSaveBlockers({
   required bool Function() bookkeepingConsistent,
 }) {
   final blockers = <RecipeSaveBlocker>[
-    if (title.trim().isEmpty) RecipeSaveBlocker.title,
+    if (title.trim().isEmpty)
+      RecipeSaveBlocker.title
+    else if (title.trim().length < RecipeLineLimits.titleMin)
+      RecipeSaveBlocker.titleTooShort
+    else if (title.length > RecipeLineLimits.title)
+      RecipeSaveBlocker.titleTooLong
+    else if (titleCleanCheck(title) != null)
+      RecipeSaveBlocker.titleNotAllowed,
+    if (description.length > RecipeLineLimits.description)
+      RecipeSaveBlocker.descriptionTooLong
+    else if (descriptionCleanCheck(description) != null)
+      RecipeSaveBlocker.descriptionNotAllowed,
     if (!ingredients.any((i) => i.trim().isNotEmpty))
       RecipeSaveBlocker.ingredients,
     for (var i = 0; i < ingredients.length; i++)

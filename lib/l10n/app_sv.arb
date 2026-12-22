@@ -17846,6 +17846,11 @@
   "recipeSaveNeedsTitle": "Skriv en titel för att kunna spara.",
   "recipeSaveNeedsIngredient": "Lägg till minst en ingrediens för att kunna spara.",
   "recipeSaveNeedsInstruction": "Lägg till minst ett steg för att kunna spara.",
+  "saveBlockedTitleTooShort": "Titeln är för kort",
+  "saveBlockedTitleTooLong": "Titeln är för lång",
+  "saveBlockedTitleNotAllowed": "Titeln har ett ord som inte tillåts",
+  "saveBlockedDescriptionTooLong": "Beskrivningen är för lång",
+  "saveBlockedDescriptionNotAllowed": "Beskrivningen har ett ord som inte tillåts",
   "saveBlockedStepTooLong": "Steg {n} är för långt",
   "@saveBlockedStepTooLong": {
     "description": "Above Spara: names the row that stops the save; n counts from 1 as the row hint does.",

@@ -32,6 +32,25 @@ void main() {
     ]);
   });
 
+  test(
+    'a Landleyskok element is split at <br> and its comments are dropped',
+    () {
+      final data = extractRecipeFromHtml('''
+<div itemscope itemtype="http://schema.org/Recipe">
+  <p itemprop="recipeIngredient" itemprop="ingredients"> 4 dl vatten<br /> 1 tsk salt</p>
+  <p itemprop="recipeIngredient" itemprop="ingredients"><!-- cms -->2 gula lökar<br>1,3 kg potatis</p>
+</div>
+''')!;
+
+      expect(data['recipeIngredient'], [
+        '4 dl vatten',
+        '1 tsk salt',
+        '2 gula lökar',
+        '1,3 kg potatis',
+      ]);
+    },
+  );
+
   test('recipeIngredient, when present, is read as before', () {
     final data = extractRecipeFromHtml('''
 <div itemscope itemtype="https://schema.org/Recipe">

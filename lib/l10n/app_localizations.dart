@@ -32655,6 +32655,36 @@ abstract class AppLocalizations {
   /// **'Lägg till minst ett steg för att kunna spara.'**
   String get recipeSaveNeedsInstruction;
 
+  /// No description provided for @saveBlockedTitleTooShort.
+  ///
+  /// In sv, this message translates to:
+  /// **'Titeln är för kort'**
+  String get saveBlockedTitleTooShort;
+
+  /// No description provided for @saveBlockedTitleTooLong.
+  ///
+  /// In sv, this message translates to:
+  /// **'Titeln är för lång'**
+  String get saveBlockedTitleTooLong;
+
+  /// No description provided for @saveBlockedTitleNotAllowed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Titeln har ett ord som inte tillåts'**
+  String get saveBlockedTitleNotAllowed;
+
+  /// No description provided for @saveBlockedDescriptionTooLong.
+  ///
+  /// In sv, this message translates to:
+  /// **'Beskrivningen är för lång'**
+  String get saveBlockedDescriptionTooLong;
+
+  /// No description provided for @saveBlockedDescriptionNotAllowed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Beskrivningen har ett ord som inte tillåts'**
+  String get saveBlockedDescriptionNotAllowed;
+
   /// Above Spara: names the row that stops the save; n counts from 1 as the row hint does.
   ///
   /// In sv, this message translates to:

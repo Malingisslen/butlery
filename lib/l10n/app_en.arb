@@ -17279,6 +17279,11 @@
   "recipeSaveNeedsTitle": "Add a title to save.",
   "recipeSaveNeedsIngredient": "Add at least one ingredient to save.",
   "recipeSaveNeedsInstruction": "Add at least one step to save.",
+  "saveBlockedTitleTooShort": "The title is too short",
+  "saveBlockedTitleTooLong": "The title is too long",
+  "saveBlockedTitleNotAllowed": "The title has a word that is not allowed",
+  "saveBlockedDescriptionTooLong": "The description is too long",
+  "saveBlockedDescriptionNotAllowed": "The description has a word that is not allowed",
   "saveBlockedStepTooLong": "Step {n} is too long",
   "@saveBlockedStepTooLong": {
     "description": "Above Spara: names the row that stops the save; n counts from 1 as the row hint does.",
