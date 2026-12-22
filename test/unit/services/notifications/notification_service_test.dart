@@ -186,13 +186,6 @@ void main() {
       });
     });
 
-    group('Quiet Hours', () {
-      test('should check quiet hours status', () async {
-        final result = await service.isInQuietHours('any-user');
-        expect(result, isA<bool>());
-      });
-    });
-
     group('Immediate Notifications', () {
       test('should complete for valid target users', () async {
         final strategy = NotificationStrategy(

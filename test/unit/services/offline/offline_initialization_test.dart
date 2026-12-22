@@ -7,17 +7,22 @@
 /// - Resource cleanup and disposal
 library;
 
+// ignore_for_file: depend_on_referenced_packages
+
 import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:butlery/services/offline/offline_initialization.dart';
 
 import '../../../test_support/base_unit_test.dart';
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
+import 'package:connectivity_plus_platform_interface/connectivity_plus_platform_interface.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('OfflineInitialization (Drift)', () {
     late OfflineInitialization initialization;
     late MockConnectivity mockConnectivity;
@@ -100,33 +105,6 @@ void main() {
       });
     });
 
-    group('Callbacks', () {
-      test('should trigger onConnectivityChanged callback', () async {
-        // Arrange
-        int callCount = 0;
-        initialization = OfflineInitialization(
-          onConnectivityChanged: () => callCount++,
-        );
-
-        // Verify initialization accepts callbacks
-        expect(initialization, isNotNull);
-      });
-
-      test(
-        'should trigger onReconnected callback when going from offline to online',
-        () async {
-          // Arrange
-          int reconnectCount = 0;
-          initialization = OfflineInitialization(
-            onReconnected: () => reconnectCount++,
-          );
-
-          // Verify initialization accepts callbacks
-          expect(initialization, isNotNull);
-        },
-      );
-    });
-
     group('Resource Management', () {
       test('should dispose connectivity subscription', () {
         // Act
@@ -167,4 +145,72 @@ void main() {
       });
     });
   });
+
+  group('connection changes', () {
+    late StreamController<List<ConnectivityResult>> platform;
+    late ConnectivityPlatform original;
+    late int reconnects;
+    late OfflineInitialization started;
+
+    const paths = MethodChannel('plugins.flutter.io/path_provider');
+
+    setUp(() async {
+      original = ConnectivityPlatform.instance;
+      platform = StreamController<List<ConnectivityResult>>.broadcast();
+      ConnectivityPlatform.instance = _FakeConnectivity(platform.stream);
+      // Monitoring starts before the database is opened. The database is not
+      // under test, so it is left waiting for its directory and the start is
+      // not awaited.
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(paths, (_) => Completer<Object>().future);
+      reconnects = 0;
+      started = OfflineInitialization(onReconnected: () => reconnects++);
+      unawaited(started.initialize());
+      await pumpEventQueue();
+    });
+
+    tearDown(() async {
+      started.dispose();
+      await platform.close();
+      ConnectivityPlatform.instance = original;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(paths, null);
+    });
+
+    Future<void> report(List<ConnectivityResult> results) async {
+      platform.add(results);
+      await pumpEventQueue();
+    }
+
+    test('any live interface counts as online', () async {
+      await report([ConnectivityResult.none]);
+      expect(started.isOnline, isFalse);
+
+      await report([ConnectivityResult.none, ConnectivityResult.mobile]);
+      expect(started.isOnline, isTrue);
+    });
+
+    test('sync is asked for on reconnect only', () async {
+      await report([ConnectivityResult.wifi]);
+      expect(reconnects, 0);
+
+      await report([ConnectivityResult.none]);
+      expect(reconnects, 0);
+
+      await report([ConnectivityResult.wifi]);
+      expect(reconnects, 1);
+    });
+  });
+}
+
+class _FakeConnectivity extends ConnectivityPlatform {
+  _FakeConnectivity(this.onConnectivityChanged);
+
+  @override
+  final Stream<List<ConnectivityResult>> onConnectivityChanged;
+
+  @override
+  Future<List<ConnectivityResult>> checkConnectivity() async => [
+    ConnectivityResult.wifi,
+  ];
 }
