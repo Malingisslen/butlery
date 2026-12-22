@@ -2068,8 +2068,6 @@
   "menuShareMessageLabel": "Share message",
   "menuShareMessageHint": "Message sent with the menu",
   "socialShared": "Shared",
-  "socialEditingTogether": "You are editing together with others",
-  "socialChangesSyncAutomatically": "Changes sync automatically with other participants",
   "socialActive": "Active",
   "socialParticipants": "Participants",
   "socialViewAll": "View all",

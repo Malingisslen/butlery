@@ -39,6 +39,7 @@ import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/unified/modules/social_recipe/social_recipe_coordinator.dart';
 import 'package:butlery/services/unified/types/recipe_types.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
+import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/viewmodels/shared_content/shared_recipe_viewmodel.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -48,6 +49,8 @@ import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../test_support/base_unit_test.dart';
 
 class _MockCoordinator extends Mock implements SocialRecipeCoordinator {}
+
+class _MockRecipeService extends Mock implements UnifiedRecipeService {}
 
 class _FakeSharedRecipeArg extends Fake implements SharedRecipe {}
 
@@ -96,9 +99,13 @@ void main() {
   late MockUnifiedFriendsService friendsService;
   final savedCopies = <Recipe>[];
   var copySucceeds = true;
+  bool Function(String)? askedStillThere;
+  String? madeId;
 
   setUpAll(() async {
     registerFallbackValue(_FakeSharedRecipeArg());
+    registerFallbackValue(() async => null as String?);
+    registerFallbackValue((String _) => false);
     await BaseUnitTest.setupUnitWithProductionLocator();
   });
 
@@ -120,6 +127,20 @@ void main() {
     TestServiceLocator.registerMock<UnifiedFriendsService>(friendsService);
     // Register the coordinator so the default-ctor path (no injection) also works.
     TestServiceLocator.registerMock<SocialRecipeCoordinator>(coordinator);
+
+    askedStillThere = null;
+    madeId = null;
+    when(
+      () => coordinator.copyShareOnce(
+        any(),
+        makeCopy: any(named: 'makeCopy'),
+        stillThere: any(named: 'stillThere'),
+      ),
+    ).thenAnswer((i) async {
+      askedStillThere = i.namedArguments[#stillThere] as bool Function(String);
+      return madeId =
+          await (i.namedArguments[#makeCopy] as Future<String?> Function())();
+    });
 
     // Default coordinator stubs — recipes are not viewed/imported/dismissed.
     when(() => coordinator.isRecipeDismissed(any())).thenReturn(false);
@@ -146,6 +167,7 @@ void main() {
           ? RecipeOperationResult.success('ok')
           : RecipeOperationResult.failure('nope');
     },
+    hasOwnRecipe: (id) => savedCopies.any((r) => r.id == id),
   );
 
   group('loadContentFromRepository', () {
@@ -503,6 +525,68 @@ void main() {
       verify(
         () => coordinator.joinSharedRecipe(sharedRecipeId: 'i1', newTitle: 'A'),
       ).called(1);
+      vm.dispose();
+    });
+
+    // BUT-2642.
+    test('a share that already gave a copy gives no second one, and still '
+        'gets its mark', () async {
+      stubSource(source());
+      stubMark('i6');
+      when(
+        () => coordinator.copyShareOnce(
+          'i6',
+          makeCopy: any(named: 'makeCopy'),
+          stillThere: any(named: 'stillThere'),
+        ),
+      ).thenAnswer((_) async => 'earlier-copy');
+
+      final vm = makeVm();
+      final id = await vm.importSharedRecipe(_recipe(id: 'i6'));
+
+      expect(id, 'i6');
+      expect(savedCopies, isEmpty);
+      verify(
+        () => coordinator.joinSharedRecipe(
+          sharedRecipeId: 'i6',
+          newTitle: any(named: 'newTitle'),
+        ),
+      ).called(1);
+      vm.dispose();
+    });
+
+    test('the copy is looked up under the id it was saved with', () async {
+      stubSource(source());
+      stubMark('i7');
+
+      final vm = makeVm();
+      await vm.importSharedRecipe(_recipe(id: 'i7'));
+
+      expect(madeId, savedCopies.single.id);
+      expect(askedStillThere!(madeId!), isTrue);
+      expect(askedStillThere!('some-other-recipe'), isFalse);
+      vm.dispose();
+    });
+
+    test('in the app the copy is looked up among the user\'s own '
+        'recipes', () async {
+      stubSource(source());
+      stubMark('i8');
+      final recipes = _MockRecipeService();
+      when(
+        () => recipes.getRecipeById('kept'),
+      ).thenReturn(_recipeWithIngredients(const []));
+      when(() => recipes.getRecipeById('deleted')).thenReturn(null);
+      TestServiceLocator.registerMock<UnifiedRecipeService>(recipes);
+
+      final vm = SharedRecipeViewModel(
+        socialRecipeCoordinator: coordinator,
+        addPersonalRecipe: (_) async => RecipeOperationResult.success('ok'),
+      );
+      await vm.importSharedRecipe(_recipe(id: 'i8'));
+
+      expect(askedStillThere!('kept'), isTrue);
+      expect(askedStillThere!('deleted'), isFalse);
       vm.dispose();
     });
 

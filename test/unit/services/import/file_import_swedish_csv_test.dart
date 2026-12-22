@@ -47,6 +47,28 @@ void main() {
         expect(recipes.single.ingredients, ['2 ägg']);
       },
     );
+
+    test(
+      'proves a blank spreadsheet row above the header is skipped',
+      () async {
+        for (final prefix in ['', 'sep=;\n']) {
+          final bytes = _utf8(
+            '$prefix;\nTitel;Ingredienser\n;\nPannkakor;2 ägg\n',
+          );
+
+          final recipes = await strategy.importMultipleFromContent(
+            bytes,
+            'csv',
+          );
+
+          expect(
+            recipes.map((r) => r.title),
+            ['Pannkakor'],
+            reason: 'prefix "$prefix"',
+          );
+        }
+      },
+    );
   });
 
   group('FileImportStrategy.csvDelimiter', () {

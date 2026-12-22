@@ -57,6 +57,7 @@ void main() {
     late List<(String, String, String)> inviteCalls;
     late List<String> inviteNotInvited;
     late bool inviteThrows;
+    late List<String> openListSteps;
 
     setUpAll(() async {
       // Register fallback values for mocktail
@@ -290,11 +291,18 @@ void main() {
       inviteCalls = [];
       inviteNotInvited = const [];
       inviteThrows = false;
+      openListSteps = [];
       final lifecycleOps = ListLifecycleOperations(
         getCollaborativeLists: () => mockParentService.collaborativeLists,
         getPersonalLists: () => mockParentService.personalLists,
         createCollaborativeList: mockParentService.createCollaborativeList,
-        deleteList: mockParentService.deleteList,
+        deleteList: (id) {
+          openListSteps.add('delete $id');
+          return mockParentService.deleteList(id);
+        },
+        moveOpenList: (from, to) async {
+          openListSteps.add('move $from to $to');
+        },
         createPersonalList: mockParentService.createPersonalList,
         confirmPersistedItemCount: (_) async => confirmedItemCount,
         permissionService: mockPermissionService,
@@ -503,6 +511,11 @@ void main() {
           ),
         ).called(1);
         verify(() => mockParentService.deleteList('personal_list_1')).called(1);
+        // BUT-2643: the new list is opened before the old one goes.
+        expect(openListSteps, [
+          'move personal_list_1 to new_list_id',
+          'delete personal_list_1',
+        ]);
         expect(inviteCalls, [
           ('new_list_id', 'user_456', 'edit'),
         ]);
@@ -545,6 +558,10 @@ void main() {
         // Assert
         expect(personalId.newListId, equals('new_personal_list_id'));
         expect(personalId.originalKept, isFalse);
+        expect(openListSteps, [
+          'move collab_list_1 to new_personal_list_id',
+          'delete collab_list_1',
+        ]);
         verify(
           () => mockParentService.createPersonalList(
             'Familjehandling',
@@ -571,6 +588,8 @@ void main() {
         // collaborator still has access.
         expect(personalId.originalKept, isTrue);
         verifyNever(() => mockParentService.deleteList('collab_list_1'));
+        // The original is still there, so it stays the open one.
+        expect(openListSteps, isEmpty);
       });
 
       test('keeps the shared list when the copy landed short', () async {
@@ -695,6 +714,7 @@ void main() {
 
           expect(collaborativeId.newListId, equals('new_list_id'));
           expect(collaborativeId.originalKept, isTrue);
+          expect(openListSteps, isEmpty);
           verifyNever(() => mockParentService.deleteList('personal_list_1'));
         },
       );

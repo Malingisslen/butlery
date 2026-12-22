@@ -176,10 +176,13 @@ class FileImportStrategy extends ImportStrategy {
     if (sep != null) {
       return CsvDecoder(
         fieldDelimiter: sep.group(1),
+        skipEmptyLinesGreedy: true,
       ).convert(csvString.substring(sep.end));
     }
     return CsvDecoder(
       fieldDelimiter: csvDelimiter(csvString),
+      // A blank row above the header is `;;`, and would be read as the header.
+      skipEmptyLinesGreedy: true,
     ).convert(csvString);
   }
 

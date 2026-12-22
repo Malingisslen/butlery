@@ -37,6 +37,7 @@ void main() {
   late StreamController<UnifiedShoppingList?> fromFeed;
   late List<UnifiedShoppingList> lists;
   late List<String> activated;
+  late List<String> gone;
   late String? activeId;
   late bool setSucceeds;
   late ShoppingHouseholdListModule module;
@@ -47,6 +48,7 @@ void main() {
     fromFeed = StreamController<UnifiedShoppingList?>();
     lists = [];
     activated = [];
+    gone = [];
     activeId = null;
     setSucceeds = true;
     when(() => feed.watch()).thenAnswer((_) => fromFeed.stream);
@@ -62,6 +64,7 @@ void main() {
         activeId = id;
         return setSucceeds;
       },
+      openAnotherListIfOpen: (id) async => gone.add(id),
       notifyListeners: () {},
       getCacheHelper: () => cache,
     )..start();
@@ -84,6 +87,19 @@ void main() {
     expect(activated, [UnifiedShoppingList.householdListId]);
     verify(() => cache.saveActiveId(_seenKey, 'hhA')).called(1);
     expect(lists.single.ownerId, 'hhA');
+  });
+
+  // BUT-2643: otherwise the open list points at a list nobody can see.
+  test('leaving the household asks for another list to be opened, and moving '
+      'to another household does not', () async {
+    await emit(_household('hhA'));
+    await emit(_household('hhB'));
+    expect(gone, isEmpty);
+
+    await emit(null);
+
+    expect(gone, [UnifiedShoppingList.householdListId]);
+    expect(lists, isEmpty);
   });
 
   test('moving directly from one household to another opens the new '

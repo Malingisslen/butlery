@@ -273,9 +273,7 @@ class ShoppingListManagementModule {
       lists.removeAt(leftIndex);
     }
 
-    if (getActiveListId() == base.id) {
-      setActiveListId(null);
-    }
+    await openAnotherListIfOpen(base.id);
 
     notifyListeners();
     AppLogger.success('Left shared list: ${base.name}');
@@ -302,10 +300,7 @@ class ShoppingListManagementModule {
         lists.removeAt(deletedIndex);
       }
 
-      // Reset active list if we deleted it
-      if (getActiveListId() == listId) {
-        setActiveListId(null);
-      }
+      await openAnotherListIfOpen(listId);
 
       // Notify UI to update
       notifyListeners();
@@ -313,6 +308,22 @@ class ShoppingListManagementModule {
       return true;
     } catch (e) {
       return false;
+    }
+  }
+
+  /// BUT-2643: when [goneListId] was the open list, opens the first list left,
+  /// the choice a cold start makes. With no list open the shopping tab shows
+  /// its empty state and offers no way to the lists that remain.
+  Future<void> openAnotherListIfOpen(String goneListId) async {
+    if (getActiveListId() != goneListId) return;
+    final next = lists.where((l) => l.id != goneListId).firstOrNull;
+    setActiveListId(next?.id);
+    if (next == null) return;
+    try {
+      await saveActiveListId();
+    } catch (e) {
+      // The list is already gone; an unsaved choice only costs the next start.
+      AppLogger.warning('Could not save the open list: $e');
     }
   }
 

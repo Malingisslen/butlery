@@ -50,6 +50,10 @@ class SocialRecipeCoordinator extends BaseService with UserContextMixin {
   /// Cached imported status (recipeId → bool)
   final Map<String, bool> _importedStatusCache = {};
 
+  /// The copy each share gave this account since the app started, keyed on
+  /// account and share. An entry whose future still runs is a save under way.
+  final Map<(String?, String), Future<String?>> _copiesOfShares = {};
+
   /// Cached dismissed status (recipeId → bool)
   final Map<String, bool> _dismissedStatusCache = {};
 
@@ -457,6 +461,41 @@ class SocialRecipeCoordinator extends BaseService with UserContextMixin {
   /// The full recipe behind [shared], or null when the reader cannot read it.
   Future<Recipe?> getSharedRecipeSource(SharedRecipe shared) =>
       _sharedRecipeRepository.getSourceRecipe(shared);
+
+  /// BUT-2642: gives the id of the copy [sharedRecipeId] already gave this
+  /// account, or makes one with [makeCopy], so pressing twice or saving again
+  /// from a group does not add a second recipe with the same name. A copy
+  /// [stillThere] says is gone may be made again. Remembered until the app
+  /// closes, not longer: the copy itself carries no link to its share.
+  Future<String?> copyShareOnce(
+    String sharedRecipeId, {
+    required Future<String?> Function() makeCopy,
+    required bool Function(String recipeId) stillThere,
+  }) async {
+    final key = (_getCurrentUserId(), sharedRecipeId);
+    // Nothing may be awaited between finding no entry and storing one, or two
+    // presses at once would both make a copy.
+    while (true) {
+      final earlier = _copiesOfShares[key];
+      if (earlier == null) break;
+      final earlierId = await earlier;
+      if (earlierId != null && stillThere(earlierId)) return earlierId;
+      if (identical(_copiesOfShares[key], earlier)) {
+        _copiesOfShares.remove(key);
+      }
+    }
+
+    final copy = makeCopy();
+    _copiesOfShares[key] = copy;
+    try {
+      final id = await copy;
+      if (id == null) _copiesOfShares.remove(key);
+      return id;
+    } catch (_) {
+      _copiesOfShares.remove(key);
+      rethrow;
+    }
+  }
 
   /// Join shared recipe for viewing with true copy-on-write (copy created on first edit).
   Future<String?> joinSharedRecipe({
