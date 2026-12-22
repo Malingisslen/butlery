@@ -1,7 +1,7 @@
 # Integritetspolicy för Butlery
 
 **Senast uppdaterad:** 22 december 2026
-**Version:** 1.60
+**Version:** 1.62
 
 ---
 
@@ -156,14 +156,14 @@ Vi använder dina personuppgifter för följande ändamål:
 - Påminna om aktivitet
 
 **AI-stödda funktioner (om du har samtyckt):**
-- Läsa ut och strukturera recept från foton och webblänkar
+- Läsa ut och strukturera recept från foton och webblänkar, och från text du klistrar in eller delar till appen när appen själv inte hittar några ingredienser i den
 - Föreslå veckomenyer och receptförbättringar
 
 **Foton av recept.** Ett foto av ett recept läses först i telefonen, med textigenkänning från Google (ML Kit) som körs i telefonen. Då skickas fotot ingenstans. Om telefonen inte kan läsa fotot, inte hittar något recept i det eller om det är handskrivet frågar appen: ”Vill du att AI läser fotot? Då skickas fotot till Google för att läsas.” Först när du svarar ja skickas fotot till AI:n, och ditt ja sparas som samtycke till AI-bearbetning. Utan det samtycket tar vår server inte emot fotot.
 
 Dessa funktioner använder AI (Google Cloud Vertex AI / Gemini, behandlas inom EU – se avsnitt 6). Innehåll som tas fram med AI-stöd – som ett recept avläst från ett foto eller en föreslagen meny – skapas för att hjälpa dig och visas alltid för din granskning och redigering innan det sparas; du avgör vad du behåller. I linje med EU:s AI-förordning (förordning (EU) 2024/1689, artikel 50) informerar vi dig här när du tar emot AI-stött innehåll. Butlery använder inte AI-chattbottar, känsloigenkänning eller AI-genererat material som utges för att vara verkligt.
 
-**Prov från AI:ns receptläsning.** När AI läser ut ett recept från ett foto eller en webbsida sparar vi texten som skickades till AI:n och AI:ns svar, men aldrig själva bilden. E-postadresser, telefonnummer, personnummer, gatuadresser och namn tas bort först. För en liten andel av de recept du importerar med foto, länk eller inklistrad text kan vi också låta AI:n läsa receptet när vår egen tolkning redan lyckats, för att jämföra de två. Jämförelsen ändrar inte ditt recept. Det gör vi bara om du har samtyckt till AI-bearbetning. Proverna använder vi för att förbättra Butlerys egen receptläsning. De märks med en kod som räknas fram ur ditt användar-id, aldrig med ditt namn eller din e-post. Ingen kan läsa dem i appen, och de raderas automatiskt efter 30 dagar, även om du har raderat kontot. AI:n körs i Google Cloud Vertex AI inom EU (Googles EU-multiregion för foton, annars europe-west4; europe-west4/Nederländerna för text, annars EU-multiregionen). Rättslig grund: ditt samtycke. Återkallar du AI-samtycket görs inga fler jämförelser.
+**Prov från AI:ns receptläsning.** När AI läser ut ett recept från ett foto, en webbsida eller text du har klistrat in sparar vi texten som skickades till AI:n och AI:ns svar, men aldrig själva bilden. E-postadresser, telefonnummer, personnummer, gatuadresser och namn tas bort först. För en liten andel av de recept du importerar med foto, länk eller inklistrad text kan vi också låta AI:n läsa receptet när vår egen tolkning redan lyckats, för att jämföra de två. Jämförelsen ändrar inte ditt recept. Det gör vi bara om du har samtyckt till AI-bearbetning. Proverna använder vi för att förbättra Butlerys egen receptläsning. De märks med en kod som räknas fram ur ditt användar-id, aldrig med ditt namn eller din e-post. Ingen kan läsa dem i appen, och de raderas automatiskt efter 30 dagar, även om du har raderat kontot. AI:n körs i Google Cloud Vertex AI inom EU (Googles EU-multiregion för foton, annars europe-west4; europe-west4/Nederländerna för text, annars EU-multiregionen). Rättslig grund: ditt samtycke. Återkallar du AI-samtycket görs inga fler jämförelser.
 
 **Dina egna allergier och kostval (om du har samtyckt):**
 

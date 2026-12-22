@@ -51,6 +51,7 @@ class ImportManager {
 
   final ParserShadowSampler? _shadowSampler;
   final ImportStrategy? _spokenTextReimport;
+  final ImportStrategy? _pastedTextAi;
   final ImportLinks _links;
 
   ImportManager(
@@ -58,10 +59,12 @@ class ImportManager {
     ParseEventLogger? eventLogger,
     ParserShadowSampler? shadowSampler,
     ImportStrategy? spokenTextReimport,
+    ImportStrategy? pastedTextAi,
     ImportLinks links = ImportLinks.none,
   }) : _eventLogger = eventLogger ?? ParseEventLogger(),
        _shadowSampler = shadowSampler,
        _spokenTextReimport = spokenTextReimport,
+       _pastedTextAi = pastedTextAi,
        _links = links {
     _initializeStrategies();
   }
@@ -78,10 +81,12 @@ class ImportManager {
     ParseEventLogger? eventLogger,
     ParserShadowSampler? shadowSampler,
     ImportStrategy? spokenTextReimport,
+    ImportStrategy? pastedTextAi,
     ImportLinks links = ImportLinks.none,
   }) : _eventLogger = eventLogger ?? ParseEventLogger(),
        _shadowSampler = shadowSampler,
        _spokenTextReimport = spokenTextReimport,
+       _pastedTextAi = pastedTextAi,
        _links = links {
     _strategies.addAll(strategies);
   }
@@ -213,6 +218,16 @@ class ImportManager {
   }) async {
     try {
       ImportManagerResult? failure;
+      // At most one model call per text, as in [_autoImport]: text that opens
+      // with a link reaches the URL strategy before the text strategy.
+      var spent = const <String, dynamic>{};
+      void noteFailure(ImportManagerResult result) {
+        failure = _keepBetterFailure(failure, result);
+        if (result.metadata?['usedLlm'] != true) return;
+        spent = _llmUseOf(result);
+        options = {...?options, 'skipLlm': true};
+      }
+
       // Try preferred strategy first if provided
       if (preferredStrategy != null && preferredStrategy.canHandle(input)) {
         final result = await _parseWithStrategy(
@@ -223,7 +238,7 @@ class ImportManager {
         if (result.isSuccess) {
           return result;
         }
-        failure = _keepBetterFailure(failure, result);
+        noteFailure(result);
       }
 
       // Try all compatible strategies
@@ -231,13 +246,13 @@ class ImportManager {
         if (strategy.canHandle(input)) {
           final result = await _parseWithStrategy(strategy, input, options);
           if (result.isSuccess) {
-            return result;
+            return result.withLlmUse(spent);
           }
-          failure = _keepBetterFailure(failure, result);
+          noteFailure(result);
         }
       }
 
-      return _noRecipeResult(failure);
+      return _noRecipeResult(failure).withLlmUse(spent);
     } catch (e) {
       return ImportManagerResult.failure(
         'Import manager error: $e',
@@ -249,20 +264,26 @@ class ImportManager {
   /// Auto-detects strategy and imports recipe with fallback (tries all compatible strategies).
   /// ```dart
   /// final r = await im.autoImport(content, preferredStrategy: textStrategy);
+  ///
+  /// [aiWhenNoIngredients] as in [autoParseMulti].
   Future<ImportManagerResult> autoImport(
     String input, {
     ImportStrategy? preferredStrategy,
     Map<String, dynamic>? options,
     void Function(String phase)? onProgress,
+    bool aiWhenNoIngredients = false,
   }) => _measured(
     _looksLikeLink(input) ? ImportChannel.link : ImportChannel.text,
     input,
-    () => _autoImport(
-      input,
-      preferredStrategy: preferredStrategy,
-      options: options,
-      onProgress: onProgress,
-    ),
+    () async {
+      final result = await _autoImport(
+        input,
+        preferredStrategy: preferredStrategy,
+        options: options,
+        onProgress: onProgress,
+      );
+      return aiWhenNoIngredients ? _withAiReading(input, result) : result;
+    },
   );
 
   Future<ImportManagerResult> _autoImport(
@@ -288,13 +309,13 @@ class ImportManager {
       onProgress?.call('fetching');
 
       ImportManagerResult? failure;
-      // An import asks the model at most once (BUT-2239): once a platform
+      // An import asks the model at most once (BUT-2239): once a
       // strategy has made a call, later strategies run without AI and the
       // call's cost rides on whatever result the import ends with.
       var spent = const <String, dynamic>{};
       void noteCall(ImportManagerResult result) {
         if (result.metadata?['usedLlm'] != true) return;
-        spent = {'usedLlm': true, 'llmCost': ?result.metadata?['llmCost']};
+        spent = _llmUseOf(result);
         options = {...?options, 'skipLlm': true};
       }
 
@@ -374,6 +395,7 @@ class ImportManager {
         if (result.needsAssistance) {
           return result.withLlmUse(spent);
         }
+        noteCall(result);
         failure = _keepBetterFailure(failure, result);
       }
 
@@ -388,6 +410,7 @@ class ImportManager {
           if (result.needsAssistance) {
             return result.withLlmUse(spent);
           }
+          noteCall(result);
           failure = _keepBetterFailure(failure, result);
         }
       }
@@ -837,6 +860,9 @@ class ImportManager {
   /// [reflow] rejoins the lines a photo's OCR broke mid-sentence
   /// (`reflowWrappedLines`). Only the photo path asks for it; pasted text and
   /// the text behind a handwritten photo keep their line breaks.
+  ///
+  /// [aiWhenNoIngredients] lets AI read a text the rules found no ingredients
+  /// in (BUT-2625). Only a field the user pastes text into asks for it.
   Future<BatchImportResult> autoParseMulti(
     String input, {
     ImportStrategy? preferredStrategy,
@@ -844,6 +870,7 @@ class ImportManager {
     DocumentLayout? layout,
     ImportChannel? channel = ImportChannel.text,
     bool reflow = false,
+    bool aiWhenNoIngredients = false,
   }) async {
     // Same limit as autoImport; an already measured import was checked when
     // it was counted.
@@ -863,13 +890,16 @@ class ImportManager {
       }
     }
     final stopwatch = Stopwatch()..start();
-    final batch = await _autoParseMulti(
+    var batch = await _autoParseMulti(
       input,
       preferredStrategy: preferredStrategy,
       options: options,
       layout: layout,
       reflow: reflow,
     );
+    if (aiWhenNoIngredients) {
+      batch = await _batchWithAiReading(input, batch);
+    }
     if (channel == null) return batch;
     // One page is one import, however many recipes it held: the event
     // describes the first recipe found, or the failure that knew its cause.
@@ -885,6 +915,61 @@ class ImportManager {
         );
     await _finishImport(channel, input, answer, stopwatch.elapsed);
     return batch;
+  }
+
+  /// [ruled], or the AI's reading of [input] when the rules found no
+  /// ingredients and the AI did. At most one call per text, whose cost rides
+  /// on the result either way.
+  Future<ImportManagerResult> _withAiReading(
+    String input,
+    ImportManagerResult ruled,
+  ) async {
+    bool hasIngredients(ImportManagerResult r) =>
+        r.recipe?.ingredients.any((line) => line.trim().isNotEmpty) ?? false;
+
+    final ai = _pastedTextAi;
+    if (ai == null ||
+        hasIngredients(ruled) ||
+        ruled.rateLimitDenied != null ||
+        ruled.needsAssistance ||
+        ruled.metadata?['usedLlm'] == true ||
+        (_looksLikeLink(input) && !input.trim().contains(RegExp(r'\s')))) {
+      return ruled;
+    }
+
+    final read = await _parseWithStrategy(ai, input, null);
+    if (read.isSuccess && hasIngredients(read)) return read;
+    if (read.metadata?['usedLlm'] != true) return ruled;
+    return ruled.withLlmUse(_llmUseOf(read));
+  }
+
+  static Map<String, dynamic> _llmUseOf(ImportManagerResult asked) => {
+    'usedLlm': true,
+    'llmCost': ?asked.metadata?['llmCost'],
+  };
+
+  /// [_withAiReading] for a text read as one recipe or none.
+  ///
+  /// Several recipes in one text are left as the rules read them: the AI
+  /// answers with one recipe, and the picker saves without an editor in
+  /// between, where an AI reading must be shown for review first.
+  Future<BatchImportResult> _batchWithAiReading(
+    String input,
+    BatchImportResult batch,
+  ) async {
+    if (batch.results.length != 1) return batch;
+    final ruled = batch.results.single;
+    final result = await _withAiReading(input, ruled);
+    if (identical(result, ruled)) return batch;
+    final recipe = result.isSuccess ? result.recipe : null;
+    return BatchImportResult(
+      results: [result],
+      successfulRecipes: [?recipe],
+      errors: recipe == null ? batch.errors : const [],
+      totalProcessed: 1,
+      successCount: recipe == null ? 0 : 1,
+      failureCount: recipe == null ? 1 : 0,
+    );
   }
 
   /// The recipe blocks [autoParseMulti] parses [input] as, one per recipe.
