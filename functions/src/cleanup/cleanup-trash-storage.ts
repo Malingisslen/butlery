@@ -5,8 +5,9 @@
  * TTL policy after 30 days, by "Radera för gott" or "Töm", by a restore, by a
  * moderator, or by the account deletion cascade. The photos of a recipe in the
  * trash were left in place by `onRecipeDeleted`; this removes them, unless the
- * recipe came back. The recipe's stored page text goes with them, and so do the
- * owner's fields parked while it was shared (`parked-owner-fields`).
+ * recipe came back or another of the owner's records shows them. The recipe's
+ * stored page text goes too, and so do the owner's fields parked while it was
+ * shared (`parked-owner-fields`).
  *
  * Trigger path: users/{userId}/trash/{itemId}
  * Event: onDelete
@@ -16,23 +17,17 @@ import { onDocumentDeleted } from "firebase-functions/v2/firestore";
 import { logger } from "firebase-functions/logger";
 import { getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
-import { CleanupDb, deleteRecipeSourceText } from "./cleanup-recipe-storage";
+import {
+  CleanupDeps,
+  deleteRecipeSourceText,
+  hasOpenRecipeReport,
+} from "./cleanup-recipe-storage";
 import { deleteParkedOwnerFields } from "./parked-owner-fields";
-import {
-  deleteRecipePhotos,
-  PhotoBucket,
-  recipePhotoUrls,
-} from "./storage-path-guard";
-import {
-  clearSharedEventImages,
-  SharedEventDb,
-} from "./clear-shared-event-images";
+import { deleteUnsharedRecipePhotos } from "./photo-references";
+import { deleteRecipePhotos, recipePhotoUrls } from "./storage-path-guard";
+import { clearSharedEventImages } from "./clear-shared-event-images";
 
-export interface TrashCleanupDeps {
-  db: CleanupDb;
-  bucket: PhotoBucket;
-  /** Share events whose copied picture goes with the photos. */
-  feed: SharedEventDb;
+export interface TrashCleanupDeps extends CleanupDeps {
   /** BUT-2619: deletes the owner's parked fields. Logs, never throws. */
   dropParkedFields?: (userId: string, recipeId: string) => Promise<unknown>;
 }
@@ -50,6 +45,9 @@ export type TrashCleanupOutcome =
  * The second check covers delete → restore → delete with the first trigger
  * arriving late: the recipe is gone again, but the new copy still needs the
  * photos, and its own delete trigger removes them later.
+ * A photo another of the owner's records shows stays (`photo-references`),
+ * unless the recipe has an open report: a moderator's delete of a copy in the
+ * trash takes its photos whoever shows them.
  */
 export async function handleTrashItemDeleted(
   deps: TrashCleanupDeps,
@@ -84,15 +82,47 @@ export async function handleTrashItemDeleted(
   await deps.dropParkedFields?.(userId, sourceId);
   const urls = recipePhotoUrls(data.payload);
   if (typeof data.thumbnailUrl === "string") urls.push(data.thumbnailUrl);
-  const result = await deleteRecipePhotos(
+  let result = await deleteUnsharedRecipePhotos(
+    deps.db,
     deps.bucket,
     userId,
     urls,
     "onTrashItemDeleted",
   );
+  if (result.kept > 0 && (await isReported(deps, sourceId))) {
+    const rest = await deleteRecipePhotos(
+      deps.bucket,
+      userId,
+      urls,
+      "onTrashItemDeleted",
+    );
+    result = { ...rest, deleted: result.deleted + rest.deleted, kept: 0 };
+  }
   logger.info("[onTrashItemDeleted] photos deleted", { itemId, ...result });
   await clearSharedEventImages(deps.feed, userId, urls, "onTrashItemDeleted");
   return "deleted";
+}
+
+/**
+ * Looked up twice before a failure counts as no report, which leaves the kept
+ * photos in place.
+ */
+async function isReported(
+  deps: TrashCleanupDeps,
+  recipeId: string,
+): Promise<boolean> {
+  try {
+    return await hasOpenRecipeReport(deps.db, recipeId).catch(() =>
+      hasOpenRecipeReport(deps.db, recipeId),
+    );
+  } catch (err) {
+    logger.error("[onTrashItemDeleted] report check failed; photos kept", {
+      recipeId,
+      errName: err instanceof Error ? err.name : typeof err,
+      errCode: (err as { code?: unknown } | null)?.code,
+    });
+    return false;
+  }
 }
 
 export const onTrashItemDeleted = onDocumentDeleted(
@@ -103,7 +133,7 @@ export const onTrashItemDeleted = onDocumentDeleted(
     const bucket = getStorage().bucket();
     await handleTrashItemDeleted(
       {
-        db: db as unknown as CleanupDb,
+        db: db as unknown as TrashCleanupDeps["db"],
         bucket,
         feed: db,
         dropParkedFields: (owner, recipe) =>

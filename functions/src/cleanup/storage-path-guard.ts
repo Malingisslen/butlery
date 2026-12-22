@@ -130,20 +130,23 @@ export function recipePhotoUrls(recipe: unknown): string[] {
   return urls;
 }
 
-function isNotFound(e: unknown): boolean {
+/** Whether a Storage error says the file does not exist. */
+export function isNotFound(e: unknown): boolean {
   const code = (e as { code?: unknown } | null)?.code;
   return code === 404 || code === "404";
 }
 
 /**
- * Deletes each of [urls] that passes the guard for [uid], with its thumbnails.
- * A 404 counts as done: the file is already gone, which is the goal.
+ * Deletes each of [urls] that passes the guard for [uid], with its thumbnails,
+ * except the object paths in [keep]. A 404 counts as done: the file is already
+ * gone, which is the goal.
  */
 export async function deleteRecipePhotos(
   bucket: PhotoBucket,
   uid: string,
   urls: string[],
   context: string,
+  keep: ReadonlySet<string> = new Set(),
 ): Promise<PhotoDeleteResult> {
   const result: PhotoDeleteResult = { deleted: 0, failed: 0 };
   const seen = new Set<string>();
@@ -157,7 +160,7 @@ export async function deleteRecipePhotos(
       continue;
     }
     for (const target of [filePath, ...recipeThumbnailPaths(filePath)]) {
-      if (seen.has(target)) continue;
+      if (seen.has(target) || keep.has(target)) continue;
       seen.add(target);
       try {
         await bucket.file(target).delete();

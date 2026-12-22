@@ -6,7 +6,8 @@
  * restored and no copy with the same id stands now. The ordering
  * case (delete, restore, delete, then the first trigger arrives late) is the
  * one a recipe-exists check alone gets wrong. The recipe's stored page text
- * (källtext) goes only where the photos go.
+ * (källtext) goes only where the photos go. A photo another of the owner's
+ * records shows is kept, unless the recipe has an open report (BUT-2635).
  *
  * Run: npx ts-node src/__tests__/cleanup-trash-storage.test.ts
  */
@@ -57,7 +58,28 @@ const url = (p: string): string =>
   `https://firebasestorage.googleapis.com/v0/b/bucket/o/${encodeURIComponent(p)}?alt=media&token=t`;
 const ts = (ms: number) => ({ toMillis: () => ms });
 
+/** The records in [docs] directly under [name] that match one photo-link query. */
+function photoRecords(
+  docs: Map<string, Record<string, unknown>>,
+  name: string,
+  [field, op, value]: [string, string, unknown],
+) {
+  const at = (row: unknown) =>
+    field.split(".").reduce<unknown>((v, k) => (v as Record<string, unknown> | undefined)?.[k], row);
+  const wanted = value as unknown[];
+  return [...docs]
+    .filter(([path]) => path.startsWith(`${name}/`) && !path.slice(name.length + 1).includes("/"))
+    .filter(([, row]) => {
+      const actual = at(row);
+      return op === "array-contains-any"
+        ? Array.isArray(actual) && actual.some((v) => wanted.includes(v))
+        : wanted.includes(actual);
+    })
+    .map(([, row]) => ({ data: () => row }));
+}
+
 class FakeDb {
+  openReport = false;
   docs = new Map<string, Record<string, unknown>>();
   doc(path: string) {
     return {
@@ -70,11 +92,19 @@ class FakeDb {
       },
     };
   }
-  collection() {
+  collection(name: string) {
+    const filters: [string, string, unknown][] = [];
     const q = {
-      where: () => q,
+      where: (field: string, op: string, value: unknown) => {
+        filters.push([field, op, value]);
+        return q;
+      },
       limit: () => q,
-      get: async () => ({ empty: true }),
+      get: async () => {
+        if (name === "reports") return { empty: !this.openReport, docs: [] };
+        const docs = photoRecords(this.docs, name, filters[0]);
+        return { empty: docs.length === 0, docs };
+      },
     };
     return { where: q.where };
   }
@@ -83,11 +113,18 @@ class FakeDb {
 class FakeBucket {
   files: Set<string>;
   deleted: string[] = [];
+  tokens = "t";
   constructor(files: string[]) {
     this.files = new Set(files);
   }
   file(path: string) {
     return {
+      getMetadata: async () => {
+        if (!this.files.has(path)) {
+          throw Object.assign(new Error("not found"), { code: 404 });
+        }
+        return [{ metadata: { firebaseStorageDownloadTokens: this.tokens } }];
+      },
       delete: async () => {
         if (!this.files.has(path)) {
           const e = new Error("not found") as Error & { code: number };
@@ -189,6 +226,74 @@ async function main(): Promise<void> {
     await handleTrashItemDeleted({ db, bucket, feed: NO_FEED }, UID, ID, data);
     check("traversal, other-uid, avatar and export paths are refused",
       bucket.deleted.length === 0, `deleted=${bucket.deleted}`);
+  }
+
+  // ── a photo another of the owner's records shows (BUT-2635) ──
+  const sharing = () => {
+    const db = new FakeDb();
+    db.docs.set(`users/${UID}/recipes/recipe-2`, { core: { imageUrls: [url(PHOTO)] } });
+    return { db, bucket: new FakeBucket([PHOTO, THUMB]) };
+  };
+  {
+    const { db, bucket } = sharing();
+    const out = await handleTrashItemDeleted({ db, bucket, feed: NO_FEED }, UID, ID, copy(T1));
+    check("a photo another recipe shows is kept with its thumbnail",
+      out === "deleted" && bucket.deleted.length === 0, `outcome=${out} deleted=${bucket.deleted}`);
+    db.docs.delete(`users/${UID}/recipes/recipe-2`);
+    await handleTrashItemDeleted({ db, bucket, feed: NO_FEED }, UID, "recipe-2",
+      { ...copy(T1), sourceId: "recipe-2" });
+    check("the last copy showing it takes it along",
+      bucket.deleted.includes(PHOTO) && bucket.deleted.includes(THUMB), `deleted=${bucket.deleted}`);
+  }
+  {
+    // A moderator's takedown of a recipe the owner had already deleted.
+    const { db, bucket } = sharing();
+    db.openReport = true;
+    await handleTrashItemDeleted({ db, bucket, feed: NO_FEED }, UID, ID, copy(T1));
+    check("an open report deletes the photo although another recipe shows it",
+      bucket.deleted.includes(PHOTO) && bucket.deleted.includes(THUMB), `deleted=${bucket.deleted}`);
+  }
+  for (const openReport of [true, false]) {
+    // The copy names only the photo; the other recipe shows only its thumbnail.
+    const db = new FakeDb();
+    db.openReport = openReport;
+    db.docs.set(`users/${UID}/recipes/recipe-2`, { core: { thumbnailUrl: url(THUMB) } });
+    const bucket = new FakeBucket([PHOTO, THUMB]);
+    await handleTrashItemDeleted({ db, bucket, feed: NO_FEED }, UID, ID,
+      { ...copy(T1), thumbnailUrl: null });
+    check(`a thumbnail only another recipe shows ${openReport ? "goes with an open report" : "is kept without a report"}`,
+      bucket.deleted.includes(PHOTO) && bucket.deleted.includes(THUMB) === openReport,
+      `deleted=${bucket.deleted}`);
+  }
+  {
+    const { db, bucket } = sharing();
+    db.openReport = true;
+    const collection = db.collection.bind(db);
+    let lookups = 0;
+    db.collection = (name: string) => {
+      if (name === "reports" && ++lookups === 1) throw new Error("unavailable");
+      return collection(name);
+    };
+    await handleTrashItemDeleted({ db, bucket, feed: NO_FEED }, UID, ID, copy(T1));
+    check("a report lookup that fails once is tried again, and the photo goes",
+      lookups === 2 && bucket.deleted.includes(PHOTO) && bucket.deleted.includes(THUMB),
+      `lookups=${lookups} deleted=${bucket.deleted}`);
+  }
+  {
+    const { db, bucket } = sharing();
+    const collection = db.collection.bind(db);
+    let lookups = 0;
+    db.collection = (name: string) => {
+      if (name === "reports") {
+        lookups++;
+        throw new Error("unavailable");
+      }
+      return collection(name);
+    };
+    const out = await handleTrashItemDeleted({ db, bucket, feed: NO_FEED }, UID, ID, copy(T1));
+    check("a report lookup that fails twice keeps the shared photo and throws nothing",
+      out === "deleted" && lookups === 2 && bucket.deleted.length === 0,
+      `outcome=${out} lookups=${lookups} deleted=${bucket.deleted}`);
   }
 
   // ── the stored page text (källtext) ──
