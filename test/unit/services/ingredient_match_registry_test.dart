@@ -328,6 +328,7 @@ void main() {
     () async {
       for (final (row, shown) in const [
         ('mjölk (havre)', 'havre mjölk'),
+        ('mjölk (kokos)', 'kokos mjölk'),
         ('grädde (soja)', 'soja grädde'),
         ('veganmajonnäs', 'vegansk majonnäs'),
       ]) {
@@ -337,6 +338,13 @@ void main() {
       }
     },
   );
+
+  test('a food named beside the plant milk made from it is kept', () async {
+    final oats = contains(contains('havregryn'));
+    expect(await keys('mjölk (havre)'), isNot(oats));
+    expect(await keys('mjölk (havre) och havregryn'), oats);
+    expect(await keys('vegansk havre'), oats);
+  });
 
   test('an alias a user taught does not make milk lactose-free', () async {
     final tagger = await buildTagger();
