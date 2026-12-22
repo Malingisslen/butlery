@@ -1,6 +1,8 @@
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/parsing/yield_portions.dart';
 import 'package:clock/clock.dart';
+import 'package:html/dom.dart' show Document;
+import 'package:html/parser.dart' as html_parser;
 import 'package:html_unescape/html_unescape.dart';
 
 import 'package:butlery/core/extensions/default_value_extensions.dart';
@@ -14,6 +16,7 @@ import 'package:butlery/services/import/parsers/line_role.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
 import 'package:butlery/services/parsing/tiers/parsing_context.dart';
 import 'package:butlery/services/parsing/tiers/parsing_tier.dart';
+import 'package:butlery/utils/recipe_html_headings.dart';
 import 'package:butlery/utils/recipe_scraper.dart';
 
 /// Tier 1: Schema.org JSON-LD and Microdata extraction.
@@ -67,7 +70,8 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
     final stopwatch = Stopwatch()..start();
 
     // Use existing RecipeScraper with detailed result
-    final extraction = extractRecipeFromHtmlDetailed(context.sanitizedContent);
+    final page = html_parser.parse(context.sanitizedContent);
+    final extraction = extractRecipeFromDocument(page);
 
     if (extraction.data == null) {
       if (extraction.hadStructuredData) {
@@ -89,7 +93,7 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
     context.jsonLdData = data;
 
     // Convert schema.org data to ParsedRecipe
-    final recipe = await _convertToRecipe(data, context);
+    final recipe = await _convertToRecipe(data, context, page);
 
     if (recipe == null) {
       return TierResult.failure(
@@ -110,6 +114,7 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
   Future<ParsedRecipe?> _convertToRecipe(
     Map<String, dynamic> data,
     ParsingContext context,
+    Document page,
   ) async {
     // Extract title
     final title = _extractTitle(data);
@@ -119,10 +124,10 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
     final portions = _extractPortions(data);
 
     // Extract ingredients
-    final ingredients = await _extractIngredients(data, context);
+    final ingredients = await _extractIngredients(data, context, page);
 
     // Extract instructions
-    final instructions = _extractInstructions(data);
+    final instructions = _extractInstructions(data, page);
 
     // Extract time
     final totalTime = _extractTotalTime(data);
@@ -215,6 +220,7 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
   Future<FieldResult<List<ParsedIngredient>>> _extractIngredients(
     Map<String, dynamic> data,
     ParsingContext context,
+    Document page,
   ) async {
     final rawIngredients = data['recipeIngredient'];
 
@@ -234,7 +240,7 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
     // stamp the group onto the lines that follow. Fail-open: every uncertain
     // line stays an ingredient (a false heading would drop an allergen-bearing
     // line from tagging — the one direction we must never err).
-    final (lines, sections) = _splitHeadings(rawLines);
+    final (lines, sections) = _splitHeadings(rawLines, page);
 
     final parsed = await _ingredientStrategy.parseLines(
       lines,
@@ -247,7 +253,10 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
   /// section labels). Heading entries are removed from the returned lines and
   /// set as the current group for subsequent lines. A trailing heading (no
   /// ingredient follows) is dropped entirely — it groups nothing.
-  (List<String>, List<String?>) _splitHeadings(List<String> rawLines) {
+  (List<String>, List<String?>) _splitHeadings(
+    List<String> rawLines,
+    Document page,
+  ) {
     // The kill switch turns off GROUPING. A block title is not a group and
     // is never an ingredient, so it leaves the list on both sides of it.
     if (!isSectionCaptureEnabled) {
@@ -261,8 +270,9 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
     }
     final lines = <String>[];
     final sections = <String?>[];
+    final onPage = _pageHeadings(page, rawLines);
     String? current;
-    for (final line in rawLines) {
+    for (final (i, line) in rawLines.indexed) {
       final role = LineRoles.of(line);
       switch (role.kind) {
         case LineRoleKind.blockMarker:
@@ -275,6 +285,8 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
           // the row unmatched.
           lines.add(role.label!);
           sections.add(current);
+        case LineRoleKind.undecided when onPage.contains(i):
+          current = line;
         case LineRoleKind.undecided:
           lines.add(line);
           sections.add(current);
@@ -282,6 +294,13 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
     }
     return (lines, sections);
   }
+
+  /// Entries the page itself draws as group headings (BUT-2621). Each must
+  /// also pass the shared rule for a colon-terminated heading.
+  Set<int> _pageHeadings(Document page, List<String> lines) => {
+    for (final i in entriesShownAsHeadings(page, lines))
+      if (LineRoles.of('${lines[i]}:').kind == LineRoleKind.heading) i,
+  };
 
   /// Stamps detected groups onto the parsed ingredients, index-aligned.
   /// Fails open on any length mismatch (a parser that merged/dropped lines):
@@ -310,7 +329,10 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
     );
   }
 
-  FieldResult<List<String>> _extractInstructions(Map<String, dynamic> data) {
+  FieldResult<List<String>> _extractInstructions(
+    Map<String, dynamic> data,
+    Document page,
+  ) {
     final rawInstructions = data['recipeInstructions'];
 
     if (rawInstructions == null) {
@@ -328,7 +350,14 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
           .toList();
       instructions.addAll(lines);
     } else if (rawInstructions is List || rawInstructions is Map) {
-      instructions.addAll(recipeInstructionTexts(rawInstructions));
+      final steps = recipeInstructionTexts(rawInstructions);
+      final headings = isSectionCaptureEnabled
+          ? _pageHeadings(page, steps)
+          : const <int>{};
+      instructions.addAll([
+        for (final (i, step) in steps.indexed)
+          if (!headings.contains(i)) step,
+      ]);
     }
 
     if (instructions.isEmpty) {

@@ -18,6 +18,8 @@
 /// - `totalTime` falls back to prep+cook when missing.
 /// - Cuisine/category accept string or first element of List.
 
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -109,6 +111,25 @@ $jsonLdLiteral
 <body><h1>Recipe page</h1></body>
 </html>
 ''';
+}
+
+/// A recipe page whose JSON-LD lists [ingredients] and [steps] flat, with
+/// [body] as what the reader sees.
+String pageWithGroups({
+  required List<String> ingredients,
+  required String body,
+  List<String> steps = const ['Blanda.'],
+}) {
+  final data = jsonEncode({
+    '@type': 'Recipe',
+    'name': 'Gratäng',
+    'recipeIngredient': ingredients,
+    'recipeInstructions': [
+      for (final step in steps) {'@type': 'HowToStep', 'text': step},
+    ],
+  });
+  return '<html><head><script type="application/ld+json">$data</script></head>'
+      '<body>$body</body></html>';
 }
 
 ParsingContext urlContextFor(
@@ -1037,6 +1058,184 @@ void main() {
         );
       },
     );
+
+    // BUT-2621. The page is fabricated: koket.se material may not be stored
+    // in the repo (see koket_test_data.dart).
+    group('headings only the page itself shows as headings', () {
+      Future<List<String?>> sectionsOf(String html) async {
+        final result = await tier.parse(urlContextFor(html));
+        return result.recipe!.ingredients.value!.map((i) => i.section).toList();
+      }
+
+      final entries = [
+        '2 dl grädde',
+        'Zucchini',
+        '3 zucchini',
+        'salt',
+        'Svampsås',
+        '200 g svamp',
+        'smör',
+      ];
+      final groupedPage = pageWithGroups(
+        ingredients: entries,
+        steps: ['Skiva zucchinin.', 'Svampsås', 'Stek svampen i smör.'],
+        body: '''
+<h2>Ingredienser</h2>
+<div><ul><li><span>2 dl grädde</span></li><li class="ad"></li></ul></div>
+<div><h3>Zucchini</h3><ul><li>3 zucchini</li><li>salt</li></ul></div>
+<div><h3>Svampsås</h3><ul><li>200 g svamp</li><li>smör</li></ul></div>
+<h2>Gör så här</h2>
+<ol><li>Skiva zucchinin.</li></ol>
+<h3>Svampsås</h3>
+<ol><li>Stek svampen i smör.</li></ol>''',
+      );
+
+      test('they name the group and leave the rows', () async {
+        expect(await sectionsOf(groupedPage), [
+          null,
+          'Zucchini',
+          'Zucchini',
+          'Svampsås',
+          'Svampsås',
+        ]);
+        expect(strategy.receivedLines, [
+          '2 dl grädde',
+          '3 zucchini',
+          'salt',
+          '200 g svamp',
+          'smör',
+        ]);
+      });
+
+      test('they leave the steps', () async {
+        final result = await tier.parse(urlContextFor(groupedPage));
+
+        expect(result.recipe!.instructions.value, [
+          'Skiva zucchinin.',
+          'Stek svampen i smör.',
+        ]);
+      });
+
+      test('a heading text that is also a list row stays a row', () async {
+        await sectionsOf(
+          pageWithGroups(
+            ingredients: ['salt', 'Ostsås', '2 dl vin', 'Ostsås'],
+            body: '''
+<ul><li>salt</li></ul>
+<h3>Ostsås</h3><ul><li>2 dl vin</li><li>Ostsås</li></ul>''',
+          ),
+        );
+
+        expect(strategy.receivedLines, [
+          'salt',
+          'Ostsås',
+          '2 dl vin',
+          'Ostsås',
+        ]);
+      });
+
+      test('a heading that is the first entry names its group, whatever list '
+          'stands above it on the page', () async {
+        final sections = await sectionsOf(
+          pageWithGroups(
+            ingredients: ['Svampsås', '200 g svamp', 'smör'],
+            body: '''
+<nav><ul><li>Recept</li><li>Kockar</li></ul></nav>
+<h3>Svampsås</h3><ul><li>200 g svamp</li><li>smör</li></ul>''',
+          ),
+        );
+
+        expect(strategy.receivedLines, ['200 g svamp', 'smör']);
+        expect(sections, ['Svampsås', 'Svampsås']);
+      });
+
+      test('a heading text that is a list row in other casing stays a '
+          'row', () async {
+        await sectionsOf(
+          pageWithGroups(
+            ingredients: ['salt', 'Ostsås', '2 dl vin', 'ostsås'],
+            body: '''
+<ul><li>salt</li></ul>
+<h3>Ostsås</h3><ul><li>2 dl vin</li><li>ostsås</li></ul>''',
+          ),
+        );
+
+        expect(strategy.receivedLines, [
+          'salt',
+          'Ostsås',
+          '2 dl vin',
+          'ostsås',
+        ]);
+      });
+
+      test('a row that shares a heading name stays when the structured data '
+          'leaves the headings out', () async {
+        await sectionsOf(
+          pageWithGroups(
+            ingredients: ['vin', 'Räkor', 'dill'],
+            body: '''
+<ul><li>1 dl vin</li><li>200 g räkor</li></ul>
+<h3>Räkor</h3><ul><li>dill</li></ul>''',
+          ),
+        );
+
+        expect(strategy.receivedLines, ['vin', 'Räkor', 'dill']);
+      });
+
+      test('a heading whose first row is not the next entry leaves its text '
+          'a row', () async {
+        await sectionsOf(
+          pageWithGroups(
+            ingredients: ['salt', 'Räkor', 'dill'],
+            body: '''
+<ul><li>salt</li></ul>
+<h3>Räkor</h3><ul><li>olja</li></ul>''',
+          ),
+        );
+
+        expect(strategy.receivedLines, ['salt', 'Räkor', 'dill']);
+      });
+
+      test('a gluten or ingredient word stays a row', () async {
+        await sectionsOf(
+          pageWithGroups(
+            ingredients: ['Vetemjöl', 'jäst', 'Mjölk', 'socker'],
+            body: '''
+<h3>Vetemjöl</h3><ul><li>jäst</li></ul>
+<h3>Mjölk</h3><ul><li>socker</li></ul>''',
+          ),
+        );
+
+        expect(strategy.receivedLines, ['Vetemjöl', 'jäst', 'Mjölk', 'socker']);
+      });
+
+      test('a page without section headings is unchanged', () async {
+        final sections = await sectionsOf(
+          pageWithGroups(
+            ingredients: entries,
+            steps: ['Skiva zucchinin.', 'Svampsås', 'Stek svampen i smör.'],
+            body: '<h2>Ingredienser</h2><ul><li>2 dl grädde</li></ul>',
+          ),
+        );
+
+        expect(strategy.receivedLines, entries);
+        expect(sections, everyElement(isNull));
+      });
+
+      test('the kill switch turns them off, steps included', () async {
+        final flags = _MockFeatureFlags();
+        when(
+          () => flags.isEnabled(FeatureFlags.ingredientSectionCapture),
+        ).thenReturn(false);
+        final result = await SchemaOrgTier(
+          ingredientStrategy: strategy,
+          getFeatureFlags: () => flags,
+        ).parse(urlContextFor(groupedPage));
+
+        expect(strategy.receivedLines, entries);
+        expect(result.recipe!.instructions.value, contains('Svampsås'));
+      });
+    });
 
     group('kill switch OFF', () {
       setUp(() {
