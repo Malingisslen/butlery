@@ -18,7 +18,9 @@
 import { evaluateSendGate } from "../shared/notification-gate";
 import { classifyImportance } from "../shared/notification-importance";
 import { __resetRcFlagsCacheForTests } from "../shared/notification-rc-flags";
-import { isInWindow, localHourMinute, QuietHoursConfig } from "../shared/quiet-hours";
+import { isInWindow, localHourMinute, QuietHoursConfig,
+  nextWindowEndUtc,
+} from "../shared/quiet-hours";
 
 interface EnqueueCall {
   userId: string;
@@ -288,6 +290,23 @@ async function unitInWindowWrap(): Promise<void> {
   record("isInWindow handles wrap-around 22:00→08:00 at 00:30", ok);
 }
 
+/** The push must go out when the window ends, whatever minute it was sent. */
+function unitNextWindowEnd(): void {
+  const cases: [string, string, { hour: number; minute: number }, string][] = [
+    ["sent at 22:03, ends 08:00", "2026-01-15T21:03:00Z", { hour: 8, minute: 0 }, "2026-01-16T07:00:00.000Z"],
+    ["sent at 23:59:30, ends 08:00", "2026-01-15T22:59:30Z", { hour: 8, minute: 0 }, "2026-01-16T07:00:00.000Z"],
+    ["sent at 00:30, ends 07:15", "2026-01-15T23:30:00Z", { hour: 7, minute: 15 }, "2026-01-16T06:15:00.000Z"],
+    ["sent at 07:59, ends 08:00", "2026-01-16T06:59:00Z", { hour: 8, minute: 0 }, "2026-01-16T07:00:00.000Z"],
+    ["the night summer time starts", "2026-03-28T21:03:00Z", { hour: 8, minute: 0 }, "2026-03-29T06:00:00.000Z"],
+    ["the night summer time ends", "2026-10-24T20:03:00Z", { hour: 8, minute: 0 }, "2026-10-25T07:00:00.000Z"],
+    ["an end the clock skips", "2026-03-28T21:03:00Z", { hour: 2, minute: 30 }, "2026-03-29T01:30:00.000Z"],
+  ];
+  for (const [name, now, end, expected] of cases) {
+    const got = nextWindowEndUtc(new Date(now), end, "Europe/Stockholm").toISOString();
+    record(`window end: ${name}`, got === expected, `got ${got}, expected ${expected}`);
+  }
+}
+
 async function runAll(): Promise<void> {
   console.log("BUT-647: Quiet-hours server-side gate tests\n");
   console.log("============================================\n");
@@ -300,6 +319,7 @@ async function runAll(): Promise<void> {
   await testCase7RcFlagDisabledDrops();
   testBut2400AppTypes();
   await unitInWindowWrap();
+  unitNextWindowEnd();
 
   console.log(
     `\n${totalRun - totalFailed}/${totalRun} passed` +

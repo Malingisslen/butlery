@@ -16,7 +16,9 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/household_service.dart';
+import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
 import 'package:butlery/services/menu/seen_changes_store.dart';
+import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/menu_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
@@ -31,6 +33,7 @@ import '../../infrastructure/helpers/own_preferences_stub.dart';
 import '../../infrastructure/mocks/production_mocks.dart';
 import '../../infrastructure/mocks/service_mocks.dart';
 import '../../test_support/base_unit_test.dart';
+import '../../test_support/week_wish_fixtures.dart';
 import 'household_week_harness.dart';
 
 class _MockHouseholdService extends Mock implements HouseholdService {}
@@ -85,11 +88,21 @@ void main() {
 
   /// Opens Monday's middag dish sheet on a household week where [cookId]
   /// cooks the dish and the pool holds a quick and a slow recipe.
-  Future<void> openSheetCookedBy(WidgetTester tester, String cookId) async {
+  Future<void> openSheetCookedBy(
+    WidgetTester tester,
+    String cookId, {
+    List<Recipe>? pool,
+    String? wish,
+  }) async {
     poolRecipes.setRecipeState(
       isInitialized: true,
-      recipes: [recipe('quick', 20), recipe('slow', 90)],
+      recipes: pool ?? [recipe('quick', 20), recipe('slow', 90)],
     );
+    final wishes = WeekWishes(
+      currentUserId: () => 'me',
+      loadLexicon: () => const CodeLexiconProvider().load(),
+    );
+    TestServiceLocator.registerSingleton<WeekWishes>(wishes);
     final service = HouseholdWeekService();
     addTearDown(service.writes.close);
     final plan = hhWeek([
@@ -109,6 +122,9 @@ void main() {
     );
     addTearDown(vm.dispose);
     await vm.loadWeek(hhNow);
+    if (wish != null) {
+      await wishes.record(vm.plan!.weekStartDate, wish, adds: false);
+    }
     final household = HouseholdWeekViewModel(
       loadRoster: () async => roster,
       currentUserId: () => 'me',
@@ -160,6 +176,54 @@ void main() {
 
       expect(swap('quick'), findsOneWidget);
       expect(swap('slow'), findsOneWidget);
+      await hhLeave(tester);
+    });
+  });
+
+  // BUT-2628: "Byt mot" follows what the week was asked to be.
+  testWidgets('a week wished "utan nötter" never offers the cashew wok', (
+    tester,
+  ) async {
+    await withClock(Clock.fixed(hhNow), () async {
+      await openSheetCookedBy(
+        tester,
+        'erik',
+        pool: [cashewWok(), safeVeg()],
+        wish: 'utan nötter',
+      );
+
+      expect(swap('safe'), findsOneWidget, reason: 'the pool read worked');
+      expect(swap('cashew'), findsNothing);
+      expect(find.text(cashewTitle), findsNothing);
+      await hhLeave(tester);
+    });
+  });
+
+  testWidgets('without a wish the same pool offers the cashew wok', (
+    tester,
+  ) async {
+    await withClock(Clock.fixed(hhNow), () async {
+      await openSheetCookedBy(tester, 'erik', pool: [cashewWok(), safeVeg()]);
+
+      expect(swap('cashew'), findsOneWidget);
+      await hhLeave(tester);
+    });
+  });
+
+  testWidgets('"vegetariskt, max 30 min" offers no meat and nothing slow', (
+    tester,
+  ) async {
+    await withClock(Clock.fixed(hhNow), () async {
+      await openSheetCookedBy(
+        tester,
+        'erik',
+        pool: [meatDish(), slowVeg(), safeVeg()],
+        wish: 'vegetariskt, max 30 min',
+      );
+
+      expect(swap('safe'), findsOneWidget);
+      expect(swap('meat'), findsNothing);
+      expect(swap('slow'), findsNothing);
       await hhLeave(tester);
     });
   });

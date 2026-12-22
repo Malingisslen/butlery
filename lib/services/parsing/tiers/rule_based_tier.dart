@@ -135,12 +135,14 @@ class RuleBasedTier extends ParsingTier with QualityScoring {
 
     // Defense-in-depth: reject nav garbage from URL sources.
     // Real ingredients nearly always have quantities; nav text never does.
+    // Asked of the classifier's own rows, without the ones [IngredientBlock]
+    // added.
     if (context.source == ImportSource.url &&
-        structure.ingredients.length > 3) {
-      final linesWithQuantity = structure.ingredients
+        structure.classifierRows.length > 3) {
+      final linesWithQuantity = structure.classifierRows
           .where((l) => l.contains(RegExp(r'\d')))
           .length;
-      if (linesWithQuantity / structure.ingredients.length < 0.4) {
+      if (linesWithQuantity / structure.classifierRows.length < 0.4) {
         return null;
       }
     }

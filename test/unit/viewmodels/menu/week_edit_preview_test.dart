@@ -13,12 +13,16 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
+import 'package:butlery/services/menu/parser/menu_constraint_parser.dart';
+import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/tagging/tag_generator.dart'
     show kTagGeneratorVersion;
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/week_edit_preview.dart';
 
 import '../../../infrastructure/factories/recipe_factory.dart';
+import '../../../test_support/week_wish_fixtures.dart';
 
 Recipe _recipe(
   String id, {
@@ -95,6 +99,7 @@ void main() {
     List<Recipe> recipes, {
     MealAllergenScope? scope,
     WeeklyMenuPlan? plan,
+    WeekWish wish = WeekWish.none,
   }) {
     final byId = {
       for (final r in [...recipes, lasagne, onWed]) r.id: r,
@@ -106,6 +111,7 @@ void main() {
       recipeFor: (id) => byId[id],
       scope: scope,
       now: _monday,
+      wish: wish,
       random: Random(1),
     );
   }
@@ -306,6 +312,76 @@ void main() {
         ['nutfree'],
       );
     });
+  });
+
+  group('the week\'s wish binds the suggestions (BUT-2628)', () {
+    late WeekWish nutFree;
+    setUpAll(() async {
+      final lexicon = await const CodeLexiconProvider().load();
+      nutFree = WeekWish([MenuConstraintParser.parse('utan nötter', lexicon)]);
+    });
+
+    test('a dish asked for by kind is not offered with nuts', () {
+      final nutty = wishRecipe(
+        'nutty',
+        title: 'Pasta med cashewnötter',
+        nuts: TriState.contains,
+        tags: {'pasta-dish'},
+      );
+      final plain = wishRecipe('plain', tags: {'pasta-dish'});
+      final ids = [
+        for (final c
+            in (build(tuesdayPasta, [nutty, plain], wish: nutFree)
+                    as SwapPreview)
+                .candidates)
+          c.recipe.id,
+      ];
+      expect(ids, ['plain']);
+      expect(
+        build(tuesdayPasta, [nutty], wish: nutFree),
+        isA<NoMatchPreview>(),
+      );
+    });
+
+    List<String> suggested(WeekEditPreview preview) => switch (preview) {
+      SwapPreview(:final candidates) => [
+        for (final c in candidates) c.recipe.id,
+      ],
+      NoMatchPreview(:final suggestions) => [
+        for (final c in suggestions) c.recipe.id,
+      ],
+      _ => fail('no suggestions: $preview'),
+    };
+
+    for (final (name, request) in const [
+      ('no dish named', SwapRequest(day: DayOfWeek.tue, slot: MealSlot.middag)),
+      (
+        'no own recipe matches',
+        SwapRequest(
+          day: DayOfWeek.tue,
+          slot: MealSlot.middag,
+          unreadWords: ['sushi'],
+          dishText: 'sushi',
+        ),
+      ),
+    ]) {
+      test('$name: the cashew wok is not suggested', () {
+        final scope = MealAllergenScope(
+          household: UserAllergenPreferences.none,
+        );
+        final pool = [cashewWok(), safeVeg()];
+
+        expect(
+          suggested(build(request, pool, scope: scope)),
+          contains('cashew'),
+          reason: 'without the wish it is one of the suggestions',
+        );
+        expect(
+          suggested(build(request, pool, scope: scope, wish: nutFree)),
+          ['safe'],
+        );
+      });
+    }
   });
 
   group('no dish named', () {

@@ -19,12 +19,17 @@
  *
  * Region: inherits europe-west1 via `setGlobalOptions` in index.ts.
  * Idempotent: re-invocation when already friends does not double-count.
+ *
+ * A request is consent ONCE (BUT-2623): removing a friend leaves the accepted
+ * row behind, so a spent request never creates a friend doc.
  */
 
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions/logger";
 import { FieldValue, Firestore, getFirestore } from "firebase-admin/firestore";
 import { assertNotGuest } from "../shared/caller-eligibility";
+import { Collections } from "../shared/collections";
+import { isValidDocId } from "../shared/valid-doc-id";
 
 const db = getFirestore();
 
@@ -58,13 +63,24 @@ export const acceptFriendRequest = onCall<AcceptFriendRequestRequest>(
   },
 );
 
+/** Other unanswered requests between the two that one accept closes, each way. */
+const MAX_CLOSED_DUPLICATES = 50;
+
+function notPending(): HttpsError {
+  return new HttpsError(
+    "failed-precondition",
+    "Friend request is no longer pending.",
+  );
+}
+
 /**
- * DI core — exposed for unit tests with a fake Firestore.
+ * DI core — exposed for the emulator integration test.
  *
- * Validates the request (exists, pending, addressed to the caller), then in a
- * single transaction writes any missing friend docs, marks the request
- * accepted, and increments `friendsCount` only when BOTH docs are newly
- * created (so a partial-state recovery or re-accept never inflates counts).
+ * Validates the request (a pending friend request addressed to the caller, no
+ * block either way), then in a single transaction writes any missing friend
+ * docs, marks the request accepted, closes the pair's other unanswered friend
+ * requests, and increments `friendsCount` only when BOTH docs are newly
+ * created.
  */
 export async function acceptFriendRequestWithDeps(
   database: Firestore,
@@ -79,11 +95,16 @@ export async function acceptFriendRequestWithDeps(
       throw new HttpsError("not-found", "Friend request not found.");
     }
     const data = requestSnap.data() ?? {};
-    const fromUserId = data.fromUserId as string | undefined;
-    const toUserId = data.toUserId as string | undefined;
-    const status = data.status as string | undefined;
+    const fromUserId = data.fromUserId as unknown;
+    const toUserId = data.toUserId as unknown;
+    const status = data.status as unknown;
 
-    if (!fromUserId || !toUserId) {
+    // A group invitation or a recipe request is not consent to a friendship.
+    if (
+      data.type !== "friend" ||
+      !isValidDocId(fromUserId) ||
+      !isValidDocId(toUserId)
+    ) {
       throw new HttpsError("failed-precondition", "Malformed friend request.");
     }
     // The consent gate the old rule lacked: only the recipient may accept.
@@ -93,14 +114,8 @@ export async function acceptFriendRequestWithDeps(
         "Only the recipient can accept this request.",
       );
     }
-    // `accepted` is allowed through for idempotent re-accept (e.g. a
-    // double-tap — callables are not auto-retried, but the user can fire twice).
-    // Only rejected/expired requests are a hard precondition failure.
     if (status !== "pending" && status !== "accepted") {
-      throw new HttpsError(
-        "failed-precondition",
-        "Friend request is no longer pending.",
-      );
+      throw notPending();
     }
 
     const fromFriendRef = database
@@ -113,21 +128,48 @@ export async function acceptFriendRequestWithDeps(
     const toProfileRef = database.collection("public_profiles").doc(toUserId);
 
     // All reads before any write (Firestore transaction requirement).
-    const [fromFriendSnap, toFriendSnap, fromProfileSnap, toProfileSnap] =
-      await Promise.all([
-        tx.get(fromFriendRef),
-        tx.get(toFriendRef),
-        tx.get(fromProfileRef),
-        tx.get(toProfileRef),
-      ]);
-
+    const [fromFriendSnap, toFriendSnap] = await Promise.all([
+      tx.get(fromFriendRef),
+      tx.get(toFriendRef),
+    ]);
     const alreadyFriends = fromFriendSnap.exists && toFriendSnap.exists;
 
-    // Idempotent re-accept: already accepted AND already friends → no-op
-    // success. Never re-writes or double-counts. (A partial state — accepted
-    // but a friend doc missing — falls through below and self-heals.)
-    if (status === "accepted" && alreadyFriends) {
-      return { success: true, alreadyFriends: true };
+    // A repeated tap answers success. With either doc gone the friendship has
+    // been ended, and one doc proves nothing: the caller can write the one in
+    // their own list.
+    if (status === "accepted") {
+      if (alreadyFriends) return { success: true, alreadyFriends: true };
+      throw notPending();
+    }
+
+    const requests = database.collection(Collections.socialRequests);
+    const unansweredBetween = (from: string, to: string) => tx.get(
+      requests
+        .where("fromUserId", "==", from)
+        .where("toUserId", "==", to)
+        .where("type", "==", "friend")
+        .where("status", "==", "pending")
+        .limit(MAX_CLOSED_DUPLICATES),
+    );
+    const blocks = database.collection(Collections.blocks);
+    const [
+      blockedByRecipient,
+      blockedBySender,
+      fromProfileSnap,
+      toProfileSnap,
+      sameWay,
+      otherWay,
+    ] = await Promise.all([
+      tx.get(blocks.doc(`${toUserId}_${fromUserId}`)),
+      tx.get(blocks.doc(`${fromUserId}_${toUserId}`)),
+      tx.get(fromProfileRef),
+      tx.get(toProfileRef),
+      unansweredBetween(fromUserId, toUserId),
+      unansweredBetween(toUserId, fromUserId),
+    ]);
+    // Same answer as for a spent request: the reply must not reveal a block.
+    if (blockedByRecipient.exists || blockedBySender.exists) {
+      throw notPending();
     }
 
     const fromName = (
@@ -150,12 +192,16 @@ export async function acceptFriendRequestWithDeps(
       created++;
     }
 
-    // Mark accepted regardless (idempotent — already-pending is the only path
-    // that reaches here; re-running sets the same value).
     tx.update(requestRef, {
       status: "accepted",
       respondedAt: now,
     });
+    // Left unanswered, a duplicate or a crossed request would still be valid
+    // after the friendship has been ended.
+    for (const other of [...sameWay.docs, ...otherWay.docs]) {
+      if (other.id === requestId) continue;
+      tx.update(other.ref, { status: "expired", expiredAt: now });
+    }
 
     // Only bump counts when the friendship is genuinely new on both sides.
     // set(merge) rather than update: a missing public_profiles doc (early-beta

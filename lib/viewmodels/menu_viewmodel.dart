@@ -847,6 +847,7 @@ class MenuViewModel extends BaseViewModel {
       category,
       menu,
       scope: _scope,
+      prompt: lastPrompt,
     );
     if (result.recipe == null) {
       _stateManager.setError(

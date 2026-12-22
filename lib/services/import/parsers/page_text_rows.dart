@@ -40,6 +40,21 @@ abstract final class PageTextRows {
         (_leadingAmount.hasMatch(text) && namesFood(text));
   }
 
+  /// Whether [line] is a row by its own form: it opens on an amount, and a
+  /// unit or a known food follows. "87 kommentarer" does not.
+  static bool opensWithAmountOfFood(String line) {
+    final text = line.trim().replaceFirst(_bullet, '');
+    return _leadingAmount.hasMatch(text) &&
+        // "750 ml", "12 st": an amount of nothing.
+        _letter.hasMatch(text.replaceFirst(_amountAndUnit, '')) &&
+        !_price.hasMatch(text) &&
+        isMeasuredRow(text);
+  }
+
+  static final _letter = RegExp(r'\p{L}', unicode: true);
+
+  static final _bullet = RegExp(r'^[•*–-]\s*');
+
   /// Whether [line] names a food the app's word lists know. A no means only
   /// that the lists do not know it, so it is never a reason to drop a row.
   static bool namesFood(String line) {
@@ -111,6 +126,7 @@ abstract final class PageTextRows {
     return _pageWords.contains(lower) ||
         _skipLink.hasMatch(lower) ||
         _counter.hasMatch(lower) ||
+        _price.hasMatch(line.trim()) ||
         HeadingWordLists.isPageFurniture(lower) ||
         HeadingWordLists.recipeTrailerKind(lower) == RecipeTrailerKind.end;
   }
@@ -150,6 +166,33 @@ abstract final class PageTextRows {
     'nollställ alla filter',
     'alla',
     'gör som',
+    // A recipe card's difficulty and meal.
+    'enkel',
+    'lätt',
+    'medel',
+    'medelsvår',
+    'svår',
+    'avancerad',
+    'frukost',
+    'brunch',
+    'lunch',
+    'middag',
+    'mellanmål',
+    'förrätt',
+    'förrätter',
+    'varmrätt',
+    'varmrätter',
+    'huvudrätt',
+    'huvudrätter',
+    'efterrätt',
+    'efterrätter',
+    'minska',
+    'öka',
+    'portioner',
+    'antal portioner',
+    'håll skärmen tänd',
+    'lägg i inköpslista',
+    'lägg i inköpslistan',
     'skribent',
     'skribenter',
     'cookies',
@@ -174,6 +217,13 @@ abstract final class PageTextRows {
   /// A number or a sign alone. Not every line without letters: an emoji can
   /// stand for a food.
   static final _counter = RegExp(r'^[\d\s.,:+/()–-]+$');
+
+  /// "24,95 kr", "49,90 kr/kg", "3,95 krNuvarande pris". Not "2 kr salt",
+  /// which is a misread "krm".
+  static final _price = RegExp(
+    r'^\d[\d\s.,]*kr(?=$|\s*/|\p{Lu})',
+    unicode: true,
+  );
 
   static bool _isContactLine(String line) {
     final text = line.trim();

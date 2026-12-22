@@ -63,6 +63,7 @@ import 'package:butlery/repositories/interfaces/ratings_repository.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/unified/unified_menu_service.dart';
 import 'package:butlery/services/recipe/recipe_cooking_service.dart';
+import 'package:butlery/services/recipe/recipe_photo_copier.dart';
 import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/import/spoken_text_reimport_strategy.dart';
 import 'package:butlery/services/import/parser_shadow_sampler.dart';
@@ -78,6 +79,7 @@ import 'package:butlery/services/menu/parser/firestore_lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/repositories/firebase/firebase_menu_lexicon_repository.dart';
 import 'package:butlery/services/menu/usual_week_days.dart';
+import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/menu/group_weekly_menu_plan_service.dart';
 import 'package:butlery/services/unified/operations/realtime_group_menu/realtime_group_menu_module.dart';
@@ -215,6 +217,7 @@ class ContentModule implements DIModule {
     ImportManager,
     ParserShadowSampler,
     RecipeCookingService,
+    RecipePhotoCopier,
     MenuService,
     WeeklyMenuPlanRepository,
     WeeklyMenuPlanService,
@@ -349,8 +352,20 @@ class ContentModule implements DIModule {
           if (!app.isRegistered<WeeklyMenuPlanService>()) return;
           await app<WeeklyMenuPlanService>().removeRecipeFromAllPlans(recipeId);
         },
+        getPhotoCopier: () => container<RecipePhotoCopier>(),
       ),
       dispose: (s) => s.dispose(),
+    );
+
+    // BUT-2618: a copied recipe gets its own photo files.
+    container.registerLazySingleton<RecipePhotoCopier>(
+      () => RecipePhotoCopier(
+        storage: app<StorageRepository>(),
+        client: app<http.Client>(),
+        isOnline: () => container.isRegistered<OfflineService>()
+            ? container<OfflineService>().isOnline
+            : true,
+      ),
     );
 
     container.registerLazySingleton<ImportManager>(
@@ -747,6 +762,17 @@ class ContentModule implements DIModule {
           currentUserId: () => container.isRegistered<PermissionService>()
               ? container<PermissionService>().currentUserId
               : null,
+        ),
+      );
+
+      // BUT-2628: what each week was asked to be, kept on the device; the uid
+      // only keys that local storage.
+      container.registerLazySingleton<WeekWishes>(
+        () => WeekWishes(
+          currentUserId: () => container.isRegistered<PermissionService>()
+              ? container<PermissionService>().currentUserId
+              : null,
+          loadLexicon: () => container<LexiconProvider>().load(),
         ),
       );
 

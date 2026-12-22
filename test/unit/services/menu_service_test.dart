@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/services/menu_service.dart';
 import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
+import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
@@ -17,6 +18,7 @@ import 'package:butlery/services/menu/protein_category.dart';
 import 'package:butlery/services/tagging/phases/tag_phase1_nutrition.dart';
 
 import '../../test_support/base_unit_test.dart';
+import '../../test_support/week_wish_fixtures.dart';
 import '../../infrastructure/factories/recipe_factory.dart';
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/helpers/correction_reader.dart';
@@ -2006,5 +2008,79 @@ void main() {
         }
       },
     );
+  });
+
+  group('MenuService variety swap keeps the whole wish (BUT-2628)', () {
+    MenuService service() => MenuService(
+      lexiconProvider: const CodeLexiconProvider(),
+      random: Random(1),
+    );
+
+    ParsedMenuRequest three(RecipeConstraint constraint) => ParsedMenuRequest(
+      slotRequests: [
+        SlotRequest(mealType: 'middag', subRequests: [constraint]),
+      ],
+      globalAllergenAvoid: const {},
+      globalDietaryRequire: const {},
+      dayPins: const [],
+      trace: const ExtractionTrace(),
+      rawPrompt: '3 middagar',
+    );
+
+    Future<Set<String>> dinners(
+      RecipeConstraint constraint,
+      List<Recipe> pool,
+    ) async {
+      final menu = await service().generateMenuFromParsedRequest(
+        three(constraint),
+        pool,
+      );
+      return {for (final r in menu['middag']!) r.id};
+    }
+
+    // Three of one cuisine is one too many, so the swap looks for a fourth.
+    final italians = [
+      for (var i = 0; i < 3; i++)
+        wishRecipe('it$i', minutes: 20, tags: {'italiensk', 'pasta-dish'}),
+    ];
+    const quick = RecipeConstraint(count: 3, maxTimeMinutes: 30);
+    const pasta = RecipeConstraint(count: 3, requiredTags: {'pasta-dish'});
+
+    test('never swaps in a dish over the time limit', () async {
+      final ids = await dinners(quick, [
+        ...italians,
+        wishRecipe('slow', minutes: 90),
+      ]);
+      expect(ids, {'it0', 'it1', 'it2'});
+    });
+
+    test('never swaps in a dish without the asked-for tag', () async {
+      final ids = await dinners(pasta, [...italians, wishRecipe('plain')]);
+      expect(ids, {'it0', 'it1', 'it2'});
+    });
+
+    test('a dish that meets the wish still gets in', () async {
+      final ids = await dinners(quick, [
+        ...italians,
+        wishRecipe('slow', minutes: 90),
+        wishRecipe('quick'),
+      ]);
+      expect(ids, contains('quick'));
+      expect(ids, isNot(contains('slow')));
+    });
+
+    test('an untagged recipe is not picked for a vegetarian week', () async {
+      final menu = await service().generateMenuFromPrompt(
+        'vegetariskt',
+        [
+          wishRecipe('veg1'),
+          wishRecipe('veg2'),
+          wishRecipe('untagged', tagged: false),
+          meatDish(),
+        ],
+        scope: const MenuWeekScope(dinnerDays: {1, 2, 3, 4}, fromWeekday: 1),
+      );
+      expect({for (final r in menu['middag']!) r.id}, {'veg1', 'veg2'});
+    });
   });
 }

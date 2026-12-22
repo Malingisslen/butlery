@@ -9,6 +9,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/ingredients/ingredient_identity.dart';
 import 'package:butlery/services/pantry/pantry_unit_factor.dart';
 import 'package:butlery/services/shopping/menu_shopping_aggregator.dart';
+import 'package:butlery/services/shopping/shopping_line_cleaner.dart';
 import 'package:butlery/utils/text/unit_definitions.dart';
 
 /// One pantry row and how much of it, in the row's own unit, a cooked
@@ -70,15 +71,22 @@ class CookedPantryPlan {
       final need = row.amount;
       if (need == null || need <= 0) continue;
       final key = IngredientIdentity.nameKey(row.name);
-      final id = row.ingredientId;
       final stock = [
         for (final item in pantry)
           if (!taken.contains(item.id) &&
               !item.isStaple &&
               (item.quantity ?? 0) > 0 &&
               item.expiryStatus != PantryExpiryStatus.expired &&
-              (IngredientIdentity.nameKey(item.ingredientName) == key ||
-                  (id != null && item.ingredientId == id)))
+              (IngredientIdentity.nameKey(
+                        ShoppingLineCleaner.clean(item.ingredientName).name,
+                      ) ==
+                      key ||
+                  IngredientIdentity.sameId(
+                    row.name,
+                    row.ingredientId,
+                    item.ingredientName,
+                    item.ingredientId,
+                  )))
             item,
       ]..sort(_soonestFirst);
 
@@ -86,7 +94,10 @@ class CookedPantryPlan {
       for (final item in stock) {
         if (rest <= 0) break;
         final perRowUnit = PantryUnitFactor.unitsOfToPerFrom(
-          UnitDefinitions.canonical(item.unit),
+          ShoppingLineCleaner.clean(
+            item.ingredientName,
+            unit: UnitDefinitions.canonical(item.unit),
+          ).unit,
           row.unit,
         );
         if (perRowUnit == null) continue;

@@ -54,29 +54,34 @@ class FriendsFirebaseSyncOperations {
   /// Update friend request status in Firebase.
   /// For cancellation (by sender), uses delete since Firestore rules only
   /// allow the recipient to update status. The delete rule permits both parties.
+  ///
+  /// Only unanswered friend requests are touched: an answered one, or a group
+  /// invitation, between the same two people stays in the collection.
   Future<void> updateFriendRequestStatus(FriendRequest request) async {
     try {
       final querySnapshot = await firestore
           .collection(FirestoreCollections.socialRequests)
           .where('fromUserId', isEqualTo: request.fromUserId)
           .where('toUserId', isEqualTo: request.toUserId)
-          .limit(1)
+          .where('type', isEqualTo: 'friend')
+          .where('status', isEqualTo: FriendRequestStatus.pending.name)
           .get();
+      if (querySnapshot.docs.isEmpty) return;
 
-      if (querySnapshot.docs.isNotEmpty) {
+      final batch = firestore.batch();
+      for (final doc in querySnapshot.docs) {
         if (request.status == FriendRequestStatus.cancelled) {
-          // Sender cancellation: delete the doc (Firestore rules block sender updates)
-          await querySnapshot.docs.first.reference.delete();
-          AppLogger.success('Deleted cancelled friend request from Firebase');
+          // Firestore rules block sender updates, so a cancel deletes.
+          batch.delete(doc.reference);
         } else {
-          // Recipient accept/reject: update normally
-          await querySnapshot.docs.first.reference.update({
-            'status': request.status.toString().split('.').last,
+          batch.update(doc.reference, {
+            'status': request.status.name,
             'respondedAt': request.respondedAt ?? clock.now(),
           });
-          AppLogger.success('Updated friend request status in Firebase');
         }
       }
+      await batch.commit();
+      AppLogger.success('Updated friend request status in Firebase');
     } catch (e) {
       AppLogger.error('Failed to update friend request status', e);
       rethrow;

@@ -6,8 +6,9 @@ import { Firestore, getFirestore } from "firebase-admin/firestore";
 
 /**
  * True when [callerUid] may send a push to [targetUid]: the TARGET has the
- * caller as a friend, or has sent the caller a request, or has one from the
- * caller they have not answered; and neither has blocked the other.
+ * caller as a friend, or one of them has a request from the other that is still
+ * unanswered; and neither has blocked the other. An answered request says
+ * nothing: it outlives the friendship it led to (BUT-2623).
  *
  * The friendship is read from the target's own list: the caller's list is
  * writable by the caller, so a row in it proves nothing.
@@ -40,6 +41,7 @@ export async function mayNotify(
     requests
       .where("fromUserId", "==", targetUid)
       .where("toUserId", "==", callerUid)
+      .where("status", "==", "pending")
       .limit(1).get(),
   ]);
   return !sent.empty || !received.empty;

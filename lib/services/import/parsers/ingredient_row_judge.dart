@@ -162,6 +162,11 @@ abstract final class IngredientRowJudge {
     caseSensitive: false,
   );
 
+  static bool opensOnVerb(String line) =>
+      _imperativeOpening.hasMatch(_unwrap(line));
+
+  static bool hasInnerVerb(String line) => _innerVerb.hasMatch(_unwrap(line));
+
   /// A row cut off in the middle of a sentence that names no food: a column
   /// of method text that happens to open with an amount.
   static bool endsMidSentence(String line) {

@@ -72,6 +72,34 @@ void main() {
     expect(_pageText(page), page);
   });
 
+  test('a price is page text, a misread "krm" is a row', () {
+    const prices = [
+      '24,95 kr',
+      '49,90 kr/kg',
+      '3,95 krNuvarande pris: 3,95 kr',
+    ];
+
+    expect(_pageText([...prices, '2 kr salt', '1 krm salt']), prices);
+    for (final price in prices) {
+      expect(PageTextRows.opensWithAmountOfFood(price), isFalse);
+    }
+  });
+
+  test('a row by its own form opens on an amount of something', () {
+    for (final row in ['2 dl mjölk', '3 ägg', '- 2 hg räkor', '½ citron']) {
+      expect(PageTextRows.opensWithAmountOfFood(row), isTrue, reason: row);
+    }
+    for (final line in [
+      '750 ml',
+      '87 kommentarer',
+      '21 december 2026',
+      'Tillsätt 2 dl mjölk',
+      'Räkor',
+    ]) {
+      expect(PageTextRows.opensWithAmountOfFood(line), isFalse, reason: line);
+    }
+  });
+
   test('a card that gives an address takes its own labels with it', () {
     const card = [
       'Prov & Mer',

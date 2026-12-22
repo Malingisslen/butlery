@@ -518,7 +518,7 @@ ownRows(
 
 // ---------------------------------------------------------------------------
 // Friend requests and invitations (firebase_social_request_repository.dart,
-// list_invitation_repository.dart, friends_management_operations.dart)
+// list_invitation_repository.dart, friends_firebase_sync.dart)
 // ---------------------------------------------------------------------------
 
 const requests = (...c: QueryConstraint[]) =>
@@ -581,15 +581,17 @@ ownRows(
   ["li-out"]
 );
 
-test("social requests: the accept path finds the request between two people", async () => {
-  // friends_management_operations.dart: no type filter, limit 1.
+test("social requests: rejecting or cancelling finds the unanswered ones between two", async () => {
+  // friends_firebase_sync.dart, updateFriendRequestStatus.
   const between = (db: Firestore) =>
     query(
       collection(db, "social_requests"),
       where("fromUserId", "==", ME),
       where("toUserId", "==", FRIEND),
-      limit(1)
+      where("type", "==", "friend"),
+      where("status", "==", "pending")
     );
+  expectIds(await idsOf(between(as(ME))), ["fr-out"]);
   expectIds(await idsOf(between(as(FRIEND))), ["fr-out"]);
   await assertFails(getDocs(between(as(STRANGER))));
 });

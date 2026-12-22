@@ -11941,3 +11941,25 @@ firebase-functions maps `sign_in_method == "emailLink"` to `providerId: "passwor
 the cascade's `{uid}_` range on `system_rate_limits`, and `updatedAt` puts it under
 `cleanupOldRateLimits`. Production `AuthService` gets the registered `AuthRepository`, the only
 construction that passes `requestSignInPass`. No new principle.
+
+## 2026-12-22 — BUT-2623 spent friend request (gate review, 0 blocking)
+
+`acceptFriendRequestWithDeps` returns success for an accepted row only while both friend docs
+exist. Traced: `social_requests` create binds `fromUserId` to the caller, the recipient update limb
+allows only accepted/rejected/expired, `users/{uid}/friends` create/update is owner-only,
+`onProfileUpdated` reaches the counterpart friend doc through `batchUpdateRefs` (`update`, so a
+missing doc is not created), the group and list accept callables read friend docs only.
+
+## 2026-12-22 — BUT-2618 `RecipePhotoCopier` (gate review, pass, no blocking)
+
+`copyFor` fetches only URLs that pass `isOwnStorageUrl` (https, exact host, exact bucket) and whose
+last path segment decodes to `users/{uid}/recipes/...`; the byte cap is enforced on the stream; the
+upload goes through `uploadImageData` (path owner check, `stripJpegMetadata`, size check). Copies lie
+under `users/{saver}/recipes/`, which the storage erasure prefix, the Art. 15 `storage_files` list and
+`recipePhotoPath` all reach. Non-blocking: no uid re-check after the up to 20 s wait; two spellings
+of one object share a stem and so a destination; a copy outlives the owner's deletion and a
+moderator's takedown (product question pending with Malin). Principle added to pii-logging-platform.
+
+Re-check the same day (pass): both save paths compare the signed-in uid after `copyFor` and throw
+before any write; copies are keyed by object path and by (owner, stem). After an account switch the
+uploaded files stay in the first account's folder, since `deleteImage` refuses another uid.

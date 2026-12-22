@@ -51,11 +51,23 @@ const DIFFERENT: [string, string][] = [
   ["rödlök", "lök"], ["rödlök", "gul lök"], ["svarta bönor", "vita bönor"],
   ["röd paprika", "grön paprika"], ["mörk choklad", "ljus choklad"],
   ["vit lök", "vitlök"], ["vitpeppar", "peppar"],
+  ["mjölk (laktosfri)", "mjölk"], ["Alpro yoghurt", "yoghurt"], ["pasta (glutenfri)", "pasta"],
+  ["glass (mjölk- och äggfri)", "glass (äggfri)"],
+  ["kaka (nöt- och glutenfri)", "kaka (glutenfri)"],
+  ["glass (utan mjölk och ägg)", "glass (mjölkfri)"],
+  ["glass (fri från mjölk och ägg)", "glass (mjölkfri)"],
+  ["kaka (utan gluten, ägg)", "kaka (glutenfri)"],
+  ["mjölk (ej laktosfri)", "laktosfri mjölk"],
+  ["färs (vegofärs)", "färs"],
+  ["färs (quorn)", "färs"],
+  ["mjölk (ärtdryck)", "mjölk"],
+  ["grädde (Planti)", "grädde"],
 ];
 
 const ROOT = path.resolve(__dirname, "..", "..", "..");
 const DART = {
   identity: path.join(ROOT, "lib/services/ingredients/ingredient_identity.dart"),
+  marks: path.join(ROOT, "lib/services/ingredients/free_from_marks.dart"),
   preparation: path.join(ROOT, "lib/constants/preparation_words.dart"),
   brands: path.join(ROOT, "lib/constants/grocery_brands.dart"),
   plurals: path.join(ROOT, "lib/utils/text/swedish_pluralization.dart"),
@@ -120,6 +132,11 @@ const cases: UnitCase[] = [
         ["_colourStems", dartStrings(DART.identity, "_colourStems"), flat(LISTS.COLOUR_STEMS)],
         ["_sameProduct", dartStrings(DART.identity, "_sameProduct"), flat(LISTS.SAME_PRODUCT)],
         ["_notJoined", dartStrings(DART.identity, "_notJoined"), [...LISTS.NOT_JOINED]],
+        ["_markWords", dartStrings(DART.marks, "_markWords"), flat(LISTS.MARK_WORDS)],
+        ["_anySort", dartStrings(DART.marks, "_anySort"), [...LISTS.ANY_SORT]],
+        ["_purpose", dartStrings(DART.marks, "_purpose"), [...LISTS.PURPOSE]],
+        ["_saysWhich", dartStrings(DART.marks, "_saysWhich"), [...LISTS.SAYS_WHICH]],
+        ["_swedish", dartStrings(DART.marks, "_swedish"), flat(LISTS.ENGLISH_FREE_OF)],
         ["_brands", dartStrings(DART.brands, "_brands"), [...LISTS.BRANDS]],
         ["irregularPlurals", dartStrings(DART.plurals, "irregularPlurals"), flat(LISTS.IRREGULAR_PLURALS)],
         ["_shortForms", dartStrings(DART.units, "_shortForms"), flat(LISTS.UNIT_SHORT_FORMS)],
@@ -171,6 +188,8 @@ const cases: UnitCase[] = [
       assertEqual(sameItem("rödlök", "onion", "lök", null), false, "one id");
       assertEqual(sameItem("bringa", "beef-brisket", "bringa", "lamb-brisket"), true,
         "different ids, same name");
+      assertEqual(sameItem("mjölk (laktosfri)", "milk", "mjölk", "milk"), false,
+        "same id, but one is lactose-free");
     },
   },
   {
@@ -230,6 +249,7 @@ const cases: UnitCase[] = [
       assertEqual(viewOf("x", { ingredientName: "" }), null, "empty name");
       assertEqual(viewOf("x", { ingredientName: "a", quantity: "3" })?.quantity, null, "string");
       assertEqual(viewOf("x", { ingredientName: "a", quantity: NaN })?.quantity, null, "NaN");
+      assertEqual(viewOf("x", { ingredientName: "a".repeat(5000) })?.name.length, 200, "clipped");
     },
   },
   {

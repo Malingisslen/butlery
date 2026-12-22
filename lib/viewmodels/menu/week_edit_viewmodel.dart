@@ -30,7 +30,6 @@
 //       change while the week is on a shopping list; hide it when the
 //       snackbar closes.
 //   dismiss()      close the card.
-// The text is never stored, logged or sent anywhere.
 
 import 'dart:async';
 import 'dart:math';
@@ -46,6 +45,8 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/week_edit_reader.dart';
+import 'package:butlery/services/menu/week_wish.dart';
+import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/services/menu_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
@@ -64,6 +65,7 @@ class WeekEditViewModel extends BaseViewModel {
     List<Recipe> Function()? recipes,
     MealAllergenScope? Function()? scope,
     Random Function(int seed)? random,
+    WeekWishes? wishes,
   }) : _week = week,
        _loadLexicon =
            loadLexicon ??
@@ -72,6 +74,7 @@ class WeekEditViewModel extends BaseViewModel {
            recipes ??
            (() => ServiceLocator.get<UnifiedRecipeService>().recipes),
        _scope = scope ?? (() => week.allergenScopeNow),
+       _wishes = wishes ?? ServiceLocator.tryGet<WeekWishes>(),
        _random = random ?? Random.new {
     _week.addListener(_onWeekChanged);
   }
@@ -81,6 +84,9 @@ class WeekEditViewModel extends BaseViewModel {
   final List<Recipe> Function() _recipes;
   final MealAllergenScope? Function() _scope;
   final Random Function(int seed) _random;
+  final WeekWishes? _wishes;
+  WeekWish _wish = WeekWish.none;
+  DateTime? _wishWeek;
 
   /// Whether the field is offered for [plan]: it has dishes and its week has
   /// not passed. The field never adds dishes, so an empty week has none.
@@ -150,10 +156,29 @@ class WeekEditViewModel extends BaseViewModel {
     _reading = true;
     notifyListeners();
     final lexicon = await _lexicon();
+    await _readWish();
     if (isDisposed || submit != _submits) return;
     _reading = false;
     _seed = submit;
     _show(WeekEditReader.read(text, lexicon));
+  }
+
+  Future<void> _readWish() async {
+    final week = _week.plan?.weekStartDate;
+    final wish = week == null ? null : await _wishes?.of(week);
+    _wish = wish ?? WeekWish.none;
+    _wishWeek = week;
+  }
+
+  // The week on screen is another one: no card until its own wish is read.
+  Future<void> _followToWeek() async {
+    final submit = _submits;
+    _preview = null;
+    notifyListeners();
+    await _readWish();
+    if (isDisposed || submit != _submits) return;
+    _builtFor = null;
+    _onWeekChanged();
   }
 
   // Without the Firestore overlay the code lexicon reads the sentence, as
@@ -223,7 +248,8 @@ class WeekEditViewModel extends BaseViewModel {
               : null,
         _ => null,
       };
-      if (applied == null || isDisposed) return applied;
+      if (applied == null) return null;
+      if (isDisposed) return applied;
       _listBand = _week.weekIsOnShoppingList;
       if (avoidQueue != null) {
         _queueIndex++;
@@ -298,6 +324,7 @@ class WeekEditViewModel extends BaseViewModel {
       recipeFor: _week.resolveForNavigation,
       scope: scope,
       now: clock.now(),
+      wish: _wish,
       random: _random(_seed),
     );
   }
@@ -311,6 +338,15 @@ class WeekEditViewModel extends BaseViewModel {
       notifyListeners();
       return;
     }
+    // Holds for the week's later swaps too, also when no dish has to go now.
+    unawaited(
+      _wishes?.record(
+        plan.weekStartDate,
+        'utan ${allergens.join(', ')}',
+        adds: true,
+        undoable: false,
+      ),
+    );
     final list = WeekEditPreviewer.avoid(
       plan,
       allergens,
@@ -385,6 +421,11 @@ class WeekEditViewModel extends BaseViewModel {
             );
       _builtFor = plan;
       notifyListeners();
+      return;
+    }
+    final week = _week.plan?.weekStartDate;
+    if (week != null && week != _wishWeek) {
+      unawaited(_followToWeek());
       return;
     }
     final keep = _selected;

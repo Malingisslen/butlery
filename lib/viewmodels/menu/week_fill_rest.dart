@@ -116,6 +116,7 @@ abstract final class WeekFillRest {
       lunchboxDayChange: parsed.lunchboxDayChange,
       dinnerDays: parsed.dinnerDays,
       weekMaxTimeMinutes: parsed.weekMaxTimeMinutes,
+      fillsWeek: parsed.fillsWeek,
       trace: parsed.trace,
       rawPrompt: parsed.rawPrompt,
     );

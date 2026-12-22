@@ -16,11 +16,13 @@ library;
 
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/viewmodels/menu/menu_generator.dart';
+import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:mocktail/mocktail.dart';
@@ -30,6 +32,7 @@ import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../infrastructure/mocks/service_mocks.dart';
 import '../../../infrastructure/helpers/own_preferences_stub.dart';
+import '../../../test_support/week_wish_fixtures.dart';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -456,6 +459,76 @@ void main() {
       });
 
       expect(result.recipe, isNull);
+    });
+  });
+
+  group('the swap keeps the wish the menu was made from (BUT-2628)', () {
+    Future<SwapResult> swapWith(String prompt, List<Recipe> others) async {
+      final lexicon = await const CodeLexiconProvider().load();
+      when(mockMenuService.loadLexicon).thenAnswer((_) async => lexicon);
+      final current = wishRecipe('current');
+      mockRecipeService.setRecipeState(
+        recipes: [current, ...others],
+        isInitialized: true,
+      );
+      return generator.swapSingleRecipe(current, 'Middag', {
+        'Middag': [current],
+      }, prompt: prompt);
+    }
+
+    test('a filled rest keeps what the week was to be without, though its own '
+        'prompt says nothing', () async {
+      final current = wishRecipe('current');
+      mockRecipeService.setRecipeState(
+        recipes: [current, cashewWok()],
+        isInitialized: true,
+      );
+      final scope =
+          const MenuWeekScope(
+            dinnerDays: {5},
+            fromWeekday: 5,
+          ).admitting((r) => r.id != 'cashew').withChoiceAllergens(const {
+            'nötter',
+          });
+
+      final result = await generator.swapSingleRecipe(current, 'Middag', {
+        'Middag': [current],
+      }, scope: scope);
+
+      expect(result.recipe, isNull);
+    });
+
+    test(
+      'a demand on some of the dishes holds: "5 nötfria middagar"',
+      () async {
+        final result = await swapWith('5 nötfria middagar', [cashewWok()]);
+        expect(result.recipe, isNull);
+      },
+    );
+
+    test('"utan nötter": the cashew wok is never the replacement', () async {
+      for (var i = 0; i < 10; i++) {
+        final result = await swapWith('utan nötter', [cashewWok(), safeVeg()]);
+        expect(result.recipe!.id, 'safe');
+      }
+    });
+
+    test('only the cashew wok left: nothing is offered', () async {
+      final result = await swapWith('utan nötter', [cashewWok()]);
+      expect(result.recipe, isNull);
+    });
+
+    test('"vegetariskt, max 30 min" offers no meat and nothing slow', () async {
+      final result = await swapWith('vegetariskt, max 30 min', [
+        meatDish(),
+        slowVeg(),
+      ]);
+      expect(result.recipe, isNull);
+    });
+
+    test('a menu made from no wish may get the cashew wok', () async {
+      final result = await swapWith('', [cashewWok()]);
+      expect(result.recipe!.id, 'cashew');
     });
   });
 }
