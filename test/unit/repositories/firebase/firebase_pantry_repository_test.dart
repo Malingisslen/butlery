@@ -15,6 +15,8 @@ import 'package:butlery/repositories/firebase/firebase_pantry_repository.dart';
 import 'package:butlery/repositories/interfaces/pantry_repository.dart';
 import 'package:butlery/services/account/export/export_pagination_helper.dart'
     show sanitizeForJson;
+import 'package:mocktail/mocktail.dart';
+import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 
 const _alice = 'user-alice';
 
@@ -508,4 +510,85 @@ void main() {
       expect(export.length, 3);
     });
   });
+
+  group('household write the server refuses', () {
+    Future<bool> refusalIsAudited(String code) async {
+      final audit = _MockAudit();
+      when(
+        () => audit.logPermissionCheck(
+          userId: any(named: 'userId'),
+          operation: any(named: 'operation'),
+          resourceType: any(named: 'resourceType'),
+          resourceId: any(named: 'resourceId'),
+          granted: any(named: 'granted'),
+          metadata: any(named: 'metadata'),
+        ),
+      ).thenAnswer((_) async {});
+      final repo = FirebasePantryRepository.household(
+        'h1',
+        currentUserId: () => _alice,
+        auditRepository: audit,
+        firestore: _RefusingFirestore(code),
+      );
+
+      await expectLater(
+        repo.add(_alice, _item()),
+        throwsA(isA<FirebaseException>()),
+      );
+
+      return verify(
+            () => audit.logPermissionCheck(
+              userId: _alice,
+              operation: 'add',
+              resourceType: any(named: 'resourceType'),
+              resourceId: any(named: 'resourceId'),
+              granted: false,
+              metadata: any(named: 'metadata'),
+            ),
+          ).callCount ==
+          1;
+    }
+
+    test('a permission refusal leaves an audit row', () async {
+      expect(await refusalIsAudited('permission-denied'), isTrue);
+    });
+  });
+
+  test('a failure that is no refusal leaves no audit row', () async {
+    final audit = _MockAudit();
+    final repo = FirebasePantryRepository.household(
+      'h1',
+      currentUserId: () => _alice,
+      auditRepository: audit,
+      firestore: _RefusingFirestore('unavailable'),
+    );
+
+    await expectLater(
+      repo.add(_alice, _item()),
+      throwsA(isA<FirebaseException>()),
+    );
+
+    verifyNever(
+      () => audit.logPermissionCheck(
+        userId: any(named: 'userId'),
+        operation: any(named: 'operation'),
+        resourceType: any(named: 'resourceType'),
+        resourceId: any(named: 'resourceId'),
+        granted: any(named: 'granted'),
+        metadata: any(named: 'metadata'),
+      ),
+    );
+  });
+}
+
+class _MockAudit extends Mock implements FirebaseAuditRepository {}
+
+class _RefusingFirestore extends Fake implements FirebaseFirestore {
+  _RefusingFirestore(this.code);
+
+  final String code;
+
+  @override
+  CollectionReference<Map<String, dynamic>> collection(String path) =>
+      throw FirebaseException(plugin: 'cloud_firestore', code: code);
 }

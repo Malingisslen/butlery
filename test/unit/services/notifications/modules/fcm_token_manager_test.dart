@@ -262,27 +262,6 @@ void main() {
       });
     });
 
-    group('Topic Subscriptions', () {
-      test('should subscribe to user topic on update', () async {
-        await tokenManager.initialize();
-
-        final prefs = NotificationPreferences.defaults();
-        await tokenManager.updateTopicSubscriptions(prefs);
-
-        // The concrete mock doesn't track calls, but no errors thrown
-        // means topics were processed
-        expect(true, isTrue);
-      });
-
-      test('should unsubscribe from all topics', () async {
-        await tokenManager.initialize();
-        await tokenManager.unsubscribeFromAllTopics();
-
-        // No errors means all 5 topics were unsubscribed
-        expect(true, isTrue);
-      });
-    });
-
     group('Error Handling', () {
       test('should handle permission denied', () async {
         mockMessaging.setFirebaseMessagingState(

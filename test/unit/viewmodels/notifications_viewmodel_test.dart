@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:butlery/models/notification_history_entry.dart';
 import 'package:butlery/viewmodels/notifications_viewmodel.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -140,6 +142,67 @@ void main() {
 
       expect(hidden, isEmpty);
       expect(viewModel.entries.length, 3);
+    });
+  });
+
+  group('NotificationsViewModel paging and empty state', () {
+    late MockNotificationService service;
+    late NotificationsViewModel viewModel;
+
+    List<NotificationHistoryEntry> page(int count) => [
+      for (var i = 0; i < count; i++)
+        NotificationHistoryEntry(
+          id: 'p$i',
+          notificationId: 'np$i',
+          category: 'social',
+          type: 'comment',
+          data: const {},
+          sentAt: DateTime(2026, 1, 1),
+        ),
+    ];
+
+    void answer(Future<List<NotificationHistoryEntry>> Function() result) {
+      when(
+        () => service.getNotificationHistory(
+          limit: any(named: 'limit'),
+          before: any(named: 'before'),
+        ),
+      ).thenAnswer((_) => result());
+    }
+
+    setUp(() {
+      service = MockNotificationService();
+      viewModel = NotificationsViewModel(notificationService: service);
+    });
+
+    tearDown(() => viewModel.dispose());
+
+    test('the inbox is not called empty while it is still loading', () async {
+      final answerLater = Completer<List<NotificationHistoryEntry>>();
+      answer(() => answerLater.future);
+
+      final load = viewModel.loadHistory();
+      expect(viewModel.isEmpty, isFalse);
+
+      answerLater.complete(const []);
+      await load;
+      expect(viewModel.isEmpty, isTrue);
+    });
+
+    test('a full page offers more, a short page does not', () async {
+      answer(() async => page(20));
+      await viewModel.loadHistory();
+      expect(viewModel.hasMore, isTrue);
+
+      await viewModel.loadMore();
+      expect(viewModel.hasMore, isTrue);
+
+      answer(() async => page(3));
+      await viewModel.loadMore();
+      expect(viewModel.hasMore, isFalse);
+
+      await viewModel.loadHistory();
+      expect(viewModel.hasMore, isFalse);
     });
   });
 }

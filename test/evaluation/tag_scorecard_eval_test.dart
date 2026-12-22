@@ -15,11 +15,6 @@
 /// committed golden set here, exactly as the CRF gate runs against
 /// `test/golden/crf_ingredients.json`.
 ///
-/// This lives in `test/evaluation/`, which is already wired into the CI suite
-/// matrix (`.github/workflows/test.yml` → `suite-tests` → `evaluation`), so no
-/// workflow change is needed — dropping the file in gates it, same as the CRF
-/// evaluator.
-///
 /// The golden data (`test/golden/tagging_golden_dataset.json`) is the same
 /// human-verified set the binary golden test (`test/golden/tagging_golden_test.dart`)
 /// asserts verdict-by-verdict. This gate is complementary: it reports the

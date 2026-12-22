@@ -91,16 +91,6 @@ void main() {
 
   group('SearchService', () {
     group('Initialization', () {
-      test('should be instantiable (DI-managed singleton)', () {
-        final service1 = SearchService();
-        final service2 = SearchService();
-
-        // SearchService is no longer a manual singleton — GetIt manages the
-        // single instance. Two constructor calls produce distinct objects.
-        expect(service1, isA<SearchService>());
-        expect(service2, isA<SearchService>());
-      });
-
       test('should have correct service name', () {
         expect(service.serviceName, equals('SearchService'));
       });

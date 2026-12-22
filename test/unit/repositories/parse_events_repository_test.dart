@@ -83,4 +83,17 @@ void main() {
       throwsFirestoreFailure,
     );
   });
+
+  test('a page filled to the cap says it may be cut off', () async {
+    final db = FakeFirebaseFirestore();
+    for (var i = 0; i < 200; i++) {
+      await _seed(db, 'e$i', 'koket.se', true, DateTime.utc(2026, 6, 1));
+    }
+
+    final page = await ParseEventsRepository(
+      firestore: db,
+    ).getByDomain('koket.se');
+
+    expect(page.truncated, isTrue);
+  });
 }

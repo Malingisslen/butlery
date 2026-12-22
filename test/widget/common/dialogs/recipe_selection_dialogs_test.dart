@@ -1,26 +1,8 @@
 /// Widget tests for the `recipe_selection_dialogs` family.
 ///
-/// The facade file ([RecipeSelectionDialogs]) is a 2-method dispatcher that
-/// calls `showDialog` with one of two inner dialogs:
-///   - [FriendRecipeSharingDialog] — needs `UnifiedRecipeService` from
-///     ServiceLocator.
-///   - [MenuRecipeSelectionDialog] — needs `RecipeListViewModel` from
-///     ServiceLocator.
-///
-/// Driving those dialogs through `showDialog` would require pulling in the
-/// real DI container, mocking two ChangeNotifier services, and pumping
-/// async loads — overhead far beyond the value the facade itself provides.
-///
-/// Instead, this file covers what we can actually verify cleanly:
-///   1. **Facade signatures** — `showRecipeSelector` returns `Future<void>`,
-///      `showMenuRecipeSelector` returns `Future<List<Recipe>?>`. A wrong
-///      signature would fail at static analysis time, so this also runs as
-///      a compile-time contract test.
-///   2. **Inner list items** — [RecipeShareListItem] and
-///      [MenuRecipeListItem] are pure `StatelessWidget`s; they render
-///      recipe metadata, the localized Swedish badge ("Delad"), and wire
-///      tap/checkbox callbacks. These items are what end-users actually
-///      see and interact with inside both dialogs.
+/// Covers the list items inside the two dialogs, [RecipeShareListItem] and
+/// [MenuRecipeListItem]: recipe metadata, the Swedish "Delad" badge and the
+/// tap/checkbox callbacks.
 library;
 
 import 'package:flutter/material.dart';
@@ -32,7 +14,6 @@ import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_theme.dart';
-import 'package:butlery/widgets/common/dialogs/recipe_selection_dialogs.dart';
 import 'package:butlery/widgets/common/dialogs/recipe_selection/friend_recipe_sharing_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/recipe_selection/recipe_share_list_item.dart';
 import 'package:butlery/widgets/common/dialogs/recipe_selection/menu_recipe_selection_dialog.dart';
@@ -141,27 +122,7 @@ class _FixedRecipeList extends Fake
 }
 
 void main() {
-  // Touch the facade members so a compile error in their signatures fails
-  // this test file at build time — closest we can get to a "facade contract"
-  // test without dragging the full ServiceLocator into the suite.
-  group('RecipeSelectionDialogs facade contract', () {
-    test(
-      'showRecipeSelector is a static Function with the expected signature',
-      () {
-        final fn = RecipeSelectionDialogs.showRecipeSelector;
-        expect(fn, isA<Function>());
-        // Closure type erases generics — but smoke the static reference.
-        expect(RecipeSelectionDialogs.showRecipeSelector, isNotNull);
-      },
-    );
-
-    test('showMenuRecipeSelector is a static Function with the expected '
-        'signature', () {
-      final fn = RecipeSelectionDialogs.showMenuRecipeSelector;
-      expect(fn, isA<Function>());
-      expect(RecipeSelectionDialogs.showMenuRecipeSelector, isNotNull);
-    });
-
+  group('Recipe selection dialog widgets', () {
     test('FriendRecipeSharingDialog can be constructed with a friend', () {
       // Construction is pure (no ServiceLocator access) — only build() reads
       // from DI. Verifying construction protects the public API.

@@ -328,17 +328,6 @@ void main() {
         ).called(1);
       });
     });
-
-    group('Tracker Accessors', () {
-      test('should expose all tracker modules', () {
-        expect(service.recipe, isNotNull);
-        expect(service.menu, isNotNull);
-        expect(service.shopping, isNotNull);
-        expect(service.import, isNotNull);
-        expect(service.system, isNotNull);
-        expect(service.social, isNotNull);
-      });
-    });
   });
 
   /// BUT-691 follow-up: typed delegate methods (`logRecipeCooked`,

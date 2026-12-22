@@ -60,6 +60,14 @@ void main() {
     });
   });
 
+  test('getByUiGroup returns the allergens of that group and no others', () {
+    expect(
+      [for (final a in AllergenConfig.getByUiGroup('dairy')) a.key],
+      ['mjölk', 'laktos'],
+    );
+    expect(AllergenConfig.getByUiGroup('no-such-group'), isEmpty);
+  });
+
   group('AllergenEntry', () {
     group('triggerProperties', () {
       test('single property returns list with one item', () {
