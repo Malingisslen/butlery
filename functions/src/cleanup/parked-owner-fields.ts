@@ -34,12 +34,15 @@ export async function deleteParkedOwnerFields(
 ): Promise<ParkedFieldsOutcome> {
   let outcome: ParkedFieldsOutcome = "failed";
   try {
-    const user = db.collection("users").doc(userId);
-    const parkedRef = user.collection("settings").doc(`shared_recipe_${recipeId}`);
+    // Whole paths, here and below: the cascade suite's source scan reads a
+    // collection reached through a `user` handle as a top-level one.
+    const parkedRef = db
+      .collection("users").doc(userId)
+      .collection("settings").doc(`shared_recipe_${recipeId}`);
     const result = await db.runTransaction(async (tx) => {
       const [recipe, copy, parked] = await tx.getAll(
-        user.collection("recipes").doc(recipeId),
-        user.collection("trash").doc(recipeId),
+        db.collection("users").doc(userId).collection("recipes").doc(recipeId),
+        db.collection("users").doc(userId).collection("trash").doc(recipeId),
         parkedRef,
       );
       if (!parked.exists) return { outcome: "none" as const, scan: null };
@@ -85,12 +88,14 @@ async function scanShownElsewhere(
   userId: string,
   url: string,
 ): Promise<boolean> {
-  const user = db.collection("users").doc(userId);
   const field = "core.heirloom.sourceImageUrl";
   const found = await Promise.all([
-    user.collection("recipes").where(field, "==", url).limit(1).get(),
-    user.collection("trash").where(`payload.${field}`, "==", url).limit(1).get(),
-    user.collection("settings").where(field, "==", url).limit(1).get(),
+    db.collection("users").doc(userId).collection("recipes")
+      .where(field, "==", url).limit(1).get(),
+    db.collection("users").doc(userId).collection("trash")
+      .where(`payload.${field}`, "==", url).limit(1).get(),
+    db.collection("users").doc(userId).collection("settings")
+      .where(field, "==", url).limit(1).get(),
   ]);
   return found.some((snap) => !snap.empty);
 }
