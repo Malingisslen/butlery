@@ -15,7 +15,6 @@
 /// - **Generic Helpers**: Common document and collection operations with type safety
 /// - **User-Scoped Collections**: Convenient access to user-specific data collections
 /// - **Real-time Resources**: Specialized support for real-time collaborative features
-/// - **Connectivity Monitoring**: Built-in connectivity testing and health checks
 /// - **Testability**: Easy mocking and testing through consistent interface abstraction
 /// **Performance and Reliability:**
 /// - **Connection Pooling**: Leverages Firebase connection pooling for optimal performance
@@ -82,18 +81,6 @@ class FirestoreRepository {
   /// advanced querying capabilities not exposed through helper methods.
   /// Returns the [FirebaseFirestore] instance used by this repository
   FirebaseFirestore get firestore => _firestore;
-
-  /// Creates a real-time stream for connectivity monitoring and health checks.
-  /// Provides a lightweight stream that can be used to monitor Firestore connectivity
-  /// by subscribing to a minimal test collection. This enables the application to
-  /// detect connection issues and respond appropriately with offline capabilities.
-  /// Returns a [Stream] of [QuerySnapshot] for connectivity monitoring
-  Stream<QuerySnapshot<Map<String, dynamic>>> connectivityStream() {
-    return _firestore
-        .collection(FirestoreCollections.connectivityTest)
-        .limit(1)
-        .snapshots();
-  }
 
   /// Generic helpers for document operations.
   Future<DocumentSnapshot<Map<String, dynamic>>> getDocument(

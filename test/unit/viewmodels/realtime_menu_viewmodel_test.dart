@@ -9,7 +9,6 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/viewmodels/realtime_menu/realtime_menu_state.dart';
 import 'package:butlery/services/realtime/realtime_menu_service.dart';
-import 'package:butlery/services/realtime_sync_service.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/core/di/di_container.dart';
@@ -24,18 +23,14 @@ import '../../test_support/base_unit_test.dart';
 // Local pure-Mocks: no concrete @override so when() works.
 class _MockMenuService extends Mock implements RealtimeMenuService {}
 
-class _MockSyncService extends Mock implements RealtimeSyncService {}
-
 class _MockAuthService extends Mock implements AuthService {}
 
 void main() {
   late RealtimeMenuViewModel viewModel;
   late _MockMenuService mockMenuService;
-  late _MockSyncService mockSyncService;
   late _MockAuthService mockAuthService;
   late FakePermissionService mockPermission;
 
-  late StreamController<bool> connectionController;
   late StreamController<RealtimeMenu> menuStreamController;
 
   late RealtimeMenu testMenu;
@@ -80,19 +75,10 @@ void main() {
     TestServiceLocator.registerMock<PermissionService>(mockPermission);
 
     // Stream controllers
-    connectionController = StreamController<bool>.broadcast();
     menuStreamController = StreamController<RealtimeMenu>.broadcast();
 
     mockMenuService = _MockMenuService();
-    mockSyncService = _MockSyncService();
     mockAuthService = _MockAuthService();
-
-    // Sync service stubs
-    when(() => mockSyncService.isConnected).thenReturn(true);
-    when(
-      () => mockSyncService.connectionStream,
-    ).thenAnswer((_) => connectionController.stream);
-    when(() => mockSyncService.lastError).thenReturn(null);
 
     // Auth service stubs
     when(() => mockAuthService.currentUser).thenReturn(null);
@@ -206,14 +192,12 @@ void main() {
 
     viewModel = RealtimeMenuViewModel(
       menuService: mockMenuService,
-      syncService: mockSyncService,
       authService: mockAuthService,
     );
   });
 
   tearDown(() async {
     viewModel.dispose();
-    await connectionController.close();
     await menuStreamController.close();
     BaseUnitTest.resetMocks();
     await TestServiceLocator.reset();
@@ -237,12 +221,9 @@ void main() {
       expect(viewModel.hasUnsavedChanges, isFalse);
       expect(viewModel.categories, isEmpty);
       expect(viewModel.currentUserId, equals('test-user-123'));
-      expect(viewModel.isOnline, isTrue);
-      expect(viewModel.connectionStatusDescription, isNotEmpty);
       expect(() => viewModel.dispose(), returnsNormally);
       viewModel = RealtimeMenuViewModel(
         menuService: mockMenuService,
-        syncService: mockSyncService,
         authService: mockAuthService,
       );
     });
@@ -343,7 +324,7 @@ void main() {
       ).called(1);
     });
 
-    test('should guard: no menu, no permission, offline', () async {
+    test('should guard: no menu, no permission', () async {
       await viewModel.stopWatching();
       await viewModel.addRecipeToCategory(
         categoryName: 'Förrätt',
@@ -362,20 +343,6 @@ void main() {
         recipe: testRecipe1,
       );
       expect(viewModel.errorMessage, equals('Ingen redigeringsbehörighet'));
-
-      mockPermission.setPermissionState(
-        currentUserId: 'test-user-123',
-        isAuthenticated: true,
-        defaultHasPermission: true,
-      );
-      when(() => mockSyncService.isConnected).thenReturn(false);
-      connectionController.add(false);
-      await Future.delayed(const Duration(milliseconds: 200));
-      await viewModel.addRecipeToCategory(
-        categoryName: 'Förrätt',
-        recipe: testRecipe1,
-      );
-      expect(viewModel.errorMessage, equals('Ingen internetanslutning'));
     });
   });
 
@@ -450,7 +417,6 @@ void main() {
     test('clearError after dispose is a no-op instead of throwing', () async {
       final disposable = RealtimeMenuViewModel(
         menuService: mockMenuService,
-        syncService: mockSyncService,
         authService: mockAuthService,
       );
       // Put the state into the error condition a user would be looking at when
@@ -471,20 +437,7 @@ void main() {
     });
   });
 
-  group('Connection & Permissions', () {
-    test('should detect offline and recover', () async {
-      await watchAndEmit();
-      when(() => mockSyncService.isConnected).thenReturn(false);
-      connectionController.add(false);
-      await Future.delayed(const Duration(milliseconds: 200));
-      expect(viewModel.isOnline, isFalse);
-
-      when(() => mockSyncService.isConnected).thenReturn(true);
-      connectionController.add(true);
-      await Future.delayed(const Duration(milliseconds: 200));
-      expect(viewModel.isOnline, isTrue);
-    });
-
+  group('Permissions', () {
     test('should check edit permission (owner can edit)', () async {
       await watchAndEmit();
       expect(viewModel.canEdit, isTrue);

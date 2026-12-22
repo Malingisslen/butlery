@@ -8,7 +8,6 @@ import 'dart:async';
 
 import 'package:clock/clock.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -48,7 +47,6 @@ import 'package:butlery/services/feedback/interaction_logger.dart';
 import 'package:butlery/services/import/input_detector.dart';
 import 'package:butlery/services/notifications/notification_deep_link_router.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
-import 'package:butlery/services/performance/intelligent_cache_manager.dart';
 import 'package:butlery/services/auth/email_verification_refresh.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/theme_service.dart';
@@ -351,22 +349,7 @@ class _ButleryAppState extends State<ButleryApp> with WidgetsBindingObserver {
     _userService?.removeListener(_fillPreferredLocale);
     _themeService?.removeListener(_onThemeChanged);
     _reminderBootstrap?.dispose();
-    _disposeCacheManager();
     super.dispose();
-  }
-
-  void _disposeCacheManager() {
-    try {
-      final bootstrap = ApplicationBootstrap();
-      if (bootstrap.isInitialized) {
-        final cacheManager = bootstrap.container.get<IntelligentCacheManager>();
-        cacheManager.dispose();
-      }
-    } catch (e) {
-      if (kDebugMode) {
-        AppLogger.warning('cacheManager dispose failed: $e');
-      }
-    }
   }
 
   @override
@@ -375,13 +358,11 @@ class _ButleryAppState extends State<ButleryApp> with WidgetsBindingObserver {
 
     if (state == AppLifecycleState.resumed) {
       _trackAppOpened();
-      _resumeCacheManager();
       _checkClipboardForRecipeUrl();
       unawaited(refreshEmailVerification(ServiceLocator.tryGet<AuthService>()));
     } else if (state == AppLifecycleState.paused) {
       // App went to background
       _trackAppBackgrounded();
-      _pauseCacheManager();
     }
   }
 
@@ -426,56 +407,20 @@ class _ButleryAppState extends State<ButleryApp> with WidgetsBindingObserver {
     }
   }
 
-  /// Pause cache manager background operations when app backgrounds
-  void _pauseCacheManager() {
-    try {
-      final bootstrap = ApplicationBootstrap();
-      if (bootstrap.isInitialized) {
-        final cacheManager = bootstrap.container.get<IntelligentCacheManager>();
-        cacheManager.onAppPaused();
-      }
-    } catch (e) {
-      // Silently ignore - cache manager may not be available
-    }
-  }
-
-  /// Resume cache manager background operations when app resumes
-  void _resumeCacheManager() {
-    try {
-      final bootstrap = ApplicationBootstrap();
-      if (bootstrap.isInitialized) {
-        final cacheManager = bootstrap.container.get<IntelligentCacheManager>();
-        cacheManager.onAppResumed();
-      }
-    } catch (e) {
-      // Silently ignore - cache manager may not be available
-    }
-  }
-
   @override
   void didHaveMemoryPressure() {
     super.didHaveMemoryPressure();
     _handleMemoryPressure();
   }
 
-  /// Handle system memory pressure by clearing caches.
+  /// Handle system memory pressure by clearing the image cache.
   void _handleMemoryPressure() {
-    AppLogger.warning('System memory pressure detected - clearing caches');
+    AppLogger.warning(
+      'System memory pressure detected - clearing the image cache',
+    );
 
-    // Clear Flutter's image cache
     PaintingBinding.instance.imageCache.clear();
     PaintingBinding.instance.imageCache.clearLiveImages();
-
-    // Clear app-level caches
-    try {
-      final bootstrap = ApplicationBootstrap();
-      if (bootstrap.isInitialized) {
-        final cacheManager = bootstrap.container.get<IntelligentCacheManager>();
-        cacheManager.handleMemoryPressure();
-      }
-    } catch (e) {
-      AppLogger.error('Failed to handle memory pressure in cache manager', e);
-    }
   }
 
   /// Track app opened event with session count

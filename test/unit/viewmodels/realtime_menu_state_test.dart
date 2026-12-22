@@ -91,7 +91,6 @@ void main() {
         expect(menuState.isLoading, isFalse);
         expect(menuState.hasError, isFalse);
         expect(menuState.isWatching, isFalse);
-        expect(menuState.isOffline, isFalse);
       });
 
       test('should have empty categories when no menu is set', () {
@@ -201,7 +200,6 @@ void main() {
           RealtimeMenuStatus.watching,
           RealtimeMenuStatus.updating,
           RealtimeMenuStatus.error,
-          RealtimeMenuStatus.offline,
         ];
 
         for (final status in statuses) {
@@ -234,18 +232,6 @@ void main() {
         // Test other states
         menuState.setStatus(RealtimeMenuStatus.loading);
         expect(menuState.isWatching, isFalse);
-      });
-
-      test('should correctly identify offline state', () {
-        // Act
-        menuState.setStatus(RealtimeMenuStatus.offline);
-
-        // Assert
-        expect(menuState.isOffline, isTrue);
-
-        // Test other states
-        menuState.setStatus(RealtimeMenuStatus.watching);
-        expect(menuState.isOffline, isFalse);
       });
     });
 
@@ -486,38 +472,6 @@ void main() {
         expect(menuState.status, equals(RealtimeMenuStatus.error));
         expect(menuState.errorMessage, equals('Network error'));
         expect(menuState.hasError, isTrue);
-      });
-
-      test('should transition to offline', () {
-        // Act
-        menuState.transitionToOffline();
-
-        // Assert
-        expect(menuState.status, equals(RealtimeMenuStatus.offline));
-        expect(menuState.isOffline, isTrue);
-      });
-
-      test('should transition back online from offline', () {
-        // Arrange
-        menuState.transitionToOffline();
-
-        // Act
-        menuState.transitionBackOnline();
-
-        // Assert
-        expect(menuState.status, equals(RealtimeMenuStatus.watching));
-        expect(menuState.isOffline, isFalse);
-      });
-
-      test('should not transition back online if not offline', () {
-        // Arrange
-        menuState.setStatus(RealtimeMenuStatus.loading);
-
-        // Act
-        menuState.transitionBackOnline();
-
-        // Assert
-        expect(menuState.status, equals(RealtimeMenuStatus.loading));
       });
     });
 
@@ -801,7 +755,6 @@ void main() {
           RealtimeMenuStatus.watching,
           RealtimeMenuStatus.updating,
           RealtimeMenuStatus.error,
-          RealtimeMenuStatus.offline,
         ];
 
         for (final status in statuses) {
