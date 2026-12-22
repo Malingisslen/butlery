@@ -150,7 +150,8 @@ dev_dependencies:
   # ==================== INTEGRATION TESTING FRAMEWORK ====================
   
   # ==================== CODE QUALITY ====================
-  very_good_analysis: ^10.0.0
+  # Exact: a newer minor adds lints, and CI fails on every new one.
+  very_good_analysis: 10.0.0
 
   # ==================== PERFORMANCE & ACCESSIBILITY ====================
   flutter_driver:

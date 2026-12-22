@@ -9,3 +9,5 @@
 | KB-03 | Kokbokssidan har en metarad ("Sorterad A–Ö · senast ändrad 3 dec") i stället för tre siffror | Malin 2026-12-06 17.26 och 2026-12-20 | BYGGT | cookbookMetaLine i cookbook_detail_view.dart |
 | KB-04 | Kokbokens namn står bara på omslaget, inte i toppfältet | Malin 2026-12-20, kort i tråden "Kontrollera vyerna mot redesignplanen" (cmsg_01W2hTjjYtozRHb8qudqGNLJDeGAFk15bQq6ECY792uQod) | BYGGT | ButleryPage.undersida med tom titel i cookbook_detail_view.dart; en skärmläsare får ingen sidtitel, inte kontrollerat om toppfältet drar ihop tom titel visuellt |
 | KB-05 | Texten till varje recept syns hel i listan | Malin 2026-12-06 17.26 | BYGGT | ButleryItemRow utan radbegränsning (#1667) |
+| KB-06 | Kokbokens omslag är 220 högt | Malin 2026-12-22 23.09, genomgången vy för vy ("Lägre (220)") | EJ BEVISAT | Inte kontrollerat mot koden |
+| KB-07 | Recept utan anteckning visar tid och betyg | Malin 2026-12-22 23.09, genomgången vy för vy ("Visa tid och betyg") | EJ BEVISAT | Inte kontrollerat mot koden |

@@ -359,10 +359,26 @@ class FirebaseSharedRecipeRepository
   }
 
   /// Mark shared recipe as imported by user (copy-on-write)
-  Future<void> markAsImported(String recipeId, String userId) async {
+  ///
+  /// [copyId] is the recipe the import made; [savedCopyId] reads it back.
+  Future<void> markAsImported(
+    String recipeId,
+    String userId, {
+    String? copyId,
+  }) async {
     // Use subcollection method (Issue #014: Unlimited imports support)
-    return await addEngagement(recipeId, userId, action: 'import');
+    return await addEngagement(
+      recipeId,
+      userId,
+      action: 'import',
+      targetId: copyId,
+    );
   }
+
+  /// The id of the copy the current user's import of [sharedRecipeId] made, or
+  /// null when no mark names one. Throws when the mark cannot be read.
+  Future<String?> savedCopyId(String sharedRecipeId) async =>
+      (await engagementRepository.getUserEngagement(sharedRecipeId))?.targetId;
 
   /// Mark shared recipe as dismissed by user
   @override
