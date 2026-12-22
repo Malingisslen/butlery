@@ -83,7 +83,7 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0 — BUT-790 SHA-pin
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0 — BUT-790 SHA-pin
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: 'stable'
@@ -100,7 +100,13 @@ jobs:
           key: gradle-lane-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
           restore-keys: gradle-lane-${{ runner.os }}-
 
+      # Dependabot gets no secrets; the script says what it writes instead.
+      - name: Stand-in google-services.json for Dependabot
+        if: github.event.pull_request.user.login == 'dependabot[bot]'
+        run: scripts/ci_dependabot_android_files.sh
+
       - name: Decode google-services.json
+        if: github.event.pull_request.user.login != 'dependabot[bot]'
         run: |
           echo "${{ secrets.GOOGLE_SERVICES_JSON_BASE64_EU }}" | base64 -d > android/app/google-services.json
           test -s android/app/google-services.json || { echo "::error::google-services.json decode failed or empty — is GOOGLE_SERVICES_JSON_BASE64_EU set as a repo secret?"; exit 1; }
