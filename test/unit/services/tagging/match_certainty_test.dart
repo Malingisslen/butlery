@@ -45,6 +45,41 @@ void main() {
   final chocolate = food('choklad', group: 'other/dessert');
   final cheese = food('ost', group: 'dairy/cheese', properties: {'dairy'});
 
+  group('a match after the comma', () {
+    final butter = food('smör', aliases: ['pa', 'tebu']);
+    for (final line in [
+      'paprika, smör',
+      'te, smör',
+      'ris (med smör)',
+    ]) {
+      test('leaves the food before it unread in "$line"', () {
+        expect(unexplained(line, 'smör', butter), 'smör');
+      });
+    }
+
+    for (final (line, name, hit) in [
+      ('smör, smält', 'smör', butter),
+      ('landsmör, smält', 'smör', butter),
+      ('öl, kall', 'öl', food('öl')),
+      ('sill, rökt', 'sill', food('ättiksill', group: 'protein/fish')),
+      ('stort, smör', 'smör', butter),
+      ('hackad, smör', 'smör', butter),
+    ]) {
+      test('does not matter in "$line"', () {
+        expect(unexplained(line, name, hit), isNull);
+      });
+    }
+  });
+
+  test('English words about a food', () {
+    for (final word in ['beaten', 'chopped', 'for', 'and']) {
+      expect(MatchCertainty.describesInEnglish(word), isTrue, reason: word);
+    }
+    for (final word in ['milk', 'hackad']) {
+      expect(MatchCertainty.describesInEnglish(word), isFalse, reason: word);
+    }
+  });
+
   group('accounts for the row', () {
     for (final (line, name, hit) in [
       ('paprikapulver', 'paprika', food('paprika')),

@@ -61,7 +61,10 @@ typedef ConfigBackedPhases = ({
 /// 2.4.9: plant milk is no longer read as milk, an English name is found under
 /// the words describing it, and a row several ingredients ran together in
 /// proves nothing free (BUT-2608).
-const String kTagGeneratorVersion = '2.4.9';
+/// 2.4.10: an English row is read without the description after its food, a
+/// food in a parenthesis is read, and ready-made foods whose recipe the brand
+/// decides prove less free (BUT-2483).
+const String kTagGeneratorVersion = '2.4.10';
 
 /// Orchestrates the 5-phase tag generation process.
 ///

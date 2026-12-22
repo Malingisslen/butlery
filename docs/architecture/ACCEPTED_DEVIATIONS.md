@@ -8818,3 +8818,23 @@ SUPERSEDES, in the BUT-2607 entry above, "members see "free from" even when the 
   the server's pantry keys are built from them, so a change would split rows people already have.
 - An exact registry name keeps full verdict authority, as in the entry above. A plant product whose
   registry entry lacks soy, gluten or nuts still reads free of them until the registry is corrected.
+
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.9" in the entry above: described English rows, parentheses and brand-made foods (BUT-2483, 2026-12-22, default taken)
+
+- `kTagGeneratorVersion` is 2.4.10.
+- An English row is read without what follows its first comma, semicolon or parenthesis when every
+  word there is a known English describing word ("1 egg, lightly beaten"). Any other word leaves the
+  row as written, since it may be a food.
+- A match found only after the comma or parenthesis, with the food before it unread, adds what it
+  contains and proves nothing free ("soy sauce (low salt)" read as salt).
+- A known food in a parenthesis is a food of the row ("mjöl (med mjölk)"), except
+  what follows till, för, se, utan, ej or inte in that part. After a part that opens with utan,
+  ej or inte the rest of the parenthesis is left out too. A row that offers a choice and holds such a
+  food is no choice. This can mark an allergen the food lacks, never free it.
+- Ready-made foods whose recipe the brand decides never prove these free (`_brandDecides`): miso
+  (gluten), falafel, meatless mince, balls and sausage, vegan dairy, nuggets, dressings, ice cream,
+  fish balls, potato gratin, mash, lasagne, shellfish stock, streusel. Tamari is not among them: it
+  is read free of gluten, as it is sold in Sweden.
+- The registry gained crustacean on cocktailsås, whose alias "räksås" is, and soy, crustacean,
+  gluten or egg on the usual product where the row lacked it (vegofärs, nutella, biscoff, surimi,
+  blodpudding, quorn, oat fraiche). Those rows read CONTAINS also for a brand without the allergen.

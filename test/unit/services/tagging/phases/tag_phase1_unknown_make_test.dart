@@ -129,7 +129,7 @@ void main() {
     group('[$branch] allergens', () {
       test('a known product alone stays FREE (the control)', () {
         final status = allergens([_potatis]);
-        for (final key in _brothKeys) {
+        for (final key in [..._brothKeys, 'fisk', 'blötdjur']) {
           expect(status[key], TriState.free, reason: key);
         }
       });
@@ -170,6 +170,40 @@ void main() {
         expect(status['soja'], TriState.unknown);
         expect(status['selleri'], TriState.free);
       });
+
+      for (final (id, name, withheld) in [
+        ('miso', 'miso', ['gluten']),
+        ('miso-paste-red', 'röd misopasta', ['gluten']),
+        ('falafel', 'falafel', ['gluten', 'sesam', 'soja']),
+        ('a', 'vegetarisk färs', ['gluten', 'soja', 'ägg', 'mjölk', 'laktos']),
+        ('b', 'vegofärs', ['gluten', 'soja', 'ägg', 'mjölk', 'laktos']),
+        ('c', 'växtbaserad färs', ['gluten', 'soja', 'ägg', 'mjölk']),
+        ('d', 'quornbitar', ['gluten', 'soja', 'ägg', 'mjölk']),
+        ('vegan-feta', 'fetaersättning', ['gluten', 'soja', 'trädnötter']),
+        ('plant-butter', 'växtsmör', ['gluten', 'soja', 'trädnötter']),
+        ('e', 'kycklingnuggets', ['ägg', 'soja', 'selleri', 'mjölk']),
+        ('f', 'senapsdressing', ['gluten', 'soja', 'ägg', 'senap', 'mjölk']),
+        ('g', 'vinaigrette', ['gluten', 'soja', 'ägg', 'senap', 'selleri']),
+        ('h', 'glass', ['gluten', 'soja', 'ägg', 'trädnötter']),
+        ('i', 'fiskbullar', ['gluten', 'ägg', 'mjölk', 'laktos']),
+        ('j', 'potatisgratäng', ['gluten', 'ägg']),
+        ('lasagne-ready', 'lasagne', ['gluten', 'ägg']),
+        ('skaldjursfond', 'spad', ['fisk', 'blötdjur']),
+        ('shellfish-broth', 'spad', ['fisk', 'blötdjur']),
+        ('streusel', 'streusel', ['mjölk', 'laktos']),
+        ('k', 'potatismos', ['mjölk', 'laktos']),
+      ]) {
+        test('$name ($id) withholds $withheld', () {
+          final status = allergens([
+            _potatis,
+            _row(id, name, {'processed'}),
+          ]);
+          for (final key in withheld) {
+            expect(status[key], TriState.unknown, reason: key);
+          }
+          expect(status['jordnötter'], TriState.free);
+        });
+      }
 
       test('remoulad withholds senap', () {
         final remoulad = _row('remoulade', 'remouladsås', {

@@ -109,6 +109,7 @@ void main() {
       ('Räkor', ['200 g räkor eller tofu', '1 citron'], 'skaldjur'),
       ('Jordnötssås', ['1 dl vatten', '1 citron'], 'jordnötter'),
       ('Ostsås', ['1 dl vatten', '1 citron'], 'mjölk'),
+      ('Räksås', ['1 dl vatten', '1 citron'], 'skaldjur'),
       // The first part of the compound is in the rows; the register's sauce
       // carries milk that they do not.
       ('Pepparsås', ['1 tsk peppar', '1 dl vatten'], 'mjölk'),
@@ -123,8 +124,7 @@ void main() {
       });
     }
 
-    // The register's "räksås" carries no shellfish, so only the row is
-    // pinned here, not a verdict.
+    // Only the row is pinned here, not a verdict.
     for (final (heading, group) in const [
       ('Räksås', ['200 g räkor', '1 citron']),
       ('Tomatsås', ['500 g tomater', '1 gul lök']),
