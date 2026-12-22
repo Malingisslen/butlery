@@ -15,8 +15,8 @@
 /// - Partial failure isolation: a malformed recipe mid-list does NOT roll back
 ///   already-imported recipes (NO transactional rollback — bug if it ever
 ///   silently appears)
-/// - sourceUrl on every imported recipe is rewritten to the localised
-///   `Importerat från säkerhetskopia <date>` string (origin-tracking invariant)
+/// - the original link and author survive; the "Importerat från säkerhetskopia"
+///   label stands in only for a recipe without a source (BUT-2599)
 /// - exportDate is parsed from the backup envelope into ImportResult.exportDate
 /// - BUT-1137 FIXED: export now writes BOTH `user_id` and `user_email`,
 ///   importer reads `user_email`; the round-trip preserves the address.
@@ -32,7 +32,13 @@ import 'dart:io';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
+import 'package:butlery/models/recipe/heirloom_metadata.dart';
+import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/recipe_personal_tag.dart';
+import 'package:butlery/models/tagging/tag_overrides.dart';
+import 'package:butlery/models/tagging/tag_result.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/repositories/firebase/firebase_auth_repository.dart';
 import 'package:butlery/services/backup_service.dart';
 import 'package:butlery/services/unified/types/recipe_types.dart'
@@ -159,22 +165,10 @@ void main() {
 
     TestServiceLocator.registerMock<FirebaseAuthRepository>(mockAuthRepo);
 
-    // Default: createRecipe returns a fake id so the loop counts a success.
+    // Default: the save succeeds.
     when(
-      () => mockPersonalOps.createRecipe(
-        title: any(named: 'title'),
-        description: any(named: 'description'),
-        ingredients: any(named: 'ingredients'),
-        instructions: any(named: 'instructions'),
-        imageUrls: any(named: 'imageUrls'),
-        mealType: any(named: 'mealType'),
-        portions: any(named: 'portions'),
-        timeMinutes: any(named: 'timeMinutes'),
-        rating: any(named: 'rating'),
-        personalTagIds: any(named: 'personalTagIds'),
-        sourceUrl: any(named: 'sourceUrl'),
-      ),
-    ).thenAnswer((_) async => 'new-id');
+      () => mockPersonalOps.addUnifiedRecipe(any()),
+    ).thenAnswer((_) async => RecipeOperationResult.success());
 
     // Swap the file_picker platform with a programmable fake so tests can
     // drive the picker without a real native channel.
@@ -382,19 +376,7 @@ void main() {
       expect(result.skipCount, equals(1));
       expect(result.skippedTitles, equals(['PASTA CARBONARA']));
       verifyNever(
-        () => mockPersonalOps.createRecipe(
-          title: any(named: 'title'),
-          description: any(named: 'description'),
-          ingredients: any(named: 'ingredients'),
-          instructions: any(named: 'instructions'),
-          imageUrls: any(named: 'imageUrls'),
-          mealType: any(named: 'mealType'),
-          portions: any(named: 'portions'),
-          timeMinutes: any(named: 'timeMinutes'),
-          rating: any(named: 'rating'),
-          personalTagIds: any(named: 'personalTagIds'),
-          sourceUrl: any(named: 'sourceUrl'),
-        ),
+        () => mockPersonalOps.addUnifiedRecipe(any()),
       );
     });
 
@@ -596,7 +578,7 @@ void main() {
       },
     );
 
-    /// One of the createRecipe calls throws (Firestore quota, network…).
+    /// One of the saves throws (Firestore quota, network…).
     /// The exception must be captured per-recipe and NOT abort the import
     /// loop — pin per-recipe error isolation at the repository boundary.
     ///
@@ -611,18 +593,8 @@ void main() {
       ];
 
       when(
-        () => mockPersonalOps.createRecipe(
-          title: 'Will Fail',
-          description: any(named: 'description'),
-          ingredients: any(named: 'ingredients'),
-          instructions: any(named: 'instructions'),
-          imageUrls: any(named: 'imageUrls'),
-          mealType: any(named: 'mealType'),
-          portions: any(named: 'portions'),
-          timeMinutes: any(named: 'timeMinutes'),
-          rating: any(named: 'rating'),
-          personalTagIds: any(named: 'personalTagIds'),
-          sourceUrl: any(named: 'sourceUrl'),
+        () => mockPersonalOps.addUnifiedRecipe(
+          any(that: isA<Recipe>().having((r) => r.title, 'title', 'Will Fail')),
         ),
       ).thenThrow(StateError('quota exceeded'));
 
@@ -660,28 +632,18 @@ void main() {
     });
   });
 
-  group('importFromFile — createRecipe reports no id', () {
-    test('a null id counts as failed, not as restored', () async {
+  group('importFromFile — the save is refused', () {
+    test('a refused save counts as failed, not as restored', () async {
       final recipes = [
         RecipeFactory.build(title: 'Saved'),
         RecipeFactory.build(title: 'Not Saved'),
       ];
 
       when(
-        () => mockPersonalOps.createRecipe(
-          title: 'Not Saved',
-          description: any(named: 'description'),
-          ingredients: any(named: 'ingredients'),
-          instructions: any(named: 'instructions'),
-          imageUrls: any(named: 'imageUrls'),
-          mealType: any(named: 'mealType'),
-          portions: any(named: 'portions'),
-          timeMinutes: any(named: 'timeMinutes'),
-          rating: any(named: 'rating'),
-          personalTagIds: any(named: 'personalTagIds'),
-          sourceUrl: any(named: 'sourceUrl'),
+        () => mockPersonalOps.addUnifiedRecipe(
+          any(that: isA<Recipe>().having((r) => r.title, 'title', 'Not Saved')),
         ),
-      ).thenAnswer((_) async => null);
+      ).thenAnswer((_) async => RecipeOperationResult.failure('refused'));
 
       fakeFilePicker.respondWithBytes(
         _utf8Bytes(_backupEnvelope(recipes: recipes)),
@@ -696,109 +658,178 @@ void main() {
   });
 
   group('importFromFile — round-trip integrity', () {
-    /// A recipe carried through toJson → fromJson must preserve every
-    /// user-facing field that BackupService forwards to createRecipe.
-    /// This is the GDPR-critical contract: no silent data loss in the
-    /// export/import boundary.
-    test(
-      'preserves all forwarded fields end-to-end via createRecipe',
-      () async {
-        final source = RecipeFactory.build(
+    Future<Recipe> restore(Recipe source, {DateTime? at}) async {
+      fakeFilePicker.respondWithBytes(
+        _utf8Bytes(_backupEnvelope(recipes: [source])),
+      );
+      await withClock(
+        Clock.fixed(at ?? DateTime(2025, 3, 15)),
+        service.importFromFile,
+      );
+      return verify(
+            () => mockPersonalOps.addUnifiedRecipe(captureAny()),
+          ).captured.single
+          as Recipe;
+    }
+
+    /// The dish content goes out through toJson and comes back whole: a field
+    /// left out here is lost to the user for good.
+    test('the whole dish survives an export and a restore', () async {
+      final source = Recipe(
+        core: RecipeCore(
+          id: 'old-id',
           title: 'Köttbullar med potatismos',
           description: 'Klassiska svenska köttbullar',
-          ingredients: ['500g köttfärs', '1 dl ströbröd', '2 dl mjölk'],
+          ingredients: ['500 g köttfärs', '1 dl ströbröd'],
+          structuredIngredients: const [
+            RecipeIngredient(
+              amount: 500,
+              unit: 'g',
+              name: 'köttfärs',
+              raw: '500 g köttfärs',
+              section: 'Färs',
+            ),
+            RecipeIngredient(
+              amount: 1,
+              unit: 'dl',
+              name: 'ströbröd',
+              raw: '1 dl ströbröd',
+            ),
+          ],
           instructions: ['Stek', 'Servera'],
           imageUrls: ['https://example.com/a.jpg', 'https://example.com/b.jpg'],
           mealType: 'Middag',
           portions: 6,
           timeMinutes: 45,
+          prepTimeMinutes: 15,
+          cookTimeMinutes: 30,
+          cuisine: 'Svensk',
+          difficulty: 'Lätt',
           rating: 4.8,
-          personalTagIds: ['svensk', 'middag', 'köttbullar'],
-        );
-        fakeFilePicker.respondWithBytes(
-          _utf8Bytes(_backupEnvelope(recipes: [source])),
-        );
+          personalTagIds: ['svensk', 'middag'],
+          createdBy: 'exporter-uid',
+        ),
+        type: RecipeType.personal,
+      );
 
-        await service.importFromFile();
+      final core = (await restore(source)).core;
 
-        final captured = verify(
-          () => mockPersonalOps.createRecipe(
-            title: captureAny(named: 'title'),
-            description: captureAny(named: 'description'),
-            ingredients: captureAny(named: 'ingredients'),
-            instructions: captureAny(named: 'instructions'),
-            imageUrls: captureAny(named: 'imageUrls'),
-            mealType: captureAny(named: 'mealType'),
-            portions: captureAny(named: 'portions'),
-            timeMinutes: captureAny(named: 'timeMinutes'),
-            rating: captureAny(named: 'rating'),
-            personalTagIds: captureAny(named: 'personalTagIds'),
-            sourceUrl: captureAny(named: 'sourceUrl'),
-          ),
-        ).captured;
+      expect(core.title, 'Köttbullar med potatismos');
+      expect(core.description, 'Klassiska svenska köttbullar');
+      expect(core.ingredients, ['500 g köttfärs', '1 dl ströbröd']);
+      expect(core.structuredIngredients!.first.section, 'Färs');
+      expect(core.structuredIngredients!.first.amount, 500);
+      expect(core.instructions, ['Stek', 'Servera']);
+      expect(core.imageUrls, [
+        'https://example.com/a.jpg',
+        'https://example.com/b.jpg',
+      ]);
+      expect(core.mealType, 'Middag');
+      expect(core.portions, 6);
+      expect(core.timeMinutes, 45);
+      expect(core.prepTimeMinutes, 15);
+      expect(core.cookTimeMinutes, 30);
+      expect(core.cuisine, 'Svensk');
+      expect(core.difficulty, 'Lätt');
+      expect(core.rating, 4.8);
+      expect(core.personalTagIds, ['svensk', 'middag']);
+    });
 
-        expect(captured[0], equals('Köttbullar med potatismos'));
-        expect(captured[1], equals('Klassiska svenska köttbullar'));
-        expect(
-          captured[2],
-          equals(['500g köttfärs', '1 dl ströbröd', '2 dl mjölk']),
-        );
-        expect(captured[3], equals(['Stek', 'Servera']));
-        expect(
-          captured[4],
-          equals(['https://example.com/a.jpg', 'https://example.com/b.jpg']),
-        );
-        expect(captured[5], equals('Middag'));
-        expect(captured[6], equals(6));
-        expect(captured[7], equals(45));
-        expect(captured[8], equals(4.8));
-        expect(captured[9], equals(['svensk', 'middag', 'köttbullar']));
-        // sourceUrl is rewritten — covered by its own dedicated test.
-      },
-    );
-
-    /// Imported recipes get their `sourceUrl` rewritten to the Swedish
-    /// "Importerat från säkerhetskopia <day month year>" string built from
-    /// clock.now(). Pins the origin-tracking invariant so a user can later
-    /// see which recipes came from a backup vs the web/manual entry.
-    test(
-      'rewrites sourceUrl to "Importerat från säkerhetskopia <date>"',
-      () async {
-        final fixedNow = DateTime(2025, 3, 15);
-        final recipe = RecipeFactory.build(
+    /// BUT-2599: the restore label used to overwrite the original's link.
+    test('the original link and author survive a restore', () async {
+      final restored = await restore(
+        RecipeFactory.build(
           title: 'Original Source',
           sourceUrl: 'https://example.com/original',
-        );
-        fakeFilePicker.respondWithBytes(
-          _utf8Bytes(_backupEnvelope(recipes: [recipe])),
-        );
+        ).copyWith(sourceAuthor: 'Anna Källström'),
+      );
 
-        await withClock(Clock.fixed(fixedNow), () async {
-          await service.importFromFile();
-        });
+      expect(restored.sourceUrl, 'https://example.com/original');
+      expect(restored.sourceAuthor, 'Anna Källström');
+    });
 
-        final captured = verify(
-          () => mockPersonalOps.createRecipe(
-            title: any(named: 'title'),
-            description: any(named: 'description'),
-            ingredients: any(named: 'ingredients'),
-            instructions: any(named: 'instructions'),
-            imageUrls: any(named: 'imageUrls'),
-            mealType: any(named: 'mealType'),
-            portions: any(named: 'portions'),
-            timeMinutes: any(named: 'timeMinutes'),
-            rating: any(named: 'rating'),
-            personalTagIds: any(named: 'personalTagIds'),
-            sourceUrl: captureAny(named: 'sourceUrl'),
-          ),
-        ).captured;
+    for (final (name, url) in [('no', null), ('a blank', '  ')]) {
+      test('a recipe with $name source says it came from a backup', () async {
+        final restored = await restore(
+          RecipeFactory.build(title: 'Mormors').copyWith(sourceUrl: url),
+        );
 
         expect(
-          captured.single,
-          equals('Importerat från säkerhetskopia 15 mars 2025'),
+          restored.sourceUrl,
+          'Importerat från säkerhetskopia 15 mars 2025',
         );
-      },
-    );
+      });
+    }
+
+    test('a restore brings back no verdict, public flag or counter', () async {
+      final restored = await restore(
+        RecipeFactory.build(title: 'Synlig').copyWith(
+          isPublic: true,
+          showOnProfile: true,
+          cookCount: 7,
+          relatedRecipeIds: ['another-recipe'],
+          tagResult: TagResult.pending(),
+          tagOverrides: TagOverrides(
+            allergenOverrides: {'gluten': TriState.free},
+          ),
+        ),
+      );
+
+      expect(restored.core.isPublic, isFalse);
+      expect(restored.core.showOnProfile, isFalse);
+      expect(restored.core.cookCount, isNull);
+      expect(restored.core.relatedRecipeIds, isNull);
+      expect(restored.core.tagResult, isNull);
+      expect(restored.core.tagOverrides, isNull);
+    });
+
+    /// The scan's file belongs to the old recipe and goes when that one does.
+    test('a restore does not bring back the heirloom scan', () async {
+      final source = RecipeFactory.build(title: 'Farmors').copyWith(
+        heirloom: HeirloomMetadata(
+          sourceImageUrl: 'https://example.com/lapp.jpg',
+          writerName: 'Farmor Elsa',
+          addedAt: DateTime(2025),
+          addedByUserId: 'exporter-uid',
+        ),
+      );
+      expect(
+        Recipe.fromJson(source.toJson()).core.heirloom,
+        isNotNull,
+        reason: 'premise: the backup file does hold it',
+      );
+
+      expect((await restore(source)).core.heirloom, isNull);
+    });
+
+    test("the exporter's own recipe is saved as the user's own, another "
+        "person's keeps its creator for the save to strip", () async {
+      final own = await restore(
+        RecipeFactory.build(title: 'Egen', createdBy: 'exporter-uid'),
+      );
+      expect(own.createdBy, isEmpty);
+
+      final foreign = await restore(
+        RecipeFactory.build(title: 'Delad', createdBy: 'alice-uid'),
+      );
+      expect(foreign.createdBy, 'alice-uid');
+    });
+
+    test("own tag names come back, another person's stay behind", () async {
+      Recipe tagged(String title, String creator) =>
+          RecipeFactory.build(title: title, createdBy: creator).copyWith(
+            personalTagIds: ['tag-1'],
+            personalTags: [
+              RecipePersonalTag.manual(tagId: 'tag-1', name: 'Till mamma'),
+            ],
+          );
+
+      final own = await restore(tagged('Egen', 'exporter-uid'));
+      expect(own.core.personalTags!.single.name, 'Till mamma');
+
+      final foreign = await restore(tagged('Delad', 'alice-uid'));
+      expect(foreign.core.personalTags, isNull);
+    });
   });
 
   group('importFromFile — metadata parsing', () {
@@ -896,48 +927,6 @@ void main() {
         expect(result.errors, isEmpty);
       },
     );
-  });
-
-  group('importFromFile — PII scoping', () {
-    /// Recipes from the picked file are imported as-is into the CURRENT
-    /// user's library via `personal.createRecipe`. The picked file's
-    /// `user_id` is metadata; the new recipe is created with `createdBy: ''`
-    /// (the service fills in the calling user). Pins that we never write
-    /// the source backup's user_id as the owner of the imported recipe —
-    /// would be a cross-user data leak.
-    test('does not propagate backup file user_id to created recipes', () async {
-      final foreign = RecipeFactory.build(
-        title: 'From Alice',
-        createdBy: 'alice-uid', // foreign owner in source backup
-      );
-      fakeFilePicker.respondWithBytes(
-        _utf8Bytes(_backupEnvelope(recipes: [foreign])),
-      );
-
-      await service.importFromFile();
-
-      // The call to createRecipe doesn't expose createdBy as a named arg.
-      // PersonalRecipeOperations.createRecipe owns assignment of createdBy
-      // from the auth context. Verify we DID call createRecipe (i.e. went
-      // through the import path) without forwarding alien identity. The
-      // absence of a createdBy named parameter in `createRecipe` is itself
-      // the structural guarantee.
-      verify(
-        () => mockPersonalOps.createRecipe(
-          title: 'From Alice',
-          description: any(named: 'description'),
-          ingredients: any(named: 'ingredients'),
-          instructions: any(named: 'instructions'),
-          imageUrls: any(named: 'imageUrls'),
-          mealType: any(named: 'mealType'),
-          portions: any(named: 'portions'),
-          timeMinutes: any(named: 'timeMinutes'),
-          rating: any(named: 'rating'),
-          personalTagIds: any(named: 'personalTagIds'),
-          sourceUrl: any(named: 'sourceUrl'),
-        ),
-      ).called(1);
-    });
   });
 
   group('result classes — public contract sanity', () {

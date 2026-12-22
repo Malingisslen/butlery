@@ -22,7 +22,9 @@ import 'package:butlery/services/unified/operations/modules/recipe_sharing_manag
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/services/social/blocking/blocked_user_filter.dart';
 import 'package:butlery/services/notifications/notification_types.dart';
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/recipe_personal_tag.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/user_service.dart';
@@ -34,6 +36,23 @@ import '../../../../../test_support/base_unit_test.dart';
 import '../../../../../test_support/fake_field_value_platform.dart';
 import '../../../../../infrastructure/di/test_service_locator.dart';
 import '../../../../../infrastructure/mocks/production_mocks.dart';
+
+Recipe _credited(Recipe recipe) => recipe.copyWith(
+  sourceUrl: 'https://example.com/original',
+  sourceAuthor: 'Anna Källström',
+  personalTagIds: ['tag-1'],
+  personalTags: [
+    RecipePersonalTag.manual(tagId: 'tag-1', name: 'Fredagsmys'),
+  ],
+  embeddedParts: const [
+    EmbeddedPart(
+      heading: 'Sås',
+      sourceTitle: 'Sås',
+      status: EmbeddedPartStatus.missing,
+      sourceRecipeId: 'owners-own-recipe',
+    ),
+  ],
+);
 
 void main() {
   group('RecipeSharingManager', () {
@@ -97,7 +116,7 @@ void main() {
             mockParentService.currentUserDisplayName,
         getRecipes: () => mockParentService.recipes,
         createCollaborativeRecipe: mockParentService.createCollaborativeRecipe,
-        createPersonalRecipe: mockParentService.createPersonalRecipe,
+        createPersonalRecipe: mockParentService.createRecipeFrom,
         updateRecipe: (recipe) async {
           savedRecipes.add(recipe);
           return true;
@@ -253,6 +272,7 @@ void main() {
 
         expect(mockParentService.createCollaborativeRecipeCalls, hasLength(1));
         final call = mockParentService.createCollaborativeRecipeCalls.first;
+        expect(call['contentFrom'], same(testPersonalRecipe.core));
         expect(call['title'], equals('My Great Recipe'));
         expect(call['memberIds'], equals(memberIds));
         expect(call['description'], equals('A wonderful personal recipe'));
@@ -323,7 +343,7 @@ void main() {
             getRecipes: () => mockParentService.recipes,
             createCollaborativeRecipe:
                 mockParentService.createCollaborativeRecipe,
-            createPersonalRecipe: mockParentService.createPersonalRecipe,
+            createPersonalRecipe: mockParentService.createRecipeFrom,
             updateRecipe: (_) async => true,
             notificationService: mockNotificationService,
             firestoreRepository: _locatorFirestore(),
@@ -366,7 +386,7 @@ void main() {
             getRecipes: () => mockParentService.recipes,
             createCollaborativeRecipe:
                 mockParentService.createCollaborativeRecipe,
-            createPersonalRecipe: mockParentService.createPersonalRecipe,
+            createPersonalRecipe: mockParentService.createRecipeFrom,
             updateRecipe: (_) async => true,
             notificationService: mockNotificationService,
             firestoreRepository: _locatorFirestore(),
@@ -596,7 +616,7 @@ void main() {
             getRecipes: () => mockParentService.recipes,
             createCollaborativeRecipe:
                 mockParentService.createCollaborativeRecipe,
-            createPersonalRecipe: mockParentService.createPersonalRecipe,
+            createPersonalRecipe: mockParentService.createRecipeFrom,
             updateRecipe: (_) async => true,
             notificationService: mockNotificationService,
             firestoreRepository: repository,
@@ -830,7 +850,7 @@ void main() {
             getRecipes: () => mockParentService.recipes,
             createCollaborativeRecipe:
                 mockParentService.createCollaborativeRecipe,
-            createPersonalRecipe: mockParentService.createPersonalRecipe,
+            createPersonalRecipe: mockParentService.createRecipeFrom,
             updateRecipe: (_) async => true,
             notificationService: mockNotificationService,
             firestoreRepository: _locatorFirestore(),
@@ -971,7 +991,7 @@ void main() {
           getRecipes: () => mockParentService.recipes,
           createCollaborativeRecipe:
               mockParentService.createCollaborativeRecipe,
-          createPersonalRecipe: mockParentService.createPersonalRecipe,
+          createPersonalRecipe: mockParentService.createRecipeFrom,
           updateRecipe: (recipe) async {
             savedRecipes.add(recipe);
             return true;
@@ -1008,24 +1028,10 @@ void main() {
           getRecipes: () => mockParentService.recipes,
           createCollaborativeRecipe:
               mockParentService.createCollaborativeRecipe,
-          createPersonalRecipe:
-              ({
-                required String title,
-                String description = '',
-                List<String> ingredients = const [],
-                List<String> instructions = const [],
-                List<String> imageUrls = const [],
-                String mealType = '',
-                int? portions,
-                int? timeMinutes,
-                double? rating,
-                List<String>? personalTagIds,
-                String? sourceUrl,
-                bool isOwnerCopy = false,
-              }) async {
-                copies++;
-                return 'copy';
-              },
+          createPersonalRecipe: (_) async {
+            copies++;
+            return 'copy';
+          },
           updateRecipe: (_) async => true,
           notificationService: mockNotificationService,
           firestoreRepository: _locatorFirestore(),
@@ -1058,24 +1064,10 @@ void main() {
           getRecipes: () => mockParentService.recipes,
           createCollaborativeRecipe:
               mockParentService.createCollaborativeRecipe,
-          createPersonalRecipe:
-              ({
-                required String title,
-                String description = '',
-                List<String> ingredients = const [],
-                List<String> instructions = const [],
-                List<String> imageUrls = const [],
-                String mealType = '',
-                int? portions,
-                int? timeMinutes,
-                double? rating,
-                List<String>? personalTagIds,
-                String? sourceUrl,
-                bool isOwnerCopy = false,
-              }) async {
-                copies++;
-                return 'copy';
-              },
+          createPersonalRecipe: (_) async {
+            copies++;
+            return 'copy';
+          },
           updateRecipe: (_) async => true,
           notificationService: mockNotificationService,
           firestoreRepository: _locatorFirestore(),
@@ -1213,23 +1205,77 @@ void main() {
     });
 
     group('Recipe Personal Copy (Collaborative to Personal)', () {
+      Recipe personalDraft() =>
+          verify(
+                () => mockParentService.createRecipeFrom(captureAny()),
+              ).captured.single
+              as Recipe;
+
+      test('the original link, author and a missing part follow the copy '
+          '(BUT-2599)', () async {
+        when(
+          () => mockParentService.createRecipeFrom(any()),
+        ).thenAnswer((_) async => 'new_personal_id');
+        mockParentService.setRecipeState(
+          currentUserId: 'user_456',
+          recipes: [_credited(testCollaborativeRecipe)],
+        );
+
+        await sharingManager.makeRecipePersonal(
+          collaborativeRecipeId: 'collab_1',
+        );
+
+        final draft = personalDraft();
+        expect(draft.sourceUrl, 'https://example.com/original');
+        expect(draft.sourceAuthor, 'Anna Källström');
+        expect(draft.hasMissingParts, isTrue);
+        expect(draft.core.embeddedParts!.single.sourceRecipeId, isNull);
+        expect(draft.core.personalTags, anyOf(isNull, isEmpty));
+      });
+
+      test("the creator's own copy keeps their tag names", () async {
+        when(
+          () => mockParentService.createRecipeFrom(any()),
+        ).thenAnswer((_) async => 'new_personal_id');
+        final source = _credited(testCollaborativeRecipe);
+        mockParentService.setRecipeState(
+          currentUserId: source.createdBy,
+          recipes: [source],
+        );
+
+        await sharingManager.makeRecipePersonal(
+          collaborativeRecipeId: 'collab_1',
+        );
+
+        expect(personalDraft().core.personalTags!.single.name, 'Fredagsmys');
+      });
+
+      test('a duplicate made for sharing keeps them too', () async {
+        when(
+          () => mockParentService.createRecipeFrom(any()),
+        ).thenAnswer((_) async => null);
+        mockParentService.setRecipeState(
+          currentUserId: 'user_123',
+          recipes: [_credited(testPersonalRecipe)],
+        );
+
+        await sharingManager.duplicateAndShareRecipe(
+          recipeId: 'personal_1',
+          memberIds: ['user_456'],
+          memberDisplayNames: {'user_456': 'Member'},
+        );
+
+        final draft = personalDraft();
+        expect(draft.title, 'My Great Recipe (Kopia)');
+        expect(draft.id, isNot('personal_1'));
+        expect(draft.sourceAuthor, 'Anna Källström');
+        expect(draft.hasMissingParts, isTrue);
+      });
+
       test('should make personal copy of collaborative recipe', () async {
         // Arrange
         when(
-          () => mockParentService.createPersonalRecipe(
-            title: any(named: 'title'),
-            description: any(named: 'description'),
-            ingredients: any(named: 'ingredients'),
-            instructions: any(named: 'instructions'),
-            mealType: any(named: 'mealType'),
-            portions: any(named: 'portions'),
-            timeMinutes: any(named: 'timeMinutes'),
-            rating: any(named: 'rating'),
-            personalTagIds: any(named: 'personalTagIds'),
-            sourceUrl: any(named: 'sourceUrl'),
-            imageUrls: any(named: 'imageUrls'),
-            isOwnerCopy: any(named: 'isOwnerCopy'),
-          ),
+          () => mockParentService.createRecipeFrom(any()),
         ).thenAnswer((_) async => 'new_personal_id');
 
         // Act
@@ -1241,41 +1287,20 @@ void main() {
         // Assert
         expect(newId, equals('new_personal_id'));
 
-        verify(
-          () => mockParentService.createPersonalRecipe(
-            title: 'My Copy',
-            description: 'A collaborative recipe',
-            ingredients: ['shared ingredient'],
-            instructions: ['shared step'],
-            mealType: 'Lunch',
-            portions: any(named: 'portions'),
-            timeMinutes: any(named: 'timeMinutes'),
-            rating: any(named: 'rating'),
-            personalTagIds: any(named: 'personalTagIds'),
-            sourceUrl: any(named: 'sourceUrl'),
-            imageUrls: any(named: 'imageUrls'),
-            isOwnerCopy: false,
-          ),
-        ).called(1);
+        final draft = personalDraft();
+        expect(draft.title, 'My Copy');
+        expect(draft.description, 'A collaborative recipe');
+        expect(draft.ingredients, ['shared ingredient']);
+        expect(draft.instructions, ['shared step']);
+        expect(draft.mealType, 'Lunch');
+        expect(draft.isOwnerCopy, isFalse);
+        expect(draft.id, isNot('collab_1'));
       });
 
       test('should use default title when not specified', () async {
         // Arrange
         when(
-          () => mockParentService.createPersonalRecipe(
-            title: any(named: 'title'),
-            description: any(named: 'description'),
-            ingredients: any(named: 'ingredients'),
-            instructions: any(named: 'instructions'),
-            mealType: any(named: 'mealType'),
-            portions: any(named: 'portions'),
-            timeMinutes: any(named: 'timeMinutes'),
-            rating: any(named: 'rating'),
-            personalTagIds: any(named: 'personalTagIds'),
-            sourceUrl: any(named: 'sourceUrl'),
-            imageUrls: any(named: 'imageUrls'),
-            isOwnerCopy: any(named: 'isOwnerCopy'),
-          ),
+          () => mockParentService.createRecipeFrom(any()),
         ).thenAnswer((_) async => 'new_personal_id');
 
         // Act
@@ -1285,22 +1310,9 @@ void main() {
 
         // Assert
         expect(newId, equals('new_personal_id'));
-        verify(
-          () => mockParentService.createPersonalRecipe(
-            title: 'Shared Team Recipe',
-            description: any(named: 'description'),
-            ingredients: any(named: 'ingredients'),
-            instructions: any(named: 'instructions'),
-            mealType: any(named: 'mealType'),
-            portions: any(named: 'portions'),
-            timeMinutes: any(named: 'timeMinutes'),
-            rating: any(named: 'rating'),
-            personalTagIds: any(named: 'personalTagIds'),
-            sourceUrl: any(named: 'sourceUrl'),
-            imageUrls: any(named: 'imageUrls'),
-            isOwnerCopy: true,
-          ),
-        ).called(1);
+        final draft = personalDraft();
+        expect(draft.title, 'Shared Team Recipe');
+        expect(draft.isOwnerCopy, isTrue);
       });
 
       test('should fail when recipe not collaborative', () async {

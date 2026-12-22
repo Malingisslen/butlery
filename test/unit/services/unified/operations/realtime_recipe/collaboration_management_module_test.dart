@@ -18,6 +18,7 @@
 import 'package:butlery/core/providers/application_provider.dart'
     as app_provider;
 import 'package:butlery/models/permissions/resource_permission.dart';
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/permission_service.dart';
@@ -140,7 +141,7 @@ void main() {
       module = CollaborationManagementModule(
         getRecipes: () => mockParentService.recipes,
         createCollaborativeRecipe: mockParentService.createCollaborativeRecipe,
-        createPersonalRecipe: mockParentService.createPersonalRecipe,
+        createPersonalRecipe: mockParentService.createRecipeFrom,
         deleteRecipe: mockParentService.deleteRecipe,
         permissionService: fakePermissionService,
       );
@@ -178,6 +179,7 @@ void main() {
           );
           final call = mockParentService.createCollaborativeRecipeCalls.first;
           expect(call['title'], 'My Personal Recipe');
+          expect(call['contentFrom'], same(personalRecipe.core));
           expect(call['memberIds'], ['friend_a', 'friend_b']);
           verify(
             () => mockParentService.deleteRecipe('recipe_personal'),
@@ -281,6 +283,50 @@ void main() {
         verifyNever(() => mockParentService.deleteRecipe(any()));
       });
 
+      /// The collaborative recipe is deleted afterwards, so what is not in the
+      /// copy is gone (BUT-2599).
+      test('the copy keeps the original link, author and a missing part, and '
+          'is saved before the delete', () async {
+        final credited = collaborativeRecipe.copyWith(
+          sourceUrl: 'https://example.com/original',
+          sourceAuthor: 'Anna Källström',
+          embeddedParts: const [
+            EmbeddedPart(
+              heading: 'Sås',
+              sourceTitle: 'Sås',
+              status: EmbeddedPartStatus.missing,
+            ),
+          ],
+        );
+        mockParentService.setRecipeState(
+          currentUserId: 'user_owner',
+          recipes: [credited],
+        );
+        when(
+          () => mockParentService.createRecipeFrom(any()),
+        ).thenAnswer((_) async => 'own_copy');
+        when(
+          () => mockParentService.deleteRecipe('recipe_collab'),
+        ).thenAnswer((_) async => true);
+
+        expect(
+          await module.disableCollaborativeEditing('recipe_collab'),
+          isTrue,
+        );
+
+        final draft =
+            verifyInOrder([
+                  () => mockParentService.createRecipeFrom(captureAny()),
+                  () => mockParentService.deleteRecipe('recipe_collab'),
+                ]).first.captured.single
+                as Recipe;
+        expect(draft.id, isNot('recipe_collab'));
+        expect(draft.createdBy, 'user_owner');
+        expect(draft.sourceUrl, 'https://example.com/original');
+        expect(draft.sourceAuthor, 'Anna Källström');
+        expect(draft.hasMissingParts, isTrue);
+      });
+
       /// If createPersonalRecipe returns null, the collaborative recipe
       /// must remain — otherwise members lose access to data with no
       /// surviving copy.
@@ -288,19 +334,7 @@ void main() {
         'does not delete collaborative recipe when create returns null',
         () async {
           when(
-            () => mockParentService.createPersonalRecipe(
-              title: any(named: 'title'),
-              description: any(named: 'description'),
-              ingredients: any(named: 'ingredients'),
-              instructions: any(named: 'instructions'),
-              imageUrls: any(named: 'imageUrls'),
-              mealType: any(named: 'mealType'),
-              portions: any(named: 'portions'),
-              timeMinutes: any(named: 'timeMinutes'),
-              rating: any(named: 'rating'),
-              personalTagIds: any(named: 'personalTagIds'),
-              sourceUrl: any(named: 'sourceUrl'),
-            ),
+            () => mockParentService.createRecipeFrom(any()),
           ).thenAnswer((_) async => null);
 
           final result = await module.disableCollaborativeEditing(

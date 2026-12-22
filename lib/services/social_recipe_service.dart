@@ -20,8 +20,13 @@
 /// state changes without an explicit `await`), add `with ChangeNotifier` and
 /// call `notifyListeners()` after every state mutation, then remove this comment.
 
+import 'package:butlery/core/extensions/default_value_extensions.dart';
+import 'package:butlery/models/recipe/recipe_factory.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/shared_recipe.dart';
+import 'package:uuid/uuid.dart';
 import 'package:butlery/models/shared_menu.dart';
+import 'package:butlery/models/tagging/recipe_personal_tag.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/unified/unified_shopping_service.dart';
@@ -198,6 +203,21 @@ class SocialRecipeService with StreamManagementMixin, ErrorHandlingMixin {
     }
   }
 
+  /// A snapshot may lack its creator; naming the sharer makes
+  /// [RecipeFactory.newPersonalFrom] leave behind what is theirs. It keeps
+  /// personal tags, so the sender's are cleared here: the ids mean nothing in
+  /// this account and the names are the sender's own.
+  Recipe _ownCopyOf(Recipe recipe, {required String sharedByUserId}) =>
+      RecipeFactory.newPersonalFrom(
+        recipe.copyWith(
+          createdBy: recipe.createdBy ?? sharedByUserId,
+          personalTagIds: const <String>[],
+          personalTags: const <RecipePersonalTag>[],
+        ),
+        ownerId: _permissionService.currentUserId.orEmpty(),
+        id: const Uuid().v4(),
+      );
+
   /// Import shared recipe into user's personal collection
   Future<bool> importSharedRecipe(String recipeId) async {
     _resetError();
@@ -211,21 +231,11 @@ class SocialRecipeService with StreamManagementMixin, ErrorHandlingMixin {
       final recipeToImport = sharedRecipe.contentSnapshot;
 
       // Create a personal recipe from the shared one
-      final success = await _recipeService.personal.createRecipe(
-        title: recipeToImport.title,
-        description: recipeToImport.description,
-        ingredients: recipeToImport.ingredients,
-        instructions: recipeToImport.instructions,
-        imageUrls: recipeToImport.imageUrls,
-        mealType: recipeToImport.mealType,
-        portions: recipeToImport.portions,
-        timeMinutes: recipeToImport.timeMinutes,
-        personalTagIds:
-            [], // Clear sender's personalTagIds — UUIDs are meaningless in recipient's account
-        rating: recipeToImport.rating,
+      final saved = await _recipeService.personal.addUnifiedRecipe(
+        _ownCopyOf(recipeToImport, sharedByUserId: sharedRecipe.sharedByUserId),
       );
 
-      if (success != null) {
+      if (saved.isSuccess) {
         // Mark as imported
         if (_permissionService.isAuthenticated) {
           await _sharedRecipeRepository.markAsImportedOrJoined(
@@ -265,19 +275,10 @@ class SocialRecipeService with StreamManagementMixin, ErrorHandlingMixin {
         for (final recipe in entry.value) {
           totalCount++;
           try {
-            final success = await _recipeService.personal.createRecipe(
-              title: recipe.title,
-              description: recipe.description,
-              ingredients: recipe.ingredients,
-              instructions: recipe.instructions,
-              imageUrls: recipe.imageUrls,
-              mealType: recipe.mealType,
-              portions: recipe.portions,
-              timeMinutes: recipe.timeMinutes,
-              personalTagIds: recipe.personalTagIds,
-              rating: recipe.rating,
+            final saved = await _recipeService.personal.addUnifiedRecipe(
+              _ownCopyOf(recipe, sharedByUserId: sharedMenu.sharedByUserId),
             );
-            if (success != null) successCount++;
+            if (saved.isSuccess) successCount++;
           } catch (e) {
             AppLogger.error('Failed to import recipe "${recipe.id}"', e);
           }

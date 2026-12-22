@@ -125,8 +125,10 @@ class SocialRecipeCoordinator extends BaseService with UserContextMixin {
     int? cookingTime,
     List<String>? personalTagIds,
     List<String>? categoryIds,
+    RecipeCore? contentFrom,
   }) async {
     return await _creationService.createCollaborativeRecipe(
+      contentFrom: contentFrom,
       title: title,
       ingredients: ingredients,
       instructions: instructions,
