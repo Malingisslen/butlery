@@ -16,3 +16,9 @@
 |---|---|---|---|---|
 | U-04 | Sidmarginalen är 16 | Malin 2026-12-16 | EJ BEVISAT | Inte kontrollerat vy för vy |
 | U-05 | Chips är gröntonade med tunn kant | Malin 2026-12-08 22.27, kort "Som nu" | EJ BEVISAT | Stämmer på Hem; övriga vyer inte kontrollerade |
+| U-06 | Mer, Socialt och inställningarna har vita rundade kort med mjuk skugga, som Hem | Malin 2026-12-22 23.09, genomgången vy för vy ("Vita kort, som Hem") | EJ BYGGT | Appen har linjer på papper |
+| U-07 | Sökfältet är ljusgrönt i alla vyer | Malin 2026-12-22 23.09, genomgången vy för vy ("Ljusgrönt, som Hem") | EJ BYGGT | Appens har mörk kant |
+| U-08 | Små rubriker är grå i alla vyer | Malin 2026-12-22 23.09, genomgången vy för vy ("Grå överallt") | EJ BYGGT | Gröna i Mer |
+| U-09 | Undersidor har bara rubriken, utan streck och linje under | Malin 2026-12-22 23.09, genomgången vy för vy ("Bara rubriken") | EJ BYGGT | Alla undersidor har streck och linje |
+| U-10 | Den ovalda fliken har mindre text än den valda, i alla flikar | Malin 2026-12-22 23.09, genomgången vy för vy ("Som nu: den ovalda mindre") | EJ BEVISAT | Inte kontrollerat mot koden |
+| U-11 | Rutor man bockar i är runda i hela appen, tomma med tunn kant tills de bockas i. Gäller även Inköp och Allergener och kost | Malin 2026-12-22 23.15, kort "Ska rutorna man bockar i vara runda i hela appen?" ("A. Runda överallt"), bild designglidning/svar-rutor-inkop.png | EJ BYGGT | Appen har fyrkantiga utanför receptsidan |

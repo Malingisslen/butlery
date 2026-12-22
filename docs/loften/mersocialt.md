@@ -15,3 +15,7 @@
 | MS-09 | Raden ”Mina allergier och kostval” under Samtycken tar bort listan, samtycket och delningen med hushållet | samma kort, Malin 2026-12-21 | BYGGT | `lib/views/account/consent_management/own_allergen_consent_row.dart`, `OwnAllergenSettingsWriter.withdraw` |
 | MS-10 | Återställningen under Allergener & kost tömmer listan i stället för att välja fyra allergener och två kostval | samma kort, Malin 2026-12-21 | BYGGT | Raden ”Ta bort alla mina val” i `lib/views/settings/allergen_preferences_view.dart` |
 | MS-11 | Importerade recept får visas på profilen som i dag, med webbplatsens bild och steg | Malin 2026-12-21, kort "Välj vad andra får se av importerade recept på din profil" ("Allt, som i dag") | BYGGT | `lib/views/recipe_detail/recipe_profile_visibility.dart`, oförändrad |
+| MS-12 | Logga ut ligger sist i listan | Malin 2026-12-22 23.09, genomgången vy för vy ("Sist i listan, som nu") | EJ BEVISAT | Inte kontrollerat mot koden |
+| MS-13 | Vanliga frågor är vanliga rader, inte gröna band | Malin 2026-12-22 23.09, genomgången vy för vy ("Vanliga rader") | EJ BYGGT | Appen har gröna band |
+| MS-14 | Recept i Delat med mig har bild, hel titel och knappen under | Malin 2026-12-22 23.09, genomgången vy för vy ("Bild, hel titel och knapp under") | EJ BYGGT | Texten är hopklämd mellan bild och knapp i appen |
+| MS-15 | Delat i gruppen är tre rutor | Malin 2026-12-22 23.09, genomgången vy för vy ("Tre rutor, som i dag") | EJ BEVISAT | Inte kontrollerat mot koden |
