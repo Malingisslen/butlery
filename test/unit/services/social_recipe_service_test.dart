@@ -33,13 +33,17 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/core/l10n/app_locale.dart';
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/shared_recipe.dart';
 import 'package:butlery/models/shared_menu.dart';
+import 'package:butlery/models/tagging/recipe_personal_tag.dart';
 import 'package:butlery/models/shared_content_member.dart';
 import 'package:butlery/services/social_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/permission_service.dart';
+import 'package:butlery/services/unified/types/recipe_types.dart'
+    show RecipeOperationResult;
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/unified/operations/personal_recipe_operations.dart';
 import 'package:butlery/repositories/firebase/firebase_shared_recipe_repository.dart';
@@ -218,45 +222,36 @@ class _FakeSharedMenuRepository extends Fake
 
 /// Fake `PersonalRecipeOperations` substituted on a fake
 /// `UnifiedRecipeService` — the only `personal.*` call the service makes is
-/// `createRecipe(...)`, so we override just that.
+/// `addUnifiedRecipe(...)`, so we override just that.
 class _FakePersonalRecipeOperations extends Fake
     implements PersonalRecipeOperations {
   // Programmable result.
   String? Function(Map<String, Object?> args)? createRecipeImpl;
 
   final List<Map<String, Object?>> createCalls = [];
+  final List<Recipe> saved = [];
 
   @override
-  Future<String?> createRecipe({
-    required String title,
-    required String description,
-    required List<String> ingredients,
-    required List<String> instructions,
-    required List<String> imageUrls,
-    required String mealType,
-    int? portions,
-    int? timeMinutes,
-    double? rating,
-    List<String>? personalTagIds,
-    String? sourceUrl,
-  }) async {
+  Future<RecipeOperationResult> addUnifiedRecipe(Recipe recipe) async {
+    saved.add(recipe);
     final args = <String, Object?>{
-      'title': title,
-      'description': description,
-      'ingredients': ingredients,
-      'instructions': instructions,
-      'imageUrls': imageUrls,
-      'mealType': mealType,
-      'portions': portions,
-      'timeMinutes': timeMinutes,
-      'rating': rating,
-      'personalTagIds': personalTagIds,
-      'sourceUrl': sourceUrl,
+      'title': recipe.title,
+      'description': recipe.description,
+      'ingredients': recipe.ingredients,
+      'instructions': recipe.instructions,
+      'imageUrls': recipe.imageUrls,
+      'mealType': recipe.mealType,
+      'portions': recipe.portions,
+      'timeMinutes': recipe.timeMinutes,
+      'rating': recipe.rating,
+      'personalTagIds': recipe.personalTagIds,
+      'sourceUrl': recipe.sourceUrl,
     };
     createCalls.add(args);
     final impl = createRecipeImpl;
-    if (impl == null) return 'created-id';
-    return impl(args);
+    return impl == null || impl(args) != null
+        ? RecipeOperationResult.success()
+        : RecipeOperationResult.failure('refused');
   }
 }
 
@@ -1258,5 +1253,64 @@ void main() {
         );
       },
     );
+  });
+
+  group('source credit and dish content on import (BUT-2599)', () {
+    final shared =
+        _makeRecipe(
+          title: 'Dillkött',
+          instructions: const ['Koka köttet', 'Rör ihop sås'],
+        ).copyWith(
+          createdBy: null,
+          sourceUrl: 'https://example.com/dillkott',
+          sourceAuthor: 'Anna Källström',
+          personalTagIds: ['senders-tag'],
+          personalTags: [
+            RecipePersonalTag.manual(tagId: 'senders-tag', name: 'Till mamma'),
+          ],
+          instructionSections: ['', 'Dillsås'],
+          embeddedParts: const [
+            EmbeddedPart(
+              heading: 'Dillsås',
+              sourceTitle: 'Dillsås',
+              status: EmbeddedPartStatus.missing,
+              sourceRecipeId: 'senders-own-recipe',
+            ),
+          ],
+        );
+
+    void expectWholeOwnCopy(Recipe copy) {
+      expect(copy.sourceUrl, 'https://example.com/dillkott');
+      expect(copy.sourceAuthor, 'Anna Källström');
+      expect(copy.core.instructionSections, ['', 'Dillsås']);
+      expect(copy.hasMissingParts, isTrue);
+      expect(copy.core.embeddedParts!.single.sourceRecipeId, isNull);
+      expect(copy.id, isNot(shared.id));
+      expect(copy.createdBy, 'me-uid');
+      expect(copy.personalTagIds, isEmpty);
+      expect(copy.core.personalTags, isEmpty);
+    }
+
+    test('a shared recipe', () async {
+      recipeRepo.seedRecipes = [_makeSharedRecipe(snapshot: shared)];
+      await service.initialize();
+
+      expect(await service.importSharedRecipe('sr-1'), isTrue);
+      expectWholeOwnCopy(personalOps.saved.single);
+    });
+
+    test('a shared menu', () async {
+      menuRepo.seedMenus = [
+        _makeSharedMenu(
+          snapshot: {
+            'Måndag': [shared],
+          },
+        ),
+      ];
+      await service.initialize();
+
+      expect(await service.importSharedMenu('sm-1'), isTrue);
+      expectWholeOwnCopy(personalOps.saved.single);
+    });
   });
 }
