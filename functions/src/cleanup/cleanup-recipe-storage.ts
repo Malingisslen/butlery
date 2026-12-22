@@ -10,7 +10,8 @@
  * comments, ratings, cook snaps and shares go too (`recipe-reference-cleanup`).
  * The recipe's stored page text (`users/{uid}/recipe_source_texts/{recipeId}`)
  * follows the photos: kept while the recipe is in the trash, deleted when
- * they are.
+ * they are. The owner's fields parked while the recipe was shared go once
+ * neither the recipe nor a trash copy exists (`parked-owner-fields`).
  *
  * Trigger path: users/{userId}/recipes/{recipeId}
  * Event: onDelete
@@ -23,6 +24,7 @@ import { getStorage } from "firebase-admin/storage";
 import { deleteRecipeGrant } from "../family/household-recipe-access-store";
 import { markRecipeDirty } from "../family/household-recipe-index-store";
 import { OPEN_REPORT_STATUSES, REPORTS } from "../moderation/report-status";
+import { deleteParkedOwnerFields } from "./parked-owner-fields";
 import {
   deleteRecipePhotos,
   PhotoBucket,
@@ -224,6 +226,8 @@ export async function onRecipeDeletedEvent(
     dropHouseholdGrant?: (userId: string, recipeId: string) => Promise<void>;
     /** Hushållet del 3b: marks the recipe so the minute pass drops its index row. */
     markHouseholdIndex?: (userId: string, recipeId: string) => Promise<unknown>;
+    /** BUT-2619: deletes the owner's parked fields. Logs, never throws. */
+    dropParkedFields?: (userId: string, recipeId: string) => Promise<unknown>;
   },
   userId: string,
   recipeId: string,
@@ -261,11 +265,13 @@ export async function onRecipeDeletedEvent(
       });
     }
   }
-  if (deps.dropHouseholdGrant === undefined) return;
-  // A recipe in the trash or back in the list keeps its grant: a restore
-  // would otherwise close it to the household, and the grant's TTL ends it
-  // if the recipe stays deleted.
+  // A recipe in the trash or back in the list keeps its parked fields and its
+  // grant: a restore would otherwise lose the fields and close the recipe to
+  // the household. `onTrashItemDeleted` deletes the fields later, and the
+  // grant's TTL ends it if the recipe stays deleted.
   if (outcome === "kept-for-trash" || outcome === "restored") return;
+  await deps.dropParkedFields?.(userId, recipeId);
+  if (deps.dropHouseholdGrant === undefined) return;
   try {
     await deps.dropHouseholdGrant(userId, recipeId);
   } catch (err) {
@@ -284,14 +290,17 @@ export const onRecipeDeleted = onDocumentDeleted(
     const { userId, recipeId } = event.params;
     const deletedAtMs = Date.parse(event.time);
     const db = getFirestore();
+    const bucket = getStorage().bucket();
     await onRecipeDeletedEvent(
       {
         db: db as unknown as CleanupDb,
-        bucket: getStorage().bucket(),
+        bucket,
         feed: db,
         refs: db as unknown as ReferenceCleanupDb,
         dropHouseholdGrant: (owner, recipe) => deleteRecipeGrant(db, owner, recipe),
         markHouseholdIndex: (owner, recipe) => markRecipeDirty(db, owner, recipe),
+        dropParkedFields: (owner, recipe) =>
+          deleteParkedOwnerFields(db, bucket, owner, recipe, "onRecipeDeleted"),
       },
       userId,
       recipeId,

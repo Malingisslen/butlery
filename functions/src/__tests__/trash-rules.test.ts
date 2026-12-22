@@ -13,6 +13,11 @@
  *     `blockHeldUserIds`, `blockHeld`).
  *   - The app's two batches: trash + recipe delete, and restore + trash delete.
  *
+ * BUT-2619: the server's half, run with the Admin SDK against the same
+ * emulator. The owner's fields parked while a recipe was shared
+ * (`users/{uid}/settings/shared_recipe_{id}`) go only when neither the recipe
+ * nor a trash copy exists.
+ *
  * Prerequisite: Firestore emulator running locally
  *   (`firebase emulators:start --only firestore`).
  *
@@ -28,8 +33,22 @@ import {
   assertSucceeds,
 } from "@firebase/rules-unit-testing";
 import { Timestamp } from "firebase/firestore";
+import { getApps, initializeApp } from "firebase-admin/app";
+import { getFirestore } from "firebase-admin/firestore";
 
 const PROJECT_ID = "butlery-rules-trash";
+process.env.FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080";
+if (!getApps().length) {
+  initializeApp({ projectId: PROJECT_ID, storageBucket: `${PROJECT_ID}.appspot.com` });
+}
+const admin = getFirestore();
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { deleteParkedOwnerFields } = require("../cleanup/parked-owner-fields");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { onRecipeDeleted } = require("../cleanup/cleanup-recipe-storage");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { onTrashItemDeleted } = require("../cleanup/cleanup-trash-storage");
 const RULES_PATH = path.resolve(__dirname, "../../../firestore.rules");
 
 const OWNER = "user-owner";
@@ -398,6 +417,204 @@ test("a restore batch set(recipe from the stored payload) + delete(trash) passes
   batch.set(db.doc(recipeDoc(OWNER, id)), stored);
   batch.delete(db.doc(trashDoc(OWNER, id)));
   await assertSucceeds(batch.commit());
+});
+
+// ── the owner's parked fields (BUT-2619) ──
+
+const parkedDoc = (uid: string, id: string): string =>
+  `users/${uid}/settings/shared_recipe_${id}`;
+const scanPath = (id: string): string =>
+  `users/${OWNER}/recipes/${id}/heirloom/0123abcd.jpg`;
+const scanUrl = (id: string): string =>
+  `https://firebasestorage.googleapis.com/v0/b/b/o/${encodeURIComponent(scanPath(id))}?alt=media&token=t`;
+
+function expect(ok: boolean, message: string): void {
+  if (!ok) throw new Error(message);
+}
+
+/** A recipe id with parked fields, a heirloom scan among them. */
+async function parked(uid: string = OWNER, id: string = freshId()): Promise<string> {
+  await admin.doc(parkedDoc(uid, id)).set({
+    recipeId: id,
+    core: {
+      rating: 5,
+      sourceArtefact: { type: "photoOcr", payload: "Farmors lapp" },
+      heirloom: { sourceImageUrl: scanUrl(id), writerName: "Farmor" },
+    },
+  });
+  return id;
+}
+
+/** No scan, so a deployed trigger asks nothing of the real bucket. */
+async function parkedWithoutScan(): Promise<string> {
+  const id = freshId();
+  await admin.doc(parkedDoc(OWNER, id)).set({ recipeId: id, core: { rating: 5 } });
+  return id;
+}
+
+const isParked = async (uid: string, id: string): Promise<boolean> =>
+  (await admin.doc(parkedDoc(uid, id)).get()).exists;
+
+function bucketSpy() {
+  const deleted: string[] = [];
+  return {
+    deleted,
+    file: (p: string) => ({ delete: async () => { deleted.push(p); } }),
+  };
+}
+
+const drop = (
+  bucket: ReturnType<typeof bucketSpy>,
+  id: string,
+  db: unknown = admin,
+): Promise<string> => deleteParkedOwnerFields(db, bucket, OWNER, id, "test");
+
+/** Runs the deployed trigger, so its own wiring is under test. */
+async function fire(
+  trigger: { run(event: unknown): Promise<unknown> },
+  params: Record<string, string>,
+  data: Record<string, unknown>,
+): Promise<void> {
+  await trigger.run({
+    params,
+    time: new Date().toISOString(),
+    data: { data: () => data },
+  });
+}
+const recipeDeleted = (id: string): Promise<void> =>
+  fire(onRecipeDeleted, { userId: OWNER, recipeId: id }, recipeMap(OWNER));
+const copyDeleted = (id: string): Promise<void> =>
+  fire(onTrashItemDeleted, { userId: OWNER, itemId: id }, item(OWNER, id));
+
+test("no recipe and no copy: the parked fields and their scan go, nobody else's", async () => {
+  const id = await parked();
+  const other = await parked();
+  await parked(OTHER, id);
+  const bucket = bucketSpy();
+  expect((await drop(bucket, id)) === "deleted", "outcome");
+  expect(!(await isParked(OWNER, id)), "the parked fields are gone");
+  expect(bucket.deleted.includes(scanPath(id)), `scan deleted: ${bucket.deleted}`);
+  expect(!bucket.deleted.includes(scanPath(other)), "another recipe's scan stays");
+  expect(await isParked(OWNER, other), "another recipe's parked fields stay");
+  expect(await isParked(OTHER, id), "another user's parked fields stay");
+  expect((await drop(bucket, id)) === "none", "a redelivery finds nothing");
+});
+
+test("a live recipe and a trash copy each keep the parked fields and the scan", async () => {
+  const live = await parked();
+  await seedRecipe(OWNER, live);
+  const trashed = await parked();
+  await seedTrash(OWNER, trashed);
+  const bucket = bucketSpy();
+  expect((await drop(bucket, live)) === "kept", "live outcome");
+  expect((await drop(bucket, trashed)) === "kept", "trashed outcome");
+  expect(await isParked(OWNER, live), "live: parked fields stay");
+  expect(await isParked(OWNER, trashed), "trashed: parked fields stay");
+  expect(bucket.deleted.length === 0, `nothing deleted: ${bucket.deleted}`);
+});
+
+test("a scan another recipe, trash copy or parked document shows is kept", async () => {
+  const heirloom = (id: string) => ({ heirloom: { sourceImageUrl: scanUrl(id) } });
+  const holders: ((id: string, by: string) => [string, Record<string, unknown>])[] = [
+    (id, by) => [recipeDoc(OWNER, by), { core: heirloom(id) }],
+    (id, by) => [trashDoc(OWNER, by), { payload: { core: heirloom(id) } }],
+    (id, by) => [parkedDoc(OWNER, by), { core: heirloom(id) }],
+  ];
+  for (const holder of holders) {
+    const id = await parked();
+    const [docPath, data] = holder(id, freshId());
+    await admin.doc(docPath).set(data);
+    const bucket = bucketSpy();
+    expect((await drop(bucket, id)) === "deleted", `${docPath}: outcome`);
+    expect(!(await isParked(OWNER, id)), `${docPath}: parked fields gone`);
+    expect(bucket.deleted.length === 0, `${docPath}: scan kept`);
+  }
+});
+
+test("a scan is kept when the check for other holders fails", async () => {
+  const id = await parked();
+  const owner = admin.collection("users").doc(OWNER);
+  const noQueries = {
+    runTransaction: admin.runTransaction.bind(admin),
+    collection: () => ({
+      doc: () => ({
+        collection: (name: string) => ({
+          doc: (docId: string) => owner.collection(name).doc(docId),
+          where: () => {
+            throw new Error("query refused");
+          },
+        }),
+      }),
+    }),
+  };
+  const bucket = bucketSpy();
+  expect((await drop(bucket, id, noQueries)) === "deleted", "outcome");
+  expect(!(await isParked(OWNER, id)), "the parked fields are gone");
+  expect(bucket.deleted.length === 0, "the scan is kept");
+});
+
+test("a restore at the same time as the cleanup never loses the parked fields", async () => {
+  const db = env.authenticatedContext(OWNER).firestore();
+  for (let round = 0; round < 15; round++) {
+    const id = await parked();
+    await seedTrash(OWNER, id);
+    const batch = db.batch();
+    batch.set(db.doc(recipeDoc(OWNER, id)), recipeMap(OWNER));
+    batch.delete(db.doc(trashDoc(OWNER, id)));
+    const [, outcome] = await Promise.all([batch.commit(), drop(bucketSpy(), id)]);
+    expect(outcome === "kept", `round ${round}: ${outcome}`);
+    expect(await isParked(OWNER, id), `round ${round}: parked fields stay`);
+  }
+});
+
+test("onRecipeDeleted deletes the parked fields when there is no copy", async () => {
+  const id = await parkedWithoutScan();
+  await recipeDeleted(id);
+  expect(!(await isParked(OWNER, id)), "the parked fields are gone");
+});
+
+test("an older app's trash copy keeps the parked fields until the copy goes", async () => {
+  const id = await parkedWithoutScan();
+  await seedTrash(OWNER, id);
+  await recipeDeleted(id);
+  expect(await isParked(OWNER, id), "kept while the copy is in the trash");
+  await admin.doc(trashDoc(OWNER, id)).delete();
+  await copyDeleted(id);
+  expect(!(await isParked(OWNER, id)), "gone with the copy");
+});
+
+test("a trash copy from an earlier delete keeps the parked fields too", async () => {
+  const id = await parkedWithoutScan();
+  await admin.doc(trashDoc(OWNER, id)).set({
+    kind: "recipe",
+    ownerId: OWNER,
+    sourceId: id,
+    payload: { core: {} },
+    deletedAt: new Date(Date.now() - 5 * DAY_MS),
+  });
+  await recipeDeleted(id);
+  expect(await isParked(OWNER, id), "kept");
+});
+
+test("a restored recipe keeps its parked fields once both triggers have run", async () => {
+  const id = await parkedWithoutScan();
+  await seedRecipe(OWNER, id);
+  await copyDeleted(id);
+  await recipeDeleted(id);
+  expect(await isParked(OWNER, id), "kept");
+});
+
+test("an open report: the copy goes and the parked fields with it", async () => {
+  const id = await parkedWithoutScan();
+  await seedTrash(OWNER, id);
+  await admin.collection("reports").add({
+    contentType: "recipe",
+    contentId: id,
+    status: "new",
+  });
+  await recipeDeleted(id);
+  expect(!(await admin.doc(trashDoc(OWNER, id)).get()).exists, "the copy is gone");
+  expect(!(await isParked(OWNER, id)), "the parked fields are gone");
 });
 
 async function run(): Promise<void> {

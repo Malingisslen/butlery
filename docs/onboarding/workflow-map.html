@@ -9313,6 +9313,13 @@
         },
         {
           "from": "cf-cleanup-recipe-storage",
+          "to": "ds-users",
+          "payload": "tar bort ägarens egna fält från tiden receptet var delat (settings/shared_recipe_{recept}) i en transaktion, bara när varken receptet eller en kopia i papperskorgen finns, och därefter släktreceptets bild om inget annat recept visar den; ligger en kopia kvar gör onTrashItemDeleted det när kopian försvinner",
+          "transport": "Firestore delete",
+          "verified": true
+        },
+        {
+          "from": "cf-cleanup-recipe-storage",
           "to": "ds-recipe-household-access",
           "payload": "tar bort receptets hushållsbehörighet (household_recipe_grants/{recept}), utom när receptet ligger kvar i papperskorgen eller har återställts",
           "transport": "Firestore delete",
