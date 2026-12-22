@@ -23,9 +23,13 @@ List<RecipeSaveBlocker> _blockers({
   String title = 'Soppa',
   List<String> ingredients = const ['1 lök'],
   List<String> steps = const ['Koka.'],
+  String description = '',
   bool consistent = true,
 }) => recipeSaveBlockers(
   title: title,
+  description: description,
+  titleCleanCheck: _flagsFan,
+  descriptionCleanCheck: _flagsFan,
   ingredients: ingredients,
   steps: steps,
   ingredientCleanCheck: _flagsFan,
@@ -64,6 +68,19 @@ void main() {
         _blockers(ingredients: ['x' * 200], steps: ['x' * 500]),
         isEmpty,
       );
+    });
+
+    test('a title or description the form refuses is named', () {
+      expect(_blockers(title: 'Ål'), [RecipeSaveBlocker.titleTooShort]);
+      expect(_blockers(title: 'x' * 101), [RecipeSaveBlocker.titleTooLong]);
+      expect(_blockers(title: 'Fin fan'), [RecipeSaveBlocker.titleNotAllowed]);
+      expect(_blockers(description: 'x' * 501), [
+        RecipeSaveBlocker.descriptionTooLong,
+      ]);
+      expect(_blockers(description: 'fan vad gott'), [
+        RecipeSaveBlocker.descriptionNotAllowed,
+      ]);
+      expect(_blockers(title: 'x' * 100, description: 'x' * 500), isEmpty);
     });
 
     test('internal is named when nothing typed is wrong', () {
@@ -154,6 +171,42 @@ void main() {
         null,
       ),
     };
+
+    test('an imported description is clipped, a saved one is not', () {
+      final recipe = RecipeFactory.createPersonal(
+        title: 'Soppa',
+        description: 'x' * 505,
+        ingredients: const ['1 lök'],
+        instructions: const ['Koka.'],
+        mealType: 'Middag',
+      );
+      final imported = RecipeFormState(
+        initialRecipe: recipe,
+        isTemplate: true,
+      );
+      addTearDown(imported.dispose);
+      expect(imported.saveBlockers, isEmpty);
+
+      final saved = RecipeFormState(initialRecipe: recipe);
+      addTearDown(saved.dispose);
+      expect(saved.saveBlockers, [RecipeSaveBlocker.descriptionTooLong]);
+    });
+
+    test('a filtered word in a shared title or description is named', () {
+      final recipe = RecipeFactory.createPersonal(
+        title: 'Fuck soppa',
+        description: 'Fuck vad gott',
+        ingredients: const ['1 lök'],
+        instructions: const ['Koka.'],
+        mealType: 'Middag',
+      ).copyWith(showOnProfile: true);
+      final state = RecipeFormState(initialRecipe: recipe);
+      addTearDown(state.dispose);
+      expect(state.saveBlockers, [
+        RecipeSaveBlocker.titleNotAllowed,
+        RecipeSaveBlocker.descriptionNotAllowed,
+      ]);
+    });
 
     for (final c in cases.entries) {
       test('${c.key}: the refused row is named', () {

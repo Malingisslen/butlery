@@ -14033,10 +14033,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get pantryShowRecipes => 'Visa recept';
 
   @override
-  String get pantryRecipesPromptExpiring =>
-      'Vill du ha förslag på recept som använder dem?';
-
-  @override
   String get pantryRecipesTitle => 'Recept med det du har';
 
   @override
@@ -21286,6 +21282,23 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get recipeSaveNeedsInstruction =>
       'Lägg till minst ett steg för att kunna spara.';
+
+  @override
+  String get saveBlockedTitleTooShort => 'Titeln är för kort';
+
+  @override
+  String get saveBlockedTitleTooLong => 'Titeln är för lång';
+
+  @override
+  String get saveBlockedTitleNotAllowed =>
+      'Titeln har ett ord som inte tillåts';
+
+  @override
+  String get saveBlockedDescriptionTooLong => 'Beskrivningen är för lång';
+
+  @override
+  String get saveBlockedDescriptionNotAllowed =>
+      'Beskrivningen har ett ord som inte tillåts';
 
   @override
   String saveBlockedStepTooLong(int n) {
