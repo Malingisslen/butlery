@@ -20,6 +20,7 @@
 import { Timestamp } from "firebase-admin/firestore";
 import { getApps, initializeApp } from "firebase-admin/app";
 import { HttpsError } from "firebase-functions/v2/https";
+import { RESET_VALUE } from "firebase-functions/v2/options";
 import { runTests, assertEqual, UnitCase } from "./_unit-runner";
 import { FakeFirestore } from "./_fake-firestore";
 import {
@@ -636,14 +637,13 @@ const cases: UnitCase[] = [
   {
     name: "every callable declares the secrets it reads",
     fn: async () => {
-      const secretsOf = (fn: unknown) =>
-        (
-          (fn as { __endpoint: { secretEnvironmentVariables?: { key: string }[] } })
-            .__endpoint.secretEnvironmentVariables ?? []
-        )
-          .map((s) => s.key)
-          .sort()
-          .join();
+      const secretsOf = (fn: unknown) => {
+        const declared = (fn as { __endpoint: { secretEnvironmentVariables?: unknown } })
+          .__endpoint.secretEnvironmentVariables;
+        // With none declared the SDK sends its RESET_VALUE, not a list.
+        if (declared === RESET_VALUE) return "";
+        return (declared as { key: string }[]).map((s) => s.key).sort().join();
+      };
       assertEqual(secretsOf(generateMfaBackupCodes), "", "generate");
       assertEqual(
         secretsOf(recoverWithMfaBackupCode),
