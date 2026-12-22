@@ -8717,6 +8717,15 @@ account of a failed dish scrub.
 - A scheduled erasure counts an attempt when it starts, keeps its request until it is done, and
   gives up with the alert after three attempts, a run that threw or timed out included.
   "Radera nu" has no automatic retry; it raises the alert when a run it finished was incomplete.
+### SUPERSEDES the row fields and the size figure in the BUT-2485 origins entry (V-104, 2026-12-21)
+
+- A dish in `origins` may also carry `insteadOf`: what the recipe names first, when the dish's
+  chosen alternative is another. At most 60 UTF-16 code units; a longer value is dropped and the
+  dish kept. It travels with the row as the dish's name does, and holds no reason and no person.
+  Retires: "recipe id, recipe name, day, meal, amount and unit per dish".
+- Measured 2026-12-21 by `shopping_item_origin_test.dart`: a shared list of 200 rows with 8 dishes
+  each at every bound, `insteadOf` included, is 969 097 B. Retires: "a shared list of 200 rows with
+  8 dishes each at every bound is 759 497 B".
 
 **2026-12-21 — the user's own allergy list needs a consent record (BUT-2569, Malin "Ja, bygg allt i rekommendationen").** The list in `users/{uid}/settings/preferences.allergenPreferences` is stored only together with `consentVersion` and `consentGrantedAt` in the same map. The app asks before the first choice, in onboarding and on Allergener & kost, and `FirebaseUserRepository.updateAllergenPreferences` and `completeOnboardingWithPreferences` refuse a list without the record. `firestore.rules` does not check it: only the owner reads or writes the document, so a hand-rolled client can only skip its owner's own question. A list stored without the record reads as nothing chosen (`UserAllergenPreferences.fromOwnSettings`) and filters nothing until its owner chooses again; there are no users before the test group (Malin 2026-12-21). Withdrawal deletes every household share first, since an emptied share reads as "no allergies", then the list and the record. A week's already chosen alternatives keep their `reasonKey` until the week is deleted (Malin 2026-12-21, "Ja, godkänn alla tre"). A save on Allergener & kost is a transaction that throws `AllergenConsentChangedException` when the stored consent is neither the one the edit was built on nor the one being written, so an old copy on another device cannot undo a withdrawal; it needs the server and fails offline. Two devices under the same consent still overwrite each other's list, last writer wins. The event `menu_recipes_hidden_by_household` and `allergen_count` on `onboarding_completed` are gone. Assessment: `docs/legal/dpia-own-allergens.md`.
 
@@ -8742,3 +8751,7 @@ account of a failed dish scrub.
 - **The first half of the ticket needed no change.** A reported group's name and description are
   already copied (BUT-1842); its member list is not, and `handOverGroup` refuses while a report on
   the group is open.
+
+**2026-12-22 — an empty household share is not an answer (BUT-2606, Malin "Fråga om hen saknar allergier").** Offered: refusing to share an empty list, or leaving it as it was. `household_allergen_shares` has the optional bool `noAllergies`, which the app writes as `true` only after a yes to "Har du inga allergier?", asked after the consent text when the list has no allergens, before a renewal removes the old share, and from the row "Jag har inga allergier" for a member whose shared list became empty. A no shares nothing and leaves an old share as it is. Without the yes, `HouseholdService` keeps the common-allergen floor for that member and `MealEaterAllergenReader` answers `unknown`; their diets still count. An edit that adds an allergen writes `false`, so unticking it later does not revive an old yes. Consent version `v3` is unchanged: it names the purposes and who sees the list, and the question is an act of its own.
+`firestore.rules` refuses `noAllergies: true` beside a listed allergen. That refuses the whole settings save when an app from before the field adds an allergen for someone who answered yes. Such an app also still reads an unanswered share as "no allergies". Both accepted: there are no users before the test group. The rules must be in production before an app that writes the field.
+SUPERSEDES, in the BUT-2569 entry above, "since an emptied share reads as "no allergies"": the order (shares first) stands.

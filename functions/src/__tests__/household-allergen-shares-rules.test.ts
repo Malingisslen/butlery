@@ -91,6 +91,7 @@ async function seed(): Promise<void> {
     await db.doc("households/h9").set({ memberUserIds: [G] });
     await db.doc("households/h10").set({ memberUserIds: [C] });
     await db.doc("households/h11").set({ memberUserIds: [C] });
+    await db.doc("households/h12").set({ memberUserIds: [B] });
     await db.doc("households/hx_y").set({ memberUserIds: [D] });
     await db
       .doc(`${COLLECTION}/h1_${A}`)
@@ -323,6 +324,38 @@ test("C17 an includeUnknownInMenu that is not a bool is refused", async () => {
   );
 });
 
+test("C28 noAllergies that is not a bool is refused", async () => {
+  const db = env.authenticatedContext(E).firestore();
+  await assertFails(
+    db.doc(`${COLLECTION}/h3_${E}`).set(
+      share("h3", E, { trackedAllergens: [], noAllergies: "true" }),
+    ),
+  );
+});
+
+test("C29 noAllergies beside a listed allergen is refused", async () => {
+  const db = env.authenticatedContext(E).firestore();
+  await assertFails(
+    db.doc(`${COLLECTION}/h3_${E}`).set(share("h3", E, { noAllergies: true })),
+  );
+});
+
+test("C30 noAllergies with an empty list is allowed", async () => {
+  const db = env.authenticatedContext(B).firestore();
+  await assertSucceeds(
+    db.doc(`${COLLECTION}/h12_${B}`).set(
+      share("h12", B, { trackedAllergens: [], noAllergies: true }),
+    ),
+  );
+});
+
+test("C31 noAllergies false beside a listed allergen is allowed", async () => {
+  const db = env.authenticatedContext(B).firestore();
+  await assertSucceeds(
+    db.doc(`${COLLECTION}/h5_${B}`).set(share("h5", B, { noAllergies: false })),
+  );
+});
+
 test("C18 a consentVersion that is not a string is refused", async () => {
   const db = env.authenticatedContext(E).firestore();
   await assertFails(
@@ -375,6 +408,36 @@ test("U1 the owner may edit preferences, carrying the stored consent", async () 
     db.doc(`${COLLECTION}/h1_${A}`).set(
       share("h1", A, { trackedAllergens: ["ägg"], consentGrantedAt: SEEDED_CONSENT_AT }),
     ),
+  );
+});
+
+test("U9 the owner may answer that they have no allergies on an edit", async () => {
+  const db = env.authenticatedContext(A).firestore();
+  await assertSucceeds(
+    db.doc(`${COLLECTION}/h1_${A}`).set(
+      share("h1", A, {
+        trackedAllergens: [],
+        noAllergies: true,
+        consentGrantedAt: SEEDED_CONSENT_AT,
+      }),
+    ),
+  );
+});
+
+// The app writes the answer as two fields. The list on the server decides, so
+// a yes given on a stale empty copy cannot stand beside a real allergen.
+test("U10 a no-allergies answer is refused while the stored list has an allergen", async () => {
+  const db = env.authenticatedContext(B).firestore();
+  await assertFails(
+    db.doc(`${COLLECTION}/h1_${B}`).update({ noAllergies: true, updatedAt: new Date() }),
+  );
+});
+
+test("U11 an allergen after a yes is allowed only when the yes is cleared", async () => {
+  const doc = env.authenticatedContext(B).firestore().doc(`${COLLECTION}/h12_${B}`);
+  await assertFails(doc.update({ trackedAllergens: ["gluten"], updatedAt: new Date() }));
+  await assertSucceeds(
+    doc.update({ trackedAllergens: ["gluten"], noAllergies: false, updatedAt: new Date() }),
   );
 });
 

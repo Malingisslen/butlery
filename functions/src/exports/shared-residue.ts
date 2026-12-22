@@ -441,8 +441,10 @@ function exportSnapshot(value: unknown): unknown {
 
 /**
  * `ShoppingItemOrigins.toMap`'s keys (`lib/models/unified/shopping_item_origin.dart`):
- * recipe ids, names, days, meals and amounts, no uid. The suite pins them
- * through the fixture that Dart model's test writes.
+ * recipe ids, names, days, meals, amounts and what the item is bought instead
+ * of, no uid. The suite pins them through the fixture that Dart model's test
+ * writes. Its `week` is left out: only a row on a household's own list carries
+ * it, and that list is neither converted to a shared list nor shared.
  */
 export const ORIGINS_EXPORT_KEYS: readonly string[] =
   ["entries", "more", "dishes", "extraAmounts"];
@@ -453,6 +455,7 @@ export const ORIGIN_ENTRY_EXPORT_KEYS: readonly string[] = [
   "meal",
   "amount",
   "unit",
+  "insteadOf",
 ];
 export const EXTRA_AMOUNT_EXPORT_KEYS: readonly string[] = ["amount", "unit"];
 

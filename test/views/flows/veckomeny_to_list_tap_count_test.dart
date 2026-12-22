@@ -310,7 +310,7 @@ void main() {
     await withClock(Clock.fixed(flowMonday), () async {
       final c = await open(tester);
       expect(find.text(_quickWeek), findsNothing, reason: 'in the opened box');
-      expect(find.text(_sv.weeklyMenuEmptyTitle), findsOneWidget);
+      expect(find.text(_sv.weeklyMenuEmptyTitle), findsNothing);
       await openBox(c);
       await c.tap('Snabb vecka', find.text(_quickWeek));
       await c.tap('Föreslå veckomeny', generateButton());
@@ -327,7 +327,7 @@ void main() {
     await withClock(Clock.fixed(flowMonday), () async {
       final c = await open(tester, mode: 'kalender');
       expect(find.text(_quickWeek), findsNothing, reason: 'in the opened box');
-      expect(find.text(_sv.weeklyMenuEmptyTitle), findsOneWidget);
+      expect(find.text(_sv.weeklyMenuEmptyTitle), findsNothing);
       expect(find.byKey(_generateKey), findsOneWidget);
       await openBox(c);
       await c.tap('Snabb vecka', find.text(_quickWeek));

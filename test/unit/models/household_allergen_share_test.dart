@@ -1,10 +1,8 @@
 /// Unit tests for HouseholdAllergenShare (BUT-1693).
 ///
-/// The feature rests on one distinction: a member with NO document has not
-/// shared and keeps BUT-1663's four-allergen safety floor, while a member with
-/// a document and an EMPTY list has declared that they have no allergies. Every
-/// test here defends one half of that, or the consent record that decides
-/// whether the document counts as a declaration at all.
+/// A member is free of allergies only on their own explicit answer
+/// (`noAllergies`, BUT-2606), and only a valid consent record makes a document
+/// count at all.
 library;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -41,7 +39,7 @@ Map<String, dynamic> _doc({
 void main() {
   group('HouseholdAllergenShare parsing', () {
     test(
-      'a document with NO allergen keys parses as no allergies, never the '
+      'a document with NO allergen keys parses as an empty list, never the '
       'four defaults',
       () {
         // The trap this whole model exists to avoid:
@@ -59,14 +57,14 @@ void main() {
       },
     );
 
-    test('an explicitly empty list is still no allergies', () {
+    test('an explicitly empty list is a valid consent', () {
       final share = HouseholdAllergenShare.fromMap(
         'hh_u',
         _doc(allergens: <String>[], dietary: <String>[]),
       );
 
       expect(share.trackedAllergens, isEmpty);
-      expect(share.isValidConsent, isTrue, reason: 'empty is a declaration');
+      expect(share.isValidConsent, isTrue);
     });
 
     test('legacy ASCII allergen keys are normalised to Swedish', () {
@@ -89,6 +87,66 @@ void main() {
         reason:
             'a missing flag must exclude unverified recipes, not admit them',
       );
+    });
+  });
+
+  group('"no allergies" is an explicit answer (BUT-2606)', () {
+    HouseholdAllergenShare share({
+      Set<String> allergens = const {},
+      bool noAllergies = false,
+    }) => HouseholdAllergenShare(
+      householdId: 'hh',
+      userId: 'u',
+      trackedAllergens: allergens,
+      trackedDietary: const {},
+      includeUnknownInMenu: true,
+      noAllergies: noAllergies,
+      consentGranted: true,
+      consentVersion: HouseholdAllergenShare.currentConsentVersion,
+      consentGrantedAt: DateTime.utc(2026, 8, 12),
+      updatedAt: DateTime.utc(2026, 8, 12),
+    );
+
+    test('only an empty list without a yes is unanswered', () {
+      expect(share().allergensUnanswered, isTrue);
+      expect(share(noAllergies: true).allergensUnanswered, isFalse);
+      expect(share(allergens: {'ägg'}).allergensUnanswered, isFalse);
+    });
+
+    test('a document without the key is unanswered', () {
+      final parsed = HouseholdAllergenShare.fromMap('hh_u', _doc());
+
+      expect(parsed.noAllergies, isFalse);
+      expect(parsed.allergensUnanswered, isTrue);
+    });
+
+    test('the key is always written, so a field-by-field update cannot leave '
+        'an old yes behind', () {
+      expect(share().toFirestore()['noAllergies'], isFalse);
+      expect(share(noAllergies: true).toFirestore()['noAllergies'], isTrue);
+    });
+
+    test('a yes is never written beside a listed allergen', () {
+      final map = share(allergens: {'ägg'}, noAllergies: true).toFirestore();
+
+      expect(map['noAllergies'], isFalse);
+    });
+
+    test('adding an allergen clears the yes, and removing it again does not '
+        'bring it back', () {
+      final added = share(
+        noAllergies: true,
+      ).copyWith(trackedAllergens: {'ägg'});
+      final removed = added.copyWith(trackedAllergens: const {});
+
+      expect(added.noAllergies, isFalse);
+      expect(removed.allergensUnanswered, isTrue);
+    });
+
+    test('carrying the stored consent forward keeps the answer', () {
+      final kept = share(noAllergies: true).withStoredConsent(share());
+
+      expect(kept.noAllergies, isTrue);
     });
   });
 

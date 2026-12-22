@@ -35,6 +35,11 @@ abstract class HouseholdAllergenShareRepository
   /// shared. Null is the answer that keeps the floor on.
   Future<HouseholdAllergenShare?> getOwn(String householdId);
 
+  /// Records the caller's answer that they have no allergies on the share they
+  /// hold in [householdId] (BUT-2606). Throws when they hold none, and the
+  /// server refuses it when the stored list names an allergen.
+  Future<void> declareNoAllergies(String householdId);
+
   /// Withdraws the consent: deletes the document. The list itself must not
   /// survive the consent.
   ///

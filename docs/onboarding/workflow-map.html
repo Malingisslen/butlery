@@ -3231,7 +3231,7 @@
         {
           "from": "vm-present-diner-resolver",
           "to": "svc-household",
-          "payload": "tryGetRoster(householdId) via HouseholdRosterService (konton + matgästprofiler), sedan aggregateAllergenPreferencesFor(presentAccountIds) för de närvarande KONTONA — samma per-medlem-upplösning (BUT-1663-golvet, BUT-1693 delade listor) som hela hushållsvägen; närvarande MATGÄSTPROFILER bidrar direkt ur rostern. En rosterläsning som misslyckas widenar nu med säkerhetsgolvet i stället för att tyst falla igenom (BUT-2076)",
+          "payload": "tryGetRoster(householdId) via HouseholdRosterService (konton + matgästprofiler), sedan aggregateAllergenPreferencesFor(presentAccountIds) för de närvarande KONTONA — samma per-medlem-upplösning (BUT-1663-golvet, BUT-1693 delade listor; en tom delad lista utan noAllergies får golvet, BUT-2606) som hela hushållsvägen; närvarande MATGÄSTPROFILER bidrar direkt ur rostern. En rosterläsning som misslyckas widenar nu med säkerhetsgolvet i stället för att tyst falla igenom (BUT-2076)",
           "transport": "method call",
           "verified": true
         },
@@ -3433,7 +3433,7 @@
         {
           "from": "v-veckomeny",
           "to": "v-recurring-day-rules",
-          "payload": "band överst i veckomenyn med antal regler → Navigator.push av RecurringDayRulesView: fritextfält, tabell dag × måltid och ett cellark per ruta (även ”Gör fast varje vecka” på en dag i kalendern)",
+          "payload": "raden Fasta dagar i veckomenyn (RecurringRulesEntryBand), som i en rad säger middagsdagar, matlådedagar när de är på och aktiva fasta dagar (usualWeekSummary; dagarna läses från UsualWeekDays på enheten, reglerna från profilen i minnet) → Navigator.push av RecurringDayRulesView: fritextfält, tabell dag × måltid och ett cellark per ruta (även ”Gör fast varje vecka” på en dag i kalendern)",
           "transport": "navigation",
           "verified": true
         },
@@ -5892,7 +5892,7 @@
         {
           "from": "v-eaters-sheet",
           "to": "vm-meal-eater-allergen-reader",
-          "payload": "sourcesFor(roster): allergier per person; en annan vuxens delning läses bara under v3 (HouseholdAllergenShare.namedConsentVersions) och visas då med namn, v1/v2 ger ingen källa",
+          "payload": "sourcesFor(roster): allergier per person; en annan vuxens delning läses bara under v3 (HouseholdAllergenShare.namedConsentVersions) och visas då med namn, v1/v2 ger ingen källa; en delning utan allergener och utan noAllergies ger okänt (BUT-2606)",
           "transport": "method call",
           "verified": true
         },
@@ -6211,7 +6211,7 @@
         {
           "from": "svc-menu-shopping-generator",
           "to": "svc-menu-shopping-aggregator",
-          "payload": "aggregera receptens ingredienser till rader (summera kompatibla enheter, exkludera skafferivaror); varje rad får origins (vilka rätter, dagar och mål som kräver den, ShoppingOriginParts) och pantryMark som egna fält, inte i radens anteckning",
+          "payload": "aggregera receptens ingredienser till rader (summera kompatibla enheter, exkludera skafferivaror); varje rad får origins (vilka rätter, dagar och mål som kräver den, ShoppingOriginParts) och pantryMark som egna fält, inte i radens anteckning; en rätt där veckan valt ett annat alternativ än det receptet nämner först bär insteadOf i sin origins-post, och raden visar ”I stället för smör” när alla dess rätter bytt bort samma sak (ShoppingItemOrigins.insteadOf → ShoppingRowExtras)",
           "transport": "method call",
           "verified": true
         },

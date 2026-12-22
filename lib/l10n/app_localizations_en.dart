@@ -1926,6 +1926,30 @@ class AppLocalizationsEn extends AppLocalizations {
       'Everyone in the household can see the allergies and dietary choices you have entered, and that they are yours. Your name is shown with them.\n\nThey are used like this: the weekly menu is planned around them, “Who’s eating?” shows when a dish contains something you can’t eat, and the shopping list reminds you about items that often contain something you avoid. Today Butlery guesses on your behalf – it assumes four common allergies and misses the rest.\n\nEveryone in the household sees this, including members under 18 and anyone who joins later. Shopping list reminders are only shown to household members, never to anyone else who has access to the list.\n\nDietary choices count as a requirement: if you share “vegan”, the whole household’s menu is planned vegan.\n\nYou can stop sharing at any time with one tap under My household. The list is removed immediately and the menu goes back to being cautious on your behalf.';
 
   @override
+  String get householdAllergenNoneTitle => 'Do you have no allergies?';
+
+  @override
+  String get householdAllergenNoneBody =>
+      'You have not chosen any allergies. Should the household count on you having none?\n\nIf you answer no, the household counts common allergies for you, as for someone who does not share.';
+
+  @override
+  String get householdAllergenNoneYes => 'Yes, I have none';
+
+  @override
+  String get householdAllergenNoneNo => 'No';
+
+  @override
+  String get householdAllergenNoneNotShared =>
+      'Your list is not shared. Choose your allergies under Allergens & diet first.';
+
+  @override
+  String get householdAllergenNoneSubtitle =>
+      'You have no allergies chosen. The household counts common allergies for you.';
+
+  @override
+  String get householdAllergenNoneAction => 'I have no allergies';
+
+  @override
   String get householdAllergenShareConfirmAction => 'Share';
 
   @override
@@ -13998,10 +14022,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weeklyMenuEmptyTitle => 'No plan yet';
 
   @override
-  String get weeklyMenuEmptyHint =>
-      'Generate a weekly menu from the prompt above and we\'ll lay out the days for you.';
-
-  @override
   String weeklyMenuOvrigtSheetTitle(String day) {
     return 'Other dishes on $day';
   }
@@ -16474,6 +16494,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shoppingMergeMarkMaybeHome => 'Maybe at home';
+
+  @override
+  String shoppingRowInsteadOf(String original) {
+    return 'Instead of $original';
+  }
 
   @override
   String get shoppingMergeMarkCheckDate => 'Check the date';
@@ -25783,4 +25808,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get cookingModeSubstitutionUnreadable =>
       'This line can\'t be swapped automatically. Edit it in the recipe.';
+
+  @override
+  String get usualWeekSummaryAllDays => 'every day';
+
+  @override
+  String get usualWeekSummaryNoDay => 'no day';
+
+  @override
+  String usualWeekSummaryDinner(String days) {
+    return 'Dinner $days';
+  }
+
+  @override
+  String usualWeekSummaryLunchbox(String days) {
+    return 'lunchbox $days';
+  }
 }

@@ -63,6 +63,7 @@ class FamilyExportManager {
     'trackedAllergens',
     'trackedDietary',
     'includeUnknownInMenu',
+    'noAllergies',
     'consentGranted',
     'consentVersion',
     'consentGrantedAt',

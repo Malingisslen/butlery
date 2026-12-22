@@ -15,6 +15,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/line_choices.dart';
+import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
@@ -293,6 +294,90 @@ void main() {
     });
   });
 
+  group('what the row is bought instead of (V-104)', () {
+    String? insteadOf(AggregatedShoppingItem row) =>
+        ShoppingItemOrigins.of(row.origins).insteadOf;
+
+    test('a chosen alternative names what the recipe names first', () {
+      final items = _aggregate(
+        [_p(kaka)],
+        choices: [
+          [_chose('margarin')],
+        ],
+      );
+      expect(insteadOf(_row(items, 'margarin')), 'smör');
+      expect(insteadOf(_row(items, 'vetemjöl')), isNull);
+    });
+
+    test('the first alternative is no swap, chosen or not', () {
+      expect(insteadOf(_row(_aggregate([_p(kaka)]), 'smör')), isNull);
+      final items = _aggregate(
+        [_p(kaka)],
+        choices: [
+          [_chose('smör')],
+        ],
+      );
+      expect(insteadOf(_row(items, 'smör')), isNull);
+    });
+
+    test('two dishes with the same swap keep it across units', () {
+      const kilo = '1 kg smör eller margarin';
+      final items = _aggregate(
+        [
+          _p(kaka),
+          _p(butterOrMargarine(id: 'bullar', ingredients: const [kilo])),
+        ],
+        choices: [
+          [_chose('margarin')],
+          [_chose('margarin', line: kilo)],
+        ],
+      );
+      final row = _row(items, 'margarin');
+      expect(row.origins, hasLength(2));
+      expect(insteadOf(row), 'smör');
+    });
+
+    test('a dish that asks for margarine itself makes the row no swap, '
+        'whichever comes first', () {
+      final plain = RecipeFactory.build(
+        id: 'pastej',
+        title: 'pastej',
+        ingredients: const ['100 g margarin'],
+      );
+      for (final swapFirst in [true, false]) {
+        final items = _aggregate(
+          swapFirst ? [_p(kaka), _p(plain)] : [_p(plain), _p(kaka)],
+          choices: [
+            if (!swapFirst) const [],
+            [_chose('margarin')],
+            if (swapFirst) const [],
+          ],
+        );
+        final row = _row(items, 'margarin');
+        expect(row.amount, 150);
+        expect(insteadOf(row), isNull, reason: 'swapFirst: $swapFirst');
+      }
+    });
+
+    test('so does one recipe that names margarine on a line of its own', () {
+      final items = _aggregate(
+        [
+          _p(
+            butterOrMargarine(
+              ingredients: const [smorEllerMargarin, '20 g margarin'],
+            ),
+          ),
+        ],
+        choices: [
+          [_chose('margarin')],
+        ],
+      );
+      final row = _row(items, 'margarin');
+      expect(row.origins, hasLength(1));
+      expect(insteadOf(row), isNull);
+    });
+  });
+
   group('sourceForWeek', () {
     late _MockMenuPlans menuPlans;
     late MockUnifiedRecipeService recipes;
@@ -358,6 +443,14 @@ void main() {
       );
       expect(merge.lines.map((l) => l.name), contains('margarin'));
       expect(merge.lines.map((l) => l.name), isNot(contains('smör')));
+      expect(
+        merge.lines
+            .singleWhere((l) => l.name == 'margarin')
+            .toWeekItem()
+            .origins!
+            .insteadOf,
+        'smör',
+      );
     });
   });
 }

@@ -104,6 +104,13 @@ void main() {
     },
   );
 
+  test('unticking the last allergen leaves the share unanswered', () async {
+    final copies = await mirror.sharesFor(_me, UserAllergenPreferences.none);
+
+    expect(copies.single.trackedAllergens, isEmpty);
+    expect(copies.single.allergensUnanswered, isTrue);
+  });
+
   test('a household where they never shared gets no share', () async {
     final copies = await mirror.sharesFor(_me, _newPrefs);
     expect(copies.map((s) => s.householdId), ['shared-in']);
