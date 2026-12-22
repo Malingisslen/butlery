@@ -59,6 +59,10 @@ class GroceryBrands {
       _brands.map(SwedishCharacterNormalizer.normalize).toList()
         ..sort((a, b) => b.length.compareTo(a.length));
 
+  /// Whether [word] alone is a brand.
+  static bool isBrand(String word) =>
+      _normalized.contains(SwedishCharacterNormalizer.normalize(word));
+
   /// [name] (lowercase, å/ä/ö already folded as the lookup does) without a
   /// leading or trailing brand, or null when it carries none or is nothing
   /// but the brand.

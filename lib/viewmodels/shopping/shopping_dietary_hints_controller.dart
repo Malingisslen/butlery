@@ -58,9 +58,10 @@ class ShoppingDietaryHintsController extends ChangeNotifier {
   }
 
   /// The ingredient properties for each of [names], in order; null where the
-  /// data does not know the name. Only whole matches count: the lookup's
+  /// data does not know the name. The lookup's
   /// dish fallback ("räksallad" → räkor) is a guess about one ingredient of
-  /// many, too loose for a reminder.
+  /// many, too loose for a reminder. A name matched in part, or a row that
+  /// also names a plant version, still gives what the row contains.
   @visibleForTesting
   static Future<List<Set<String>?>> lookupProperties(
     IngredientLookupService? service,
@@ -71,7 +72,7 @@ class ShoppingDietaryHintsController extends ChangeNotifier {
     final lines = result.lines;
     return [
       for (var i = 0; i < names.length; i++)
-        i < lines.length && lines[i].known
+        i < lines.length && lines[i].saysWhatItContains
             ? {for (final data in lines[i].ingredients) ...data.properties}
             : null,
     ];

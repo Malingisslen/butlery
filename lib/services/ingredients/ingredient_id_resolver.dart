@@ -62,7 +62,10 @@ class IngredientIdResolver {
       var ids = await _repository.idsForKey(key);
       if (ids.isEmpty) {
         final unbranded = GroceryBrands.strip(key);
-        if (unbranded != null) ids = await _repository.idsForKey(unbranded);
+        // "Alpro yoghurt" is not the registry's yoghurt.
+        if (unbranded != null && IngredientIdentity.same(key, unbranded)) {
+          ids = await _repository.idsForKey(unbranded);
+        }
       }
       if (ids.isNotEmpty) return ids.length == 1 ? ids.single : null;
     }

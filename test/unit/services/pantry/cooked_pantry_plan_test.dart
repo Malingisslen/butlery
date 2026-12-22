@@ -115,6 +115,22 @@ void main() {
     expect(takes.single.item.id, 'a');
   });
 
+  test('ordinary milk at home is not taken for a lactose-free line', () {
+    const line = RecipeIngredient(
+      amount: 2,
+      unit: 'dl',
+      name: 'mjölk (laktosfri)',
+      raw: '2 dl mjölk (laktosfri)',
+      ingredientId: 'milk',
+    );
+    final takes = plan(_recipe([line]), [
+      _item('ordinary', 'Mjölk', 10, 'dl', ingredientId: 'milk'),
+      _item('free', 'Laktosfri mjölk', 10, 'dl'),
+    ]);
+
+    expect(takes.map((t) => t.item.id), ['free']);
+  });
+
   test('portions scale the amount', () {
     final recipe = _recipe([_ing(2, 'dl', 'mjöl')]);
     final pantry = [_item('a', 'Mjöl', 10, 'dl')];

@@ -93,6 +93,28 @@ void main() {
     expect(out.single.ingredientId, 'smoked-salmon');
   });
 
+  test('a free-from product never takes the ordinary product id', () async {
+    final resolver = IngredientIdResolver(
+      ingredientRepository: _FakeIngredients(const {
+        'mjolk': {'milk'},
+        'yoghurt': {'yoghurt'},
+        'laktosfri mjolk': {'milk-lactose-free'},
+      }),
+    );
+    final out = await resolver.resolve([
+      RecipeIngredient.rawOnly('2 dl mjölk'),
+      RecipeIngredient.rawOnly('2 dl mjölk (laktosfri)'),
+      RecipeIngredient.rawOnly('2 dl Alpro yoghurt'),
+      RecipeIngredient.rawOnly('2 dl laktosfri mjölk'),
+    ]);
+    expect(out.map((r) => r.ingredientId), [
+      'milk',
+      null,
+      null,
+      'milk-lactose-free',
+    ]);
+  });
+
   test('an ambiguous name gets no id', () async {
     expect(await idOf('500 g bringa'), isNull);
   });

@@ -135,4 +135,9 @@
   rest on verbatim. A "never uploaded with GPS" comment is a universal over FORMATS: HEIC,
   PNG `eXIf` and WebP `EXIF` pass a JPEG-only stripper untouched, so grade it per format
   and per upload sink (`putData` callers outside the one funnel, OCR uploads).
-
+- A client that FETCHES a URL taken from another user's document is graded on four gates:
+  scheme + exact host + exact bucket (never a prefix or `contains`), a streamed byte cap that
+  does not trust `contentLength`, an upload through the one funnel (so strip and owner check
+  apply), and a `catch` that logs the type only, since the URL carries the download token. A
+  copy of a file into another folder also cuts it loose from the owner's deletion and from a
+  moderator's takedown: say so as a product question.

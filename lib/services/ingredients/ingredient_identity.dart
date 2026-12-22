@@ -1,5 +1,6 @@
 import 'package:butlery/constants/grocery_brands.dart';
 import 'package:butlery/constants/preparation_words.dart';
+import 'package:butlery/services/ingredients/free_from_marks.dart';
 import 'package:butlery/utils/text/swedish_character_normalizer.dart';
 import 'package:butlery/utils/text/swedish_pluralization.dart';
 
@@ -104,16 +105,18 @@ class IngredientIdentity {
   // vitlök (garlic) on the shelf.
   static const _notJoined = {'vitlök'};
 
-  static final _whitespace = RegExp(r'\s+');
-  static final _parenthetical = RegExp(r'\([^)]*\)');
-
+  /// What [FreeFromMarks] finds in [name] comes first in the key, in one
+  /// form, so "mjölk (laktosfri)" is "laktosfri mjölk" and never "mjölk".
   static String nameKey(String name) {
-    final cleaned = name
-        .toLowerCase()
-        .replaceAll(_parenthetical, ' ')
-        .replaceAll(_whitespace, ' ')
-        .trim();
-    final words = cleaned.isEmpty ? <String>[] : cleaned.split(' ');
+    final FreeFromMarks(:words, :marks) = FreeFromMarks.of(name);
+    final product = _productKey(words);
+    if (marks.isEmpty) return product;
+    return SwedishCharacterNormalizer.normalize(
+      [...marks, if (product.isNotEmpty) product].join(' '),
+    );
+  }
+
+  static String _productKey(List<String> words) {
     final kept = words
         .where(
           (w) =>
@@ -166,13 +169,22 @@ class IngredientIdentity {
   /// (`RecipeIngredient.ingredientId`, `PantryItem.ingredientId`), or the
   /// same name as [same] reads it. Different ids do not keep two rows of one
   /// name apart, since the name match is what the list relied on before rows
-  /// carried an id.
+  /// carried an id. The names can part two rows of one id ([sameId]).
   static bool sameItem(
     String name,
     String? id,
     String otherName,
     String? otherId,
-  ) => (id != null && id == otherId) || same(name, otherName);
+  ) => sameId(name, id, otherName, otherId) || same(name, otherName);
+
+  /// Whether the registry id makes two rows one product. A stored id can be
+  /// the ordinary product's on a row that says "laktosfri" (BUT-2631).
+  static bool sameId(
+    String name,
+    String? id,
+    String otherName,
+    String? otherId,
+  ) => id != null && id == otherId && FreeFromMarks.same(name, otherName);
 
   static bool same(String a, String b) => nameKey(a) == nameKey(b);
 }

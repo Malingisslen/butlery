@@ -1,7 +1,7 @@
 # Privacy Policy for Butlery
 
 **Last updated:** December 22, 2026
-**Version:** 1.62
+**Version:** 1.63
 
 ---
 
@@ -322,7 +322,7 @@ If you sign in with Google or Apple, sign-in goes through Firebase Authenticatio
 | Email address on the guest list (an invitation to create an account) | Until the account is created and the email address confirmed. An unused invitation stops being valid after 30 days and is deleted automatically shortly after | Legitimate interest |
 | Sign-in methods from Google or Apple (user ID, email address and name from there, and from Google a link to the profile picture, which is not shown) | Until you remove the sign-in method under Account and security → Sign-in methods or delete the account | Performance of contract |
 | Guest account and everything you saved as a guest, with the AI import counter | Until you create an account, sign out, or 30 days after you last used the app | Performance of contract |
-| Recipes and menus | Until you delete them or the account | Performance of contract |
+| Recipes and menus | Until you delete them or the account. If someone you shared a recipe with has saved their own copy, that copy remains, with the photos, even when you delete the recipe or the account | Performance of contract |
 | The text from the page you imported a recipe from | Until you remove the text, delete the recipe for good or delete the account. While the recipe is in the trash, the text is kept as long as the recipe | Legitimate interest (so that you can compare the recipe with the original) |
 | Your allergies and dietary choices, and when you consented | Until you remove them or delete the account | Explicit consent (Art. 6.1.a and 9.2.a) |
 | Cooked recipes, with the rating and note you add after cooking | Until you delete the account | Performance of contract |
@@ -486,7 +486,7 @@ We may update this policy when:
 For significant changes:
 - We may request renewed consent (if applicable)
 
-**Last change:** December 21, 2026
+**Last change:** December 22, 2026
 **Version history:** Available upon request
 
 ---
