@@ -164,7 +164,8 @@ class IngredientMatchService extends BaseService {
       final product = ProductMarks.of(name).words.join(' ');
       if (entry != null && _carries(entry, marks)) {
         keys.add(entry.id);
-      } else if (product.isNotEmpty && !_isTheMark(product, marks, rowWords)) {
+      } else if (product.isNotEmpty &&
+          !_isTheMark(product, entry?.aliasesSv ?? const [], marks, rowWords)) {
         // "Flora Plant (glutenfri)" is plant butter although only the entry
         // says so.
         keys.add(
@@ -177,15 +178,18 @@ class IngredientMatchService extends BaseService {
   }
 
   /// The parser reads "äggfri majonnäs" as egg and mayonnaise, and "risgrädde"
-  /// as rice and cream. A food the row also names by itself is kept.
+  /// as rice and cream, and the lookup finds oat groats, alias "havre", in
+  /// "mjölk (havre)". A food the row also names by itself is kept.
   static bool _isTheMark(
     String product,
+    List<String> aliases,
     Set<String> marks,
     List<String> rowWords,
   ) {
     final isMark =
         marks.contains(product) ||
         marks.contains('${product}fri') ||
+        aliases.any(marks.contains) ||
         (product == 'vetegluten' && marks.contains('glutenfri'));
     return isMark &&
         !rowWords.any(

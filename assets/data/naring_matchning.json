@@ -3,7 +3,7 @@
   "lvVersion": "2026-07-01",
   "generatedFrom": "tools/nutrition_table_build.dart: docs/tagging/data/Butlery_Ingredients_NUTRITION.csv + docs/tagging/data/Butlery_Ingredients_INGREDIENTS.csv + assets/data/livsmedel_naring.json",
   "nutritionCsvSha256": "ab9e6dec490dcebe9fdf7eae8d090c8be929e60809e29d2e177f3a0e1d8d09ab",
-  "ingredientsCsvSha256": "071b768e1e3c0f2220aae303f6d3a998417265999803f4509374647391e82da8",
+  "ingredientsCsvSha256": "1ed7954c1579394f410026ae28fd723003248b14de3963a5fabb9d4fc1935c97",
   "ingredients": {
     "a-fil": {
       "food": 114,
@@ -8933,6 +8933,7 @@
     "finkrossade tomater": "krossade tomater",
     "finmald majs": "majsmjöl",
     "finmalda mandlar": "mandelmjöl",
+    "finn crisp": "rågknäcke",
     "finsk brödost": "leipäjuusto",
     "finsk fil": "viili",
     "fint havregryn": "havregryn",
@@ -12791,6 +12792,7 @@
       "filo",
       "filodeg",
       "fingerkex",
+      "finn crisp",
       "fjärilspasta",
       "flugpasta",
       "focaccia",

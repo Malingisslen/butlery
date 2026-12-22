@@ -84,6 +84,9 @@ abstract final class MatchCertainty {
     'farskrivet', 'farskrivna', 'farskpressad', 'farskpressat',
     'farskmalen',
     'farskmald',
+    'raskalad', 'raskalade', 'medelstor', 'medelstora', 'medelstort',
+    'stark', 'starka', 'starkt', 'ljummen', 'ljummet', 'syrlig', 'syrliga',
+    'syrligt',
     'skallad',
     'skallade',
     'oskallad',
@@ -129,7 +132,17 @@ abstract final class MatchCertainty {
     'softened', 'melted', 'firm', 'optional', 'garnish', 'serving', 'taste',
     'leaves', 'the', 'or', 'of', 'to', 'into', 'about', 'more',
     'divided', 'room', 'temperature', 'cold', 'warm', 'hot', 'packed',
+    'beaten', 'lightly', 'whisked', 'separated', 'boiled', 'toasted',
+    'sifted', 'cubed', 'halved', 'quartered', 'seeded', 'pitted', 'trimmed',
+    'thinly', 'coarsely', 'at', 'dusting', 'greasing', 'needed', 'as',
   };
+
+  /// Those of the English words that are Swedish words too.
+  static const _alsoEnglish = {'and', 'for', 'plus', 'extra', 'a'};
+
+  /// Whether [word], in an English description after the food, names no food.
+  static bool describesInEnglish(String word) =>
+      _describingEnglish.contains(word) || _alsoEnglish.contains(word);
 
   static const _dishHeads = {
     'sallad', 'rora', 'soppa', 'gryta', 'gratang', 'paj', 'pudding', //
@@ -170,6 +183,7 @@ abstract final class MatchCertainty {
     final composed = _composedGroups.contains(hit.group);
     if (_words(written).any(_composingBrands.contains)) return name;
     final bare = _withoutBrand(written);
+    if (_onlyInTheTail(bare, hit)) return name;
     final explained =
         [
           hit.swedish,
@@ -192,6 +206,37 @@ abstract final class MatchCertainty {
     return !composed && hit.searchTerms.any((t) => _joined(t) == whole)
         ? null
         : name;
+  }
+
+  /// Whether [hit] was found in what follows the comma or parenthesis while the
+  /// food before it is left unread: "pasta, cooked with cream" as cream, "soy
+  /// sauce (low salt)" as salt.
+  static bool _onlyInTheTail(String written, IngredientData hit) {
+    final at = written.indexOf(RegExp('[,;(]'));
+    if (at == -1) return false;
+    final head = [
+      for (final word in _words(written.substring(0, at)))
+        if (!describes(word)) _fold(word),
+    ];
+    if (head.isEmpty) return false;
+    final own = [
+      for (final n in [
+        hit.swedish,
+        hit.english,
+        ...hit.aliasesSv,
+        ...hit.aliasesEn,
+        ...hit.searchTerms,
+      ])
+        for (final word in _words(n)) _fold(word),
+    ];
+    return !head.any(
+      (word) => own.any(
+        (n) =>
+            _same(word, n) ||
+            (n.length > 2 && word.contains(n)) ||
+            (word.length > 2 && n.contains(word)),
+      ),
+    );
   }
 
   static String _joined(String text) => _words(text).map(_fold).join();

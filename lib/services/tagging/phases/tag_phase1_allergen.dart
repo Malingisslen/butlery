@@ -231,6 +231,56 @@ class Phase1AllergenCalculator {
       if (isMayonnaise) 'mustard',
       if (isBreadcrumbs) ...{'dairy', 'contains-lactose'},
       if (isPickled) 'sulfites',
+      ..._brandDecides(row),
+    };
+  }
+
+  /// Ready-made foods whose registry row names the usual recipe while brands
+  /// add or leave out these.
+  static Set<String> _brandDecides(IngredientData row) {
+    final name = row.swedish.toLowerCase();
+    final id = row.id.toLowerCase();
+    const milk = {'dairy', 'contains-lactose'};
+    final isMeatless =
+        name.startsWith('vegetarisk') ||
+        name.startsWith('vegofärs') ||
+        name.startsWith('växtbaserad') ||
+        name.startsWith('quorn');
+    final isDressing = name.contains('dressing') || name == 'vinaigrette';
+    return {
+      if (id == 'miso' || id.startsWith('miso-paste')) 'contains-gluten',
+      if (name.startsWith('falafel')) ...{'contains-gluten', 'sesame', 'soy'},
+      if (isMeatless) ...{'contains-gluten', 'soy', 'egg', ...milk},
+      if (id.startsWith('vegan-') || id == 'plant-butter') ...{
+        'contains-gluten',
+        'soy',
+        'tree-nut',
+      },
+      if (name.contains('nuggets')) ...{'egg', 'soy', 'celery', ...milk},
+      if (isDressing) ...{
+        'contains-gluten',
+        'soy',
+        'egg',
+        'mustard',
+        'celery',
+        ...milk,
+      },
+      if (name.endsWith('glass')) ...{
+        'contains-gluten',
+        'soy',
+        'egg',
+        'tree-nut',
+      },
+      if (name.startsWith('fiskbull')) ...{'contains-gluten', 'egg', ...milk},
+      if (name.startsWith('potatisgratäng') || id == 'lasagne-ready') ...{
+        'contains-gluten',
+        'egg',
+      },
+      if (id == 'skaldjursfond' || id == 'shellfish-broth') ...{
+        'fish',
+        'mollusc',
+      },
+      if (id == 'streusel' || name.startsWith('potatismos')) ...milk,
     };
   }
 

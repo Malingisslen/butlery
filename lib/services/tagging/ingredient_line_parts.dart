@@ -74,7 +74,9 @@ abstract final class IngredientLineParts {
     List<ChoiceNames>? choice,
   })
   read(String raw, {Set<String>? additionalKnown}) {
-    raw = raw.replaceAllMapped(_pure, (m) => m[1]!);
+    raw = _withoutEnglishTail(raw.replaceAll(_fullStop, ', '))
+        .replaceAllMapped(_pure, (m) => m[1]!)
+        .replaceAllMapped(_garlicClove, (m) => m[1]!);
     final pieces = MergedRow.pieces(raw);
     if (pieces.length > 1) {
       return (names: _namesOfMerged(pieces, additionalKnown), choice: null);
@@ -213,9 +215,49 @@ abstract final class IngredientLineParts {
         add(namesIn(whole));
       }
     }
+    final before = parts.length;
+    for (final m in _parenthesis.allMatches(raw.toLowerCase())) {
+      for (final whole in m[1]!.replaceAll(_forExample, ' ').split(_either)) {
+        // An alternative ("smör (eller margarin)") is read above.
+        if (_or.hasMatch(whole)) continue;
+        // "smör till stekning", "mjölk utan laktos": the food stands before
+        // the word, so only what follows it goes.
+        final without = whole.split(_leftOut);
+        final piece = without.first.split(_aboutTheUse).first;
+        add(_foodsAfterComma(',$piece', partsOf, isKnown));
+        // "utan ägg, soja" goes on; "olja utan smak, smör" does not.
+        if (without.length > 1 && piece.trim().isEmpty) break;
+      }
+    }
+    // "fisk (gös, torsk eller kolja)": split at that "eller", the row lost the
+    // food before the parenthesis. What the split did find stays.
+    if (_parenthesis
+        .allMatches(raw)
+        .any((m) => !_or.hasMatch(m[1]!) && _eitherWord.hasMatch(m[1]!))) {
+      add(partsOf(raw.replaceAll(_parenthesis, ' ').trim()));
+    }
+    if (parts.length > before) choice = null;
     // A line never drops out of the lookup: one that found no name would
     // stop counting against coverage.
     return (names: parts.isEmpty ? partsOf(raw) : parts, choice: choice);
+  }
+
+  /// "1 egg, lightly beaten" and "1 cup butter (room temperature)" without the
+  /// description, which the parser otherwise keeps in the name. A description
+  /// with any other word in it stays: the word may be a food.
+  static String _withoutEnglishTail(String raw) {
+    final at = raw.indexOf(_tailStart);
+    if (at == -1) return raw;
+    List<String> words(String text) => [
+      for (final m in _word.allMatches(text.toLowerCase())) m[0]!,
+    ];
+    final tail = words(raw.substring(at));
+    final head = words(raw.substring(0, at));
+    return tail.isNotEmpty &&
+            tail.every(MatchCertainty.describesInEnglish) &&
+            !head.every(MatchCertainty.describes)
+        ? raw.substring(0, at).trim()
+        : raw;
   }
 
   /// English food words that end like a Swedish plural and are none.
@@ -271,6 +313,44 @@ abstract final class IngredientLineParts {
     caseSensitive: false,
   );
 
+  /// "2 cloves garlic" is garlic, not the spice.
+  static final _garlicClove = RegExp(
+    r'(?<![a-zåäö])cloves?\s+(?:of\s+)?(garlic)(?![a-zåäö])',
+    caseSensitive: false,
+  );
+
+  static final _parenthesis = RegExp(r'\(([^()]*)\)');
+
+  /// "pasta (med mjölk, utan ägg, soja)": from here on the list names what the
+  /// food lacks.
+  static final _leftOut = RegExp(
+    '(?<![a-zåäö])(?:utan|ej|inte|without|not|no)(?![a-zåäö])',
+  );
+
+  /// "smör (till formen)" and "mjölk (se recept)" say nothing about what the
+  /// food is made of.
+  static final _aboutTheUse = RegExp(
+    '(?<![a-zåäö])(?:till|för|se|istället|for|see|instead)(?![a-zåäö])',
+  );
+  static final _forExample = RegExp(
+    '(?<![a-zåäö])(?:till exempel|for example)(?![a-zåäö])',
+  );
+  static final _or = RegExp(r'^\s*(?:eller|or)\s', caseSensitive: false);
+  static final _eitherWord = RegExp(r'\s(?:eller|or)\s', caseSensitive: false);
+  static final _either = RegExp(
+    r'[,;/]|\s(?:eller|or|och|and)\s',
+    caseSensitive: false,
+  );
+
+  /// "vegansk ost. smör": a full stop after a whole word, not "msk." or "ev.".
+  static final _fullStop = RegExp(
+    r'(?<=[a-zåäö]{3})'
+    r'(?<!(?:msk|tsk|krm|pkt|pkg|frp|förp|evt|tbsp|tsp|lbs|resp|max))'
+    r'\.\s+(?=[a-zåäö])',
+    caseSensitive: false,
+  );
+
+  static final _tailStart = RegExp('[,;(]');
   static final _word = RegExp('[a-zåäöéü]+');
   static final _comma = RegExp('[,;]');
 
@@ -288,7 +368,7 @@ abstract final class IngredientLineParts {
       if (IngredientAlternatives.describesOnly(piece.trim())) continue;
       final whole = [
         for (final p in partsOf(piece))
-          if (_names(p, isKnown)) p,
+          if (_names(p, isKnown) && !MatchCertainty.describes(p.normalized)) p,
       ];
       if (whole.isNotEmpty) {
         found.addAll(whole);
@@ -296,6 +376,7 @@ abstract final class IngredientLineParts {
       }
       // "lite smör" reads as an amount and no food; the words one by one do.
       for (final word in piece.trim().split(RegExp(r'\s+'))) {
+        if (MatchCertainty.describes(word)) continue;
         for (final p in partsOf(word)) {
           if (_names(p, isKnown)) found.add(p);
         }
