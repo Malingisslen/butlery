@@ -14147,9 +14147,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pantryShowRecipes => 'Show recipes';
 
   @override
-  String get pantryRecipesPromptExpiring => 'Want recipe ideas that use them?';
-
-  @override
   String get pantryRecipesTitle => 'Recipes with what you have';
 
   @override

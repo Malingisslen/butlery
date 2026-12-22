@@ -19,6 +19,7 @@ import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/pantry/pantry_viewmodel.dart';
 import 'package:butlery/views/pantry/pantry_view.dart';
 import 'package:butlery/widgets/common/list/section_band.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/helpers/offline_banner_support.dart';
@@ -138,14 +139,16 @@ void main() {
     expect(barOf(tester, 'skafferi')!.left, BorderSide.none);
   });
 
-  testWidgets('"går ut snart" takes the warning tone on its frame', (
-    tester,
-  ) async {
+  testWidgets('"går ut snart" is a box with a saffron edge', (tester) async {
     final cs = await pumpDark(tester);
 
-    expect(band(tester, 'går ut snart').tone, SectionBandTone.warning);
-    final bar = barOf(tester, 'går ut snart')!.left;
-    expect(bar.color, AppModeColors.actionPrimary(cs.brightness));
+    final box = tester.widget<ButleryCardSurface>(
+      find.ancestor(
+        of: find.text('Går ut snart'),
+        matching: find.byType(ButleryCardSurface),
+      ),
+    );
+    expect(box.edgeColor, AppModeColors.actionPrimary(cs.brightness));
   });
 
   testWidgets('the group heading is the shared capitals overline', (
