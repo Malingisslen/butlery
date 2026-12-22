@@ -17,6 +17,8 @@ import 'package:butlery/services/analytics/user_property_bootstrap.dart';
 import 'package:butlery/services/recipe/recipe_cooking_service.dart';
 import 'package:butlery/services/unified/types/service_states.dart';
 import 'package:butlery/services/user_service.dart';
+import 'package:butlery/services/tagging/allergen_confirmation_service.dart';
+import 'package:butlery/services/tagging/correction_trust.dart';
 
 import '../../test_support/base_unit_test.dart';
 import '../../infrastructure/di/test_service_locator.dart';
@@ -49,6 +51,21 @@ class _AnalyticsWithTracker extends MockAnalyticsService {
 
   @override
   RecipeEventsTracker get recipe => _tracker;
+}
+
+class _FakeConfirmations extends Fake implements AllergenConfirmationService {
+  final calls = <(String, String, bool)>[];
+  bool answer = true;
+
+  @override
+  Future<bool> setConfirmed(
+    Recipe recipe,
+    String allergenKey, {
+    required bool confirmed,
+  }) async {
+    calls.add((recipe.id, allergenKey, confirmed));
+    return answer;
+  }
 }
 
 void main() {
@@ -621,6 +638,47 @@ void main() {
           );
         },
       );
+    });
+
+    group('setAllergenConfirmed (BUT-2607)', () {
+      test('hands the recipe on, and says how it went', () async {
+        prod.ServiceLocator.initialize(DIContainer());
+        addTearDown(prod.ServiceLocator.reset);
+        final service = _FakeConfirmations();
+        TestServiceLocator.registerMock<AllergenConfirmationService>(service);
+
+        expect(
+          await viewModel.setAllergenConfirmed('gluten', confirmed: true),
+          isTrue,
+        );
+        service.answer = false;
+        expect(
+          await viewModel.setAllergenConfirmed('gluten', confirmed: false),
+          isFalse,
+        );
+
+        expect(service.calls, [
+          (testRecipeId, 'gluten', true),
+          (testRecipeId, 'gluten', false),
+        ]);
+        verifyNever(() => mockRecipeService.updateRecipe(any()));
+      });
+
+      test('is not stored without the service', () async {
+        expect(
+          await viewModel.setAllergenConfirmed('gluten', confirmed: true),
+          isFalse,
+        );
+      });
+
+      test('the page redraws when what counts has changed', () {
+        var told = 0;
+        viewModel.addListener(() => told++);
+
+        CorrectionTrust.notifyChanged();
+
+        expect(told, 1);
+      });
     });
 
     group('resetAllergenOverride', () {

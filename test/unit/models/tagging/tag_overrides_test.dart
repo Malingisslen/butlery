@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/tagging/tag_overrides.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
+import 'package:clock/clock.dart';
 
 void main() {
   group('hasManualEdits', () {
@@ -211,6 +212,91 @@ void main() {
       });
       expect(restored.allergenOverrides.keys, ['dairy']);
       expect(restored.allergenOverrides['dairy'], TriState.free);
+    });
+  });
+
+  group('when each allergen correction was made (BUT-2607)', () {
+    final made = DateTime.utc(2026, 12, 1, 9);
+    final later = DateTime.utc(2026, 12, 20, 9);
+
+    test('is stamped with the correction and goes with it', () {
+      withClock(Clock.fixed(made), () {
+        final corrected = TagOverrides(
+          allergenOverrides: const {'mjölk': TriState.free},
+        ).withAllergenOverride('gluten', TriState.free, editedBy: 'u1');
+        expect(corrected.allergenEditedAt, {'gluten': made});
+        expect(
+          corrected
+              .withoutAllergenOverride('gluten', editedBy: 'u1')
+              .allergenEditedAt,
+          isEmpty,
+        );
+      });
+    });
+
+    test('survives storage, and an unreadable time is no time', () {
+      final corrected = TagOverrides(
+        allergenOverrides: const {'gluten': TriState.free},
+        allergenEditedAt: {'gluten': made.toLocal()},
+      );
+      final json = corrected.toJson();
+      expect(json['allergenEditedAt'], {'gluten': made.toIso8601String()});
+      expect(TagOverrides.fromJson(json), corrected);
+
+      json['allergenEditedAt'] = {'gluten': 'yes'};
+      expect(TagOverrides.fromJson(json).allergenEditedAt, isEmpty);
+      json['allergenEditedAt'] = true;
+      expect(TagOverrides.fromJson(json).allergenEditedAt, isEmpty);
+    });
+
+    test('is left out when there is none', () {
+      expect(
+        const TagOverrides(
+          allergenOverrides: {'gluten': TriState.free},
+        ).toJson().containsKey('allergenEditedAt'),
+        isFalse,
+      );
+    });
+
+    test('tells two corrections apart', () {
+      TagOverrides at(DateTime time) => TagOverrides(
+        allergenOverrides: const {'gluten': TriState.free},
+        allergenEditedAt: {'gluten': time},
+      );
+      expect(at(made), at(made.toLocal()));
+      expect(at(made), isNot(at(later)));
+    });
+
+    test('stays while shared, and does not follow a copy to someone else', () {
+      final corrected = TagOverrides(
+        allergenOverrides: const {'gluten': TriState.free},
+        allergenEditedAt: {'gluten': made},
+        addedTags: const {'egen'},
+        lastEditedBy: 'u1',
+      );
+      final split = corrected.splitForSharing();
+      expect(split.shared!.allergenEditedAt, {'gluten': made});
+      expect(split.kept!.allergenEditedAt, isEmpty);
+      expect(
+        corrected.forAnotherOwner,
+        const TagOverrides(allergenOverrides: {'gluten': TriState.free}),
+      );
+    });
+
+    test('a newer undated correction does not take over an older time', () {
+      final merged =
+          const TagOverrides(
+            allergenOverrides: {'gluten': TriState.free},
+          ).over(
+            TagOverrides(
+              allergenOverrides: const {
+                'gluten': TriState.contains,
+                'mjölk': TriState.free,
+              },
+              allergenEditedAt: {'gluten': made, 'mjölk': made},
+            ),
+          );
+      expect(merged.allergenEditedAt, {'mjölk': made});
     });
   });
 

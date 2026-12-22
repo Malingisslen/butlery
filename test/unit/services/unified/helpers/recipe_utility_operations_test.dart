@@ -49,6 +49,7 @@ void main() {
       setError: errors.add,
       setLoading: loading.add,
       notifyListeners: () {},
+      hasUnsentWrite: (_) async => false,
     );
   });
 
@@ -95,6 +96,127 @@ void main() {
     });
   });
 
+  // BUT-2607: the recipe changes in place, so the list and the device copy
+  // must show what the server wrote.
+  group('sharing in place', () {
+    late _MockAdapter adapter;
+    late bool unsent;
+    const social = RecipeSocialData(ownerId: 'u1');
+
+    Recipe as(RecipeType type, {String title = 'Gryta'}) => Recipe(
+      core: RecipeFactory.build(id: 'r1', title: title).core,
+      type: type,
+      socialData: type == RecipeType.collaborative ? social : null,
+    );
+
+    RecipeUtilityOperations withStored(Recipe stored) {
+      recipes
+        ..clear()
+        ..add(stored);
+      return RecipeUtilityOperations(
+        cacheModule: cache,
+        authRepository: auth,
+        recipes: recipes,
+        getServiceAdapter: () => adapter,
+        getRecipeById: (id) => stored,
+        setError: errors.add,
+        setLoading: loading.add,
+        notifyListeners: () {},
+        hasUnsentWrite: (_) async => unsent,
+      );
+    }
+
+    setUp(() {
+      adapter = _MockAdapter();
+      unsent = false;
+      registerFallbackValue(as(RecipeType.personal));
+      when(() => cache.saveRecipeToCache(any())).thenAnswer((_) async {});
+    });
+
+    test('startSharing shows and caches the recipe the server wrote', () async {
+      final written = as(RecipeType.collaborative, title: 'Från servern');
+      when(
+        () => adapter.startSharing('r1', social),
+      ).thenAnswer((_) async => written);
+
+      expect(
+        await withStored(as(RecipeType.personal)).startSharing('r1', social),
+        isTrue,
+      );
+      expect(recipes.single, same(written));
+      verify(() => cache.saveRecipeToCache(written)).called(1);
+    });
+
+    test('startSharing refuses a recipe with an unsent edit', () async {
+      unsent = true;
+      expect(
+        await withStored(as(RecipeType.personal)).startSharing('r1', social),
+        isFalse,
+      );
+      verifyNever(() => adapter.startSharing('r1', social));
+      expect(recipes.single.isPersonal, isTrue);
+    });
+
+    test('a failed startSharing leaves the recipe as it was', () async {
+      when(
+        () => adapter.startSharing('r1', social),
+      ).thenAnswer((_) async => null);
+      expect(
+        await withStored(as(RecipeType.personal)).startSharing('r1', social),
+        isFalse,
+      );
+      expect(recipes.single.isPersonal, isTrue);
+    });
+
+    test('a shared recipe saved as personal goes through stopSharing, not a '
+        'plain update', () async {
+      final written = as(RecipeType.personal, title: 'Från servern');
+      when(() => adapter.stopSharing('r1')).thenAnswer((_) async => written);
+
+      expect(
+        await withStored(
+          as(RecipeType.collaborative),
+        ).saveRecipeForSocialModule(as(RecipeType.personal)),
+        isTrue,
+      );
+      expect(recipes.single, same(written));
+      verifyNever(() => adapter.updateRecipe(any()));
+    });
+
+    test('an edit still unsent after the change keeps the device copy, while '
+        'the list shows the server\'s', () async {
+      final written = as(RecipeType.personal, title: 'Från servern');
+      when(() => adapter.stopSharing('r1')).thenAnswer((_) async => written);
+      unsent = true;
+
+      expect(
+        await withStored(
+          as(RecipeType.collaborative),
+        ).saveRecipeForSocialModule(as(RecipeType.personal)),
+        isTrue,
+      );
+      expect(recipes.single, same(written));
+      verifyNever(() => cache.saveRecipeToCache(any()));
+    });
+
+    test('a failing device copy does not turn a done change into a failed '
+        'one', () async {
+      final written = as(RecipeType.collaborative);
+      when(
+        () => adapter.startSharing('r1', social),
+      ).thenAnswer((_) async => written);
+      when(
+        () => cache.saveRecipeToCache(any()),
+      ).thenAnswer((_) async => throw StateError('disk'));
+
+      expect(
+        await withStored(as(RecipeType.personal)).startSharing('r1', social),
+        isTrue,
+      );
+      expect(recipes.single, same(written));
+    });
+  });
+
   group('updateRecipeContentOutcome', () {
     RecipeUtilityOperations withRecipe(Recipe? recipe) =>
         RecipeUtilityOperations(
@@ -106,6 +228,7 @@ void main() {
           setError: errors.add,
           setLoading: loading.add,
           notifyListeners: () {},
+          hasUnsentWrite: (_) async => false,
         );
 
     test('a recipe that is not found is refused before any write', () async {

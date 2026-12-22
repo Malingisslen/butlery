@@ -19,6 +19,9 @@ class RecipeUtilityOperations {
   final void Function(bool) setLoading;
   final void Function() notifyListeners;
 
+  /// Whether the device holds a write of the recipe the server has not got.
+  final Future<bool> Function(String recipeId) hasUnsentWrite;
+
   RecipeUtilityOperations({
     required this.cacheModule,
     required this.authRepository,
@@ -28,7 +31,44 @@ class RecipeUtilityOperations {
     required this.setError,
     required this.setLoading,
     required this.notifyListeners,
+    required this.hasUnsentWrite,
   });
+
+  /// BUT-2607: shares the user's own recipe with the people in [socialData],
+  /// under the same id. False, with the recipe as it was, when it failed.
+  Future<bool> startSharing(
+    String recipeId,
+    RecipeSocialData socialData,
+  ) async {
+    // The change is made to the server's copy, which would lack the edit.
+    if (await hasUnsentWrite(recipeId)) {
+      AppLogger.warning('Recipe not shared: it has an unsent edit');
+      return false;
+    }
+    return _adopt(await getServiceAdapter().startSharing(recipeId, socialData));
+  }
+
+  /// Takes [changed], as the server now holds it, into the list and the
+  /// device copy. The copy is left alone while it holds an unsent edit.
+  Future<bool> _adopt(Recipe? changed) async {
+    if (changed == null) return false;
+    final index = recipes.indexWhere((r) => r.id == changed.id);
+    if (index != -1) {
+      recipes[index] = changed;
+    } else {
+      recipes.add(changed);
+    }
+    notifyListeners();
+    try {
+      if (!await hasUnsentWrite(changed.id)) {
+        await cacheModule.saveRecipeToCache(changed);
+      }
+    } catch (e) {
+      // The server has the change, and the next sync brings it to the device.
+      AppLogger.warning('Shared state not cached: ${e.runtimeType}');
+    }
+    return true;
+  }
 
   /// Save a recipe from the social module (handles both create and update).
   Future<bool> saveRecipeForSocialModule(Recipe recipe) async {
@@ -37,6 +77,13 @@ class RecipeUtilityOperations {
 
       // Check if this recipe already exists
       final existingRecipe = getRecipeById(recipe.id);
+
+      if (existingRecipe != null &&
+          existingRecipe.isCollaborative &&
+          recipe.isPersonal) {
+        // BUT-2607: puts back what was kept from the members.
+        return _adopt(await serviceAdapter.stopSharing(recipe.id));
+      }
 
       if (existingRecipe != null) {
         // Update existing recipe

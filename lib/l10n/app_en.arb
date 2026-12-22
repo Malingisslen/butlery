@@ -17225,6 +17225,58 @@
   "@allergenOverrideReset": {
     "description": "Button that removes the user override for one allergen."
   },
+  "allergenCorrectionOkBy": "{sender} marked {allergen} as fine. The app found {allergen}.",
+  "@allergenCorrectionOkBy": {
+    "description": "Recipe detail line when someone else marked an allergen as ok that the tagger found. sender is that person's name, or allergenCorrectionOwner / allergenCorrectionGiver.",
+    "placeholders": {
+      "sender": {
+        "type": "String"
+      },
+      "allergen": {
+        "type": "String"
+      }
+    }
+  },
+  "allergenCorrectionFreeBy": "{sender} marked this recipe as free from {allergen}.",
+  "@allergenCorrectionFreeBy": {
+    "description": "Recipe detail line when someone else marked the recipe as free from an allergen the tagger could not settle.",
+    "placeholders": {
+      "sender": {
+        "type": "String"
+      },
+      "allergen": {
+        "type": "String"
+      }
+    }
+  },
+  "allergenCorrectionContainsBy": "{sender} marked this recipe as containing {allergen}.",
+  "@allergenCorrectionContainsBy": {
+    "description": "Recipe detail line when someone else marked a recipe as containing an allergen the tagger did not find.",
+    "placeholders": {
+      "sender": {
+        "type": "String"
+      },
+      "allergen": {
+        "type": "String"
+      }
+    }
+  },
+  "allergenCorrectionOwner": "The recipe's owner",
+  "@allergenCorrectionOwner": {
+    "description": "Stands in for the name of a shared recipe's owner at the start of a sentence."
+  },
+  "allergenCorrectionGiver": "The person you got the recipe from",
+  "@allergenCorrectionGiver": {
+    "description": "Stands in for the name of whoever a copied recipe came from, at the start of a sentence."
+  },
+  "allergenCorrectionConfirm": "Yes, that's right",
+  "@allergenCorrectionConfirm": {
+    "description": "Button under someone else's free-from correction. Until it is pressed the correction does not count as free for the reader."
+  },
+  "allergenCorrectionConfirmed": "You have confirmed it.",
+  "@allergenCorrectionConfirmed": {
+    "description": "Added after someone else's free-from correction once the reader has confirmed it."
+  },
   "shareAllergensOverridden": "The app found {names}, but the owner has marked it as fine.",
   "@shareAllergensOverridden": {
     "description": "Allergen line in a shared recipe text when the owner overrode what the tagger found. names is a comma-separated list.",

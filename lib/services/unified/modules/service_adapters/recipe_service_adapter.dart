@@ -107,6 +107,27 @@ class RecipeServiceAdapter implements QueuedRecipeWriter {
     }
   }
 
+  /// BUT-2607: [RecipeRepository.startSharing]; null when it failed, and the
+  /// recipe is then as it was.
+  Future<Recipe?> startSharing(String recipeId, RecipeSocialData socialData) =>
+      _changeSharing(
+        () => _recipeRepository.startSharing(recipeId, socialData),
+      );
+
+  /// BUT-2607: [RecipeRepository.stopSharing]; null when it failed, and the
+  /// recipe is then as it was.
+  Future<Recipe?> stopSharing(String recipeId) =>
+      _changeSharing(() => _recipeRepository.stopSharing(recipeId));
+
+  Future<Recipe?> _changeSharing(Future<Recipe> Function() change) async {
+    try {
+      return await change();
+    } catch (e) {
+      AppLogger.error('Failed to change recipe sharing via repository', e);
+      return null;
+    }
+  }
+
   /// Moves a recipe to the trash. What others left on it (comments, ratings,
   /// cook snaps, shares) is deleted by `onRecipeDeleted` on the server.
   Future<bool> deleteRecipe(String recipeId) async {

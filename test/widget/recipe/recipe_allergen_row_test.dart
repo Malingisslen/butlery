@@ -21,7 +21,11 @@ import 'package:butlery/widgets/tagging/tag_result_display.dart';
 
 import 'recipe_about_harness.dart';
 
+import '../../infrastructure/helpers/correction_reader.dart';
+
 void main() {
+  setUp(() => readRecipesAs(kViewerId));
+
   final allFree = {'gluten': TriState.free, 'mjölk': TriState.free};
 
   group('the contains row', () {
@@ -70,7 +74,7 @@ void main() {
           overrides: const TagOverrides(
             allergenOverrides: {'gluten': TriState.free},
           ),
-        ),
+        ).correctedBy(),
         tracking,
       ),
       'the contained allergen is not tracked': (

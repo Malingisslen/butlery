@@ -17,6 +17,7 @@ import 'package:butlery/services/tagging/tag_generator.dart'
     show kTagGeneratorVersion;
 
 import '../../../infrastructure/builders/recipe_builder.dart';
+import '../../../infrastructure/helpers/correction_reader.dart';
 
 /// A real [TagOverridesLogRepository] subclass whose `save` never resolves, used
 /// to prove the fire-and-forget capture can't block the synchronous edit result.
@@ -30,6 +31,8 @@ class _NeverCompletingLogRepository extends TagOverridesLogRepository {
 }
 
 void main() {
+  setUp(() => readRecipesAs(kViewerId));
+
   late TagEditingService service;
   TagOverridesLogRepository? logRepository;
 
@@ -437,7 +440,8 @@ void main() {
                 allergenOverrides: {'gluten': TriState.free},
               ),
             )
-            .build();
+            .build()
+            .correctedBy();
 
         final status = service.getEffectiveAllergenStatus(recipe, 'gluten');
         expect(status, TriState.free);
@@ -459,7 +463,7 @@ void main() {
           ),
         );
         if (overrides != null) builder = builder.withTagOverrides(overrides);
-        return builder.build();
+        return builder.build().correctedBy();
       }
 
       test('a fresh, fully covered FREE stays FREE', () {
@@ -552,7 +556,7 @@ void main() {
           ),
         );
         if (overrides != null) builder = builder.withTagOverrides(overrides);
-        return builder.build().copyWith(embeddedParts: parts);
+        return builder.build().copyWith(embeddedParts: parts).correctedBy();
       }
 
       test('auto FREE allergen and diet read UNKNOWN, CONTAINS stays', () {
@@ -677,7 +681,8 @@ void main() {
                 allergenOverrides: {'gluten': TriState.free},
               ),
             )
-            .build();
+            .build()
+            .correctedBy();
 
         expect(service.hasManualEdits(recipe), isTrue);
       });
@@ -699,7 +704,8 @@ void main() {
                 addedTags: {'user-tag'},
               ),
             )
-            .build();
+            .build()
+            .correctedBy();
 
         final data = service.getEffectiveTagData(recipe);
 

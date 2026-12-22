@@ -14,6 +14,7 @@ import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/tagging/allergen_mismatch.dart';
 
 import '../../../infrastructure/factories/recipe_factory.dart';
+import '../../../infrastructure/helpers/correction_reader.dart';
 
 TagResult _tags(Map<String, TriState> allergens) => TagResult(
   tags: const {},
@@ -33,6 +34,8 @@ UserAllergenPreferences _prefs(Set<String> tracked) =>
     UserAllergenPreferences.defaults.copyWith(trackedAllergens: tracked);
 
 void main() {
+  setUp(() => readRecipesAs(kViewerId));
+
   group('AllergenMismatch.unconfiguredContainedAllergens', () {
     test('flags a CONTAINS allergen the user does not track', () {
       final result = AllergenMismatch.unconfiguredContainedAllergens(
@@ -73,12 +76,14 @@ void main() {
     test('a user override to FREE silences an untracked CONTAINS', () {
       final recipe =
           _recipe({
-            'gluten': TriState.contains,
-          }).copyWith(
-            tagOverrides: const TagOverrides(
-              allergenOverrides: {'gluten': TriState.free},
-            ),
-          );
+                'gluten': TriState.contains,
+              })
+              .copyWith(
+                tagOverrides: const TagOverrides(
+                  allergenOverrides: {'gluten': TriState.free},
+                ),
+              )
+              .correctedBy();
 
       expect(
         AllergenMismatch.unconfiguredContainedAllergens(recipe, _prefs({})),

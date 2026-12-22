@@ -11,6 +11,7 @@ import 'package:butlery/repositories/firebase/modules/recipe_gdpr_export_operati
 import 'package:butlery/repositories/firebase/modules/recipe_legacy_validator.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_query_operations.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_revision_operations.dart';
+import 'package:butlery/repositories/firebase/modules/recipe_sharing_state_operations.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_source_text_operations.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_tag_operations.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
@@ -76,6 +77,7 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
   late final RecipeQueryOperations _queryOperations;
   late final RecipeRevisionOperations _revisions;
   late final RecipeSourceTextOperations _sourceTexts;
+  late final RecipeSharingStateOperations _sharingState;
 
   FirebaseRecipeRepository({
     super.firestore,
@@ -102,15 +104,21 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
       getCollectionForUser: getCollectionForUser,
       fromFirestore: fromFirestore,
     );
+    Future<void> checkOwner(Recipe existing) => validateOwnership(
+      currentUserId: currentUserId,
+      resourceOwnerId: existing.ownerUid.orEmpty(),
+      resourceType: 'recipe',
+      resourceId: existing.id,
+    );
     _revisions = RecipeRevisionOperations(
       firestore: firestore,
       toFirestore: toFirestore,
-      checkOwner: (existing) => validateOwnership(
-        currentUserId: currentUserId,
-        resourceOwnerId: existing.ownerUid.orEmpty(),
-        resourceType: 'recipe',
-        resourceId: existing.id,
-      ),
+      checkOwner: checkOwner,
+    );
+    _sharingState = RecipeSharingStateOperations(
+      firestore: firestore,
+      toFirestore: toFirestore,
+      checkOwner: checkOwner,
     );
     _sourceTexts = RecipeSourceTextOperations(
       firestore: firestore,
@@ -238,16 +246,19 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
   /// shareRecipe, shareRecipeWithUsers) feed update/create, and capping at
   /// every callsite is bypass-prone. This is the chokepoint for every write
   /// THROUGH THIS REPOSITORY.
-  void _enforceShareCap(Recipe entity) {
-    final members = entity.socialData?.memberPermissions;
+  void _enforceShareCap(Recipe entity) =>
+      _enforceSocialShareCap(entity.id, entity.socialData);
+
+  void _enforceSocialShareCap(String recipeId, RecipeSocialData? socialData) {
+    final members = socialData?.memberPermissions;
     if (members == null) return;
-    final ownerCount = entity.socialData?.ownerId != null ? 1 : 0;
+    final ownerCount = socialData?.ownerId != null ? 1 : 0;
     final total = members.length + ownerCount;
     if (total > Recipe.maxSharesPerRecipe) {
       // BUT-2295: a ValidationException, so the offline queue reads the cap
       // as the permanent refusal it is instead of retrying it for 24 h.
       throw ValidationException(
-        'Recipe ${entity.id} would exceed share cap: '
+        'Recipe $recipeId would exceed share cap: '
         '$total > ${Recipe.maxSharesPerRecipe}',
         field: 'memberPermissions',
       );
@@ -442,6 +453,63 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
         unawaited(_sourceTexts.writeAfterRecipe(recipeToSave));
         return rev;
       });
+
+  @override
+  Future<Recipe> startSharing(String recipeId, RecipeSocialData socialData) =>
+      FirebasePerformanceService.traceOperation('recipe_start_sharing', (
+        trace,
+      ) async {
+        final uid = requireCurrentUserId();
+        _enforceSocialShareCap(recipeId, socialData);
+        return _auditedSharing(
+          uid,
+          recipeId,
+          'startSharing',
+          () => _sharingState.share(
+            getCollectionRef().doc(recipeId),
+            uid,
+            socialData,
+          ),
+        );
+      });
+
+  @override
+  Future<Recipe> stopSharing(String recipeId) =>
+      FirebasePerformanceService.traceOperation('recipe_stop_sharing', (
+        trace,
+      ) async {
+        final uid = requireCurrentUserId();
+        return _auditedSharing(
+          uid,
+          recipeId,
+          'stopSharing',
+          () => _sharingState.unshare(getCollectionRef().doc(recipeId), uid),
+        );
+      });
+
+  /// Audited around the transaction, whose body Firestore may run again.
+  Future<Recipe> _auditedSharing(
+    String uid,
+    String recipeId,
+    String operation,
+    Future<Recipe> Function() change,
+  ) async {
+    void audit({required bool granted}) => logPermissionCheck(
+      userId: uid,
+      resource: 'Recipe/$recipeId',
+      operation: operation,
+      granted: granted,
+      auditRepository: auditRepository,
+    );
+    try {
+      final written = await change();
+      audit(granted: true);
+      return written;
+    } on PermissionDeniedException {
+      audit(granted: false);
+      rethrow;
+    }
+  }
 
   /// The signed-in user's stored page text for [recipeId]
   /// ([RecipeSourceTextOperations.read]).
@@ -862,7 +930,7 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
         (_) async {
           final doc = await getCollectionForUser(ownerId).doc(recipeId).get();
           if (!doc.exists) return null;
-          return fromFirestore(doc);
+          return _ownedBy(ownerId, doc);
         },
         collection: 'recipes',
         resultCount: null,
@@ -883,9 +951,17 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
       getCollectionForUser(ownerId)
           .doc(recipeId)
           .snapshots()
-          .map((doc) => doc.exists ? fromFirestore(doc) : null),
+          .map((doc) => doc.exists ? _ownedBy(ownerId, doc) : null),
     );
   }
+
+  /// A recipe read from [ownerId]'s collection is theirs, whatever the
+  /// document says: a `createdBy` that names the reader would make the owner's
+  /// "free from" count as the reader's own (BUT-2607).
+  Recipe _ownedBy(
+    String ownerId,
+    DocumentSnapshot<Map<String, dynamic>> doc,
+  ) => fromFirestore(doc)..core.createdBy = ownerId;
 
   /// A denied read (removed from the share) arrives as null; any other
   /// error passes on unchanged.
