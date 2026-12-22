@@ -12,7 +12,9 @@ import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/services/ingredients/ingredient_identity.dart';
 import 'package:butlery/services/pantry/pantry_unit_factor.dart';
 import 'package:butlery/services/shopping/menu_shopping_aggregator.dart';
+import 'package:butlery/services/shopping/shopping_line_cleaner.dart';
 import 'package:butlery/services/shopping/week_list_reconciler.dart';
+import 'package:butlery/services/shopping/whole_piece_amount.dart';
 import 'package:butlery/utils/text/unit_definitions.dart';
 
 /// The sheet's three rules, all drawn on.
@@ -338,7 +340,12 @@ class MenuShoppingMergePlanner {
   ) {
     final pantryKeys = [
       for (final item in pantry)
-        (item: item, key: IngredientIdentity.nameKey(item.ingredientName)),
+        (
+          item: item,
+          key: IngredientIdentity.nameKey(
+            ShoppingLineCleaner.clean(item.ingredientName).name,
+          ),
+        ),
     ];
 
     final lines = <MenuShoppingMergeLine>[];
@@ -387,12 +394,18 @@ class MenuShoppingMergePlanner {
     MenuShoppingPantryMark mark = MenuShoppingPantryMark.none,
   }) => MenuShoppingMergeLine(
     name: row.name,
-    amount: amount,
+    amount: wholePieceAmount(amount, row.unit),
     unit: row.unit,
     category: row.category,
     sourceCount: row.sourceCount,
     mark: mark,
-    extraAmounts: row.extraAmounts,
+    extraAmounts: [
+      for (final extra in row.extraAmounts)
+        (
+          amount: wholePieceAmount(extra.amount, extra.unit) ?? extra.amount,
+          unit: extra.unit,
+        ),
+    ],
     ingredientId: row.ingredientId,
     origins: row.origins,
   );
@@ -430,7 +443,10 @@ class MenuShoppingMergePlanner {
         uncounted = true;
         continue;
       }
-      final unit = UnitDefinitions.canonical(item.unit);
+      final unit = ShoppingLineCleaner.clean(
+        item.ingredientName,
+        unit: UnitDefinitions.canonical(item.unit),
+      ).unit;
       final perRowUnit = PantryUnitFactor.unitsOfToPerFrom(unit, row.unit);
       if (perRowUnit == null) {
         uncounted = true;
@@ -438,7 +454,8 @@ class MenuShoppingMergePlanner {
       }
       have += quantity * perRowUnit;
     }
-    if (have >= need) return const _Covered();
+    // A float remainder of nothing must not become one whole piece to buy.
+    if (have >= need - 1e-6) return const _Covered();
     final mark = anyExpired
         ? MenuShoppingPantryMark.checkDate
         : uncounted

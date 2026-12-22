@@ -7,6 +7,7 @@ import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/services/ingredients/ingredient_identity.dart';
 import 'package:butlery/services/menu/entry_choices.dart';
 import 'package:butlery/services/shopping/ingredient_categorizer.dart';
+import 'package:butlery/services/shopping/shopping_line_cleaner.dart';
 import 'package:butlery/services/shopping/shopping_origin_parts.dart';
 import 'package:butlery/utils/text/ingredient_processor.dart';
 import 'package:butlery/utils/text/ingredient_quantity.dart';
@@ -87,6 +88,8 @@ typedef ScaledRecipe = ({Recipe recipe, double factor});
 /// - [IngredientQuantity.shoppingLine] reads each line's amount: a range
 ///   counts at its highest value, and a line stating no amount aggregates by
 ///   name into a single amount-less line — present, un-summed.
+/// - BUT-2630: [ShoppingLineCleaner] reads the name and unit before they are
+///   compared and shown.
 /// - Name key: [IngredientIdentity.nameKey], so "Mjöl" and "mjol" merge;
 ///   display keeps the first-seen casing.
 class MenuShoppingAggregator {
@@ -142,13 +145,16 @@ class MenuShoppingAggregator {
           in placement.recipe.structuredIngredients.indexed) {
         final line = IngredientQuantity.shoppingLine(entry);
         final alternative = chosen[row];
-        final displayName = alternative ?? line.name;
+        final amount = line.amount;
+        final hasAmount = amount != null;
+        final (name: displayName, :unit) = ShoppingLineCleaner.clean(
+          alternative ?? line.name,
+          unit: line.unit,
+          hasAmount: hasAmount,
+        );
         if (displayName.isEmpty) continue;
         final nameKey = IngredientIdentity.nameKey(displayName);
         rawRows++;
-        final amount = line.amount;
-        final hasAmount = amount != null;
-        final unit = line.unit;
         // Merging off: the row counter keeps every line apart.
         final key = mergeDuplicates ? '$nameKey|$unit' : '$rawRows';
 
@@ -243,9 +249,9 @@ class MenuShoppingAggregator {
   ) {
     if (alternative == null) return null;
     final first = EntryChoices.lineAt(recipe, row)?.alternatives.first.name;
-    return first == null || IngredientIdentity.nameKey(first) == nameKey
-        ? null
-        : first;
+    if (first == null) return null;
+    final cleaned = ShoppingLineCleaner.clean(first).name;
+    return IngredientIdentity.nameKey(cleaned) == nameKey ? null : cleaned;
   }
 
   /// The aisle of [name], read from its base form first, so a plural or a

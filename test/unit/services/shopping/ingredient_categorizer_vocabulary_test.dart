@@ -252,4 +252,17 @@ void main() {
       'Jasminris': ShoppingCategory.dryGoods,
     });
   });
+
+  // BUT-2630: the seeds sold beside the flour, and not the spice seeds.
+  group('seeds', () {
+    expectCategory({
+      'Sesamfrön': ShoppingCategory.dryGoods,
+      'Solrosfrön': ShoppingCategory.dryGoods,
+      'Pumpafrön': ShoppingCategory.dryGoods,
+      'Chiafrön': ShoppingCategory.dryGoods,
+      'Linfrön': ShoppingCategory.dryGoods,
+      'Vallmofrön': ShoppingCategory.dryGoods,
+      'Korianderfrön': ShoppingCategory.other,
+    });
+  });
 }

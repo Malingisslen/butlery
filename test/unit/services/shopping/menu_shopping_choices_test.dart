@@ -320,6 +320,45 @@ void main() {
       expect(insteadOf(_row(items, 'smör')), isNull);
     });
 
+    test('the first alternative is read as the shop knows it (BUT-2630)', () {
+      const line = '50 g Svenskt smör eller margarin';
+      final base = butterOrMargarine(ingredients: const [line]);
+      final choices = base.tagResult!.lineChoices!;
+      final recipe = base.copyWith(
+        tagResult: base.tagResult!.copyWith(
+          lineChoices: LineChoices(
+            lines: [
+              ChoosableLine(
+                index: 0,
+                hash: LineChoices.hashOf(line),
+                alternatives: [
+                  const LineAlternative(
+                    name: 'Svenskt smör',
+                    allergens: {'mjölk'},
+                    diets: {'vegansk'},
+                    known: true,
+                  ),
+                  choices.lines.single.alternatives.last,
+                ],
+              ),
+            ],
+            freeAllergens: choices.freeAllergens,
+            freeDiets: choices.freeDiets,
+          ),
+        ),
+      );
+      AggregatedShoppingItem bought(String chosen) => _aggregate(
+        [_p(recipe)],
+        choices: [
+          [_chose(chosen, line: line)],
+        ],
+      ).single;
+
+      expect(insteadOf(bought('margarin')), 'smör');
+      final butter = bought('Svenskt smör');
+      expect((butter.name, insteadOf(butter)), ('smör', null));
+    });
+
     test('two dishes with the same swap keep it across units', () {
       const kilo = '1 kg smör eller margarin';
       final items = _aggregate(
