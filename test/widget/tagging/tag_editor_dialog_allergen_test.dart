@@ -121,6 +121,33 @@ void main() {
     expect(result!.allergenOverrides, {'gluten': TriState.free});
   });
 
+  testWidgets('only a changed choice is the editor\'s own (BUT-2607)', (
+    tester,
+  ) async {
+    TagOverrides? result;
+    await open(
+      tester,
+      _recipe(
+        tags: _tags({'gluten': TriState.contains, 'mjölk': TriState.unknown}),
+        overrides: const TagOverrides(
+          // Came with a copy, so neither carries a time.
+          allergenOverrides: {'gluten': TriState.free, 'mjölk': TriState.free},
+        ),
+      ),
+      (r) => result = r,
+    );
+
+    await tester.tap(find.text('Innehåller').first);
+    await tester.pumpAndSettle();
+    await save(tester);
+
+    expect(result!.allergenOverrides, {
+      'gluten': TriState.contains,
+      'mjölk': TriState.free,
+    });
+    expect(result!.allergenEditedAt.keys, ['gluten']);
+  });
+
   testWidgets('Appen avgör removes an existing override', (tester) async {
     TagOverrides? result;
     await open(

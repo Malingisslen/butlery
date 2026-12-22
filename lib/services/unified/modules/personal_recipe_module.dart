@@ -28,6 +28,7 @@ import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/utils/text/structured_ingredient_deriver.dart';
 import 'package:butlery/models/recipe/recipe_factory.dart';
 import 'package:butlery/services/recipe/recipe_photo_copier.dart';
+import 'package:butlery/models/recipe/recipe_owner_fields.dart';
 
 /// HIGH-10: Recipe sync status of a write this module sent to Firebase
 /// itself. A write that went through the offline queue is not tracked here;
@@ -621,6 +622,11 @@ class PersonalRecipeModule {
           // Convert to personal recipe
           var personalRecipe = recipe.copyWith(
             createdBy: currentUserId,
+            // Another person's "free from" in the data stays theirs (BUT-2607).
+            tagOverrides: RecipeOwnerFields.correctionsFor(
+              recipe.core,
+              currentUserId,
+            ),
             lastEditedByUserId: currentUserId,
             lastEditedByDisplayName: _getCurrentUserDisplayName(),
           );

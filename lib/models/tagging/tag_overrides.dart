@@ -29,6 +29,11 @@ class TagOverrides {
   /// Tags removed by user (hide from display even if auto-generated).
   final Set<String> removedTags;
 
+  /// When the recipe's owner made each allergen correction, by allergen. A
+  /// correction without a time here came with a copy from someone else, and
+  /// its "free from" waits for the reader's own yes (BUT-2607).
+  final Map<String, DateTime> allergenEditedAt;
+
   /// When the last manual edit was made.
   final DateTime? lastEditedAt;
 
@@ -40,6 +45,7 @@ class TagOverrides {
     this.dietaryOverrides = const {},
     this.addedTags = const {},
     this.removedTags = const {},
+    this.allergenEditedAt = const {},
     this.lastEditedAt,
     this.lastEditedBy,
   });
@@ -86,6 +92,7 @@ class TagOverrides {
     Map<String, TriState>? dietaryOverrides,
     Set<String>? addedTags,
     Set<String>? removedTags,
+    Map<String, DateTime>? allergenEditedAt,
     DateTime? lastEditedAt,
     String? lastEditedBy,
   }) {
@@ -94,6 +101,7 @@ class TagOverrides {
       dietaryOverrides: dietaryOverrides ?? this.dietaryOverrides,
       addedTags: addedTags ?? this.addedTags,
       removedTags: removedTags ?? this.removedTags,
+      allergenEditedAt: allergenEditedAt ?? this.allergenEditedAt,
       lastEditedAt: lastEditedAt ?? this.lastEditedAt,
       lastEditedBy: lastEditedBy ?? this.lastEditedBy,
     );
@@ -107,9 +115,11 @@ class TagOverrides {
   }) {
     final newOverrides = Map<String, TriState>.from(allergenOverrides);
     newOverrides[allergenKey] = status;
+    final now = clock.now();
     return copyWith(
       allergenOverrides: newOverrides,
-      lastEditedAt: clock.now(),
+      allergenEditedAt: {...allergenEditedAt, allergenKey: now},
+      lastEditedAt: now,
       lastEditedBy: editedBy,
     );
   }
@@ -162,6 +172,7 @@ class TagOverrides {
       ..remove(allergenKey);
     return copyWith(
       allergenOverrides: newOverrides,
+      allergenEditedAt: {...allergenEditedAt}..remove(allergenKey),
       lastEditedAt: clock.now(),
       lastEditedBy: editedBy,
     );
@@ -189,6 +200,59 @@ class TagOverrides {
     );
   }
 
+  /// What members of a shared recipe read, and what is kept for its owner
+  /// (BUT-2607). Every allergen correction is shared, "free from" included
+  /// (Malin 2026-12-22); of the dietary ones only CONTAINS. What is shared is
+  /// not kept as well: a correction taken off meanwhile would come back.
+  ({TagOverrides? shared, TagOverrides? kept}) splitForSharing() {
+    Map<String, TriState> diets({required bool contains}) => {
+      for (final MapEntry(:key, :value) in dietaryOverrides.entries)
+        if ((value == TriState.contains) == contains) key: value,
+    };
+    final kept = copyWith(
+      allergenOverrides: const {},
+      allergenEditedAt: const {},
+      dietaryOverrides: diets(contains: false),
+    );
+    if (!kept.hasManualEdits) return (shared: this, kept: null);
+    final shared = copyWith(
+      dietaryOverrides: diets(contains: true),
+      addedTags: const {},
+      removedTags: const {},
+    );
+    return (shared: shared.hasManualEdits ? shared : null, kept: kept);
+  }
+
+  /// The allergen corrections alone, for a copy another user saves: without
+  /// who made them or when, so none reads as the new owner's own. Null when
+  /// there are none.
+  TagOverrides? get forAnotherOwner => allergenOverrides.isEmpty
+      ? null
+      : TagOverrides(allergenOverrides: allergenOverrides);
+
+  /// These corrections with [older] filling in what they do not say.
+  TagOverrides over(TagOverrides? older) => older == null
+      ? this
+      : TagOverrides(
+          allergenOverrides: {...older.allergenOverrides, ...allergenOverrides},
+          dietaryOverrides: {...older.dietaryOverrides, ...dietaryOverrides},
+          addedTags: {
+            ...older.addedTags.difference(removedTags),
+            ...addedTags,
+          },
+          removedTags: {
+            ...older.removedTags.difference(addedTags),
+            ...removedTags,
+          },
+          allergenEditedAt: {
+            for (final MapEntry(:key, :value) in older.allergenEditedAt.entries)
+              if (!allergenOverrides.containsKey(key)) key: value,
+            ...allergenEditedAt,
+          },
+          lastEditedAt: lastEditedAt ?? older.lastEditedAt,
+          lastEditedBy: lastEditedBy ?? older.lastEditedBy,
+        );
+
   /// Converts to JSON for storage.
   Map<String, dynamic> toJson() {
     return {
@@ -200,6 +264,10 @@ class TagOverrides {
       ),
       'addedTags': addedTags.toList(),
       'removedTags': removedTags.toList(),
+      if (allergenEditedAt.isNotEmpty)
+        'allergenEditedAt': allergenEditedAt.map(
+          (k, v) => MapEntry(k, v.toUtc().toIso8601String()),
+        ),
       if (lastEditedAt != null) 'lastEditedAt': lastEditedAt!.toIso8601String(),
       if (lastEditedBy != null) 'lastEditedBy': lastEditedBy,
     };
@@ -214,6 +282,7 @@ class TagOverrides {
       dietaryOverrides: _parseTriStateMap(data['dietaryOverrides']),
       addedTags: _parseStringSet(data['addedTags']),
       removedTags: _parseStringSet(data['removedTags']),
+      allergenEditedAt: _parseTimes(data['allergenEditedAt']),
       lastEditedAt: SerializationUtils.safeDateTime(data, 'lastEditedAt'),
       lastEditedBy: SerializationUtils.safeNullableString(data, 'lastEditedBy'),
     );
@@ -232,6 +301,14 @@ class TagOverrides {
     return result;
   }
 
+  static Map<String, DateTime> _parseTimes(dynamic data) {
+    if (data is! Map) return {};
+    return {
+      for (final entry in data.entries)
+        entry.key.toString(): ?DateTime.tryParse(entry.value.toString()),
+    };
+  }
+
   static Set<String> _parseStringSet(dynamic data) {
     if (data == null || data is! List) return {};
     return data.map((e) => e.toString()).toSet();
@@ -245,6 +322,7 @@ class TagOverrides {
         _mapEquals(dietaryOverrides, other.dietaryOverrides) &&
         _setEquals(addedTags, other.addedTags) &&
         _setEquals(removedTags, other.removedTags) &&
+        _sameMoments(allergenEditedAt, other.allergenEditedAt) &&
         lastEditedAt == other.lastEditedAt &&
         lastEditedBy == other.lastEditedBy;
   }
@@ -255,6 +333,7 @@ class TagOverrides {
     Object.hashAll(dietaryOverrides.entries),
     Object.hashAll(addedTags),
     Object.hashAll(removedTags),
+    Object.hashAll(allergenEditedAt.keys),
     lastEditedAt,
     lastEditedBy,
   );
@@ -266,6 +345,12 @@ class TagOverrides {
     }
     return true;
   }
+
+  /// Stored as UTC and made as local time, which `==` on [DateTime] tells
+  /// apart.
+  static bool _sameMoments(Map<String, DateTime> a, Map<String, DateTime> b) =>
+      a.length == b.length &&
+      a.entries.every((e) => b[e.key]?.isAtSameMomentAs(e.value) ?? false);
 
   static bool _setEquals<T>(Set<T> a, Set<T> b) {
     if (a.length != b.length) return false;

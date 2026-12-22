@@ -346,7 +346,11 @@ class FirebaseSharedRecipeRepository
           .collection(FirestoreCollections.recipes)
           .doc(shared.originalRecipeId)
           .get();
-      return doc.exists ? Recipe.fromFirestore(doc) : null;
+      if (!doc.exists) return null;
+      // Whose collection it lies in decides whose recipe it is, never the
+      // document: a `createdBy` that names the reader would make the sharer's
+      // "free from" count as the reader's own (BUT-2607).
+      return Recipe.fromFirestore(doc)..core.createdBy = shared.sharedByUserId;
     } on FirebaseException catch (e) {
       // A share made before BUT-2268 granted no read, and an unshare revokes it.
       if (e.code == 'permission-denied') return null;

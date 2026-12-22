@@ -902,6 +902,91 @@ void main() {
       );
     });
 
+    // BUT-2607: the toggle goes through the service's own wiring, which the
+    // module's and the helper's suites replace.
+    group('"Samarbete" changes the recipe in place', () {
+      late bool unsent;
+
+      Recipe stored(RecipeType type) => Recipe(
+        core: RecipeFactory.build(
+          id: 'r1',
+          createdBy: 'test_user_123',
+        ).core,
+        type: type,
+        socialData: type == RecipeType.collaborative
+            ? const RecipeSocialData(
+                ownerId: 'test_user_123',
+                memberPermissions: {
+                  'test_user_123': ResourcePermission.admin,
+                  'friend': ResourcePermission.editor,
+                },
+              )
+            : null,
+      );
+
+      Future<void> load(RecipeType type) async {
+        await service.initialize();
+        service.optimisticRestore(stored(type));
+      }
+
+      setUp(() {
+        unsent = false;
+        registerFallbackValue(const RecipeSocialData(ownerId: 'x'));
+        (TestServiceLocator.get<PermissionService>()
+                as mocks.FakePermissionService)
+            .setPermissionState(
+              defaultHasPermission: true,
+              currentUserId: 'test_user_123',
+            );
+        when(
+          () => mockOfflineService.hasUnsentRecipeWrite(any(), any()),
+        ).thenAnswer((_) async => unsent);
+      });
+
+      test('on starts sharing on the server', () async {
+        await load(RecipeType.personal);
+        when(
+          () => mockRecipeRepository.startSharing('r1', any()),
+        ).thenAnswer((_) async => stored(RecipeType.collaborative));
+
+        expect(
+          await service.collaboration.enableCollaborativeEditing('r1', [
+            'friend',
+          ]),
+          isTrue,
+        );
+        expect(service.getRecipeById('r1')!.isCollaborative, isTrue);
+      });
+
+      test('on is refused while the recipe has an unsent edit', () async {
+        await load(RecipeType.personal);
+        unsent = true;
+
+        expect(
+          await service.collaboration.enableCollaborativeEditing('r1', [
+            'friend',
+          ]),
+          isFalse,
+        );
+        verifyNever(() => mockRecipeRepository.startSharing(any(), any()));
+      });
+
+      test('off stops sharing on the server and saves nothing else', () async {
+        await load(RecipeType.collaborative);
+        when(
+          () => mockRecipeRepository.stopSharing('r1'),
+        ).thenAnswer((_) async => stored(RecipeType.personal));
+
+        expect(
+          await service.collaboration.disableCollaborativeEditing('r1'),
+          isTrue,
+        );
+        verify(() => mockRecipeRepository.stopSharing('r1')).called(1);
+        verifyNever(() => mockRecipeRepository.update(any()));
+        expect(service.getRecipeById('r1')!.isPersonal, isTrue);
+      });
+    });
+
     group('Personal Recipe Operations', () {
       setUp(() async {
         await service.initialize();
@@ -1150,7 +1235,11 @@ void main() {
             sourceAuthor: 'Anna Källström',
             relatedRecipeIds: ['owners-other-recipe'],
             tagOverrides: TagOverrides(
-              allergenOverrides: {'gluten': TriState.free},
+              allergenOverrides: {
+                'gluten': TriState.free,
+                'nötter': TriState.contains,
+              },
+              addedTags: {'egen'},
             ),
             personalTags: [
               RecipePersonalTag.manual(tagId: 'tag-1', name: 'Fredagsmys'),
@@ -1177,7 +1266,11 @@ void main() {
           expect(core.hasMissingParts, isTrue);
 
           expect(core.embeddedParts!.single.sourceRecipeId, isNull);
-          expect(core.tagOverrides, isNull);
+          expect(core.tagOverrides!.allergenOverrides, {
+            'gluten': TriState.free,
+            'nötter': TriState.contains,
+          });
+          expect(core.tagOverrides!.addedTags, isEmpty);
           expect(core.relatedRecipeIds, isNull);
           expect(core.personalTags, isNull);
           expect(core.rating, isNull);

@@ -29,6 +29,7 @@ import 'package:butlery/utils/recipe_scraper.dart';
 import 'package:butlery/services/import/extractors/schema_org_recipe_extractor.dart';
 import 'package:butlery/services/import/utilities/html_utilities.dart';
 import 'package:butlery/services/import/heuristics/ingredient_line_detector.dart';
+import 'package:butlery/services/import/parsers/recipe_evidence.dart';
 import 'package:butlery/services/parsing/sanitizers/html_sanitizer.dart';
 import 'package:butlery/services/import/fetchers/http_content_fetcher.dart';
 import 'package:butlery/services/import/fallbacks/llm_extraction_fallback.dart';
@@ -405,11 +406,14 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
     final textResult = await textStrategy.import(webScraperResult);
 
     if (!textResult.isSuccess || textResult.recipe == null) return null;
-    // The same gate as Tier 5: a page read as text with neither an ingredient
-    // nor a step is not a recipe, and shipping it here would stop the LLM
-    // tier from ever seeing the page.
+    // The same gate as Tier 5: shipping a page that holds no recipe here
+    // would stop the LLM tier from ever seeing it.
     final parsed = textResult.recipe!;
-    if (parsed.core.ingredients.isEmpty && parsed.core.instructions.isEmpty) {
+    if (!RecipeEvidence.holds(
+      pageText: webScraperResult,
+      ingredients: parsed.core.ingredients,
+      steps: parsed.core.instructions,
+    )) {
       return null;
     }
 
@@ -465,13 +469,16 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
 
     if (!textResult.isSuccess || textResult.recipe == null) return null;
 
-    // BUT-1077: quality gate — fall through to Tier 7 (user-assisted) when
-    // the text parser found no recipe-like structure at all (no ingredients,
-    // no instructions). Pure prose blogs have no ingredients or instructions
-    // detected by TextImportStrategy, so presenting them as a "success with
-    // warnings" is worse UX than letting the user correct via Tier 7.
+    // BUT-1077, BUT-2629: a page that holds no recipe falls through to the
+    // LLM and user-assisted tiers instead of being saved as one.
     final r = textResult.recipe!;
-    if (r.core.ingredients.isEmpty && r.core.instructions.isEmpty) return null;
+    if (!RecipeEvidence.holds(
+      pageText: plainText,
+      ingredients: r.core.ingredients,
+      steps: r.core.instructions,
+    )) {
+      return null;
+    }
 
     final recipe = textResult.recipe!.copyWith(
       sourceUrl: url,

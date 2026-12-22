@@ -152,6 +152,10 @@ abstract final class FirestoreCollections {
   static const String userPersonalTags = 'personal_tags';
   static const String userPersonalTagGroups = 'personal_tag_groups';
   static const String userSettings = 'settings';
+
+  /// The document in [userSettings] with the "free from" corrections of others
+  /// the user has confirmed (BUT-2607).
+  static const String allergenConfirmationsDoc = 'allergen_confirmations';
   static const String userConsent = 'consent';
   static const String userRateLimits = 'rate_limits';
   // BUT-1992: the export repository reads these through the constants so the

@@ -13,6 +13,7 @@ import 'package:uuid/uuid.dart';
 
 import 'package:butlery/core/storage/drift/app_database.dart';
 import 'package:butlery/core/storage/drift/tables/sync_queue.dart';
+import 'package:butlery/models/recipe/recipe_owner_fields.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/offline/queued_change.dart';
 
@@ -118,6 +119,10 @@ Map<String, dynamic> ownCopyOfRecipeJson(
   final foreign = !{null, '', userId}.contains(recipe.core.createdBy);
   final parts = recipe.core.embeddedParts;
   final core = recipe.core.toJson()
+    ..['tagOverrides'] = RecipeOwnerFields.correctionsFor(
+      recipe.core,
+      userId,
+    )?.toJson()
     ..['id'] = id
     ..['createdBy'] = userId
     ..['isPublic'] = false

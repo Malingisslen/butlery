@@ -31,9 +31,10 @@ import 'package:butlery/services/tagging/allergen_verdict.dart';
 ///   from a positive ingredient match at the time of tagging and stays
 ///   trustworthy — retagging can only refine it, not make the allergen
 ///   disappear from the ingredient list.
-/// * Manual overrides are applied LAST: a human correction wins over both
-///   the auto verdict and the staleness downgrade (mirrors
-///   `TagEditingService.getEffectiveAllergenStatus`).
+/// * Manual overrides are applied LAST: a correction the reader made or has
+///   confirmed wins over both the auto verdict and the staleness downgrade
+///   (mirrors `TagEditingService.getEffectiveAllergenStatus`). Someone else's
+///   unconfirmed "free from" does not (`CorrectionTrust`, BUT-2607).
 class MenuAllergenTrust {
   MenuAllergenTrust._();
 
