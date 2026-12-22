@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/permissions/edit_mode.dart';
-import 'package:butlery/viewmodels/realtime/connection_monitor.dart';
+import 'package:butlery/widgets/common/indicators/connection_dot.dart';
 import 'package:butlery/viewmodels/recipe_form_viewmodel.dart';
 
 // Focused Components

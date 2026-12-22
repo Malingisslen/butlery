@@ -1,7 +1,7 @@
 // lib/widgets/common/indicators/realtime_indicators.dart
 
 import 'package:flutter/material.dart';
-import 'package:butlery/viewmodels/realtime/connection_monitor.dart';
+import 'package:butlery/widgets/common/indicators/connection_dot.dart';
 import 'package:butlery/widgets/common/indicators/realtime_status_widgets.dart';
 
 /// Realtime indicators facade for collaborative features
