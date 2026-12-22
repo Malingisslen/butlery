@@ -66,6 +66,25 @@ void main() {
         expect(result.unmatched, ['egg abc']);
       });
 
+      test(
+        'a joined name may miss three letters of the entry, not four',
+        () async {
+          final close = _createIngredient('close', 'vitlokabc');
+          final far = _createIngredient('far', 'rodlokabcd');
+          when(
+            () => mockIngredientRepo.findByName('vitlok'),
+          ).thenAnswer((_) async => close);
+          when(
+            () => mockIngredientRepo.findByName('rodlok'),
+          ).thenAnswer((_) async => far);
+          final result = await service.lookupIngredients([
+            'vit lok',
+            'rod lok',
+          ]);
+          expect(result.matched, [close]);
+        },
+      );
+
       test('a name written in two words is still its own entry', () async {
         final feta = _createIngredient('feta', 'fetaost');
         when(
