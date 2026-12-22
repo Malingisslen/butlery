@@ -3,7 +3,7 @@ import 'package:butlery/services/import/import_manager_result.dart';
 
 /// How the raw material came in. Stored on the parse event, and validated
 /// against the same list by the `logParseEvent` Cloud Function.
-enum ImportChannel { link, text, photo, voice, file }
+enum ImportChannel { link, text, photo, file }
 
 /// The one parse event an import writes (BUT-2238), built from the
 /// [ImportManager]'s final answer so every channel is measured the same way.
@@ -91,7 +91,6 @@ class ImportEvent {
     'instagram',
     'url',
     'photo',
-    'voice',
     'text',
     'archive',
     'file',
