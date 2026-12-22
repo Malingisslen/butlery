@@ -6734,14 +6734,14 @@
         {
           "from": "cf-accept-friend",
           "to": "ds-social",
-          "payload": "social_requests/{id}.status → accepted (transaction, idempotent re-accept)",
+          "payload": "social_requests/{id}.status → accepted; övriga obesvarade vänförfrågningar mellan de två → expired. En redan godkänd förfrågan svarar ok bara medan båda vänraderna finns och skapar aldrig någon (BUT-2623); blockering åt något håll nekar",
           "transport": "Firestore transaction",
           "verified": true
         },
         {
           "from": "cf-accept-friend",
           "to": "ds-users",
-          "payload": "users/{a}/friends/{b} + users/{b}/friends/{a} written both sides under Admin SDK + friendsCount +1 each (only when genuinely new)",
+          "payload": "users/{a}/friends/{b} + users/{b}/friends/{a} written both sides under Admin SDK, only from a pending request + friendsCount +1 each (only when genuinely new)",
           "transport": "Firestore transaction",
           "verified": true
         },

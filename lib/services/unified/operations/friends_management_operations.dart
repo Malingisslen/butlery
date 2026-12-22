@@ -229,23 +229,13 @@ class FriendsManagementOperations extends BaseService {
 
       final friend = userProfile;
 
-      // Resolve the request document reference for atomic update
-      final requestQuery = await _getFirestore()
-          .collection(FirestoreCollections.socialRequests)
-          .where('fromUserId', isEqualTo: request.fromUserId)
-          .where('toUserId', isEqualTo: request.toUserId)
-          .limit(1)
-          .get();
-
-      if (requestQuery.docs.isEmpty) {
-        throw Exception('Friend request document not found in Firestore');
-      }
-
       // Atomic: creates mutual friendship + marks request accepted in one transaction
       await _relationshipRepository.acceptFriendAtomically(
         _getCurrentUserId()!,
         request.fromUserId,
-        requestDocRef: requestQuery.docs.first.reference,
+        requestDocRef: _getFirestore()
+            .collection(FirestoreCollections.socialRequests)
+            .doc(requestId),
       );
 
       // Update local state AFTER successful transaction

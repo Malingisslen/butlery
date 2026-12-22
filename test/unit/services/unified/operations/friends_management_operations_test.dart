@@ -1,5 +1,6 @@
 // test/unit/services/unified/operations/friends_management_operations_test.dart
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:butlery/services/unified/operations/friends_management_operations.dart';
@@ -302,6 +303,72 @@ void main() {
 
         expect(success, isFalse);
       });
+    });
+
+    group('Accept Friend Request', () {
+      test(
+        'accepts the request asked for, not an older one between the two',
+        () async {
+          Map<String, dynamic> row(String type, String status) => {
+            'type': type,
+            'fromUserId': 'sender',
+            'toUserId': 'current_user',
+            'status': status,
+          };
+          final requests = fakeFirestore.collection('social_requests');
+          await requests.doc('a-old').set(row('friend', 'accepted'));
+          await requests.doc('b-group').set(row('groupInvitation', 'pending'));
+          await requests.doc('c-new').set(row('friend', 'pending'));
+
+          mockParentService.setFriendsState(
+            incomingRequests: [
+              FriendRequest(
+                id: 'c-new',
+                fromUserId: 'sender',
+                toUserId: 'current_user',
+                sentAt: DateTime.utc(2026, 12, 22),
+              ),
+            ],
+            isInitialized: true,
+          );
+          final sender = UserProfile(
+            uid: 'sender',
+            email: 'sender@example.com',
+            displayName: 'Sender',
+            joinedAt: DateTime.utc(2026),
+            lastActiveAt: DateTime.utc(2026),
+          );
+          when(
+            () => TestServiceLocator.get<UserService>().getUserProfile(
+              'sender',
+            ),
+          ).thenAnswer((_) async => sender);
+          registerFallbackValue(requests.doc('fallback'));
+          when(
+            () => mockRelationshipRepo.acceptFriendAtomically(
+              any(),
+              any(),
+              requestDocRef: any(named: 'requestDocRef'),
+            ),
+          ).thenAnswer((_) async {});
+
+          final success = await managementOperations.acceptFriendRequest(
+            'c-new',
+          );
+
+          expect(success, isTrue);
+          final ref =
+              verify(
+                    () => mockRelationshipRepo.acceptFriendAtomically(
+                      'current_user',
+                      'sender',
+                      requestDocRef: captureAny(named: 'requestDocRef'),
+                    ),
+                  ).captured.single
+                  as DocumentReference;
+          expect(ref.path, 'social_requests/c-new');
+        },
+      );
     });
 
     group('getBlockedAtByUserId', () {
