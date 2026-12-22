@@ -8199,7 +8199,7 @@
     {
       "id": "flow-cook-2",
       "label": "matlagningsläge — substitutionsförslag",
-      "description": "Långtryck på en ingrediens under matlagning slår upp ersättningsförslag från substitutionsregistret; ett valt förslag skriver direkt in i receptets ingredienslista via receptuppdatering.",
+      "description": "Långtryck på en ingrediens under matlagning slår upp ersättningsförslag från substitutionsregistret; ett valt förslag skrivs in i receptets ingredienslista med mängden kvar, och beskedet har Ångra som lägger tillbaka raden.",
       "features": [
         "COOK-04"
       ],
@@ -8231,7 +8231,7 @@
         {
           "from": "v-cooking-mode",
           "to": "svc-unified-recipe",
-          "payload": "updateIngredient(recipeId, index, name)",
+          "payload": "applyIngredientSwap: updateIngredient(recipeId, index, line); Ångra: restoreIngredient",
           "transport": "service-call",
           "verified": true,
           "status": "live"

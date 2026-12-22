@@ -8654,6 +8654,16 @@ awaiting Malin" in the del 8 entry above (BUT-2561 del 8).
 
 **RESOLVED 2026-12-21 — Malin:** recipe names (`origins`) on shopping rows that others keep stay after the account is erased ("Ja, de står kvar"). Retires "that half default taken, awaiting Malin" in the BUT-2485 origins entry (BUT-2485, V-111).
 
+### When a teen account's limits end (BUT-2600, 2026-12-21)
+
+- `isMinor` is true through the calendar year the person turns 18 and false from the next New Year,
+  because the app asks only for the birth year (Malin, card "Nyåret efter 18-årsåret"). The verdict
+  is `ageVerdict` in `verify-signup-age.ts`; `releaseGrownUpMinors` re-decides stored accounts
+  weekly and never touches `isSearchable`. The household-week adult count (`isAccountAdult` in
+  `firestore.rules` and the app, `start-household-week.ts`) still starts at the New Year of the year
+  the person turns 18 (Malin 2026-12-07). Someone whose `isMinor` is true can still opt in to
+  search (BUT-1454).
+
 ### Household pantry check-off on from the start, and teens' meal votes (H-39, H-23, 2026-12-21)
 
 - A pantry check-off fills the pantry from the start (H-39; plan for BUT-2491, Malin
@@ -8708,12 +8718,23 @@ account of a failed dish scrub.
   gives up with the alert after three attempts, a run that threw or timed out included.
   "Radera nu" has no automatic retry; it raises the alert when a run it finished was incomplete.
 
-### When a teen account's limits end (BUT-2600, 2026-12-21)
+## BUT-2566 — a closed report expires with its decision record (2026-12-21)
 
-- `isMinor` is true through the calendar year the person turns 18 and false from the next New Year,
-  because the app asks only for the birth year (Malin, card "Nyåret efter 18-årsåret"). The verdict
-  is `ageVerdict` in `verify-signup-age.ts`; `releaseGrownUpMinors` re-decides stored accounts
-  weekly and never touches `isSearchable`. The household-week adult count (`isAccountAdult` in
-  `firestore.rules` and the app, `start-household-week.ts`) still starts at the New Year of the year
-  the person turns 18 (Malin 2026-12-07). Someone whose `isMinor` is true can still opt in to
-  search (BUT-1454).
+- **Malin's call, 2026-12-21, "12 månader efter beslutet".** `recordDecision` gives the closed
+  report the `expireAt` of `moderation_decisions/{reportId}`, in the same transaction, and a
+  Firestore TTL on `reports.expireAt` deletes it. An unchanged re-close keeps the record's date.
+  `reopenReport` removes the date. The rules refuse `expireAt` from a client.
+- **A misattribution report gets no date.** `onMenuDishCreatorWrite` reads it to keep a disowned
+  name off the dish (BUT-2352). It stays until the reporter erases their account.
+- **SUPERSEDES, for a report deleted while closed only, "It names no other type, and the scope
+  is the decision rather than a first increment" (2026-09-20).** `onReportEvidenceLifecycle`
+  deletes `system_events/content_report_{reportId}` with such a report. No clock was added to
+  `cleanupOldSystemEvents`, and the row of an open report is left.
+- **A frozen text copy (BUT-2329) outlives the report.** Who reported it and what they wrote go
+  with the report.
+- **A hide older than its report is no longer seen by `anotherHideStands`.** Once report A and its
+  record have expired, reversing a later `profile_hidden` decision on the same person shows the
+  profile again, although A's decision was never changed.
+- **The first half of the ticket needed no change.** A reported group's name and description are
+  already copied (BUT-1842); its member list is not, and `handOverGroup` refuses while a report on
+  the group is open.

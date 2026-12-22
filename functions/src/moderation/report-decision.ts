@@ -115,9 +115,14 @@ const CLOSE_STAMPS = ["moderatorAction", "motivation", "reopenedDecision"];
 
 /**
  * Writes the record for [reportId] once per round, and takes `moderatorAction`
- * and `motivation` off the report in the same transaction: a closed report has
- * no TTL and names both people, so leaving them there would keep the decision
- * indefinitely beside them.
+ * and `motivation` off the report in the same transaction, so that the
+ * decision is not kept beside the uids of both people.
+ *
+ * BUT-2566 (Malin, 2026-12-21): the same transaction gives the closed report
+ * the record's `expireAt`, so the TTL deletes both. A report that is open
+ * again by then gets no date. Neither does a misattribution report: it accuses
+ * nobody, and `on-menu-dish-creator.ts` reads it to keep a disowned name off
+ * the dish.
  *
  * The decision and the round are read from the event's copy of the report, not
  * the stored one, so a redelivery after the fields are gone still records what
@@ -166,12 +171,24 @@ export async function recordDecision(
         ? null
         : await readStrikeFollowUp(db, tx, reportId, storedData, previous, decision, decidedAt);
 
-    if (stamps.length > 0) {
-      tx.update(
-        reportRef,
-        Object.fromEntries(stamps.map((key) => [key, FieldValue.delete()])),
-      );
+    const freshExpiry = Timestamp.fromMillis(
+      decidedAt.getTime() + DECISION_RETENTION_DAYS * 24 * 60 * 60 * 1000,
+    );
+    const kept = done || (previous !== null && !changed) ? record?.expireAt : undefined;
+    const expireAt = kept instanceof Timestamp ? kept : freshExpiry;
+
+    const reportUpdate: Record<string, unknown> = Object.fromEntries(
+      stamps.map((key) => [key, FieldValue.delete()]),
+    );
+    const storedExpiry = storedData?.expireAt;
+    if (
+      sameClosedRound &&
+      reportCountsAgainstOwner(storedData?.reason) &&
+      !(storedExpiry instanceof Timestamp && storedExpiry.isEqual(expireAt))
+    ) {
+      reportUpdate.expireAt = expireAt;
     }
+    if (Object.keys(reportUpdate).length > 0) tx.update(reportRef, reportUpdate);
     if (done) return { outcome: "already_recorded", notices: [] };
 
     const decidedAtTs = Timestamp.fromDate(decidedAt);
@@ -184,9 +201,7 @@ export async function recordDecision(
       decidedAt: decidedAtTs,
       moderatorId,
       revision: round,
-      expireAt: Timestamp.fromDate(
-        new Date(decidedAt.getTime() + DECISION_RETENTION_DAYS * 24 * 60 * 60 * 1000),
-      ),
+      expireAt: freshExpiry,
     };
 
     let notices: Notice[] = [];

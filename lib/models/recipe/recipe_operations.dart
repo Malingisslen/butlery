@@ -79,6 +79,33 @@ class RecipeOperations {
     );
   }
 
+  /// Puts an earlier line back exactly, with the structured entry it had.
+  static Recipe restoreIngredient(
+    Recipe recipe,
+    int index,
+    String line,
+    RecipeIngredient? entry,
+  ) {
+    if (index < 0 || index >= recipe.core.ingredients.length) return recipe;
+
+    final updatedIngredients = [...recipe.core.ingredients];
+    updatedIngredients[index] = line;
+
+    final structured = _structuredForEdit(recipe);
+    if (structured != null) {
+      structured[index] =
+          entry ??
+          StructuredIngredientDeriver.derive(
+            line,
+          ).copyWithSection(structured[index].section);
+    }
+
+    return recipe.copyWith(
+      ingredients: updatedIngredients,
+      structuredIngredients: structured,
+    );
+  }
+
   /// Remove ingredient at specific index
   static Recipe removeIngredient(
     Recipe recipe,
