@@ -1,7 +1,7 @@
 # Integritetspolicy för Butlery
 
 **Senast uppdaterad:** 22 december 2026
-**Version:** 1.64
+**Version:** 1.63
 
 ---
 
@@ -458,7 +458,6 @@ Butlery är en mobilapplikation och använder inte webbläsarcookies. Istället 
 - **Säker lagring:** Känslig data (krypteringsnycklar) lagras i plattformens säkra lagring (iOS Keychain / Android Keystore)
 - **Bilder som väntar på att skickas:** Bilder du tar eller väljer utan uppkoppling (matbilder, kommentarsbilder, chattbilder och profilbild) sparas tillfälligt i appen på din telefon, utan platsuppgifter, tills de har skickats eller du slänger dem. En bild som inte har skickats slängs automatiskt efter 30 dagar. En chattbild som väntar syns för mottagaren som en ruta utan bild tills den har skickats. Övriga bilder syns för andra först när de har skickats.
 - **Butiksordning som appen lär sig:** När du har valt en butik för inköpslistan räknar appen, bara på din telefon, hur ofta du bockar av en varukategori före en annan, så att den kan föreslå en ordning som passar dig. Inga varor, tider eller listor sparas, inget skickas till oss, och räkningen tas bort när du själv loggar ut eller raderar ditt konto.
-- **Önskemålet veckan gjordes av:** För att bytesförslagen ska följa det du önskade sparar appen, bara på din telefon, det du skrev när veckomenyn gjordes eller ändrades, till exempel ”utan nötter”. Den kopian skickas inte till oss. Den tas bort när du själv loggar ut eller raderar ditt konto, och passerade veckor rensas när du gör en ny meny.
 
 Du kan hantera samtycke för databehandling i: **Mer → Integritet och data → Samtycken**
 
