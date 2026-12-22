@@ -23,6 +23,8 @@ const _allowlist = <String, String>{
       'push text built at send time; never stored on the message',
   'lib/services/notifications/fcm_service/notification_navigator.dart':
       'reader: resolves the share-request sender in the recipient language',
+  'lib/services/social/ping_service.dart':
+      'push text built at send time; never stored on the ping',
   'lib/services/social/modules/recipe_share_request_module.dart':
       'push builder: each language slot uses its own localization',
   'lib/services/unified/operations/friends_management_operations.dart':
