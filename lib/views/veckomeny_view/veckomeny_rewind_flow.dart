@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 
@@ -65,6 +67,26 @@ mixin VeckomenyRewindFlow<T extends StatefulWidget> on State<T> {
     ).show(message, onUndo: () => unawaited(_rewind(rewind, planVm, l10n)));
   }
 
+  /// BUT-2628: [plan]'s later swaps follow [wish], beside what the week was
+  /// already asked to be when the suggestion [adds] to it.
+  void rememberWeekWish(
+    WeeklyMenuPlan plan,
+    String wish, {
+    required bool adds,
+  }) => unawaited(
+    ServiceLocator.tryGet<WeekWishes>()?.record(
+      plan.weekStartDate,
+      wish,
+      adds: adds,
+    ),
+  );
+
+  /// The save was refused and [plan]'s week is as it was, so is its wish.
+  void forgetWeekWish(WeeklyMenuPlan? plan) {
+    if (plan == null) return;
+    unawaited(ServiceLocator.tryGet<WeekWishes>()?.undo(plan.weekStartDate));
+  }
+
   // The snackbar outlives this view, so everything the callback needs is
   // captured before it can fire.
   Future<void> _rewind(
@@ -72,11 +94,15 @@ mixin VeckomenyRewindFlow<T extends StatefulWidget> on State<T> {
     WeeklyMenuPlanViewModel planVm,
     AppLocalizations l10n,
   ) async {
+    final wishes = ServiceLocator.tryGet<WeekWishes>();
     if (!rewind.armedOn(planVm.plan)) {
       if (mounted) SnackBarUtils.showInfo(context, l10n.menuUndoWeekChanged);
       return;
     }
-    if (await planVm.rewindWeek(rewind)) return;
+    if (await planVm.rewindWeek(rewind)) {
+      await wishes?.undo(rewind.before.weekStartDate);
+      return;
+    }
     final error = planVm.error;
     if (error == null) return;
     // The week is as it was before Ångra, so there is nothing to show but

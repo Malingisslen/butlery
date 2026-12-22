@@ -1,0 +1,187 @@
+/// BUT-2628: a diet or "snabbt" with no number is about the whole week, and
+/// the words that ask for one dish still do.
+library;
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:butlery/models/menu/parsed_menu_request.dart';
+import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
+import 'package:butlery/services/menu/parser/lexicon_provider.dart';
+import 'package:butlery/services/menu/parser/menu_constraint_parser.dart';
+import 'package:butlery/services/menu/usual_week.dart';
+
+void main() {
+  late Lexicon lex;
+  setUpAll(() async {
+    lex = await const CodeLexiconProvider().load();
+  });
+
+  ParsedMenuRequest parse(String p) => MenuConstraintParser.parse(p, lex);
+
+  List<RecipeConstraint> subs(ParsedMenuRequest r) => [
+    for (final s in r.slotRequests) ...s.subRequests,
+  ];
+
+  int dishes(ParsedMenuRequest r) =>
+      r.slotRequests.fold(0, (n, s) => n + s.totalCount);
+
+  int vegetarianDishes(ParsedMenuRequest r) => subs(r)
+      .where((s) => s.dietaryFree.contains('vegetarisk'))
+      .fold(0, (n, s) => n + s.count);
+
+  void expectWholeWeek(
+    ParsedMenuRequest r, {
+    Set<String> diets = const {},
+    int? minutes,
+  }) {
+    expect(r.slotRequests, isEmpty, reason: 'no single dish');
+    expect(r.globalDietaryRequire, diets);
+    expect(r.weekMaxTimeMinutes, minutes);
+  }
+
+  group('read as the whole week', () {
+    test('the reported wish: diet, nuts, almond and time', () {
+      final r = parse(
+        'vegetarisk veckomeny utan notter och mandel, snabbt med barn',
+      );
+      expectWholeWeek(r, diets: {'vegetarisk'}, minutes: 30);
+      expect(r.globalAllergenAvoid, contains('nötter'));
+      expect(
+        r.globalAllergenAvoid.contains('mandel') ||
+            r.globalExcludedTags.contains('mandel'),
+        isTrue,
+        reason: 'almond is kept out one way or the other',
+      );
+    });
+
+    for (final wish in const [
+      'vegetariskt',
+      'en vegetarisk veckomeny',
+      'vegetariska middagar',
+    ]) {
+      test('"$wish"', () {
+        expectWholeWeek(parse(wish), diets: {'vegetarisk'});
+      });
+    }
+
+    test('a misspelled diet beside an allergen', () {
+      final r = parse('vegetarsk, utan nötter');
+      expectWholeWeek(r, diets: {'vegetarisk'});
+      expect(r.globalAllergenAvoid, {'nötter'});
+    });
+
+    for (final (wish, minutes) in const [
+      ('snabbt', 30),
+      ('snabba middagar', 30),
+      ('middagar på 20 minuter', 20),
+    ]) {
+      test('"$wish" limits every dish to $minutes min', () {
+        expectWholeWeek(parse(wish), minutes: minutes);
+      });
+    }
+
+    test('"5 middagar, vegetariskt" is five dishes, all vegetarian', () {
+      final r = parse('5 middagar, vegetariskt');
+      expect(dishes(r), 5);
+      expect(vegetarianDishes(r), 5);
+    });
+  });
+
+  group('still about dishes', () {
+    for (final wish in const [
+      'något vegetariskt',
+      'mer vegetariskt',
+      'gärna vegetariskt',
+      'en vegetarisk',
+      'vegetarisk pasta',
+      'vegetarisk korv',
+    ]) {
+      test('"$wish" asks for one dish, not a vegetarian week', () {
+        final r = parse(wish);
+        expect(r.globalDietaryRequire, isEmpty);
+        expect(dishes(r), 1);
+      });
+    }
+
+    test('"3 vegetariska" is three dishes, not the week', () {
+      final r = parse('3 vegetariska');
+      expect(r.globalDietaryRequire, isEmpty);
+      expect(dishes(r), 3);
+      expect(vegetarianDishes(r), 3);
+    });
+
+    test('"4 middagar varav 2 vegetariska" leaves two dishes free', () {
+      final r = parse('4 middagar varav 2 vegetariska');
+      expect(r.globalDietaryRequire, isEmpty);
+      expect(dishes(r), 4);
+      expect(vegetarianDishes(r), 2);
+    });
+
+    for (final (wish, count) in const [
+      ('vegetariskt en dag', 1),
+      ('vegetariskt 2 dagar', 2),
+      ('vegetariskt två kvällar', 2),
+      ('vegetariskt ett par dagar', 2),
+      ('halva veckan vegetariskt', 1),
+    ]) {
+      test('"$wish" is $count dishes, not the week', () {
+        final r = parse(wish);
+        expect(r.globalDietaryRequire, isEmpty);
+        expect(vegetarianDishes(r), count);
+      });
+    }
+
+    test('"5 middagar, vegetariskt en dag" leaves five dishes free', () {
+      final r = parse('5 middagar, vegetariskt en dag');
+      expect(vegetarianDishes(r), 1);
+      expect(dishes(r) - vegetarianDishes(r), 5);
+    });
+
+    test('"snabbt en dag" does not limit the week', () {
+      expect(parse('snabbt en dag').weekMaxTimeMinutes, isNull);
+    });
+
+    test('"vegetariskt alla dagar" is every day', () {
+      expect(vegetarianDishes(parse('vegetariskt alla dagar')), 7);
+    });
+
+    for (final wish in const [
+      'fisk och vegetariskt',
+      'köttbullar och vegetariskt',
+    ]) {
+      test('"$wish": vegetarian is one dish beside the other', () {
+        final r = parse(wish);
+        expect(r.globalDietaryRequire, isEmpty);
+        expect(vegetarianDishes(r), 1);
+      });
+    }
+  });
+
+  group('a week wish that also names a dish', () {
+    const everyDay = {1, 2, 3, 4, 5, 6, 7};
+
+    ParsedMenuRequest padded(String wish) => UsualWeek.withDinnersIfNoneAsked(
+      parse(wish),
+      everyDay,
+      todayWeekday: 1,
+    );
+
+    test('"vegetariskt, pasta" fills the week, every dish vegetarian', () {
+      expect(parse('vegetariskt, pasta').fillsWeek, isTrue);
+      final r = padded('vegetariskt, pasta');
+      expect(dishes(r), 7);
+      expect(vegetarianDishes(r), 7);
+      expect(
+        subs(r).where((s) => s.requiredTags.isNotEmpty),
+        hasLength(1),
+        reason: 'the pasta dish is still asked for',
+      );
+    });
+
+    test('"2 vegetariska, pasta" stays the dishes that were counted', () {
+      final parsed = parse('2 vegetariska, pasta');
+      expect(parsed.fillsWeek, isFalse);
+      expect(dishes(padded('2 vegetariska, pasta')), dishes(parsed));
+    });
+  });
+}

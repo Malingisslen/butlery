@@ -7,6 +7,7 @@ library;
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/services/ingredients/product_marks.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/viewmodels/menu/menu_generator.dart';
 
@@ -131,10 +132,14 @@ Future<UserAllergenPreferences?> hemHouseholdPrefs(
 /// Whether every normalised ingredient of [recipe] is among
 /// [pantryIngredientIds]. False when the recipe has no normalised
 /// ingredients: "Frånvaro av data är aldrig ett säkert svar"
-/// holds for the pantry claim too.
+/// holds for the pantry claim too. False too when a row says "laktosfri" or
+/// the like, since the normalised name can have lost the word.
 bool hemAllInPantry(Recipe recipe, Set<String> pantryIngredientIds) {
   final needed = recipe.core.ingredientsNormalized;
   if (needed == null || needed.isEmpty) return false;
+  if (recipe.core.ingredients.any(ProductMarks.any)) {
+    return false;
+  }
   return needed.every(pantryIngredientIds.contains);
 }
 
@@ -228,3 +233,10 @@ class HemExpiryRanking {
     return ranked;
   }
 }
+
+/// The day's place in the pool: the same dish all day, a new one tomorrow.
+int hemDayNumber(DateTime today) => DateTime.utc(
+  today.year,
+  today.month,
+  today.day,
+).difference(DateTime.utc(2026)).inDays;

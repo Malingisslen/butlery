@@ -134,7 +134,7 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-81 | Mall: spara vecka som mall, döp om, lägg på vecka | B25 veckomall del 1 | BYGGT | Spara: week_template_save_dialog.dart, menu_storage.dart:79; döp om: menu_storage.dart:104, menu_load_dialog.dart:251. Lägg på: week_template_preview_sheet.dart:145-170 "Ersätt allt"/"Fyll tomma platser". Test week_template_preview_sheet_test.dart:292-330, week_template_save_dialog_test.dart:113, menu_load_dialog_test.dart:534-557 | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 | V-82 | Mallar delas inte i första versionen | B25 | BYGGT | Ingen kod delar mallar: delningskod finns bara för rätter/veckor (menu_share_writes.dart), inte för mallar (week_template_*.dart). Frånvaron är inte pinnad av test | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-83 | Snabbval: "En panna" | B98 | SKIPPAD | Malin 2026-12-21 (kort "Hoppa över"): ingen knapp, recepten saknar en tagg för en panna | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
-| V-84 | Snabbval: "X av Y matchade" och skafferiprioritering | B98 | BYGGT | Skafferiprioritering (menu_generator.dart:356-360, veckomeny_quick_picks.dart:105-131; test menu_scoring_pantry_focus_test.dart). Raden "Hittade X av Y middagar" (Malin 20 dec "ja", bara när färre hittas) är kvittot efter förslaget: showAutoPlacedToast med partialOutcome, menuAutoPlacedPartialToast; test veckomeny_auto_placed_toast_test.dart | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| V-84 | Snabbval: "X av Y matchade" och skafferiprioritering | B98 | BYGGT | Skafferiprioritering (menu_generator.dart:356-360, veckomeny_quick_picks.dart:105-131; test menu_scoring_pantry_focus_test.dart). Laktosfri, glutenfri och växtbaserad vara räknas inte som den vanliga (BUT-2637, test ingredient_match_registry_test.dart). Raden "Hittade X av Y middagar" (Malin 20 dec "ja", bara när färre hittas) är kvittot efter förslaget: showAutoPlacedToast med partialOutcome, menuAutoPlacedPartialToast; test veckomeny_auto_placed_toast_test.dart | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 
 ## 10. Ord (A4)
 
@@ -173,6 +173,8 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-110 | Delad lista visar rätterna för alla medlemmar | U 2485 | BYGGT | origins följer med raden in i delad lista och visas för alla medlemmar (collaborative_item_card.dart, shopping_origins_sheet.dart; test collaborative_item_card_origins_test.dart) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-111 | Export och radering av origins | U 2485, IR §2, Malin 2026-12-21 (receptnamn står kvar) | BYGGT | Export: shared-residue.ts:90,391, test shared-residue.test.ts:344-345. Radering: egna listrader med rätter försvinner hela, på en lista andra behåller och i en engångsdelning står receptnamnen kvar (ACCEPTED_DEVIATIONS BUT-2485, Malin 21 dec: de står kvar); account-deletion-cascade-shared-content.test.ts fäster båda (scenario scenario_shoppingRowOriginsFollowTheRow, sex rödprövade mutanter) | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 | V-112 | BUT-2535: "Från veckomenyn" på tom lista öppnar kontrollrutan när veckan har rätter | VM , U 2533 | BYGGT | veckomeny_shopping_flow.dart (öppnar bara om dishes > 0) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| V-142 | Listan rundar upp till hela varor (styck och klyftor); mått som dl och gram ändras inte | BUT-2630, Malin 2026-12-22 (kort "Runda upp") | BYGGT | whole_piece_amount.dart, menu_shopping_merge.dart, test shopping_line_cleaner_test.dart |
+| V-143 | Vanliga engelska ingrediensnamn visas på svenska på listan; okända står kvar | BUT-2630, Malin 2026-12-22 (kort "Ja, på svenska") | BYGGT | english_ingredient_names.dart, shopping_line_cleaner.dart, test shopping_line_cleaner_test.dart |
 
 ## 12. Dela som bild (2543)
 
@@ -222,12 +224,14 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-139 | Skafferiet: "Visa recept" är ett kort under "Går ut snart" | Malin 7 dec 2026, Skafferiet C | BYGGT | expiring_soon_box.dart (rubrik, raderna och knappen i en ruta); utan något som går ut ligger den gamla raden kvar överst; pantry_sections_open_test.dart "the heading, the rows and Visa recept are inside one box"; `golden:skafferi` |
 | V-140 | Inköp: Välj butik är en understruken länk, arket oförändrat | Malin 20 dec 2026, kort i kedjetråden | BYGGT | store_bar.dart (ButleryTextButton underlined); shopping_store_link_test.dart |
 | V-141 | Lägg till vara föreslår varor medan du skriver, från skafferiet, tidigare listor och ingrediensregistret, utan AI | Malin 20 dec 2026, kort 23.01 | BYGGT | shopping_item_suggester.dart (skafferiet först, sedan ingrediensregistret, utan AI) och shopping_add_item_sheet.dart; shopping_item_suggester_test.dart och shopping_add_item_sheet_suggestions_test.dart. Tidigare listor ingår inte: ingen historiktjänst finns |
+| V-144 | "Vegetariskt" och "snabbt" utan antal gäller hela veckan; "något vegetariskt" och "3 vegetariska" gäller så många som skrivs | Malin 22 dec 2026, kort "Ja, hela veckan" (BUT-2628) | BYGGT | week_wide.dart, menu_constraint_parser.dart och usual_week.dart; week_look_test.dart |
+| V-145 | Bytesförslag och tomma dagar följer det veckan önskades bli (kost, tid och "utan nötter"), på den telefon där veckan gjordes | Helhetstestet 21 dec 2026 (BUT-2628) | BYGGT | week_wish.dart, week_wishes.dart, meal_actions.dart, empty_cell_flow.dart, hem_dish_swap.dart, menu_generator.dart och week_edit_viewmodel.dart; week_wish_test.dart och week_wishes_test.dart |
 
 ## Summering
 
-- Antal rader: 141 (V-01 till V-141) <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-- BYGGT: 132 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
-- DELVIS: 1 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
+- Antal rader: 145 (V-01 till V-145) <!-- claim-lint:ok ögonblicksbild 2026-12-22, raden skrivs om när koden ändras -->
+- BYGGT: 137 <!-- claim-lint:ok ögonblicksbild 2026-12-22, raden skrivs om när koden ändras -->
+- DELVIS: 0 <!-- claim-lint:ok ögonblicksbild 2026-12-22, raden skrivs om när koden ändras -->
 - EJ BYGGT: 2 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 - EJ BEVISAT: 0 <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 - SKIPPAD: 6 (V-16, V-17, V-35, V-83, V-95, V-119, Malins beslut i raderna) <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->

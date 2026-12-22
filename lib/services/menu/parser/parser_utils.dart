@@ -38,3 +38,56 @@ String? lexiconLookup(String token, Map<String, String> map) {
 }
 
 final _wordRe = RegExp(r'^[a-zåäö]+');
+
+/// What people call the whole week's plan: "en vegetarisk veckomeny".
+const weekMenuWords = {
+  'veckomeny',
+  'veckomenyn',
+  'meny',
+  'menyn',
+  'matsedel',
+  'matsedeln',
+};
+
+/// Words that carry no constraint of their own, so they are never reported as
+/// not understood.
+const wishStopWords = {
+  'och',
+  'eller',
+  'samt',
+  'plus',
+  'som',
+  'ska',
+  'vara',
+  'är',
+  'ar',
+  'en',
+  'ett',
+  'med',
+  'till',
+  'för',
+  'for',
+  'av',
+  'i',
+  'på',
+  'pa',
+  'denna',
+  'vecka',
+  'veckan',
+  ...weekMenuWords,
+  'helst',
+  'gärna',
+  'garna',
+  'minst',
+  'dagar',
+  'dag',
+  // Spoken-register correction markers: an unresolved stray marker (no
+  // same-vocabulary pair for last-wins) carries no constraint meaning and
+  // must not pollute the not-understood trace. Deliberately NOT included:
+  // 'vänta'/'jag'/'menar' — they carry meaning in typed prompts ("vänta med
+  // fisken till fredag") and suppressing them would hide legitimate
+  // not-understood feedback.
+  'nej',
+  'förlåt',
+  'ursäkta',
+};

@@ -101,6 +101,12 @@ class IngredientCategorizer {
   /// three letters once `sparris` and `gris` are answered above.
   static final RegExp _ricePattern = RegExp('(?<!lak)ris');
 
+  /// BUT-2630: the seeds sold beside the flour. The spice seeds ("senapsfrön",
+  /// "korianderfrön") are not among them.
+  static final RegExp _seedPattern = RegExp(
+    '(?:sesam|solros|pumpa|chia|lin|vallmo)frö',
+  );
+
   /// BUT-1890: `mango` is the fruit; `mangold` is chard, and it reaches the
   /// veg rule below on its own name.
   static final RegExp _mangoPattern = RegExp('mango(?!ld)');
@@ -342,7 +348,8 @@ class IngredientCategorizer {
         name.contains('nudlar') ||
         name.contains('flingor') ||
         name.contains('linser') ||
-        name.contains('kikärt')) {
+        name.contains('kikärt') ||
+        _seedPattern.hasMatch(name)) {
       return ShoppingCategory.dryGoods;
     }
 

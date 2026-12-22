@@ -14,11 +14,15 @@ import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/tagging/tag_generator.dart';
+import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
+import 'package:butlery/services/menu/parser/menu_constraint_parser.dart';
+import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/viewmodels/hem/hem_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/menu_generator.dart';
 
 import '../../../infrastructure/builders/recipe_builder.dart';
+import '../../../test_support/week_wish_fixtures.dart';
 
 // Thursday 9 July 2026, evening.
 final _thursday = DateTime(2026, 7, 9, 18);
@@ -162,6 +166,23 @@ void main() {
     test('no ingredient data is never "allt i skafferiet"', () {
       expect(hemAllInPantry(_recipe('r'), {'a'}), isFalse);
       expect(hemAllInPantry(_recipe('r', normalized: []), {'a'}), isFalse);
+    });
+
+    test('ordinary pasta at home does not cover a gluten-free row', () {
+      Recipe pasta(String row) =>
+          (RecipeBuilder()
+                ..id = 'r'
+                ..title = 'R'
+                ..ingredients = [row])
+              .build()
+            ..core.ingredientsNormalized = ['pasta'];
+
+      expect(hemAllInPantry(pasta('400 g pasta'), {'pasta'}), isTrue);
+      expect(
+        hemAllInPantry(pasta('400 g pasta (glutenfri)'), {'pasta'}),
+        isFalse,
+      );
+      expect(hemAllInPantry(pasta('400 g gf-pasta'), {'pasta'}), isFalse);
     });
   });
 
@@ -612,5 +633,113 @@ void main() {
         h.vm.dispose();
       }
     });
+  });
+
+  group('HemViewModel "Byt rätt" keeps the week\'s wish (BUT-2628)', () {
+    Future<({HemViewModel vm, List<HemDishSwap> swaps, List<DateTime> weeks})>
+    build(String wish, List<Recipe> library) async {
+      final lexicon = await const CodeLexiconProvider().load();
+      final swaps = <HemDishSwap>[];
+      final weeks = <DateTime>[];
+      final vm = HemViewModel(
+        readWeek: (_) async => WeeklyMenuPlanRead(
+          plan: _plan([_dinner(DayOfWeek.thu, 'cur')]),
+          readFailed: false,
+        ),
+        recipeById: (_) => null,
+        pantryIngredientIds: () async => const {},
+        isOnline: () => true,
+        library: () => library,
+        householdPrefs: () async => UserAllergenPreferences.none,
+        replaceDish: (swap) async {
+          swaps.add(swap);
+          return HemDishWrite.saved;
+        },
+        weekWish: (week) async {
+          weeks.add(week);
+          return WeekWish([MenuConstraintParser.parse(wish, lexicon)]);
+        },
+      );
+      await withClock(Clock.fixed(_thursday), vm.load);
+      return (vm: vm, swaps: swaps, weeks: weeks);
+    }
+
+    test('"utan nötter": every swap lands on the nut-free dish', () async {
+      final h = await build('utan nötter', [
+        wishRecipe('cur'),
+        cashewWok(),
+        safeVeg(),
+      ]);
+      expect(h.weeks, [_plan(const []).weekStartDate]);
+
+      for (var i = 0; i < 4; i++) {
+        await withClock(Clock.fixed(_thursday), h.vm.swapPlannedDish);
+      }
+
+      expect({for (final s in h.swaps) s.to.recipeId}, {'safe'});
+      h.vm.dispose();
+    });
+
+    test('a wish made after Hem was loaded holds at the next swap', () async {
+      final lexicon = await const CodeLexiconProvider().load();
+      var wish = WeekWish.none;
+      final swaps = <HemDishSwap>[];
+      final vm = HemViewModel(
+        readWeek: (_) async => WeeklyMenuPlanRead(
+          plan: _plan([_dinner(DayOfWeek.thu, 'cur')]),
+          readFailed: false,
+        ),
+        recipeById: (_) => null,
+        pantryIngredientIds: () async => const {},
+        isOnline: () => true,
+        library: () => [wishRecipe('cur'), cashewWok()],
+        householdPrefs: () async => UserAllergenPreferences.none,
+        replaceDish: (swap) async {
+          swaps.add(swap);
+          return HemDishWrite.saved;
+        },
+        weekWish: (_) async => wish,
+      );
+      await withClock(Clock.fixed(_thursday), vm.load);
+      expect(vm.canSwapDish, isTrue, reason: 'premise: no wish yet');
+
+      wish = WeekWish([MenuConstraintParser.parse('utan nötter', lexicon)]);
+      await withClock(Clock.fixed(_thursday), vm.swapPlannedDish);
+
+      expect(swaps, isEmpty);
+      vm.dispose();
+    });
+
+    test('only the cashew wok to swap to: no swap is offered', () async {
+      final h = await build('utan nötter', [wishRecipe('cur'), cashewWok()]);
+
+      expect(h.vm.canSwapDish, isFalse);
+      final result = await withClock(
+        Clock.fixed(_thursday),
+        h.vm.swapPlannedDish,
+      );
+      expect(result.status, HemSwapStatus.unchanged);
+      expect(h.swaps, isEmpty);
+      h.vm.dispose();
+    });
+
+    test(
+      '"vegetariskt, max 30 min" swaps to no meat and nothing slow',
+      () async {
+        final h = await build('vegetariskt, max 30 min', [
+          wishRecipe('cur'),
+          meatDish(),
+          slowVeg(),
+          safeVeg(),
+        ]);
+
+        for (var i = 0; i < 4; i++) {
+          await withClock(Clock.fixed(_thursday), h.vm.swapPlannedDish);
+        }
+
+        expect({for (final s in h.swaps) s.to.recipeId}, {'safe'});
+        h.vm.dispose();
+      },
+    );
   });
 }

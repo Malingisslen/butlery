@@ -8,6 +8,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
@@ -18,6 +19,7 @@ import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
+import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
 import 'package:butlery/services/tagging/tag_generator.dart'
@@ -69,10 +71,13 @@ WeeklyMenuPlanEntry _dish(String id, DayOfWeek day, String recipeId) =>
       recipeTitle: recipeId,
     );
 
-WeeklyMenuPlan _week(List<WeeklyMenuPlanEntry> entries) => WeeklyMenuPlan(
-  id: IsoWeekUtils.weekIdFor('u1', _monday),
+WeeklyMenuPlan _week(
+  List<WeeklyMenuPlanEntry> entries, {
+  DateTime? start,
+}) => WeeklyMenuPlan(
+  id: IsoWeekUtils.weekIdFor('u1', start ?? _monday),
   userId: 'u1',
-  weekStartDate: _monday,
+  weekStartDate: start ?? _monday,
   entries: entries,
   createdAt: DateTime(2026, 4, 1),
   updatedAt: DateTime(2026, 4, 1),
@@ -99,6 +104,7 @@ void main() {
   late List<WeeklyMenuPlan> saved;
   late WeeklyMenuPlanViewModel week;
   late WeekEditViewModel field;
+  late WeekWishes wishes;
   MealAllergenScope? scope;
 
   setUpAll(() async {
@@ -110,6 +116,11 @@ void main() {
   });
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    wishes = WeekWishes(
+      currentUserId: () => 'u1',
+      loadLexicon: () => const CodeLexiconProvider().load(),
+    );
     service = _MockService();
     shopping = _MockShopping();
     final recipes = _MockRecipes();
@@ -181,6 +192,7 @@ void main() {
       recipes: () => library,
       scope: () => scope,
       random: Random.new,
+      wishes: wishes,
     );
   });
 
@@ -314,6 +326,76 @@ void main() {
 
       expect(field.preview, isA<NotUnderstoodPreview>());
     });
+  });
+
+  group('the week\'s wish (BUT-2628)', () {
+    Future<bool> nutsKeptOut() async =>
+        !(await wishes.of(_monday)).keepsOut(nutty);
+
+    test('a suggestion follows it', () async {
+      await wishes.record(_monday, 'utan nötter', adds: false);
+      await load(_week([_dish('e-tue', DayOfWeek.tue, 'Soppa')]));
+
+      for (var i = 0; i < 6; i++) {
+        await field.submit('byt tisdag');
+        final swap = field.preview as SwapPreview;
+        expect(
+          swap.candidates.map((c) => c.recipe.id),
+          isNot(anyOf(contains('Lasagne'), contains('Tacos'))),
+          reason: 'contains nuts, or unchecked for them',
+        );
+      }
+    });
+
+    test('"utan nötter" typed here holds for later swaps', () async {
+      await load(standard);
+      await field.submit('utan nötter');
+
+      expect(await nutsKeptOut(), isTrue);
+    });
+
+    test('"utan nötter" stays when the placement is taken back', () async {
+      await wishes.record(_monday, 'vegetariskt', adds: false);
+      await load(_week([_dish('e-tue', DayOfWeek.tue, 'Soppa')]));
+      await field.submit('utan nötter');
+
+      await wishes.undo(_monday);
+
+      expect(await nutsKeptOut(), isTrue);
+    });
+
+    test('"utan nötter" holds for later swaps also when no dish in the week '
+        'had to be changed', () async {
+      await load(_week([_dish('e-tue', DayOfWeek.tue, 'Soppa')]));
+
+      await field.submit('utan nötter');
+      expect((field.preview as AvoidPreview).containing, isEmpty);
+
+      expect(await nutsKeptOut(), isTrue);
+    });
+  });
+
+  test('on another week the open card follows that week\'s wish', () async {
+    final next = _monday.add(const Duration(days: 7));
+    await wishes.record(next, 'utan nötter', adds: false);
+    await load(standard);
+    await field.submit('byt tisdag');
+
+    week.adoptPlan(
+      _week([
+        _dish('e-next', DayOfWeek.tue, 'Soppa'),
+      ], start: next),
+    );
+    expect(field.preview, isNull, reason: 'no card before the wish is read');
+    await wishes.of(next);
+    await pumpEventQueue();
+
+    final swap = field.preview as SwapPreview;
+    expect(swap.entry.id, 'e-next');
+    expect(
+      swap.candidates.map((c) => c.recipe.id),
+      isNot(anyOf(contains('Lasagne'), contains('Tacos'))),
+    );
   });
 
   test('the card follows a change to the week made elsewhere', () async {

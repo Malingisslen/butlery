@@ -5,6 +5,12 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:butlery/core/di/di_container.dart';
+import 'package:butlery/core/providers/application_provider.dart' as prod_di;
+import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
+import 'package:butlery/services/menu/week_wishes.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
@@ -14,7 +20,9 @@ import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/menu/calendar/empty_cell_flow.dart';
 import 'package:butlery/widgets/menu/calendar/free_place_sheet.dart';
 
+import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/factories/recipe_factory.dart';
+import '../../test_support/week_wish_fixtures.dart';
 
 class _MockVm extends Mock implements WeeklyMenuPlanViewModel {}
 
@@ -227,5 +235,88 @@ void main() {
       ),
       findsNothing,
     );
+  });
+
+  group('a week with a wish (BUT-2628)', () {
+    const allPicks = ['cashew', 'safe', 'meat', 'slow'];
+
+    Finder pick(String id) => find.byKey(ValueKey('empty-cell-pick-$id'));
+
+    Future<void> openWished(WidgetTester tester, String wish) async {
+      SharedPreferences.setMockInitialValues({});
+      await TestServiceLocator.initialize();
+      prod_di.ServiceLocator.initialize(DIContainer());
+      addTearDown(() async {
+        prod_di.ServiceLocator.reset();
+        await TestServiceLocator.reset();
+      });
+      final wishes = WeekWishes(
+        currentUserId: () => 'u',
+        loadLexicon: () => const CodeLexiconProvider().load(),
+      );
+      TestServiceLocator.registerMock<WeekWishes>(wishes);
+      final empty = WeeklyMenuPlan.empty(
+        userId: 'u',
+        date: DateTime(2026, 12, 7),
+      );
+      // A week with no dishes follows no wish, so one dish stands in it.
+      final plan = empty.copyWith(
+        entries: [
+          WeeklyMenuPlanEntry.create(
+            day: DayOfWeek.mon,
+            slot: MealSlot.middag,
+            recipeId: 'other',
+            recipeTitle: 'Annat',
+          ),
+        ],
+      );
+      when(() => vm.plan).thenReturn(plan);
+      await wishes.record(plan.weekStartDate, wish, adds: false);
+      readPool = () async => [cashewWok(), meatDish(), slowVeg(), safeVeg()];
+      await open(tester, MealSlot.middag);
+    }
+
+    Future<void> type(WidgetTester tester, String text) async {
+      await tester.enterText(
+        find.byKey(const ValueKey('empty-cell-wish')),
+        text,
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+    }
+
+    List<String> shown() => [
+      for (final id in allPicks)
+        if (pick(id).evaluate().isNotEmpty) id,
+    ];
+
+    testWidgets('"utan nötter": neither the picks nor the typed search offer '
+        'the cashew wok', (tester) async {
+      await openWished(tester, 'utan nötter');
+
+      expect(shown(), unorderedEquals(['safe', 'meat', 'slow']));
+
+      for (final text in ['cashewnötter', 'vegansk wok', 'kräftor', '']) {
+        await type(tester, text);
+        expect(pick('cashew'), findsNothing, reason: 'typed "$text"');
+      }
+    });
+
+    testWidgets('diet and time bind the picks, not what is typed', (
+      tester,
+    ) async {
+      await openWished(tester, 'vegetariskt, max 30 min, utan nötter');
+
+      expect(shown(), ['safe']);
+
+      await type(tester, 'rotfrukt');
+      expect(shown(), ['slow']);
+
+      await type(tester, 'köttfärs');
+      expect(shown(), ['meat']);
+
+      await type(tester, 'cashew');
+      expect(pick('cashew'), findsNothing);
+    });
   });
 }

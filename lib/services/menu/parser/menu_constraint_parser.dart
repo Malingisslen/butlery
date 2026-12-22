@@ -43,6 +43,7 @@ class MenuConstraintParser {
     // fillers out first so they can't mask a correction marker, then
     // last-wins self-correction resolution within same-vocabulary tokens.
     working = stripSpokenFillers(working);
+    final singleDishWords = singleDishWordsIn(working);
     working = resolveSelfCorrections(
       working,
       exactVocabularies: [lexicon.of(LexiconCategory.numbers).keys],
@@ -151,7 +152,7 @@ class MenuConstraintParser {
 
     final clauses = _splitClauses(working);
 
-    final weekWide = WeekWide();
+    final weekWide = WeekWide(singleDishWords: singleDishWords);
     final slotRequests = <SlotRequest>[];
     for (final clause in clauses) {
       final slot = parseClause(
@@ -170,19 +171,26 @@ class MenuConstraintParser {
 
     sweepVerbObjects(working, lexicon, slotRequests, understood);
 
+    final settled = weekWide.settle({
+      for (final slot in slotRequests)
+        for (final sub in slot.subRequests) ...sub.requiredTags,
+      for (final pin in dayPins) ...pin.constraint.requiredTags,
+      for (final entry in notUnderstood)
+        for (final m in _wordsRe.allMatches(entry)) m.group(0)!,
+    });
+    slotRequests.addAll(settled.dishes);
+    globalDietaryRequire.addAll(settled.diets);
     globalAllergenAvoid.addAll(weekWide.allergenAvoid);
     final weekMaxTime = weekWide.maxTimeMinutes;
     final merged = [
       for (final slot in _mergeSlotsByMealType(slotRequests))
-        weekMaxTime == null
-            ? slot
-            : SlotRequest(
-                mealType: slot.mealType,
-                subRequests: [
-                  for (final sub in slot.subRequests)
-                    sub.withMaxTime(weekMaxTime),
-                ],
-              ),
+        SlotRequest(
+          mealType: slot.mealType,
+          subRequests: [
+            for (final sub in slot.subRequests)
+              sub.withWeek(globalDietaryRequire, weekMaxTime),
+          ],
+        ),
     ];
     final guard = _NegatedAllergenGuard(rewritten, lexicon);
     _addUnreadAllergyWords(
@@ -199,7 +207,7 @@ class MenuConstraintParser {
         ),
     ];
     final safePins = [
-      for (final pin in dayPins) ?guard.stripPin(pin),
+      for (final pin in dayPins) ?guard.stripPin(_withinTime(pin, weekMaxTime)),
     ];
     guard.askAbout(globalAllergenAvoid, allergyDoubts);
 
@@ -213,6 +221,10 @@ class MenuConstraintParser {
       dinnerDaysOff: dinnerDaysOff,
       lunchboxDayChange: usualWeek.lunchbox,
       weekMaxTimeMinutes: weekMaxTime,
+      fillsWeek:
+          weekWide.hasLook &&
+          !weekWide.countsDishes &&
+          (safeSlots.isNotEmpty || safePins.isNotEmpty),
       trace: ExtractionTrace(
         understood: understood,
         notUnderstood: notUnderstood,
@@ -222,6 +234,12 @@ class MenuConstraintParser {
       rawPrompt: prompt,
     );
   }
+
+  // "max 20 min" is about the day's dish too, unless the day has its own time.
+  static DayPin _withinTime(DayPin pin, int? minutes) =>
+      minutes == null || pin.constraint.maxTimeMinutes != null
+      ? pin
+      : pin.withConstraint(pin.constraint.withWeek(const {}, minutes));
 
   // "nötallergi", "laktosintolerant" anywhere in the wish keep that
   // allergen out of the whole week, like "utan nötter".

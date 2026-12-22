@@ -1,0 +1,159 @@
+import 'package:butlery/constants/grocery_brands.dart';
+import 'package:butlery/constants/preparation_words.dart';
+import 'package:butlery/services/ingredients/ingredient_identity.dart';
+import 'package:butlery/services/pantry/pantry_unit_factor.dart';
+import 'package:butlery/services/shopping/english_ingredient_names.dart';
+import 'package:butlery/utils/text/swedish_character_normalizer.dart';
+
+/// BUT-2630: an ingredient line's name and unit as the shop knows them, read
+/// before the shopping list compares and shows them. Pure: no Firebase.
+///
+/// Kept out of [IngredientIdentity.nameKey], which the server mirrors.
+/// Anything that can name another product ("laktosfri", "havre-",
+/// "växtbaserat") is left in the name: an unmerged row costs a glance, a
+/// wrongly merged one hides an allergen.
+abstract final class ShoppingLineCleaner {
+  static final _marks = RegExp('[®™©]');
+  static final _whitespace = RegExp(r'\s+');
+  // A full stop goes after a whole word only, so "m.m." keeps its own.
+  static final _strayEnd = RegExp(
+    r'(?:[\s,;:]|(?<=\p{L}{3})\.)+$',
+    unicode: true,
+  );
+  // Not the comma in "1,5%".
+  static final _tail = RegExp(r'^(.+?)\s*,(?!\d)\s*(.+)$');
+
+  // Written after the comma, these say which product to take off the shelf.
+  static const _shelfWords = {
+    'fryst',
+    'frysta',
+    'färsk',
+    'färskt',
+    'färska',
+    'rå',
+    'rått',
+    'råa',
+  };
+  static final _fromBrand = RegExp(
+    r'^(.+?)\s+från\s+(.+)$',
+    caseSensitive: false,
+  );
+  static final _origin = RegExp(
+    r'^svensk[ta]?\s+(?!(?:och|eller)\s)(.+)$',
+    caseSensitive: false,
+  );
+
+  // Swedish mustard is a kind of mustard, not mustard grown here.
+  static const _namedSwedish = [
+    'senap',
+    'kaviar',
+    'köttbull',
+    'punsch',
+    'pizza',
+  ];
+
+  // The [GroceryBrands] whose name says plant-based or lactose-free.
+  static const _productBrands = ['alpro', 'valio'];
+
+  static final _clove = RegExp(r'^vitlöksklyft(?:a|or)$');
+
+  // [IngredientIdentity.nameKey] keeps "krossade" for the sake of tomatoes.
+  // A crushed clove is still garlic.
+  static const _saidOfCloves = {'krossad', 'krossade', 'och'};
+
+  /// The spoons hold the same 15 and 5 ml. Cups, pounds and ounces have no
+  /// exact Swedish measure and stay as written.
+  static const _englishSpoons = {'tbsp': 'msk', 'tsp': 'tsk'};
+
+  /// [unit] is canonical (`UnitDefinitions.canonical`), and so is the one
+  /// returned. One returned unit always holds as much as one of [unit], so
+  /// an amount carries over unchanged.
+  static ({String name, String unit}) clean(
+    String name, {
+    String unit = '',
+    bool hasAmount = true,
+  }) {
+    final plain = _saysMoreThanTheKey(name)
+        ? name
+        : _withoutOrigin(
+            _withoutBrandSource(_withoutPreparation(_withoutMarks(name))),
+          );
+    final swedish = englishIngredientNames[plain.toLowerCase()] ?? plain;
+    final isPiece = PantryUnitFactor.isCount(unit);
+    if ((isPiece || unit == 'klyfta') && _isGarlicClove(swedish)) {
+      return (name: 'vitlök', unit: hasAmount ? 'klyfta' : unit);
+    }
+    return (name: swedish, unit: _englishSpoons[unit] ?? unit);
+  }
+
+  /// [IngredientIdentity.nameKey] drops a parenthesis and a brand, so once
+  /// the rest of such a name is cleaned, "mjölk (laktosfri) från Arla" and
+  /// "yoghurt från Alpro" would share a key with ordinary milk and yoghurt.
+  static bool _saysMoreThanTheKey(String name) {
+    final lower = name.toLowerCase();
+    return name.contains('(') || _productBrands.any(lower.contains);
+  }
+
+  static String _withoutMarks(String name) => name
+      .replaceAll(_marks, '')
+      .replaceAll(_whitespace, ' ')
+      .replaceFirst(_strayEnd, '')
+      .trim();
+
+  /// "gul lök, skalad och hackad" is gul lök. The words after the comma go
+  /// only when every one is about cutting, heating or size, and
+  /// [IngredientIdentity.nameKey] reads the same product without them, so
+  /// "rökt", "torkad", "krossad" and "laktosfri" all stay.
+  static String _withoutPreparation(String name) {
+    final match = _tail.firstMatch(name);
+    if (match == null) return name;
+    final product = match[1]!;
+    final said = match[2]!
+        .toLowerCase()
+        .split(RegExp(r'[\s,]+'))
+        .where((word) => word != 'och');
+    final onlyPreparation = said.every(
+      (word) =>
+          !_shelfWords.contains(word) &&
+          (PreparationWords.isPreparationState(word) ||
+              PreparationWords.isSizeDescriptor(word)),
+    );
+    if (!onlyPreparation) return name;
+    return IngredientIdentity.nameKey('$product ${said.join(' ')}') ==
+            IngredientIdentity.nameKey(product)
+        ? product
+        : name;
+  }
+
+  static String _withoutBrandSource(String name) {
+    final match = _fromBrand.firstMatch(name);
+    if (match == null) return name;
+    // [GroceryBrands.strip] answers for a product with a brand, so it is
+    // asked about a stand-in product.
+    final source = SwedishCharacterNormalizer.normalize(
+      match[2]!.toLowerCase(),
+    );
+    return GroceryBrands.strip('x $source') == 'x' ? match[1]! : name;
+  }
+
+  static String _withoutOrigin(String name) {
+    final product = _origin.firstMatch(name)?[1];
+    if (product == null) return name;
+    final lower = product.toLowerCase();
+    return _namedSwedish.any(lower.contains) ? name : product;
+  }
+
+  /// Whether [name] is cloves of garlic and nothing more, cut or sized in
+  /// any way: "2 stora vitlöksklyftor, pressade".
+  static bool _isGarlicClove(String name) {
+    final words = name.toLowerCase().replaceAll(',', ' ').split(_whitespace);
+    if (!words.any(_clove.hasMatch)) return false;
+    final asGarlic = [
+      for (final word in words)
+        if (!_saidOfCloves.contains(word))
+          _clove.hasMatch(word) ? 'vitlök' : word,
+    ].join(' ');
+    return IngredientIdentity.nameKey(asGarlic) ==
+        IngredientIdentity.nameKey('vitlök');
+  }
+}

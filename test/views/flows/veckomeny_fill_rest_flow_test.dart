@@ -20,8 +20,13 @@ import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_body.dart';
 import 'package:butlery/widgets/common/buttons/butlery_cart_fab.dart';
 
+import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
+import 'package:butlery/services/menu/week_wish_store.dart';
+import 'package:butlery/services/menu/week_wishes.dart';
+
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/mocks/production_mocks.dart';
+import '../../test_support/week_wish_fixtures.dart';
 import 'veckomeny_flow_harness.dart';
 
 final _sv = AppLocalizationsSv();
@@ -447,6 +452,115 @@ void main() {
       await tapUndo(tester);
 
       expect(tester.widget<ButleryCartFab>(_cart).mark, CartMark.check);
+    });
+  });
+
+  // BUT-2628: what was asked for when the suggestion landed stays with the
+  // week, for the dishes offered later.
+  group('the week keeps its wish', () {
+    Future<List<String>> wished() =>
+        const WeekWishStore().read(flowUserId, flowMonday);
+
+    Future<void> register(List<String> before) async {
+      TestServiceLocator.registerMock<WeekWishes>(
+        WeekWishes(
+          currentUserId: () => flowUserId,
+          loadLexicon: () => const CodeLexiconProvider().load(),
+        ),
+      );
+      await const WeekWishStore().write(
+        flowUserId,
+        flowMonday,
+        before,
+        now: flowMonday,
+      );
+    }
+
+    testWidgetsOnMonday('Fyll i resten adds the typed wish, and Ångra takes '
+        'it back', (tester) async {
+      h.seedWeek(3);
+      await register(['vegetariskt']);
+      await open(tester);
+      await tester.enterText(find.byType(TextField).first, '4 vegetariska');
+      await tester.pumpAndSettle();
+
+      await tapMain(tester);
+
+      expect(await wished(), ['vegetariskt', '4 vegetariska']);
+
+      await tapUndo(tester);
+
+      expect(await wished(), ['vegetariskt']);
+    });
+
+    for (final (typed, admitted) in const [
+      ('', ['safe']),
+      ('4 middagar', ['meat', 'safe']),
+    ]) {
+      testWidgetsOnMonday('Fyll i resten with "$typed" draws from what the '
+          'week was asked to be', (tester) async {
+        h.seedWeek(3);
+        await register(['vegetariskt', 'utan nötter']);
+        await open(tester);
+        if (typed.isNotEmpty) {
+          await tester.enterText(find.byType(TextField).first, typed);
+          await tester.pumpAndSettle();
+        }
+
+        await tapMain(tester);
+
+        final pool = h.menu.lastScope!.poolOf([
+          cashewWok(),
+          meatDish(),
+          safeVeg(),
+        ]);
+        expect([for (final r in pool) r.id], admitted);
+        expect(await wished(), [
+          'vegetariskt',
+          'utan nötter',
+          if (typed.isNotEmpty) typed,
+        ], reason: 'an empty field is no wish to remember');
+      });
+    }
+
+    testWidgetsOnMonday('a refused save puts the earlier wish back', (
+      tester,
+    ) async {
+      h.seedWeek(3);
+      await register(['vegetariskt']);
+      await open(tester);
+      await tester.enterText(find.byType(TextField).first, '4 vegetariska');
+      await tester.pumpAndSettle();
+      h.repository.saveError = StateError('refused');
+
+      await tapMain(tester);
+
+      expect(h.menu.generations, 1, reason: 'premise: a suggestion was made');
+      expect(h.repository.saves, isEmpty, reason: 'premise: refused');
+      expect(await wished(), ['vegetariskt']);
+    });
+
+    testWidgetsOnMonday('planning the week again replaces the wish, and Ångra '
+        'brings the old one back', (tester) async {
+      h.seedWeek(7);
+      await register(['vegetariskt']);
+      await open(tester);
+      await h.openWish(tester);
+      await tester.enterText(find.byType(TextField).first, 'utan nötter');
+      await tester.pumpAndSettle();
+      await tester.tap(h.generateButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_sv.weekEditReplanInstead));
+      await tester.pumpAndSettle();
+
+      expect(h.menu.lastInput, 'utan nötter');
+      expect(await wished(), ['utan nötter']);
+
+      await tapUndo(tester);
+
+      // "utan nötter" was recorded when it was typed, before the replan, so
+      // Ångra of the replan leaves it.
+      expect(await wished(), ['vegetariskt', 'utan nötter']);
     });
   });
 }

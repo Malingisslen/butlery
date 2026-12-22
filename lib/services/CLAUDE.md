@@ -27,6 +27,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
   registry food; no async, no Firebase)
 - `lib/services/search/recipe_search_matcher.dart` (pure function — the one text-search rule
   every recipe search box uses; no async, no Firebase)
+- `lib/services/ingredients/product_marks.dart` (pure function — which words in a name say it
+  is not the ordinary product, as the recipe match reads them; no async, no Firebase)
 - `lib/services/shopping/ingredient_categorizer.dart` (pure-compute rule engine — no async, no Firebase)
 - `lib/services/shopping/shopping_dietary_hints.dart` (pure function — which allergy reminder
   a shopping row gets from its ingredient properties; no async, no Firebase)
@@ -40,6 +42,11 @@ These services intentionally don't extend `BaseService` because they're pure-com
   which open lunch days a suggested week fills with leftovers; no async, no Firebase)
 - `lib/services/menu/lunchbox_days_store.dart` (device-local SharedPreferences store for
   the weekdays that need a lunchbox or a middag; no Firebase, never throws)
+- `lib/services/menu/week_wish.dart` (pure function — whether a recipe follows what a week
+  was asked to be; no async, no Firebase)
+- `lib/services/menu/week_wish_store.dart` and `lib/services/menu/week_wishes.dart`
+  (device-local SharedPreferences store for the wishes each week was built from, and its
+  reader; no Firebase, never throws)
 - `lib/services/menu/seen_changes_store.dart` (device-local SharedPreferences store for
   which household-week changes this device has shown; no Firebase, never throws)
 - `lib/services/menu/usual_week_days.dart` (ChangeNotifier-only: the usual week's days in

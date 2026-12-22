@@ -31,6 +31,10 @@ class ParsedMenuRequest {
   /// request; a wish with no dishes carries it here for the dishes the
   /// usual week adds.
   final int? weekMaxTimeMinutes;
+
+  /// The wish is about the whole week and also names a dish or two without a
+  /// number ("vegetariskt, pasta"): the week's other middagar come along.
+  final bool fillsWeek;
   final ExtractionTrace trace;
   final String rawPrompt;
 
@@ -45,6 +49,7 @@ class ParsedMenuRequest {
     this.lunchboxDayChange,
     this.dinnerDays,
     this.weekMaxTimeMinutes,
+    this.fillsWeek = false,
     required this.trace,
     required this.rawPrompt,
   });
@@ -53,6 +58,7 @@ class ParsedMenuRequest {
     List<SlotRequest>? slotRequests,
     List<DayPin>? dayPins,
     Set<int>? dinnerDays,
+    bool? fillsWeek,
   }) => ParsedMenuRequest(
     slotRequests: slotRequests ?? this.slotRequests,
     globalAllergenAvoid: globalAllergenAvoid,
@@ -64,6 +70,7 @@ class ParsedMenuRequest {
     lunchboxDayChange: lunchboxDayChange,
     dinnerDays: dinnerDays ?? this.dinnerDays,
     weekMaxTimeMinutes: weekMaxTimeMinutes,
+    fillsWeek: fillsWeek ?? this.fillsWeek,
     trace: trace,
     rawPrompt: rawPrompt,
   );
@@ -156,21 +163,25 @@ class RecipeConstraint {
     this.isSoft = false,
   });
 
-  /// This constraint with its time limit cut to [minutes] when that is
-  /// shorter; a week-wide "max 20 min" never loosens a tighter one.
-  RecipeConstraint withMaxTime(int minutes) => RecipeConstraint(
-    count: count,
-    dietaryFree: dietaryFree,
-    allergenFree: allergenFree,
-    requiredTags: requiredTags,
-    excludedTags: excludedTags,
-    requiredCuisines: requiredCuisines,
-    maxTimeMinutes: maxTimeMinutes == null || minutes < maxTimeMinutes!
-        ? minutes
-        : maxTimeMinutes,
-    proteinCategory: proteinCategory,
-    isSoft: isSoft,
-  );
+  /// This constraint with the week's [diets] added and its time limit cut to
+  /// [minutes] when that is shorter; a week-wide "max 20 min" never loosens a
+  /// tighter one.
+  RecipeConstraint withWeek(Set<String> diets, int? minutes) =>
+      RecipeConstraint(
+        count: count,
+        dietaryFree: {...dietaryFree, ...diets},
+        allergenFree: allergenFree,
+        requiredTags: requiredTags,
+        excludedTags: excludedTags,
+        requiredCuisines: requiredCuisines,
+        maxTimeMinutes:
+            minutes != null &&
+                (maxTimeMinutes == null || minutes < maxTimeMinutes!)
+            ? minutes
+            : maxTimeMinutes,
+        proteinCategory: proteinCategory,
+        isSoft: isSoft,
+      );
 
   RecipeConstraint withCount(int count) => RecipeConstraint(
     count: count,
@@ -222,6 +233,15 @@ class DayPin {
     this.ruleId,
     this.holdsSlot = false,
   });
+
+  DayPin withConstraint(RecipeConstraint constraint) => DayPin(
+    weekdayIndex: weekdayIndex,
+    mealType: mealType,
+    constraint: constraint,
+    fromRule: fromRule,
+    ruleId: ruleId,
+    holdsSlot: holdsSlot,
+  );
 }
 
 /// A number of eaters for one weekday meal, read from the wish by fixed

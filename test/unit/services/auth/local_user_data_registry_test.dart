@@ -8,6 +8,7 @@ import 'package:butlery/services/auth/local_user_data_registry.dart';
 import 'package:butlery/services/cooking/cooking_step_memory.dart';
 import 'package:butlery/services/family/own_trip_store.dart';
 import 'package:butlery/services/menu/lunchbox_days_store.dart';
+import 'package:butlery/services/menu/week_wish_store.dart';
 import 'package:butlery/services/offline/deleted_source_texts_store.dart';
 import 'package:butlery/services/offline/recipe_comment_seen_store.dart';
 import 'package:butlery/services/notifications/reminder_settings_store.dart';
@@ -300,6 +301,34 @@ void main() {
                 k.startsWith(LunchboxDaysStore.dinnerKeyPrefix),
           ),
           clears ? isEmpty : hasLength(4),
+        );
+        expect(prefs.containsKey('unrelated_setting'), isTrue);
+      },
+    );
+  }
+
+  // A week wish can name an allergy, so it leaves with an explicit sign-out
+  // (BUT-2628).
+  for (final reason in DeviceCleanupReason.values) {
+    final clears = reason != DeviceCleanupReason.automaticSignOut;
+    test(
+      'a $reason ${clears ? 'clears' : 'keeps'} every account\'s week wishes',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          ..._everyDraft(),
+          '${WeekWishStore.keyPrefix}alice_2026-12-21': ['utan nötter'],
+          '${WeekWishStore.keyPrefix}bob_2026-12-21': ['vegetariskt'],
+        });
+
+        await LocalUserDataRegistry.clearDrafts(
+          userId: 'alice',
+          reason: reason,
+        );
+
+        final prefs = await SharedPreferences.getInstance();
+        expect(
+          prefs.getKeys().where((k) => k.startsWith(WeekWishStore.keyPrefix)),
+          clears ? isEmpty : hasLength(2),
         );
         expect(prefs.containsKey('unrelated_setting'), isTrue);
       },
