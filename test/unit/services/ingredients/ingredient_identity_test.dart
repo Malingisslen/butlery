@@ -22,6 +22,22 @@ void main() {
       ('svarta bönor', 'svart böna'),
       ('gul stor lök', 'lök'),
       ('svart peppar', 'peppar'),
+      ('mjölk (laktosfri)', 'laktosfri mjölk'),
+      ('mjölk, laktosfri', 'laktosfri mjölk'),
+      ('mjölk utan laktos', 'laktosfri mjölk'),
+      ('Mjölk (minus L)', 'laktosfri mjölk'),
+      ('Valio laktosfri mjölk', 'laktosfri mjölk'),
+      ('glutenfritt mjöl', 'mjöl (gluten-fri)'),
+      ('flour (gluten free)', 'gluten-free flour'),
+      ('yoghurt (Alpro)', 'Alpro yoghurt'),
+      ('Alpro sojayoghurt', 'sojayoghurt'),
+      ('ost (veganskt)', 'vegansk ost'),
+      ('vatten (till riset)', 'vatten'),
+      ('citron (till fisk)', 'citron'),
+      ('lök (ärtstora bitar)', 'lök'),
+      ('salt (till mandelmassan)', 'salt'),
+      ('grädde (valfri sort)', 'grädde'),
+      ('mjölk (Arla)', 'mjölk'),
     ];
     for (final (a, b) in same) {
       test('"$a" is "$b"', () => expect(IngredientIdentity.same(a, b), isTrue));
@@ -44,6 +60,36 @@ void main() {
       ('mörk choklad', 'ljus choklad'),
       ('vit lök', 'vitlök'),
       ('vitpeppar', 'peppar'),
+      ('mjölk (laktosfri)', 'mjölk'),
+      ('mjölk (gärna laktosfri)', 'mjölk'),
+      ('mjölk (laktosfri', 'mjölk'),
+      ('mjölk (fri från laktos)', 'mjölk'),
+      ('mjölk (mjölkfri)', 'laktosfri mjölk'),
+      ('mjölk (havre)', 'mjölk'),
+      ('mjölk (havredryck)', 'mjölk'),
+      ('mjölk (Oatly)', 'mjölk'),
+      ('grädde (soja)', 'grädde'),
+      ('grädde (soja, till såsen)', 'grädde'),
+      ('grädde (växtbaserad)', 'grädde'),
+      ('grädde (växtbaserad)', 'laktosfri grädde'),
+      ('Alpro yoghurt', 'yoghurt'),
+      ('yoghurt (Alpro)', 'yoghurt'),
+      ('Valio yoghurt', 'yoghurt'),
+      ('pasta (glutenfri)', 'pasta'),
+      ('pasta (utan gluten)', 'pasta'),
+      ('majonnäs (äggfri)', 'majonnäs'),
+      ('milk (dairy-free)', 'milk'),
+      ('glass (mjölk- och äggfri)', 'glass (äggfri)'),
+      ('kaka (nöt- och glutenfri)', 'kaka (glutenfri)'),
+      ('glass (utan mjölk och ägg)', 'glass (mjölkfri)'),
+      ('glass (fri från mjölk och ägg)', 'glass (mjölkfri)'),
+      ('kaka (utan gluten, ägg)', 'kaka (glutenfri)'),
+      ('mjölk (ej laktosfri)', 'laktosfri mjölk'),
+      ('färs (vegofärs)', 'färs'),
+      ('färs (quorn)', 'färs'),
+      ('mjölk (ärtdryck)', 'mjölk'),
+      ('grädde (risgrädde)', 'grädde'),
+      ('grädde (Planti)', 'grädde'),
     ];
     for (final (a, b) in different) {
       test(
@@ -72,6 +118,17 @@ void main() {
       );
       expect(
         IngredientIdentity.sameItem('rödlök', null, 'lök', 'onion'),
+        isFalse,
+      );
+    });
+
+    test('a shared id does not join an ordinary and a free-from product', () {
+      expect(
+        IngredientIdentity.sameItem('mjölk (laktosfri)', 'm', 'mjölk', 'm'),
+        isFalse,
+      );
+      expect(
+        IngredientIdentity.sameItem('Alpro yoghurt', 'y', 'yoghurt', 'y'),
         isFalse,
       );
     });
