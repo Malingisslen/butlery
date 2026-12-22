@@ -29,6 +29,7 @@ void main() {
       ],
       portions: 4,
       totalTime: Duration(minutes: 45),
+      classifierRows: ['2 ägg', '3 dl mjölk'],
     );
 
     test('title survives round-trip', () {
@@ -77,6 +78,13 @@ void main() {
         original.toIsolateMap(),
       );
       expect(restored.ingredientSections, ['Smet', 'Smet', 'Smet', null]);
+    });
+
+    test('classifierRows survive round-trip', () {
+      final restored = ParsedRecipeStructure.fromIsolateMap(
+        fullInstance().toIsolateMap(),
+      );
+      expect(restored.classifierRows, ['2 ägg', '3 dl mjölk']);
     });
 
     test('empty ingredientSections omits the key and round-trips as empty', () {
@@ -129,7 +137,7 @@ void main() {
       },
     );
 
-    test('all six fields covered — full field-by-field assertion', () {
+    test('every field covered — full field-by-field assertion', () {
       // This single consolidated test is the regression gate:
       // if a new field is added to ParsedRecipeStructure without updating
       // both serializers, one of these expects will fail.
@@ -167,6 +175,11 @@ void main() {
         restored.ingredientSections,
         equals(original.ingredientSections),
         reason: 'ingredientSections field lost in round-trip',
+      );
+      expect(
+        restored.classifierRows,
+        equals(original.classifierRows),
+        reason: 'classifierRows field lost in round-trip',
       );
     });
   });

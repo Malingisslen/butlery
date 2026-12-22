@@ -2,6 +2,7 @@ import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/constants/known_ingredients.dart';
 import 'package:butlery/constants/preparation_words.dart';
 import 'package:butlery/services/parsing/swedish_units.dart';
+import 'package:butlery/services/parsing/parsers/ingredient_block.dart';
 import 'package:butlery/services/parsing/parsers/viterbi_context_processor.dart';
 import 'package:butlery/services/import/parsers/line_role.dart';
 import 'package:butlery/services/import/parsers/page_text_rows.dart';
@@ -141,10 +142,13 @@ class SwedishLineClassifier {
     caseSensitive: false,
   );
 
-  /// Pattern for time metadata.
+  /// Pattern for time metadata. The unit must be the whole word: "2 hg räkor",
+  /// "2 hela ägg" and "3 timjankvistar" are rows, not hours.
   static final _timePattern = RegExp(
-    r'(\d+)\s*(min(ut(er)?)?|tim(me|mar)?|h|sek(und(er)?)?)',
+    r'(\d+)\s*(min(?:s|ut\p{L}*)?|tim(?:m\p{L}*|er?)?|h(?:rs?|ours?)?|'
+    r'sek(?:und\p{L}*)?)(?!\p{L})',
     caseSensitive: false,
+    unicode: true,
   );
 
   /// Pattern for portions metadata.
@@ -152,6 +156,14 @@ class SwedishLineClassifier {
     r'(\d+)\s*(port(ion(er)?)?|pers(on(er)?)?)(\s|$)',
     caseSensitive: false,
   );
+
+  /// Where [text] states a time or a yield, whichever comes first.
+  static Match? firstTimeOrYield(String text) {
+    final time = _timePattern.firstMatch(text);
+    final servings = _portionsPattern.firstMatch(text);
+    if (time == null || servings == null) return time ?? servings;
+    return time.start < servings.start ? time : servings;
+  }
 
   /// Classify a single line of text.
   ClassifiedLine classifyLine(String line) {
@@ -285,11 +297,11 @@ class SwedishLineClassifier {
     // (the flat-list safety invariant lives here at the source).
     String? currentSection;
 
-    final pageText = PageTextRows.find([
-      for (final section in sections)
-        for (final line in section.lines) line.text,
-    ]);
+    final lines = [for (final section in sections) ...section.lines];
+    final pageText = PageTextRows.find([for (final line in lines) line.text]);
+    final listRows = IngredientBlock.rows(lines, pageText);
     var lineIndex = -1;
+    final classifierRows = <String>[];
 
     for (final section in sections) {
       // A section whose type is instructions means we've left the ingredient
@@ -299,13 +311,23 @@ class SwedishLineClassifier {
       }
       for (final line in section.lines) {
         lineIndex++;
-        switch (line.type) {
+        final rescued =
+            line.type != LineType.ingredient && listRows.contains(lineIndex);
+        final type = rescued ? LineType.ingredient : line.type;
+        switch (type) {
           case LineType.title:
             title ??= line.text.trim();
             break;
           case LineType.ingredient:
             if (pageText.contains(lineIndex)) break;
             final text = line.text.trim();
+            if (rescued && line.type == LineType.metadata) {
+              // "1 portion ris" states how much rice, not the yield.
+              if (!text.startsWith(_onePortionOf)) {
+                portions ??= _portionsIn(text);
+              }
+              totalTime ??= _timeIn(text);
+            }
             // The Viterbi context often pulls a component sub-heading
             // ("Deg:", "Fyllning:") into the ingredient run. Detect it
             // conservatively and treat it as a group marker instead of an
@@ -318,6 +340,7 @@ class SwedishLineClassifier {
               // BUT-1714: the colon-stripped label, so lookup can resolve it.
               ingredients.add(role.label!);
               ingredientSections.add(currentSection);
+              if (!rescued) classifierRows.add(role.label!);
               break;
             }
             final subHeading =
@@ -331,26 +354,15 @@ class SwedishLineClassifier {
               // so allergen tagging sees exactly the pre-feature input.
               ingredients.add(text);
               ingredientSections.add(currentSection);
+              if (!rescued) classifierRows.add(text);
             }
             break;
           case LineType.instruction:
             instructions.add(line.text.trim());
             break;
           case LineType.metadata:
-            final portionMatch = _portionsPattern.firstMatch(line.text);
-            if (portionMatch != null) {
-              portions = int.tryParse(portionMatch.group(1).orEmpty());
-            }
-            final timeMatch = _timePattern.firstMatch(line.text);
-            if (timeMatch != null) {
-              final value = int.tryParse(timeMatch.group(1).orEmpty()) ?? 0;
-              final unit = (timeMatch.group(2)?.toLowerCase()).orEmpty();
-              if (unit.startsWith('tim') || unit == 'h') {
-                totalTime = Duration(hours: value);
-              } else {
-                totalTime = Duration(minutes: value);
-              }
-            }
+            portions = _portionsIn(line.text) ?? portions;
+            totalTime = _timeIn(line.text) ?? totalTime;
             break;
           case LineType.sectionHeader:
             // A classified section header: a generic block marker
@@ -377,6 +389,7 @@ class SwedishLineClassifier {
               // grouping", never "lose an allergen".
               ingredients.add(role.label!);
               ingredientSections.add(currentSection);
+              classifierRows.add(role.label!);
             } else {
               currentSection =
                   captureSubHeadings && role.kind == LineRoleKind.heading
@@ -398,7 +411,27 @@ class SwedishLineClassifier {
       instructions: instructions,
       portions: portions,
       totalTime: totalTime,
+      classifierRows: classifierRows,
     );
+  }
+
+  static int? _portionsIn(String text) =>
+      int.tryParse((_portionsPattern.firstMatch(text)?.group(1)).orEmpty());
+
+  static final _onePortionOf = RegExp(
+    r'1\s*port(?:ion)?(?!\p{L})',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  static Duration? _timeIn(String text) {
+    final match = _timePattern.firstMatch(text);
+    if (match == null) return null;
+    final value = int.tryParse(match.group(1).orEmpty()) ?? 0;
+    final unit = match.group(2).orEmpty().toLowerCase();
+    return unit.startsWith('tim') || unit.startsWith('h')
+        ? Duration(hours: value)
+        : Duration(minutes: value);
   }
 
   bool _isSectionHeader(String text) {
@@ -623,6 +656,10 @@ class ParsedRecipeStructure {
   final int? portions;
   final Duration? totalTime;
 
+  /// The [ingredients] the line classifier found itself, without the rows
+  /// [IngredientBlock] added.
+  final List<String> classifierRows;
+
   const ParsedRecipeStructure({
     this.title,
     required this.ingredients,
@@ -630,6 +667,7 @@ class ParsedRecipeStructure {
     required this.instructions,
     this.portions,
     this.totalTime,
+    this.classifierRows = const [],
   });
 
   /// Encode to a [Map] of primitives that can cross an isolate [SendPort].
@@ -644,6 +682,7 @@ class ParsedRecipeStructure {
     'instructions': List<String>.from(instructions),
     'portions': portions,
     if (totalTime != null) 'totalTimeMinutes': totalTime!.inMinutes,
+    'classifierRows': List<String>.from(classifierRows),
   };
 
   /// Reconstruct from the map returned by [toIsolateMap].
@@ -659,6 +698,9 @@ class ParsedRecipeStructure {
       instructions: List<String>.from(map['instructions'] as List),
       portions: map['portions'] as int?,
       totalTime: rawMinutes != null ? Duration(minutes: rawMinutes) : null,
+      classifierRows: List<String>.from(
+        map['classifierRows'] as List? ?? const [],
+      ),
     );
   }
 
