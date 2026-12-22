@@ -8711,3 +8711,24 @@ account of a failed dish scrub.
 **2026-12-21 — the user's own allergy list needs a consent record (BUT-2569, Malin "Ja, bygg allt i rekommendationen").** The list in `users/{uid}/settings/preferences.allergenPreferences` is stored only together with `consentVersion` and `consentGrantedAt` in the same map. The app asks before the first choice, in onboarding and on Allergener & kost, and `FirebaseUserRepository.updateAllergenPreferences` and `completeOnboardingWithPreferences` refuse a list without the record. `firestore.rules` does not check it: only the owner reads or writes the document, so a hand-rolled client can only skip its owner's own question. A list stored without the record reads as nothing chosen (`UserAllergenPreferences.fromOwnSettings`) and filters nothing until its owner chooses again; there are no users before the test group (Malin 2026-12-21). Withdrawal deletes every household share first, since an emptied share reads as "no allergies", then the list and the record. A week's already chosen alternatives keep their `reasonKey` until the week is deleted (Malin 2026-12-21, "Ja, godkänn alla tre"). A save on Allergener & kost is a transaction that throws `AllergenConsentChangedException` when the stored consent is neither the one the edit was built on nor the one being written, so an old copy on another device cannot undo a withdrawal; it needs the server and fails offline. Two devices under the same consent still overwrite each other's list, last writer wins. The event `menu_recipes_hidden_by_household` and `allergen_count` on `onboarding_completed` are gone. Assessment: `docs/legal/dpia-own-allergens.md`.
 
 **2026-12-21 — imported recipes keep the whole page text and may be shown on the profile (BUT-2575, Malin "Hela sidan, som i dag" and "Allt, som i dag").** Offered: storing only the recipe's part of the page, and hiding the site's picture and steps on the profile. Malin kept both as built (ADR-0048 for the text). The policy names legitimate interest as the basis for the text and how long it is kept.
+
+## BUT-2566 — a closed report expires with its decision record (2026-12-21)
+
+- **Malin's call, 2026-12-21, "12 månader efter beslutet".** `recordDecision` gives the closed
+  report the `expireAt` of `moderation_decisions/{reportId}`, in the same transaction, and a
+  Firestore TTL on `reports.expireAt` deletes it. An unchanged re-close keeps the record's date.
+  `reopenReport` removes the date. The rules refuse `expireAt` from a client.
+- **A misattribution report gets no date.** `onMenuDishCreatorWrite` reads it to keep a disowned
+  name off the dish (BUT-2352). It stays until the reporter erases their account.
+- **SUPERSEDES, for a report deleted while closed only, "It names no other type, and the scope
+  is the decision rather than a first increment" (2026-09-20).** `onReportEvidenceLifecycle`
+  deletes `system_events/content_report_{reportId}` with such a report. No clock was added to
+  `cleanupOldSystemEvents`, and the row of an open report is left.
+- **A frozen text copy (BUT-2329) outlives the report.** Who reported it and what they wrote go
+  with the report.
+- **A hide older than its report is no longer seen by `anotherHideStands`.** Once report A and its
+  record have expired, reversing a later `profile_hidden` decision on the same person shows the
+  profile again, although A's decision was never changed.
+- **The first half of the ticket needed no change.** A reported group's name and description are
+  already copied (BUT-1842); its member list is not, and `handOverGroup` refuses while a report on
+  the group is open.
