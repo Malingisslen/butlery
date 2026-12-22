@@ -43,6 +43,7 @@ import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/services/import/heirloom_bridge.dart';
 import 'package:butlery/services/import/heirloom_uploader.dart';
+import 'package:butlery/services/import/import_manager_result.dart';
 
 /// Comprehensive text import ViewModel providing advanced text-to-recipe conversion through ImportManager coordination.
 /// Specializes in text-based recipe importing from various sources including social media, OCR, manual input, and copied content.
@@ -72,6 +73,15 @@ class TextImportViewModel extends ImportBaseViewModel with TextImportMixin {
   /// explicit separators holds N. The view checks `hasMultipleParsedRecipes`
   /// to decide between the single-recipe editor and the multi-recipe picker.
   final List<Recipe> _parsedRecipes = [];
+
+  /// True when the text is the photo import's own reading. That screen asks
+  /// before AI reads a photo, so its text is not sent on from here.
+  bool textIsFromPhoto = false;
+
+  /// The last reading that asked the AI, and its text. The same text read
+  /// again (shared text is read on arrival and once more on the button) gets
+  /// this answer instead of a second paid call.
+  ({String text, BatchImportResult batch})? _aiReading;
 
   /// Read-only view of the recipes parsed from the last [parseText] call.
   List<Recipe> get parsedRecipes => List.unmodifiable(_parsedRecipes);
@@ -128,13 +138,23 @@ class TextImportViewModel extends ImportBaseViewModel with TextImportMixin {
       // BUT-960: a 60s client timeout
       // ensures a server-side hang surfaces errorImportTimeout instead of an
       // endless spinner.
-      final result = await importManager
-          .autoParseMulti(inputText.trim())
-          .timeout(
-            const Duration(seconds: 60),
-            onTimeout: () =>
-                throw Exception(AppLocale.current.errorImportTimeout),
-          );
+      final text = inputText.trim();
+      final earlier = _aiReading;
+      final result = earlier != null && earlier.text == text
+          ? earlier.batch
+          : await importManager
+                .autoParseMulti(text, aiWhenNoIngredients: !textIsFromPhoto)
+                .timeout(
+                  const Duration(seconds: 60),
+                  onTimeout: () =>
+                      throw Exception(AppLocale.current.errorImportTimeout),
+                );
+      if (result.results.any((r) => r.metadata?['usedLlm'] == true)) {
+        _aiReading = (text: text, batch: result);
+      }
+      // An AI reading takes seconds and the field stays open: an answer to
+      // text the user has changed since must not replace what they typed.
+      if (inputText.trim() != text) return false;
       final parsed = result.successfulRecipes;
 
       if (parsed.isEmpty) {

@@ -375,6 +375,7 @@ class ContentModule implements DIModule {
         spokenTextReimport: SpokenTextReimportStrategy(
           llm: container<LlmEnhancementService>(),
         ),
+        pastedTextAi: ImportRegistrations.pastedTextAi(container),
       ),
     );
 

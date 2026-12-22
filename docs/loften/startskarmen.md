@@ -50,7 +50,7 @@ Källa: plan `/mnt/project-files/startskarmen/plan.md` (utkast 2, 7 dec), underl
 | S-34 | Boot-mottagare i manifest | plan B.0 | BYGGT | `android/app/src/main/AndroidManifest.xml` (RECEIVE_BOOT_COMPLETED) | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | S-35 | Inga Firestore-läsningar eller serveranrop för lokala påminnelser | plan Kostnad, Data | BYGGT | Ingen träff för planning/tina i `functions/src` | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | S-36 | Reglage enable_planning_reminder | plan B | BYGGT | `lib/services/feature_flags/feature_flag_service.dart` | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| S-37 | Reglage enable_thaw_reminder, enable_not_tonight, enable_week_review | plan B.2–B.4 | BYGGT | `enable_thaw_reminder` och `enable_not_tonight` (på i koden) och `enable_week_review` (av, se S-74) i `feature_flag_service.dart`. <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras --> |
+| S-37 | Reglage enable_thaw_reminder, enable_not_tonight, enable_week_review | plan B.2–B.4 | BYGGT | `enable_thaw_reminder`, `enable_not_tonight` och `enable_week_review` (alla på i koden) i `feature_flag_service.dart`. <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras --> |
 
 ## C. Påminnelse att planera (del 1, BUT-2536)
 
@@ -102,7 +102,7 @@ Källa: plan `/mnt/project-files/startskarmen/plan.md` (utkast 2, 7 dec), underl
 | S-71 | Veckan (med review) raderas med kontot | plan Data, GDPR | BYGGT | functions/src/account/cascade/weekly-menu-plans.ts raderar veckodokumentet, review ligger i det | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 | S-72 | Veckan följer med i dataexporten | plan Data, GDPR | BYGGT | family_export_manager.dart och content_export_manager.dart exporterar veckan som lagrad; test family_export_household_weeks_test.dart "the week's review and cooked marks are exported as stored" | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 | S-73 | Ny review-test i weekly-menu-plans-rules.test.ts; emulatortest för batch | plan Verifiering | BYGGT | functions/src/__tests__/week-review-rules.test.ts (26 prov, egen vecka och hushållsvecka, hela batcher) | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
-| S-74 | Reglage enable_week_review | plan B.4 | BYGGT | feature_flag_service.dart enable_week_review (av); check svarar inget när av; test week_review_test.dart "flag off" | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
+| S-74 | Reglage enable_week_review | plan B.4 | BYGGT | feature_flag_service.dart enable_week_review (på, Malin 2026-12-22 kort "Slå på nu"; inte provat på telefon, se S-52); check svarar inget när av; test week_review_test.dart "flag off" | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 
 ## F. Tvärgående och tillstånd
 

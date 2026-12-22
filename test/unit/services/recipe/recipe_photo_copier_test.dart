@@ -130,6 +130,60 @@ void main() {
       expect(saved.heirloom!.writerName, 'Farmor');
     });
 
+    group('the file name tells the server whose photo it was', () {
+      Future<List<String>> copiedPaths(String photo, String thumbnail) async {
+        final recipe = _recipe([photo], thumbnail: thumbnail);
+        await copier().copyFor(recipe, userId: 'me', others: [recipe]);
+        return uploadedPaths;
+      }
+
+      test("a friend's photo is marked shared", () async {
+        expect(await copiedPaths(annas, annasThumb), [
+          startsWith('users/me/recipes/shared_'),
+          startsWith('users/me/recipes/thumbnails/shared_'),
+        ]);
+      });
+
+      test("a friend's photo already in my folder stays marked", () async {
+        expect(
+          await copiedPaths(
+            photoUrl('users/me/recipes/shared_1.jpg'),
+            photoUrl('users/me/recipes/thumbnails/shared_1_thumb.jpg'),
+          ),
+          [
+            startsWith('users/me/recipes/shared_'),
+            startsWith('users/me/recipes/thumbnails/shared_'),
+          ],
+        );
+      });
+
+      test('my own photo is not marked', () async {
+        expect(
+          await copiedPaths(
+            photoUrl('users/me/recipes/recipe_1.jpg'),
+            photoUrl('users/me/recipes/thumbnails/recipe_1_thumb.jpg'),
+          ),
+          [
+            startsWith('users/me/recipes/copy_'),
+            startsWith('users/me/recipes/thumbnails/copy_'),
+          ],
+        );
+      });
+
+      test("a friend's own copy is marked in my folder", () async {
+        expect(
+          await copiedPaths(
+            photoUrl('users/anna/recipes/copy_1.jpg'),
+            photoUrl('users/anna/recipes/thumbnails/copy_1_thumb.jpg'),
+          ),
+          [
+            startsWith('users/me/recipes/shared_'),
+            startsWith('users/me/recipes/thumbnails/shared_'),
+          ],
+        );
+      });
+    });
+
     test('my own photo is copied only when another recipe shows it', () async {
       final shown = photoUrl('users/me/recipes/old.jpg');
       final fresh = photoUrl('users/me/recipes/new.jpg');

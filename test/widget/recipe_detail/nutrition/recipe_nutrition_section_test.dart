@@ -224,11 +224,26 @@ void main() {
         find.textContaining('210 kcal · 7,5 g protein · '),
         findsOneWidget,
       );
+      expect(find.textContaining(sv.nutritionBasisWhole), findsNothing);
       expect(
         find.bySemanticsLabel(RegExp(r'^210 kcal.*, per portion$')),
         findsOneWidget,
       );
       handle.dispose();
+    });
+
+    testWidgets('without portions the line says it is the whole recipe', (
+      tester,
+    ) async {
+      when(
+        () => nutrition.summarize(any()),
+      ).thenAnswer((_) async => _summary(portions: null));
+      await pumpSection(tester, strip: true, recipe: _recipe(portions: null));
+
+      expect(
+        find.textContaining('${sv.nutritionBasisWhole} · '),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a tap on the strip opens the nutrition values', (

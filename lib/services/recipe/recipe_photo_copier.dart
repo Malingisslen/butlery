@@ -39,6 +39,11 @@ class RecipePhotoCopier extends BaseService {
 
   static const _atOnce = 3;
 
+  /// Starts the file name of a photo that came from another user, also when
+  /// the copy is copied again. The server keeps such files out of the public
+  /// profile (`public-recipe-copy.ts`).
+  static const sharedPrefix = 'shared_';
+
   @override
   String get serviceName => 'RecipePhotoCopier';
 
@@ -151,9 +156,13 @@ class RecipePhotoCopier extends BaseService {
       final bytes = await _download(Uri.parse(url));
       if (bytes == null) return null;
       final ext = ImageFormatUtils.extensionFromBytes(bytes);
+      final prefix =
+          photo.ownerId != userId || photo.stem.startsWith(sharedPrefix)
+          ? sharedPrefix
+          : 'copy_';
       final name = photo.isThumbnail
-          ? 'thumbnails/copy_${stem}_thumb.$ext'
-          : 'copy_$stem.$ext';
+          ? 'thumbnails/$prefix${stem}_thumb.$ext'
+          : '$prefix$stem.$ext';
       return await _storage.uploadImageData(
         imageData: bytes,
         userId: userId,
