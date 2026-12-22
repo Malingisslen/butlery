@@ -22,7 +22,7 @@ is our own lab. Plan and decisions: BUT-451, `tasks/firebase-staging-plan.md` (d
 4. `staging-verify.yml` smoke-tests staging after each green staging deploy
    (`functions/scripts/staging-smoke.js`: Cloud Run services Ready, callables answer,
    anonymous Firestore reads denied, seed data present) and stays red until a later
-   green run replaces it.
+   green run replaces it. A revision whose functions are not on staging gets no verdict.
    `staging-journeys.yml` (manual start from `main`) goes further: synthetic accounts run the
    deletion grace period and a full erasure against staging and clean up after themselves
    (`functions/scripts/staging-journeys.js`, BUT-2424).

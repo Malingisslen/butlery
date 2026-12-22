@@ -55,12 +55,22 @@ jobs:
   # as a red verdict, and a green run would mark production code as verified.
   target:
     name: Did the deploy go to staging
+    # This job runs scripts from the revision it judges, so the revision must be
+    # ours: a fork can give a workflow any name.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+      || (github.event.workflow_run.conclusion == 'success'
+          && github.event.workflow_run.head_branch == 'main'
+          && github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       actions: read
+      contents: read
     outputs:
       staging: ${{ steps.which.outputs.staging }}
+      # Empty when the run is a probe or an injected failure, which are no verdicts.
+      current: ${{ steps.current.outputs.current }}
     steps:
       - id: which
         env:
@@ -74,11 +84,41 @@ jobs:
           jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${{ github.event.workflow_run.id }}/jobs" --jq '.jobs[].name')
           if grep -qx 'Deploy to staging' <<< "$jobs"; then echo "staging=true" >> "$GITHUB_OUTPUT"; else echo "staging=false" >> "$GITHUB_OUTPUT"; fi
 
+      # The smoke test sees whether services are Ready, not which code they run. So
+      # a verdict for a revision also needs that revision's functions on staging.
+      # Without them the smoke job is skipped, which the production gate ignores.
+      - name: Checkout the revision to judge
+        if: steps.which.outputs.staging == 'true' && !inputs.inject_failure && (inputs.verdict_sha || github.event_name == 'workflow_run')
+        id: checkout
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.verdict_sha || github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - name: Are this revision's functions on staging
+        if: steps.checkout.outcome == 'success'
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          npm --prefix functions ci --ignore-scripts
+          # The deploy stores its result seconds before it asks for this verdict.
+          for try in 1 2 3; do
+            [ "$try" = 1 ] || sleep 20
+            rm -f state.json
+            bash scripts/staging_functions_state.sh state.json
+            current=$(STATE_FILE=state.json node scripts/staging_functions_current.mjs)
+            [ "$current" != true ] || break
+          done
+          echo "current=$current" >> "$GITHUB_OUTPUT"
+          [ "$current" = true ] || echo "::warning::No verdict: staging does not run this revision's functions."
+
   verify:
     name: Smoke-test staging
     needs: target
     if: >-
-      needs.target.outputs.staging == 'true' && ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+      needs.target.outputs.staging == 'true' && needs.target.outputs.current != 'false' && ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
       || (github.event.workflow_run.conclusion == 'success'
           && github.event.workflow_run.head_branch == 'main'
           && github.event.workflow_run.head_repository.full_name == github.repository))
