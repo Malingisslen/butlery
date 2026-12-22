@@ -3,6 +3,7 @@
 /// under.
 library;
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:get_it/get_it.dart';
 import 'package:http/http.dart' as http;
 
@@ -10,16 +11,19 @@ import 'package:butlery/models/account/user_consent.dart';
 import 'package:butlery/services/account/consent_service.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/auth_service.dart';
-import 'package:butlery/services/guest/guest_status.dart';
+import 'package:butlery/services/extraction/web_scraper.dart';
 import 'package:butlery/services/guest/guest_import_session.dart';
+import 'package:butlery/services/guest/guest_status.dart';
 import 'package:butlery/services/import/caption_rules_reader.dart';
 import 'package:butlery/services/import/import_links.dart';
 import 'package:butlery/services/import/import_rate_limiter.dart';
+import 'package:butlery/services/import/import_strategy.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
 import 'package:butlery/services/import/pasted_text_ai_strategy.dart';
 import 'package:butlery/services/import/pipelines/instagram_pipeline.dart';
 import 'package:butlery/services/import/pipelines/tiktok_pipeline.dart';
 import 'package:butlery/services/import/text_import_strategy.dart';
+import 'package:butlery/services/import/url_import_strategy.dart';
 import 'package:butlery/services/import/youtube/youtube_import_strategy.dart';
 import 'package:butlery/services/parsing/cache/parsed_recipe_cache.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
@@ -67,6 +71,40 @@ abstract final class ImportRegistrations {
           return session.remaining > 0;
         },
       );
+
+  /// The recipe page a YouTube description links to, read like any other
+  /// link but never with AI: the video's import has its own AI step.
+  ///
+  /// A stranger chose the address, so it is only fetched over HTTP, where
+  /// every redirect is checked. The headless browser would run the page's
+  /// scripts and follow them anywhere.
+  static Future<ImportResult> Function(String url) linkedPage(
+    GetIt container, {
+    @visibleForTesting WebScraper Function()? webScraperFactory,
+  }) {
+    UrlImportStrategy? pages;
+    return (url) {
+      final to = links(container);
+      final strategy = pages ??= UrlImportStrategy(
+        httpClient: to.httpClient(),
+        recipeParser: to.recipeParser,
+        parsedRecipeCache: to.parsedRecipeCache,
+        ingredientStrategy: to.ingredientStrategy,
+        webScraperFactory: webScraperFactory,
+      );
+      return strategy.import(
+        url,
+        options: const {
+          'skipLlm': true,
+          UrlImportStrategy.plainHttpOnlyOption: true,
+        },
+      );
+    };
+  }
+
+  /// The guest's session while the signed-in user is a guest, else null.
+  static GuestImportSession? guestSession(GetIt container) =>
+      container<AuthService>().isGuest ? container<GuestImportSession>() : null;
 
   static T? _ifRegistered<T extends Object>(GetIt container) =>
       container.isRegistered<T>() ? container<T>() : null;

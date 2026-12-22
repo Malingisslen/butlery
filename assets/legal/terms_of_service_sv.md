@@ -1,7 +1,7 @@
 # ANVÄNDARVILLKOR FÖR BUTLERY
 
-Version: 1.5
-Senast uppdaterad: 2026-12-06
+Version: 1.6
+Senast uppdaterad: 2026-12-22
 
 ---
 
@@ -49,6 +49,9 @@ Du får inte publicera innehåll som:
 - Innehåller hatiskt, hotfullt eller trakasserande material
 - Är vilseledande eller bedrägligt
 - Bryter mot tillämplig lag
+
+5.4 Recept från YouTube
+Butlery hämtar texten under en YouTube-video med YouTube API Services. När du importerar ett recept från YouTube godkänner du att YouTubes användarvillkor gäller för dig: [https://www.youtube.com/t/terms](https://www.youtube.com/t/terms)
 
 ## 6. UPPSÄGNING
 

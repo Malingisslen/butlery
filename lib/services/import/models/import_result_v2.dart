@@ -306,6 +306,13 @@ enum ImportErrorCode {
   /// Platform blocked (requires login, geo-restricted)
   platformBlocked,
 
+  /// YouTube has no such video, or it is private
+  videoNotFound,
+
+  /// The text under a YouTube video cannot be fetched right now: the day's
+  /// calls are used up, YouTube does not answer, or fetching is switched off
+  youtubeUnavailable,
+
   /// The site answered with a robot check instead of the page
   botCheck,
 
@@ -345,6 +352,10 @@ extension ImportErrorCodeExtension on ImportErrorCode {
         return l.importErrorCouldNotReachPage;
       case ImportErrorCode.platformBlocked:
         return l.importErrorLoginRequired;
+      case ImportErrorCode.videoNotFound:
+        return l.youtubeVideoMissingTitle;
+      case ImportErrorCode.youtubeUnavailable:
+        return l.youtubeUnavailableTitle;
       case ImportErrorCode.botCheck:
         return l.importErrorBotCheck;
       case ImportErrorCode.noRecipeContent:

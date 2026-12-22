@@ -38836,6 +38836,102 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'matlåda {days}'**
   String usualWeekSummaryLunchbox(String days);
+
+  /// Heading when the text under a YouTube video holds no recipe
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet står inte under videon'**
+  String get youtubeNoRecipeTitle;
+
+  /// Under youtubeNoRecipeTitle, above the three steps
+  ///
+  /// In sv, this message translates to:
+  /// **'Syns det i videon kan du ta en skärmbild:'**
+  String get youtubeNoRecipeBody;
+
+  /// First step of taking a screenshot of a recipe in a video
+  ///
+  /// In sv, this message translates to:
+  /// **'Pausa videon där receptet visas.'**
+  String get youtubeNoRecipeStepPause;
+
+  /// Second step
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta en skärmbild. Får allt inte plats tar du flera.'**
+  String get youtubeNoRecipeStepShot;
+
+  /// Third step
+  ///
+  /// In sv, this message translates to:
+  /// **'Dela bilden till Butlery, eller välj den här.'**
+  String get youtubeNoRecipeStepShare;
+
+  /// Band under the steps
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken till videon sparas som källa'**
+  String get youtubeNoRecipeSourceKept;
+
+  /// Opens the photo picker
+  ///
+  /// In sv, this message translates to:
+  /// **'Välj skärmbild'**
+  String get youtubeNoRecipePickShot;
+
+  /// Opens the video on YouTube
+  ///
+  /// In sv, this message translates to:
+  /// **'Öppna YouTube'**
+  String get youtubeOpenApp;
+
+  /// Error when YouTube has no such video, or it is private
+  ///
+  /// In sv, this message translates to:
+  /// **'Videon går inte att öppna'**
+  String get youtubeVideoMissingTitle;
+
+  /// Under youtubeVideoMissingTitle
+  ///
+  /// In sv, this message translates to:
+  /// **'Den kan vara borttagen eller privat.'**
+  String get youtubeVideoMissingBody;
+
+  /// Error when the text under a video cannot be fetched right now
+  ///
+  /// In sv, this message translates to:
+  /// **'YouTube svarar inte'**
+  String get youtubeUnavailableTitle;
+
+  /// Under youtubeUnavailableTitle
+  ///
+  /// In sv, this message translates to:
+  /// **'Försök igen om en stund, eller dela en skärmbild av receptet.'**
+  String get youtubeUnavailableBody;
+
+  /// The analysing phase of an import from YouTube
+  ///
+  /// In sv, this message translates to:
+  /// **'Läser texten under videon'**
+  String get importStepReadingVideoText;
+
+  /// Title of the source card of a recipe read from a YouTube video
+  ///
+  /// In sv, this message translates to:
+  /// **'Från YouTube'**
+  String get recipeSourceFromYoutube;
+
+  /// Button on the source card of a recipe read from a YouTube video
+  ///
+  /// In sv, this message translates to:
+  /// **'Öppna videon'**
+  String get recipeSourceOpenVideo;
+
+  /// What a screen reader says for the YouTube logo, which is a link
+  ///
+  /// In sv, this message translates to:
+  /// **'Öppna videon på YouTube'**
+  String get a11yOpenVideoOnYoutube;
 }
 
 class _AppLocalizationsDelegate

@@ -25,6 +25,7 @@ import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
 import 'package:butlery/services/import/parsers/page_text_rows.dart';
 import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
 import 'package:butlery/services/import/parsers/recipe_time_extractor.dart';
+import 'package:butlery/services/import/post_text/post_text_cleaner.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
 import 'package:butlery/utils/text/ingredient_alternatives.dart';
 import 'package:butlery/utils/text/ingredient_processor.dart';
@@ -34,6 +35,19 @@ import 'package:butlery/utils/text/structured_ingredient_deriver.dart';
 /// Strategy for importing recipes from text (social media, manual input, structured/unstructured text).
 /// Uses TextImportNormalizer for text preprocessing and RecipeSectionDetector for section classification.
 class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
+  /// Import option: the text stands under a post or a video, so its junk is
+  /// taken out first.
+  static const String postTextOption = 'postText';
+
+  /// Import option: nothing of the text itself may be kept (YouTube's terms).
+  /// The recipe carries no copy of it, no description, and no snapshot to
+  /// compare the user's edits with.
+  static const String unstoredTextOption = 'unstoredText';
+
+  /// Import option: the recipe's title, when it stands outside the text. No
+  /// line of the text is then read as one.
+  static const String titleOption = 'title';
+
   static const _uuid = Uuid();
 
   // BUT-1501: the shared CRF → BERT NER ingredient cascade (the same one URL
@@ -98,8 +112,11 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     String input, {
     Map<String, dynamic>? options,
   }) async {
+    final unstored = options?[unstoredTextOption] == true;
     try {
-      final normalized = normalizeText(input);
+      final post = options?[postTextOption] == true;
+      final text = post ? PostTextCleaner.clean(input) : input;
+      final normalized = normalizeText(text);
       final preprocessed = TextImportNormalizer.preprocessText(normalized);
 
       // Title from `normalized` (pre-preprocess), NOT `preprocessed`: the
@@ -114,8 +131,9 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         joinHyphenatedWords(normalized),
         // Raw input: normalizeText strips ★ with the rest of the symbol
         // block, so a rating written as stars is gone afterwards.
-        rating: extractRating(input),
+        rating: extractRating(text),
         photoPage: options?[RecipeTitlePicker.photoPageOption] == true,
+        givenTitle: options?[titleOption] as String?,
       );
 
       if (result == null) {
@@ -127,13 +145,15 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
 
       // BUT-922: persist the original pasted text as the source artefact
       // so re-extract can reparse without asking the user to repaste.
-      final recipe = result.recipe.copyWith(
-        sourceArtefact: SourceArtefact(
-          type: SourceArtefactType.textPaste,
-          payload: input,
-          fetchedAt: clock.now(),
-        ),
-      );
+      final recipe = unstored
+          ? result.recipe.copyWith(description: '')
+          : result.recipe.copyWith(
+              sourceArtefact: SourceArtefact(
+                type: SourceArtefactType.textPaste,
+                payload: input,
+                fetchedAt: clock.now(),
+              ),
+            );
 
       final warnings = <String>[];
       if (!isValidRecipeName(recipe.title)) {
@@ -151,12 +171,14 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       // snapshot with its own source (same recipe id, last write wins).
       // BUT-2158: the per-line confidences ride along, so the form reviews
       // the lines the reader was unsure of.
-      ImportCorrectionSnapshot.capture(
-        recipe,
-        source: ImportSource.text,
-        confidences: result.confidences,
-        cache: _lookUpParsedRecipeCache(),
-      );
+      if (!unstored) {
+        ImportCorrectionSnapshot.capture(
+          recipe,
+          source: ImportSource.text,
+          confidences: result.confidences,
+          cache: _lookUpParsedRecipeCache(),
+        );
+      }
 
       return ImportResult.success(
         recipe,
@@ -169,7 +191,8 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       );
     } catch (e) {
       return ImportResult.failure(
-        'Error parsing text: $e',
+        // An error from a parser can quote the text it stopped at.
+        unstored ? 'Error parsing text' : 'Error parsing text: $e',
         errorCode: ImportErrorCode.parsingFailed,
         metadata: {'strategy': strategyName},
       );
@@ -876,6 +899,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     String titleSource, {
     double? rating,
     bool photoPage = false,
+    String? givenTitle,
   }) async {
     // Blank lines are dropped from `lines`, but WHERE they were is kept: a
     // line that opens a block after a blank is how a colon-less heading
@@ -923,14 +947,17 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     final ingredients = _extractIngredientsByMeasurement(lines);
 
     // STAGE 2: EXTRACT TITLE (from titleSource — the un-mangled original)
-    recipeName = RecipeTitlePicker.cleanedTitle(
-      _extractTitleFromText(titleSource, photoPage: photoPage),
-    );
+    recipeName =
+        givenTitle ??
+        RecipeTitlePicker.cleanedTitle(
+          _extractTitleFromText(titleSource, photoPage: photoPage),
+        );
     // A heading claimed as a last-resort title still groups the rows under
-    // it, so STAGE 3 must not consume its line as the title.
-    var titleIsAlsoGroup = false;
+    // it, so STAGE 3 must not consume its line as the title. A title from
+    // outside the text takes no line of it either.
+    var titleIsAlsoGroup = givenTitle != null;
 
-    if (recipeName.isEmpty) {
+    if (recipeName.isEmpty && givenTitle == null) {
       // BUT-1754: the first sub-group heading skipped below, claimed as the
       // title only when nothing else qualifies — "Deg" beats no title at all.
       String? skippedSubHeading;
@@ -1074,6 +1101,10 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       listStarted |= inIngredients || inInstructions || afterIngredientRow;
 
       if (line.isEmpty) continue;
+      // The post repeats the title it was given above its text.
+      if (givenTitle != null && i == 0 && _titleKey(line) == titleKey) {
+        continue;
+      }
       if (!titleIsAlsoGroup && line == recipeName) {
         titleLineSeen = true;
         continue;
@@ -1447,13 +1478,13 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     // inserting placeholder strings that confuse the tagging system
     if (cleanedIngredients.isEmpty) {
       AppLogger.warning(
-        'CRIT-12: No ingredients extracted from text import for "$recipeName"',
+        'CRIT-12: No ingredients extracted from text import',
         'TextImportStrategy',
       );
     }
     if (cleanedInstructions.isEmpty) {
       AppLogger.warning(
-        'CRIT-12: No instructions extracted from text import for "$recipeName"',
+        'CRIT-12: No instructions extracted from text import',
         'TextImportStrategy',
       );
     }

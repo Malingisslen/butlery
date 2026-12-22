@@ -154,6 +154,23 @@ export async function captureLlmSample(
   }
 }
 
+const YOUTUBE_HOST = /^(?:.+\.)?(?:youtube\.com|youtube-nocookie\.com|youtu\.be)$/;
+
+/**
+ * BUT-2609: text that came from YouTube is never sampled. An address without a
+ * scheme counts too, because the client chooses the string.
+ */
+export function isYoutubeSource(sourceUrl: unknown): boolean {
+  if (typeof sourceUrl !== "string") return false;
+  const raw = sourceUrl.trim();
+  try {
+    const url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`);
+    return YOUTUBE_HOST.test(url.hostname.replace(/\.$/, "").toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
 /** Hostname (sans leading `www.`) from an already-scrubbed URL, else undefined. */
 export function domainFromUrl(url?: string): string | undefined {
   if (!url) return undefined;

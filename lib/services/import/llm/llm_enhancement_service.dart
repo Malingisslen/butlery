@@ -3,7 +3,7 @@
 /// This service integrates LLM capabilities into the import pipeline:
 /// - Enhances partial extractions from rule-based methods
 /// - Extracts recipes from images when OCR returns raw text
-/// - Structures transcripts from YouTube/TikTok
+/// - Structures captions and transcripts from TikTok and Instagram
 library;
 
 import 'dart:typed_data';
@@ -81,6 +81,9 @@ class LlmEnhancementService extends BaseService {
       final response = await _llmService.structureRecipe(
         text: text,
         mode: StructureMode.enhance,
+        // The server keeps no sample of an answer about a YouTube video, and
+        // knows one by its address.
+        sourceUrl: partial.partialData['sourceUrl'] as String?,
         partialData: partial.partialData,
       );
 
@@ -304,7 +307,7 @@ class LlmEnhancementService extends BaseService {
     }
   }
 
-  /// Extract recipe from video transcript (YouTube, TikTok).
+  /// Extract a recipe from a post's caption or a video's transcript.
   Future<ImportResultV2> extractFromTranscript(
     String transcript,
     String url, {

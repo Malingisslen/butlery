@@ -1,7 +1,7 @@
 # TERMS OF SERVICE FOR BUTLERY
 
-Version: 1.5
-Last updated: 2026-12-06
+Version: 1.6
+Last updated: 2026-12-22
 
 ---
 
@@ -49,6 +49,9 @@ You may not publish content that:
 - Contains hateful, threatening, or harassing material
 - Is misleading or fraudulent
 - Violates applicable law
+
+5.4 Recipes from YouTube
+Butlery fetches the text under a YouTube video with YouTube API Services. When you import a recipe from YouTube, you agree to be bound by the YouTube Terms of Service: [https://www.youtube.com/t/terms](https://www.youtube.com/t/terms)
 
 ## 6. TERMINATION
 

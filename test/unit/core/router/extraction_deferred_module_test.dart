@@ -74,8 +74,28 @@ void main() {
       expect(view.initialImagePaths, ['/tmp/a.jpg']);
     });
 
+    test('the step after a link import continues that import', () {
+      final view = buildPhoto(const PhotoContinuesImportRouteArgs());
+
+      expect(view.continuesImport, isTrue);
+      expect(view.sourceUrl, isNull);
+      expect(view.part, isNull);
+      expect(view.initialImagePaths, isNull);
+    });
+
+    test('a screenshot of a video knows which video', () {
+      const video = 'https://youtu.be/dQw4w9WgXcQ';
+      final view = buildPhoto(
+        const PhotoContinuesImportRouteArgs(sourceUrl: video),
+      );
+
+      expect(view.continuesImport, isTrue);
+      expect(view.sourceUrl, video);
+    });
+
     test('no arguments give neither a part nor pages', () {
       final view = buildPhoto(null);
+      expect(view.continuesImport, isFalse);
 
       expect(view.part, isNull);
       expect(view.initialImagePaths, isNull);

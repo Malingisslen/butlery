@@ -39,7 +39,7 @@ import { withRateLimit } from "../middleware/rate_limiter";
 import { withCostLedger } from "../middleware/llm_cost_ledger";
 import { scrubPii, scrubUrlParams } from "./pii-scrubber";
 import { hashUid } from "../shared/hash-uid";
-import { captureLlmSample, domainFromUrl } from "./llm-sample-capture";
+import { captureLlmSample, domainFromUrl, isYoutubeSource } from "./llm-sample-capture";
 import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 
 // =============================================================================
@@ -148,6 +148,8 @@ export interface RunStructureRecipeDeps {
    * call must not add a second one.
    */
   suppressSampleCapture?: boolean;
+  /** Test seam for the sample writer. */
+  captureSample?: typeof captureLlmSample;
 }
 
 /**
@@ -374,7 +376,10 @@ export async function runStructureRecipe(
     // BUT-1451: capture the (scrubbed) input + raw output of this paid call
     // BEFORE parsing — so parse failures (the interesting cases) are sampled
     // too. Best-effort: never throws, awaited so the write lands before return.
-    if (!deps?.suppressSampleCapture) await captureLlmSample({
+    // BUT-2609: never for text from YouTube, which may not be kept to improve
+    // our own reading. Only the source address tells the two apart.
+    const sampled = !deps?.suppressSampleCapture && !isYoutubeSource(sourceUrl);
+    if (sampled) await (deps?.captureSample ?? captureLlmSample)({
       mode,
       inputKind: "text",
       scrubbedInput: cleanText,
@@ -394,7 +399,10 @@ export async function runStructureRecipe(
     if (isIngredientLines) {
       const parsed = parseIngredientLinesResponse(content);
       if (!parsed) {
-        logger.error("[structureRecipe] Failed to parse ingredient lines:", content);
+        // The answer repeats the user's text, so only its length is logged.
+        logger.error("[structureRecipe] Failed to parse ingredient lines", {
+          contentLength: content.length,
+        });
         emitTiming(false, { reason: "ingredient_lines_parse_failed", ...tokenExtras });
         return {
           success: false,

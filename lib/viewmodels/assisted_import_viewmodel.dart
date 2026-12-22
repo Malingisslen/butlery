@@ -13,6 +13,7 @@ import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/models/parsing/parse_metadata.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
+import 'package:butlery/services/import/youtube/youtube_link.dart';
 import 'package:butlery/services/parsing/feedback/import_correction_snapshot.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:butlery/widgets/import/ingredient_line_detector.dart';
@@ -348,6 +349,10 @@ class AssistedImportViewModel extends BaseViewModel {
         .where((i) => i.isNotEmpty)
         .toList();
 
+    // YouTube's terms do not allow the video's picture or text to be kept.
+    final link = sourceUrl;
+    final fromYouTube = link != null && YouTubeLink.isYouTube(link);
+
     final recipe = Recipe.personal(
       title: _title,
       description: _description,
@@ -357,8 +362,9 @@ class AssistedImportViewModel extends BaseViewModel {
       ingredients: ingredients,
       instructions: instructions,
       sourceUrl: sourceUrl,
-      imageUrls: thumbnailUrl != null ? [thumbnailUrl!] : null,
+      imageUrls: thumbnailUrl != null && !fromYouTube ? [thumbnailUrl!] : null,
     );
+    if (fromYouTube) return recipe;
 
     // BUT-1501: feed the wizard's manual selections into the same parser
     // correction loop every other import path uses (BUT-1469). Which lines the

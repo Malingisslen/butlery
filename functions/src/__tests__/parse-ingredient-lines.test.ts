@@ -192,6 +192,26 @@ const cases: UnitCase[] = [
     },
   },
   {
+    // The parser's own error quotes the text it failed on, and that text can
+    // be what a user pasted or what stands under a YouTube video.
+    name: "garbage input is logged without a word of the answer",
+    fn: () => {
+      const logged: unknown[] = [];
+      const original = console.error;
+      console.error = (...args: unknown[]) => void logged.push(...args);
+      try {
+        parseIngredientLinesResponse("Hemligt recept: tre ägg");
+      } finally {
+        console.error = original;
+      }
+      assertEqual(logged.length > 0, true, "the failure is still logged");
+      const text = logged
+        .map((a) => (a instanceof Error ? a.stack ?? a.message : JSON.stringify(a)))
+        .join(" ");
+      assertEqual(/Hemlig|recept|ägg/i.test(text), false, `logged: ${text}`);
+    },
+  },
+  {
     name: "empty array returns null (no salvage)",
     fn: () => {
       assertNull(parseIngredientLinesResponse("[]"), "empty bare array");

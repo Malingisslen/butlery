@@ -72,6 +72,66 @@ void main() {
     expect(en, contains('thrown away automatically after 30 days'));
   });
 
+  test('the policy and the terms say how a YouTube video is read', () {
+    String read(String name) =>
+        File('assets/legal/$name.md').readAsStringSync();
+    final sv = read('privacy_policy_sv');
+    final en = read('privacy_policy_en');
+
+    expect(
+      sv,
+      contains('som skickar videons id till YouTube'),
+    );
+    expect(sv, contains('Texten under videon sparas inte'));
+    expect(
+      sv,
+      contains(
+        'Från text som vi hämtar med YouTubes tjänst sparar vi inga prov',
+      ),
+    );
+    expect(sv, contains('Sidan hämtas från din enhet, så webbplatsen ser din'));
+    expect(sv, contains('det är sidans adress som sparas som receptets källa'));
+    expect(sv, contains('En skärmbild av en video läses däremot som'));
+    expect(
+      en,
+      contains("sends the video's id to YouTube"),
+    );
+    expect(en, contains('The text under the video is not stored'));
+    expect(en, contains('We store no samples of, and make no comparisons'));
+    expect(
+      en,
+      contains('The page is fetched from your device, so the website'),
+    );
+    expect(en, contains("the page's address is what we store as the recipe's"));
+    expect(en, contains('A screenshot of a video, however, is read like any'));
+    for (final text in [sv, en]) {
+      expect(text, contains('YouTube API Services'));
+      expect(text, contains('(https://policies.google.com/privacy)'));
+      expect(text, contains('(https://www.youtube.com/t/terms)'));
+    }
+    for (final name in ['terms_of_service_sv', 'terms_of_service_en']) {
+      final terms = read(name);
+      expect(terms, contains('YouTube API Services'), reason: name);
+      expect(terms, contains('(https://www.youtube.com/t/terms)'));
+    }
+  });
+
+  // What a person accepted is stored by number, so the number in the code
+  // and the one in the text are the same.
+  test('the stored terms version is the one the terms carry', () {
+    final code = RegExp(
+      r"currentTermsVersion = '([\d.]+)'",
+    ).firstMatch(File('lib/services/user_service.dart').readAsStringSync());
+    expect(code, isNotNull);
+    for (final name in ['terms_of_service_sv', 'terms_of_service_en']) {
+      expect(
+        File('assets/legal/$name.md').readAsStringSync(),
+        contains('\nVersion: ${code!.group(1)}\n'),
+        reason: name,
+      );
+    }
+  });
+
   test('the privacy policy says when pasted text goes to AI', () {
     final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();
     final en = File('assets/legal/privacy_policy_en.md').readAsStringSync();

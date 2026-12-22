@@ -10,6 +10,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/router/manual_entry_route.dart';
+import 'package:butlery/core/router/photo_part_route.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -21,6 +22,7 @@ import 'package:butlery/viewmodels/photo_import/photo_import_draft.dart';
 import 'package:butlery/viewmodels/photo_import/photo_import_ai_offer_mixin.dart';
 import 'package:butlery/viewmodels/photo_import_viewmodel.dart';
 import 'package:butlery/viewmodels/text_import_viewmodel.dart';
+import 'package:butlery/views/fran_sociala_medier_view.dart';
 import 'package:butlery/views/photo_import_view.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
@@ -47,6 +49,17 @@ class _ReadFakeViewModel extends ChangeNotifier
   Future<void> askAiToRead() async {}
 
   _ReadFakeViewModel(this.recipes, {this.relatedRecipeNames = const []});
+
+  int galleryOpened = 0;
+
+  @override
+  Future<void> pickImageFromGallery() async => galleryOpened++;
+
+  @override
+  Future<void> loadImagesFromPaths(List<String> paths) async {}
+
+  @override
+  String? consumeInfoMessage() => null;
 
   final List<Recipe> recipes;
 
@@ -174,14 +187,17 @@ void main() {
     await BaseUnitTest.teardownUnit();
   });
 
-  Future<void> pressProceed(
+  Future<_ReadFakeViewModel> pressProceed(
     WidgetTester tester,
     List<Recipe> recipes, {
     List<String> relatedNames = const [],
+    PhotoImportView view = const PhotoImportView(),
   }) async {
-    TestServiceLocator.registerMock<PhotoImportViewModel>(
-      _ReadFakeViewModel(recipes, relatedRecipeNames: relatedNames),
+    final viewModel = _ReadFakeViewModel(
+      recipes,
+      relatedRecipeNames: relatedNames,
     );
+    TestServiceLocator.registerMock<PhotoImportViewModel>(viewModel);
     tester.view.physicalSize = const Size(900, 4000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() {
@@ -194,7 +210,7 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('sv'),
-        home: const PhotoImportView(),
+        home: view,
         onGenerateRoute: (settings) {
           pushed.add(settings);
           return MaterialPageRoute<void>(
@@ -211,6 +227,7 @@ void main() {
     await tester.ensureVisible(button);
     await tester.tap(button);
     await tester.pumpAndSettle();
+    return viewModel;
   }
 
   testWidgets('one parsed recipe opens the form with exactly that recipe', (
@@ -254,5 +271,75 @@ void main() {
     expect(args['text'], '1. Blanda allt.\nGrädda i ugnen.');
     verifyNever(() => bridge.bindToAll(any()));
     verifyNever(() => textVm.parseText());
+  });
+
+  group('a screenshot of a video', () {
+    const video = 'https://youtu.be/dQw4w9WgXcQ';
+    const ofVideo = PhotoImportView(continuesImport: true, sourceUrl: video);
+
+    testWidgets('opens the gallery at once and gives the recipe the video as '
+        'its source', (tester) async {
+      final viewModel = await pressProceed(
+        tester,
+        [_recipe('r1')],
+        view: ofVideo,
+      );
+
+      expect(viewModel.galleryOpened, 1);
+      final args = pushed.single.arguments! as Map<String, Object?>;
+      expect((args['initialRecipe']! as Recipe).sourceUrl, video);
+    });
+
+    testWidgets(
+      'that gave only text takes the video along to the text screen',
+      (tester) async {
+        await pressProceed(tester, const [], view: ofVideo);
+
+        expect(pushed.single.name, Routes.fromSocialMedia);
+        final screen = FranSocialaMedierView.fromRouteArguments(
+          pushed.single.arguments,
+        );
+        expect(screen.sourceUrl, video);
+      },
+    );
+
+    testWidgets('shared into the app while the video is waiting for it gets '
+        'the video too', (tester) async {
+      AwaitedScreenshot.expect(video);
+      addTearDown(() => AwaitedScreenshot.end(video));
+
+      await pressProceed(
+        tester,
+        [_recipe('r1')],
+        view: const PhotoImportView(initialImagePaths: ['/tmp/a.jpg']),
+      );
+
+      final args = pushed.single.arguments! as Map<String, Object?>;
+      expect((args['initialRecipe']! as Recipe).sourceUrl, video);
+    });
+
+    testWidgets('and a picture shared after it does not', (tester) async {
+      AwaitedScreenshot.expect(video);
+      addTearDown(() => AwaitedScreenshot.end(video));
+      const shared = PhotoImportView(initialImagePaths: ['/tmp/a.jpg']);
+
+      await pressProceed(tester, [_recipe('r1')], view: shared);
+      await tester.pumpWidget(const SizedBox());
+      pushed.clear();
+      await pressProceed(tester, [_recipe('r2')], view: shared);
+
+      final args = pushed.single.arguments! as Map<String, Object?>;
+      expect((args['initialRecipe']! as Recipe).sourceUrl, isNull);
+    });
+
+    testWidgets('no video, no source and no gallery opened by itself', (
+      tester,
+    ) async {
+      final viewModel = await pressProceed(tester, [_recipe('r1')]);
+
+      expect(viewModel.galleryOpened, 0);
+      final args = pushed.single.arguments! as Map<String, Object?>;
+      expect((args['initialRecipe']! as Recipe).sourceUrl, isNull);
+    });
   });
 }

@@ -10,6 +10,8 @@ on:
       - 'lib/theme/**'
       - 'tools/design_theme.dart'
       - 'tools/mockup_kit.dart'
+      # A new golden can leave the lab's copy of the screen behind.
+      - 'test/views/golden_linux/goldens/**'
       - '.github/workflows/design-system.yml'
   pull_request:
     paths:
@@ -17,6 +19,7 @@ on:
       - 'lib/theme/**'
       - 'tools/design_theme.dart'
       - 'tools/mockup_kit.dart'
+      - 'test/views/golden_linux/goldens/**'
       - '.github/workflows/design-system.yml'
 
 permissions:

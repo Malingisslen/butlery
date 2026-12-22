@@ -4,8 +4,7 @@ import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 
 /// Reads a saved caption or video transcript with AI. Only a re-import uses
-/// it, and only after the rule-based text parser found no recipe in the same
-/// text, so it is never picked for an input on its own.
+/// it, so it is never picked for an input on its own.
 class SpokenTextReimportStrategy implements ImportStrategy {
   SpokenTextReimportStrategy({required LlmEnhancementService llm}) : _llm = llm;
 

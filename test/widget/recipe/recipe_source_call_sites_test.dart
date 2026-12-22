@@ -20,7 +20,7 @@ library;
 
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_actions.dart';
-import 'package:butlery/views/recipe_detail/recipe_detail_shared_widgets.dart';
+import 'package:butlery/widgets/recipe/recipe_source_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
@@ -160,7 +160,7 @@ void main() {
       // OS-refuses-a-VALID-link case is pinned by the test below.
       await pumpTapper(
         tester,
-        (context) => RecipeDetailSharedWidgets.launchSourceUrl(
+        (context) => RecipeSourceCard.launchSourceUrl(
           context,
           'javascript:alert(1)',
         ),
@@ -186,7 +186,7 @@ void main() {
 
       await pumpTapper(
         tester,
-        (context) => RecipeDetailSharedWidgets.launchSourceUrl(
+        (context) => RecipeSourceCard.launchSourceUrl(
           context,
           'https://ica.se/recept/pannkakor',
         ),
@@ -212,7 +212,7 @@ void main() {
 
       await pumpTapper(
         tester,
-        (context) => RecipeDetailSharedWidgets.launchSourceUrl(
+        (context) => RecipeSourceCard.launchSourceUrl(
           context,
           'https://ica.se/recept/pannkakor',
         ),

@@ -15,17 +15,18 @@ import 'package:butlery/core/di/modules/content_module.dart';
 import 'package:butlery/core/di/modules/import_registrations.dart';
 import 'package:butlery/models/parsing/field_result.dart';
 import 'package:butlery/models/parsing/parsed_ingredient.dart';
+import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/services/import/import_links.dart';
 import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/import/photo_import_strategy.dart';
 import 'package:butlery/services/import/pipelines/instagram_pipeline.dart';
 import 'package:butlery/services/import/pipelines/tiktok_pipeline.dart';
 import 'package:butlery/services/import/text_import_strategy.dart';
 import 'package:butlery/services/import/url_import_strategy.dart';
 import 'package:butlery/services/import/youtube/youtube_import_strategy.dart';
-import 'package:butlery/services/import/youtube/youtube_transcript_service.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
 import 'package:butlery/services/unified/operations/personal_recipe_operations.dart';
 import 'package:http/http.dart' as http;
@@ -47,7 +48,9 @@ class _Personal extends Mock implements PersonalRecipeOperations {}
 
 class _Llm extends Mock implements LlmEnhancementService {}
 
-class _Transcripts extends Mock implements YouTubeTranscriptService {}
+class _Auth extends Mock implements AuthRepository {}
+
+class _Flags extends Mock implements FeatureFlagService {}
 
 class _Client extends Mock implements http.Client {}
 
@@ -189,7 +192,7 @@ void main() {
     'YouTube, TikTok and Instagram are each built with that caption reader',
     () async {
       final app = GetIt.instance
-        ..registerSingleton<YouTubeTranscriptService>(_Transcripts())
+        ..registerSingleton<AuthRepository>(_Auth())
         ..registerSingleton<http.Client>(_Client());
       final scope = GetIt.asNewInstance();
       addTearDown(scope.reset);
@@ -219,6 +222,37 @@ void main() {
         scope<InstagramPipeline>().rules.text,
         'Instagram',
       );
+    },
+  );
+
+  test(
+    'the switch enable_tiktok_caption stops the TikTok page fetch',
+    () async {
+      final client = _Client();
+      final flags = _Flags();
+      when(
+        () => flags.isEnabled(FeatureFlags.enableTikTokCaption),
+      ).thenReturn(false);
+      GetIt.instance
+        ..registerSingleton<AuthRepository>(_Auth())
+        ..registerSingleton<http.Client>(client);
+      final scope = GetIt.asNewInstance();
+      addTearDown(scope.reset);
+      await ContentModule().configureUserScope(scope);
+      if (scope.isRegistered<LlmEnhancementService>()) {
+        scope.unregister<LlmEnhancementService>();
+      }
+      scope
+        ..registerSingleton<LlmEnhancementService>(_Llm())
+        ..registerSingleton<FeatureFlagService>(flags);
+
+      final result = await scope<TikTokPipeline>().importV2(
+        'https://www.tiktok.com/@a/video/71',
+      );
+
+      expect(result, isA<ImportNeedsScreenshot>());
+      verify(() => flags.isEnabled(FeatureFlags.enableTikTokCaption)).called(1);
+      verifyZeroInteractions(client);
     },
   );
 }

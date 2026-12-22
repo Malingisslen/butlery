@@ -14,15 +14,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:butlery/core/constants/routes.dart';
+import 'package:butlery/core/router/photo_part_route.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/parsing/parse_metadata.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/import/import_manager.dart';
+import 'package:butlery/services/import/models/import_result_v2.dart'
+    show ImportErrorCode;
+import 'package:butlery/services/import/youtube/youtube_link.dart';
 import 'package:butlery/viewmodels/smart_import_viewmodel.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/import/import_progress_widget.dart';
 import 'package:butlery/widgets/import/platform_badge_widget.dart';
+import 'package:butlery/widgets/import/youtube_import_outcomes.dart';
 import 'package:butlery/widgets/import/assisted_import_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/rate_limit_dialog.dart';
@@ -127,111 +132,151 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
       },
       child: ButleryPage.undersida(
         title: context.l10n.importRecipeTitle,
-        body: GestureDetector(
-          onTap: () => FocusScope.of(context).unfocus(),
-          behavior: HitTestBehavior.translucent,
-          // Tapping outside a field closes the keyboard; it is not a control,
-          // so a screen reader must not announce the whole page as one.
-          excludeFromSemantics: true,
-          child: Padding(
-            padding: const EdgeInsets.all(AppDimensions.space16),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                return SingleChildScrollView(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
+        body:
+            _youTubeOutcome(context, viewModel) ??
+            GestureDetector(
+              onTap: () => FocusScope.of(context).unfocus(),
+              behavior: HitTestBehavior.translucent,
+              // Tapping outside a field closes the keyboard; it is not a control,
+              // so a screen reader must not announce the whole page as one.
+              excludeFromSemantics: true,
+              child: Padding(
+                padding: const EdgeInsets.all(AppDimensions.space16),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    return SingleChildScrollView(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: constraints.maxHeight,
+                        ),
+                        child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            // Pending import retry banner
-                            if (viewModel.hasPendingImport &&
-                                viewModel.isOnline)
-                              PendingImportBanner(
-                                onRetry: viewModel.retryPendingImport,
-                                onDismiss: viewModel.dismissPendingImport,
-                              ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                // Pending import retry banner
+                                if (viewModel.hasPendingImport &&
+                                    viewModel.isOnline)
+                                  PendingImportBanner(
+                                    onRetry: viewModel.retryPendingImport,
+                                    onDismiss: viewModel.dismissPendingImport,
+                                  ),
 
-                            // Input section
-                            ImportInputSection(
-                              controller: _inputController,
-                              focusNode: _focusNode,
-                              viewModel: viewModel,
-                              onChanged: viewModel.updateInput,
+                                // Input section
+                                ImportInputSection(
+                                  controller: _inputController,
+                                  focusNode: _focusNode,
+                                  viewModel: viewModel,
+                                  onChanged: viewModel.updateInput,
+                                ),
+
+                                // Platform badge
+                                if (viewModel.detection != null &&
+                                    viewModel.detection!.input.isNotEmpty) ...[
+                                  const SizedBox(
+                                    height: AppDimensions.space12,
+                                  ),
+                                  PlatformBadgeWidget(
+                                    detection: viewModel.detection,
+                                  ),
+                                ],
+
+                                // Progress indicator
+                                if (viewModel.isImporting ||
+                                    viewModel.phase ==
+                                        ImportPhase.complete) ...[
+                                  const SizedBox(
+                                    height: AppDimensions.space24,
+                                  ),
+                                  ImportProgressWidget(
+                                    currentStep: viewModel.currentStep,
+                                    message: viewModel.progressMessage,
+                                    analyzingLabel:
+                                        YouTubeLink.isYouTube(viewModel.input)
+                                        ? context
+                                              .l10n
+                                              .importStepReadingVideoText
+                                        : null,
+                                    isLoading: viewModel.isImporting,
+                                    isVisible: true,
+                                    elapsed: viewModel.isImporting
+                                        ? viewModel.elapsed
+                                        : null,
+                                    onCancel: viewModel.isImporting
+                                        ? viewModel.cancelImport
+                                        : null,
+                                  ),
+                                ],
+
+                                // Error message
+                                if (viewModel.error != null &&
+                                    viewModel.phase == ImportPhase.error) ...[
+                                  const SizedBox(
+                                    height: AppDimensions.space16,
+                                  ),
+                                  ImportErrorMessage(
+                                    message: viewModel.error!,
+                                    preserved: viewModel.failurePreserved,
+                                    routes: viewModel.failureRoutes,
+                                    onRoute: (route) =>
+                                        _openRoute(context, viewModel, route),
+                                  ),
+                                ],
+                              ],
                             ),
 
-                            // Platform badge
-                            if (viewModel.detection != null &&
-                                viewModel.detection!.input.isNotEmpty) ...[
-                              const SizedBox(
-                                height: AppDimensions.space12,
-                              ),
-                              PlatformBadgeWidget(
-                                detection: viewModel.detection,
-                              ),
-                            ],
-
-                            // Progress indicator
-                            if (viewModel.isImporting ||
-                                viewModel.phase == ImportPhase.complete) ...[
-                              const SizedBox(
-                                height: AppDimensions.space24,
-                              ),
-                              ImportProgressWidget(
-                                currentStep: viewModel.currentStep,
-                                message: viewModel.progressMessage,
-                                isLoading: viewModel.isImporting,
-                                isVisible: true,
-                                elapsed: viewModel.isImporting
-                                    ? viewModel.elapsed
-                                    : null,
-                                onCancel: viewModel.isImporting
-                                    ? viewModel.cancelImport
-                                    : null,
-                              ),
-                            ],
-
-                            // Error message
-                            if (viewModel.error != null &&
-                                viewModel.phase == ImportPhase.error) ...[
-                              const SizedBox(
-                                height: AppDimensions.space16,
-                              ),
-                              ImportErrorMessage(
-                                message: viewModel.error!,
-                                preserved: viewModel.failurePreserved,
-                                routes: viewModel.failureRoutes,
-                                onRoute: (route) =>
-                                    _openRoute(context, viewModel, route),
-                              ),
-                            ],
+                            // Action buttons
+                            ImportActionSection(
+                              viewModel: viewModel,
+                              onImport: () => _handleImport(context, viewModel),
+                              onManualImport: () =>
+                                  _handleManualImport(context, viewModel),
+                              onPaste: () => _handlePaste(viewModel),
+                            ),
                           ],
                         ),
-
-                        // Action buttons
-                        ImportActionSection(
-                          viewModel: viewModel,
-                          onImport: () => _handleImport(context, viewModel),
-                          onManualImport: () =>
-                              _handleManualImport(context, viewModel),
-                          onPaste: () => _handlePaste(viewModel),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
+                      ),
+                    );
+                  },
+                ),
+              ),
             ),
-          ),
-        ),
       ),
     );
   }
+
+  /// The page a YouTube link that gave no recipe ends on, or null for every
+  /// other state.
+  Widget? _youTubeOutcome(
+    BuildContext context,
+    SmartImportViewModel viewModel,
+  ) {
+    final videoUrl = viewModel.youTubeNeedingScreenshot;
+    if (videoUrl != null) {
+      return YouTubeScreenshotHelp(
+        videoUrl: videoUrl,
+        onPickScreenshot: () => _openPhotoImport(context, videoUrl: videoUrl),
+      );
+    }
+    return switch (viewModel.failureCode) {
+      ImportErrorCode.videoNotFound => YouTubeImportError.videoMissing(
+        onAction: () => Navigator.of(context).maybePop(),
+      ),
+      ImportErrorCode.youtubeUnavailable => YouTubeImportError.unavailable(
+        onAction: () => unawaited(_handleImport(context, viewModel)),
+      ),
+      _ => null,
+    };
+  }
+
+  void _openPhotoImport(BuildContext context, {String? videoUrl}) => unawaited(
+    Navigator.of(context).pushReplacementNamed(
+      Routes.photoImport,
+      arguments: PhotoContinuesImportRouteArgs(sourceUrl: videoUrl),
+    ),
+  );
 
   void _showClipboardSuggestion(String url, SmartImportViewModel viewModel) {
     SnackBarUtils.showInfo(
@@ -338,6 +383,9 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
     SmartImportViewModel viewModel,
     ImportNeedsUserHelp helpResult,
   ) async {
+    // The page itself shows how: [_youTubeOutcome].
+    if (viewModel.youTubeNeedingScreenshot != null) return;
+
     // With no text there is nothing to finish by hand, whatever the reason.
     if (helpResult.needsScreenshot || helpResult.extractedText.trim().isEmpty) {
       await _showNeedsScreenshotDialog(context, helpResult);
@@ -408,7 +456,7 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
 
     if (!context.mounted || action != 'photo') return;
 
-    Navigator.of(context).pushReplacementNamed(Routes.photoImport);
+    _openPhotoImport(context);
   }
 
   Future<void> _showRateLimitDialog(

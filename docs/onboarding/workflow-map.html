@@ -1254,10 +1254,16 @@
       "path": "lib/services/import/youtube/youtube_import_strategy.dart"
     },
     {
-      "id": "svc-youtube-transcript",
-      "label": "YouTube-transkripttjänst",
-      "context": "service",
-      "path": "lib/services/import/youtube/youtube_transcript_service.dart"
+      "id": "repo-youtube-video",
+      "label": "FirebaseYouTubeVideoRepository",
+      "context": "repository",
+      "path": "lib/repositories/firebase/firebase_youtube_video_repository.dart"
+    },
+    {
+      "id": "cf-fetch-youtube-video",
+      "label": "fetchYoutubeVideo — videons titel och text",
+      "context": "cloud-function",
+      "path": "functions/src/import/fetch-youtube-video.ts"
     },
     {
       "id": "svc-llm-enhancement",
@@ -1267,15 +1273,15 @@
     },
     {
       "id": "ext-social-platforms",
-      "label": "Instagram (WebView-skrapning) / TikTok (oEmbed API)",
+      "label": "Instagram (WebView-skrapning) / TikTok (videons öppna sida)",
       "context": "external",
       "path": "lib/services/extraction/web_scraper.dart"
     },
     {
       "id": "ext-youtube",
-      "label": "YouTube (Data API + transkript)",
+      "label": "YouTube Data API",
       "context": "external",
-      "path": "lib/services/import/youtube/youtube_transcript_service.dart"
+      "path": "functions/src/import/fetch-youtube-video.ts"
     },
     {
       "id": "v-file-import",
@@ -4969,14 +4975,14 @@
         {
           "from": "vm-recipe-detail",
           "to": "svc-import-manager",
-          "payload": "reimportFromArtefact(artefact, sourceUrl) — importkvot och importhändelse som en vanlig import; UrlImportStrategy för URL, TextImportStrategy för transkript/bildtext/inklistrad/OCR-text; transkript/bildtext utan recept enligt reglerna läses om med AI (extractFromTranscript)",
+          "payload": "reimportFromArtefact(artefact, sourceUrl) — importkvot och importhändelse som en vanlig import; UrlImportStrategy för URL, YouTubeImportStrategy för en YouTube-länk, TextImportStrategy för transkript/bildtext/inklistrad/OCR-text; transkript/bildtext utan recept enligt reglerna läses om med AI (extractFromTranscript)",
           "transport": "method call",
           "verified": true
         },
         {
           "from": "vm-recipe-detail",
           "to": "svc-unified-recipe",
-          "payload": "updateRecipe(updated) — copyWith skriver bara över tolkade fält, id/createdAt/sourceArtefact bevaras",
+          "payload": "updateRecipe(updated) — copyWith skriver bara över tolkade fält, id/createdAt/sourceArtefact bevaras; en omläsning utan beskrivning eller bilder (YouTube) lämnar receptets egna kvar",
           "transport": "method call",
           "verified": true
         },
@@ -5479,43 +5485,64 @@
         {
           "from": "svc-import-manager",
           "to": "svc-tiktok-pipeline",
-          "payload": "canHandle(tiktok-URL) → importV2 (oEmbed → regeltolkning → emoji-heuristik → LLM)",
+          "payload": "canHandle(tiktok-URL) → importV2 (videosidans bildtext → regeltolkning → länkad receptsida → emoji-heuristik → LLM)",
           "transport": "method-call",
           "verified": true
         },
         {
           "from": "svc-tiktok-pipeline",
           "to": "ext-social-platforms",
-          "payload": "oEmbed-API för bildtext",
+          "payload": "hämtar videons öppna sida (HTTP) för bildtexten",
           "transport": "https",
           "verified": true
         },
         {
           "from": "svc-import-manager",
           "to": "svc-youtube-import-strategy",
-          "payload": "canHandle(youtube-URL) → importV2",
+          "payload": "canHandle(youtube-URL) → importV2; varje svar är slutgiltigt, länken går aldrig vidare till webbimporten",
           "transport": "method-call",
           "verified": true
         },
         {
           "from": "svc-youtube-import-strategy",
-          "to": "svc-youtube-transcript",
-          "payload": "Hämta metadata + undertexter",
+          "to": "repo-youtube-video",
+          "payload": "fetchVideoText(videoId)",
           "transport": "method-call",
           "verified": true
         },
         {
-          "from": "svc-youtube-transcript",
+          "from": "repo-youtube-video",
+          "to": "cf-fetch-youtube-video",
+          "payload": "{videoId} → {status, title, description}; status ok, not_found, quota eller unavailable. Ingenting sparas. Avstängning: system/config.youtubeFetchEnabled = false",
+          "transport": "https-callable",
+          "verified": true
+        },
+        {
+          "from": "cf-fetch-youtube-video",
           "to": "ext-youtube",
-          "payload": "Video-ID → metadata + transkript",
+          "payload": "videos.list?part=snippet, bara videons id",
           "transport": "https",
+          "verified": false
+        },
+        {
+          "from": "svc-youtube-import-strategy",
+          "to": "svc-import-manager",
+          "payload": "Receptlänk i texten → webbimporten utan AI, när reglerna inte hittade ett recept eller texten säger att hela receptet finns där",
+          "transport": "method-call",
           "verified": true
         },
         {
           "from": "svc-youtube-import-strategy",
           "to": "svc-llm-enhancement",
-          "payload": "Transkript → strukturera recept (structureRecipe), bara när regeltolkningen inte hittade ett",
+          "payload": "Texten under videon → strukturera recept (structureRecipe, extract), bara när varken reglerna eller länken gav ett; servern sparar inget prov av YouTube-text",
           "transport": "method-call",
+          "verified": true
+        },
+        {
+          "from": "v-smart-import",
+          "to": "v-photo-import",
+          "payload": "Inget recept i texten under videon → hjälpsida, “Välj skärmbild” → pushReplacementNamed(photoImport, PhotoContinuesImportRouteArgs(sourceUrl)); en skärmbild som delas in medan hjälpsidan är öppen får också videon som källa (AwaitedScreenshot)",
+          "transport": "navigation",
           "verified": true
         }
       ],

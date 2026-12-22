@@ -100,6 +100,9 @@ export { structureRecipe } from "./llm/structure-recipe";
 export { shadowCompareImport } from "./llm/shadow-compare-import";
 export { ocrRecipeImage } from "./llm/ocr-recipe-image";
 
+// BUT-2609: a YouTube video's title and description, from the YouTube Data API.
+export { fetchYoutubeVideo } from "./import/fetch-youtube-video";
+
 // GDPR Article 15 Right of Access — server-side export of admin-only data
 // (BUT-770). The audit_logs collection is unreadable by users at the rules
 // layer (BUT-424 tampering-detection invariant); this callable runs under
