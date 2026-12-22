@@ -8880,3 +8880,24 @@ A suggestion offered after the week was made needs a trusted FREE for the wish's
   recipe then loses the photo.
 - Copies of the deleted recipe in shares, menus, week plans, polls and the feed do not keep the
   file. They lose the picture with the recipe, as before.
+
+**RESOLVED 2026-12-22 — Malin:** a reported photo is deleted even if another of the owner's recipes shows it (card "Ska en anmäld bild raderas även om ett annat av dina recept visar den?", answer "Ja, radera den"). Retires "default taken, awaiting Malin" in the BUT-2635 heading above. The code already did this.
+
+## BUT-2640 — the server deletes a photo the user removed from a recipe (2026-12-22, Malin)
+
+Card "Får servern sköta raderingen när du tar bort ett foto ur ett recept?", answer "Ja, servern kollar
+först": at least 14 reads per removed photo, and photos removed offline are deleted too.
+
+- The recipe form names the saved photos the user removed in the recipe's top-level
+  `removedPhotoUrls`, in the same write as the save. `syncPublicRecipe` runs BUT-2635's check, deletes
+  what nothing of the owner's shows and takes the links out of the field.
+- **Do not replace the field with a before/after comparison.** Links also vanish from a save made on
+  an old copy, a chosen conflict version, a restored version, "Ersätt" and a re-read of the recipe.
+  None of them is the user removing a photo. Cost: those leave the file behind, as before.
+- A check that fails twice, or a failed delete, leaves the field, and the recipe's next write tries
+  again.
+- The app deletes only photos the form uploaded that no save has carried.
+- Accepted: a photo removed offline on a recipe trashed before the save was sent stays until account
+  erasure; a conflict version kept 30 days does not count as showing the photo, so restoring it can
+  show an empty picture; an app from before this change still deletes without a check.
+- Deploy the functions before the app.

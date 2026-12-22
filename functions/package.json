@@ -176,6 +176,7 @@
     "test:cleanup-system-events": "ts-node src/__tests__/cleanup-system-events.test.ts",
     "test:cleanup-deep-links": "ts-node src/__tests__/cleanup-deep-links.test.ts",
     "test:cleanup-recipe-storage": "ts-node src/__tests__/cleanup-recipe-storage.test.ts",
+    "test:removed-photos": "ts-node src/__tests__/removed-photos.test.ts",
     "test:cleanup-trash-storage": "ts-node src/__tests__/cleanup-trash-storage.test.ts",
     "test:cleanup-row-images": "ts-node src/__tests__/cleanup-row-images.test.ts",
     "test:clear-shared-event-images": "ts-node src/__tests__/clear-shared-event-images.test.ts",

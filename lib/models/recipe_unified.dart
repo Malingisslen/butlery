@@ -193,6 +193,14 @@ class RecipeCore with JsonSerializableMixin {
     return artefact.payload.isEmpty ? null : artefact.payload;
   }
 
+  /// BUT-2640: the links of saved photos the user has just removed from this
+  /// recipe, for the server (`functions/src/cleanup/removed-photos.ts`).
+  /// Kept out of [toJson], [toFirestore], [RecipeCore.fromJson] and
+  /// [RecipeCore.fromMap], as [sourceText] is, so no copy, menu, share or
+  /// backup built from them carries it; the recipe repository writes it beside
+  /// the core, and the offline queue's device row keeps it.
+  List<String>? removedPhotoUrls;
+
   /// True for the owner's own copy of a shared recipe. Replaces the
   /// " (Min kopia)" text that used to be appended to [title].
   bool isOwnerCopy;
@@ -443,6 +451,7 @@ class RecipeCore with JsonSerializableMixin {
     this.sourceUrl,
     this.sourceAuthor,
     this.sourceText,
+    this.removedPhotoUrls,
     this.isOwnerCopy = false,
     this.ratingPoolKey,
     this.relatedRecipeIds,
@@ -519,6 +528,7 @@ class RecipeCore with JsonSerializableMixin {
     Object? sourceUrl = _sentinel,
     Object? sourceAuthor = _sentinel,
     Object? sourceText = _sentinel,
+    Object? removedPhotoUrls = _sentinel,
     bool? isOwnerCopy,
     Object? ratingPoolKey = _sentinel,
     Object? relatedRecipeIds = _sentinel,
@@ -610,6 +620,9 @@ class RecipeCore with JsonSerializableMixin {
       sourceText: sourceText == _sentinel
           ? this.sourceText
           : sourceText as String?,
+      removedPhotoUrls: removedPhotoUrls == _sentinel
+          ? this.removedPhotoUrls
+          : (removedPhotoUrls as List?)?.cast<String>(),
       isOwnerCopy: isOwnerCopy ?? this.isOwnerCopy,
       ratingPoolKey: ratingPoolKey == _sentinel
           ? this.ratingPoolKey

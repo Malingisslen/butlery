@@ -10,6 +10,7 @@ import 'package:butlery/models/media_permission_notice.dart';
 import 'package:butlery/widgets/image/image_picker_dialogs.dart';
 import 'package:butlery/widgets/recipe/upload_choice_dialog.dart'
     as upload_dialog;
+import 'package:butlery/core/utils/borrowed_image.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/constants/upload_constants.dart';
 import 'package:butlery/core/exceptions/storage_upload_exception.dart';
@@ -59,12 +60,19 @@ class RecipeImageManager extends ChangeNotifier with StreamManagementMixin {
   //Comprehensive state tracking to prevent race conditions
   final Map<String, ImageUploadStatus> _imageStates = {};
 
-  /// BUT-932: URLs queued for Firebase Storage deletion, performed only when
-  /// the form save commits (via [commitPendingStorageDeletes]). Per-key entry
+  /// BUT-932: URLs of the uploaded photos the user removed, handled only when
+  /// the form save commits ([beginSave], [commitPendingStorageDeletes]). Per-key entry
   /// in [_lastDeletedStatus] lets [restoreLastImageDeletion] put an undo'd
   /// image back into `_imageStates` exactly as it was — including its
   /// uploaded URL — without re-uploading bytes that already live in Storage.
   final List<String> _pendingStorageDeletes = [];
+
+  /// BUT-2640: photos this form uploaded that no save has carried yet.
+  final Set<String> _neverSaved = {};
+
+  /// What the save under way hands to the server ([beginSave]).
+  List<String> _removedInSave = const [];
+
   final Map<String, ImageUploadStatus> _lastDeletedStatus = {};
 
   /// Where each undoable removal sat, so undo returns the picture to its
@@ -561,6 +569,7 @@ class RecipeImageManager extends ChangeNotifier with StreamManagementMixin {
       );
 
       if (result.success && result.url != null) {
+        _neverSaved.add(result.url!);
         addUploadedImageUrl(result.url!);
         AppLogger.info('Bild uppladdad: ${result.url}');
       } else {
@@ -617,8 +626,9 @@ class RecipeImageManager extends ChangeNotifier with StreamManagementMixin {
 
   /// BUT-932: Remove image with deferred storage cleanup.
   ///
-  /// Storage deletion is queued in [_pendingStorageDeletes] and only commits
-  /// when the recipe save flow calls [commitPendingStorageDeletes]. This makes
+  /// The removal is queued in [_pendingStorageDeletes] and only takes effect
+  /// when the recipe save flow calls [beginSave] and
+  /// [commitPendingStorageDeletes]. This makes
   /// the action undoable via [restoreLastImageDeletion] — a mis-tap on the
   /// trash icon no longer destroys the Storage bytes, and abandoning the form
   /// without saving leaves Storage untouched (so the persisted recipe's
@@ -695,28 +705,50 @@ class RecipeImageManager extends ChangeNotifier with StreamManagementMixin {
     return true;
   }
 
-  /// BUT-932: invoked by the save flow after the recipe write succeeds.
-  /// Performs the queued Firebase Storage deletions. Per-URL errors are
-  /// logged but never thrown — a Storage delete failure must not break a
-  /// successful recipe save (the recipe's `imageUrls` already excludes the
-  /// removed URL, so the orphan is just unused bytes in Storage).
-  Future<void> commitPendingStorageDeletes() async {
-    if (_pendingStorageDeletes.isEmpty) {
-      _lastDeletedStatus.clear();
-      _lastDeletedIndex.clear();
-      return;
-    }
-    final toDelete = List<String>.from(_pendingStorageDeletes);
-    _pendingStorageDeletes.clear();
-    _lastDeletedStatus.clear();
-    _lastDeletedIndex.clear();
+  /// Called before the recipe write with the photos it carries: from here on
+  /// they may be on the server, so the app no longer deletes them itself.
+  /// Returns the saved photos the user has removed since the last save, for
+  /// the recipe to name to the server (BUT-2640,
+  /// `RecipeCore.removedPhotoUrls`).
+  List<String> beginSave(List<String> imageUrls) {
+    _neverSaved.removeAll(imageUrls);
+    _removedInSave = [
+      for (final url in _pendingStorageDeletes)
+        if (!_neverSaved.contains(url) &&
+            !imageUrls.contains(url) &&
+            isOwnStorageUrl(url))
+          url,
+    ];
+    return List.of(_removedInSave);
+  }
 
-    for (final url in toDelete) {
+  /// Invoked by the save flow after the recipe write succeeds. Deletes the
+  /// removed photos this form uploaded and never saved; every other removed
+  /// photo is the server's, which checks who else shows it first (BUT-2640).
+  /// A photo removed while the write was under way waits for the next save.
+  /// Per-URL errors are logged but never thrown: a Storage delete failure must
+  /// not break a successful recipe save.
+  Future<void> commitPendingStorageDeletes() async {
+    final own = _pendingStorageDeletes.where(_neverSaved.contains).toList();
+    final done = {...own, ..._removedInSave};
+    _removedInSave = const [];
+    _pendingStorageDeletes.removeWhere(done.contains);
+    _lastDeletedStatus.removeWhere(
+      (_, status) => !_pendingStorageDeletes.contains(status.url),
+    );
+    _lastDeletedIndex.removeWhere(
+      (key, _) => !_lastDeletedStatus.containsKey(key),
+    );
+    _neverSaved.removeAll(own);
+
+    for (final url in own) {
       try {
         await _storageService.deleteRecipeImage(url);
-        AppLogger.info('Storage delete committed: $url');
+        AppLogger.info('Storage delete committed');
       } catch (e) {
-        AppLogger.error('Storage delete failed (orphan in Storage): $url', e);
+        AppLogger.error(
+          'Storage delete failed (orphan in Storage): ${e.runtimeType}',
+        );
       }
     }
   }
@@ -727,27 +759,6 @@ class RecipeImageManager extends ChangeNotifier with StreamManagementMixin {
         pathOrUrl.startsWith('gs://') ||
         pathOrUrl.contains('firebase') ||
         pathOrUrl.contains('storage');
-  }
-
-  /// Clear all images and cleanup storage
-  Future<void> clearAllImages() async {
-    final imagesToCleanup = _imageStates.values
-        .where((status) => status.url != null && _isUploadedUrl(status.url!))
-        .map((status) => status.url!)
-        .toList();
-
-    _imageStates.clear();
-    notifyListeners();
-
-    // Cleanup uploaded images from storage
-    for (final imageUrl in imagesToCleanup) {
-      try {
-        await _storageService.deleteRecipeImage(imageUrl);
-        AppLogger.info('Cleaned up image from storage: $imageUrl');
-      } catch (e) {
-        AppLogger.error('Fel vid rensning av bild: $e');
-      }
-    }
   }
 
   /// Bearbeta resultat frÃ¥n image picker
@@ -905,6 +916,7 @@ class RecipeImageManager extends ChangeNotifier with StreamManagementMixin {
               '✅ Background upload completed: $filePath -> $uploadedUrl',
             );
 
+            _neverSaved.add(uploadedUrl);
             // Update local state to completed (service already updated via onProgress)
             _imageStates.remove(filePath); // Remove file path key
             _imageStates[uploadedUrl] = ImageUploadStatus(
@@ -993,6 +1005,7 @@ class RecipeImageManager extends ChangeNotifier with StreamManagementMixin {
                   AppLogger.info(
                     'Background XFile upload completed: $filePath -> $uploadedUrl',
                   );
+                  _neverSaved.add(uploadedUrl);
                   _imageStates.remove(filePath);
                   _xfileHandler.removePendingXFile(filePath);
                   _imageStates[uploadedUrl] = _xfileHandler
@@ -1328,7 +1341,7 @@ class RecipeImageManager extends ChangeNotifier with StreamManagementMixin {
     String recipeId, {
     Function(int completed, int total)? onProgress,
   }) async {
-    return _coordinator.uploadPendingImagesInBackground(
+    final uploaded = await _coordinator.uploadPendingImagesInBackground(
       pendingImages,
       recipeId,
       imageStates: _imageStates,
@@ -1336,6 +1349,8 @@ class RecipeImageManager extends ChangeNotifier with StreamManagementMixin {
       isUploadsCanceledNow: () => _uploadsCanceled,
       onProgress: onProgress,
     );
+    _neverSaved.addAll(uploaded);
+    return uploaded;
   }
 
   /// Get upload progress information

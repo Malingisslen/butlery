@@ -185,6 +185,8 @@ export interface UnsharedDeleteResult extends PhotoDeleteResult {
    * failed check.
    */
   kept: number;
+  /** Set when nothing was deleted because the check itself failed. */
+  checkFailed?: true;
 }
 
 /**
@@ -209,7 +211,7 @@ export async function deleteUnsharedRecipePhotos(
       errName: err instanceof Error ? err.name : typeof err,
       errCode: (err as { code?: unknown } | null)?.code,
     });
-    return { deleted: 0, failed: 0, kept: urls.length };
+    return { deleted: 0, failed: 0, kept: urls.length, checkFailed: true };
   }
   const kept = urls.filter((url) => {
     const photo = recipePhotoPath(url, uid);

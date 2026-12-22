@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
 import 'package:butlery/models/recipe/recipe_ownership.dart';
+import 'package:butlery/models/recipe/recipe_serialization.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe_change.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
@@ -158,9 +159,18 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
   /// both times. Verify the property, not the list — grep the collection
   /// CONSTANT, not the literal, and check whether the new writer's payload can
   /// carry free text.
+  ///
+  /// BUT-2640: the photos the user removed go beside the core, added to any
+  /// the server has not handled yet.
   @override
-  Map<String, dynamic> toFirestore(Recipe entity) =>
-      sanitizeRecipeText(entity).toFirestore();
+  Map<String, dynamic> toFirestore(Recipe entity) {
+    final removed = entity.core.removedPhotoUrls;
+    return {
+      ...sanitizeRecipeText(entity).toFirestore(),
+      if (removed != null && removed.isNotEmpty)
+        RecipeSerialization.removedPhotosKey: FieldValue.arrayUnion(removed),
+    };
+  }
 
   @override
   String getId(Recipe entity) => entity.id;
