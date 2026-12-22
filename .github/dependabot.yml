@@ -54,6 +54,8 @@ updates:
       # next Flutter upgrade.
       - dependency-name: "web"
         versions: [">=1.1.2"]
+      # A new minor adds lints, and CI fails on every new one: bumped by hand.
+      - dependency-name: "very_good_analysis"
 
   # Cloud Functions (Node/TypeScript)
   - package-ecosystem: "npm"
