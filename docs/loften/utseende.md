@@ -21,3 +21,4 @@
 | U-08 | Små rubriker är grå i alla vyer | Malin 2026-12-22 23.09, genomgången vy för vy ("Grå överallt") | EJ BYGGT | Gröna i Mer |
 | U-09 | Undersidor har bara rubriken, utan streck och linje under | Malin 2026-12-22 23.09, genomgången vy för vy ("Bara rubriken") | EJ BYGGT | Alla undersidor har streck och linje |
 | U-10 | Den ovalda fliken har mindre text än den valda, i alla flikar | Malin 2026-12-22 23.09, genomgången vy för vy ("Som nu: den ovalda mindre") | EJ BEVISAT | Inte kontrollerat mot koden |
+| U-11 | Rutor man bockar i är runda i hela appen, tomma med tunn kant tills de bockas i. Gäller även Inköp och Allergener och kost | Malin 2026-12-22 23.15, kort "Ska rutorna man bockar i vara runda i hela appen?" ("A. Runda överallt"), bild designglidning/svar-rutor-inkop.png | EJ BYGGT | Appen har fyrkantiga utanför receptsidan |
