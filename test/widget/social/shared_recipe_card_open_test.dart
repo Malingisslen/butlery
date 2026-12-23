@@ -120,6 +120,14 @@ Future<_RecordingRecipeViewModel> _pump(
 }
 
 void main() {
+  testWidgets('"Spara" stands under the recipe\'s name', (tester) async {
+    await _pump(tester, saved: false);
+    expect(
+      tester.getTopLeft(find.text('Spara')).dy,
+      greaterThan(tester.getBottomLeft(find.textContaining('Köttbullar')).dy),
+    );
+  });
+
   testWidgets('an unsaved recipe opens the sheet and marks the share read', (
     tester,
   ) async {

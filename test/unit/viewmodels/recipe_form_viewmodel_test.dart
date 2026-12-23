@@ -1235,7 +1235,10 @@ void main() {
       RecipeFormViewModel editingVm(List<String> relatedIds) {
         final base = RecipeBuilder()
             .withId('recipe-test-user-123-rel')
+            .withCreatedBy('test-user-123')
             .withTitle('Bas')
+            .withIngredients(['1 dl mjölk'])
+            .withInstructions(['Värm'])
             .build();
         final recipeWithRelated = base.copyWith(relatedRecipeIds: relatedIds);
 
@@ -1279,6 +1282,31 @@ void main() {
         addTearDown(vm.dispose);
 
         expect(vm.relatedRecipes, [(id: 'ghost', title: 'ghost')]);
+      });
+
+      test('a save after a link and an unlink keeps the links as shown '
+          '(BUT-2654)', () async {
+        final vm = editingVm(const ['r3']);
+        addTearDown(vm.dispose);
+        when(
+          () => mockRecipeService.linkRecipes('recipe-test-user-123-rel', 'r2'),
+        ).thenAnswer((_) async => true);
+        when(
+          () =>
+              mockRecipeService.unlinkRecipes('recipe-test-user-123-rel', 'r3'),
+        ).thenAnswer((_) async => true);
+
+        await vm.linkRelatedRecipe('r2');
+        await vm.unlinkRelatedRecipe('r3');
+        final result = await vm.saveRecipe();
+        expect(result, isNotNull);
+
+        final saved =
+            verify(
+                  () => mockPersonalOps.updateUnifiedRecipe(captureAny()),
+                ).captured.single
+                as Recipe;
+        expect(saved.core.relatedRecipeIds, ['r2']);
       });
 
       test(

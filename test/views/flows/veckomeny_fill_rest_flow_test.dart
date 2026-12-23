@@ -35,6 +35,22 @@ const _replanKey = ValueKey('veckomeny-replan');
 final _cart = find.byKey(const ValueKey('veckomeny-cart'));
 final _undo = find.text('Ångra');
 
+ParsedMenuRequest _vegetarianDinners(int count) => ParsedMenuRequest(
+  slotRequests: [
+    SlotRequest(
+      mealType: 'middag',
+      subRequests: [
+        RecipeConstraint(count: count, dietaryFree: const {'vegetarisk'}),
+      ],
+    ),
+  ],
+  globalAllergenAvoid: const {},
+  globalDietaryRequire: const {},
+  dayPins: const [],
+  trace: const ExtractionTrace(),
+  rawPrompt: '$count vegetariska middagar',
+);
+
 void main() {
   late VeckomenyFlowHarness h;
 
@@ -157,6 +173,49 @@ void main() {
 
       expect(find.text(_sv.menuFillRestShort(2)), findsOneWidget);
       expect(find.text(_sv.menuFillRestAdded(2)), findsNothing);
+    });
+
+    testWidgetsOnMonday('the receipt says what kept the other dishes out, '
+        'when that is all there was', (tester) async {
+      h.seedWeek(3);
+      h.menu.parsed = _vegetarianDinners(4);
+      h.menu.next = {
+        'Middag': [flowDinner(1), flowDinner(2)],
+      };
+      await open(tester);
+
+      await tapMain(tester);
+
+      expect(
+        find.text(
+          '${_sv.menuFillRestShort(2)} '
+          'Varför inte fler? 4 följer inte önskemålet.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgetsOnMonday('the wish left in the field after a suggestion fills '
+        'the rest again, and is not read as several changes', (tester) async {
+      h.seedWeek(3);
+      h.menu.next = {
+        'Middag': [flowDinner(1)],
+      };
+      await open(tester);
+      await tester.enterText(
+        find.byType(TextField).first,
+        'vegetariskt utan nötter under 30 minuter',
+      );
+      await tester.pumpAndSettle();
+      await tapMain(tester);
+      await tester.tap(find.text(_sv.weekEditFillRestInstead));
+      await tester.pumpAndSettle();
+      expect(h.menu.generations, 1);
+
+      await tapMain(tester);
+
+      expect(find.text(_sv.weekEditOneAtATime), findsNothing);
+      expect(h.menu.generations, 2);
     });
 
     testWidgetsOnMonday('hands the open dinner days, the anchor day and the '
@@ -305,6 +364,35 @@ void main() {
       expect(savedIds(), {for (var i = 0; i < 7; i++) 'saved-recipe-$i'});
     });
 
+    testWidgetsOnMonday('the wish the week was planned from is no change on '
+        'a full week, and a new text is', (tester) async {
+      h.menu.next = {
+        'Middag': [for (var i = 1; i <= 7; i++) flowDinner(i)],
+      };
+      await open(tester);
+      await h.openWish(tester);
+      final field = find.byType(TextField).first;
+      await tester.enterText(field, 'ta bort tisdag');
+      await tester.pumpAndSettle();
+      await tester.tap(h.generateButton);
+      await tester.pumpAndSettle();
+      expect(h.menu.generations, 1);
+
+      await h.openWish(tester);
+      final button = find.byKey(const ValueKey('test-veckomeny-wish-generate'));
+      expect(
+        find.descendant(of: button, matching: find.text(_sv.menuReplanButton)),
+        findsOneWidget,
+      );
+
+      await tester.enterText(field, 'ta bort onsdag');
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: button, matching: find.text(_sv.weekEditSeeChange)),
+        findsOneWidget,
+      );
+    });
+
     testWidgetsOnMonday('"Planera om hela veckan i stället" plans the week '
         'again with the typed text as its wish (V-136)', (tester) async {
       h.seedWeek(7);
@@ -368,6 +456,24 @@ void main() {
       await tapUndo(tester);
 
       expect(savedIds(), {for (var i = 0; i < 7; i++) 'saved-recipe-$i'});
+    });
+
+    testWidgetsOnMonday('a short new week says what kept the other dishes '
+        'out', (tester) async {
+      h.seedWeek(7);
+      h.menu.parsed = _vegetarianDinners(7);
+      await open(tester);
+      await tester.ensureVisible(find.byKey(_replanKey));
+      await tester.tap(find.byKey(_replanKey));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          '${_sv.menuReplanDoneKeptPast(3)} '
+          'Varför inte fler? 3 följer inte önskemålet.',
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgetsOnMonday('Ångra after an edit of the week touches nothing and '

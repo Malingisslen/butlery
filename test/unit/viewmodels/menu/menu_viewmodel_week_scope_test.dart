@@ -17,10 +17,14 @@ import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/shared_menu.dart';
+import 'package:butlery/models/tagging/tag_result.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/menu/menu_scoring.dart';
 import 'package:butlery/services/menu_service.dart';
+import 'package:butlery/services/tagging/tag_generator.dart'
+    show kTagGeneratorVersion;
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
@@ -40,6 +44,10 @@ class _ScopedMenuService extends Mock implements MenuService {
   final List<MenuWeekScope?> generatedWith = [];
   final List<MenuWeekScope?> parsedWith = [];
   bool pickFirstOfPool = false;
+  String mealAskedFor = 'middag';
+
+  @override
+  Set<String>? lastRuleDishIds = const {};
 
   @override
   Future<Map<String, List<Recipe>>> generateMenuFromPrompt(
@@ -69,7 +77,7 @@ class _ScopedMenuService extends Mock implements MenuService {
     return ParsedMenuRequest(
       slotRequests: [
         SlotRequest(
-          mealType: 'middag',
+          mealType: mealAskedFor,
           subRequests: [
             RecipeConstraint(count: scope?.dinnerDays.length ?? 7),
           ],
@@ -183,6 +191,150 @@ void main() {
     expect(partial, isNotNull);
     expect(partial!.found, 2);
     expect(partial.requested, 3);
+  });
+
+  group('why a generation came up short', () {
+    MenuWeekScope admitting(bool Function(Recipe) admits) =>
+        _fill.admitting(admits);
+
+    void library(List<Recipe> all) => recipes.setRecipeState(
+      recipes: all,
+      currentUserId: 'u1',
+      currentUserDisplayName: 'T',
+      isInitialized: true,
+      isLoading: false,
+      error: null,
+    );
+
+    Recipe tagged(String id, TriState gluten) {
+      final base = _dinner(id);
+      return Recipe(
+        core: base.core.copyWith(
+          tagResult: TagResult(
+            tags: const {},
+            allergenStatus: {'gluten': gluten},
+            dietaryStatus: const {},
+            coverage: 1.0,
+            generatedAt: DateTime(2026),
+            generatorVersion: kTagGeneratorVersion,
+          ),
+        ),
+        type: base.type,
+      );
+    }
+
+    test('counts what allergies, the wish and the week kept out', () async {
+      stubOwnPreferences(
+        users,
+        const UserAllergenPreferences(
+          trackedAllergens: {'gluten'},
+          trackedDietary: {},
+        ),
+      );
+      final safeSoup = tagged('soup', TriState.free);
+      library([
+        safeSoup,
+        tagged('pizza', TriState.contains),
+        tagged('pasta', TriState.contains),
+        tagged('slow', TriState.free),
+        tagged('cooked', TriState.free),
+      ]);
+
+      await generate(admitting((r) => r.id != 'slow'), [safeSoup]);
+
+      final why = vm.partialOutcome!.why!;
+      expect((why.unsafe, why.offWish, why.inWeek), (2, 1, 1));
+    });
+
+    test(
+      'a fixed day\'s dish does not hide that the wish came up short',
+      () async {
+        final pancakes = _dinner('pancakes');
+        library([soup, stew, pancakes]);
+        menuService.lastRuleDishIds = {'pancakes'};
+
+        await generate(_fill, [soup, stew, pancakes]);
+
+        expect(vm.partialOutcome!.found, 2);
+        expect(vm.partialOutcome!.why, isNotNull);
+      },
+    );
+
+    test('stays silent while another dish would have fitted', () async {
+      await generate(_fill, [soup]);
+
+      expect(vm.partialOutcome, isNotNull);
+      expect(vm.partialOutcome!.why, isNull);
+    });
+
+    test('a breakfast wish is not explained by the dinners', () async {
+      final porridge = RecipeBuilder()
+          .withId('porridge')
+          .withTitle('porridge')
+          .withMealType('Frukost')
+          .build();
+      library([soup, stew, porridge]);
+      menuService.mealAskedFor = 'frukost';
+      menuService.next = const {};
+      await vm.generateMenu(
+        '3 frukostar',
+        scope: admitting((r) => r.id != 'porridge'),
+      );
+
+      expect(vm.noMatchOutcome!.why!.offWish, 1);
+    });
+
+    test(
+      'a library the allergies empty is not called an empty library',
+      () async {
+        stubOwnPreferences(
+          users,
+          const UserAllergenPreferences(
+            trackedAllergens: {'gluten'},
+            trackedDietary: {},
+          ),
+        );
+        library([tagged('pizza', TriState.contains)]);
+
+        await vm.generateMenu('3 middagar');
+
+        expect(
+          vm.error,
+          'Inget av dina recept passar säkert allergier och kost.',
+        );
+      },
+    );
+
+    test('a run that matched nothing carries it too', () async {
+      menuService.next = const {};
+      await vm.generateMenu('3 middagar', scope: admitting((_) => false));
+
+      expect(vm.noMatchOutcome!.why!.offWish, 2);
+    });
+
+    test('a section picked again drops the earlier reason', () async {
+      await generate(admitting((r) => r.id == 'soup'), [soup]);
+      expect(vm.partialOutcome!.why, isNotNull);
+
+      await vm.regenerateSection('Middag');
+
+      expect(vm.partialOutcome, isNotNull);
+      expect(vm.partialOutcome!.why, isNull);
+    });
+
+    test('a cancelled run gives the earlier reason back', () async {
+      await generate(admitting((r) => r.id == 'soup'), [soup]);
+      expect(vm.partialOutcome!.why!.offWish, 1);
+
+      menuService.hold = Completer<void>();
+      final run = vm.generateMenu('3 middagar', scope: _later);
+      await Future<void>.delayed(Duration.zero);
+      vm.cancelGeneration();
+      menuService.hold!.complete();
+      expect(await run, MenuGenerationEnd.cancelled);
+
+      expect(vm.partialOutcome!.why!.offWish, 1);
+    });
   });
 
   test('a generation without a scope reads the wish without one', () async {

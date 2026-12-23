@@ -9,6 +9,7 @@ library;
 
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
+import 'package:butlery/services/menu/parser/parser_utils.dart';
 
 // Dart's \b is ASCII-only, so Swedish words are bounded by lookarounds.
 const _l = r'(?<![a-zåäö0-9])';
@@ -147,7 +148,7 @@ String _timesAsCount(String s, Lexicon lexicon) {
     final before = s.substring(0, m.start).trimRight().split(' ').last;
     if (negationEnds.contains(before)) return m.group(0)!;
     final word = m.group(2)!;
-    final n = int.tryParse(word) ?? int.tryParse(numbers[word].orEmpty());
+    final n = readWishNumber(word) ?? int.tryParse(numbers[word].orEmpty());
     if (n == null) return m.group(0)!;
     return '$n middagar $what';
   });

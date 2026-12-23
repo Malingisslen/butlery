@@ -14,6 +14,8 @@ Recipe cookbookRecipe(
   List<String> ruleTagIds = const [],
   String? thumbnailUrl,
   List<String> imageUrls = const [],
+  int? timeMinutes,
+  double? rating,
 }) {
   return Recipe(
     core: RecipeCore(
@@ -34,6 +36,8 @@ Recipe cookbookRecipe(
       ],
       thumbnailUrl: thumbnailUrl,
       imageUrls: imageUrls,
+      timeMinutes: timeMinutes,
+      rating: rating,
     ),
     type: RecipeType.personal,
   );

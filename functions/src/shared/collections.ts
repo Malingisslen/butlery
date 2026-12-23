@@ -10,6 +10,9 @@ export const Collections = {
   // Steg 10E: `users/{uid}/public_recipes`, the profile copy written by
   // `syncPublicRecipe`. The Dart reader is `FirestoreCollections.userPublicRecipes`.
   publicRecipes: "public_recipes",
+  // BUT-2651: `users/{uid}/member_recipes`, what the people a recipe is shared
+  // with read of it. The Dart reader is `FirestoreCollections.userMemberRecipes`.
+  memberRecipes: "member_recipes",
   ingredients: "ingredients",
   // Every share the app makes (recipe, menu, shopping list), told apart by
   // `contentType`.

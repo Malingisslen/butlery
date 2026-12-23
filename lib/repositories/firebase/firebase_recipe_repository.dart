@@ -8,6 +8,7 @@ import 'package:butlery/models/recipe_change.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
 import 'package:butlery/repositories/firebase/public_recipe_mapper.dart';
+import 'package:butlery/repositories/firebase/modules/member_recipe_reader.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_gdpr_export_operations.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_legacy_validator.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_query_operations.dart';
@@ -935,35 +936,33 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
   }) async {
     // Traced like the other cross-user reads (fetchUserRecipes /
     // fetchPublicUserRecipes) so the feed-tap path is visible in Performance.
-    try {
-      return await FirebasePerformanceService.traceFirebaseQuery(
-        (_) async {
-          final doc = await getCollectionForUser(ownerId).doc(recipeId).get();
-          if (!doc.exists) return null;
-          return _ownedBy(ownerId, doc);
-        },
-        collection: 'recipes',
-        resultCount: null,
-      );
-    } on FirebaseException catch (e) {
-      // permission-denied → the recipe isn't shared with us; treat as absent.
-      if (e.code == 'permission-denied') return null;
-      rethrow;
-    }
+    return FirebasePerformanceService.traceFirebaseQuery(
+      (_) async {
+        final doc = await _memberReader.read(
+          ownerId: ownerId,
+          recipeId: recipeId,
+          readerId: authRepository.currentUser?.uid,
+        );
+        return doc == null ? null : _ownedBy(ownerId, doc);
+      },
+      collection: 'recipes',
+      resultCount: null,
+    );
   }
 
   @override
   Stream<Recipe?> watchSharedRecipe({
     required String ownerId,
     required String recipeId,
-  }) {
-    return denialAsNull(
-      getCollectionForUser(ownerId)
-          .doc(recipeId)
-          .snapshots()
-          .map((doc) => doc.exists ? _ownedBy(ownerId, doc) : null),
-    );
-  }
+  }) => _memberReader
+      .watch(
+        ownerId: ownerId,
+        recipeId: recipeId,
+        readerId: authRepository.currentUser?.uid,
+      )
+      .map((doc) => doc == null ? null : _ownedBy(ownerId, doc));
+
+  late final MemberRecipeReader _memberReader = MemberRecipeReader(firestore);
 
   /// A recipe read from [ownerId]'s collection is theirs, whatever the
   /// document says: a `createdBy` that names the reader would make the owner's
@@ -972,22 +971,6 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
     String ownerId,
     DocumentSnapshot<Map<String, dynamic>> doc,
   ) => fromFirestore(doc)..core.createdBy = ownerId;
-
-  /// A denied read (removed from the share) arrives as null; any other
-  /// error passes on unchanged.
-  static Stream<Recipe?> denialAsNull(Stream<Recipe?> source) {
-    return source.transform(
-      StreamTransformer<Recipe?, Recipe?>.fromHandlers(
-        handleError: (error, stack, sink) {
-          if (error is FirebaseException && error.code == 'permission-denied') {
-            sink.add(null);
-          } else {
-            sink.addError(error, stack);
-          }
-        },
-      ),
-    );
-  }
 
   @override
   Future<List<Recipe>> fetchAllUserRecipes(

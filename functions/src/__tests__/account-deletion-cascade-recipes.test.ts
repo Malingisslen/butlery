@@ -207,6 +207,70 @@ async function scenario_ownRecipesAreDeletedNotScrubbed(): Promise<void> {
   check("the scrub after deleteRecipes reports success", ok === true);
 }
 
+/**
+ * BUT-2651: the copies members read lose the erased uid without any trigger
+ * having run, and a copy the scrub could not reach is reported.
+ */
+async function scenario_memberCopiesLoseTheErasedUid(): Promise<void> {
+  const {
+    scrubMemberRecipeCopies,
+    probeResidualData,
+  } = require("../account/account-deletion-cascade");
+  const db = new FakeFirestore();
+  const path = `users/${OTHER}/member_recipes/shared`;
+  db.set(path, {
+    core: { title: "Lasagne" },
+    socialData: {
+      ownerId: OTHER,
+      memberPermissions: { [OTHER]: 2, [UID]: 0, [THIRD]: 1 },
+    },
+  });
+
+  const before = emptyResult();
+  await probeResidualData(asDb(db), UID, before);
+  check("the probe sees the uid on a member copy alone", sawResidual(before));
+
+  const ok = await scrubMemberRecipeCopies(asDb(db), UID);
+  const social = db.get(path)?.socialData as
+    | { memberPermissions: DocData }
+    | undefined;
+  check("the member copy scrub reports success", ok === true);
+  check(
+    "the uid leaves the copy, the other member and the content stay",
+    social !== undefined &&
+      !(UID in social.memberPermissions) &&
+      social.memberPermissions[THIRD] === 1 &&
+      (db.get(path)?.core as DocData).title === "Lasagne",
+    JSON.stringify(db.get(path)),
+  );
+
+  const after = emptyResult();
+  await probeResidualData(asDb(db), UID, after);
+  check("the probe is quiet once the copy is scrubbed", !sawResidual(after));
+
+  // The trigger deletes a copy whose last member left, under the scrub.
+  db.set(`users/${OTHER}/member_recipes/going`, {
+    socialData: { memberPermissions: { [UID]: 0 } },
+  });
+  db.set(`users/${THIRD}/member_recipes/going`, {
+    socialData: { memberPermissions: { [UID]: 0 } },
+  });
+  db.set(`users/${THIRD}/member_recipes/stays`, {
+    socialData: { memberPermissions: { [UID]: 0, [OTHER]: 0 } },
+  });
+  db.batchFailures.set(`users/${OTHER}/member_recipes/going`, 5);
+  db.batchFailures.set(`users/${THIRD}/member_recipes/going`, 5);
+  const racing = await scrubMemberRecipeCopies(asDb(db), UID);
+  const stays = db.get(`users/${THIRD}/member_recipes/stays`)?.socialData as {
+    memberPermissions: DocData;
+  };
+  check(
+    "copies deleted under the scrub neither fail it nor save the others",
+    racing === true && !(UID in stays.memberPermissions),
+    JSON.stringify({ racing, stays }),
+  );
+}
+
 /** BUT-2272: over the cap the scrub declines and writes nothing. */
 async function scenario_implausibleRecipeMemberCountDeclines(): Promise<void> {
   const {
@@ -322,6 +386,7 @@ async function main(): Promise<void> {
   await scenario_probeSeesLeftoverRecipes();
   await scenario_recipeMemberKeyIsRemoved();
   await scenario_ownRecipesAreDeletedNotScrubbed();
+  await scenario_memberCopiesLoseTheErasedUid();
   await scenario_implausibleRecipeMemberCountDeclines();
   await scenario_recipeMemberScrubRunsAtTheCap();
   await scenario_failedRecipeMemberChunkFailsTheStep();

@@ -6087,6 +6087,7 @@
   "errorNoMenuLoaded": "No menu loaded",
   "errorNoEditPermission": "No edit permission",
   "errorNoRecipesAvailable": "No recipes available. Add recipes first.",
+  "errorAllRecipesHidden": "None of your recipes is known to fit the allergies and diets.",
   "errorNoMenuToShare": "No menu to share",
   "errorCouldNotAddItem": "Could not add item",
   "errorCouldNotUpdateItem": "Could not update item",
@@ -9394,7 +9395,34 @@
   "a11yWeeklyMenuSelectEntry": "Select to move",
   "pantrySectionExpiring": "Expiring soon",
   "pantryShowRecipes": "Show recipes",
-  "pantryRecipesTitle": "Recipes with what you have",
+  "shoppingSuggestionInPantry": "In the pantry",
+  "@shoppingSuggestionInPantry": {
+    "description": "Reason shown beside a suggested item in the add-item sheet."
+  },
+  "shoppingSuggestionBoughtThisWeek": "Bought this week",
+  "@shoppingSuggestionBoughtThisWeek": {
+    "description": "Reason shown beside a suggested item in the add-item sheet."
+  },
+  "shoppingSuggestionBoughtLastWeek": "Bought last week",
+  "@shoppingSuggestionBoughtLastWeek": {
+    "description": "Reason shown beside a suggested item in the add-item sheet."
+  },
+  "shoppingSuggestionBoughtEarlier": "Bought before",
+  "@shoppingSuggestionBoughtEarlier": {
+    "description": "Reason shown beside a suggested item in the add-item sheet."
+  },
+  "pantryRecipesEmptyExpiring": "None of your recipes use what expires soon.",
+  "@pantryRecipesEmptyExpiring": {"description": "Recipe rows under \"Visa recept\" in the pantry."},
+  "pantryRecipeUses": "Uses {items}",
+  "@pantryRecipeUses": {"description": "Recipe rows under \"Visa recept\" in the pantry.", "placeholders": {"items": {"type": "String"}}},
+  "pantryRecipeUsesBoth": "Uses both items",
+  "@pantryRecipeUsesBoth": {"description": "Recipe rows under \"Visa recept\" in the pantry."},
+  "pantryRecipeUsesAll": "{count, plural, =1{Uses the item} other{Uses all {count} items}}",
+  "@pantryRecipeUsesAll": {"description": "Recipe rows under \"Visa recept\" in the pantry.", "placeholders": {"count": {"type": "int"}}},
+  "pantryRecipeItemsJoin": "{first} and {second}",
+  "@pantryRecipeItemsJoin": {"description": "Recipe rows under \"Visa recept\" in the pantry.", "placeholders": {"first": {"type": "String"}, "second": {"type": "String"}}},
+  "pantryRecipesShowAll": "{count, plural, =1{Show the recipe} other{Show all {count}}}",
+  "@pantryRecipesShowAll": {"description": "Recipe rows under \"Visa recept\" in the pantry.", "placeholders": {"count": {"type": "int"}}},
   "pantryRecipesEmpty": "None of your recipes use anything you have at home yet.",
   "pantryRecipeHaveAll": "Everything is at home",
   "pantryRecipeMissing": "{count, plural, =1{1 item missing} other{{count} items missing}}",
@@ -11568,6 +11596,14 @@
   "reportDescriptionRequiredHelper": "Required when you choose Other.",
   "menuNoMatchTitle": "No recipes match",
   "menuNoMatchBody": "{count, plural, =1{The description gives no match for your only recipe.} other{The description gives no matches among your {count} recipes.}} Change or drop a requirement and we will find suggestions.",
+  "menuNoMoreMatchTitle": "No more recipes match",
+  "@menuNoMoreMatchTitle": {
+    "description": "Zero new matches because the fitting recipes are already in the week."
+  },
+  "menuNoMoreMatchBody": "What fits the description is already in the week. Change or drop a requirement and we will find more.",
+  "@menuNoMoreMatchBody": {
+    "description": "Under menuNoMoreMatchTitle."
+  },
   "menuNoMatchConstraints": "Requirements: {constraints}",
   "menuNoMatchEditPrompt": "Change the description",
   "menuNoMatchPlanYourself": "Plan the days yourself",
@@ -20569,6 +20605,20 @@
   "@weeklyMealSheetSearchAll": {"description": "Dish sheet: opens the full recipe picker to swap the dish"},
   "weeklyMealSheetMinutes": "{minutes} min",
   "@weeklyMealSheetMinutes": {"description": "Dish sheet: cooking time on a suggestion", "placeholders": {"minutes": {"type": "int"}}},
+  "dishShortfallWhy": "Why not more? {parts}.",
+  "@dishShortfallWhy": {"description": "Why few dishes are offered; parts is one or more counted reasons", "placeholders": {"parts": {"type": "String"}}},
+  "dishShortfallJoin": "{first} and {last}",
+  "@dishShortfallJoin": {"description": "Joins the last of several reasons", "placeholders": {"first": {"type": "String"}, "last": {"type": "String"}}},
+  "dishShortfallUnsafe": "{count, plural, =1{1 may not fit} other{{count} may not fit}} your allergies and diets",
+  "@dishShortfallUnsafe": {"description": "Reason: recipes not known to fit the tracked allergies and diets", "placeholders": {"count": {"type": "int"}}},
+  "dishShortfallOffWish": "{count, plural, =1{1 doesn't} other{{count} don't}} follow the wish",
+  "@dishShortfallOffWish": {"description": "Reason: recipes the week's wish keeps out", "placeholders": {"count": {"type": "int"}}},
+  "dishShortfallInWeek": "{count, plural, =1{1 is} other{{count} are}} already in the week",
+  "@dishShortfallInWeek": {"description": "Reason: recipes already in the week", "placeholders": {"count": {"type": "int"}}},
+  "dishShortfallNoMore": "You have no more recipes for this meal.",
+  "@dishShortfallNoMore": {"description": "No demand kept anything out: the person has no more recipes for the meal"},
+  "weeklyMealSheetSuggestionsUnreadable": "The suggestions couldn't be read.",
+  "@weeklyMealSheetSuggestionsUnreadable": {"description": "Dish sheet: the swap suggestions could not be loaded"},
   "weeklyMealEmptyTitle": "Add to {meal}",
   "@weeklyMealEmptyTitle": {"description": "Empty place sheet title", "placeholders": {"meal": {"type": "String"}}},
   "weeklyMealEmptyWish": "What do you fancy? For example something quick with fish",

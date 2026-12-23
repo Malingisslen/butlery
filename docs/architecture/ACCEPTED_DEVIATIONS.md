@@ -8981,6 +8981,17 @@ SUPERSEDES, in the BUT-2642 entry of 2026-12-22, "Who can read it", "Not done" a
 
 **What stands.** The create rules for reports, comments and ratings do not check that the writer can read the recipe, whatever the id's source.
 
+## BUT-2651 — the members' copy of a shared recipe (2026-12-23, default taken, awaiting Malin)
+
+`syncPublicRecipe` keeps `users/{uid}/member_recipes/{id}` beside a shared recipe: the same shape without the owner's rating, family average, tags, related recipes, heirloom note, source artefact, cook history, favourite mark and profile choice, and with the corrections cut as `TagOverrides.splitForSharing` cuts them. `MemberRecipeReader` reads it for everyone but the owner.
+
+**Not in the Art. 15 export.** Every value comes from the owner's own recipe, which the export holds whole. The `data_minimisation` line names the collection.
+
+**Erasure.** The owner's copies go with the other subcollections. A member's uid is taken out of other people's copies by the step `member_recipe_copies`, with a probe leg, whether or not the trigger has rewritten them.
+
+**Not closed yet.** `firestore.rules` still lets a member read the recipe itself, because the app that is out reads nothing else. That limb goes after the next app version, so BUT-2651 stays open.
+
+**Household readers** of a dish or a shared collection read the recipe whole, as the del 3a and 3b lines say.
 ## SUPERSEDES the full disclaimer on the recipe page head (Malin 2026-12-22, R-61 and R-62)
 
 - Retires, in the "Om receptet" sheet entry (Malin 2026-12-20), "the page carries it only under the

@@ -12,6 +12,7 @@ import 'package:butlery/models/tagging/personal_tag.dart';
 import 'package:butlery/services/tagging/cookbook_service.dart';
 import 'package:butlery/viewmodels/cookbook_viewmodel.dart';
 import 'package:butlery/views/cookbooks/cookbook_detail_view.dart';
+import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/widgets/cookbooks/cookbook_cover.dart';
 
 import '../../infrastructure/helpers/announce_channel.dart';
@@ -223,6 +224,50 @@ void main() {
     // The row with a note offers to edit it; the others offer to write one.
     expect(find.byTooltip(l10n.cookbookEditNote), findsOneWidget);
     expect(find.byTooltip(l10n.cookbookWriteNote), findsNWidgets(2));
+  });
+
+  testWidgets('a recipe without a note shows its time and rating', (
+    tester,
+  ) async {
+    when(() => service.libraryRecipes).thenAnswer(
+      (_) => <Recipe>[
+        cookbookRecipe(
+          'r1',
+          titles[0],
+          tagIds: ['book'],
+          timeMinutes: 20,
+          rating: 4.6,
+        ),
+        cookbookRecipe(
+          'r2',
+          titles[1],
+          tagIds: ['book'],
+          timeMinutes: 45,
+          rating: 4.8,
+        ),
+      ],
+    );
+    vm.dispose();
+    vm = CookbookViewModel(service: service)..start();
+    const note = 'Dubbla kanelmängden';
+    await openBook(
+      tester,
+      details: const CookbookDetails(recipeNotes: {'r1': note}),
+    );
+
+    expect(find.text(l10n.recipeRowMinutes(45)), findsOneWidget);
+    expect(find.text('4,8'), findsOneWidget);
+    // The row with a note keeps the note alone.
+    expect(find.text(l10n.recipeRowMinutes(20)), findsNothing);
+    expect(find.text('4,6'), findsNothing);
+    // The rows stand in one card.
+    expect(
+      find.ancestor(
+        of: find.text(titles[0]),
+        matching: find.byType(ButleryRowGroup),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the cover with the book\'s name tops the open book', (

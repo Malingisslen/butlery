@@ -149,7 +149,14 @@ class RecipeConstraint {
   /// A `ProteinCategory` value ("fish", "poultry"); a saved weekly rule's
   /// Fisk and Kyckling (BUT-2490). The prompt parser never sets it.
   final String? proteinCategory;
+
+  /// A wish ("gärna", "helst") rather than a demand: when no dish meets it, one
+  /// that meets [demanded] takes its place.
   final bool isSoft;
+
+  /// The part of a soft constraint that was demanded, null when nothing was:
+  /// "3 vegetariska middagar, gärna italienska" is firm about vegetarian.
+  final RecipeConstraint? firm;
 
   const RecipeConstraint({
     required this.count,
@@ -161,11 +168,27 @@ class RecipeConstraint {
     this.maxTimeMinutes,
     this.proteinCategory,
     this.isSoft = false,
+    this.firm,
   });
+
+  /// What a dish must meet even when the wish cannot be: [firm], and always
+  /// every allergen, so "gärna nötfritt" never lets nuts in.
+  RecipeConstraint get demanded => isSoft
+      ? RecipeConstraint(
+          count: count,
+          dietaryFree: firm?.dietaryFree ?? const {},
+          allergenFree: {...allergenFree, ...?firm?.allergenFree},
+          requiredTags: firm?.requiredTags ?? const {},
+          excludedTags: {...excludedTags, ...?firm?.excludedTags},
+          requiredCuisines: firm?.requiredCuisines ?? const {},
+          maxTimeMinutes: firm?.maxTimeMinutes,
+          proteinCategory: firm?.proteinCategory,
+        )
+      : this;
 
   /// This constraint with the week's [diets] added and its time limit cut to
   /// [minutes] when that is shorter; a week-wide "max 20 min" never loosens a
-  /// tighter one.
+  /// tighter one. What is said about the week is demanded of a soft wish too.
   RecipeConstraint withWeek(Set<String> diets, int? minutes) =>
       RecipeConstraint(
         count: count,
@@ -181,6 +204,9 @@ class RecipeConstraint {
             : maxTimeMinutes,
         proteinCategory: proteinCategory,
         isSoft: isSoft,
+        firm: isSoft
+            ? (firm ?? RecipeConstraint(count: count)).withWeek(diets, minutes)
+            : null,
       );
 
   RecipeConstraint withCount(int count) => RecipeConstraint(
@@ -193,6 +219,7 @@ class RecipeConstraint {
     maxTimeMinutes: maxTimeMinutes,
     proteinCategory: proteinCategory,
     isSoft: isSoft,
+    firm: firm,
   );
 
   bool get isUnconstrained =>

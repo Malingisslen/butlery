@@ -19,6 +19,7 @@ import 'package:get_it/get_it.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/services/menu/dish_shortfall.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
@@ -89,6 +90,47 @@ void main() {
       await tester.tap(find.byKey(VeckomenyNoMatch.planYourselfKey));
       expect(edits, 1);
       expect(plans, 1);
+    });
+
+    testWidgets('says the fitting recipes are already in the week', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          VeckomenyNoMatch(
+            outcome: const MenuNoMatchOutcome(
+              poolSize: 90,
+              constraints: ['Vegetariskt'],
+              why: DishShortfall(offWish: 81, inWeek: 2),
+            ),
+            onEditPrompt: () {},
+            onPlanYourself: () {},
+          ),
+        ),
+      );
+
+      expect(find.text('Inga fler recept matchar'), findsOneWidget);
+      expect(find.textContaining('ligger redan i veckan'), findsOneWidget);
+      expect(find.textContaining('noll träffar'), findsNothing);
+    });
+
+    testWidgets('a wish nothing fits still says zero matches', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          VeckomenyNoMatch(
+            outcome: const MenuNoMatchOutcome(
+              poolSize: 90,
+              constraints: ['Vegetariskt'],
+              why: DishShortfall(offWish: 90),
+            ),
+            onEditPrompt: () {},
+            onPlanYourself: () {},
+          ),
+        ),
+      );
+
+      expect(find.text('Inga recept matchar'), findsOneWidget);
+      expect(find.textContaining('noll träffar'), findsOneWidget);
     });
 
     testWidgets('without read requirements the line is left out', (

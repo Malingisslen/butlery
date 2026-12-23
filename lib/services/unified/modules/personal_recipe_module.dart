@@ -4,6 +4,7 @@ import 'package:clock/clock.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:butlery/core/storage/drift/tables/sync_queue.dart';
+import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
 import 'package:butlery/core/exceptions/repository_exception.dart';
@@ -321,7 +322,11 @@ class PersonalRecipeModule {
     );
     if (currentUserId == null) return RecipeUpdateOutcome.refusedBeforeWrite;
 
-    if (!updatedRecipe.isPersonal) {
+    // The user's own recipe, shared or not (BUT-2654), but never a menu's dish
+    // of it.
+    final mine =
+        updatedRecipe.isPersonal || updatedRecipe.ownerUid == currentUserId;
+    if (!mine || updatedRecipe.isMenuDish) {
       _setError(AppLocale.current.errorCanOnlyUpdatePersonalRecipes);
       return RecipeUpdateOutcome.refusedBeforeWrite;
     }
@@ -406,6 +411,9 @@ class PersonalRecipeModule {
   /// Save a recipe directly without re-tagging or personal tag rules.
   /// Used by batch retag to avoid double-tagging and rate limiter throttling.
   Future<void> saveRecipeRaw(Recipe recipe) async {
+    if (recipe.isMenuDish) {
+      throw StateError('A menu dish is not saved as the recipe ${recipe.id}');
+    }
     await _saveToCache(recipe);
 
     final userId = _getCurrentUserId();

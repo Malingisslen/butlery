@@ -41,6 +41,12 @@ String? allergenFreeKey(String token, Lexicon lexicon) {
   return null;
 }
 
+/// Every allergen the "-fri" words of [text] keep out.
+Set<String> allergenFreeKeysIn(String text, Lexicon lexicon) => {
+  for (final word in text.split(RegExp(r'[\s\-_]+')))
+    ?allergenFreeKey(word, lexicon),
+};
+
 // Coeliac disease ("celiaki") and those who have it mean no gluten.
 const _celiacWords = {'celiaki', 'celiaker', 'celiakiker', 'celiakier'};
 

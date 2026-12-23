@@ -1115,6 +1115,7 @@ void main() {
       expect(note, contains('rate_limits'));
       expect(note, contains('counters'));
       expect(note, contains('report_throttle'));
+      expect(note, contains('member_recipes'));
     });
 
     // BUT-2243: `rate_limits` now also holds the server-written AI cost

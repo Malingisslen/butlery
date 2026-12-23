@@ -104,7 +104,28 @@ void main() {
 
   Future<bool> cached() async => await cache.loadJson('r1') != null;
 
+  Recipe shared(String ownerId) => Recipe.collaborative(
+    title: 'Delad',
+    description: '',
+    ingredients: const ['a'],
+    instructions: const ['b'],
+    mealType: 'Middag',
+    ownerId: ownerId,
+    ownerDisplayName: 'Test',
+    memberPermissions: const {},
+  );
+
+  Recipe dish() =>
+      Recipe(core: recipe.core, type: recipe.type, rev: Recipe.menuDishRev);
+
   group('saved', () {
+    test('the own shared recipe', () async {
+      expect(
+        await module().updatePersonalRecipeOutcome(shared('user-1')),
+        RecipeUpdateOutcome.saved,
+      );
+    });
+
     test('a queued update', () async {
       queueReady = true;
 
@@ -144,23 +165,20 @@ void main() {
       expect(await cached(), isFalse);
     });
 
-    test('for a recipe that is not personal', () async {
-      final shared = Recipe.collaborative(
-        title: 'Delad',
-        description: '',
-        ingredients: const ['a'],
-        instructions: const ['b'],
-        mealType: 'Middag',
-        ownerId: 'user-1',
-        ownerDisplayName: 'Test',
-        memberPermissions: const {},
-      );
-
+    test('for someone else\'s shared recipe', () async {
       expect(
-        await module().updatePersonalRecipeOutcome(shared),
+        await module().updatePersonalRecipeOutcome(shared('user-2')),
         RecipeUpdateOutcome.refusedBeforeWrite,
       );
       expect(lastError, isNotNull);
+    });
+
+    test('for a menu dish of the own recipe', () async {
+      expect(
+        await module().updatePersonalRecipeOutcome(dish()),
+        RecipeUpdateOutcome.refusedBeforeWrite,
+      );
+      expect(await cached(), isFalse);
     });
 
     test('when the rate limit refuses', () async {
@@ -264,6 +282,11 @@ void main() {
         expect(outcome, RecipeUpdateOutcome.mayHaveWritten);
       });
     });
+  });
+
+  test('a raw save of a menu dish throws and caches nothing', () async {
+    await expectLater(module().saveRecipeRaw(dish()), throwsStateError);
+    expect(await cached(), isFalse);
   });
 
   test('the bool API is true only for saved', () async {

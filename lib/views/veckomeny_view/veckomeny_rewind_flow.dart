@@ -13,6 +13,8 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
+import 'package:butlery/viewmodels/menu_viewmodel.dart';
+import 'package:butlery/widgets/menu/dish_shortfall_text.dart';
 
 /// BUT-2530: the receipt after Fyll i resten av veckan and Börja planera om,
 /// and the Ångra on it, which the automatic placement's receipt shares.
@@ -21,7 +23,7 @@ mixin VeckomenyRewindFlow<T extends StatefulWidget> on State<T> {
     required WeekAction action,
     required int placed,
     required WeeklyMenuPlan? base,
-    bool short = false,
+    MenuPartialOutcome? partial,
   }) {
     final planVm = context.read<WeeklyMenuPlanViewModel>();
     final plan = planVm.plan;
@@ -31,15 +33,18 @@ mixin VeckomenyRewindFlow<T extends StatefulWidget> on State<T> {
         : ReceiptCounts.between(base, plan);
     final replan = action == WeekAction.replan;
     final message = replan
-        ? (plan != null &&
-                  IsoWeekUtils.weekStartOf(clock.now()) ==
-                      IsoWeekUtils.weekStartOf(plan.weekStartDate)
-              ? l10n.menuReplanDoneKeptPast(counts.dishes)
-              : l10n.menuReplanDone(counts.dishes))
+        ? withWhyFew(
+            plan != null &&
+                    IsoWeekUtils.weekStartOf(clock.now()) ==
+                        IsoWeekUtils.weekStartOf(plan.weekStartDate)
+                ? l10n.menuReplanDoneKeptPast(counts.dishes)
+                : l10n.menuReplanDone(counts.dishes),
+            partial,
+          )
         : counts.dishes > 0
-        ? (short
-              ? l10n.menuFillRestShort(counts.dishes)
-              : l10n.menuFillRestAdded(counts.dishes))
+        ? (partial == null
+              ? l10n.menuFillRestAdded(counts.dishes)
+              : withWhyFew(l10n.menuFillRestShort(counts.dishes), partial))
         : counts.boxes > 0
         ? l10n.menuFillRestBoxesOnly(counts.boxes)
         : l10n.menuFillRestNothing;
@@ -57,6 +62,20 @@ mixin VeckomenyRewindFlow<T extends StatefulWidget> on State<T> {
       SnackBarUtils.showInfo(context, l10n.menuStockLunchesUnreadable);
     }
   }
+
+  /// [message] with what kept the other dishes out, when that is known.
+  String withWhyFew(String message, MenuPartialOutcome? partial) =>
+      switch (partial?.why) {
+        final why? =>
+          '$message${message.endsWith('.') ? '' : '.'} '
+              '${dishShortfallText(context.l10n, why)}',
+        null => message,
+      };
+
+  String partialPlacedText(MenuPartialOutcome partial) => withWhyFew(
+    context.l10n.menuAutoPlacedPartialToast(partial.found, partial.requested),
+    partial,
+  );
 
   /// [message] with an Ångra that brings [rewind]'s week back whole.
   void undoWeekPlacement(String message, WeekRewind rewind) {

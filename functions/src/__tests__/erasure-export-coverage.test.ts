@@ -135,6 +135,9 @@ const COVERAGE: Record<string, Coverage[]> = {
   recipe_member_permissions: [
     { decided: "does not show where the requester's uid sits on other people's documents" },
   ],
+  member_recipe_copies: [
+    { decided: "does not show where the requester's uid sits on other people's documents" },
+  ],
   household_recipe_grants: [
     { residue: ["household_recipe_grants"] },
     { decided: "does not show where the requester's uid sits on other people's documents" },
