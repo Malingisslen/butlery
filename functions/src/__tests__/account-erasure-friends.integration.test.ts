@@ -33,6 +33,8 @@ const { enforceGroupMinorMembershipCore } =
   require("../messaging/enforce-group-minor-membership") as typeof import("../messaging/enforce-group-minor-membership");
 const { collectFriendIds, eraseFriendships } =
   require("../account/cascade/friendships") as typeof import("../account/cascade/friendships");
+const { eraseSeatedBy, MAX_SEATED_GROUPS_PER_USER } =
+  require("../account/cascade/chat-group-seats") as typeof import("../account/cascade/chat-group-seats");
 const { probeFriendRows } =
   require("../account/cascade/residual-probe-friends") as typeof import("../account/cascade/residual-probe-friends");
 /* eslint-enable @typescript-eslint/no-require-imports */
@@ -225,6 +227,31 @@ async function twoRunsAtOnce(): Promise<void> {
   check("twice: the probe finds nothing", (await probeFriendRows(db, f.victim, ids)) === 0);
 }
 
+/** Above the cap the step fails instead of clipping; at the cap it finishes. */
+async function tooManySeatsDeclines(): Promise<void> {
+  const uid = `many-${RUN}`;
+  const added = `added-${RUN}`;
+  const ids = Array.from(
+    { length: MAX_SEATED_GROUPS_PER_USER + 1 }, (_, i) => `many-${RUN}-${i}`);
+  const batch = db.batch();
+  for (const id of ids) {
+    batch.set(db.doc(`chat_groups/${id}`), {
+      memberIds: [added], memberAddedBy: { [added]: uid }, seatedByUserIds: [uid],
+    });
+  }
+  await batch.commit();
+  const named = async () => (await db.collection("chat_groups")
+    .where("seatedByUserIds", "array-contains", uid).count().get()).data().count;
+
+  check("cap: one group too many is reported as not done",
+    (await eraseSeatedBy(db, uid)) === false);
+  check("cap: and nothing was rewritten", (await named()) === ids.length, await named());
+
+  await db.doc(`chat_groups/${ids[0]}`).delete();
+  check("cap: exactly at the cap the step finishes", await eraseSeatedBy(db, uid));
+  check("cap: and nobody names the user", (await named()) === 0, await named());
+}
+
 /** The backstop judges an event from before the seats were rewritten. */
 async function lateEvent(): Promise<void> {
   const f = await seed("late");
@@ -250,6 +277,7 @@ async function probes(): Promise<void> {
   );
   await wholeErasure();
   await seatsFailThenFinish();
+  await tooManySeatsDeclines();
   await twoRunsAtOnce();
   await lateEvent();
   await probes();
