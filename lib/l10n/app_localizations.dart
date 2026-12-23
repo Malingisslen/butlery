@@ -30921,12 +30921,6 @@ abstract class AppLocalizations {
   /// **'Det var ett annat {provider}-konto än det här kontot använder. Välj samma konto igen.'**
   String authProviderWrongAccount(String provider);
 
-  /// BUT-916: heading of the terms step after a new Google/Apple sign-in
-  ///
-  /// In sv, this message translates to:
-  /// **'Välkommen till Butlery'**
-  String get providerTermsTitle;
-
   /// BUT-916: line under the terms step heading
   ///
   /// In sv, this message translates to:
@@ -30956,12 +30950,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Kontot kunde inte skapas, för ingen e-postadress kom med från Google eller Apple. Försök igen.'**
   String get providerTermsNoEmail;
-
-  /// BUT-916: heading of the step that links Google/Apple to an existing password account
-  ///
-  /// In sv, this message translates to:
-  /// **'Koppla ihop'**
-  String get providerLinkTitle;
 
   /// BUT-916: body of the link step
   ///
@@ -31407,10 +31395,16 @@ abstract class AppLocalizations {
   /// **'allt du skapat'**
   String get pendingDeletionItemRecipesNote;
 
+  /// MS-19: the note under a cooked recipe, in the language's quotation marks
+  ///
+  /// In sv, this message translates to:
+  /// **'”{note}”'**
+  String cookHistoryNote(String note);
+
   /// Spår 6, v62: what is deleted
   ///
   /// In sv, this message translates to:
-  /// **'Betyg, kommentarer och cook snaps'**
+  /// **'Betyg, kommentarer och matlagningsfoton'**
   String get pendingDeletionItemRatings;
 
   /// Spår 6, v62: what is deleted, detail

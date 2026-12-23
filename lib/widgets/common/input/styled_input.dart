@@ -340,6 +340,8 @@ class StyledInput extends StatelessWidget {
        autocorrect = true,
        onSubmitted = null;
 
+  static const int _helperLines = 10;
+
   Widget? _suffix() {
     final valid = validText;
     if (valid == null || errorText != null) return suffixIcon;
@@ -400,6 +402,8 @@ class StyledInput extends StatelessWidget {
       decoration: InputDecoration(
         hintText: hint,
         helperText: helperText,
+        // Without a line limit the decorator cuts the helper to one line.
+        helperMaxLines: helperText == null ? null : _helperLines,
         error: errorText == null ? null : FieldErrorLine(errorText!),
         prefixIcon: prefixIcon,
         suffixIcon: _suffix(),

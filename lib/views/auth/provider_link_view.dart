@@ -5,13 +5,12 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/services/auth/auth_provider_flows.dart';
 import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/auth/provider_link_viewmodel.dart';
 import 'package:butlery/views/auth/mfa_challenge_view.dart';
+import 'package:butlery/widgets/auth/auth_surface.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
@@ -108,89 +107,63 @@ class _ProviderLinkContentState extends State<_ProviderLinkContent> {
   Widget build(BuildContext context) {
     final vm = context.watch<ProviderLinkViewModel>();
     final link = vm.pending;
-    final cs = Theme.of(context).colorScheme;
     final l10n = context.l10n;
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
         if (didPop && !_finished) vm.cancel();
       },
-      child: Scaffold(
-        backgroundColor: cs.surface,
-        body: SafeArea(
-          child: ButleryPageBody(
-            width: PageWidth.compact,
-            child: SingleChildScrollView(
-              padding: ButleryPageBody.margin(
-                context,
-                top: AppDimensions.space32,
-                bottom: AppDimensions.space24,
+      child: AuthSurface(
+        subtitle: link == null
+            ? ''
+            : l10n.providerLinkBody(
+                link.email,
+                AuthProviderFlows.providerName(link.provider),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    l10n.providerLinkTitle,
-                    style: AppTextStyles.headlineMedium.copyWith(
-                      color: cs.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: AppDimensions.space12),
-                  if (link != null)
-                    Text(
-                      l10n.providerLinkBody(
-                        link.email,
-                        AuthProviderFlows.providerName(link.provider),
-                      ),
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        color: cs.onSurface,
-                      ),
-                    ),
-                  const SizedBox(height: AppDimensions.space24),
-                  StyledInput(
-                    key: const ValueKey('providerLink.password'),
-                    label: l10n.authPassword,
-                    controller: _password,
-                    obscureText: _obscure,
-                    enabled: !vm.isLoading && link != null,
-                    autofillHints: const [AutofillHints.password],
-                    onSubmitted: (_) => _submit(vm),
-                    errorText: vm.error,
-                    suffixIcon: AppIconButton(
-                      icon: _obscure ? ButleryIcons.eye : ButleryIcons.eyeOff,
-                      iconSize: AppDimensions.iconSizeM,
-                      semanticLabel: _obscure
-                          ? l10n.a11yShowPassword
-                          : l10n.a11yHidePassword,
-                      onPressed: () => setState(() => _obscure = !_obscure),
-                    ),
-                  ),
-                  const SizedBox(height: AppDimensions.space24),
-                  FormButton(
-                    key: const ValueKey('providerLink.submit'),
-                    label: l10n.providerLinkSubmit,
-                    onPressed: link == null || vm.isLoading
-                        ? null
-                        : () => _submit(vm),
-                    busy: vm.isLoading,
-                    expand: true,
-                  ),
-                  const SizedBox(height: AppDimensions.space8),
-                  ButleryTextButton(
-                    label: l10n.authForgotPassword,
-                    onPressed: vm.isLoading ? null : () => _forgot(vm),
-                  ),
-                  DialogCancelButton(
-                    key: const ValueKey('providerLink.cancel'),
-                    enabled: !vm.isLoading,
-                    onPressed: () {
-                      vm.cancel();
-                      _leave(null);
-                    },
-                  ),
-                ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            StyledInput(
+              key: const ValueKey('providerLink.password'),
+              label: l10n.authPassword,
+              controller: _password,
+              obscureText: _obscure,
+              enabled: !vm.isLoading && link != null,
+              autofillHints: const [AutofillHints.password],
+              onSubmitted: (_) => _submit(vm),
+              errorText: vm.error,
+              suffixIcon: AppIconButton(
+                icon: _obscure ? ButleryIcons.eye : ButleryIcons.eyeOff,
+                iconSize: AppDimensions.iconSizeM,
+                semanticLabel: _obscure
+                    ? l10n.a11yShowPassword
+                    : l10n.a11yHidePassword,
+                onPressed: () => setState(() => _obscure = !_obscure),
               ),
             ),
-          ),
+            const SizedBox(height: AppDimensions.space24),
+            FormButton(
+              key: const ValueKey('providerLink.submit'),
+              label: l10n.providerLinkSubmit,
+              onPressed: link == null || vm.isLoading
+                  ? null
+                  : () => _submit(vm),
+              busy: vm.isLoading,
+              expand: true,
+            ),
+            const SizedBox(height: AppDimensions.space8),
+            ButleryTextButton(
+              label: l10n.authForgotPassword,
+              onPressed: vm.isLoading ? null : () => _forgot(vm),
+            ),
+            DialogCancelButton(
+              key: const ValueKey('providerLink.cancel'),
+              enabled: !vm.isLoading,
+              onPressed: () {
+                vm.cancel();
+                _leave(null);
+              },
+            ),
+          ],
         ),
       ),
     );

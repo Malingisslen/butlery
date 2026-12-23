@@ -710,7 +710,7 @@ class AppDimensions {
   static const double ratingRowAvatarSize = 34.0;
 
   /// Avatar in the rating entry header.
-  static const double ratingEntryAvatarSize = 64.0;
+  static const double ratingEntryAvatarSize = 36.0;
 
   /// Avatar in compact member rows (who-is-eating, eater chips).
   static const double familyAvatarCompactSize = 28.0;

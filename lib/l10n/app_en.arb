@@ -15821,10 +15821,6 @@
       }
     }
   },
-  "providerTermsTitle": "Welcome to Butlery",
-  "@providerTermsTitle": {
-    "description": "BUT-916: heading of the terms step after a new Google/Apple sign-in"
-  },
   "providerTermsSubtitle": "One step left before the account is created.",
   "@providerTermsSubtitle": {
     "description": "BUT-916: line under the terms step heading"
@@ -15844,10 +15840,6 @@
   "providerTermsNoEmail": "The account could not be created because no email address came from Google or Apple. Try again.",
   "@providerTermsNoEmail": {
     "description": "BUT-916 C2: the provider gave no e-mail address; retryable"
-  },
-  "providerLinkTitle": "Link accounts",
-  "@providerLinkTitle": {
-    "description": "BUT-916: heading of the step that links Google/Apple to an existing password account"
   },
   "providerLinkBody": "There is already a Butlery account for {email}. Enter your Butlery password once and {provider} is linked to the account.",
   "@providerLinkBody": {
@@ -16264,6 +16256,15 @@
   "pendingDeletionItemRecipesNote": "everything you created",
   "@pendingDeletionItemRecipesNote": {
     "description": "Spår 6, v62: what is deleted, detail"
+  },
+  "cookHistoryNote": "“{note}”",
+  "@cookHistoryNote": {
+    "description": "MS-19: the note under a cooked recipe, in the language's quotation marks",
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
   },
   "pendingDeletionItemRatings": "Ratings, comments and cook snaps",
   "@pendingDeletionItemRatings": {

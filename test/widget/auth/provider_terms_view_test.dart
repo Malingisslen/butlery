@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/services/user_service.dart';
+import 'package:butlery/widgets/auth/auth_surface.dart';
+import 'package:butlery/widgets/common/brand/butlery_lockup.dart';
 import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
 import 'package:butlery/viewmodels/auth/provider_terms_viewmodel.dart';
 import 'package:butlery/views/auth/provider_terms_view.dart';
@@ -72,7 +74,8 @@ void main() {
       'the tick', (tester) async {
     await pump(tester, _Auth(firstName: 'Malin'));
 
-    expect(find.text('Välkommen till Butlery'), findsOneWidget);
+    expect(find.byType(AuthSurface), findsOneWidget);
+    expect(find.byType(ButleryLockup), findsOneWidget);
     final field = tester.widget<EditableText>(
       find.descendant(
         of: find.byKey(const ValueKey('providerTerms.name')),

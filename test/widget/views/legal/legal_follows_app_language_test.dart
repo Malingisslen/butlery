@@ -38,7 +38,7 @@ void main() {
   final documents = <String, ({Widget view, String sv, String en})>{
     'terms': (
       view: const TermsOfServiceView(),
-      sv: 'ANVÄNDARVILLKOR',
+      sv: 'Användarvillkor för Butlery',
       en: 'TERMS OF SERVICE',
     ),
     'community guidelines': (
