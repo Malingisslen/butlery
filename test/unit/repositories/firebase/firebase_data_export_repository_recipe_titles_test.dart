@@ -30,6 +30,42 @@ class _RefusingRepository extends FirebaseDataExportRepository {
   ) async => throw error;
 }
 
+/// Stages the copy read and the recipe read of one recipe apart, and notes
+/// which were made.
+class _StagedRepository extends FirebaseDataExportRepository {
+  _StagedRepository({
+    required this.copy,
+    required this.recipe,
+    required super.firestore,
+    required super.authRepository,
+  });
+  final Object? copy;
+  final Object? recipe;
+  final reads = <String>[];
+
+  Map<String, dynamic>? _answer(String read, Object? staged) {
+    reads.add(read);
+    if (staged is Exception) throw staged;
+    return staged == null
+        ? null
+        : {
+            'core': {'title': staged},
+          };
+  }
+
+  @override
+  Future<Map<String, dynamic>?> readMemberCopyForTitle(
+    String ownerId,
+    String recipeId,
+  ) async => _answer('copy', copy);
+
+  @override
+  Future<Map<String, dynamic>?> readRecipeForTitle(
+    String ownerId,
+    String recipeId,
+  ) async => _answer('recipe', recipe);
+}
+
 /// Records the options of every document read, which the fake Firestore
 /// accepts and ignores.
 class _RecordingFirestore extends Fake implements FirebaseFirestore {
@@ -194,7 +230,7 @@ void main() {
       expect(repo.reads, 1);
     });
 
-    test('the read goes to the server, never the cache', () async {
+    test('both reads go to the server, never the cache', () async {
       // A cached copy could hold a recipe the owner has since unshared, and
       // then the rules would not decide.
       final db = _RecordingFirestore();
@@ -210,10 +246,15 @@ void main() {
             authRepository: auth,
           ).exportRecipeTitles(userId, const [
             (ownerId: 'owner-1', recipeId: 'r1'),
+            (ownerId: userId, recipeId: 'r1'),
           ]);
 
-      expect(result.titles, {'owner-1/r1': 'Kladdkaka'});
-      expect(db.reads.single?.source, Source.server);
+      // Someone else's recipe reads the copy, the own one the recipe.
+      expect(result.titles, {
+        'owner-1/r1': 'Kladdkaka',
+        '$userId/r1': 'Kladdkaka',
+      });
+      expect(db.reads.map((o) => o?.source), [Source.server, Source.server]);
     });
 
     test('another person\'s export is refused before any read', () async {
@@ -235,6 +276,89 @@ void main() {
         throwsA(anything),
       );
       expect(repo.reads, 0);
+    });
+
+    group('the members\' copy (BUT-2651)', () {
+      final refused = FirebaseException(
+        plugin: 'cloud_firestore',
+        code: 'permission-denied',
+      );
+
+      Future<({Map<String, String> titles, bool failed, List<String> reads})>
+      lookUp({Object? copy, Object? recipe, String ownerId = 'owner-1'}) async {
+        final auth = FakeAuthRepository();
+        auth.setAuthState(
+          user: FakeUser(uid: userId),
+          userId: userId,
+          isAuthenticated: true,
+        );
+        final repo = _StagedRepository(
+          copy: copy,
+          recipe: recipe,
+          firestore: firestore,
+          authRepository: auth,
+        );
+        final result = await repo.exportRecipeTitles(userId, [
+          (ownerId: ownerId, recipeId: 'r1'),
+        ]);
+        return (
+          titles: result.titles,
+          failed: result.failed,
+          reads: repo.reads,
+        );
+      }
+
+      test('the copy is read from the members\' collection', () async {
+        await firestore
+            .collection(FirestoreCollections.users)
+            .doc('owner-1')
+            .collection(FirestoreCollections.userMemberRecipes)
+            .doc('r1')
+            .set({
+              'core': {'title': 'Kladdkaka'},
+            });
+        final result = await repository.exportRecipeTitles(userId, const [
+          (ownerId: 'owner-1', recipeId: 'r1'),
+        ]);
+        expect(result.titles, {'owner-1/r1': 'Kladdkaka'});
+      });
+
+      test('a member refused the recipe gets the title of the copy', () async {
+        final result = await lookUp(copy: 'Kladdkaka', recipe: refused);
+        expect(result.titles, {'owner-1/r1': 'Kladdkaka'});
+        expect(result.failed, isFalse);
+        expect(result.reads, ['copy']);
+      });
+
+      test('a reader refused the copy gets the title of the recipe', () async {
+        final result = await lookUp(copy: refused, recipe: 'Pannkakor');
+        expect(result.titles, {'owner-1/r1': 'Pannkakor'});
+        expect(result.failed, isFalse);
+      });
+
+      test('refused both gives no title and no failure', () async {
+        final result = await lookUp(copy: refused, recipe: refused);
+        expect(result.titles, isEmpty);
+        expect(result.failed, isFalse);
+      });
+
+      test('the own recipe is read without asking for a copy', () async {
+        final result = await lookUp(recipe: 'Linssoppa', ownerId: userId);
+        expect(result.titles, {'$userId/r1': 'Linssoppa'});
+        expect(result.reads, ['recipe']);
+      });
+
+      test('a copy read that fails is our failure', () async {
+        final result = await lookUp(
+          copy: FirebaseException(
+            plugin: 'cloud_firestore',
+            code: 'unavailable',
+          ),
+          recipe: 'Pannkakor',
+        );
+        expect(result.titles, isEmpty);
+        expect(result.failed, isTrue);
+      });
     });
 
     group('a refused or failed read', () {
