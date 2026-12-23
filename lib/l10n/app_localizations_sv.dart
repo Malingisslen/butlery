@@ -14156,9 +14156,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get ingredientSearchTitle => 'Sök med ingredienser';
-
-  @override
   String get ingredientSearchHint => 'lägg till …';
 
   @override
@@ -17457,6 +17454,17 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get hemTonight => 'Ikväll';
+
+  @override
+  String get hemEmptyArchiveBody => 'Färdiga recept att spara';
+
+  @override
+  String get hemSortedRandom => 'Slumpad ordning';
+
+  @override
+  String hemSortedBy(String sort) {
+    return 'Sorterat på $sort';
+  }
 
   @override
   String hemLibraryHeading(int count) {

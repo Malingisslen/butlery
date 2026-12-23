@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -48,6 +47,7 @@ class RecipeShelf extends StatelessWidget {
             ),
             child: SectionHeading(title!),
           ),
+        const SizedBox(height: AppDimensions.space12),
         SizedBox(
           // The card title takes two lines and grows with the text size.
           height:
@@ -57,7 +57,7 @@ class RecipeShelf extends StatelessWidget {
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(
-              horizontal: AppDimensions.space16,
+              horizontal: AppDimensions.space12,
             ),
             itemCount: recipes.length,
             itemBuilder: (context, index) {
@@ -69,8 +69,7 @@ class RecipeShelf extends StatelessWidget {
             },
           ),
         ),
-        const SizedBox(height: AppDimensions.space8),
-        const ButleryDivider(spacing: 1),
+        const SizedBox(height: AppDimensions.space12),
       ],
     );
   }
@@ -88,19 +87,25 @@ class _ShelfCard extends StatelessWidget {
     final thumbnail = recipe.displayThumbnailUrl;
 
     return Padding(
-      padding: const EdgeInsetsDirectional.only(end: AppDimensions.space8),
+      padding: const EdgeInsetsDirectional.only(end: AppDimensions.space12),
       child: ButleryTapTarget(
         semanticLabel: context.l10n.a11yShelfRecipeOpen,
         onTap: onTap,
         child: SizedBox(
-          width: AppDimensions.imageSizeThumbnail + AppDimensions.space16,
+          width: AppDimensions.thumbnailLargeSize,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: AppDimensions.imageSizeThumbnail + AppDimensions.space16,
+                width: AppDimensions.thumbnailLargeSize,
                 height: AppDimensions.imageSizeThumbnail,
-                color: cs.surfaceContainerHighest,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: cs.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(
+                    AppDimensions.radiusCard,
+                  ),
+                ),
                 child: thumbnail != null
                     ? SimpleImageWidget(
                         imageUrl: thumbnail,
@@ -115,7 +120,7 @@ class _ShelfCard extends StatelessWidget {
               const SizedBox(height: AppDimensions.space4),
               Text(
                 recipe.title,
-                style: AppTextStyles.labelSmall.copyWith(
+                style: AppTextStyles.labelMedium.copyWith(
                   color: cs.onSurface,
                 ),
                 maxLines: 2,

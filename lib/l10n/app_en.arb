@@ -9520,7 +9520,6 @@
       }
     }
   },
-  "ingredientSearchTitle": "Search by ingredients",
   "ingredientSearchHint": "add …",
   "ingredientSearchButton": "Search recipes",
   "ingredientSearchChip": "By ingredients",
@@ -12698,6 +12697,15 @@
   "hemTonight": "Tonight",
   "@hemTonight": {
     "description": "HEM-HERO: Hem. Label of the hero card when today's dinner slot is filled."
+  },
+  "hemEmptyArchiveBody": "Ready-made recipes to save",
+  "@hemEmptyArchiveBody": {"description": "Empty Hem: the row to Butlery's archive"},
+  "hemSortedRandom": "Random order",
+  "@hemSortedRandom": {"description": "Under Dina recept on Hem when shuffled"},
+  "hemSortedBy": "Sorted by {sort}",
+  "@hemSortedBy": {
+    "description": "Under Dina recept on Hem: the chosen sorting",
+    "placeholders": {"sort": {"type": "String"}}
   },
   "hemLibraryHeading": "Your recipes · {count}",
   "@hemLibraryHeading": {

@@ -11,11 +11,7 @@
 /// week's plan for tonight stand above the library
 /// in `lib/views/hem/`; an empty library is Hem's empty state.
 ///
-/// Q6-16 = B (produktbeslut 2026-09-27b): Hem has no top bar. The greeting
-/// is at the top, under the offline banner, and "Välj", the ingredient
-/// search and the grid/list toggle are in the library's header row
-/// (MinaReceptLibraryHeader), which also carries selection mode (B-46 on
-/// Hem).
+/// Q6-16 = B (produktbeslut 2026-09-27b): Hem has no top bar.
 ///
 /// BUT-441: facade pattern. Per-recipe rendering, empty/onboarding states,
 /// discovery shelves, selection-mode AppBar, and filter-chip helpers live
@@ -102,7 +98,6 @@ import 'package:butlery/views/mina_recept/empty_state_widgets.dart';
 import 'package:butlery/views/mina_recept/filter_chip_helpers.dart';
 import 'package:butlery/views/mina_recept/library_header_row.dart';
 import 'package:butlery/views/mina_recept/recipe_card_widget.dart';
-import 'package:butlery/views/mina_recept/selection_app_bar.dart';
 import 'package:butlery/views/mina_recept/selection_box.dart';
 
 /// BUT-403 identifier scheme for this view (browser a11y tree hooks):
@@ -434,9 +429,8 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
     // Q6-16 = B (produktbeslut 2026-09-27b, after the prototype): no top
     // bar. The profile avatar it carried stays on Mer (MoreView), and the
     // offline icon's news is the offline banner, which stays at the top
-    // (P3). Välj, the ingredient search, the toggle and selection mode are
-    // in the library's header row (_buildLibrary).
-    return Scaffold(
+    // (P3).
+    final scaffold = Scaffold(
       bottomNavigationBar: viewModel.isSelectionMode
           ? MinaReceptSelectionBox(viewModel: viewModel)
           : null,
@@ -495,10 +489,17 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
         ),
       ),
     );
+    return PopScope(
+      canPop: !viewModel.isSelectionMode,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) viewModel.clearSelection();
+      },
+      child: scaffold,
+    );
   }
 
-  /// The pinned part of the library under the Hem section: the switch, the
-  /// header row and search.
+  /// The pinned part of the library under the Hem section: the switch and
+  /// the search row (HM-21).
   Widget _buildLibrary(
     BuildContext context, {
     required RecipeListViewModel viewModel,
@@ -520,15 +521,7 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
       mainAxisSize: MainAxisSize.min,
       children: [
         ?librarySwitch,
-        // Q6-16 = B: the library's own header row under the Ikväll band,
-        // "Dina recept · N" with Välj, the ingredient search and the
-        // toggle; in selection mode Avbryt (B-46 on Hem).
-        if (viewModel.isSelectionMode || !libraryEmpty)
-          MinaReceptLibraryHeader(
-            viewModel: viewModel,
-            actions: minaReceptRootActions(context, viewModel),
-          ),
-        if (!viewModel.isSelectionMode && !libraryEmpty) ...[
+        if (!libraryEmpty) ...[
           SearchFilterWidget(
             searchQuery: viewModel.searchQuery,
             onSearchChanged: viewModel.updateSearch,
@@ -559,6 +552,16 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
             // panel — the prefs drive the allergen/dietary filters above.
             onManageFoodPreferences: () =>
                 Navigator.of(context).pushNamed(Routes.settingsAllergens),
+            besideField: AppIconButton(
+              tintedSquare: true,
+              icon: viewModel.isGridView
+                  ? ButleryIcons.list
+                  : ButleryIcons.grid,
+              semanticLabel: viewModel.isGridView
+                  ? context.l10n.viewModeList
+                  : context.l10n.viewModeGrid,
+              onPressed: viewModel.toggleViewMode,
+            ),
             searchHistory: viewModel.searchHistory,
             onHistoryTap: (query) => viewModel.updateSearch(query),
             onHistoryRemove: viewModel.removeFromSearchHistory,
@@ -576,10 +579,9 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
   }
 
   /// The quick chips scroll with the cards;
-  /// only the switch, the header row and the search field stay pinned, so the
-  /// pinned part cannot grow past the screen at large text sizes.
+  /// only the switch and the search row stay pinned, so the pinned part cannot
+  /// grow past the screen at large text sizes.
   List<Widget> _libraryExtras(RecipeListViewModel viewModel) {
-    if (viewModel.isSelectionMode) return const [];
     return [
       SliverToBoxAdapter(
         child: Selector<UserService, Set<String>>(
@@ -612,6 +614,19 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
       ),
     ];
   }
+
+  // While selecting it stays in view, so "Klar" is never scrolled away.
+  Widget _libraryHeading(RecipeListViewModel viewModel) =>
+      viewModel.isSelectionMode
+      ? PinnedHeaderSliver(
+          child: ColoredBox(
+            color: Theme.of(context).colorScheme.surface,
+            child: MinaReceptLibraryHeader(viewModel: viewModel),
+          ),
+        )
+      : SliverToBoxAdapter(
+          child: MinaReceptLibraryHeader(viewModel: viewModel),
+        );
 
   void _handleDeleteWithUndo(RecipeListViewModel viewModel, Recipe recipe) {
     if (!mounted) return;
@@ -708,7 +723,12 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
       final libraryIsEmpty =
           viewModel.searchQuery.isEmpty && !viewModel.hasActiveFilters;
       return HemLibraryScroll.boxBody(
-        leading: libraryIsEmpty ? const [] : _libraryExtras(viewModel),
+        leading: libraryIsEmpty
+            ? const []
+            : [
+                ..._libraryExtras(viewModel),
+                if (viewModel.isSelectionMode) _libraryHeading(viewModel),
+              ],
         libraryIsEmpty
             ? const HemEmptyState()
             : StateWidget.noSearchResults(
@@ -788,6 +808,7 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
                 seasonalHeroService: _seasonalHeroService,
               ),
             ),
+          _libraryHeading(viewModel),
           if (viewModel.isGridView)
             _buildRecipeGrid(
               context,
@@ -795,11 +816,9 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
               recipes: recipes,
             )
           else if (Breakpoints.isMobile(context))
-            // Rows draw their own hairline, so
-            // on a phone they stand edge to edge.
             SliverResponsiveListGrid<Recipe>(
               items: recipes,
-              spacing: 0,
+              spacing: AppDimensions.space8,
               padding: AppDimensions.responsiveContentPadding(context),
               animate: true,
               itemBuilder: (context, recipe) => MinaReceptRecipeCard(
@@ -865,42 +884,3 @@ Widget minaReceptSectionError(
   actionLabel: context.l10n.commonRetry,
   onAction: onRetry,
 );
-
-/// The library header row's actions outside selection mode (Q6-16 = B:
-/// they were the top bar's, and Hem has none).
-///
-/// "Välj" comes first, as on the other five surfaces
-/// and is
-/// left out under two recipes. Then the ingredient search and the grid/list
-/// toggle. The top bar's offline icon is not carried over: the offline
-/// banner at the top of Hem says the same.
-@visibleForTesting
-List<Widget> minaReceptRootActions(
-  BuildContext context,
-  RecipeListViewModel viewModel,
-) {
-  return [
-    // Long-press stays as a shortcut, never the only way in. Outside a bar
-    // the row gives no colour, so Välj takes text.primary itself.
-    ...buildMinaReceptSelectEntry(
-      context,
-      viewModel,
-      foregroundColor: Theme.of(context).colorScheme.onSurface,
-    ),
-    // BUT-977: surface the pantry-match IngredientSearchView power
-    // feature (previously only reachable via Cmd+K). Distinct
-    // kitchen icon so it doesn't read as the in-list text filter.
-    AppIconButton(
-      icon: ButleryIcons.refrigerator,
-      semanticLabel: context.l10n.ingredientSearchTitle,
-      onPressed: () => Navigator.of(context).pushNamed(Routes.ingredientSearch),
-    ),
-    AppIconButton(
-      icon: viewModel.isGridView ? ButleryIcons.list : ButleryIcons.grid,
-      semanticLabel: viewModel.isGridView
-          ? context.l10n.viewModeList
-          : context.l10n.viewModeGrid,
-      onPressed: viewModel.toggleViewMode,
-    ),
-  ];
-}

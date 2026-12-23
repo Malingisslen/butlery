@@ -22,7 +22,6 @@ import 'package:butlery/viewmodels/recipe_list_viewmodel.dart';
 import 'package:butlery/viewmodels/shopping/shopping_selection_manager.dart';
 import 'package:butlery/views/mina_recept/selection_app_bar.dart';
 import '../../infrastructure/helpers/mina_recept_selection_bar.dart';
-import 'package:butlery/views/mina_recept_view.dart';
 import 'package:butlery/widgets/common/butlery_top_bar.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/selection_bulk_bar.dart';
@@ -276,37 +275,6 @@ void main() {
       verify(() => viewModel.startSelection()).called(1);
     });
 
-    // B-46: the entry sits in Mina recept's own bar, first among its
-    // actions like on the other surfaces
-    Future<List<Widget>> rootActions(WidgetTester tester) async {
-      late List<Widget> result;
-      when(() => viewModel.isGridView).thenReturn(false);
-      await tester.pumpWidget(
-        _app(
-          Builder(
-            builder: (context) {
-              result = minaReceptRootActions(context, viewModel);
-              return const SizedBox.shrink();
-            },
-          ),
-        ),
-      );
-      return result;
-    }
-
-    testWidgets('the Mina recept bar carries "Välj" first from two recipes', (
-      tester,
-    ) async {
-      final stubbed = [_recipe('r1'), _recipe('r2')];
-      when(() => viewModel.recipes).thenReturn(stubbed);
-      when(() => viewModel.matchingCount).thenReturn(stubbed.length);
-      when(() => viewModel.libraryTotal).thenReturn(stubbed.length);
-
-      final actions = await rootActions(tester);
-      expect(actions.first, isA<ButlerySelectButton>());
-      expect(actions.first.key, const ValueKey('mina-recept-select-enter'));
-    });
-
     testWidgets('"Välj" follows the matching recipes, not the loaded page', (
       tester,
     ) async {
@@ -314,23 +282,8 @@ void main() {
       when(() => viewModel.matchingCount).thenReturn(120);
       when(() => viewModel.libraryTotal).thenReturn(120);
 
-      final actions = await rootActions(tester);
-      expect(actions.first, isA<ButlerySelectButton>());
-    });
-
-    testWidgets('the Mina recept bar has no "Välj" with one recipe', (
-      tester,
-    ) async {
-      final stubbed = [_recipe('r1')];
-      when(() => viewModel.recipes).thenReturn(stubbed);
-      when(() => viewModel.matchingCount).thenReturn(stubbed.length);
-      when(() => viewModel.libraryTotal).thenReturn(stubbed.length);
-
-      final actions = await rootActions(tester);
-      expect(actions.whereType<ButlerySelectButton>(), isEmpty);
-      // The ingredient search and the grid/list toggle. Q6-16 = B: the
-      // offline icon went with the top bar; Hem's offline banner says it.
-      expect(actions, hasLength(2));
+      expect(await entry(tester), hasLength(1));
+      expect(find.text('Välj'), findsOneWidget);
     });
 
     Future<void> pumpBox(WidgetTester tester) async {

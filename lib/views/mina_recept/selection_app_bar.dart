@@ -45,14 +45,14 @@ import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/list/butlery_list_sheet.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
 
-/// "Avbryt", which leaves selection mode, in Hem's library header row.
+/// "Klar", which leaves selection mode, in Hem's recipe heading (HM-32).
 Widget buildMinaReceptSelectionCancel(
   BuildContext context,
   RecipeListViewModel viewModel,
 ) {
   return ButleryTextButton(
     key: const ValueKey('mina-recept-selection-cancel'),
-    label: context.l10n.commonCancel,
+    label: context.l10n.commonDone,
     onPressed: viewModel.clearSelection,
     dense: true,
   );
