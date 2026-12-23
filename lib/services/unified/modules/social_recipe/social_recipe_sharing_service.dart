@@ -49,8 +49,10 @@ class SocialRecipeSharingService extends BaseService with UserContextMixin {
 
   /// BUT-1503: bounded self-heal for the idempotent secondary `shared_recipes`
   /// write. Attempts include the first try; backoff grows linearly per attempt.
+  /// The waits add up to the 3 s `firestore.rules` requires between two new
+  /// `shared_content` rows, so several recipes shared in a row all land.
   static const int _maxSecondaryWriteAttempts = 3;
-  static const Duration _secondaryWriteBackoff = Duration(milliseconds: 150);
+  static const Duration _secondaryWriteBackoff = Duration(seconds: 1);
   static final ContentFilterService _wordFilter = ContentFilterService();
 
   final String? Function() _getCurrentUserId;
@@ -218,6 +220,11 @@ class SocialRecipeSharingService extends BaseService with UserContextMixin {
           // unconditionally. Checked, because an earlier version of this comment
           // claimed otherwise.
           if (userId == currentUserId) continue;
+          // Sharing a recipe again never takes away what a member may do.
+          final current = updatedPermissions[userId];
+          if (current != null && current.canEdit && !permission.canEdit) {
+            continue;
+          }
           updatedPermissions[userId] = permission;
         }
 

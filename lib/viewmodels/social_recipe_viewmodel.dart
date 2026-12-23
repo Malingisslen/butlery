@@ -199,18 +199,12 @@ class SocialRecipeViewModel extends ChangeNotifier {
     required String recipeId,
     required List<String> memberIds,
     required Map<String, String> memberDisplayNames,
-    String? collaborativeDescription,
-    bool allowGuestViewing = false,
-    bool allowMemberInvites = true,
     List<String>? categoryIds,
   }) async {
     return await _recipeService.social.shareRecipe(
       recipeId: recipeId,
       memberIds: memberIds,
       memberDisplayNames: memberDisplayNames,
-      collaborativeDescription: collaborativeDescription,
-      allowGuestViewing: allowGuestViewing,
-      allowMemberInvites: allowMemberInvites,
       categoryIds: categoryIds,
     );
   }

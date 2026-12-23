@@ -2301,9 +2301,6 @@ class FakeSocialRecipeOperations extends Fake
     required String recipeId,
     required List<String> memberIds,
     required Map<String, String> memberDisplayNames,
-    String? collaborativeDescription,
-    bool allowGuestViewing = false,
-    bool allowMemberInvites = true,
     List<String>? categoryIds,
   }) async => _shouldSucceed ? 'shared-$recipeId' : null;
 
@@ -2312,18 +2309,6 @@ class FakeSocialRecipeOperations extends Fake
     required String collaborativeRecipeId,
     String? newTitle,
   }) async => _shouldSucceed ? 'personal-$collaborativeRecipeId' : null;
-
-  @override
-  Future<String?> duplicateAndShareRecipe({
-    required String recipeId,
-    required List<String> memberIds,
-    required Map<String, String> memberDisplayNames,
-    String? newTitle,
-    String? collaborativeDescription,
-    bool allowGuestViewing = false,
-    bool allowMemberInvites = true,
-    List<String>? categoryIds,
-  }) async => 'duplicate-shared-$recipeId';
 
   // ===== MEMBER MANAGEMENT =====
 

@@ -786,8 +786,6 @@ void main() {
         "lib/services/import/pipelines/tiktok_pipeline.dart::String title = match.group(1) ?? match.group(0) ?? '';",
         "lib/services/group_shared_content_service.dart::sharedByUserId: data['sharedByUserId'] ?? '',",
         "lib/services/import/llm/llm_enhancement_service.dart::final text = partial.extractedText ?? partial.rawHtml ?? '';",
-        "lib/services/unified/operations/modules/recipe_sharing_manager.dart::'description': recipeData.description ?? '',",
-        "lib/services/unified/operations/modules/recipe_sharing_manager.dart::'mealType': recipeData.mealType ?? '',",
         "lib/services/import/file_import_strategy.dart::json['source_url'] as String? ?? json['source'] as String? ?? '',",
         "lib/services/import/file_import_strategy.dart::'rating': '\${json['rating'] ?? ''}',",
         "lib/repositories/firebase/firebase_deeplink_repository.dart::String getId(Map<String, dynamic> entity) => entity['id'] ?? '';",
