@@ -82,6 +82,7 @@ class _FakeUnifiedRecipeService extends UnifiedRecipeService {
     required super.trashRepository,
     required super.sharedRecipeRepository,
     required super.findFriendGroup,
+    required super.shareRecipe,
     super.getOfflineService,
     super.getTaggingService,
     super.getPersonalTagService,
@@ -174,6 +175,12 @@ void main() {
         trashRepository: mocks.FakeTrashRepository(),
         sharedRecipeRepository: _MockFirebaseSharedRecipeRepository(),
         findFriendGroup: (_) => null,
+        shareRecipe:
+            ({
+              required recipeId,
+              required friendIds,
+              required groupIds,
+            }) async => true,
         getOfflineService: () => mockOfflineService,
         getTaggingService: () => mockTaggingService,
         getPersonalTagService: () => mockPersonalTagService,

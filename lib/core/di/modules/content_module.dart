@@ -16,6 +16,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 // Core interfaces
+import 'package:butlery/services/unified/modules/social_recipe/social_recipe_coordinator.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/di/interfaces/di_module.dart';
@@ -307,6 +308,13 @@ class ContentModule implements DIModule {
         sharedRecipeRepository: app<FirebaseSharedRecipeRepository>(),
         findFriendGroup: (groupId) =>
             container<UnifiedFriendsService>().getCategoryByIdInternal(groupId),
+        shareRecipe:
+            ({required recipeId, required friendIds, required groupIds}) =>
+                container<SocialRecipeCoordinator>().shareRecipeForReading(
+                  recipeId: recipeId,
+                  friendIds: friendIds,
+                  groupIds: groupIds,
+                ),
         commentsRepository: app.isRegistered<CommentsRepository>()
             ? app<CommentsRepository>()
             : null,

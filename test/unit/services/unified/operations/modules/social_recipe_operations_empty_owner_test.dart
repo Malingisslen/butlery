@@ -11,7 +11,6 @@ import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/user_service.dart';
-import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/repositories/firestore_repository.dart';
 import 'package:butlery/services/unified/operations/social_recipe_operations.dart';
 
@@ -63,14 +62,18 @@ void main() {
       getCurrentUserDisplayName: () => 'Me',
       getRecipes: () => [recipe],
       updateRecipe: (_) async => true,
-      createCollaborativeRecipe: mockParent.createCollaborativeRecipe,
+      shareRecipe:
+          ({
+            required recipeId,
+            required friendIds,
+            required groupIds,
+          }) async => true,
       createPersonalRecipe: mockParent.createRecipeFrom,
       ratingsRepository: MockRatingsRepository(),
       firestoreRepository:
           app_provider.ServiceLocator.get<FirestoreRepository>(),
       analyticsService: TestServiceLocator.get<AnalyticsService>(),
       notificationService: null,
-      permissionService: TestServiceLocator.get<PermissionService>(),
       userService: TestServiceLocator.get<UserService>(),
       activityFeedService: FakeActivityFeedService(),
       commentsRepository: null,

@@ -239,10 +239,10 @@ void main() {
       },
     );
 
-    /// BUT-1152: re-adding an existing member must preserve the original
-    /// addedAt; overwriting it with `now` reordered the member list.
+    /// BUT-1152, BUT-2649: `firestore.rules` has no update on a member row, so
+    /// sharing again with someone who has it must not write the row.
     test(
-      'addMember on existing member preserves addedAt',
+      'addMember leaves an existing member row as it is',
       () async {
         final firestore = FakeFirebaseFirestore();
         final repo = _repo(firestore);
@@ -256,16 +256,15 @@ void main() {
           role: 'viewer',
         );
 
-        final firstAddedAt =
+        final first =
             (await firestore
                     .collection('shared_content')
                     .doc(_listId)
                     .collection('members')
                     .doc('friend-1')
                     .get())
-                .data()?['addedAt'];
+                .data();
 
-        // Re-add the same member (e.g. role bump / re-share).
         await repo.addMember(
           _listId,
           'friend-1',
@@ -280,16 +279,7 @@ void main() {
             .collection('members')
             .doc('friend-1')
             .get();
-        expect(
-          memberDoc.data()?['addedAt'],
-          firstAddedAt,
-          reason: 'original addedAt must survive a re-add',
-        );
-        expect(
-          memberDoc.data()?['role'],
-          'editor',
-          reason: 'metadata (role) still updates on re-add',
-        );
+        expect(memberDoc.data(), first);
 
         final counter = await firestore
             .collection('users')

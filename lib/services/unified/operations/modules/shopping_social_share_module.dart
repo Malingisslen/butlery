@@ -103,8 +103,7 @@ class ShoppingSocialShareModule {
         'sharedByDisplayName': sharedByDisplayName,
         'sharedByAvatarUrl': _userService.profileAvatarUrl,
         'sharedAt': FieldValue.serverTimestamp(),
-        // Same list under the spelling `firestore.rules` and the
-        // GDPR export both speak — see the note in `recipe_sharing_manager`.
+        // The spelling `firestore.rules` and the GDPR export both read.
         'sharedToUserIds': friendIds,
         'isActive': true,
         'listType': 'shopping_list_shared',

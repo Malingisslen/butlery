@@ -429,20 +429,8 @@ void main() {
       });
     });
 
-    /// BUT-1797. This is the branch the FIRST group-share path lands on:
-    /// `GroupRecipeSelectionViewModel` → `RecipeSharingManager` → here, whenever
-    /// the recipe being shared is still personal. Nothing else in the repo
-    /// passes `categoryIds` this far, so without these the whole group-share
-    /// leg of the feature ships on an untested code path — which is how the
-    /// parameter came to be silently dropped one layer up in the first place.
     group('Group provenance (BUT-1797)', () {
       test('a group containing only the creator adds no revocable row', () async {
-        // The MORE important of the two solo-group sites, and the one that
-        // shipped unpinned: `RecipeSharingManager` only reaches
-        // `_grantAccessOnReshare` when the recipe is ALREADY collaborative. A
-        // first-time group share of a personal recipe — the ordinary case —
-        // comes down this path instead.
-        //
         // With a roster of just the creator, the loop skips them, so nobody is
         // granted. Writing the raw `groupIds` into `categoryIds` would then put a
         // revoke row in the panel matching no member's grant: `removeGroup`
