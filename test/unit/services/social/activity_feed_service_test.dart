@@ -18,6 +18,7 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/social/activity_event.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/repositories/interfaces/activity_event_repository.dart';
@@ -27,6 +28,7 @@ import 'package:butlery/services/social/activity_feed_service.dart';
 
 import '../../../test_support/base_unit_test.dart';
 import '../../../infrastructure/di/test_service_locator.dart';
+import '../../../infrastructure/factories/recipe_factory.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 
 /// Records `addEvent` writes without sending. Tests assert against
@@ -120,6 +122,132 @@ void main() {
   tearDown(() async {
     BaseUnitTest.resetMocks();
     await TestServiceLocator.reset();
+  });
+
+  group('cooked rows (BUT-2647)', () {
+    final cookedAt = DateTime(2026, 12, 22, 18, 30);
+    late _RuleFaithfulRepo rows;
+
+    Recipe recipe({
+      String createdBy = 'actor-1',
+      List<String> imageUrls = const ['https://recept.example/soppa.jpg'],
+    }) => RecipeFactory.build(
+      id: 'r1',
+      title: 'Soppa',
+      createdBy: createdBy,
+      imageUrls: imageUrls,
+    );
+
+    Future<void> photo({DateTime? at}) => service.emitCookedPhotos(
+      recipeId: 'r1',
+      recipeTitle: 'Soppa',
+      cookedAt: at ?? cookedAt.add(const Duration(minutes: 5)),
+      photoUrls: const ['p1', 'p2'],
+      caption: 'Mums',
+    );
+
+    setUp(() {
+      rows = _RuleFaithfulRepo();
+      service = makeService(rows);
+      when(
+        () => userService.currentUserProfile,
+      ).thenReturn(_profile(shareActivityToFeed: true));
+    });
+
+    test('a cook carries the title and the own picture, never a rating or a '
+        'note', () async {
+      final rated = recipe().copyWith(rating: 5.0);
+      expect(await service.emitCooked(rated, cookedAt: cookedAt), isTrue);
+
+      final row = rows.stored.values.single;
+      expect(row.type, ActivityEventType.cooked);
+      expect(row.recipeTitle, 'Soppa');
+      expect(row.createdAt, cookedAt);
+      expect(row.toFirestore().keys.toSet(), {
+        'actorId',
+        'actorDisplayName',
+        'type',
+        'recipeId',
+        'recipeTitle',
+        'extraData',
+        'createdAt',
+      });
+      expect(row.extraData, {
+        'recipeImageUrl': 'https://recept.example/soppa.jpg',
+      });
+    });
+
+    test("someone else's recipe goes out without its picture", () async {
+      await service.emitCooked(recipe(createdBy: 'other'), cookedAt: cookedAt);
+      expect(rows.stored.values.single.extraData, isEmpty);
+    });
+
+    test('a photo after the mark lands on the same row', () async {
+      await service.emitCooked(recipe(), cookedAt: cookedAt);
+      await photo();
+
+      final row = rows.stored.values.single;
+      expect(row.createdAt, cookedAt);
+      expect(row.photoUrls, ['p1', 'p2']);
+      expect(row.caption, 'Mums');
+    });
+
+    test('a mark after the photo makes no second row and keeps the photo, and '
+        'answers false', () async {
+      await photo();
+      final wrote = await service.emitCooked(
+        recipe(),
+        cookedAt: cookedAt.add(const Duration(hours: 1)),
+      );
+
+      expect(wrote, isFalse);
+      expect(rows.stored.values.single.photoUrls, ['p1', 'p2']);
+    });
+
+    test('the next day is a new row', () async {
+      await service.emitCooked(recipe(), cookedAt: cookedAt);
+      await service.emitCooked(
+        recipe(),
+        cookedAt: cookedAt.add(const Duration(days: 1)),
+      );
+      expect(rows.stored, hasLength(2));
+    });
+
+    test('Ångra removes the row, photo included, also when the feed has been '
+        'turned off since', () async {
+      await service.emitCooked(recipe(), cookedAt: cookedAt);
+      await photo();
+      when(
+        () => userService.currentUserProfile,
+      ).thenReturn(_profile(shareActivityToFeed: false));
+
+      await service.retractCooked('r1', cookedAt: cookedAt);
+      expect(rows.stored, isEmpty);
+    });
+
+    for (final (name, profile) in [
+      ('the feed', _profile(shareActivityToFeed: false)),
+      (
+        'cooked rows',
+        _profile(
+          shareActivityToFeed: true,
+          activityFeedEventTypes: const {'cooked': false},
+        ),
+      ),
+    ]) {
+      test(
+        'a user who turned off $name sends neither cook nor photo',
+        () async {
+          when(() => userService.currentUserProfile).thenReturn(profile);
+          expect(
+            await service.emitCooked(recipe(), cookedAt: cookedAt),
+            isFalse,
+          );
+          await photo();
+          expect(rows.stored, isEmpty);
+        },
+      );
+    }
   });
 
   group('emitEvent privacy enforcement (BUT-906)', () {
@@ -397,5 +525,43 @@ class _ThrowingActivityRepo extends Fake implements ActivityEventRepository {
   @override
   Future<void> addEvent(ActivityEvent event) async {
     throw StateError('write failed');
+  }
+}
+
+/// Answers as `firestore.rules` does for `activity_events`, run against the
+/// emulator 2026-12-22: `createdAt` of a stored event cannot change, and an
+/// event that is not there can be neither updated nor deleted.
+class _RuleFaithfulRepo extends Fake implements ActivityEventRepository {
+  final Map<String, ActivityEvent> stored = {};
+
+  @override
+  Future<void> addEvent(ActivityEvent event) async {
+    final there = stored[event.id];
+    if (there != null && there.createdAt != event.createdAt) {
+      throw StateError('permission-denied');
+    }
+    stored[event.id] = event;
+  }
+
+  @override
+  Future<bool> updateExtraData(ActivityEvent event) async {
+    final there = stored[event.id];
+    if (there == null) return false;
+    stored[event.id] = ActivityEvent(
+      id: there.id,
+      actorId: there.actorId,
+      actorDisplayName: there.actorDisplayName,
+      type: there.type,
+      recipeId: there.recipeId,
+      recipeTitle: there.recipeTitle,
+      extraData: event.extraData,
+      createdAt: there.createdAt,
+    );
+    return true;
+  }
+
+  @override
+  Future<void> removeEvent(String eventId) async {
+    if (stored.remove(eventId) == null) throw StateError('permission-denied');
   }
 }

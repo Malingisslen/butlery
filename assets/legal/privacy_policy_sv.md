@@ -1,7 +1,7 @@
 # Integritetspolicy för Butlery
 
 **Senast uppdaterad:** 23 december 2026
-**Version:** 1.67
+**Version:** 1.68
 
 ---
 
@@ -36,7 +36,7 @@ Vi samlar in följande typer av personuppgifter när du använder Butlery:
 - **Innehåll du skapar:** Recept, menyer, inköpslistor, kommentarer, betyg
 - **Sociala funktioner:** Vänner, delningar, meddelanden
 - **Delningslänkar:** När du delar ett recept eller en inköpslista med en länk, eller bjuder in en vän med en länk, skapar vi en kortlänk. Den sparar ditt användar-id, länkadressen (som också innehåller ditt användar-id) och när länken skapades. Kortlänken raderas automatiskt efter 14 dagar, och när du raderar kontot. Dina kortlänkar ingår i dataexporten. En länk du redan har skickat kan vi inte ta tillbaka från mottagaren.
-- **Lagade recept:** När du trycker på ”Lagad i dag” sparar vi vilket recept det gällde och när. Efter lagningen kan du också skriva ett betyg från 1 till 5 och en anteckning, och de sparas på den lagningen. Dina lagade recept, betyg och anteckningar ser bara du. De delas inte med vänner eller andra, och ingår i dataexporten. De raderas när du raderar kontot.
+- **Lagade recept:** När du trycker på ”Lagad i dag” sparar vi vilket recept det gällde och när. Efter lagningen kan du också skriva ett betyg från 1 till 5 och en anteckning, och de sparas på den lagningen. Betyget och anteckningen ser bara du. När du markerar ett recept som lagat ser dina vänner det i sitt flöde: ditt namn, receptets namn, tiden och receptets bild om receptet är ditt eget. Lägger du till en matbild syns även den i flödet, om du inte väljer ”Bara jag”. Ångrar du direkt efteråt tas det bort ur flödet. Stänger du av ”Visa min aktivitet i vänners flöde” i din profil visas inget nytt där. Allt detta ingår i dataexporten och raderas när du raderar kontot.
 - **Fasta dagar:** Om du sparar en fast dag i veckomenyn, till exempel fisk på måndagar, sparar vi veckodagen, måltiden, vilken sorts mat eller kväll du valde och om den är pausad. Det används bara för att välja recept till din veckomeny. De fasta dagarna ser bara du, de ingår i dataexporten och raderas när du tar bort dem eller raderar kontot.
 - **Gruppens fasta dagar:** En grupps admin kan spara fasta dagar för gruppens veckomeny, till exempel tacos på fredagar. Vi sparar veckodagen, måltiden, vilken sorts mat eller kväll som valts och om regeln är pausad, men inte vem som sparade den. Alla i gruppen ser gruppens fasta dagar. Appen lägger inte in några rätter själv. När någon väljer en rätt ur sina egna recept kan det synas i veckomenyns historik vem som valde den. De fasta dagarna ingår i dataexporten och tas bort när adminen tar bort dem eller när gruppen tas bort.
 - **Sparade önskemål i veckomenyn:** Om du sparar ett önskemål för veckomenyn, till exempel ”Barnvänliga middagar, inget starkt”, sparar vi namnet och texten du skrev. Vi sparar också ditt senaste önskemål så att du kan välja ”Som förra veckan”. Texten är fri, så den kan innehålla sådant du själv skriver om kost eller hälsa, till exempel att någon äter glutenfritt. Önskemålen används bara för att fylla i veckomenyn, ser bara du, ingår i dataexporten och raderas när du tar bort dem eller raderar kontot. Det senaste önskemålet skrivs över nästa gång du ber om en meny med ett annat önskemål.

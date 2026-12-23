@@ -50,6 +50,37 @@ Recipe _recipe(
 );
 
 void main() {
+  group('firstOwnPhoto (BUT-2647)', () {
+    final own = photoUrl('users/me/recipes/a.jpg');
+    const site = 'https://recept.example/bild.jpg';
+
+    test("skips another user's photo by link, as a copy, and from a public "
+        'profile', () {
+      expect(
+        RecipePhotoCopier.firstOwnPhoto([
+          '',
+          photoUrl('users/other/recipes/a.jpg'),
+          photoUrl('users/me/recipes/shared_a.jpg'),
+          photoUrl('users/me/recipes/thumbnails/shared_a_thumb.jpg'),
+          photoUrl('public_recipes/other/r1/a.jpg'),
+          own,
+        ], 'me'),
+        own,
+      );
+    });
+
+    test('skips a photo that is still a path on the device', () {
+      expect(
+        RecipePhotoCopier.firstOwnPhoto(['/data/user/0/a.jpg'], 'me'),
+        isNull,
+      );
+    });
+
+    test('takes the picture of the page the recipe came from', () {
+      expect(RecipePhotoCopier.firstOwnPhoto([site, own], 'me'), site);
+    });
+  });
+
   late MockStorageRepository storage;
   late List<Uri> fetched;
   late List<String> uploadedPaths;

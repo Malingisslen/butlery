@@ -56,17 +56,32 @@ class ActivityEvent {
     required String recipeId,
     required String recipeTitle,
     Map<String, dynamic>? extraData,
+    String? id,
+    DateTime? createdAt,
   }) {
     return ActivityEvent(
-      id: const Uuid().v4(),
+      id: id ?? const Uuid().v4(),
       actorId: actorId,
       actorDisplayName: actorDisplayName,
       type: type,
       recipeId: recipeId,
       recipeTitle: recipeTitle,
       extraData: extraData ?? const {},
-      createdAt: clock.now(),
+      createdAt: createdAt ?? clock.now(),
     );
+  }
+
+  /// The feed row for [actorId] cooking [recipeId] on the day of [cookedAt].
+  /// The same for the cooked mark and for a photo of that cook, so the two
+  /// share one row without either having to look the other up.
+  static String cookedId(String actorId, String recipeId, DateTime cookedAt) {
+    final at = cookedAt.toLocal();
+    final day = [
+      at.year.toString().padLeft(4, '0'),
+      at.month.toString().padLeft(2, '0'),
+      at.day.toString().padLeft(2, '0'),
+    ].join('-');
+    return 'cooked_${actorId}_${recipeId}_$day';
   }
 
   Map<String, dynamic> toFirestore() {

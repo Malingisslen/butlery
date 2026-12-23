@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 import 'package:butlery/core/base/base_service.dart';
 import 'package:butlery/core/constants/upload_constants.dart';
 import 'package:butlery/core/utils/borrowed_image.dart';
+import 'package:butlery/core/utils/external_link.dart';
 import 'package:butlery/core/utils/image_format_utils.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/recipe/heirloom_metadata.dart';
@@ -214,6 +215,24 @@ class RecipePhotoCopier extends BaseService {
         !full.isThumbnail &&
         small.ownerId == full.ownerId &&
         small.stem == full.stem;
+  }
+
+  /// The first of [urls] that [userId] may show to others as their own, or
+  /// null. Another user's photo, by link or as a copy in [userId]'s folder, is
+  /// passed over; a picture from the page a recipe was imported from is not.
+  static String? firstOwnPhoto(List<String> urls, String userId) {
+    for (final url in urls) {
+      // A photo not yet uploaded is a path on this device.
+      if (!isSafeExternalUrl(url)) continue;
+      if (!isOwnStorageUrl(url)) return url;
+      final photo = _recipePhoto(url);
+      if (photo != null &&
+          photo.ownerId == userId &&
+          !photo.stem.startsWith(sharedPrefix)) {
+        return url;
+      }
+    }
+    return null;
   }
 
   static final _recipePhotoPath = RegExp(r'^users/([^/]+)/recipes/(.+)$');

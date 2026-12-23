@@ -103,7 +103,54 @@ class FirebaseActivityEventRepository
     );
     await batch.commit();
 
-    AppLogger.info('ActivityEvent created: ${event.id}');
+    AppLogger.info('ActivityEvent created: ${event.type.name}');
+  }
+
+  @override
+  Future<bool> updateExtraData(ActivityEvent event) async {
+    final userId = requireCurrentUserId();
+    final canUpdate = await validateUpdatePermission(userId, event.id, event);
+    logPermissionCheck(
+      userId: userId,
+      resource: '$collectionName/${event.id}',
+      operation: 'update',
+      granted: canUpdate,
+      auditRepository: auditRepository,
+    );
+    if (!canUpdate) {
+      throw PermissionDeniedException(
+        'User $userId does not have permission to update activity event',
+      );
+    }
+
+    try {
+      await collection.doc(event.id).update({'extraData': event.extraData});
+      return true;
+    } on FirebaseException catch (e) {
+      // The rules read the stored event's actor, so an update of an event
+      // that does not exist is answered with permission-denied.
+      if (e.code == 'not-found' || e.code == 'permission-denied') return false;
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> removeEvent(String eventId) async {
+    final userId = requireCurrentUserId();
+    final canDelete = await validateDeletePermission(userId, eventId);
+    logPermissionCheck(
+      userId: userId,
+      resource: '$collectionName/$eventId',
+      operation: 'delete',
+      granted: canDelete,
+      auditRepository: auditRepository,
+    );
+    if (!canDelete) {
+      throw PermissionDeniedException(
+        'User $userId does not have permission to delete activity event',
+      );
+    }
+    await collection.doc(eventId).delete();
   }
 
   @override

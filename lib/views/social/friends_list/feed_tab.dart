@@ -291,7 +291,9 @@ class FeedTab {
                   ),
                 ),
                 // A cooked recipe with photos reads as a post: the album first,
-                // the title under it. A share has no photo and stays a line.
+                // the title under it. Without photos the title gets the
+                // recipe's picture beside it, and a cooked recipe that has
+                // none gets the empty square other dish lists draw.
                 if (event.photoUrls.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(
@@ -301,7 +303,9 @@ class FeedTab {
                       photoUrls: event.photoUrls,
                     ),
                   ),
-                if (event.photoUrls.isEmpty && event.recipeImageUrl != null)
+                if (event.photoUrls.isEmpty &&
+                    (event.recipeImageUrl != null ||
+                        event.type == ActivityEventType.cooked))
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
@@ -310,7 +314,7 @@ class FeedTab {
                         excludeFromSemantics: true,
                         onTap: () => _navigateToRecipe(context, event),
                         child: RecipeThumbnail(
-                          imageUrls: [event.recipeImageUrl!],
+                          imageUrls: [?event.recipeImageUrl],
                         ),
                       ),
                       const SizedBox(width: AppDimensions.space8),
