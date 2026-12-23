@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/search_note_row.dart';
 import 'package:butlery/widgets/common/search_unclear_text.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -186,9 +187,12 @@ class _PickPartSheetState extends State<PickPartSheet> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final found = RecipeSearchMatcher.filter([
+      for (final c in _candidates) c.$1,
+    ], _query).toSet();
     final shown = [
       for (final c in _candidates)
-        if (RecipeSearchMatcher.matches(c.$1, _query)) c,
+        if (found.contains(c.$1)) c,
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppDimensions.space16),
@@ -212,6 +216,7 @@ class _PickPartSheetState extends State<PickPartSheet> {
               onChanged: (q) => setState(() => _query = q),
             ),
           const SizedBox(height: AppDimensions.space4),
+          SearchNoteRow(_query),
           Flexible(
             child: shown.isEmpty
                 ? Padding(

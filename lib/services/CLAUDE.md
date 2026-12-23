@@ -29,6 +29,10 @@ These services intentionally don't extend `BaseService` because they're pure-com
   of a suggestion; no async, no Firebase)
 - `lib/services/search/recipe_search_matcher.dart` (pure function — the one text-search rule
   every recipe search box uses; no async, no Firebase)
+- `lib/services/search/search_terms.dart`, `search_meaning.dart`, `search_qualities.dart`,
+  `search_foods.dart`, `search_words.dart`, `search_note.dart`, `free_words.dart`, `word_forms.dart` and
+  `recipe_text.dart` beside it (pure functions and data — what the typed words mean and
+  whether a recipe has it; no async, no Firebase)
 - `lib/services/ingredients/product_marks.dart` (pure function — which words in a name say it
   is not the ordinary product, as the recipe match reads them; no async, no Firebase)
 - `lib/services/shopping/ingredient_categorizer.dart` (pure-compute rule engine — no async, no Firebase)

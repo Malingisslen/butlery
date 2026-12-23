@@ -126,6 +126,9 @@ class MockRecipeListViewModel extends MockBaseViewModel
   List<Recipe> get recipes => _recipes;
 
   @override
+  List<Recipe> get allMatching => _recipes;
+
+  @override
   String get searchQuery => _searchQuery;
 
   @override

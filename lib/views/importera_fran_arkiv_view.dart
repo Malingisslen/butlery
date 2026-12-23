@@ -1,5 +1,6 @@
 // lib/views/importera_fran_arkiv_view.dart
 
+import 'package:butlery/widgets/common/search_note_row.dart';
 import 'package:butlery/widgets/common/search_unclear_text.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:flutter/material.dart';
@@ -125,6 +126,13 @@ class _ImporteraFranArkivViewContent extends StatelessWidget {
                   ),
                 ),
               ),
+              if (viewModel.filteredRecipes.isNotEmpty)
+                Padding(
+                  padding: AppDimensions.responsiveContentPadding(
+                    context,
+                  ).copyWith(top: 0, bottom: 0),
+                  child: SearchNoteRow(viewModel.searchQuery),
+                ),
               Expanded(child: _buildRecipeList(context, viewModel)),
               BottomActionContainer(
                 child: _buildImportButton(context, viewModel),

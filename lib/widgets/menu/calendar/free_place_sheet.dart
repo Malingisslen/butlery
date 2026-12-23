@@ -36,6 +36,14 @@ List<Recipe> rankByWords(List<Recipe> pool, List<String> words) {
     final hits = words.where((w) => RecipeSearchMatcher.matches(recipe, w));
     if (hits.isNotEmpty) scored.add((recipe, hits.length));
   }
+  if (scored.isEmpty) {
+    // A slip is put right here too, but a word is never left out: this sheet
+    // has no row to say so.
+    final query = words.join(' ');
+    final near = RecipeSearchMatcher.filter(pool, query);
+    final skipped = RecipeSearchMatcher.noteFor(query)?.skipped ?? const [];
+    return words.isEmpty || skipped.isNotEmpty ? const [] : near;
+  }
   scored.sort((a, b) => b.$2.compareTo(a.$2));
   return [for (final s in scored) s.$1];
 }

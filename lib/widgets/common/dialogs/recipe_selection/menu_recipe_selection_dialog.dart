@@ -1,6 +1,7 @@
 // lib/widgets/common/dialogs/recipe_selection/menu_recipe_selection_dialog.dart
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/search_note_row.dart';
 import 'package:butlery/widgets/common/search_unclear_text.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
@@ -142,7 +143,7 @@ class _MenuRecipeSelectionDialogState extends State<MenuRecipeSelectionDialog> {
     }
 
     final filteredRecipes = RecipeSearchMatcher.filter(
-      viewModel.recipes,
+      viewModel.allMatching,
       _searchQuery,
     );
 
@@ -165,6 +166,7 @@ class _MenuRecipeSelectionDialogState extends State<MenuRecipeSelectionDialog> {
         ),
         if (_selectedRecipeIds.isNotEmpty) _buildInfo(),
         const Divider(height: 1),
+        SearchNoteRow(_searchQuery),
         Expanded(
           child: filteredRecipes.isEmpty && _searchQuery.isNotEmpty
               ? StateWidget.noSearchResults(
@@ -249,7 +251,7 @@ class _MenuRecipeSelectionDialogState extends State<MenuRecipeSelectionDialog> {
     BuildContext context,
     RecipeListViewModel viewModel,
   ) {
-    final selectedUnifiedRecipes = viewModel.recipes
+    final selectedUnifiedRecipes = viewModel.allMatching
         .where((recipe) => _selectedRecipeIds.contains(recipe.id))
         .toList();
 

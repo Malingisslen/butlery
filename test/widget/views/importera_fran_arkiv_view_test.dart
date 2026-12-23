@@ -79,6 +79,17 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('a word no recipe has is said to be left out', (tester) async {
+    await pumpView(tester);
+    final first = archive.archivedRecipes.first.title;
+
+    await tester.enterText(find.byType(TextField), '$first krokofant');
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('hoppade över ”krokofant”'), findsOneWidget);
+    expect(find.text(first), findsOneWidget);
+  });
+
   testWidgets('a failed restore shows the error view; Försök igen runs it '
       'again', (tester) async {
     var calls = 0;

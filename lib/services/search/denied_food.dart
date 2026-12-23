@@ -52,6 +52,11 @@ class DeniedFood {
     if (word.length < 4 || noun.length < 4) return false;
     final most = word.length > 4 && noun.length > 4 ? 2 : 1;
     if ((word.length - noun.length).abs() > most) return false;
+    return distance(word, noun) <= most;
+  }
+
+  /// How many letters added, dropped, changed or swapped part two words.
+  static int distance(String word, String noun) {
     var before = <int>[];
     var last = List.generate(noun.length + 1, (j) => j);
     for (var i = 1; i <= word.length; i++) {
@@ -72,7 +77,7 @@ class DeniedFood {
       before = last;
       last = row;
     }
-    return last.last <= most;
+    return last.last;
   }
 
   static bool isIn(
@@ -86,6 +91,9 @@ class DeniedFood {
       return DislikeVocabulary.recipeContainsAny(recipe, {known});
     }
     bool isIt(String token) {
+      // "Äggfria nudlar" have no egg, and beef ("nötfärs") no nuts.
+      if (_free.hasMatch(token)) return false;
+      if (forms.contains('nott') && _beef.any(token.startsWith)) return false;
       if (forms.any(token.startsWith)) return true;
       // The last part of a Swedish compound says what it is: "jätteräkor".
       final root = stem(token);
@@ -100,6 +108,8 @@ class DeniedFood {
     // "Paj utan räkor" names what it is free from.
     return !title.any(_titleNo.contains) && title.any(isIt);
   }
+
+  static final _free = RegExp(r'.{3,}fri(tt|a)?$');
 
   static String? knownDislike(String word) => DislikeVocabulary.keys
       .where((key) => stem(WishText.fold(key)) == stem(word))

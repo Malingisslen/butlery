@@ -9007,3 +9007,26 @@ SUPERSEDES, in the BUT-2642 entry of 2026-12-22, "Who can read it", "Not done" a
   tap away wherever a head row shows. Without `onOpenAssessment` the full disclaimer stays on the page.
 - "Innehåller …", "Ej kontrollerat: …" and "Blir … om du väljer …" are shown under the same conditions
   as before. The picture shows a red row only; the note's place without one is a default taken.
+
+### The recipe search reads what is meant, and says when it widens (BUT-2628, Malin 2026-12-23)
+
+Malin: "ja, och tänk mycket vidare så att så många saker som kan tänkas skrivas får matchningar som
+möjligt". The recipe search boxes used to need every typed word to stand in the recipe.
+
+- `SearchTerms` reads the text into terms by rules only (no AI, no reads). A term is met by the word
+  itself or by what it means: tags, meal, time, number of ingredients, portions, rating, history, foods.
+- When no recipe meets every term, `RecipeSearchMatcher.filter` corrects a slip of the keys, parts a
+  compound, leaves out words no recipe has and then shows the recipes that meet the most.
+  `SearchNoteRow` says so above the hits. It names what was corrected and what was left out.
+- Never left out or widened: a diet, a "-fri" word, a no. A misspelled diet or "-fri" word is read as
+  that demand. They need a trusted FREE. At
+  UNKNOWN a diet or a "-fri" word is also met by the recipe's own title, author or cookbook name, never
+  at CONTAINS. That is the rule a typed no already had.
+- A word that names an allergen in a list with a "-fri" word ("mandel och glutenfritt", "celery, egg
+  and gluten free", "räkor/glutenfritt") may be refused too, so the search shows nothing and asks.
+  One dish beside one "-fri" word ("räkor och glutenfritt") is that dish without gluten, and that
+  search is not widened. A no in no fixed form still finds nothing and says so.
+- A way of eating the app cannot judge ("lchf", "keto") finds only recipes that say it themselves.
+- `DeniedFood.isIn` no longer reads beef mince ("nötfärs") as nuts, or a row's "äggfria" as eggs. The
+  allergen verdict is asked as before and still decides for an allergen.
+- `matches`, asked of one recipe at a time, neither corrects nor widens.
