@@ -40368,3 +40368,10 @@ golden of mina_recept showed the same wrap. Left red and reported. In the same r
 scroll test failed only because the test font is about twice ButlerySans's width and the taller
 header filled 320x568 (card-0 at y=567); loading the app fonts (loadGoldenFonts) fixed the harness.
 No principle added: the widgets-ui chapter is at its cap.
+
+### 2026-12-23 — BUT-2552 saveTicked: two answers about one stored recipe
+Trigger: `ImportResultHandler.saveTicked`, two ticked recipes matching one stored recipe,
+"Ersätt" then "Slå ihop". The written ingredients were right, but the second answer overwrote
+the first one's clearSourceText, so `deleteSourceText` was not called. Found with a throwaway
+probe, reported, fixed in production by the lead; `import_result_handler_batch_test.dart`
+now verifies the call.
