@@ -16144,6 +16144,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get menuNoMoreMatchTitle => 'No more recipes match';
+
+  @override
+  String get menuNoMoreMatchBody =>
+      'What fits the description is already in the week. Change or drop a requirement and we will find more.';
+
+  @override
   String menuNoMatchConstraints(String constraints) {
     return 'Requirements: $constraints';
   }

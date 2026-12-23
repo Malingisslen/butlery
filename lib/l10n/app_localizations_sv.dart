@@ -16010,6 +16010,13 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get menuNoMoreMatchTitle => 'Inga fler recept matchar';
+
+  @override
+  String get menuNoMoreMatchBody =>
+      'Det som passar beskrivningen ligger redan i veckan. Ändra eller släpp ett krav så hittar vi fler.';
+
+  @override
   String menuNoMatchConstraints(String constraints) {
     return 'Kraven: $constraints';
   }

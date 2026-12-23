@@ -86,11 +86,14 @@ class VeckomenyNoMatch extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final cs = Theme.of(context).colorScheme;
+    final allInWeek = (outcome.why?.inWeek ?? 0) > 0;
     return StateWidget(
       type: StateType.empty,
       emptyVariant: EmptyStateVariant.noSearchResults,
-      title: l.menuNoMatchTitle,
-      subtitle: l.menuNoMatchBody(outcome.poolSize),
+      title: allInWeek ? l.menuNoMoreMatchTitle : l.menuNoMatchTitle,
+      subtitle: allInWeek
+          ? l.menuNoMoreMatchBody
+          : l.menuNoMatchBody(outcome.poolSize),
       customAction: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
