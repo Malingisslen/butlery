@@ -34,6 +34,7 @@ import 'package:butlery/services/account/export/family_export_manager.dart';
 import 'package:butlery/services/account/export/comment_reactions_export_manager.dart';
 import 'package:butlery/services/account/export/moderation_appeals_export_manager.dart';
 import 'package:butlery/services/account/export/erasure_residue_export_manager.dart';
+import 'package:butlery/services/account/export/recipe_invitations_export_manager.dart';
 import 'package:butlery/services/account/export/shared_residue_export_manager.dart';
 import 'package:butlery/services/account/export/export_pagination_helper.dart'
     show sanitizeForJson, sanitizeTimestamp;
@@ -64,6 +65,7 @@ class DataExportService extends BaseService {
   late final ComplianceExportManager _complianceManager;
   late final PreferencesExportManager _preferencesManager;
   late final FamilyExportManager _familyManager;
+  late final RecipeInvitationsExportManager _recipeInvitationsManager;
   late final SharedResidueExportManager _sharedResidueManager;
   late final ErasureResidueExportManager _erasureResidueManager;
   late final CommentReactionsExportManager _commentReactionsManager;
@@ -148,6 +150,9 @@ class DataExportService extends BaseService {
           authRepository: authRepository,
         );
     _preferencesManager = PreferencesExportManager(
+      dataExportRepository: _exportRepo,
+    );
+    _recipeInvitationsManager = RecipeInvitationsExportManager(
       dataExportRepository: _exportRepo,
     );
     _sharedResidueManager = sharedResidueExportManager;
@@ -321,6 +326,9 @@ class DataExportService extends BaseService {
       // P5-U27b: erased with either account by the cascade, so exported in
       // both directions (Art. 15 ⊇ Art. 17).
       'recipe_suggestions': _contentManager.exportRecipeSuggestions(userId),
+      'invited_recipes': _recipeInvitationsManager.exportInvitedRecipes(userId),
+      'recipe_invitations_sent': _recipeInvitationsManager
+          .exportInvitationsSent(userId),
       'group_weekly_menu_plans': _contentManager.exportGroupWeeklyMenuPlans(
         userId,
       ),

@@ -75,6 +75,8 @@ import {
   deleteCommentLikes,
   scrubRecipeMemberPermissions,
   scrubMemberRecipeCopies,
+  eraseOwnedRecipeInvitations,
+  eraseRecipeInviteSeats,
   scrubCommentReactions,
   scrubMessageReactions,
   deletePingsByUser,
@@ -387,6 +389,16 @@ export async function runAccountDeletionWithDeps(
   // for the reason given on `erasure_hold_evaluated`.
   await runStep("household_group_handover", result, () =>
     handOverErasedOwnersHouseholdGroups(database, uid, { auth }));
+
+  // Before tier 1, whose recipe deletes would otherwise turn the invited
+  // people's reading copies into recipes of their own (`onTrashItemDeleted`,
+  // `syncPublicRecipe`). Ships with their probe legs.
+  await runStep("recipe_invite_seats", result, () =>
+    eraseRecipeInviteSeats(database, uid),
+  );
+  await runStep("recipe_invitations_owned", result, () =>
+    eraseOwnedRecipeInvitations(database, uid),
+  );
 
   // Tier 1 (parallel): own content + own writes on cross-user surfaces.
   const tier1: Array<[string, () => Promise<boolean>]> = [

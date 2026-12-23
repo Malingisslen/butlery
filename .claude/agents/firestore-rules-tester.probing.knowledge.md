@@ -240,4 +240,7 @@ const ADMIN_UID = "admin-uid";
   scripts/check-test-registration.js` — and that checker RUNS IN CI
   (`.github/workflows/cloud-functions-unit.yml`), so the two missing `paths:` entries are a
   RED BUILD, not a soft warning. Run it on every new suite before reporting the suite green.
-
+- A computable document id in a collection clients may create in is an existence oracle
+  through CREATE, even when get, list, update and delete all deny: a create on a present row
+  is judged as an update. Test a create at that id with the row present AND absent
+  (`social_requests/ri_…`).

@@ -5,7 +5,7 @@
  * `firestore.rules` must refuse from a client.
  */
 
-import { Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
+import { Firestore, Timestamp, Transaction, getFirestore } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/logger";
 
 const NOTIFICATION_HISTORY = "notification_history";
@@ -20,7 +20,8 @@ export const MAX_INBOX_BODY = 500;
 export interface InboxRow {
   id: string;
   userId: string;
-  senderId: string;
+  /** Null when no person stands behind the notice, or their account is erased. */
+  senderId: string | null;
   category: string;
   title: string;
   body: string;
@@ -55,6 +56,41 @@ export async function pairIsOverDailyCap(
   }
 }
 
+/** The stored document, for a caller that writes it in its own transaction. */
+export function inboxRowData(row: InboxRow, now: Date): Record<string, unknown> {
+  return {
+    userId: row.userId,
+    senderId: row.senderId,
+    notificationId: row.id,
+    category: row.category,
+    type: "immediate",
+    data: {
+      title: row.title.slice(0, MAX_INBOX_TITLE),
+      body: row.body.slice(0, MAX_INBOX_BODY),
+      route: row.route,
+      targetId: row.targetId,
+      notificationType: row.notificationType,
+    },
+    sentAt: Timestamp.fromDate(now),
+    delivered: false,
+    opened: false,
+    expireAt: Timestamp.fromMillis(now.getTime() + INBOX_RETENTION_DAYS * DAY_MS),
+  };
+}
+
+/**
+ * Stages the row in [tx], so it exists exactly when what it tells of does.
+ * `set` on an id the caller derives: a repeated run writes the same row again.
+ */
+export function stageInboxRow(
+  db: Firestore,
+  tx: Transaction,
+  row: InboxRow,
+  now: Date = new Date()
+): void {
+  tx.set(db.collection(NOTIFICATION_HISTORY).doc(row.id), inboxRowData(row, now));
+}
+
 /** Never throws: the push still goes when the row could not be saved. */
 export async function writeInboxRow(
   row: InboxRow,
@@ -62,24 +98,7 @@ export async function writeInboxRow(
   now: Date = new Date()
 ): Promise<boolean> {
   try {
-    await db.collection(NOTIFICATION_HISTORY).doc(row.id).set({
-      userId: row.userId,
-      senderId: row.senderId,
-      notificationId: row.id,
-      category: row.category,
-      type: "immediate",
-      data: {
-        title: row.title.slice(0, MAX_INBOX_TITLE),
-        body: row.body.slice(0, MAX_INBOX_BODY),
-        route: row.route,
-        targetId: row.targetId,
-        notificationType: row.notificationType,
-      },
-      sentAt: Timestamp.fromDate(now),
-      delivered: false,
-      opened: false,
-      expireAt: Timestamp.fromMillis(now.getTime() + INBOX_RETENTION_DAYS * DAY_MS),
-    });
+    await db.collection(NOTIFICATION_HISTORY).doc(row.id).set(inboxRowData(row, now));
     return true;
   } catch (err) {
     logger.error("[recipient-inbox] row not saved", {

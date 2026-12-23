@@ -73,6 +73,9 @@ enum ExportResourceType {
   // P5-U27b: suggestions to shared recipes, made by or to the user
   // (Art. 15 ⊇ Art. 17: the cascade erases them with either account).
   recipeSuggestions('recipe_suggestions'),
+  // Recipe invitations, both directions (Art. 15 ⊇ Art. 17).
+  invitedRecipes('users/{uid}/invited_recipes'),
+  recipeInviteMembers('recipe_invite_members'),
   // BUT-2114: the user's own likes, read by collection group.
   likes('likes'),
   // BUT-2118: the user's own ballot documents on live menus.
@@ -1170,6 +1173,36 @@ class FirebaseDataExportRepository extends BaseFirebaseRepository<Object> {
         .where('ownerId', isEqualTo: userId),
     userId,
     ExportResourceType.recipeSuggestions,
+    limit: maxDocuments,
+  );
+
+  /// `users/{uid}/invited_recipes`: the recipes others have invited the user
+  /// to.
+  Future<List<Map<String, dynamic>>> exportInvitedRecipes(
+    String userId, {
+    int maxDocuments = 200,
+  }) => _queryList(
+    firestore
+        .collection(FirestoreCollections.users)
+        .doc(userId)
+        .collection(FirestoreCollections.invitedRecipes),
+    userId,
+    ExportResourceType.invitedRecipes,
+    limit: maxDocuments,
+  );
+
+  /// Top-level `recipe_invite_members` where `ownerId == userId`: whom the
+  /// user has invited to their recipes. The filter is what the list rule
+  /// tests.
+  Future<List<Map<String, dynamic>>> exportRecipeInvitationsSent(
+    String userId, {
+    int maxDocuments = 500,
+  }) => _queryList(
+    firestore
+        .collection(FirestoreCollections.recipeInviteMembers)
+        .where('ownerId', isEqualTo: userId),
+    userId,
+    ExportResourceType.recipeInviteMembers,
     limit: maxDocuments,
   );
 

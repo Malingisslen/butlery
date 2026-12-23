@@ -25,6 +25,8 @@ import { getStorage } from "firebase-admin/storage";
 import { deleteRecipeGrant } from "../family/household-recipe-access-store";
 import { markRecipeDirty } from "../family/household-recipe-index-store";
 import { OPEN_REPORT_STATUSES, REPORTS } from "../moderation/report-status";
+import { LastVersion } from "../recipes/end-invited-seat";
+import { endSeatsOfDeletedRecipe } from "../recipes/sync-invited-recipes";
 import { deleteParkedOwnerFields } from "./parked-owner-fields";
 import {
   deleteUnsharedRecipePhotos,
@@ -71,6 +73,8 @@ export interface CleanupDeps {
   bucket: ReadablePhotoBucket;
   /** Share events whose copied picture goes with the photos. */
   feed: SharedEventDb;
+  /** Gives the people invited to the recipe their own copy, photos included. */
+  endInvitedSeats?: (userId: string, recipeId: string, last: LastVersion) => Promise<unknown>;
 }
 
 /** Epoch millis of a Firestore Timestamp, a Date or a number; else null. */
@@ -190,6 +194,9 @@ export async function handleRecipeDeleted(
       ...result,
     });
     await clearSharedEventImages(deps.feed, userId, urls, "onRecipeDeleted");
+    // Last: nobody keeps a copy of a reported recipe, so nothing here needs
+    // the photos, and a failure must not leave them standing.
+    await deps.endInvitedSeats?.(userId, recipeId, { doc: data, deletedAtMs });
     return "reported";
   }
 
@@ -209,6 +216,10 @@ export async function handleRecipeDeleted(
 
   if (await liveAgain()) return "restored";
   await deleteRecipeSourceText(deps.db, userId, recipeId, "onRecipeDeleted");
+  // Before the photos go: the invited people's copies are made from them. A
+  // failure leaves the photos, and `syncPublicRecipe` makes the copies on its
+  // own retry.
+  await deps.endInvitedSeats?.(userId, recipeId, { doc: data, deletedAtMs });
   const result = await deleteUnsharedRecipePhotos(
     deps.db,
     deps.bucket,
@@ -302,6 +313,7 @@ export const onRecipeDeleted = onDocumentDeleted(
         db: db as unknown as CleanupDeps["db"],
         bucket,
         feed: db,
+        endInvitedSeats: (owner, recipe, last) => endSeatsOfDeletedRecipe(db, owner, recipe, last),
         refs: db as unknown as ReferenceCleanupDb,
         dropHouseholdGrant: (owner, recipe) => deleteRecipeGrant(db, owner, recipe),
         markHouseholdIndex: (owner, recipe) => markRecipeDirty(db, owner, recipe),

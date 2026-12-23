@@ -28,6 +28,13 @@ import {
 } from "./public-recipe-images";
 import { memberCopyChanged } from "./member-recipe-copy";
 import { syncMemberCopy } from "./sync-member-recipe";
+import { invitedContentChanged } from "./invited-recipe-copy";
+import {
+  InvitedSyncAction,
+  endSeatsOfDeletedRecipe,
+  eventMillis,
+  syncInvitedStep,
+} from "./sync-invited-recipes";
 import {
   MAX_PUBLIC_RECIPES_PER_USER,
   PUBLIC_RECIPES,
@@ -306,6 +313,18 @@ export interface RecipeWriteSteps {
   syncPublicCopy: (uid: string, recipeId: string) => Promise<void>;
   /** BUT-2651: the copy the people the recipe is shared with read. */
   syncMemberCopy: (uid: string, recipeId: string) => Promise<void>;
+  /** The copies the people invited to the recipe read; "gone" when it is deleted for good. */
+  syncInvitedCopies: (uid: string, recipeId: string) => Promise<InvitedSyncAction>;
+  /** Ends the invitations of a recipe that is gone, each person keeping a copy of [last]. */
+  endInvitedSeats: (uid: string, recipeId: string, last: Data) => Promise<unknown>;
+}
+
+/** Thrown last, so the trigger's retry brings the invited copies into step. */
+export class InvitedCopiesFailedError extends Error {
+  constructor() {
+    super("invited recipe copies failed");
+    this.name = "InvitedCopiesFailedError";
+  }
 }
 
 /** Thrown last, so the trigger's retry brings the members' copy into step. */
@@ -354,13 +373,43 @@ export async function handleRecipeWritten(
       memberCopyFailed = true;
     }
   }
+  let invited: InvitedSyncAction | "failed" = "none";
+  if (invitedContentChanged(uid, before, after)) {
+    try {
+      invited = await steps.syncInvitedCopies(uid, recipeId);
+    } catch (err) {
+      logInvitedFailure(recipeId, err);
+      invited = "failed";
+    }
+  }
   try {
     await syncPublicStep(steps, uid, recipeId, before, after);
   } finally {
     await removedPhotosStep(steps, uid, recipeId, after);
   }
+  // After the public step: fifty people keeping a recipe with photos takes a
+  // while, and taking the recipe off the profile must not wait for it.
+  // Only the delete itself: a late run for an earlier edit would leave them
+  // that edit's version.
+  if (invited === "gone" && before && !after) {
+    try {
+      await steps.endInvitedSeats(uid, recipeId, before);
+    } catch (err) {
+      logInvitedFailure(recipeId, err);
+      invited = "failed";
+    }
+  }
+  if (invited === "failed") throw new InvitedCopiesFailedError();
   if (memberCopyFailed) throw new MemberCopyFailedError();
   if (mark === "failed") throw new HouseholdIndexMarkFailedError();
+}
+
+function logInvitedFailure(recipeId: string, err: unknown): void {
+  logger.error("invited_recipe.failed", {
+    recipeId,
+    errCode: (err as { code?: unknown } | null)?.code ?? null,
+    errName: err instanceof Error ? err.name : typeof err,
+  });
 }
 
 /** Never throws, so it cannot replace an error the public sync threw. */
@@ -397,7 +446,12 @@ async function syncPublicStep(
 export const syncPublicRecipe = onDocumentWritten(
   // retry:true: v2 event triggers drop a thrown error otherwise. The handler
   // re-reads current state, so a re-run converges on the same result.
-  { document: `${Collections.users}/{uid}/${Collections.recipes}/{recipeId}`, retry: true },
+  // 300 s: a deleted recipe can leave up to fifty people their own copy.
+  {
+    document: `${Collections.users}/{uid}/${Collections.recipes}/{recipeId}`,
+    retry: true,
+    timeoutSeconds: 300,
+  },
   async (event) => {
     const before = event.data?.before?.exists ? (event.data.before.data() as Data) : null;
     const after = event.data?.after?.exists ? (event.data.after.data() as Data) : null;
@@ -417,6 +471,12 @@ export const syncPublicRecipe = onDocumentWritten(
         ),
       syncPublicCopy,
       syncMemberCopy: (owner, recipe) => syncMemberCopy(getFirestore(), owner, recipe),
+      syncInvitedCopies: (owner, recipe) => syncInvitedStep(getFirestore(), owner, recipe),
+      endInvitedSeats: (owner, recipe, last) =>
+        endSeatsOfDeletedRecipe(getFirestore(), owner, recipe, {
+          doc: last,
+          deletedAtMs: eventMillis(event.time),
+        }),
     }, uid, recipeId, before, after);
   },
 );

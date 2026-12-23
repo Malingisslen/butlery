@@ -20,6 +20,7 @@ whether or not it is exported.
 | `report_throttle` | Cooldown between abuse reports | Anti-abuse throttling | `firebase_report_repository.dart` | **Exempt** |
 | `recipe_source_texts` | One document per recipe imported from a link, id = the recipe's id: the page text the import read (`text`, bounded by `kMaxSourceTextChars` in the app and the same number in `firestore.rules`, email addresses, phone numbers, personnummer and street addresses replaced before it is kept) and a server `updatedAt` | Let the owner compare a recipe with the page it was read from ("Original"); only the owner can read it (källtext, ADR-0048) | `lib/repositories/firebase/modules/recipe_source_text_operations.dart`, after the recipe is saved; deleted by `onRecipeDeleted` and `onTrashItemDeleted` with the recipe's photos | **Exported**, paged, under the `user_recipe_source_texts` cap with a truncation note |
 | `block_mirror` | The uids of everyone who has blocked this user, in one `current` document | Let `firestore.rules` refuse a blocked person's poll vote without a per-participant read of `blocks` | `sync-block-mirror.ts` (Admin SDK only; every client write is denied) | **Exempt** |
+| `invited_recipes` | One document per recipe someone else invited the user to: a copy of its content without the owner's ratings, notes and personal tags, the owner's uid and display name, and what the user added themselves (`mine`: favourite, own tags, cook count) | Let an invited person read a recipe and follow the owner's changes (BUT-2660) | `functions/src/social/accept-recipe-invitation.ts` and `functions/src/recipes/sync-invited-recipes.ts`; only `mine` by its holder. Also erased with the owner's account | **Exported** as `invited_recipes`: title, owner and `mine`, not the content |
 
 ## Collections with no live writer
 
@@ -134,8 +135,10 @@ derived recency stamp on top of rows the subject already receives.
 | Collection | Contents | Purpose | Written by | Art. 15 |
 |---|---|---|---|---|
 | `guest_quotas/{uid}` | For a guest (anonymous) account only: the import ids the app sent with each AI import, per import the open call count, the day it was charged and whether a call paid for the model, a total call count and an update stamp | Cap a guest at three AI imports (BUT-920) | `functions/src/llm/guest-import-quota.ts` (Admin SDK only; every client read and write is denied) | **Exempt**: app-generated ids and a count, no recipe content |
+| `recipe_invite_members/{ownerId}_{recipeId}` | Who holds a copy of the owner's recipe, since when and through which group, and how many a group invitation reached | Keep the copies in step and show the owner whom they invited (BUT-2660) | The recipe invitation functions (Admin SDK only); read by the owner. An invited person's uid is removed when their account is erased | **Exported** to the owner as `recipe_invitations_sent` |
 
-Erased by the cascade's `guest_quota` step and by `cleanupInactiveGuests`, which runs the same
+`recipe_invite_members` is erased by the step `recipe_invitations_owned`, and an invited person's uid
+comes off it in `recipe_invite_seats`. `guest_quotas` is erased by the cascade's `guest_quota` step and by `cleanupInactiveGuests`, which runs the same
 cascade for a guest account unused for 30 days.
 
 ## Household rows the cascade scrubs

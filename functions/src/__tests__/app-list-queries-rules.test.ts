@@ -301,6 +301,20 @@ const SEED: Record<string, Record<string, unknown>> = {
   "social_requests/li-out": socialRequest("listInvitation", ME, FRIEND, MID, {
     listId: "l2",
   }),
+  "social_requests/ri-in": socialRequest("recipeInvitation", FRIEND, ME, MID),
+  // Through a group: no sender on the row.
+  "social_requests/ri-in-group": {
+    type: "recipeInvitation",
+    recipeOwnerId: STRANGER,
+    viaGroupId: "g1",
+    toUserId: ME,
+    status: "pending",
+    sentAt: MID,
+  },
+  "social_requests/ri-out": socialRequest("recipeInvitation", ME, FRIEND, MID),
+  [`users/${ME}/invited_recipes/${FRIEND}_r1`]: { ownerId: FRIEND, state: "active" },
+  [`recipe_invite_members/${ME}_r1`]: { ownerId: ME, recipeId: "r1", memberIds: [FRIEND] },
+  [`recipe_invite_members/${FRIEND}_r1`]: { ownerId: FRIEND, recipeId: "r1", memberIds: [ME] },
   "social_requests/others": socialRequest("friend", STRANGER, FRIEND, OLD),
 
   "recipe_comments/mine": {
@@ -579,6 +593,28 @@ ownRows(
     limit(50)
   ),
   ["li-out"]
+);
+
+ownRows(
+  "social requests: received recipe invitations, a group's included",
+  requests(
+    where("toUserId", "==", ME),
+    where("type", "==", "recipeInvitation"),
+    where("status", "==", "pending"),
+    limit(50)
+  ),
+  ["ri-in", "ri-in-group"]
+);
+ownRows(
+  "invited recipes: my reading copies",
+  (db) => query(collection(db, `users/${ME}/invited_recipes`), limit(100)),
+  [`${FRIEND}_r1`]
+);
+ownRows(
+  "recipe invitations: those I have sent",
+  (db) =>
+    query(collection(db, "recipe_invite_members"), where("ownerId", "==", ME), limit(100)),
+  [`${ME}_r1`]
 );
 
 test("social requests: rejecting or cancelling finds the unanswered ones between two", async () => {
