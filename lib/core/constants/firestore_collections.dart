@@ -172,6 +172,10 @@ abstract final class FirestoreCollections {
   // Steg 10E: users/{uid}/public_recipes, the profile copy of each recipe the
   // owner chose to show. Written only by the `syncPublicRecipe` function.
   static const String userPublicRecipes = 'public_recipes';
+
+  // BUT-2651: users/{uid}/member_recipes, what the people a recipe is shared
+  // with read of it. Server-written; `Collections.memberRecipes` in functions.
+  static const String userMemberRecipes = 'member_recipes';
   // P5-U27b: a change to someone else's shared recipe, kept 7 days as a
   // suggestion the owner accepts or dismisses.
   // Top-level: the suggester and the owner both read it.

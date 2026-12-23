@@ -15038,6 +15038,12 @@ abstract class AppLocalizations {
   /// **'Inga recept tillgängliga. Lägg till recept först.'**
   String get errorNoRecipesAvailable;
 
+  /// No description provided for @errorAllRecipesHidden.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inget av dina recept passar säkert allergier och kost.'**
+  String get errorAllRecipesHidden;
+
   /// No description provided for @errorNoMenuToShare.
   ///
   /// In sv, this message translates to:
@@ -21539,11 +21545,65 @@ abstract class AppLocalizations {
   /// **'Visa recept'**
   String get pantryShowRecipes;
 
-  /// No description provided for @pantryRecipesTitle.
+  /// Reason shown beside a suggested item in the add-item sheet.
   ///
   /// In sv, this message translates to:
-  /// **'Recept med det du har'**
-  String get pantryRecipesTitle;
+  /// **'Finns i skafferiet'**
+  String get shoppingSuggestionInPantry;
+
+  /// Reason shown beside a suggested item in the add-item sheet.
+  ///
+  /// In sv, this message translates to:
+  /// **'Köpt i veckan'**
+  String get shoppingSuggestionBoughtThisWeek;
+
+  /// Reason shown beside a suggested item in the add-item sheet.
+  ///
+  /// In sv, this message translates to:
+  /// **'Köpt förra veckan'**
+  String get shoppingSuggestionBoughtLastWeek;
+
+  /// Reason shown beside a suggested item in the add-item sheet.
+  ///
+  /// In sv, this message translates to:
+  /// **'Köpt tidigare'**
+  String get shoppingSuggestionBoughtEarlier;
+
+  /// Recipe rows under "Visa recept" in the pantry.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inga av dina recept använder det som går ut snart.'**
+  String get pantryRecipesEmptyExpiring;
+
+  /// Recipe rows under "Visa recept" in the pantry.
+  ///
+  /// In sv, this message translates to:
+  /// **'Använder {items}'**
+  String pantryRecipeUses(String items);
+
+  /// Recipe rows under "Visa recept" in the pantry.
+  ///
+  /// In sv, this message translates to:
+  /// **'Använder båda varorna'**
+  String get pantryRecipeUsesBoth;
+
+  /// Recipe rows under "Visa recept" in the pantry.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{Använder varan} other{Använder alla {count} varorna}}'**
+  String pantryRecipeUsesAll(int count);
+
+  /// Recipe rows under "Visa recept" in the pantry.
+  ///
+  /// In sv, this message translates to:
+  /// **'{first} och {second}'**
+  String pantryRecipeItemsJoin(String first, String second);
+
+  /// Recipe rows under "Visa recept" in the pantry.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{Visa receptet} other{Visa alla {count}}}'**
+  String pantryRecipesShowAll(int count);
 
   /// No description provided for @pantryRecipesEmpty.
   ///
@@ -24825,6 +24885,18 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{count, plural, =1{Beskrivningen ger ingen träff på ditt enda recept.} other{Beskrivningen ger noll träffar bland dina {count} recept.}} Ändra eller släpp ett krav så hittar vi förslag.'**
   String menuNoMatchBody(int count);
+
+  /// Zero new matches because the fitting recipes are already in the week.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inga fler recept matchar'**
+  String get menuNoMoreMatchTitle;
+
+  /// Under menuNoMoreMatchTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det som passar beskrivningen ligger redan i veckan. Ändra eller släpp ett krav så hittar vi fler.'**
+  String get menuNoMoreMatchBody;
 
   /// P6-U01: the requirements the prompt was read as, comma separated.
   ///
@@ -36988,6 +37060,48 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{minutes} min'**
   String weeklyMealSheetMinutes(int minutes);
+
+  /// Why few dishes are offered; parts is one or more counted reasons
+  ///
+  /// In sv, this message translates to:
+  /// **'Varför inte fler? {parts}.'**
+  String dishShortfallWhy(String parts);
+
+  /// Joins the last of several reasons
+  ///
+  /// In sv, this message translates to:
+  /// **'{first} och {last}'**
+  String dishShortfallJoin(String first, String last);
+
+  /// Reason: recipes not known to fit the tracked allergies and diets
+  ///
+  /// In sv, this message translates to:
+  /// **'{count} passar inte säkert allergier och kost'**
+  String dishShortfallUnsafe(int count);
+
+  /// Reason: recipes the week's wish keeps out
+  ///
+  /// In sv, this message translates to:
+  /// **'{count} följer inte önskemålet'**
+  String dishShortfallOffWish(int count);
+
+  /// Reason: recipes already in the week
+  ///
+  /// In sv, this message translates to:
+  /// **'{count} finns redan i veckan'**
+  String dishShortfallInWeek(int count);
+
+  /// No demand kept anything out: the person has no more recipes for the meal
+  ///
+  /// In sv, this message translates to:
+  /// **'Du har inte fler recept för den här måltiden.'**
+  String get dishShortfallNoMore;
+
+  /// Dish sheet: the swap suggestions could not be loaded
+  ///
+  /// In sv, this message translates to:
+  /// **'Förslagen kunde inte läsas.'**
+  String get weeklyMealSheetSuggestionsUnreadable;
 
   /// Empty place sheet title
   ///

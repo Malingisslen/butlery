@@ -985,6 +985,7 @@ class RecipeFormViewModel extends BaseViewModel
     if (_disposed) return ok;
     if (ok && !_relatedRecipeIds.contains(targetId)) {
       _relatedRecipeIds.add(targetId);
+      _state.relatedRecipesNow(_relatedRecipeIds);
       notifyListeners();
     }
     return ok;
@@ -999,6 +1000,7 @@ class RecipeFormViewModel extends BaseViewModel
     final ok = await _recipeService.unlinkRecipes(id, targetId);
     if (_disposed) return ok;
     if (ok && _relatedRecipeIds.remove(targetId)) {
+      _state.relatedRecipesNow(_relatedRecipeIds);
       notifyListeners();
     }
     return ok;

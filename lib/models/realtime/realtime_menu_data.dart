@@ -144,7 +144,7 @@ class RealtimeMenuData {
         // ID may be at top level (flat) or inside 'core' (nested)
         final coreData = d['core'] as Map<String, dynamic>? ?? d;
         final id = SerializationUtils.safeString(coreData, 'id');
-        return Recipe.fromMap(id, d);
+        return Recipe.fromMenuDish(id, d);
       }).toList();
 
       menuSnapshot[entry.key] = recipes;
@@ -202,7 +202,7 @@ class RealtimeMenuData {
         // ID may be at top level (flat) or inside 'core' (nested)
         final coreData = data['core'] as Map<String, dynamic>? ?? data;
         final id = SerializationUtils.safeString(coreData, 'id');
-        return Recipe.fromMap(id, data);
+        return Recipe.fromMenuDish(id, data);
       }).toList();
 
       menuSnapshot[entry.key] = recipes;

@@ -453,9 +453,9 @@ class _ShoppingRowState extends State<ShoppingRow>
         height: _boxSize,
         radius: _boxSize / 2,
         // Ticked: control.checked.background, ink in both modes. Unticked:
-        // the control edge, as the sketch draws the box.
+        // the control edge, 1 wide (V-169).
         borderColor: checked ? cs.primary : cs.outline,
-        borderWidth: AppDimensions.borderWidthOutlinedEdge,
+        borderWidth: AppDimensions.borderWidthStandard,
         color: checked ? cs.primary : null,
         child: AnimatedSwitcher(
           duration: AppMotion.micro.respectingMotion(context),

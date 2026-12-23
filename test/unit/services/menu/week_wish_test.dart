@@ -160,6 +160,43 @@ void main() {
     expect(fits(wish(['3 vegetariska middagar']), meatDish()), isFalse);
   });
 
+  test('a diet that is only wished for does not bind, a demanded one '
+      'does', () {
+    final wished = wish(['3 middagar, gärna vegetariskt']);
+    expect(fits(wished, meatDish()), isTrue);
+    final demanded = wish(['3 vegetariska middagar, gärna snabba']);
+    expect(fits(demanded, meatDish()), isFalse);
+    expect(fits(demanded, slowVeg()), isTrue);
+  });
+
+  test('an allergen that is only wished for binds', () {
+    expect(fits(wish(['3 middagar gärna nötfria']), cashewWok()), isFalse);
+  });
+
+  group('mayStay, for a dish already on screen', () {
+    bool stays(String text, Recipe r) =>
+        wish([text]).mayStay(r, MealSlot.middag);
+
+    test('a dish with nuts goes when the wish kept nuts out of the meal', () {
+      for (final text in [
+        'utan nötter',
+        '3 nötfria middagar',
+        '3 middagar gärna nötfria',
+      ]) {
+        expect(stays(text, cashewWok()), isFalse, reason: text);
+        expect(stays(text, safeVeg()), isTrue, reason: text);
+      }
+    });
+
+    test('nut-free lunches leave the middagar alone', () {
+      expect(stays('3 middagar, 2 nötfria luncher', cashewWok()), isTrue);
+    });
+
+    test('an unlabelled dish stays under "utan nötter", as in the week', () {
+      expect(stays('utan nötter', wishRecipe('u', tagged: false)), isTrue);
+    });
+  });
+
   test('two wishes both bind', () {
     final w = wish(['vegetariskt', 'utan nötter']);
     expect(fits(w, safeVeg()), isTrue);

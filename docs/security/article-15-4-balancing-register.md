@@ -75,8 +75,8 @@ BUT-1832 (own poll votes), BUT-2590 (sign-in pass), BUT-2040 and ADR-0020 (rate-
 (`system_rate_limits`), BUT-1981 (the bundle no longer names Article 30), BUT-1693 (a failed
 audit write), BUT-2106 (rating review text), BUT-1850, BUT-2110 and BUT-2648 (removed sections), BUT-2112, BUT-2114,
 BUT-2115, BUT-2318 and BUT-2398 (own likes and reactions), BUT-2330 (the moderation decision
-record; an emailed request is answered from it), ADR-0038 (AI samples), and BUT-2414's
-`storage_files`.
+record; an emailed request is answered from it), ADR-0038 (AI samples), BUT-2651 (the members'
+copy of the requester's own shared recipe), and BUT-2414's `storage_files`.
 
 ## Keeping this register current
 

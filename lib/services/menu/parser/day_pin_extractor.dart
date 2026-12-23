@@ -6,6 +6,7 @@ library;
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/services/menu/parser/allergy_words.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
+import 'package:butlery/services/menu/parser/parser_utils.dart';
 
 const _l = r'(?<![a-zåäö0-9])';
 const _r = r'(?![a-zåäö0-9])';
@@ -190,6 +191,7 @@ String extractThingOnDayPins(
             requiredTags: {?format, ?theme},
             dietaryFree: {?diet},
             requiredCuisines: {?cuisine},
+            isSoft: endsWithPreference(before),
           ),
         ),
       );

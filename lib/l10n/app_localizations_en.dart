@@ -9568,6 +9568,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'No recipes available. Add recipes first.';
 
   @override
+  String get errorAllRecipesHidden =>
+      'None of your recipes is known to fit the allergies and diets.';
+
+  @override
   String get errorNoMenuToShare => 'No menu to share';
 
   @override
@@ -14053,7 +14057,55 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pantryShowRecipes => 'Show recipes';
 
   @override
-  String get pantryRecipesTitle => 'Recipes with what you have';
+  String get shoppingSuggestionInPantry => 'In the pantry';
+
+  @override
+  String get shoppingSuggestionBoughtThisWeek => 'Bought this week';
+
+  @override
+  String get shoppingSuggestionBoughtLastWeek => 'Bought last week';
+
+  @override
+  String get shoppingSuggestionBoughtEarlier => 'Bought before';
+
+  @override
+  String get pantryRecipesEmptyExpiring =>
+      'None of your recipes use what expires soon.';
+
+  @override
+  String pantryRecipeUses(String items) {
+    return 'Uses $items';
+  }
+
+  @override
+  String get pantryRecipeUsesBoth => 'Uses both items';
+
+  @override
+  String pantryRecipeUsesAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Uses all $count items',
+      one: 'Uses the item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pantryRecipeItemsJoin(String first, String second) {
+    return '$first and $second';
+  }
+
+  @override
+  String pantryRecipesShowAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show all $count',
+      one: 'Show the recipe',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get pantryRecipesEmpty =>
@@ -16138,6 +16190,13 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0 Change or drop a requirement and we will find suggestions.';
   }
+
+  @override
+  String get menuNoMoreMatchTitle => 'No more recipes match';
+
+  @override
+  String get menuNoMoreMatchBody =>
+      'What fits the description is already in the week. Change or drop a requirement and we will find more.';
 
   @override
   String menuNoMatchConstraints(String constraints) {
@@ -24483,6 +24542,56 @@ class AppLocalizationsEn extends AppLocalizations {
   String weeklyMealSheetMinutes(int minutes) {
     return '$minutes min';
   }
+
+  @override
+  String dishShortfallWhy(String parts) {
+    return 'Why not more? $parts.';
+  }
+
+  @override
+  String dishShortfallJoin(String first, String last) {
+    return '$first and $last';
+  }
+
+  @override
+  String dishShortfallUnsafe(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count may not fit',
+      one: '1 may not fit',
+    );
+    return '$_temp0 your allergies and diets';
+  }
+
+  @override
+  String dishShortfallOffWish(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count don\'t',
+      one: '1 doesn\'t',
+    );
+    return '$_temp0 follow the wish';
+  }
+
+  @override
+  String dishShortfallInWeek(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count are',
+      one: '1 is',
+    );
+    return '$_temp0 already in the week';
+  }
+
+  @override
+  String get dishShortfallNoMore => 'You have no more recipes for this meal.';
+
+  @override
+  String get weeklyMealSheetSuggestionsUnreadable =>
+      'The suggestions couldn\'t be read.';
 
   @override
   String weeklyMealEmptyTitle(String meal) {

@@ -43,7 +43,7 @@ class WeekWide {
     final dishes = <SlotRequest>[];
     for (final look in [..._looks]) {
       if (look.dishes != null ||
-          look.diets.any((d) => _ruledOut(d, dishWords))) {
+          look.diets.any((d) => ruledOutBy(d, dishWords))) {
         dishes.add(
           SlotRequest(
             mealType: 'middag',
@@ -82,7 +82,8 @@ const _meatWords = {
 };
 const _fishWords = {'fisk', 'fiskrätt', 'lax', 'torsk', 'räkor', 'skaldjur'};
 
-bool _ruledOut(String diet, Set<String> dishWords) => switch (diet) {
+/// Whether a dish of [dishWords] cannot be [diet]: chicken is not vegetarian.
+bool ruledOutBy(String diet, Set<String> dishWords) => switch (diet) {
   'vegetarisk' || 'vegansk' =>
     dishWords.any(_meatWords.contains) || dishWords.any(_fishWords.contains),
   'pescetarian' => dishWords.any(_meatWords.contains),
@@ -126,7 +127,8 @@ bool takeWeekLook(
   if (_halfRe.hasMatch(fragment)) return false;
   final someDays = _someDaysRe.firstMatch(fragment);
   final dishes = someDays == null ? null : _countOf(someDays.group(1)!);
-  final said = someDays == null
+  // An unreadable number of days stays in the text and is reported.
+  final said = someDays == null || dishes == null
       ? fragment
       : fragment.replaceFirst(someDays.group(0)!, ' ');
 
@@ -136,7 +138,9 @@ bool takeWeekLook(
   var minutes = maxTimeMinutes;
   var afterLook = false;
   for (final tok in said.split(_tokenSplitRe).where((t) => t.isNotEmpty)) {
-    if (weekWide.singleDishWords.contains(tok) || _softWords.contains(tok)) {
+    if (weekWide.singleDishWords.contains(tok) ||
+        preferenceWords.contains(tok) ||
+        floorWords.contains(tok)) {
       return false;
     }
     final diet = tok.startsWith('snabb')
@@ -161,9 +165,7 @@ bool takeWeekLook(
     }
     if (_namesDish(tok, lexicon)) return false;
     final noise =
-        tok.length < 3 ||
-        wishStopWords.contains(tok) ||
-        int.tryParse(tok) != null;
+        tok.length < 3 || wishStopWords.contains(tok) || isReadableNumber(tok);
     // "vegetarisk korv" is a dish the app does not know, not a week.
     if (!noise && afterLook) return false;
     if (!noise) unread.add(tok);
@@ -216,9 +218,11 @@ final _halfRe = RegExp(
   r'(?<![a-zåäö])(?:halva|hälften|halften)(?![a-zåäö])',
 );
 
-int _countOf(String word) =>
-    (int.tryParse(word) ??
-            const {
+int? _countOf(String word) {
+  final digits = _startsWithDigitRe.hasMatch(word);
+  final count = digits
+      ? readWishNumber(word)
+      : const {
               'en': 1,
               'tre': 3,
               'fyra': 4,
@@ -226,10 +230,11 @@ int _countOf(String word) =>
               'sex': 6,
               'sju': 7,
             }[word] ??
-            2)
-        .clamp(1, 7);
+            2;
+  return count?.clamp(1, 7);
+}
 
-const _softWords = {'helst', 'gärna', 'garna', 'minst'};
+final _startsWithDigitRe = RegExp(r'^\d');
 
 bool _namesDish(String tok, Lexicon lexicon) =>
     allergenFreeKey(tok, lexicon) != null ||
@@ -247,7 +252,9 @@ String takeWeekWide(
 ) {
   var rest = fragment;
   final timeMatch = _timeRe.firstMatch(rest);
-  final minutes = timeMatch == null ? null : int.tryParse(timeMatch.group(1)!);
+  final minutes = timeMatch == null
+      ? null
+      : readWishNumber(timeMatch.group(1)!);
   if (minutes != null) {
     weekWide._limitTime(minutes);
     understood.add(
@@ -255,8 +262,19 @@ String takeWeekWide(
     );
     rest = rest.replaceFirst(timeMatch!.group(0)!, ' ');
   }
+  return takeWeekAllergens(rest, lexicon, weekWide, understood);
+}
+
+/// [fragment] without its allergy-free words ("nötfritt"), which go to
+/// [weekWide].
+String takeWeekAllergens(
+  String fragment,
+  Lexicon lexicon,
+  WeekWide weekWide,
+  List<TraceEntry> understood,
+) {
   final kept = <String>[];
-  for (final tok in rest.split(_tokenSplitRe).where((t) => t.isNotEmpty)) {
+  for (final tok in fragment.split(_tokenSplitRe).where((t) => t.isNotEmpty)) {
     final allergen = allergenFreeKey(tok, lexicon);
     if (allergen == null) {
       kept.add(tok);

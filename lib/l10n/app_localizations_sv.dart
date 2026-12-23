@@ -9521,6 +9521,10 @@ class AppLocalizationsSv extends AppLocalizations {
       'Inga recept tillgängliga. Lägg till recept först.';
 
   @override
+  String get errorAllRecipesHidden =>
+      'Inget av dina recept passar säkert allergier och kost.';
+
+  @override
   String get errorNoMenuToShare => 'Ingen meny att dela';
 
   @override
@@ -13938,7 +13942,55 @@ class AppLocalizationsSv extends AppLocalizations {
   String get pantryShowRecipes => 'Visa recept';
 
   @override
-  String get pantryRecipesTitle => 'Recept med det du har';
+  String get shoppingSuggestionInPantry => 'Finns i skafferiet';
+
+  @override
+  String get shoppingSuggestionBoughtThisWeek => 'Köpt i veckan';
+
+  @override
+  String get shoppingSuggestionBoughtLastWeek => 'Köpt förra veckan';
+
+  @override
+  String get shoppingSuggestionBoughtEarlier => 'Köpt tidigare';
+
+  @override
+  String get pantryRecipesEmptyExpiring =>
+      'Inga av dina recept använder det som går ut snart.';
+
+  @override
+  String pantryRecipeUses(String items) {
+    return 'Använder $items';
+  }
+
+  @override
+  String get pantryRecipeUsesBoth => 'Använder båda varorna';
+
+  @override
+  String pantryRecipeUsesAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Använder alla $count varorna',
+      one: 'Använder varan',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pantryRecipeItemsJoin(String first, String second) {
+    return '$first och $second';
+  }
+
+  @override
+  String pantryRecipesShowAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Visa alla $count',
+      one: 'Visa receptet',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get pantryRecipesEmpty =>
@@ -16004,6 +16056,13 @@ class AppLocalizationsSv extends AppLocalizations {
     );
     return '$_temp0 Ändra eller släpp ett krav så hittar vi förslag.';
   }
+
+  @override
+  String get menuNoMoreMatchTitle => 'Inga fler recept matchar';
+
+  @override
+  String get menuNoMoreMatchBody =>
+      'Det som passar beskrivningen ligger redan i veckan. Ändra eller släpp ett krav så hittar vi fler.';
 
   @override
   String menuNoMatchConstraints(String constraints) {
@@ -24277,6 +24336,39 @@ class AppLocalizationsSv extends AppLocalizations {
   String weeklyMealSheetMinutes(int minutes) {
     return '$minutes min';
   }
+
+  @override
+  String dishShortfallWhy(String parts) {
+    return 'Varför inte fler? $parts.';
+  }
+
+  @override
+  String dishShortfallJoin(String first, String last) {
+    return '$first och $last';
+  }
+
+  @override
+  String dishShortfallUnsafe(int count) {
+    return '$count passar inte säkert allergier och kost';
+  }
+
+  @override
+  String dishShortfallOffWish(int count) {
+    return '$count följer inte önskemålet';
+  }
+
+  @override
+  String dishShortfallInWeek(int count) {
+    return '$count finns redan i veckan';
+  }
+
+  @override
+  String get dishShortfallNoMore =>
+      'Du har inte fler recept för den här måltiden.';
+
+  @override
+  String get weeklyMealSheetSuggestionsUnreadable =>
+      'Förslagen kunde inte läsas.';
 
   @override
   String weeklyMealEmptyTitle(String meal) {

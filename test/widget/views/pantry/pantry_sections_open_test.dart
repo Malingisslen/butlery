@@ -153,9 +153,17 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('pantry-show-recipes')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Recept med det du har'), findsOneWidget);
-    expect(find.text('Ärtsoppa'), findsOneWidget);
+    final card = find.byKey(const ValueKey('pantry-recipes'));
+    expect(
+      find.descendant(of: card, matching: find.text('Ärtsoppa')),
+      findsOneWidget,
+    );
     expect(find.text('Pannkakor'), findsNothing);
+
+    // A second tap closes it again.
+    await tester.tap(find.byKey(const ValueKey('pantry-show-recipes')));
+    await tester.pumpAndSettle();
+    expect(card, findsNothing);
   });
   testWidgets('something expiring: the heading, the rows and Visa recept are '
       'inside one box, and the old top row is gone', (tester) async {
@@ -190,7 +198,16 @@ void main() {
     await tester.tap(button);
     await tester.pumpAndSettle();
 
-    expect(find.text('Recept med det du har'), findsOneWidget);
+    // Under the box, not in it and not in a sheet (V-165).
+    final card = find.byKey(const ValueKey('pantry-recipes'));
+    expect(
+      find.descendant(of: card, matching: find.text('Mjölkpudding')),
+      findsOneWidget,
+    );
+    expect(
+      tester.getTopLeft(card).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(box).dy),
+    );
   });
 
   testWidgets('folding "Går ut snart" hides its rows and keeps Visa recept', (

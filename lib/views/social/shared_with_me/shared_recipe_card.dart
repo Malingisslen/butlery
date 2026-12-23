@@ -53,6 +53,7 @@ class SharedRecipeCard {
       saved: saved,
       saving: recipes.isOperating,
       framed: framed ?? byFriend,
+      controlBelow: true,
       onSave: () =>
           SharedContentActions.importRecipe(context, viewModel, sharedRecipe),
       onOpen: () async {

@@ -36,6 +36,29 @@ class RecipeRevisionOperations {
 
   static const String revField = 'rev';
 
+  /// Fields a content save leaves as the server has them (BUT-2654): only the
+  /// share, member and unshare operations change them. A save made from an
+  /// older copy would otherwise bring back someone a block or an erasure has
+  /// taken out, since neither raises the revision.
+  static const List<String> _sharingFields = ['type', 'socialData'];
+
+  static const String _coreField = 'core';
+
+  /// The parts of `core` something other than a recipe save writes: cooking,
+  /// the rating functions and the family average. A content save takes them
+  /// from the server's document.
+  static const List<String> _othersCoreFields = [
+    'cookCount',
+    'lastCookedAt',
+    'undoneCookEventId',
+    'ratingCount',
+    'averageRating',
+    'ratingDistribution',
+    'lastRatedAt',
+    'familyAverage',
+    'familyRatingCount',
+  ];
+
   /// [entity] as it is saved: sanitized, with its ingredients normalized when
   /// they need it (MODUL1 Phase 3).
   static Recipe prepare(Recipe entity) {
@@ -67,7 +90,7 @@ class RecipeRevisionOperations {
     Recipe recipe, {
     int? expectedRev,
   }) {
-    final fields = toFirestore(recipe);
+    final sent = toFirestore(recipe);
     return runTransactionWithNativeErrors<int>(firestore, (tx) async {
       final snap = await tx.get(ref);
       final data = snap.data();
@@ -82,10 +105,14 @@ class RecipeRevisionOperations {
       await checkOwner(server);
       final serverRev = server.rev ?? 0;
       if (expectedRev != null && serverRev != expectedRev) {
-        if (_sameContent(fields, server)) return serverRev;
+        if (_sameContent(sent, server)) return serverRev;
         throw RecipeRevisionConflictException(server);
       }
-      tx.update(ref, {...fields, revField: serverRev + 1});
+      tx.update(ref, {
+        ..._contentOf(sent),
+        _coreField: _withOthersFields(sent[_coreField], data[_coreField]),
+        revField: serverRev + 1,
+      });
       return serverRev + 1;
     });
   }
@@ -116,11 +143,34 @@ class RecipeRevisionOperations {
   }
 
   /// Both sides through the same serializer, so a difference in how a value
-  /// is stored (a Timestamp against a DateTime) is not taken for an edit. The
+  /// is stored (a Timestamp against a DateTime) is not taken for an edit.
+  /// What a content save does not write is not compared. The
   /// removed photos are a request to the server, not content.
   bool _sameContent(Map<String, dynamic> sent, Recipe server) =>
       const DeepCollectionEquality().equals(
-        {...sent}..remove(RecipeSerialization.removedPhotosKey),
-        toFirestore(server),
+        _comparable(sent)..remove(RecipeSerialization.removedPhotosKey),
+        _comparable(toFirestore(server)),
       );
+
+  static Map<String, dynamic> _comparable(Map<String, dynamic> fields) => {
+    ..._contentOf(fields),
+    _coreField: _withOthersFields(fields[_coreField], null),
+  };
+
+  static Map<String, dynamic> _contentOf(Map<String, dynamic> fields) =>
+      {...fields}..removeWhere((key, _) => _sharingFields.contains(key));
+
+  /// [core] with [_othersCoreFields] as [serverCore] holds them; one it lacks
+  /// is left out.
+  static Map<String, dynamic> _withOthersFields(
+    Object? core,
+    Object? serverCore,
+  ) => {
+    if (core is Map<String, dynamic>)
+      for (final MapEntry(:key, :value) in core.entries)
+        if (!_othersCoreFields.contains(key)) key: value,
+    if (serverCore is Map)
+      for (final key in _othersCoreFields)
+        if (serverCore.containsKey(key)) key: serverCore[key],
+  };
 }

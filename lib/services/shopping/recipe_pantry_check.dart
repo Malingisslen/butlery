@@ -148,32 +148,46 @@ class RecipePantryCheck {
   /// The fewest days left among the items of [expiring] that a recipe uses,
   /// or null when it uses none of them.
   static int? Function(Recipe) soonestExpiryIn(List<PantryItem> expiring) {
-    final items = [
+    final used = usedOf([
       for (final item in expiring)
-        if (item.daysUntilExpiry case final int days)
-          (item: item, key: _keyOf(item), days: days),
-    ]..sort((a, b) => a.days.compareTo(b.days));
+        if (item.daysUntilExpiry != null) item,
+    ]);
+    return (recipe) => used(recipe).firstOrNull?.daysUntilExpiry;
+  }
+
+  /// Which of [items] a recipe uses, the one with the fewest days left first
+  /// and undated ones last.
+  static List<PantryItem> Function(Recipe) usedOf(List<PantryItem> items) {
+    const undated = 1 << 30;
+    final keyed =
+        [
+          for (final item in items) (item: item, key: _keyOf(item)),
+        ]..sort(
+          (a, b) => (a.item.daysUntilExpiry ?? undated).compareTo(
+            b.item.daysUntilExpiry ?? undated,
+          ),
+        );
     return (recipe) {
-      if (items.isEmpty) return null;
+      if (keyed.isEmpty) return const [];
       final rows = [
         for (final row in _rows(recipe))
           (row: row, key: IngredientIdentity.nameKey(row.name)),
       ];
-      for (final (:item, :key, :days) in items) {
-        // [IngredientIdentity.sameItem], with each key computed once.
-        final used = rows.any(
-          (r) =>
-              r.key == key ||
-              IngredientIdentity.sameId(
-                r.row.name,
-                r.row.ingredientId,
-                item.ingredientName,
-                item.ingredientId,
-              ),
-        );
-        if (used) return days;
-      }
-      return null;
+      return [
+        for (final (:item, :key) in keyed)
+          // [IngredientIdentity.sameItem], with each key computed once.
+          if (rows.any(
+            (r) =>
+                r.key == key ||
+                IngredientIdentity.sameId(
+                  r.row.name,
+                  r.row.ingredientId,
+                  item.ingredientName,
+                  item.ingredientId,
+                ),
+          ))
+            item,
+      ];
     };
   }
 

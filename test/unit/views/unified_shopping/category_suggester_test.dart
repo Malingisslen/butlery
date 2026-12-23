@@ -35,6 +35,7 @@ void main() {
 
   setUp(() {
     viewModel = MockUnifiedShoppingViewModel();
+    when(() => viewModel.lists).thenReturn(const []);
   });
 
   /// Types [name] into the item-name field and returns whatever the suggester

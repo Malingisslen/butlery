@@ -418,6 +418,17 @@ class RecipeFormState extends ChangeNotifier {
   bool get hasError => _error != null;
   bool get isEditing => _originalRecipe != null;
 
+  /// The links to other recipes are saved on their own while the form is open;
+  /// the form's save then keeps them as they are now.
+  void relatedRecipesNow(List<String> ids) {
+    final original = _originalRecipe;
+    if (original == null) return;
+    _originalRecipe = original.copyWith(
+      relatedRecipeIds: List.of(ids),
+      updatedAt: original.updatedAt,
+    );
+  }
+
   /// Opened with another recipe as the starting point ("Skapa kopia").
   final bool startedFromTemplate;
 
@@ -970,8 +981,12 @@ class RecipeFormState extends ChangeNotifier {
     return _serializeFormData();
   }
 
-  /// Create Recipe from current form state
+  /// Create Recipe from current form state. [saving] the opened recipe itself
+  /// keeps what the form does not show: who it is shared with, the heart, the
+  /// links to other recipes, cooking and ratings (BUT-2654). A copy and a
+  /// suggestion do not carry them.
   Recipe createRecipe({
+    bool saving = false,
     String? recipeId,
     List<String>? imageUrls,
     String? thumbnailUrl,
@@ -1040,6 +1055,8 @@ class RecipeFormState extends ChangeNotifier {
             ),
           );
 
+    final stored = saving ? _originalRecipe : null;
+    final storedCore = stored?.core;
     return Recipe(
       core: RecipeCore(
         id: (recipeId ?? _originalRecipe?.id).orEmpty(),
@@ -1074,8 +1091,21 @@ class RecipeFormState extends ChangeNotifier {
         // (a copy) has no original and starts private.
         showOnProfile: _originalRecipe?.core.showOnProfile ?? false,
         showOnProfileChangedAt: _originalRecipe?.core.showOnProfileChangedAt,
+        isPublic: storedCore?.isPublic ?? false,
+        isFavorite: storedCore?.isFavorite ?? false,
+        relatedRecipeIds: storedCore?.relatedRecipeIds,
+        personalTagVersion: storedCore?.personalTagVersion,
+        cookCount: storedCore?.cookCount,
+        lastCookedAt: storedCore?.lastCookedAt,
+        ratingCount: storedCore?.ratingCount,
+        averageRating: storedCore?.averageRating,
+        ratingDistribution: storedCore?.ratingDistribution,
+        lastRatedAt: storedCore?.lastRatedAt,
+        familyAverage: storedCore?.familyAverage,
+        familyRatingCount: storedCore?.familyRatingCount,
       ),
-      type: RecipeType.personal,
+      type: stored?.type ?? RecipeType.personal,
+      socialData: stored?.socialData,
       // BUT-2213: the revision the opened recipe was read at, so a queued
       // save is compared against the version the user actually edited.
       rev: _originalRecipe?.rev,

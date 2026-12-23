@@ -2,6 +2,10 @@
 
 Se `tasks/hem-utseende-plan.md`.
 
+# Aktiv plan (2026-12-23): BUT-2628 säg varför få rätter passar
+
+Se `tasks/but-2628-why-few-plan.md`.
+
 # Aktiv plan (2026-12-22): BUT-2648 pingen tas bort ur appen
 
 Se `tasks/but-2648-plan.md`.
@@ -9,6 +13,10 @@ Se `tasks/but-2648-plan.md`.
 # Aktiv plan (2026-12-22): BUT-2643 och BUT-2642 delning av listor och recept <!-- claim-lint:ok ticket ids, not a count -->
 
 Se `tasks/but-2643-sharing-plan.md`.
+
+# Aktiv plan (2026-12-22): BUT-2553, BUT-2554 och BUT-2560 önskemål som gav tom meny eller krasch <!-- claim-lint:ok ticket ids, not a count -->
+
+Se `tasks/but-2553-wish-plan.md`.
 
 # Aktiv plan (2026-12-22): BUT-2644, BUT-2645 och BUT-2646 notiser och kontobyte <!-- claim-lint:ok ticket ids, not a count -->
 

@@ -254,7 +254,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
           action: action,
           placed: placed,
           base: base,
-          short: menuVm.partialOutcome != null,
+          partial: menuVm.partialOutcome,
         );
       }
       if (unmatchedNotice != null) _showUnmatchedNotice(unmatchedNotice);
@@ -402,13 +402,13 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
       final message = boxes == 0
           ? (partial == null
                 ? l10n.menuAutoPlacedToast(placed)
-                : l10n.menuAutoPlacedPartialToast(
-                    partial.found,
-                    partial.requested,
-                  ))
+                : partialPlacedText(partial))
           : placed == 0
           ? l10n.menuAutoPlacedBoxesOnlyToast(boxes)
-          : l10n.menuAutoPlacedWithBoxesToast(placed, boxes);
+          : withWhyFew(
+              l10n.menuAutoPlacedWithBoxesToast(placed, boxes),
+              partial,
+            );
       if (base == null || plan == null) {
         SnackBarUtils.showInfo(context, message);
       } else {

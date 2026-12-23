@@ -1139,6 +1139,93 @@ void main() {
       });
     });
 
+    group('saving the opened recipe keeps what the form does not show '
+        '(BUT-2654)', () {
+      final at = DateTime(2026, 10, 1);
+
+      Recipe opened() {
+        final built = RecipeFactory.buildCollaborative(id: 'r1');
+        final core = built.core.copyWith(
+          isFavorite: true,
+          relatedRecipeIds: ['other'],
+          cookCount: 4,
+          lastCookedAt: at,
+          familyAverage: 3.5,
+          familyRatingCount: 2,
+          personalTagVersion: 2,
+          isPublic: true,
+          ratingCount: 3,
+          averageRating: 4.0,
+          ratingDistribution: {4: 3},
+          lastRatedAt: at,
+        );
+        return Recipe(
+          core: core,
+          type: built.type,
+          socialData: built.socialData,
+          rev: 2,
+        );
+      }
+
+      test('a save keeps sharing, heart, links, cooking and ratings', () {
+        final original = opened();
+        formState = RecipeFormState(initialRecipe: original);
+
+        final saved = formState.createRecipe(saving: true);
+
+        expect(saved.type, RecipeType.collaborative);
+        expect(saved.socialData, same(original.socialData));
+        final core = saved.core;
+        expect(core.isFavorite, isTrue);
+        expect(core.relatedRecipeIds, ['other']);
+        expect(core.cookCount, 4);
+        expect(core.lastCookedAt, at);
+        expect(core.ratingCount, 3);
+        expect(core.averageRating, 4.0);
+        expect(core.ratingDistribution, {4: 3});
+        expect(core.lastRatedAt, at);
+        expect(core.familyAverage, 3.5);
+        expect(core.familyRatingCount, 2);
+        expect(core.personalTagVersion, 2);
+        expect(core.isPublic, isTrue);
+      });
+
+      test('a suggestion or copy is personal and carries none of them', () {
+        formState = RecipeFormState(initialRecipe: opened());
+
+        // Premise: the same form does carry them when it saves.
+        expect(formState.createRecipe(saving: true).socialData, isNotNull);
+        final copy = formState.createRecipe();
+
+        expect(copy.type, RecipeType.personal);
+        expect(copy.socialData, isNull);
+        final core = copy.core;
+        expect(core.isFavorite, isFalse);
+        expect(core.relatedRecipeIds, isNull);
+        expect(core.cookCount, isNull);
+        expect(core.lastCookedAt, isNull);
+        expect(core.ratingCount, isNull);
+        expect(core.averageRating, isNull);
+        expect(core.ratingDistribution, isNull);
+        expect(core.lastRatedAt, isNull);
+        expect(core.familyAverage, isNull);
+        expect(core.familyRatingCount, isNull);
+        expect(core.personalTagVersion, isNull);
+        expect(core.isPublic, isFalse);
+      });
+
+      test('links changed while the form was open are the ones saved', () {
+        formState = RecipeFormState(initialRecipe: opened());
+
+        formState.relatedRecipesNow(['other', 'new']);
+
+        expect(
+          formState.createRecipe(saving: true).core.relatedRecipeIds,
+          ['other', 'new'],
+        );
+      });
+    });
+
     group('ingredient sections at save (PR #211)', () {
       Recipe sectionedRecipe({String id = 'r-sec'}) => Recipe(
         core: RecipeCore(

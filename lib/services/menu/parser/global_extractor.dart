@@ -56,6 +56,7 @@ String extractDayFormatPins(
             },
             dietaryFree: {?dietaryTag},
             requiredCuisines: {?cuisineTag},
+            isSoft: endsWithPreference(result.substring(0, match.start)),
           ),
         ),
       );
@@ -374,12 +375,15 @@ String extractAllergenNegations(
   return result;
 }
 
+final _digitsRe = RegExp(r'^\d+$');
+
 void sweepVerbObjects(
   String working,
   Lexicon lexicon,
   List<SlotRequest> slots,
-  List<TraceEntry> understood,
-) {
+  List<TraceEntry> understood, {
+  List<String>? notUnderstood,
+}) {
   final verbs = lexicon.of(LexiconCategory.verbObjectMap);
   if (verbs.isEmpty) return;
 
@@ -395,6 +399,10 @@ void sweepVerbObjects(
       final qtyToken = match.group(2);
       int count = 1;
       if (qtyToken != null) {
+        if (_digitsRe.hasMatch(qtyToken) && readWishNumber(qtyToken) == null) {
+          notUnderstood?.add(match.group(0)!);
+          continue;
+        }
         count =
             int.tryParse(qtyToken) ??
             int.tryParse(

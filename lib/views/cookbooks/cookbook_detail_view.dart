@@ -23,6 +23,8 @@ import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout_components.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
+import 'package:butlery/widgets/common/list/card_row.dart';
+import 'package:butlery/widgets/common/recipe_row_meta.dart';
 import 'package:butlery/widgets/common/recipe_thumbnail.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
@@ -244,22 +246,29 @@ class _CookbookDetailViewState extends State<CookbookDetailView> {
                           title: l10n.cookbookEmpty,
                           icon: ButleryIcons.bookOpen,
                         ),
-                      for (var i = 0; i < recipes.length; i++)
-                        _RecipeRow(
-                          key: ValueKey('cookbook-row-${recipes[i].id}'),
-                          index: i,
-                          count: recipes.length,
-                          recipe: recipes[i],
-                          note: cookbook.noteFor(recipes[i].id),
-                          reordering: _reordering && recipes.length > 1,
-                          onOpen: () => _openRecipe(tag, recipes[i]),
-                          onMove: (delta) => _move(tag, recipes, i, delta),
-                          onEditNote: () => showCookbookNoteDialog(
-                            context,
-                            vm: vm,
-                            tag: tag,
-                            recipe: recipes[i],
-                          ),
+                      if (recipes.isNotEmpty)
+                        ButleryRowGroup(
+                          onCard: true,
+                          rows: [
+                            for (var i = 0; i < recipes.length; i++)
+                              _RecipeRow(
+                                key: ValueKey('cookbook-row-${recipes[i].id}'),
+                                index: i,
+                                count: recipes.length,
+                                recipe: recipes[i],
+                                note: cookbook.noteFor(recipes[i].id),
+                                reordering: _reordering && recipes.length > 1,
+                                onOpen: () => _openRecipe(tag, recipes[i]),
+                                onMove: (delta) =>
+                                    _move(tag, recipes, i, delta),
+                                onEditNote: () => showCookbookNoteDialog(
+                                  context,
+                                  vm: vm,
+                                  tag: tag,
+                                  recipe: recipes[i],
+                                ),
+                              ),
+                          ],
                         ),
                     ],
                   ),
@@ -330,7 +339,7 @@ class _Toolbar extends StatelessWidget {
   }
 }
 
-class _RecipeRow extends StatelessWidget {
+class _RecipeRow extends StatelessWidget with ButleryFullBleedRow {
   const _RecipeRow({
     required this.index,
     required this.count,
@@ -352,18 +361,36 @@ class _RecipeRow extends StatelessWidget {
   final ValueChanged<int> onMove;
   final VoidCallback onEditNote;
 
+  /// The household's rating, else the user's own, else the public average.
+  double? _rating() {
+    final core = recipe.core;
+    if ((core.familyRatingCount ?? 0) > 0 && core.familyAverage != null) {
+      return core.familyAverage;
+    }
+    if (recipe.rating case final own? when own > 0) return own;
+    if (core.averageRating case final all? when all > 0) return all;
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final minutes = switch (recipe.timeMinutes) {
+      final m? when m > 0 => m,
+      _ => null,
+    };
+    final rating = _rating();
     return ButleryItemRow(
       padded: false,
-      hairline: true,
       leading: RecipeThumbnail(
         imageUrls: recipe.imageUrls,
         size: AppDimensions.minTouchTarget,
       ),
       title: recipe.title,
       subtitle: note,
+      meta: note == null && (minutes != null || rating != null)
+          ? RecipeRowMeta(minutes: minutes, rating: rating)
+          : null,
       onTap: reordering ? null : onOpen,
       // BUT-948 exception: long-press writes the book's note for the recipe;
       // the list is not a multi-select surface.

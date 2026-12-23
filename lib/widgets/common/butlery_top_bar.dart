@@ -398,15 +398,6 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
             ),
           ),
         ],
-        if (progress != null) ...[
-          const SizedBox(height: AppDimensions.space8),
-          _ProgressRule(
-            key: const ValueKey('butleryTopBar.progress'),
-            value: progress!.clamp(0.0, 1.0),
-            color: foreground,
-            track: cs.outlineVariant,
-          ),
-        ],
       ],
     );
 
@@ -454,7 +445,24 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
         padSide,
         _isRoot ? _padBottom : _subpagePadVertical,
       ),
-      child: row,
+      child: progress == null
+          ? row
+          // Under the whole row, so the meter spans the page and not only
+          // the title's column (V-166).
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                row,
+                const SizedBox(height: AppDimensions.space8),
+                _ProgressRule(
+                  key: const ValueKey('butleryTopBar.progress'),
+                  value: progress!.clamp(0.0, 1.0),
+                  color: foreground,
+                  track: cs.outlineVariant,
+                ),
+              ],
+            ),
     );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -587,6 +595,7 @@ class ButlerySelectButton extends StatelessWidget {
     required this.onPressed,
     this.semanticLabel,
     this.foregroundColor,
+    this.underlined = false,
     super.key,
   });
 
@@ -606,13 +615,27 @@ class ButlerySelectButton extends StatelessWidget {
   /// Textfärgen utanför toppfältet. I fältet ger fältet färgen.
   final Color? foregroundColor;
 
+  /// Inköp och Skafferiet drar ett streck under ordet (V-167).
+  final bool underlined;
+
   @override
   Widget build(BuildContext context) {
     return TextButton(
       key: const ValueKey('butlery-select-enter'),
       style: _selectionTextStyle(foregroundColor),
       onPressed: onPressed,
-      child: Text(context.l10n.selectionEnter, semanticsLabel: semanticLabel),
+      // Built under the button, so the underline keeps the button's own style.
+      child: Builder(
+        builder: (context) => Text(
+          context.l10n.selectionEnter,
+          semanticsLabel: semanticLabel,
+          style: underlined
+              ? DefaultTextStyle.of(
+                  context,
+                ).style.copyWith(decoration: TextDecoration.underline)
+              : null,
+        ),
+      ),
     );
   }
 }
