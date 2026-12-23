@@ -312,7 +312,7 @@ class RecipeDetailActions {
       // with a host, so a `javascript:` source cannot be launched from here
       // either. The menu entry is hidden for such values, making this the
       // second of two guards rather than the only one.
-      if (!await openExternalLink(uri)) {
+      if (!await openExternalLink(uri, inAppBrowser: true)) {
         if (!context.mounted) return;
         SnackBarUtils.showFailure(
           context,
