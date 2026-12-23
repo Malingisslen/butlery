@@ -18,6 +18,7 @@ import 'package:butlery/services/tagging/phases/tag_phase2_derived.dart';
 import 'package:butlery/services/tagging/phases/tag_phase3_complex.dart';
 
 import '../../../../infrastructure/factories/recipe_factory.dart';
+import '../../../../infrastructure/helpers/tagging_test_helper.dart';
 
 Phase1Result p1({Set<String> tags = const {}}) => Phase1Result(
   tags: tags,
@@ -49,6 +50,36 @@ void main() {
     final a = p1(tags: p1Tags);
     return phase3.calculate(a, p2(a), r);
   }
+
+  group('budgetvänlig', () {
+    Set<String> tagsFor(String? price) {
+      final base = Phase1Result(
+        tags: const {},
+        allergenStatus: const {},
+        dietaryStatus: const {},
+        lookup: TaggingTestHelper.weighedLookup([
+          (
+            TaggingTestHelper.ingredient(
+              'linser',
+              'protein/legume',
+              const {},
+              priceCategory: price,
+            ),
+            400,
+          ),
+        ]),
+      );
+      return phase3.calculate(base, p2(base), recipe(ingredientCount: 1)).tags;
+    }
+
+    test('a priced main that is not premium gets it', () {
+      expect(tagsFor('budget'), contains('budgetvänlig'));
+    });
+
+    test('a main with no price does not', () {
+      expect(tagsFor(null), isNot(contains('budgetvänlig')));
+    });
+  });
 
   group('difficulty', () {
     test('few ingredients + short time → enkel', () {

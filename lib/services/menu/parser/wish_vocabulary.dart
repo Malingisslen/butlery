@@ -63,7 +63,7 @@ const _formats = {
 };
 
 const _cuisines = {
-  'thaimat': 'thailandsk',
+  'thaimat': 'thailändsk',
 };
 
 const _dietary = {

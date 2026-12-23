@@ -257,7 +257,7 @@ void main() {
     });
   });
 
-  group('budgetvänlig: every main known, priced, and not premium or high', () {
+  group('budgetvänlig: every main known, priced, and not premium', () {
     test('priced low and medium mains give the tag', () {
       final tags = _tags([
         _r('pasta', 'grain', 300, price: 'low'),
@@ -286,13 +286,13 @@ void main() {
       expect(tags, isNot(contains('budgetvänlig')));
     });
 
-    test('a high-price main blocks it', () {
+    test('a premium spice among the mains does not block it', () {
       final tags = _tags([
         _r('pasta', 'grain', 100, price: 'low'),
-        _r('lammfilé', 'protein/meat/lamb', 500, price: 'high'),
+        _r('saffran', 'spice/ground', null, price: 'premium'),
       ]);
 
-      expect(tags, isNot(contains('budgetvänlig')));
+      expect(tags, contains('budgetvänlig'));
     });
 
     test('a main with no price blocks it', () {
