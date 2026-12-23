@@ -1,6 +1,7 @@
 import 'package:clock/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:butlery/models/account/user_consent.dart';
+import 'package:butlery/repositories/firebase/modules/firestore_transaction_boundary.dart';
 import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
@@ -162,7 +163,12 @@ class FirebaseConsentRepository extends BaseFirebaseRepository<UserConsent> {
         .collection(_consentSubcollection)
         .doc(_currentConsentDoc);
 
-    final (consent, changed) = await firestore.runTransaction((tx) async {
+    final (
+      consent,
+      changed,
+    ) = await runTransactionWithNativeErrors<(UserConsent, bool)>(firestore, (
+      tx,
+    ) async {
       final doc = await tx.get(ref);
       if (!doc.exists) {
         tx.set(ref, firstConsent.toFirestore());
@@ -211,20 +217,23 @@ class FirebaseConsentRepository extends BaseFirebaseRepository<UserConsent> {
         .doc(_currentConsentDoc);
     final now = clock.now();
 
-    final accepted = await firestore.runTransaction((tx) async {
-      final doc = await tx.get(ref);
-      if (!doc.exists) return null;
-      tx.update(ref, {
-        'consentVersion': consentVersion,
-        'updatedAt': Timestamp.fromDate(now),
-        'deviceInfo': deviceInfo,
-      });
-      return UserConsent.fromFirestore(doc).copyWith(
-        consentVersion: consentVersion,
-        updatedAt: now,
-        deviceInfo: deviceInfo,
-      );
-    });
+    final accepted = await runTransactionWithNativeErrors<UserConsent?>(
+      firestore,
+      (tx) async {
+        final doc = await tx.get(ref);
+        if (!doc.exists) return null;
+        tx.update(ref, {
+          'consentVersion': consentVersion,
+          'updatedAt': Timestamp.fromDate(now),
+          'deviceInfo': deviceInfo,
+        });
+        return UserConsent.fromFirestore(doc).copyWith(
+          consentVersion: consentVersion,
+          updatedAt: now,
+          deviceInfo: deviceInfo,
+        );
+      },
+    );
     if (accepted != null) {
       await _logConsent(userId, consentVersion, accepted.purposes);
     }
