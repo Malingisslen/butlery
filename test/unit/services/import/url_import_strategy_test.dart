@@ -65,6 +65,7 @@ import 'package:butlery/services/import/import_links.dart';
 import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/import/fallbacks/llm_extraction_fallback.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
+import 'package:butlery/services/social_media_extractor.dart';
 import 'package:butlery/services/unified/operations/personal_recipe_operations.dart';
 import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
@@ -1750,6 +1751,56 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
       expect(sourceText, isNot(contains('<')));
     });
 
+    test('BUT-2501: a recipe the AI read takes the page\'s og:image', () async {
+      _linkedLlm = _AnsweringLlm();
+      final page = _unstructuredHtml().replaceFirst(
+        '</title>',
+        '</title><meta property="og:image" '
+            'content="https://cdn.example.se/ai.jpg">',
+      );
+
+      final result = await _strategyWith(
+        (req) async => _htmlResponse(page),
+      ).import('http://8.8.8.8/blog');
+
+      expect(result.metadata?['successfulTier'], 'LLM');
+      expect(result.recipe!.imageUrls, ['https://cdn.example.se/ai.jpg']);
+    });
+
+    test('BUT-2501: a recipe read from the browser\'s text takes the page\'s '
+        'og:image', () async {
+      registerFallbackValue(SourcePlatform.unknown);
+      final scraper = _MockScraper();
+      when(
+        () => scraper.fetchRawHtml(any(), any()),
+      ).thenAnswer((_) async => null);
+      when(() => scraper.performExtraction(any(), any())).thenAnswer(
+        (_) async => ExtractionResult(
+          success: true,
+          extractedText:
+              'Pannkakor\n\nIngredienser\n3 ägg\n5 dl mjölk\n'
+              '3 dl vetemjöl\n1 krm salt\n2 msk smör\n\nGör så här\n'
+              '1. Vispa ihop ägg och mjölk i en bunke.\n'
+              '2. Tillsätt vetemjöl och salt under omrörning.\n'
+              '3. Stek pannkakor på medelvärme i smör.',
+        ),
+      );
+      when(scraper.dispose).thenReturn(null);
+      final page = _unstructuredHtml().replaceFirst(
+        '</title>',
+        '</title><meta property="og:image" '
+            'content="https://cdn.example.se/web.jpg">',
+      );
+
+      final result = await UrlImportStrategy(
+        httpClient: MockClient((_) async => _htmlResponse(page)),
+        webScraperFactory: () => scraper,
+      ).import('http://8.8.8.8/blog', options: {'skipLlm': true});
+
+      expect(result.metadata?['successfulTier'], 'WebScraper');
+      expect(result.recipe!.imageUrls, ['https://cdn.example.se/web.jpg']);
+    });
+
     test('"utan AI" makes no call', () async {
       final strategy = _strategyWith(
         (req) async => _htmlResponse(_unstructuredHtml()),
@@ -1958,6 +2009,8 @@ class _ConsentMissingLlm extends _CountingLlm {
     );
   }
 }
+
+class _MockScraper extends Mock implements WebScraper {}
 
 class _AnsweringLlm extends _CountingLlm {
   @override

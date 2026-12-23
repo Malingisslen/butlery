@@ -967,7 +967,9 @@ void main() {
 
       test('a profile made beside saved settings reads them back, so the menu '
           'filters on the stored allergens (BUT-2515)', () async {
+        // The public document holds no address; Auth does (BUT-2264).
         final stored = testProfile.copyWith(
+          email: '',
           settingsMerged: true,
           allergenPreferences: const UserAllergenPreferences(
             trackedAllergens: {'gluten'},
@@ -997,6 +999,10 @@ void main() {
           userService.currentUserProfile?.allergenPreferences?.trackedAllergens,
           {'gluten'},
         );
+        final authEmail = mockAuthRepository.currentUser!.email;
+        expect(authEmail, isNotEmpty);
+        expect(result?.email, authEmail);
+        expect(userService.currentUserProfile?.email, authEmail);
       });
 
       test('a profile made beside settings it could not read back is not '

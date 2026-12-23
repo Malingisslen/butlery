@@ -1742,6 +1742,66 @@ void main() {
       );
     });
 
+    group('dispose drops a sign-in reload (BUT-2517)', () {
+      test('a reload still reading at dispose adds no recipes', () async {
+        final authEvents = StreamController<User?>();
+        when(
+          () => mockAuthRepository.authStateChanges(),
+        ).thenAnswer((_) => authEvents.stream);
+        await service.initialize();
+
+        final cacheRead = Completer<List<String>>();
+        when(
+          () => mockCacheDao.getJsonKeys(any(), any()),
+        ).thenAnswer((_) => cacheRead.future);
+        final stale = RecipeFactory.buildPersonal(
+          id: 'forra-kontots-recept',
+          title: 'Förra kontots recept',
+        );
+        when(
+          () => mockCacheDao.getJson(any(), any(), 'forra-kontots-recept'),
+        ).thenAnswer((_) async => jsonEncode(stale.toJson()));
+
+        authEvents.add(
+          MockFactory.createMockUser(uid: 'test_user_123') as User?,
+        );
+        await Future<void>.delayed(Duration.zero);
+        service.dispose();
+        cacheRead.complete(['forra-kontots-recept']);
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+
+        expect(service.recipes, isEmpty);
+        await authEvents.close();
+      });
+    });
+
+    group('optimisticRestoreAt after sync re-added the row', () {
+      test('keeps the synced row instead of showing the recipe twice', () {
+        service.optimisticRestore(
+          RecipeFactory.build(id: 'other', title: 'Annat'),
+        );
+        final deleted = RecipeFactory.build(id: 'undone', title: 'Gammal');
+        service.optimisticRestore(deleted);
+        final index = service.optimisticRemoveWithIndex('undone');
+        service.optimisticRestore(
+          RecipeFactory.build(id: 'undone', title: 'Från synk'),
+        );
+
+        service.optimisticRestoreAt(deleted, index);
+
+        expect(service.recipes.map((r) => r.id), ['other', 'undone']);
+        expect(service.getRecipeById('undone')?.title, 'Från synk');
+      });
+
+      test('an index past the end appends', () {
+        service.optimisticRestore(RecipeFactory.build(id: 'other'));
+
+        service.optimisticRestoreAt(RecipeFactory.build(id: 'undone'), 9);
+
+        expect(service.recipes.map((r) => r.id), ['other', 'undone']);
+      });
+    });
+
     group('adoptRestoredRecipe (BUT-907)', () {
       setUp(() async {
         await service.initialize();

@@ -14,8 +14,7 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 /// Widgets for displaying collaborative participants
 class CollaborativeParticipantsWidgets {
   /// Fetch real participants for collaborative content
-  /// This method fetches actual participants from SharedRecipe/SharedMenu
-  /// based on contentId and contentType
+  /// [contentType] is 'recipe' or 'shopping_list'.
   static Widget participantsList({
     required BuildContext context,
     required String contentId,
@@ -146,12 +145,6 @@ class CollaborativeParticipantsWidgets {
       switch (contentType) {
         case 'recipe':
           participants = await socialRecipeService.getRecipeParticipants(
-            contentId,
-          );
-          break;
-
-        case 'menu':
-          participants = await socialRecipeService.getMenuParticipants(
             contentId,
           );
           break;

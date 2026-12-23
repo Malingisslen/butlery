@@ -14,7 +14,6 @@ import 'package:butlery/core/mixins/error_handling_mixin.dart';
 /// Content type enum for type safety
 enum CollaborativeContentType {
   recipe,
-  menu,
   shoppingList,
 }
 
@@ -117,31 +116,6 @@ class CollaborativeStatusViewModel extends ChangeNotifier
     return getRecipeCollaborativeStatus(recipeId, recipe).isCollaborative;
   }
 
-  /// Get collaborative status for menu
-  CollaborativeStatus getMenuCollaborativeStatus(
-    String menuId,
-    Map<String, List<Recipe>>? menuData,
-  ) {
-    final cached = getCachedStatus(menuId, CollaborativeContentType.menu);
-    if (cached != null) return cached;
-
-    _checkContentStatusAsync(menuId, CollaborativeContentType.menu);
-
-    final metadataResult = _analyzeMenuMetadata(menuData);
-    return CollaborativeStatus(
-      isCollaborative: metadataResult,
-      lastChecked: null,
-    );
-  }
-
-  /// Legacy support for boolean API
-  bool getMenuCollaborativeStatusLegacy(
-    String menuId,
-    Map<String, List<Recipe>>? menuData,
-  ) {
-    return getMenuCollaborativeStatus(menuId, menuData).isCollaborative;
-  }
-
   /// Get collaborative status for shopping list
   CollaborativeStatus getShoppingListCollaborativeStatus(String listId) {
     final cached = getCachedStatus(
@@ -197,20 +171,6 @@ class CollaborativeStatusViewModel extends ChangeNotifier
           );
           isShared = own != null;
           participants = own ?? [];
-          break;
-
-        case CollaborativeContentType.menu:
-          isShared = await _socialRecipeService.isMenuSharedByUser(
-            contentId,
-            userId,
-          );
-          if (isShared) {
-            participants = await _socialRecipeService.getMenuParticipants(
-              contentId,
-            );
-          } else {
-            participants = [];
-          }
           break;
 
         case CollaborativeContentType.shoppingList:
@@ -302,26 +262,9 @@ class CollaborativeStatusViewModel extends ChangeNotifier
     return false;
   }
 
-  /// 📋 Analysera meny metadata
-  bool _analyzeMenuMetadata(Map<String, List<Recipe>>? menuData) {
-    if (menuData == null || menuData.isEmpty) return false;
-
-    // Check if any of the recipes in the menu are collaborative
-    for (final dayRecipes in menuData.values) {
-      for (final recipe in dayRecipes) {
-        if (_analyzeRecipeMetadata(recipe)) {
-          return true;
-        }
-      }
-    }
-
-    return false;
-  }
-
   /// Batch check for mixed content types
   Future<void> batchCheckContent({
     List<String>? recipeIds,
-    List<String>? menuIds,
     List<String>? shoppingListIds,
   }) async {
     final userId = currentUserId;
@@ -337,15 +280,6 @@ class CollaborativeStatusViewModel extends ChangeNotifier
             .toList() ??
         [];
 
-    final menusToCheck =
-        menuIds
-            ?.where(
-              (id) =>
-                  getCachedStatus(id, CollaborativeContentType.menu) == null,
-            )
-            .toList() ??
-        [];
-
     final shoppingToCheck =
         shoppingListIds
             ?.where(
@@ -356,15 +290,13 @@ class CollaborativeStatusViewModel extends ChangeNotifier
             .toList() ??
         [];
 
-    if (recipesToCheck.isEmpty &&
-        menusToCheck.isEmpty &&
-        shoppingToCheck.isEmpty) {
+    if (recipesToCheck.isEmpty && shoppingToCheck.isEmpty) {
       return;
     }
 
     AppLogger.info(
       '🚀 Batch checking: ${recipesToCheck.length} recipes, '
-      '${menusToCheck.length} menus, ${shoppingToCheck.length} shopping lists',
+      '${shoppingToCheck.length} shopping lists',
     );
 
     // Parallel processing for all content types
@@ -374,13 +306,6 @@ class CollaborativeStatusViewModel extends ChangeNotifier
     for (final recipeId in recipesToCheck) {
       futures.add(
         _checkContentStatusAsync(recipeId, CollaborativeContentType.recipe),
-      );
-    }
-
-    // Menyer
-    for (final menuId in menusToCheck) {
-      futures.add(
-        _checkContentStatusAsync(menuId, CollaborativeContentType.menu),
       );
     }
 
@@ -411,9 +336,6 @@ class CollaborativeStatusViewModel extends ChangeNotifier
   /// Legacy methods for backward compatibility
   void invalidateRecipeStatus(String recipeId) =>
       invalidateContent(recipeId, CollaborativeContentType.recipe);
-
-  void invalidateMenuStatus(String menuId) =>
-      invalidateContent(menuId, CollaborativeContentType.menu);
 
   /// 🧹 Rensa ALL cache
   void clearAllCache() {

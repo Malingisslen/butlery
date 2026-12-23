@@ -67,8 +67,6 @@ import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/models/profile_lookup.dart';
 import 'package:butlery/models/friend_request.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
-import 'package:butlery/models/shared_recipe.dart';
-import 'package:butlery/models/shared_menu.dart';
 import 'package:butlery/core/cache/json_cache_helper.dart';
 import 'package:butlery/models/friend_category.dart';
 import 'package:butlery/models/group_invitation.dart';
@@ -4215,51 +4213,6 @@ class MockRealtimeMenuService extends Mock implements RealtimeMenuService {
 
 /// Mock implementation of SocialRecipeService - FIXED: Now implements proper interface
 class MockSocialRecipeService extends Mock implements SocialRecipeService {
-  // Configuration state
-  bool _isLoading = false;
-  String? _error;
-  List<SharedRecipe> _sharedRecipes = [];
-  List<SharedMenu> _sharedMenus = [];
-
-  /// Configure mock state for tests
-  void setSocialState({
-    bool isLoading = false,
-    String? error,
-    List<SharedRecipe>? sharedRecipes,
-    List<SharedMenu>? sharedMenus,
-  }) {
-    _isLoading = isLoading;
-    _error = error;
-    _sharedRecipes = sharedRecipes ?? [];
-    _sharedMenus = sharedMenus ?? [];
-  }
-
-  // ⭐ FIXED: Getters matching production interface exactly
-  @override
-  bool get isLoading => _isLoading;
-
-  @override
-  String? get error => _error;
-
-  @override
-  bool get hasError => _error != null;
-
-  @override
-  List<SharedRecipe> get sharedRecipes => List.unmodifiable(_sharedRecipes);
-
-  @override
-  List<SharedMenu> get sharedMenus => List.unmodifiable(_sharedMenus);
-
-  // ===== QUERY METHODS =====
-
-  /// Common methods expected by tests (can be stubbed with when())
-  @override
-  List<SharedRecipe> getVisibleSharedRecipes(String currentUserId) =>
-      sharedRecipes;
-
-  @override
-  List<SharedMenu> getVisibleSharedMenus(String currentUserId) => sharedMenus;
-
   @override
   Future<List<UserProfile>?> getOwnRecipeParticipants(
     String recipeId,
@@ -4268,41 +4221,6 @@ class MockSocialRecipeService extends Mock implements SocialRecipeService {
 
   @override
   Future<List<UserProfile>> getRecipeParticipants(String recipeId) async => [];
-
-  @override
-  Future<bool> isMenuSharedByUser(String menuId, String userId) async => false;
-
-  @override
-  Future<List<UserProfile>> getMenuParticipants(String menuId) async => [];
-
-  // ===== INTERACTION METHODS =====
-
-  /// ⭐ ADDED: Additional methods based on production interface
-  @override
-  Future<bool> markSharedRecipeAsViewed(String recipeId, String userId) async =>
-      true;
-
-  @override
-  Future<bool> markSharedMenuAsViewed(String menuId, String userId) async =>
-      true;
-
-  @override
-  Future<bool> importSharedRecipe(String recipeId) async => true;
-
-  @override
-  Future<bool> importSharedMenu(String menuId) async => true;
-
-  @override
-  Future<bool> dismissSharedRecipe(String recipeId) async => true;
-
-  @override
-  Future<bool> dismissSharedMenu(String menuId) async => true;
-
-  @override
-  Future<bool> undismissSharedRecipe(String recipeId) async => true;
-
-  @override
-  Future<bool> undismissSharedMenu(String menuId) async => true;
 
   // All other methods left without implementation to allow stubbing with when()
 }
