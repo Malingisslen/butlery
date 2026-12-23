@@ -20,13 +20,34 @@ class RecipeOwnerFields {
   static const _tagOverrides = 'tagOverrides';
 
   /// Kept fields that go back as they were when the recipe has no newer value.
-  static const _whole = [
+  static const List<String> _whole = [
     _rating,
     'familyAverage',
     'familyRatingCount',
     'sourceArtefact',
     'heirloom',
   ];
+
+  /// What a menu dish leaves out besides what [sharedCore] takes off: the
+  /// owner's own marks and history. `NON_DISH_KEYS` in the function
+  /// `dish-creator.ts` names the same keys.
+  static const Set<String> notInDish = {
+    ..._whole,
+    _personalTags,
+    'personalTagIds',
+    'personalTagVersion',
+    _relatedRecipeIds,
+    'showOnProfile',
+    'showOnProfileChangedAt',
+    'isFavorite',
+    'cookCount',
+    'lastCookedAt',
+  };
+
+  /// [core] as a menu other people read stores it.
+  static Map<String, dynamic> dishOf(RecipeCore core) =>
+      sharedCore(core).copyWith(updatedAt: core.updatedAt).toFirestore()
+        ..removeWhere((key, _) => notInDish.contains(key));
 
   /// [core] as the members read it. `personalTagIds` stays, so the owner's
   /// tag filter and a tag's deletion still find the recipe.
@@ -92,6 +113,24 @@ class RecipeOwnerFields {
           ? shared.tagOverrides
           : shared.tagOverrides?.over(keptCore.tagOverrides) ??
                 keptCore.tagOverrides,
+    );
+  }
+
+  /// [content]'s fields as they go over [current], whose sharing the recipe
+  /// has now. Where one of the two is shared and the other is not, the owner's
+  /// fields may have moved between them. Two shared versions are not told
+  /// apart, so a switch between "Dela" and "Samarbete" is missed (BUT-2651).
+  static RecipeCore coreOver(Recipe content, Recipe current) {
+    if (content.type == current.type) return content.core;
+    return restoredTo(
+      current.type == RecipeType.collaborative
+          ? sharedCore(content.core)
+          : content.core,
+      of(current.core),
+    ).copyWith(
+      updatedAt: content.core.updatedAt,
+      sourceText: content.core.sourceText,
+      removedPhotoUrls: content.core.removedPhotoUrls,
     );
   }
 

@@ -119,6 +119,10 @@ class MenuService extends BaseService {
   /// filled from the unconstrained pool instead (BUT-2523).
   int? lastSoftFallbackCount = 0;
 
+  /// The dishes the last generation took for saved weekly rules (BUT-2490).
+  /// The wish did not ask for them, so they do not count toward it.
+  Set<String>? lastRuleDishIds = const {};
+
   /// What the last generation let past the week's wish only because a
   /// choice frees it ([MenuWeekScope.choiceAllergens]); null when that
   /// generation did not ask for it.
@@ -175,6 +179,7 @@ class MenuService extends BaseService {
     MenuWeekScope? scope,
   }) async {
     lastSoftFallbackCount = 0;
+    lastRuleDishIds = const {};
     lastChoiceAdmitted = null;
     final lexicon = await _loadLexicon();
     if (lexicon == null) return MenuGenerationOutcome.empty;
@@ -665,7 +670,10 @@ class MenuService extends BaseService {
       );
     }
 
+    // Only a meal that got a dish has a key: an empty list reads as a menu,
+    // and the user is never told that nothing matched (BUT-2553).
     final result = <String, List<Recipe>>{};
+    final ruleDishIds = <String>{};
     final usedIds = <String>{};
     final rand = _random;
     final season = SeasonUtils.currentSeasonTag();
@@ -680,6 +688,17 @@ class MenuService extends BaseService {
                 !usedIds.contains(r.id),
           )
           .toList();
+      if (pool.isEmpty && pin.constraint.isSoft) {
+        pool = _standInsFor(pin.constraint, parsed, [
+          for (final r in globallyOk)
+            if (fitsMealSlot(r.mealType, pin.mealType) &&
+                !usedIds.contains(r.id))
+              r,
+        ]);
+        if (pool.isNotEmpty) {
+          lastSoftFallbackCount = (lastSoftFallbackCount ?? 0) + 1;
+        }
+      }
       if (pin.holdsSlot) pool = [];
       if (pool.isEmpty) {
         if (pin.fromRule && pin.ruleId != null) {
@@ -705,9 +724,12 @@ class MenuService extends BaseService {
       );
       for (final r in pick) {
         usedIds.add(r.id);
+        if (pin.fromRule) ruleDishIds.add(r.id);
         (result[pin.mealType] ??= []).add(r);
       }
     }
+
+    lastRuleDishIds = Set.unmodifiable(ruleDishIds);
 
     for (final slot in parsed.slotRequests) {
       final slotPool = globallyOk
@@ -745,30 +767,25 @@ class MenuService extends BaseService {
           recentlyUsedIds: recentlyUsedRecipeIds,
           context: scoringContext,
         );
-        // Soft constraints fall back to unconstrained pool when empty, but
-        // "gärna nötfria" never lets nuts back in: allergens are not soft.
-        if (selected.isEmpty && sub.isSoft) {
-          selected = _weightedSelect(
-            slotPool
-                .where(
-                  (r) =>
-                      !usedIds.contains(r.id) &&
-                      _allTrustedFree(
-                        r,
-                        sub.allergenFree,
-                        parsed.globalDietaryRequire,
-                      ),
-                )
-                .toList(),
-            sub.count,
+        // A wish with too few dishes is filled up with dishes that meet only
+        // what was demanded.
+        if (selected.length < sub.count && sub.isSoft) {
+          final wished = {for (final r in selected) r.id};
+          final standIns = _weightedSelect(
+            _standInsFor(sub, parsed, [
+              for (final r in slotPool)
+                if (!usedIds.contains(r.id) && !wished.contains(r.id)) r,
+            ]),
+            sub.count - selected.length,
             rand,
             seasonTag: season,
             recentlyUsedIds: recentlyUsedRecipeIds,
             context: scoringContext,
           );
-          if (selected.isNotEmpty) {
+          if (selected.isEmpty && standIns.isNotEmpty) {
             lastSoftFallbackCount = (lastSoftFallbackCount ?? 0) + 1;
           }
+          selected = [...selected, ...standIns];
         }
         for (final r in selected) {
           usedIds.add(r.id);
@@ -787,23 +804,37 @@ class MenuService extends BaseService {
         context: scoringContext,
         // A swap for variety keeps what the swapped-out dish was chosen for:
         // "5 nötfria middagar max 30 min" stays both after the swap. A soft
-        // wish's stand-in meets less, so only allergens and diets bind there.
+        // wish's stand-in is held to what was demanded.
         keepsDemands: (outgoing, candidate) {
           final sub = pickedFor[outgoing.id];
           if (sub == null) return true;
           return _matchesConstraint(outgoing, sub)
               ? _matchesConstraint(candidate, sub)
-              : _allTrustedFree(candidate, sub.allergenFree, sub.dietaryFree);
+              : _matchesConstraint(candidate, sub.demanded);
         },
       );
       for (final r in diversified) {
         usedIds.add(r.id);
       }
+      if (diversified.isEmpty) continue;
       (result[slot.mealType] ??= []).addAll(diversified);
     }
 
     return result;
   }
+
+  /// The dishes of [pool] that may stand in for a soft [wish]: those that meet
+  /// what was demanded, which holds every allergen of the wish.
+  static List<Recipe> _standInsFor(
+    RecipeConstraint wish,
+    ParsedMenuRequest parsed,
+    List<Recipe> pool,
+  ) => [
+    for (final r in pool)
+      if (_matchesConstraint(r, wish.demanded) &&
+          _allTrustedFree(r, const [], parsed.globalDietaryRequire))
+        r,
+  ];
 
   /// [choiceAllergens] non-null lets a tagged dish past the wish's
   /// allergens through [_wishFreeWithChoice]; its id then goes in

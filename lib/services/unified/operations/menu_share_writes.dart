@@ -122,7 +122,14 @@ Map<String, List<Recipe>> menuShareDishes(
       if (entry.key is String && entry.value is List)
         entry.key as String: [
           for (final raw in entry.value as List)
-            if (raw is Map<String, dynamic>) Recipe.fromJson(raw),
+            if (raw is Map<String, dynamic>)
+              Recipe(
+                core: RecipeCore.fromJson(
+                  raw['core'] as Map<String, dynamic>? ?? raw,
+                ),
+                type: RecipeType.personal,
+                rev: Recipe.menuDishRev,
+              ),
         ],
   };
 }

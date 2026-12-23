@@ -141,12 +141,13 @@ function menuWithDishes(): DocData {
   return {
     middag: [
       // Flat, as the app stores a dish since BUT-2214; the user's uid also
-      // sits in two nested fields the core keeps.
+      // sits in nested fields.
       {
         id: "mine-flat",
         title: "Linsgryta",
         createdBy: UID,
         heirloom: { addedByUserId: UID, writerName: "Farmor Elsa" },
+        cookCount: 7,
         tagOverrides: { lastEditedBy: UID },
         // A map keyed by the uid, as a hand-rolled client could write.
         handRolled: { [UID]: true },
@@ -197,10 +198,17 @@ function checkDishesScrubbed(where: string, menu: DocData | undefined): void {
     `${where}: the user's dishes keep their content, "deleted" in the uid's place`,
     flat?.title === "Linsgryta" &&
       flat?.createdBy === "deleted" &&
-      (flat?.heirloom as DocData | undefined)?.addedByUserId === "deleted" &&
-      (flat?.heirloom as DocData | undefined)?.writerName === "Farmor Elsa" &&
+      (flat?.tagOverrides as DocData | undefined)?.lastEditedBy === "deleted" &&
       whole?.title === "Soppa" &&
       whole?.createdBy === "deleted",
+    `got ${text}`,
+  );
+  check(
+    `${where}: the user's dishes lose the owner's own marks (BUT-2654)`,
+    flat !== undefined &&
+      !("heirloom" in flat) &&
+      !("cookCount" in flat) &&
+      !text.includes("Farmor Elsa"),
     `got ${text}`,
   );
   check(
