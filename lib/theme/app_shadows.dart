@@ -60,6 +60,20 @@ abstract class AppShadows {
       ),
   ];
 
+  /// HM-16: a photo is left as it is down to 30 % of the height and then
+  /// darkens to 86 % black, so paper text on its lower part stays readable.
+  static const LinearGradient photoFade = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    stops: [0.3, 1],
+    colors: [Color(0x00000000), Color(0xDB000000)],
+  );
+
+  /// Under small text lying on a photo of unknown brightness.
+  static const List<Shadow> onPhotoText = [
+    Shadow(color: Color(0x99000000), blurRadius: 6),
+  ];
+
   /// Malin's "Svagare" (2026-12-08): one shadow for cards, buttons and raised
   /// elements, drawn in the ink green on light surfaces and in black on dark.
   static List<BoxShadow> card(BuildContext context) {

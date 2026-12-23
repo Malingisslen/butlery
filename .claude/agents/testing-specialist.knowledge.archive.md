@@ -40350,3 +40350,11 @@ Two FCMTokenManager.cleanup timeout tests stayed `done == false` under pump afte
 
 ### 2026-12-23 — uncompilable widget behind a "analyze clean" brief (triggers: pantry_recipes_card, compile error, late edit)
 The brief said analyze was clean; a dedupe added afterwards read `PantryItem.name` (the getter is `ingredientName`), so `pantry_recipes_card.dart` and every suite importing it failed to load. Found by running the changed suites.
+
+### 2026-12-23 — Hem restyle (HM-15..34): the eyebrow test caught a wrap
+Trigger: a widget moved beside a text column. hem_section_test "the eyebrow stays on one line at
+360 dp" went red (36.0 vs 18.0) once "Börja laga" took the column beside the dish name; the Linux
+golden of mina_recept showed the same wrap. Left red and reported. In the same run the NestedScrollView
+scroll test failed only because the test font is about twice ButlerySans's width and the taller
+header filled 320x568 (card-0 at y=567); loading the app fonts (loadGoldenFonts) fixed the harness.
+No principle added: the widgets-ui chapter is at its cap.

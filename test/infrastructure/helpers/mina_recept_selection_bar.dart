@@ -1,5 +1,5 @@
 // Harnesses around Hem's selection widgets, so tests can drive them without
-// the whole library screen. The header row carries only Avbryt; the actions live in the box at the bottom.
+// the whole library screen. The header row carries only Klar; the actions live in the box at the bottom.
 
 import 'package:flutter/material.dart';
 

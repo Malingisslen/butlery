@@ -59,6 +59,13 @@ class HemEmptyState extends StatelessWidget {
         body: l10n.hemEmptyWriteBody,
         icon: ButleryIcons.pencil,
       ),
+      // FO-26: Butlery's archive is reachable from the empty Hem too.
+      (
+        route: Routes.importFromArchive,
+        title: l10n.addSheetButlerysRecipes,
+        body: l10n.hemEmptyArchiveBody,
+        icon: ButleryIcons.bookOpen,
+      ),
     ];
 
     return SingleChildScrollView(

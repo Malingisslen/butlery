@@ -127,6 +127,12 @@ class ComponentThemes {
       ButtonThemes.outlinedOnInkButtonStyle(cs);
   static ButtonStyle outlinedOnInkIconButtonStyle(ColorScheme cs) =>
       ButtonThemes.outlinedOnInkIconButtonStyle(cs);
+  static ButtonStyle onPhotoButtonStyle(ColorScheme cs) =>
+      ButtonThemes.onPhotoButtonStyle(cs);
+  static ButtonStyle onPhotoIconButtonStyle(ColorScheme cs) =>
+      ButtonThemes.onPhotoIconButtonStyle(cs);
+  static ButtonStyle tintedSquareIconButtonStyle(ColorScheme cs) =>
+      ButtonThemes.tintedSquareIconButtonStyle(cs);
   static ButtonStyle extendedFabStyle(ColorScheme cs) =>
       ButtonThemes.extendedFabStyle(cs);
 }
