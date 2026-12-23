@@ -14156,9 +14156,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get ingredientSearchTitle => 'Sök med ingredienser';
-
-  @override
   String get ingredientSearchHint => 'lägg till …';
 
   @override

@@ -14273,9 +14273,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get ingredientSearchTitle => 'Search by ingredients';
-
-  @override
   String get ingredientSearchHint => 'add …';
 
   @override

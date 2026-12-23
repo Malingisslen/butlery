@@ -9520,7 +9520,6 @@
       }
     }
   },
-  "ingredientSearchTitle": "Search by ingredients",
   "ingredientSearchHint": "add …",
   "ingredientSearchButton": "Search recipes",
   "ingredientSearchChip": "By ingredients",

@@ -21869,12 +21869,6 @@ abstract class AppLocalizations {
   /// **'Du har {percent} % av receptets ingredienser'**
   String recipeCardPantryMatchA11y(int percent);
 
-  /// No description provided for @ingredientSearchTitle.
-  ///
-  /// In sv, this message translates to:
-  /// **'Sök med ingredienser'**
-  String get ingredientSearchTitle;
-
   /// No description provided for @ingredientSearchHint.
   ///
   /// In sv, this message translates to:
