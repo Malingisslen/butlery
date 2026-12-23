@@ -9475,7 +9475,34 @@
   "a11yWeeklyMenuSelectEntry": "Välj för att flytta",
   "pantrySectionExpiring": "Går ut snart",
   "pantryShowRecipes": "Visa recept",
-  "pantryRecipesTitle": "Recept med det du har",
+  "shoppingSuggestionInPantry": "Finns i skafferiet",
+  "@shoppingSuggestionInPantry": {
+    "description": "Reason shown beside a suggested item in the add-item sheet."
+  },
+  "shoppingSuggestionBoughtThisWeek": "Köpt i veckan",
+  "@shoppingSuggestionBoughtThisWeek": {
+    "description": "Reason shown beside a suggested item in the add-item sheet."
+  },
+  "shoppingSuggestionBoughtLastWeek": "Köpt förra veckan",
+  "@shoppingSuggestionBoughtLastWeek": {
+    "description": "Reason shown beside a suggested item in the add-item sheet."
+  },
+  "shoppingSuggestionBoughtEarlier": "Köpt tidigare",
+  "@shoppingSuggestionBoughtEarlier": {
+    "description": "Reason shown beside a suggested item in the add-item sheet."
+  },
+  "pantryRecipesEmptyExpiring": "Inga av dina recept använder det som går ut snart.",
+  "@pantryRecipesEmptyExpiring": {"description": "Recipe rows under \"Visa recept\" in the pantry."},
+  "pantryRecipeUses": "Använder {items}",
+  "@pantryRecipeUses": {"description": "Recipe rows under \"Visa recept\" in the pantry.", "placeholders": {"items": {"type": "String"}}},
+  "pantryRecipeUsesBoth": "Använder båda varorna",
+  "@pantryRecipeUsesBoth": {"description": "Recipe rows under \"Visa recept\" in the pantry."},
+  "pantryRecipeUsesAll": "{count, plural, =1{Använder varan} other{Använder alla {count} varorna}}",
+  "@pantryRecipeUsesAll": {"description": "Recipe rows under \"Visa recept\" in the pantry.", "placeholders": {"count": {"type": "int"}}},
+  "pantryRecipeItemsJoin": "{first} och {second}",
+  "@pantryRecipeItemsJoin": {"description": "Recipe rows under \"Visa recept\" in the pantry.", "placeholders": {"first": {"type": "String"}, "second": {"type": "String"}}},
+  "pantryRecipesShowAll": "{count, plural, =1{Visa receptet} other{Visa alla {count}}}",
+  "@pantryRecipesShowAll": {"description": "Recipe rows under \"Visa recept\" in the pantry.", "placeholders": {"count": {"type": "int"}}},
   "pantryRecipesEmpty": "Inga av dina recept använder något du har hemma ännu.",
   "pantryRecipeHaveAll": "Allt finns hemma",
   "pantryRecipeMissing": "{count, plural, =1{1 vara saknas} other{{count} varor saknas}}",

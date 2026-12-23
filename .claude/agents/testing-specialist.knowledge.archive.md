@@ -40347,3 +40347,6 @@ Trigger: a new `canSaveSwap` owner check turned the swap suite red. The fixtures
 
 ## 2026-12-22 — push token sign-out tests [testWidgets, fakeAsync, stream cancel]
 Two FCMTokenManager.cleanup timeout tests stayed `done == false` under pump after `initialize()` had subscribed to `onTokenRefresh`; registering through `refreshToken()` instead made them pass. A `StreamController` with no listener hung `tearDown` for 30 s on `close()`; `broadcast()` fixed it.
+
+### 2026-12-23 — uncompilable widget behind a "analyze clean" brief (triggers: pantry_recipes_card, compile error, late edit)
+The brief said analyze was clean; a dedupe added afterwards read `PantryItem.name` (the getter is `ingredientName`), so `pantry_recipes_card.dart` and every suite importing it failed to load. Found by running the changed suites.

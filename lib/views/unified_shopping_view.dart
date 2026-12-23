@@ -152,7 +152,13 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
         : (_pantryViewModel?.items.length ?? 0);
 
     final activeList = viewModel.activeList;
-    final String? countLine = !isShoppingTab || activeList == null
+    final pantryCount = _pantryViewModel?.items.length ?? 0;
+    final String? countLine = !isShoppingTab
+        // V-168: the pantry is headed by its own name and its count.
+        ? (pantryCount == 0
+              ? null
+              : context.l10n.shoppingItemCount(pantryCount))
+        : activeList == null
         ? null
         : itemCount == 0
         ? context.l10n.shoppingRootLineEmptyShort
@@ -189,6 +195,7 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
             if (ButlerySelectButton.shownFor(selectableRows))
               ButlerySelectButton(
                 key: const ValueKey('shopping-select-enter'),
+                underlined: true,
                 semanticLabel: isShoppingTab
                     ? context.l10n.selectionEnterShoppingItems
                     : context.l10n.selectionEnterPantryItems,
@@ -243,7 +250,9 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
                 activeList,
                 viewModel.lists,
               )
-            : context.l10n.shoppingRootTitle,
+            : isShoppingTab
+            ? context.l10n.shoppingRootTitle
+            : context.l10n.shoppingTabPantry,
         titleStyle: titleStyle,
         titleAction: listIsTitle ? () => _showListPicker(viewModel) : null,
         titleActionLabel: listIsTitle ? context.l10n.shoppingSelectList : null,

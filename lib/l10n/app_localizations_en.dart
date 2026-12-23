@@ -14053,7 +14053,55 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pantryShowRecipes => 'Show recipes';
 
   @override
-  String get pantryRecipesTitle => 'Recipes with what you have';
+  String get shoppingSuggestionInPantry => 'In the pantry';
+
+  @override
+  String get shoppingSuggestionBoughtThisWeek => 'Bought this week';
+
+  @override
+  String get shoppingSuggestionBoughtLastWeek => 'Bought last week';
+
+  @override
+  String get shoppingSuggestionBoughtEarlier => 'Bought before';
+
+  @override
+  String get pantryRecipesEmptyExpiring =>
+      'None of your recipes use what expires soon.';
+
+  @override
+  String pantryRecipeUses(String items) {
+    return 'Uses $items';
+  }
+
+  @override
+  String get pantryRecipeUsesBoth => 'Uses both items';
+
+  @override
+  String pantryRecipeUsesAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Uses all $count items',
+      one: 'Uses the item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pantryRecipeItemsJoin(String first, String second) {
+    return '$first and $second';
+  }
+
+  @override
+  String pantryRecipesShowAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show all $count',
+      one: 'Show the recipe',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get pantryRecipesEmpty =>

@@ -9394,7 +9394,34 @@
   "a11yWeeklyMenuSelectEntry": "Select to move",
   "pantrySectionExpiring": "Expiring soon",
   "pantryShowRecipes": "Show recipes",
-  "pantryRecipesTitle": "Recipes with what you have",
+  "shoppingSuggestionInPantry": "In the pantry",
+  "@shoppingSuggestionInPantry": {
+    "description": "Reason shown beside a suggested item in the add-item sheet."
+  },
+  "shoppingSuggestionBoughtThisWeek": "Bought this week",
+  "@shoppingSuggestionBoughtThisWeek": {
+    "description": "Reason shown beside a suggested item in the add-item sheet."
+  },
+  "shoppingSuggestionBoughtLastWeek": "Bought last week",
+  "@shoppingSuggestionBoughtLastWeek": {
+    "description": "Reason shown beside a suggested item in the add-item sheet."
+  },
+  "shoppingSuggestionBoughtEarlier": "Bought before",
+  "@shoppingSuggestionBoughtEarlier": {
+    "description": "Reason shown beside a suggested item in the add-item sheet."
+  },
+  "pantryRecipesEmptyExpiring": "None of your recipes use what expires soon.",
+  "@pantryRecipesEmptyExpiring": {"description": "Recipe rows under \"Visa recept\" in the pantry."},
+  "pantryRecipeUses": "Uses {items}",
+  "@pantryRecipeUses": {"description": "Recipe rows under \"Visa recept\" in the pantry.", "placeholders": {"items": {"type": "String"}}},
+  "pantryRecipeUsesBoth": "Uses both items",
+  "@pantryRecipeUsesBoth": {"description": "Recipe rows under \"Visa recept\" in the pantry."},
+  "pantryRecipeUsesAll": "{count, plural, =1{Uses the item} other{Uses all {count} items}}",
+  "@pantryRecipeUsesAll": {"description": "Recipe rows under \"Visa recept\" in the pantry.", "placeholders": {"count": {"type": "int"}}},
+  "pantryRecipeItemsJoin": "{first} and {second}",
+  "@pantryRecipeItemsJoin": {"description": "Recipe rows under \"Visa recept\" in the pantry.", "placeholders": {"first": {"type": "String"}, "second": {"type": "String"}}},
+  "pantryRecipesShowAll": "{count, plural, =1{Show the recipe} other{Show all {count}}}",
+  "@pantryRecipesShowAll": {"description": "Recipe rows under \"Visa recept\" in the pantry.", "placeholders": {"count": {"type": "int"}}},
   "pantryRecipesEmpty": "None of your recipes use anything you have at home yet.",
   "pantryRecipeHaveAll": "Everything is at home",
   "pantryRecipeMissing": "{count, plural, =1{1 item missing} other{{count} items missing}}",

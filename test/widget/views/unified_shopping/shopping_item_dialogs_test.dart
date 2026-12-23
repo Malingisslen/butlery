@@ -52,6 +52,7 @@ void main() {
       return 'new-row-1';
     });
     when(() => viewModel.removeItem(any())).thenAnswer((_) async => true);
+    when(() => viewModel.lists).thenReturn(const []);
 
     when(
       () => viewModel.updateItem(

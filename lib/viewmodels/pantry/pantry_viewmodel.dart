@@ -213,7 +213,7 @@ class PantryViewModel extends BaseViewModel with DebounceMixin {
     await executeAsyncVoid(
       () async {
         await _pantryService.removeItem(userId, itemId);
-        _items.removeWhere((i) => i.id == itemId);
+        _items = _items.where((i) => i.id != itemId).toList();
       },
       errorPrefix: AppLocale.current.pantryRemoveItemFailed,
     );

@@ -12,6 +12,7 @@ import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/services/parsing/ingredient_registry_service.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
 
+import '../../../infrastructure/factories/shopping_list_factory.dart';
 import '../../../infrastructure/helpers/shopping_item_dialog_harness.dart';
 
 class _MockPantry extends Mock implements PantryService {}
@@ -47,6 +48,7 @@ void main() {
     registry = _MockRegistry();
     when(() => viewModel.currentUserId).thenReturn('u1');
     when(() => viewModel.savedCategoryFor(any())).thenReturn(null);
+    when(() => viewModel.lists).thenReturn(const []);
     when(() => registry.allIngredients).thenReturn({'mjöl'});
     register<PantryService>(pantry);
     register<IngredientRegistryService>(registry);
@@ -72,6 +74,26 @@ void main() {
     expect(find.text('Mjölk'), findsOneWidget);
     expect(find.text('Mjöl'), findsOneWidget);
     verify(() => pantry.getAll('u1')).called(1);
+  });
+
+  testWidgets('offers what has been ticked off on the lists, not what is '
+      'still to buy', (tester) async {
+    when(() => pantry.getAll('u1')).thenAnswer((_) async => const []);
+    when(() => viewModel.lists).thenReturn([
+      ShoppingListFactory.build(
+        items: [
+          ShoppingListFactory.buildItem(name: 'Mjukost', bought: true),
+          ShoppingListFactory.buildItem(name: 'Mjukbröd'),
+        ],
+      ),
+    ]);
+
+    await openAddDialog(tester, viewModel);
+    await tester.enterText(fieldLabelled('Varunamn'), 'mj');
+    await tester.pump();
+
+    expect(find.text('Mjukost'), findsOneWidget);
+    expect(find.text('Mjukbröd'), findsNothing);
   });
 
   testWidgets('a pantry that cannot be read leaves the registry names', (
