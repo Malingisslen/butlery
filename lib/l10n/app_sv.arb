@@ -14996,10 +14996,6 @@
   "@nutritionSheetTitle": {
     "description": "BUT-643 nutrition values."
   },
-  "a11yNutritionClose": "Stäng näringsvärden",
-  "@a11yNutritionClose": {
-    "description": "BUT-643 nutrition values."
-  },
   "nutritionBasisPerPortion": "Per portion",
   "@nutritionBasisPerPortion": {
     "description": "BUT-643 nutrition values."
@@ -15428,10 +15424,6 @@
   },
   "nutritionPickerClear": "Ta bort hushållets val",
   "@nutritionPickerClear": {
-    "description": "BUT-643 nutrition values."
-  },
-  "a11yNutritionPickerClose": "Stäng livsmedelsväljaren",
-  "@a11yNutritionPickerClose": {
     "description": "BUT-643 nutrition values."
   },
   "settingsNutritionStripTitle": "Visa näringsremsa på recept",

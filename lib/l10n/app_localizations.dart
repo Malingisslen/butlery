@@ -29347,12 +29347,6 @@ abstract class AppLocalizations {
   /// BUT-643 nutrition values.
   ///
   /// In sv, this message translates to:
-  /// **'Stäng näringsvärden'**
-  String get a11yNutritionClose;
-
-  /// BUT-643 nutrition values.
-  ///
-  /// In sv, this message translates to:
   /// **'Per portion'**
   String get nutritionBasisPerPortion;
 
@@ -29810,12 +29804,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Ta bort hushållets val'**
   String get nutritionPickerClear;
-
-  /// BUT-643 nutrition values.
-  ///
-  /// In sv, this message translates to:
-  /// **'Stäng livsmedelsväljaren'**
-  String get a11yNutritionPickerClose;
 
   /// BUT-643 nutrition values.
   ///

@@ -19166,9 +19166,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nutritionSheetTitle => 'Nutrition values';
 
   @override
-  String get a11yNutritionClose => 'Close nutrition values';
-
-  @override
   String get nutritionBasisPerPortion => 'Per serving';
 
   @override
@@ -19486,9 +19483,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nutritionPickerClear => 'Remove the household\'s choice';
-
-  @override
-  String get a11yNutritionPickerClose => 'Close the food picker';
 
   @override
   String get settingsNutritionStripTitle => 'Show nutrition strip on recipes';
