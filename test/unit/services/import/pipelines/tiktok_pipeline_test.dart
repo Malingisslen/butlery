@@ -450,6 +450,19 @@ void main() {
       }
     });
 
+    test('a whole list of ingredients is read although the rest is in the '
+        'bio', () async {
+      llm.responses.add(_llmSuccess());
+
+      final result = await pipelineFor(
+        'Ingredienser: 300 g pasta 2 dl grädde 1 msk smör 50 g ost. '
+        'Hela receptet finns i min bio',
+      ).importV2(input);
+
+      expect(result, isA<ImportSuccess>());
+      expect(llm.seenTexts, hasLength(1));
+    });
+
     test('a link to something else after the recipe does not send the user '
         'away from it', () async {
       llm.responses.add(_llmSuccess());
@@ -822,6 +835,25 @@ Pannkakor receptet jag lovat! ✨
       expect(a.partialData?['videoUrl'], input);
     });
 
+    test('a caption the AI read and found nothing in asks for a screenshot '
+        'when it holds no rows to mark up', () async {
+      llm.responses.add(
+        ImportFailure(
+          message: 'inget recept',
+          errorCode: ImportErrorCode.parsingFailed,
+          llmCost: 0.0001,
+        ),
+      );
+      final pipeline = _pipelineWith(
+        llm: llm,
+        responder: (_) async => _videoPage(
+          'En saftig lasagne som alla älskar #lasagne #ost #smör #mjölk #recept',
+        ),
+      );
+      final result = await pipeline.importV2(input) as ImportNeedsScreenshot;
+      expect(result.usedLlm, isTrue);
+    });
+
     test('short caption (≤50 chars) with no LLM recipe ⇒ '
         'ImportNeedsScreenshot (off-by-one boundary)', () async {
       const caption = 'Mums!'; // 5 chars, well under 50
@@ -993,7 +1025,7 @@ Pannkakor receptet jag lovat! ✨
       );
       final pipeline = _pipelineWith(
         llm: llm,
-        responder: (_) async => _videoPage(caption),
+        responder: (_) async => _videoPage('$caption 2 dl grädde'),
       );
 
       final result = await pipeline.import(input);

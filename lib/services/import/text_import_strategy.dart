@@ -11,6 +11,8 @@ import 'package:butlery/models/parsing/parsed_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
+import 'package:butlery/services/import/post_text/post_food_words.dart';
+import 'package:butlery/services/import/post_text/post_ingredient_block.dart';
 import 'package:butlery/services/import/recipe_title_picker.dart';
 import 'package:butlery/services/import/layout/line_reflow.dart';
 import 'package:butlery/services/import/import_strategy.dart';
@@ -134,6 +136,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         rating: extractRating(text),
         photoPage: options?[RecipeTitlePicker.photoPageOption] == true,
         givenTitle: options?[titleOption] as String?,
+        post: post,
       );
 
       if (result == null) {
@@ -227,6 +230,17 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
   // "Tid: 25 min", "Förberedelse: ca 10 min".
   static final _timeMetadataLine = RegExp(
     r'^(?:tid|total tid|förberedelse(?:stid)?|tillagning(?:stid)?)\s*:\s*(?:ca\.?\s*)?\d',
+    caseSensitive: false,
+  );
+
+  static final _cookingWater = RegExp(
+    r'(?:pasta|spad|kok|potatis|nudel)vatten',
+    caseSensitive: false,
+  );
+
+  // "Portioner: 30", read from the whole text as the time is.
+  static final _portionsLine = RegExp(
+    r'^(?:antal\s+)?portioner\s*:\s*(?:ca\.?\s*)?\d+(?:\s*[-–]\s*\d+)?(?:\s*st)?\.?$',
     caseSensitive: false,
   );
 
@@ -359,7 +373,10 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
 
     // Take text before first dash (hyphen, en-dash, or em-dash)
     // Not the hyphen of a shared compound ("Potatis- och purjolökssoppa").
-    final dashPattern = RegExp(r'[-\u2013\u2014](?!\s+(?:och|eller)\s)');
+    // Nor one inside a word ("One-pot pasta").
+    final dashPattern = RegExp(
+      r'(?:[\u2013\u2014]|(?<=\s)-|-(?=\s))(?!\s+(?:och|eller)\s)',
+    );
     final dashMatch = dashPattern.firstMatch(firstLine);
     if (dashMatch != null && dashMatch.start > 5 && dashMatch.start < 80) {
       firstLine = firstLine.substring(0, dashMatch.start).trim();
@@ -905,6 +922,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     double? rating,
     bool photoPage = false,
     String? givenTitle,
+    bool post = false,
   }) async {
     // Blank lines are dropped from `lines`, but WHERE they were is kept: a
     // line that opens a block after a blank is how a colon-less heading
@@ -1089,11 +1107,19 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     final introLines = <String>[];
     final stepLines = <String>{};
     final aboveFirstAmount = _aboveFirstAmount(lines, titleKey);
+    final postRows = post
+        ? PostIngredientBlock.rowsOf(lines, startsBlock)
+        : const <int>{};
     // The last line taken as a row right below the method.
     int? rowBelowMethod;
     var listReopened = false;
     var partBelowMethod = false;
-    void takeStep(String line, String instruction) {
+    void takeStep(int at, String line, String instruction) {
+      // "Spara 1 dl pastavatten" adds nothing to buy. Another food in a step
+      // ("Toppa med 50 g parmesan") may be written nowhere else and stays.
+      ingredients.removeWhere(
+        (r) => r.line == at && _cookingWater.hasMatch(r.text),
+      );
       instructions.add(instruction);
       stepLines.add(line);
       // A heading over the ingredient rows does not reach past the method.
@@ -1210,10 +1236,15 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         }
       }
 
-      if (aboveFirstAmount.contains(i)) {
-        final ingredient = _parseIngredientLine(line);
+      if (aboveFirstAmount.contains(i) || postRows.contains(i)) {
+        final ingredient = _parseIngredientLine(line, post: post);
         if (ingredient != null) {
-          takeIngredient(i, ingredient, vouched: true);
+          takeIngredient(
+            i,
+            ingredient,
+            vouched: true,
+            rescued: postRows.contains(i),
+          );
           afterIngredientRow = true;
           continue;
         }
@@ -1275,6 +1306,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       if (RecipeSectionDetector.isGarbage(line)) continue;
       // "Tid: 25 min" is read into the time from the whole text, not a step.
       if (_timeMetadataLine.hasMatch(line)) continue;
+      if (_portionsLine.hasMatch(line)) continue;
 
       if (RecipeSectionDetector.isSectionHeader(line)) {
         final headerKey = lowerLine.trim();
@@ -1332,7 +1364,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
                 (readsAsRecipe && _rowsAbove(lines, i) >= 2))) {
           final instruction = _parseInstructionLine(line);
           if (instruction != null && instruction.length > 10) {
-            takeStep(line, instruction);
+            takeStep(i, line, instruction);
           }
           afterIngredientRow = false;
           if (listReopened) {
@@ -1385,7 +1417,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       if (inInstructions) {
         final instruction = _parseInstructionLine(line);
         if (instruction != null && instruction.length > 10) {
-          takeStep(line, instruction);
+          takeStep(i, line, instruction);
         }
         continue;
       }
@@ -1400,7 +1432,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
           _isSentenceTail(line, rowsSeen: listStarted)) {
         final instruction = _parseInstructionLine(line);
         if (instruction != null && instruction.length > 10) {
-          takeStep(line, instruction);
+          takeStep(i, line, instruction);
         }
         afterIngredientRow = false;
       } else if (verdict != RowVerdict.step &&
@@ -1739,7 +1771,14 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     );
   }
 
-  String? _parseIngredientLine(String line) {
+  static final _parenthesis = RegExp(r'\(([^()]*)\)');
+  static final _measure = RegExp(
+    r'^(?:ca\.?\s*|cirka\s+|à\s*)?\d+(?:[.,]\d+)?(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?\s*'
+    r'(?:g|gram|hg|kg|ml|cl|dl|l|liter|oz|lbs?|st|tärning(?:ar)?)$',
+    caseSensitive: false,
+  );
+
+  String? _parseIngredientLine(String line, {bool post = false}) {
     String cleaned = line
         .replaceAll(RegExp(r'^[•\-\*]+\s*|^\d+\.\s*'), '')
         .trim();
@@ -1751,9 +1790,18 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     // The preprocessor drops every parenthesis; one that offers another
     // ingredient ("(eller smör)") stays, or the recipe loses the choice and
     // its allergens with it (BUT-2549).
-    final offers = IngredientAlternatives.offers(cleaned);
+    // A weight or volume ("1 påse spenat (70 g)") says how much the row means.
+    final kept = [
+      ...IngredientAlternatives.offers(cleaned),
+      for (final m in _parenthesis.allMatches(cleaned))
+        if (_measure.hasMatch(m.group(1)!) ||
+            // "Kryddor (paprikapulver, köttkrydda)": the row's foods.
+            post && PostFoodWords.namesFood(m.group(1)!))
+          m.group(0)!,
+    ];
     cleaned = IngredientProcessor.preprocessOnly(cleaned, keepRanges: true);
-    if (offers.isNotEmpty) cleaned = '$cleaned ${offers.join(' ')}';
+    cleaned = cleaned.replaceAll(' ,', ',');
+    if (kept.isNotEmpty) cleaned = '$cleaned ${kept.toSet().join(' ')}';
     // Repair systematic OCR misreads (e.g. "4 di" -> "4 dl"). Gate-safe: only
     // swaps a token when the result is a known unit/ingredient, so clean
     // manual/social input is left untouched.

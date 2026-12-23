@@ -36,7 +36,19 @@ Each entry leads with the version + ship date, then four sections:
 
 ---
 
-## v4.2.0 — 2026-12-22 (current)
+## v4.3.0 — 2026-12-23 (current)
+
+**What changed:** `POST_TEXT_SYSTEM_PROMPT_RULES` (mode `post` only) says to keep units as written, to put what stands in parentheses and whole ranges in `preparation`, to leave `description` null, and never to add up times from the steps. The answer is also checked in code (`post-answer-guard.ts`): steps, times and portions the text does not state are removed.
+
+**Why:** BUT-2609, phone trial 2026-12-23: two posts with ingredients only came back with five invented steps each, and times, portions and a description the texts did not hold.
+
+**Expected impact:** `droppedStepCount` on `structure_recipe.complete` shows how often the model still invents steps. MINOR bump: added instruction, same schema.
+
+**Linked metrics / tickets:** BUT-2609.
+
+---
+
+## v4.2.0 — 2026-12-22
 
 **What changed:** New compiled-in block `POST_TEXT_SYSTEM_PROMPT_RULES`, appended after the extraction prompt in the new `post` mode only: ingredients without steps are a recipe, steps are never invented, headings, blog text, questions, links and copyright lines are left out, and the title carries no emojis. Every other mode's prompt is unchanged.
 
