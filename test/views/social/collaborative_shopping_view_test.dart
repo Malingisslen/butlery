@@ -43,7 +43,6 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/views/social/collaborative_shopping_view.dart';
-import 'package:butlery/views/social/collaborative_shopping/collaborative_shopping_header.dart';
 import 'package:butlery/views/social/collaborative_shopping/collaborative_shopping_items.dart';
 import 'package:butlery/viewmodels/collaborative_shopping_viewmodel.dart';
 import 'package:butlery/services/offline_service.dart';
@@ -51,6 +50,8 @@ import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/services/unified/unified_shopping_service.dart';
 import 'package:butlery/services/unified/types/service_states.dart';
+import 'package:butlery/services/unified/modules/shopping_category_preferences_module.dart';
+import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
@@ -72,8 +73,9 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_theme.dart';
-import 'package:butlery/widgets/common/buttons/action_buttons.dart';
-import 'package:butlery/widgets/common/buttons/saffron_square_button.dart';
+import 'package:butlery/widgets/common/butlery_top_bar.dart';
+import 'package:butlery/widgets/common/menus/butlery_menu.dart';
+import 'package:butlery/widgets/shopping/shopping_add_item_sheet.dart';
 import 'package:butlery/widgets/shopping/shopping_row.dart';
 
 import 'package:butlery/core/di/di_container.dart';
@@ -94,6 +96,9 @@ const _sanitizedError =
 const _noItemsTitle = 'Inga varor ännu'; // l10n.collaborativeNoItemsYet
 
 const _testListId = 'collaborative_list_123';
+
+class _MockCategoryPreferences extends Mock
+    implements ShoppingCategoryPreferencesModule {}
 
 class _MockOwnProfile extends Mock implements OwnProfileReader {}
 
@@ -134,6 +139,11 @@ void main() {
     // during the VM's `stateStream.listen(...)` in its constructor.
     shoppingService = MockUnifiedShoppingService();
     when(() => shoppingService.loadLists()).thenAnswer((_) async {});
+    final preferences = _MockCategoryPreferences();
+    when(
+      () => preferences.getEffectiveCategoryOrder(any()),
+    ).thenReturn(ShoppingCategory.defaultStoreOrder);
+    when(() => shoppingService.categoryPreferences).thenReturn(preferences);
     TestServiceLocator.registerMock<UnifiedShoppingService>(shoppingService);
   });
 
@@ -234,9 +244,29 @@ void main() {
     await tester.pump();
   }
 
-  // The add button is a saffron square with only a glyph; the name a screen
-  // reader hears is its semantic label.
-  Finder addButton() => find.byType(SaffronSquareButton);
+  // The one saffron action, pinned at the bottom.
+  Finder addButton() => find.byType(HeroButton);
+
+  Finder nameField() => find.descendant(
+    of: find.byType(ShoppingAddItemSheet),
+    matching: find.byType(TextField),
+  );
+
+  Future<void> openAddSheet(WidgetTester tester, [String name = '']) async {
+    await tester.tap(addButton());
+    await tester.pumpAndSettle();
+    if (name.isNotEmpty) await tester.enterText(nameField().first, name);
+    await tester.pump();
+  }
+
+  // Taps the sheet's "Lägg till" and drains service add → refresh → snackbar.
+  Future<void> saveSheet(WidgetTester tester) async {
+    final save = find.byKey(const ValueKey('shopping-add-item-save'));
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+  }
 
   group('CollaborativeShoppingView — absent list', () {
     test('a missing target list drives the VM into its error state with a '
@@ -371,6 +401,8 @@ void main() {
 
       final vm = await loadedViewModel(tester);
       await pumpItems(tester, vm, (_) {});
+      await tester.tap(find.text('KÖPT (1)'));
+      await tester.pump();
 
       final titleFinder = find.text('Smör');
       expect(titleFinder, findsOneWidget);
@@ -443,13 +475,10 @@ void main() {
       // No "infinite width" (or any non-overflow) layout assertion escaped.
       expect(tester.takeException(), isNull);
 
-      // The view's key content rendered: the add-item action (the formerly
-      // crash-inducing FilledButton, by its Swedish label) and the seeded items.
+      // The view's key content rendered: the add action by its Swedish label
+      // and the seeded items.
       expect(addButton(), findsOneWidget);
-      expect(
-        tester.widget<SaffronSquareButton>(addButton()).semanticLabel,
-        'Lägg till', // l10n.collaborativeAdd
-      );
+      expect(tester.widget<HeroButton>(addButton()).label, 'Lägg till vara');
       expect(find.text('Mjölk'), findsOneWidget);
       expect(find.text('Bröd'), findsOneWidget);
     });
@@ -457,7 +486,7 @@ void main() {
     testWidgets('typing a name and tapping Lägg till adds the item through the '
         'service (BUT-1212 regression)', (tester) async {
       // Drives the FULL shell add path: enterText → tap → State handler →
-      // real VM.addItem → mock service.addItemToActiveListWithId. The handler reads
+      // real VM.addItem → mock service.addItemTo. The handler reads
       // the State-owned `_vm` field directly (BUT-1226); a re-introduced
       // `context.read<CollaborativeShoppingViewModel>()` inside _addItem would
       // throw ProviderNotFoundException (the State's context sits ABOVE the
@@ -475,7 +504,8 @@ void main() {
         isInitialized: true,
       );
       when(
-        () => shoppingService.addItemToActiveListWithId(
+        () => shoppingService.addItemTo(
+          any(),
           name: any(named: 'name'),
           amount: any(named: 'amount'),
           unit: any(named: 'unit'),
@@ -494,11 +524,8 @@ void main() {
 
       await pumpFullView(tester);
 
-      await tester.enterText(find.byType(TextField), 'Havregryn');
-      await tester.tap(addButton());
-      // Drain _addItem's async chain (service add → list refresh → clear).
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
+      await openAddSheet(tester, 'Havregryn');
+      await saveSheet(tester);
 
       expect(
         tester.takeException(),
@@ -508,18 +535,16 @@ void main() {
             'context.read against the above-provider State context)',
       );
       verify(
-        () => shoppingService.addItemToActiveListWithId(
+        () => shoppingService.addItemTo(
+          _testListId,
           name: 'Havregryn',
           amount: any(named: 'amount'),
           unit: any(named: 'unit'),
           category: any(named: 'category'),
         ),
       ).called(1);
-      // Success path clears the input — the draft text is gone.
-      expect(
-        tester.widget<TextField>(find.byType(TextField)).controller?.text,
-        isEmpty,
-      );
+      // Success path closes the sheet.
+      expect(find.byType(ShoppingAddItemSheet), findsNothing);
     });
 
     testWidgets(
@@ -539,7 +564,8 @@ void main() {
         );
         final pending = Completer<String?>();
         when(
-          () => shoppingService.addItemToActiveListWithId(
+          () => shoppingService.addItemTo(
+            any(),
             name: any(named: 'name'),
             amount: any(named: 'amount'),
             unit: any(named: 'unit'),
@@ -548,30 +574,37 @@ void main() {
         ).thenAnswer((_) => pending.future);
 
         await pumpFullView(tester);
-        expect(tester.widget<SaffronSquareButton>(addButton()).busy, isFalse);
+        expect(tester.widget<HeroButton>(addButton()).busy, isFalse);
 
-        await tester.enterText(find.byType(TextField), 'Havregryn');
-        await tester.tap(addButton());
-        await tester.pump();
+        await openAddSheet(tester, 'Havregryn');
+        await saveSheet(tester);
+        await tester.pump(const Duration(seconds: 1));
 
-        final button = tester.widget<SaffronSquareButton>(addButton());
+        final button = tester.widget<HeroButton>(addButton());
         expect(button.busy, isTrue);
-        expect(button.semanticLabel, 'Lägg till');
+        expect(button.label, 'Lägg till vara');
         expect(button.busyLabel, 'Lägger till …');
 
         for (var i = 0; i < 20; i++) {
           await tester.sendKeyEvent(LogicalKeyboardKey.tab);
           await tester.pump();
           final focus = FocusManager.instance.primaryFocus?.context;
-          if (focus?.findAncestorWidgetOfExactType<SaffronSquareButton>() !=
-              null) {
+          if (focus?.findAncestorWidgetOfExactType<HeroButton>() != null) {
             break;
           }
         }
+        expect(
+          FocusManager.instance.primaryFocus?.context
+              ?.findAncestorWidgetOfExactType<HeroButton>(),
+          isNotNull,
+          reason: 'sanity: Enter lands on the add button',
+        );
         await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(find.byType(ShoppingAddItemSheet), findsNothing);
         verify(
-          () => shoppingService.addItemToActiveListWithId(
+          () => shoppingService.addItemTo(
+            any(),
             name: any(named: 'name'),
             amount: any(named: 'amount'),
             unit: any(named: 'unit'),
@@ -598,7 +631,8 @@ void main() {
         isInitialized: true,
       );
       when(
-        () => shoppingService.addItemToActiveListWithId(
+        () => shoppingService.addItemTo(
+          any(),
           name: any(named: 'name'),
           amount: any(named: 'amount'),
           unit: any(named: 'unit'),
@@ -614,7 +648,7 @@ void main() {
         return 'item-oats';
       });
       when(
-        () => shoppingService.removeItemFromActiveList(any()),
+        () => shoppingService.removeItemsFrom(any(), any()),
       ).thenAnswer((_) async => true);
 
       await pumpFullView(tester);
@@ -622,13 +656,11 @@ void main() {
         tester.element(find.byType(CollaborativeShoppingView)),
       );
 
-      await tester.enterText(find.byType(TextField), 'Havregryn');
-      await tester.tap(addButton());
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
+      await openAddSheet(tester, 'Havregryn');
+      await saveSheet(tester);
 
       expect(find.text(l10n.shoppingItemAdded('Havregryn')), findsOneWidget);
-      verifyNever(() => shoppingService.removeItemFromActiveList(any()));
+      verifyNever(() => shoppingService.removeItemsFrom(any(), any()));
       // Let the snackbar finish sliding in before tapping its action.
       await tester.pump(const Duration(milliseconds: 500));
 
@@ -637,7 +669,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
 
       verify(
-        () => shoppingService.removeItemFromActiveList('item-oats'),
+        () => shoppingService.removeItemsFrom(_testListId, ['item-oats']),
       ).called(1);
       await tester.pump(const Duration(milliseconds: 500));
       expect(
@@ -660,7 +692,8 @@ void main() {
         isInitialized: true,
       );
       when(
-        () => shoppingService.addItemToActiveListWithId(
+        () => shoppingService.addItemTo(
+          any(),
           name: any(named: 'name'),
           amount: any(named: 'amount'),
           unit: any(named: 'unit'),
@@ -676,7 +709,7 @@ void main() {
         return 'item-oats';
       });
       when(
-        () => shoppingService.removeItemFromActiveList(any()),
+        () => shoppingService.removeItemsFrom(any(), any()),
       ).thenAnswer((_) async => false);
 
       await pumpFullView(tester);
@@ -684,13 +717,11 @@ void main() {
         tester.element(find.byType(CollaborativeShoppingView)),
       );
 
-      await tester.enterText(find.byType(TextField), 'Havregryn');
-      await tester.tap(addButton());
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
+      await openAddSheet(tester, 'Havregryn');
+      await saveSheet(tester);
 
       expect(find.text(l10n.shoppingItemAdded('Havregryn')), findsOneWidget);
-      verifyNever(() => shoppingService.removeItemFromActiveList(any()));
+      verifyNever(() => shoppingService.removeItemsFrom(any(), any()));
       // Let the snackbar finish sliding in before tapping its action.
       await tester.pump(const Duration(milliseconds: 500));
 
@@ -699,7 +730,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
 
       verify(
-        () => shoppingService.removeItemFromActiveList('item-oats'),
+        () => shoppingService.removeItemsFrom(_testListId, ['item-oats']),
       ).called(1);
       // The failure takes the snackbar's place once Ångra's has gone.
       await tester.pump(const Duration(milliseconds: 500));
@@ -756,7 +787,9 @@ void main() {
       );
       // After the service-side toggle succeeds, the refreshed list shows the
       // item bought — what the view's nowBought re-read observes.
-      when(() => shoppingService.toggleItemBought('item-milk')).thenAnswer((
+      when(
+        () => shoppingService.toggleItemBoughtIn(_testListId, 'item-milk'),
+      ).thenAnswer((
         _,
       ) async {
         shoppingService.setShoppingState(
@@ -786,7 +819,9 @@ void main() {
         ],
         isInitialized: true,
       );
-      when(() => shoppingService.toggleItemBought('item-butter')).thenAnswer((
+      when(
+        () => shoppingService.toggleItemBoughtIn(_testListId, 'item-butter'),
+      ).thenAnswer((
         _,
       ) async {
         shoppingService.setShoppingState(
@@ -800,6 +835,8 @@ void main() {
 
       final announces = AnnounceChannel.arm(tester);
       await pumpFullView(tester);
+      await tester.tap(find.text('KÖPT (1)'));
+      await tester.pump();
       await tapItemCheckbox(tester, 'item-butter');
 
       final l10n = l10nOf(tester);
@@ -815,7 +852,7 @@ void main() {
         isInitialized: true,
       );
       when(
-        () => shoppingService.toggleItemBought('item-eggs'),
+        () => shoppingService.toggleItemBoughtIn(_testListId, 'item-eggs'),
       ).thenAnswer((_) async => false);
 
       final announces = AnnounceChannel.arm(tester);
@@ -871,7 +908,7 @@ void main() {
         isInitialized: true,
       );
       when(
-        () => shoppingService.toggleItemBought(itemId),
+        () => shoppingService.toggleItemBoughtIn(_testListId, itemId),
       ).thenAnswer((_) async => false);
       if (reason != null) {
         when(() => shoppingService.consumeMutationError()).thenReturn(reason);
@@ -970,7 +1007,7 @@ void main() {
             'a view-only member must be told why the tick did not stay — this '
             'is the exact sentence the doc comments promise',
       );
-      verifyNever(() => shoppingService.toggleItemBought(any()));
+      verifyNever(() => shoppingService.toggleItemBoughtIn(any(), any()));
     });
 
     testWidgets(
@@ -983,9 +1020,8 @@ void main() {
         // `_showFailureReason()` fires from THAT call site.
         //
         // Not a view-only scenario: `CollaborativeShoppingActions
-        // .buildAddItemSection` replaces the whole input row with a read-only
-        // banner when `!canEdit` — there is no TextField in the tree for a
-        // viewer to reach, so that permission case is enforced at the UI
+        // .buildReadOnlySection` draws a read-only strip and the add button is
+        // left out when `!canEdit` — there is nothing for a viewer to reach, so that permission case is enforced at the UI
         // layer and cannot drive `addItem`'s local `!canEdit` branch from a
         // widget test. This test instead covers the editor whose add is
         // refused by the SERVICE — the other branch through the same reader.
@@ -994,7 +1030,8 @@ void main() {
           isInitialized: true,
         );
         when(
-          () => shoppingService.addItemToActiveListWithId(
+          () => shoppingService.addItemTo(
+            any(),
             name: any(named: 'name'),
             amount: any(named: 'amount'),
             unit: any(named: 'unit'),
@@ -1003,10 +1040,8 @@ void main() {
         ).thenAnswer((_) async => null);
 
         await pumpFullView(tester);
-        await tester.enterText(find.byType(TextField), 'Havregryn');
-        await tester.tap(addButton());
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 50));
+        await openAddSheet(tester, 'Havregryn');
+        await saveSheet(tester);
 
         final l10n = AppLocalizations.of(
           tester.element(find.byType(CollaborativeShoppingView)),
@@ -1020,6 +1055,84 @@ void main() {
         );
       },
     );
+
+    group('a failed add keeps what was typed', () {
+      final notice = find.byKey(
+        const ValueKey('collaborativeShopping.unaddedText'),
+      );
+
+      void stubAdd(String? Function(String name) answer) =>
+          when(
+            () => shoppingService.addItemTo(
+              any(),
+              name: any(named: 'name'),
+              amount: any(named: 'amount'),
+              unit: any(named: 'unit'),
+              category: any(named: 'category'),
+            ),
+          ).thenAnswer(
+            (call) async => answer(call.namedArguments[#name] as String),
+          );
+
+      testWidgets('the text stays, two failures keep both, and adding one '
+          'again takes that one away', (tester) async {
+        shoppingService.setShoppingState(
+          lists: [listWith(const [])],
+          isInitialized: true,
+        );
+        stubAdd((_) => null);
+        await pumpFullView(tester);
+        expect(notice, findsNothing);
+
+        await openAddSheet(tester, 'Havregryn');
+        await saveSheet(tester);
+        await tester.pump(const Duration(seconds: 30));
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(of: notice, matching: find.text('Havregryn')),
+          findsOneWidget,
+        );
+
+        await openAddSheet(tester, 'Jäst');
+        await saveSheet(tester);
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(of: notice, matching: find.text('Havregryn\nJäst')),
+          findsOneWidget,
+        );
+
+        stubAdd((name) => 'id-$name');
+        await openAddSheet(tester, 'Havregryn');
+        await saveSheet(tester);
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(of: notice, matching: find.text('Jäst')),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('a list scrolled down comes back up to show the text', (
+        tester,
+      ) async {
+        shoppingService.setShoppingState(
+          lists: [
+            listWith([for (var i = 0; i < 40; i++) item('Vara $i')]),
+          ],
+          isInitialized: true,
+        );
+        stubAdd((_) => null);
+        await pumpFullView(tester);
+        tester.view.physicalSize = const Size(420, 900);
+        await tester.pump();
+        await tester.drag(find.byType(ListView), const Offset(0, -1200));
+        await tester.pumpAndSettle();
+
+        await openAddSheet(tester, 'Havregryn');
+        await saveSheet(tester);
+
+        expect(notice.hitTestable(), findsOneWidget);
+      });
+    });
   });
 
   // P6-U05: the role on the list drops to
@@ -1053,10 +1166,7 @@ void main() {
       // The first live update: the user can edit.
       shoppingService.emitState(ShoppingStateData(lists: [list]));
       await tester.pump();
-      if (typed.isNotEmpty) {
-        await tester.enterText(find.byType(TextField), typed);
-        await tester.pump();
-      }
+      if (typed.isNotEmpty) await openAddSheet(tester, typed);
       // The owner lowers the role; the next live update carries it.
       permissions.setPermissionState(
         currentUserId: 'test-user-123',
@@ -1067,6 +1177,8 @@ void main() {
       // The notice is posted after the frame; let the snackbar slide in.
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 750));
+      // Saving the sheet after the drop writes nothing.
+      if (typed.isNotEmpty) await saveSheet(tester);
       return permissions;
     }
 
@@ -1133,7 +1245,8 @@ void main() {
       await tester.pump();
       expect(notice, findsNothing);
       verifyNever(
-        () => shoppingService.addItemToActiveListWithId(
+        () => shoppingService.addItemTo(
+          any(),
           name: any(named: 'name'),
           amount: any(named: 'amount'),
           unit: any(named: 'unit'),
@@ -1236,6 +1349,8 @@ void main() {
           ],
         ),
       );
+      // The first pump delivers the stream event, the second draws it.
+      await tester.pump();
       await tester.pump();
 
       final l10n = AppLocalizations.of(
@@ -1273,6 +1388,8 @@ void main() {
               ],
             ),
           );
+          // The first pump delivers the stream event, the second draws it.
+          await tester.pump();
           await tester.pump();
 
           expect(noticeKey, findsOneWidget);
@@ -1317,6 +1434,8 @@ void main() {
           ],
         ),
       );
+      // The first pump delivers the stream event, the second draws it.
+      await tester.pump();
       await tester.pump();
 
       expect(noticeKey, findsNothing);
@@ -1338,6 +1457,8 @@ void main() {
           ],
         ),
       );
+      // The first pump delivers the stream event, the second draws it.
+      await tester.pump();
       await tester.pump();
       expect(noticeKey, findsOneWidget);
 
@@ -1368,6 +1489,8 @@ void main() {
           ],
         ),
       );
+      // The first pump delivers the stream event, the second draws it.
+      await tester.pump();
       await tester.pump();
 
       final l10n = AppLocalizations.of(
@@ -1402,13 +1525,15 @@ void main() {
         isInitialized: true,
       );
       when(
-        () => shoppingService.clearCompletedItems(),
+        () => shoppingService.clearBoughtItemsIn(_testListId),
       ).thenAnswer((_) async => true);
       await pumpFullView(tester);
       final l10n = AppLocalizations.of(
         tester.element(find.byType(CollaborativeShoppingView)),
       );
 
+      await tester.tap(find.text('KÖPT (1)'));
+      await tester.pump();
       await tester.tap(find.text('Ta bort köpta varor'));
       await tester.pumpAndSettle();
 
@@ -1416,12 +1541,12 @@ void main() {
         find.text(l10n.collaborativeClearCompletedConfirm),
         findsOneWidget,
       );
-      verifyNever(() => shoppingService.clearCompletedItems());
+      verifyNever(() => shoppingService.clearBoughtItemsIn(any()));
 
       await tester.tap(find.text(l10n.collaborativeClearAll));
       await tester.pumpAndSettle();
 
-      verify(() => shoppingService.clearCompletedItems()).called(1);
+      verify(() => shoppingService.clearBoughtItemsIn(_testListId)).called(1);
     });
 
     testWidgets('a view-only member does not see it', (tester) async {
@@ -1446,10 +1571,12 @@ void main() {
       );
 
       await pumpFullView(tester);
+      await tester.tap(find.text('KÖPT (1)'));
+      await tester.pump();
 
       // Positive control: the bought section is drawn.
       expect(find.text('Smör'), findsOneWidget);
-      expect(find.text('Köpt (1)'), findsOneWidget);
+      expect(find.text('KÖPT (1)'), findsOneWidget);
       expect(find.text('Ta bort köpta varor'), findsNothing);
     });
   });
@@ -1498,12 +1625,10 @@ void main() {
       );
 
       await tester.tap(
-        find.byWidgetPredicate(
-          (w) =>
-              w is AppIconButton &&
-              w.semanticLabel == l10n.collaborativeShareList,
-        ),
+        find.byType(ButleryMenu<String>),
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.collaborativeShareList));
       await tester.pumpAndSettle();
       await tester.tap(find.text(l10n.collaborativeCopyLink));
       await tester.pumpAndSettle();
@@ -1512,75 +1637,261 @@ void main() {
     });
   });
 
-  // BUT-2183: the header status is plain text on the page — no pill, no
-  // fill, no border — and the text carries the status colour.
-  group('CollaborativeShoppingView — status text (BUT-2183)', () {
-    for (final (name, theme) in [
-      ('light', AppTheme.lightTheme),
-      ('dark', AppTheme.darkTheme),
-    ]) {
-      for (final done in [false, true]) {
-        testWidgets(
-          '$name, ${done ? 'completed' : 'in progress'}: no fill or border, '
-          'the status text token',
-          (tester) async {
-            tester.view.physicalSize = const Size(420, 3000);
-            tester.view.devicePixelRatio = 1.0;
-            addTearDown(() {
-              tester.view.resetPhysicalSize();
-              tester.view.resetDevicePixelRatio();
-            });
-            shoppingService.setShoppingState(
-              lists: [
-                listWith([
-                  item('Mjölk', bought: done),
-                  item('Bröd', bought: true),
-                ]),
-              ],
-              isInitialized: true,
-            );
-            await tester.pumpWidget(
-              localize(
-                const CollaborativeShoppingView(listId: _testListId),
-                theme: theme,
-              ),
-            );
-            await tester.pump();
-            await tester.pump(const Duration(milliseconds: 50));
-
-            final context = tester.element(
-              find.byType(CollaborativeShoppingView),
-            );
-            final l10n = AppLocalizations.of(context);
-            final badge = find.text(
-              done ? l10n.statusCompleted : l10n.statusInProgress,
-            );
-            expect(badge, findsOneWidget);
-
-            final filled = find.descendant(
-              of: find.byType(CollaborativeShoppingHeader),
-              matching: find.byWidgetPredicate((w) {
-                if (w is! Container) return false;
-                final d = w.decoration;
-                return d is BoxDecoration &&
-                    (d.color != null || d.border != null);
-              }),
-            );
-            expect(
-              find.descendant(of: filled, matching: badge),
-              findsNothing,
-              reason: 'the status stands on the page, not on a plate',
-            );
-            expect(
-              tester.widget<Text>(badge).style?.color,
-              done
-                  ? context.modeColors.success
-                  : AppModeColors.textWarning(theme.brightness),
-            );
-          },
-        );
-      }
+  group('CollaborativeShoppingView — top of the list (V-170)', () {
+    Future<void> pumpFullView(WidgetTester tester, List<dynamic> items) async {
+      tester.view.physicalSize = const Size(420, 3000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      shoppingService.setShoppingState(
+        lists: [
+          ShoppingListFactory.build(
+            id: _testListId,
+            ownerDisplayName: 'Malin',
+            type: ListType.collaborative,
+            memberPermissions: const {
+              'test-user-123': SharedListPermission.admin,
+              'u-alex': SharedListPermission.edit,
+            },
+            items: items.cast<UnifiedShoppingItem>(),
+          ),
+        ],
+        isInitialized: true,
+      );
+      await tester.pumpWidget(
+        localize(const CollaborativeShoppingView(listId: _testListId)),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
     }
+
+    UnifiedShoppingItem claimed(String name) => UnifiedShoppingItem(
+      id: 'item-$name',
+      name: name,
+      amount: 0,
+      unit: '',
+      category: 'Mejeri',
+      assignedToUserId: 'u-alex',
+      assignedToDisplayName: 'Alex',
+    );
+
+    testWidgets('counts the done rows, names the others and drops the percent '
+        'and the status', (tester) async {
+      await pumpFullView(tester, [
+        claimed('Mjölk'),
+        item('Bröd', bought: true),
+      ]);
+
+      expect(find.text('1 av 2 klara · delas med Alex'), findsOneWidget);
+      expect(find.textContaining('%'), findsNothing);
+      expect(find.text('Pågående'), findsNothing);
+      expect(
+        tester
+            .widget<ButleryProgressRule>(find.byType(ButleryProgressRule))
+            .value,
+        0.5,
+      );
+    });
+
+    testWidgets('says how many it is shared with when no name is known', (
+      tester,
+    ) async {
+      await pumpFullView(tester, [item('Mjölk')]);
+
+      expect(
+        find.text('0 av 1 klar · delas med 1 person'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the tabs are Alla and Min del only', (tester) async {
+      await pumpFullView(tester, [claimed('Mjölk'), item('Bröd')]);
+
+      expect(find.text('Alla'), findsOneWidget);
+      expect(find.text('Efter zon'), findsNothing);
+      await tester.tap(find.text('Min del'));
+      await tester.pumpAndSettle();
+      expect(find.text('ALEXS DEL'), findsOneWidget);
+      expect(find.text('OTILLDELAT'), findsOneWidget);
+    });
+  });
+
+  group('CollaborativeShoppingView — Välj (V-170)', () {
+    Future<void> pumpFullView(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(420, 3000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      shoppingService.setShoppingState(
+        lists: [
+          listWith([item('Mjölk', id: 'm'), item('Bröd', id: 'b')]),
+        ],
+        isInitialized: true,
+      );
+      await tester.pumpWidget(
+        localize(const CollaborativeShoppingView(listId: _testListId)),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    Future<void> selectAndDelete(WidgetTester tester) async {
+      await tester.tap(find.byKey(const ValueKey('shopping-select-enter')));
+      await tester.pump();
+      await tester.tap(find.text('Mjölk'));
+      // The add button leaves with the scaffold's exit animation.
+      await tester.pumpAndSettle();
+      expect(addButton(), findsNothing);
+      expect(find.text('Tar jag'), findsNothing);
+      await tester.tap(
+        find.byKey(const ValueKey('shopping-selection-delete')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    testWidgets('deletes the picked rows from this list and Ångra puts the '
+        'same rows back', (tester) async {
+      when(
+        () => shoppingService.removeItemsFrom(any(), any()),
+      ).thenAnswer((_) async => true);
+      when(
+        () => shoppingService.restoreItemsTo(any(), any()),
+      ).thenAnswer((_) async => true);
+      await pumpFullView(tester);
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(CollaborativeShoppingView)),
+      );
+
+      await selectAndDelete(tester);
+
+      verify(
+        () => shoppingService.removeItemsFrom(_testListId, ['m']),
+      ).called(1);
+      // The list the user has open elsewhere stays the active one.
+      verifyNever(() => shoppingService.setActiveList(any()));
+      expect(
+        find.text(l10n.shoppingItemsRemovedUndoMessage(1)),
+        findsOneWidget,
+      );
+      expect(addButton(), findsOneWidget);
+
+      await tester.tap(find.text(l10n.commonUndo));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      final restored =
+          verify(
+                () => shoppingService.restoreItemsTo(_testListId, captureAny()),
+              ).captured.single
+              as List<UnifiedShoppingItem>;
+      expect(restored.map((i) => i.id), ['m']);
+    });
+
+    testWidgets('an Ångra that fails says the rows were not put back', (
+      tester,
+    ) async {
+      when(
+        () => shoppingService.removeItemsFrom(any(), any()),
+      ).thenAnswer((_) async => true);
+      when(
+        () => shoppingService.restoreItemsTo(any(), any()),
+      ).thenAnswer((_) async => false);
+      await pumpFullView(tester);
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(CollaborativeShoppingView)),
+      );
+
+      await selectAndDelete(tester);
+      await tester.tap(find.text(l10n.commonUndo));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 750));
+      await tester.pump(const Duration(milliseconds: 750));
+
+      expect(
+        find.textContaining(l10n.pantryRestoreItemsFailed),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Ångra puts the rows back on the list they left when the view '
+        'has moved on to another list', (tester) async {
+      when(
+        () => shoppingService.removeItemsFrom(any(), any()),
+      ).thenAnswer((_) async => true);
+      when(
+        () => shoppingService.restoreItemsTo(any(), any()),
+      ).thenAnswer((_) async => true);
+      await pumpFullView(tester);
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(CollaborativeShoppingView)),
+      );
+      await selectAndDelete(tester);
+
+      shoppingService.setShoppingState(
+        lists: [
+          listWith([item('Mjölk', id: 'm'), item('Bröd', id: 'b')]),
+          ShoppingListFactory.build(
+            id: 'other-list',
+            name: 'En annan lista',
+            type: ListType.collaborative,
+            items: const [],
+          ),
+        ],
+        isInitialized: true,
+      );
+      await tester.pumpWidget(
+        localize(const CollaborativeShoppingView(listId: 'other-list')),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(find.text(l10n.commonUndo));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      verify(
+        () => shoppingService.restoreItemsTo(_testListId, any()),
+      ).called(1);
+      verifyNever(() => shoppingService.restoreItemsTo('other-list', any()));
+    });
+
+    testWidgets('a failed delete says so and keeps the selection', (
+      tester,
+    ) async {
+      when(
+        () => shoppingService.removeItemsFrom(any(), any()),
+      ).thenAnswer((_) async => false);
+      await pumpFullView(tester);
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(CollaborativeShoppingView)),
+      );
+
+      await selectAndDelete(tester);
+
+      expect(
+        find.textContaining(l10n.shoppingBulkRemoveFailed),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.bulkSelectedCount(1)), findsOneWidget);
+    });
+
+    testWidgets('a view-only member has neither Välj nor the add button', (
+      tester,
+    ) async {
+      final viewOnly = FakePermissionService();
+      viewOnly.setPermissionState(
+        currentUserId: 'test-user-123',
+        defaultHasPermission: false,
+      );
+      TestServiceLocator.registerMock<PermissionService>(viewOnly);
+      await pumpFullView(tester);
+
+      expect(find.text('Mjölk'), findsOneWidget);
+      expect(find.byKey(const ValueKey('shopping-select-enter')), findsNothing);
+      expect(addButton(), findsNothing);
+    });
   });
 
   // BUT-2494: the view wraps its rows in a ShoppingDietaryHintsScope. The
@@ -1660,6 +1971,8 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('KÖPT (1)'));
       await tester.pumpAndSettle();
 
       // Positive control: both rows are drawn.

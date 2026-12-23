@@ -777,6 +777,60 @@ class UnifiedShoppingService
     return await _itemManagement.toggleItemBought(itemId);
   }
 
+  // Row operations on a list named by the caller. The shared list view opens
+  // from links and notifications without being the active list, so it acts
+  // through these and never changes which list the user has open.
+
+  /// [addItemToActiveListWithId] on [listId].
+  Future<String?> addItemTo(
+    String listId, {
+    required String name,
+    double? amount,
+    String? unit,
+    String? category,
+    String? note,
+  }) {
+    _beginMutation();
+    return _itemManagement.addItemToList(
+      listId,
+      name: name,
+      amount: amount,
+      unit: unit,
+      category: category,
+      note: note,
+    );
+  }
+
+  /// [toggleItemBought] on [listId].
+  Future<bool> toggleItemBoughtIn(String listId, String itemId) {
+    _beginMutation();
+    return _itemManagement.toggleItemBoughtIn(listId, itemId);
+  }
+
+  /// [clearBoughtItems] on [listId].
+  Future<bool> clearBoughtItemsIn(String listId) {
+    _beginMutation();
+    return _itemManagement.clearCompletedItemsIn(listId);
+  }
+
+  /// Removes the rows [itemIds] names from [listId].
+  Future<bool> removeItemsFrom(String listId, List<String> itemIds) {
+    _beginMutation();
+    return _itemManagement.removeItemsFrom(listId, itemIds);
+  }
+
+  /// Ångra for [removeItemsFrom]: the rows come back as they were, claim and
+  /// tick included.
+  Future<bool> restoreItemsTo(
+    String listId,
+    List<UnifiedShoppingItem> items,
+  ) {
+    _beginMutation();
+    return collaborativeLists.any((l) => l.id == listId)
+        ? _collaborativeOps.restoreItems(listId: listId, items: items)
+        : _itemManagement.restoreItemsTo(listId, items);
+  }
+
   /// On the household list: false when another member's tick of [itemId]
   /// reached the server first, so the pantry is already filled for it.
   bool householdTickCounted(String itemId) => _household.tickCounted(itemId);

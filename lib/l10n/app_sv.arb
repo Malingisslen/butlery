@@ -4343,10 +4343,8 @@
   "addRecipeTitle": "Lägg till recept",
   "authPassword": "Lösenord",
   "authTagline": "Recept, meny och inköp på ett ställe.",
-  "collaborativeAdd": "Lägg till",
   "collaborativeAddFirstItem": "Lägg till den första varan",
   "collaborativeAdding": "Lägger till …",
-  "collaborativeAddItemHint": "Lägg till vara …",
   "collaborativeClearAll": "Ta bort alla",
   "collaborativeClearCompleted": "Ta bort köpta varor",
   "collaborativeClearCompletedConfirm": "Vill du ta bort alla köpta varor?",
@@ -4362,17 +4360,6 @@
   "@collaborativeCompletedItemsCleared": {
     "placeholders": {
       "count": {
-        "type": "int"
-      }
-    }
-  },
-  "collaborativeCompletedOf": "{completed} av {total, plural, =1{1 avbockad} other{{total} avbockade}}",
-  "@collaborativeCompletedOf": {
-    "placeholders": {
-      "completed": {
-        "type": "int"
-      },
-      "total": {
         "type": "int"
       }
     }
@@ -9676,7 +9663,6 @@
       }
     }
   },
-  "efterZon": "Efter zon",
   "alla": "Alla",
   "nagonAnnanTogDen": "{name} tog den – välj en annan",
   "@nagonAnnanTogDen": {
@@ -21634,5 +21620,54 @@
     "placeholders": {"date": {"type": "String"}}
   },
   "timePickerConfirm": "Välj",
-  "@timePickerConfirm": {"description": "The confirm button of the clock face"}
+  "@timePickerConfirm": {"description": "The confirm button of the clock face"},
+  "weeklyMenuLegendChanged": "Ändrad",
+  "@weeklyMenuLegendChanged": {
+    "description": "Markering i veckomenyns förklaringsrad: en rätt någon annan har ändrat"
+  },
+  "weeklyMenuRowCook": "{name} lagar",
+  "@weeklyMenuRowCook": {
+    "description": "Rad under en rätt i listan: vem som lagar",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingSharedWith": "delas med {names}",
+  "@shoppingSharedWith": {
+      "placeholders": {
+          "names": {
+              "type": "String"
+          }
+      }
+  },
+  "shoppingSharedWithAndMore": "delas med {names} och {count} till",
+  "@shoppingSharedWithAndMore": {
+      "placeholders": {
+          "names": {
+              "type": "String"
+          },
+          "count": {
+              "type": "int"
+          }
+      }
+  },
+  "shoppingSharedWithCount": "delas med {count, plural, =1{1 person} other{{count} personer}}",
+  "@shoppingSharedWithCount": {
+      "placeholders": {
+          "count": {
+              "type": "int"
+          }
+      }
+  },
+  "shoppingRowYouTake": "Du tar",
+  "shoppingRowTakes": "{name} tar",
+  "@shoppingRowTakes": {
+      "placeholders": {
+          "name": {
+              "type": "String"
+          }
+      }
+  }
 }

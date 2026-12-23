@@ -105,15 +105,17 @@ class GroupFixedDayCell extends StatelessWidget {
     return Semantics(
       button: true,
       label: context.l10n.a11yGroupMenuPickFixedDay,
-      child: Material(
-        color: context.modeColors.surfaceCard,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
-        child: PressFill(
-          surface: PressSurface.base,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
-            onTap: tap,
-            child: frame,
+      child: CalendarCellShadow(
+        child: Material(
+          color: context.modeColors.surfaceCard,
+          borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
+          child: PressFill(
+            surface: PressSurface.base,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
+              onTap: tap,
+              child: frame,
+            ),
           ),
         ),
       ),

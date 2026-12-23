@@ -6591,16 +6591,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authTagline => 'Recipes, menu and shopping in one place.';
 
   @override
-  String get collaborativeAdd => 'Add';
-
-  @override
   String get collaborativeAddFirstItem => 'Add the first item';
 
   @override
   String get collaborativeAdding => 'Adding …';
-
-  @override
-  String get collaborativeAddItemHint => 'Add item …';
 
   @override
   String get collaborativeClearAll => 'Remove all';
@@ -6632,11 +6626,6 @@ class AppLocalizationsEn extends AppLocalizations {
       one: '1 bought item removed',
     );
     return '$_temp0';
-  }
-
-  @override
-  String collaborativeCompletedOf(int completed, int total) {
-    return '$completed of $total completed';
   }
 
   @override
@@ -14330,9 +14319,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String handlarNu(String name) {
     return '$name is shopping now';
   }
-
-  @override
-  String get efterZon => 'By zone';
 
   @override
   String get alla => 'All';
@@ -25926,4 +25912,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get timePickerConfirm => 'Choose';
+
+  @override
+  String get weeklyMenuLegendChanged => 'Changed';
+
+  @override
+  String weeklyMenuRowCook(String name) {
+    return '$name cooks';
+  }
+
+  @override
+  String shoppingSharedWith(String names) {
+    return 'shared with $names';
+  }
+
+  @override
+  String shoppingSharedWithAndMore(String names, int count) {
+    return 'shared with $names and $count more';
+  }
+
+  @override
+  String shoppingSharedWithCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return 'shared with $_temp0';
+  }
+
+  @override
+  String get shoppingRowYouTake => 'You\'ve got it';
+
+  @override
+  String shoppingRowTakes(String name) {
+    return '$name has it';
+  }
 }

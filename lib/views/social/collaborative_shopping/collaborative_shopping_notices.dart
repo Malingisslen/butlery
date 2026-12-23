@@ -6,8 +6,9 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/buttons/butlery_close_button.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 
-/// P6-U05: the item a user had typed but not added when their role on the
-/// list dropped to read-only, kept in the view until they close it.
+/// P6-U05: what a user typed that never reached the list, because their role
+/// dropped to read-only or the add failed, kept in the view until they close
+/// it.
 ///
 /// A notice box like [CollaborativeUpdatedByNotice]: surface.tint.warning fill, no
 /// border, the control radius, text.body (B83-2e).

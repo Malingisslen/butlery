@@ -1,15 +1,17 @@
 // lib/services/unified/modules/shopping_bulk_item_module.dart
 
+import 'package:clock/clock.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/repositories/interfaces/shopping_repository.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/services/shopping/restorable_rows.dart';
 
-/// Bulk actions over the active shopping list: "rensa klara" and
-/// "avmarkera alla".
+/// Bulk actions over a shopping list: "rensa klara", "avmarkera alla", and the
+/// multi-row delete with its undo.
 ///
 /// Split out of `ShoppingItemManagementModule` to keep that module a focused
-/// per-item facade under the 500-line limit. Both methods share one shape —
+/// per-item facade. "Rensa klara" and "avmarkera alla" share one shape —
 /// mutate local state optimistically, write once, roll the local state back and
 /// REPORT A REASON if the write fails — and the reporting seams are passed in
 /// so the failure wording stays owned by the parent module.
@@ -21,7 +23,7 @@ class ShoppingBulkItemModule {
 
   /// Maps a caught error to the user-facing reason. Supplied by the parent so
   /// there is exactly one mapping (see `shoppingFailureMessage`).
-  final void Function(Object error) report;
+  final void Function(Object error, String listId) report;
 
   /// Records "the list is gone" and returns false, in one call.
   final bool Function() failListMissing;
@@ -60,8 +62,12 @@ class ShoppingBulkItemModule {
   Future<bool> clearCompletedItems() async {
     final activeListId = getActiveListId();
     if (activeListId == null) return failListMissing();
+    return clearCompletedItemsIn(activeListId);
+  }
 
-    final listIndex = lists.indexWhere((list) => list.id == activeListId);
+  /// [clearCompletedItems] on [listId], whichever list is active.
+  Future<bool> clearCompletedItemsIn(String listId) async {
+    final listIndex = lists.indexWhere((list) => list.id == listId);
     if (listIndex == -1) return failListMissing();
 
     final boughtItems = lists[listIndex].items
@@ -79,7 +85,7 @@ class ShoppingBulkItemModule {
     // Background: batch remove from Firebase
     try {
       final itemIds = boughtItems.map((item) => item.id).toList();
-      await repository.removeItemsBatch(activeListId, itemIds);
+      await repository.removeItemsBatch(listId, itemIds);
       return true;
     } catch (e) {
       // Rollback on failure. BUT-1696: this is a DESTRUCTIVE bulk action, so a
@@ -87,17 +93,78 @@ class ShoppingBulkItemModule {
       // remove — the rows come back and the caller says "Rensat". Report the
       // reason with the same three-way mapping as the checkbox and the bulk
       // uncheck; the caller shows it instead of the success message.
-      final rollbackIndex = _reindex(activeListId);
+      final rollbackIndex = _reindex(listId);
       if (rollbackIndex != null) {
         lists[rollbackIndex] = lists[rollbackIndex].copyWith(
           items: [...remainingItems, ...boughtItems],
         );
       }
-      report(e);
+      report(e, listId);
       notifyListeners();
       AppLogger.error('Failed to clear completed items: $e');
       return false;
     }
+  }
+
+  /// Removes the rows [itemIds] names from [listId].
+  Future<bool> removeItemsFrom(String listId, List<String> itemIds) async {
+    final list = lists.where((l) => l.id == listId).firstOrNull;
+    if (list == null) return failListMissing();
+    final ids = itemIds.toSet();
+    final removed = list.items.where((i) => ids.contains(i.id)).toList();
+
+    try {
+      await repository.removeItemsBatch(listId, itemIds, removed: removed);
+    } catch (e) {
+      report(e, listId);
+      AppLogger.error('Failed to remove ${itemIds.length} items: $e');
+      return false;
+    }
+
+    final index = _reindex(listId);
+    if (index != null) {
+      final current = lists[index];
+      lists[index] = RestorableRows.withRemoved(
+        current.copyWith(
+          items: current.items.where((i) => !ids.contains(i.id)).toList(),
+        ),
+        removed,
+        clock.now(),
+      );
+      notifyListeners();
+    }
+    return true;
+  }
+
+  /// Puts [items] back on [listId] as they were: same ids, tick and claim.
+  /// A shared list goes through `ListItemOperations.restoreItems` instead,
+  /// which checks the live document for rows another member put back first.
+  Future<bool> restoreItemsTo(
+    String listId,
+    List<UnifiedShoppingItem> items,
+  ) async {
+    if (!lists.any((l) => l.id == listId)) return failListMissing();
+    try {
+      await repository.addItemsBatch(listId, items);
+    } catch (e) {
+      report(e, listId);
+      AppLogger.error('Failed to restore ${items.length} items: $e');
+      return false;
+    }
+
+    final index = _reindex(listId);
+    if (index != null) {
+      final current = lists[index].items;
+      lists[index] = lists[index].copyWith(
+        items: [
+          ...current,
+          for (final item in items)
+            if (!current.any((i) => i.id == item.id)) item,
+        ],
+      );
+      notifyListeners();
+    }
+    return true;
   }
 
   Future<bool> uncheckAllItems() async {
@@ -144,7 +211,7 @@ class ShoppingBulkItemModule {
           items: originalItems,
         );
       }
-      report(e);
+      report(e, activeListId);
       notifyListeners();
       AppLogger.error('Failed to uncheck all items: $e');
       return false;

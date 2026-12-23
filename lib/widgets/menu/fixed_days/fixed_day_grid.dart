@@ -179,15 +179,17 @@ class _Cell extends StatelessWidget {
       label: current == null
           ? l.a11yFixedDayCellAdd(dayName, mealName)
           : l.a11yFixedDayCellEdit(dayName, mealName),
-      child: Material(
-        color: context.modeColors.surfaceCard,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
-        child: PressFill(
-          surface: PressSurface.base,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
-            onTap: () => tap(day, meal),
-            child: frame,
+      child: CalendarCellShadow(
+        child: Material(
+          color: context.modeColors.surfaceCard,
+          borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
+          child: PressFill(
+            surface: PressSurface.base,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
+              onTap: () => tap(day, meal),
+              child: frame,
+            ),
           ),
         ),
       ),

@@ -362,7 +362,7 @@ void main() {
     /// the optimistic write as failed in the caller.
     test('mirrors into local state, notifies, returns item id', () async {
       lists.add(_seedList(id: 'L'));
-      final id = await buildModule().addItemToList('L', 'Mjölk');
+      final id = await buildModule().addItemToList('L', name: 'Mjölk');
 
       expect(id, isNotNull);
       expect(fakeRepo.addedItems, hasLength(1));
@@ -372,18 +372,20 @@ void main() {
       expect(notifyCalls, 1);
     });
 
-    /// Proves: repo failure returns null AND leaves local state untouched
-    /// (no spurious notify). The bug-shape this guards: a refactor that
-    /// notifies before the await would leak an unmirrored item into UI.
-    test('repo failure returns null and does not mutate state', () async {
-      lists.add(_seedList(id: 'L'));
+    /// Proves: the row shown before the write is taken off again when the
+    /// write is refused, on the named list and not on the active one.
+    test('repo failure returns null and takes the row off again', () async {
+      lists
+        ..add(_seedList(id: 'active'))
+        ..add(_seedList(id: 'L'));
+      activeListId = 'active';
       fakeRepo.throwOnAddItem = StateError('boom');
 
-      final id = await buildModule().addItemToList('L', 'Mjölk');
+      final id = await buildModule().addItemToList('L', name: 'Mjölk');
 
       expect(id, isNull);
-      expect(lists.first.items, isEmpty);
-      expect(notifyCalls, 0);
+      expect(lists.expand((l) => l.items), isEmpty);
+      expect(notifyCalls, 2);
     });
   });
 

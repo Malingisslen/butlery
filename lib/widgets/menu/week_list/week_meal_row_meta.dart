@@ -6,10 +6,12 @@ import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/common/buttons/app_icon_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/menu/calendar/calendar_household_cells.dart';
 
 /// The line under a dish in the list: what needs a second look first (an
 /// allergen the household cannot eat, or one nobody has checked), then the
@@ -20,6 +22,7 @@ Widget? weekMealRowMeta(
   required WeeklyMenuPlan plan,
   required WeeklyMenuPlanEntry entry,
   required List<HouseholdRosterMember> roster,
+  HouseholdWeekViewModel? household,
 }) {
   final l10n = context.l10n;
   final cs = Theme.of(context).colorScheme;
@@ -31,7 +34,16 @@ Widget? weekMealRowMeta(
     if (vm.isRecentlyPlaced(entry.id)) l10n.weeklyMenuNewMark,
     ?_eatersAndBoxes(l10n, plan, entry, roster),
   ];
-  if (allergen == null && facts.isEmpty) return null;
+  // Who cooks and who changed it, always in words (V-162).
+  final cook = household?.active == true
+      ? household!.nameOf(entry.cookId)
+      : null;
+  final note = household?.noteFor(plan, entry);
+  final people = [
+    if (cook != null) l10n.weeklyMenuRowCook(cook),
+    if (note != null) changedByText(l10n, note),
+  ];
+  if (allergen == null && facts.isEmpty && people.isEmpty) return null;
   return Wrap(
     spacing: AppDimensions.space8,
     crossAxisAlignment: WrapCrossAlignment.center,
@@ -43,6 +55,7 @@ Widget? weekMealRowMeta(
           '· ${l10n.weeklyMenuRowMoreFacts(facts.length - 1)}',
           style: quiet,
         ),
+      for (final line in people) Text('· $line', style: quiet),
     ],
   );
 }

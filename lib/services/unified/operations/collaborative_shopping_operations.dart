@@ -109,6 +109,10 @@ class CollaborativeShoppingOperations {
     required String listId,
     required String itemId,
   }) => items.removeItem(listId: listId, itemId: itemId);
+  Future<bool> restoreItems({
+    required String listId,
+    required List<UnifiedShoppingItem> items,
+  }) => this.items.restoreItems(listId: listId, items: items);
 
   // Activity delegation
   List<Map<String, dynamic>> getRecentActivity(String listId) =>

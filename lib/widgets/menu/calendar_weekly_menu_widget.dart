@@ -190,10 +190,15 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
         if (mounted) unawaited(household.show(plan));
       });
     }
-    if (plan.isEmpty && plan.lunchboxes.isEmpty && !vm.hasOverflow) {
+    final readOnly = household?.isTeen ?? false;
+    // V-163: an empty week draws the empty grid under the wishes. A teen can
+    // add nothing, so they get the notice instead.
+    if (readOnly &&
+        plan.isEmpty &&
+        plan.lunchboxes.isEmpty &&
+        !vm.hasOverflow) {
       return _buildEmptyHint(context);
     }
-    final readOnly = household?.isTeen ?? false;
     final bulk = household?.bulkNote(plan);
 
     // Extraction chips strip (BUT-359): show what the parser understood.
@@ -268,6 +273,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
             roster: _roster,
             readOnly: readOnly,
             onTapRecipe: (id) => _navigateToRecipe(context, id),
+            household: household,
           )
         else
           CalendarWeekTable(

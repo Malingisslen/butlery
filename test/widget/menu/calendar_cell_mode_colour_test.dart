@@ -11,6 +11,7 @@ import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
+import 'package:butlery/theme/app_colors.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
@@ -43,7 +44,7 @@ void main() {
     ('light', AppTheme.lightTheme),
     ('dark', AppTheme.darkTheme),
   ]) {
-    testWidgets('an assigned cell is framed in the $mode colour', (
+    testWidgets('an assigned cell is lifted by a shadow in the $mode colour', (
       tester,
     ) async {
       final monday = DateTime(2026, 4, 13);
@@ -106,13 +107,23 @@ void main() {
       );
       await tester.pump();
 
-      // Premise: the light and dark values differ, so the check below can
-      // tell the two modes apart.
-      expect(
-        AppTheme.lightTheme.colorScheme.outlineVariant,
-        isNot(AppTheme.darkTheme.colorScheme.outlineVariant),
-      );
       expect(find.text('Köttbullar'), findsOneWidget);
+
+      // V-160: no edge, a soft shadow in the mode's own ink.
+      final boxes = tester
+          .widgetList<DecoratedBox>(
+            find.ancestor(
+              of: find.text('Köttbullar'),
+              matching: find.byType(DecoratedBox),
+            ),
+          )
+          .map((b) => b.decoration)
+          .whereType<BoxDecoration>();
+      final shadow = boxes.firstWhere((d) => d.boxShadow != null).boxShadow!;
+      final ink = theme.brightness == Brightness.dark
+          ? Colors.black
+          : AppColors.forestGreen;
+      expect(shadow.first.color.withValues(alpha: 1), ink);
 
       final frame = tester.widget<Container>(
         find
@@ -123,7 +134,7 @@ void main() {
             .first,
       );
       final border = (frame.decoration! as BoxDecoration).border! as Border;
-      expect(border.bottom.color, theme.colorScheme.outlineVariant);
+      expect(border.bottom.color, Colors.transparent);
     });
   }
 }

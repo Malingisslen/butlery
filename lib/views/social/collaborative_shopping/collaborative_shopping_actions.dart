@@ -13,58 +13,31 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/common/indicators/plate_line.dart';
-import 'package:butlery/widgets/common/input/styled_input.dart';
-import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
-import 'package:butlery/widgets/common/buttons/saffron_square_button.dart';
 
-/// Refactored CollaborativeShoppingActions using BaseActionHandler
-/// This class handles ONLY action-related responsibilities:
-/// - Add item input section
-/// - Action handlers and business logic coordination
-/// - User interaction management
-/// ❌ DOES NOT CONTAIN: Items display, header display, state management
+/// The shared list's menu (share, clear bought) and its view-only strip.
 class CollaborativeShoppingActions extends BaseActionHandler
     with ActionStateMixin {
   final CollaborativeShoppingViewModel viewModel;
-  final TextEditingController newItemController;
-  final VoidCallback onAddItem;
-  final Function(String action) onMenuAction;
-  final VoidCallback onShare;
 
   @override
   String get serviceName => 'CollaborativeShoppingActions';
 
-  CollaborativeShoppingActions({
-    required this.viewModel,
-    required this.newItemController,
-    required this.onAddItem,
-    required this.onMenuAction,
-    required this.onShare,
-  });
+  CollaborativeShoppingActions({required this.viewModel});
 
-  List<Widget> buildBarActions(BuildContext context) => [
-    _buildShareAction(context),
-    _buildMenuActions(context),
-  ];
-
-  Widget _buildShareAction(BuildContext context) {
-    return AppIconButton(
-      icon: ButleryIcons.share2,
-      onPressed: onShare,
-      semanticLabel: context.l10n.collaborativeShareList,
-    );
-  }
-
-  Widget _buildMenuActions(BuildContext context) {
+  Widget buildMenu(BuildContext context) {
     return ButleryMenu<String>(
       semanticLabel: context.l10n.collaborativeMoreActions,
-      onSelected: onMenuAction,
+      onSelected: (action) => handleMenuAction(context, action),
       choices: [
+        ButleryMenuChoice(
+          value: 'share',
+          icon: ButleryIcons.share2,
+          label: context.l10n.collaborativeShareList,
+        ),
         if (viewModel.canEdit)
           ButleryMenuChoice(
             value: 'clear_completed',
@@ -75,29 +48,7 @@ class CollaborativeShoppingActions extends BaseActionHandler
     );
   }
 
-  Widget buildAddItemSection(BuildContext context) {
-    if (!viewModel.canEdit) {
-      return _buildReadOnlySection(context);
-    }
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppDimensions.layoutMargin,
-        AppDimensions.space4,
-        AppDimensions.layoutMargin,
-        AppDimensions.space12,
-      ),
-      child: Row(
-        children: [
-          Expanded(child: _buildItemInput(context)),
-          const SizedBox(width: AppDimensions.space8),
-          _buildAddButton(context),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildReadOnlySection(BuildContext context) {
+  Widget buildReadOnlySection(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(AppDimensions.space16),
       decoration: BoxDecoration(
@@ -128,48 +79,14 @@ class CollaborativeShoppingActions extends BaseActionHandler
     );
   }
 
-  Widget _buildItemInput(BuildContext context) {
-    return StyledInput(
-      controller: newItemController,
-      hint: context.l10n.collaborativeAddItemHint,
-      // Adding: the plate line in the field's end, named for the screen
-      // reader (B-18).
-      suffixIcon: viewModel.isAddingItem
-          ? Padding(
-              padding: const EdgeInsets.all(AppDimensions.space4),
-              child: SizedBox(
-                width: AppDimensions.iconSizeL,
-                child: PlateLine(semanticLabel: context.l10n.loadingGeneric),
-              ),
-            )
-          : null,
-      onSubmitted: (_) => onAddItem(),
-      enabled: !viewModel.isAddingItem,
-      textInputAction: TextInputAction.done,
-      autocorrect: false,
-      textCapitalization: TextCapitalization.sentences,
-    );
-  }
-
-  Widget _buildAddButton(BuildContext context) {
-    final adding = viewModel.isAddingItem;
-    return SaffronSquareButton(
-      semanticLabel: context.l10n.collaborativeAdd,
-      busy: adding,
-      busyLabel: context.l10n.collaborativeAdding,
-      onPressed: onAddItem,
-    );
-  }
-
   Future<void> handleMenuAction(BuildContext context, String action) async {
     if (!validateContext(context)) return;
 
     switch (action) {
+      case 'share':
+        await handleShare(context);
       case 'clear_completed':
         await _clearCompletedItems(context);
-        break;
-      default:
-        onMenuAction(action);
     }
   }
 
@@ -187,7 +104,10 @@ class CollaborativeShoppingActions extends BaseActionHandler
     await executeWithConfirmation(
       context: context,
       action: () async {
-        return await viewModel.clearCompletedItems();
+        // A refused clear must end in the error message, not the success one.
+        if (!await viewModel.clearCompletedItems()) {
+          throw StateError('clear bought refused');
+        }
       },
       confirmationTitle: context.l10n.collaborativeClearCompletedConfirm,
       confirmationMessage: context.l10n.collaborativeClearCompletedMessage(
@@ -321,40 +241,5 @@ class CollaborativeShoppingActions extends BaseActionHandler
       errorMessage: context.l10n.errorGeneric,
       metadata: {'list_id': viewModel.listId, 'action': 'share_via_email'},
     );
-  }
-
-  bool shouldShowAddItemSection() {
-    return viewModel.canView; // Show for viewers (read-only) and editors
-  }
-
-  /// Check if item input should be enabled
-  bool isItemInputEnabled() {
-    return viewModel.canEdit && !viewModel.isAddingItem;
-  }
-
-  /// Get add button text based on current state
-  String getAddButtonText(BuildContext context) {
-    if (viewModel.isAddingItem) {
-      return context.l10n.commonAdding;
-    }
-    return context.l10n.commonAdd;
-  }
-
-  /// Get add button icon based on current state
-  IconData getAddButtonIcon() {
-    if (viewModel.isAddingItem) {
-      return ButleryIcons.hourglass;
-    }
-    return ButleryIcons.plus;
-  }
-
-  /// Check if menu action is available
-  bool isMenuActionAvailable(String action) {
-    switch (action) {
-      case 'clear_completed':
-        return viewModel.canEdit && viewModel.completedItemsList.isNotEmpty;
-      default:
-        return false;
-    }
   }
 }

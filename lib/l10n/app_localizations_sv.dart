@@ -6483,16 +6483,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get authTagline => 'Recept, meny och inköp på ett ställe.';
 
   @override
-  String get collaborativeAdd => 'Lägg till';
-
-  @override
   String get collaborativeAddFirstItem => 'Lägg till den första varan';
 
   @override
   String get collaborativeAdding => 'Lägger till …';
-
-  @override
-  String get collaborativeAddItemHint => 'Lägg till vara …';
 
   @override
   String get collaborativeClearAll => 'Ta bort alla';
@@ -6524,17 +6518,6 @@ class AppLocalizationsSv extends AppLocalizations {
       one: '1 köpt vara borttagen',
     );
     return '$_temp0';
-  }
-
-  @override
-  String collaborativeCompletedOf(int completed, int total) {
-    String _temp0 = intl.Intl.pluralLogic(
-      total,
-      locale: localeName,
-      other: '$total avbockade',
-      one: '1 avbockad',
-    );
-    return '$completed av $_temp0';
   }
 
   @override
@@ -14215,9 +14198,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String handlarNu(String name) {
     return '$name handlar nu';
   }
-
-  @override
-  String get efterZon => 'Efter zon';
 
   @override
   String get alla => 'Alla';
@@ -25688,4 +25668,41 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get timePickerConfirm => 'Välj';
+
+  @override
+  String get weeklyMenuLegendChanged => 'Ändrad';
+
+  @override
+  String weeklyMenuRowCook(String name) {
+    return '$name lagar';
+  }
+
+  @override
+  String shoppingSharedWith(String names) {
+    return 'delas med $names';
+  }
+
+  @override
+  String shoppingSharedWithAndMore(String names, int count) {
+    return 'delas med $names och $count till';
+  }
+
+  @override
+  String shoppingSharedWithCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personer',
+      one: '1 person',
+    );
+    return 'delas med $_temp0';
+  }
+
+  @override
+  String get shoppingRowYouTake => 'Du tar';
+
+  @override
+  String shoppingRowTakes(String name) {
+    return '$name tar';
+  }
 }

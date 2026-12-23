@@ -10160,12 +10160,6 @@ abstract class AppLocalizations {
   /// **'Recept, meny och inköp på ett ställe.'**
   String get authTagline;
 
-  /// No description provided for @collaborativeAdd.
-  ///
-  /// In sv, this message translates to:
-  /// **'Lägg till'**
-  String get collaborativeAdd;
-
   /// No description provided for @collaborativeAddFirstItem.
   ///
   /// In sv, this message translates to:
@@ -10177,12 +10171,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Lägger till …'**
   String get collaborativeAdding;
-
-  /// No description provided for @collaborativeAddItemHint.
-  ///
-  /// In sv, this message translates to:
-  /// **'Lägg till vara …'**
-  String get collaborativeAddItemHint;
 
   /// No description provided for @collaborativeClearAll.
   ///
@@ -10213,12 +10201,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{count, plural, =1{1 köpt vara borttagen} other{{count} köpta varor borttagna}}'**
   String collaborativeCompletedItemsCleared(int count);
-
-  /// No description provided for @collaborativeCompletedOf.
-  ///
-  /// In sv, this message translates to:
-  /// **'{completed} av {total, plural, =1{1 avbockad} other{{total} avbockade}}'**
-  String collaborativeCompletedOf(int completed, int total);
 
   /// No description provided for @collaborativeCopyLink.
   ///
@@ -21958,12 +21940,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{name} handlar nu'**
   String handlarNu(String name);
-
-  /// No description provided for @efterZon.
-  ///
-  /// In sv, this message translates to:
-  /// **'Efter zon'**
-  String get efterZon;
 
   /// No description provided for @alla.
   ///
@@ -38980,6 +38956,48 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Välj'**
   String get timePickerConfirm;
+
+  /// Markering i veckomenyns förklaringsrad: en rätt någon annan har ändrat
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändrad'**
+  String get weeklyMenuLegendChanged;
+
+  /// Rad under en rätt i listan: vem som lagar
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} lagar'**
+  String weeklyMenuRowCook(String name);
+
+  /// No description provided for @shoppingSharedWith.
+  ///
+  /// In sv, this message translates to:
+  /// **'delas med {names}'**
+  String shoppingSharedWith(String names);
+
+  /// No description provided for @shoppingSharedWithAndMore.
+  ///
+  /// In sv, this message translates to:
+  /// **'delas med {names} och {count} till'**
+  String shoppingSharedWithAndMore(String names, int count);
+
+  /// No description provided for @shoppingSharedWithCount.
+  ///
+  /// In sv, this message translates to:
+  /// **'delas med {count, plural, =1{1 person} other{{count} personer}}'**
+  String shoppingSharedWithCount(int count);
+
+  /// No description provided for @shoppingRowYouTake.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du tar'**
+  String get shoppingRowYouTake;
+
+  /// No description provided for @shoppingRowTakes.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} tar'**
+  String shoppingRowTakes(String name);
 }
 
 class _AppLocalizationsDelegate

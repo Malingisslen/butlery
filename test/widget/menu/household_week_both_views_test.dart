@@ -48,7 +48,7 @@ void main() {
         await pumpHouseholdCalendar(tester, plan, adult: adult);
         expect(find.byType(WeekMealList), findsNothing);
         expect(find.text('Fiskgratäng'), findsOneWidget);
-        expect(find.text('Ändrad av Erik i dag'), findsOneWidget);
+        expect(find.byTooltip('Ändrad av Erik i dag'), findsOneWidget);
         expect(find.text('Pannkakor'), findsOneWidget);
         await hhLeave(tester);
 
@@ -60,4 +60,35 @@ void main() {
       });
     });
   }
+
+  testWidgets('Lista says in words who cooks and who changed a dish (V-162)', (
+    tester,
+  ) async {
+    await withClock(Clock.fixed(hhNow), () async {
+      await pumpHouseholdCalendar(
+        tester,
+        hhWeek([
+          WeeklyMenuPlanEntry(
+            id: erikDish.id,
+            day: erikDish.day,
+            slot: erikDish.slot,
+            recipeId: erikDish.recipeId,
+            recipeTitle: erikDish.recipeTitle,
+            changed: erikDish.changed,
+            cookId: 'erik',
+          ),
+        ]),
+        asList: true,
+      );
+      expect(
+        inListRow(DayOfWeek.mon, '· Erik lagar'),
+        findsOneWidget,
+      );
+      expect(
+        inListRow(DayOfWeek.mon, '· Ändrad av Erik i dag'),
+        findsOneWidget,
+      );
+      await hhLeave(tester);
+    });
+  });
 }

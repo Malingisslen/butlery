@@ -172,12 +172,9 @@ void main() {
     }
   });
 
-  test('B-33 inköpslistan har tre lägen: platt, Min del och avdelning', () {
-    expect(ShoppingViewMode.values.map((v) => v.name), [
-      'all',
-      'myPart',
-      'byZone',
-    ]);
+  // Malin 2026-12-23 (V-170) removed the third mode, "Efter zon", of B-33.
+  test('B-33 inköpslistan har två lägen: platt och Min del (V-170)', () {
+    expect(ShoppingViewMode.values.map((v) => v.name), ['all', 'myPart']);
   });
 
   test(

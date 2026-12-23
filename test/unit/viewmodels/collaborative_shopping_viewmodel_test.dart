@@ -109,7 +109,8 @@ void main() {
 
       // Stub item operations
       when(
-        () => mockShoppingService.addItemToActiveListWithId(
+        () => mockShoppingService.addItemTo(
+          any(),
           name: any(named: 'name'),
           amount: any(named: 'amount'),
           unit: any(named: 'unit'),
@@ -118,7 +119,7 @@ void main() {
       ).thenAnswer((_) async => 'new-row-1');
 
       when(
-        () => mockShoppingService.toggleItemBought(any()),
+        () => mockShoppingService.toggleItemBoughtIn(any(), any()),
       ).thenAnswer((_) async => true);
 
       mockPermissionService.setPermissionState(
@@ -250,7 +251,8 @@ void main() {
 
         expect(result, 'new-row-1');
         verify(
-          () => mockShoppingService.addItemToActiveListWithId(
+          () => mockShoppingService.addItemTo(
+            any(),
             name: 'Smör',
             amount: 1.0,
             unit: '',
@@ -264,7 +266,8 @@ void main() {
 
         expect(result, isNull);
         verifyNever(
-          () => mockShoppingService.addItemToActiveListWithId(
+          () => mockShoppingService.addItemTo(
+            any(),
             name: any(named: 'name'),
             amount: any(named: 'amount'),
             unit: any(named: 'unit'),
@@ -278,7 +281,8 @@ void main() {
 
         expect(result, 'new-row-1');
         verify(
-          () => mockShoppingService.addItemToActiveListWithId(
+          () => mockShoppingService.addItemTo(
+            any(),
             name: 'Ost',
             amount: 1.0,
             unit: '',
@@ -301,7 +305,8 @@ void main() {
 
       test('should handle item addition error', () async {
         when(
-          () => mockShoppingService.addItemToActiveListWithId(
+          () => mockShoppingService.addItemTo(
+            any(),
             name: any(named: 'name'),
             amount: any(named: 'amount'),
             unit: any(named: 'unit'),
@@ -322,12 +327,14 @@ void main() {
         final result = await viewModel.toggleItemCompletion('item1');
 
         expect(result, isTrue);
-        verify(() => mockShoppingService.toggleItemBought('item1')).called(1);
+        verify(
+          () => mockShoppingService.toggleItemBoughtIn(testListId, 'item1'),
+        ).called(1);
       });
 
       test('should handle toggle completion error', () async {
         when(
-          () => mockShoppingService.toggleItemBought(any()),
+          () => mockShoppingService.toggleItemBoughtIn(any(), any()),
         ).thenThrow(Exception('Toggle failed'));
 
         final result = await viewModel.toggleItemCompletion('item1');
@@ -619,7 +626,8 @@ void main() {
 
         expect(result, 'new-row-1');
         verify(
-          () => mockShoppingService.addItemToActiveListWithId(
+          () => mockShoppingService.addItemTo(
+            any(),
             name: 'Räkor och ägg från Öland',
             amount: 1.0,
             unit: '',
@@ -635,7 +643,8 @@ void main() {
 
         expect(result, 'new-row-1');
         verify(
-          () => mockShoppingService.addItemToActiveListWithId(
+          () => mockShoppingService.addItemTo(
+            any(),
             name: longName,
             amount: 1.0,
             unit: '',

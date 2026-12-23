@@ -1,55 +1,73 @@
 // lib/views/social/collaborative_shopping/collaborative_shopping_items.dart
 //
-// BUT-238: split-store collaborative shopping UI.
-// - Segmented toggle: [Alla] [Min del] [Efter zon].
-// - "Min del" mode: 3 sections (my / others / unassigned).
-// - "Efter zon" mode: grouped by ShoppingCategory.defaultStoreOrder.
-// - Tap to claim on unassigned items; tap to release on own-assigned items.
+// BUT-238: the shared list's rows, drawn with the same parts as the personal
+// list: category bands, "Köpt (N)" folded, and who takes what at the right.
+// The whole page under the top bar is one scroll view, so the header and the
+// notices leave with it when the screen is short or the text large.
 // All Firestore work routes through the ViewModel.
 
-import 'package:butlery/core/utils/stored_display_name.dart';
 import 'package:flutter/material.dart';
+import 'package:butlery/core/utils/stored_display_name.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/viewmodels/collaborative_shopping_viewmodel.dart';
-import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/viewmodels/shopping/shopping_selection_manager.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/list/section_band.dart';
 import 'package:butlery/widgets/common/swipe_hint_banner.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/views/social/collaborative_shopping/collaborative_shopping_items/collaborative_item_card.dart';
-import 'package:butlery/views/social/collaborative_shopping/collaborative_shopping_items/collaborative_section_header.dart';
 import 'package:butlery/views/social/collaborative_shopping/collaborative_shopping_items/collaborative_view_mode_toggle.dart';
 import 'package:butlery/widgets/shopping/shopping_dietary_hints_scope.dart';
 
 /// Focused widget for collaborative shopping items list (BUT-238 redesign).
-class CollaborativeShoppingItems extends StatelessWidget {
+class CollaborativeShoppingItems extends StatefulWidget {
   final CollaborativeShoppingViewModel viewModel;
   final Function(String itemId) onToggleItem;
 
-  /// The clear-bought button beside the bought count; null leaves it out, as
-  /// for a reader.
+  /// The clear-bought button under the open bought band; null leaves it out,
+  /// as for a reader.
   final VoidCallback? onClearCompleted;
+
+  /// "Välj"; null where rows cannot be picked.
+  final ShoppingSelectionManager? selection;
+
+  /// Scrolls with the rows, above the tabs.
+  final List<Widget> header;
 
   const CollaborativeShoppingItems({
     super.key,
     required this.viewModel,
     required this.onToggleItem,
     this.onClearCompleted,
+    this.selection,
+    this.header = const [],
   });
 
   @override
-  Widget build(BuildContext context) {
-    if (viewModel.totalItems == 0) {
-      return _buildEmptyState(context);
-    }
+  State<CollaborativeShoppingItems> createState() =>
+      _CollaborativeShoppingItemsState();
+}
 
-    return Column(
-      children: [
+class _CollaborativeShoppingItemsState
+    extends State<CollaborativeShoppingItems> {
+  bool _boughtOpen = false;
+
+  CollaborativeShoppingViewModel get _vm => widget.viewModel;
+
+  @override
+  Widget build(BuildContext context) {
+    final empty = _vm.totalItems == 0;
+    final children = <Widget>[
+      ...widget.header,
+      if (empty)
+        _buildEmptyState(context)
+      else ...[
         CollaborativeViewModeToggle(
-          mode: viewModel.viewMode,
-          onChanged: viewModel.setViewMode,
+          mode: _vm.viewMode,
+          onChanged: _vm.setViewMode,
         ),
         // BUT-1199: first-use hint for the swipe-to-claim gesture.
         SwipeHintBanner(
@@ -57,112 +75,86 @@ class CollaborativeShoppingItems extends StatelessWidget {
           icon: ButleryIcons.hand,
           message: context.l10n.shoppingClaimHintText,
         ),
-        const Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: AppDimensions.layoutMargin,
-          ),
-          child: ShoppingDietaryHintsNotice(),
-        ),
-        Expanded(child: _buildBody(context)),
+        _inset(const ShoppingDietaryHintsNotice()),
+        ...switch (_vm.viewMode) {
+          ShoppingViewMode.all => _allRows(context),
+          ShoppingViewMode.myPart => _myPartRows(context),
+        },
+        ..._boughtRows(context),
       ],
-    );
-  }
-
-  Widget _buildBody(BuildContext context) {
-    switch (viewModel.viewMode) {
-      case ShoppingViewMode.all:
-        return _buildFlatList(context);
-      case ShoppingViewMode.myPart:
-        return _buildMyPartList(context);
-      case ShoppingViewMode.byZone:
-        return _buildByZoneList(context);
-    }
-  }
-
-  // --- Mode: Alla ---------------------------------------------------------
-
-  Widget _buildFlatList(BuildContext context) {
-    final activeItems = viewModel.activeItems;
-    final completedItems = viewModel.completedItemsList;
-
+      // Room for the pinned add button.
+      const SizedBox(
+        height: AppDimensions.buttonHeight + AppDimensions.space24,
+      ),
+    ];
     return ListView.builder(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.layoutMargin,
-        vertical: AppDimensions.space4,
-      ),
-      itemCount:
-          activeItems.length +
-          (completedItems.isNotEmpty ? completedItems.length + 1 : 0),
-      itemBuilder: (context, index) {
-        if (index < activeItems.length) {
-          return _buildItemCard(context, activeItems[index], false);
-        } else if (index == activeItems.length && completedItems.isNotEmpty) {
-          return _buildCompletedSeparator(context);
-        } else {
-          final completedIndex = index - activeItems.length - 1;
-          return _buildItemCard(context, completedItems[completedIndex], true);
-        }
-      },
+      // The view scrolls this to the top to show a notice.
+      primary: true,
+      itemCount: children.length,
+      itemBuilder: (context, index) => children[index],
     );
   }
 
-  // --- Mode: Min del ------------------------------------------------------
-
-  Widget _buildMyPartList(BuildContext context) {
-    final mine = viewModel.myItems;
-    final others = viewModel.othersItems;
-    final unassigned = viewModel.unassignedItems;
-    final completed = viewModel.completedItemsList;
-
-    return ListView(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.layoutMargin,
-        vertical: AppDimensions.space4,
-      ),
-      children: [
-        if (mine.isNotEmpty) ...[
-          CollaborativeSectionHeader(
-            text: context.l10n.minDel,
-            count: mine.length,
-          ),
-          ...mine.map((i) => _buildItemCard(context, i, false)),
-        ],
-        if (others.isNotEmpty) ...[
-          CollaborativeSectionHeader(
-            text: _othersSectionTitle(context, others),
-            count: others.length,
-          ),
-          ...others.map((i) => _buildItemCard(context, i, false, greyed: true)),
-        ],
-        if (unassigned.isNotEmpty) ...[
-          CollaborativeSectionHeader(
-            text: context.l10n.otilldelat,
-            count: unassigned.length,
-          ),
-          ...unassigned.map((i) => _buildItemCard(context, i, false)),
-        ],
-        if (completed.isNotEmpty) ...[
-          _buildCompletedSeparator(context),
-          ...completed.map((i) => _buildItemCard(context, i, true)),
-        ],
+  List<Widget> _allRows(BuildContext context) {
+    final byCategory = <String, List<UnifiedShoppingItem>>{};
+    final total = <String, int>{};
+    final bought = <String, int>{};
+    for (final item in [..._vm.activeItems, ..._vm.completedItemsList]) {
+      final category = _categoryOf(item);
+      total[category] = (total[category] ?? 0) + 1;
+      if (item.bought) {
+        bought[category] = (bought[category] ?? 0) + 1;
+      } else {
+        byCategory.putIfAbsent(category, () => []).add(item);
+      }
+    }
+    final keys = byCategory.keys.toList()
+      ..sort(ShoppingCategory.orderComparator(_vm.categoryOrder));
+    return [
+      for (final key in keys) ...[
+        _band(
+          ShoppingCategory.displayName(key),
+          context.l10n.shoppingCategoryProgress(bought[key] ?? 0, total[key]!),
+        ),
+        for (final item in byCategory[key]!) _row(item),
+        const SizedBox(height: AppDimensions.space16),
       ],
-    );
+    ];
   }
 
-  String _othersSectionTitle(
-    BuildContext context,
-    List<UnifiedShoppingItem> others,
-  ) {
+  List<Widget> _myPartRows(BuildContext context) {
+    final mine = _vm.myItems;
+    final others = _vm.othersItems;
+    final unassigned = _vm.unassignedItems;
+    Iterable<Widget> section(
+      String title,
+      List<UnifiedShoppingItem> items, {
+      bool greyed = false,
+    }) => [
+      if (items.isNotEmpty) ...[
+        _band(title, '${items.length}'),
+        for (final item in items) _row(item, greyed: greyed),
+        const SizedBox(height: AppDimensions.space16),
+      ],
+    ];
+
+    return [
+      ...section(context.l10n.minDel, mine),
+      if (others.isNotEmpty)
+        ...section(_othersTitle(context, others), others, greyed: true),
+      ...section(context.l10n.otilldelat, unassigned),
+    ];
+  }
+
+  String _othersTitle(BuildContext context, List<UnifiedShoppingItem> others) {
     // Plan: "Annas del". When >1 assignee, collapse to "Andra".
     final uniqueAssignees = <String>{
       for (final i in others)
         if (i.assignedToDisplayName != null)
-          storedNameOr(
-            i.assignedToDisplayName,
-            context.l10n.shoppingUnknownUser,
-          ),
+          knownStoredName(i.assignedToDisplayName) ??
+              context.l10n.shoppingUnknownUser,
     };
-    if (uniqueAssignees.length == 1) {
+    if (uniqueAssignees.length == 1 && uniqueAssignees.first.isNotEmpty) {
       return context.l10n.annasDel(uniqueAssignees.first);
     }
     return context.l10n.annasDel(
@@ -170,155 +162,79 @@ class CollaborativeShoppingItems extends StatelessWidget {
     );
   }
 
-  // --- Mode: Efter zon ----------------------------------------------------
-
-  Widget _buildByZoneList(BuildContext context) {
-    final activeItems = viewModel.activeItems;
-    final completed = viewModel.completedItemsList;
-
-    final itemsByZone = <String, List<UnifiedShoppingItem>>{};
-    for (final item in activeItems) {
-      itemsByZone.putIfAbsent(item.category, () => []).add(item);
-    }
-
-    final orderedZones = ShoppingCategory.defaultStoreOrder
-        .where(itemsByZone.containsKey)
-        .toList(growable: false);
-
-    return ListView(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.layoutMargin,
-        vertical: AppDimensions.space4,
+  List<Widget> _boughtRows(BuildContext context) {
+    final compare = ShoppingCategory.orderComparator(_vm.categoryOrder);
+    final completed = _vm.completedItemsList
+      ..sort((a, b) => compare(_categoryOf(a), _categoryOf(b)));
+    if (completed.isEmpty) return const [];
+    return [
+      const SizedBox(height: AppDimensions.space8),
+      _inset(
+        SectionBand(
+          key: const ValueKey('collaborativeShopping.boughtHeader'),
+          title: context.l10n.shoppingBoughtCount(completed.length),
+          expanded: _boughtOpen,
+          onTap: () => setState(() => _boughtOpen = !_boughtOpen),
+        ),
       ),
-      children: [
-        for (final zone in orderedZones) ...[
-          CollaborativeSectionHeader(
-            text: ShoppingCategory.displayName(zone),
-            count: itemsByZone[zone]!.length,
+      if (_boughtOpen) ...[
+        for (final item in completed) _row(item, isCompleted: true),
+        if (widget.onClearCompleted != null &&
+            !(widget.selection?.isSelectionMode ?? false))
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: _inset(
+              ButleryTextButton(
+                onPressed: widget.onClearCompleted,
+                label: context.l10n.shoppingClearBought,
+              ),
+            ),
           ),
-          ...itemsByZone[zone]!.map((i) => _buildItemCard(context, i, false)),
-        ],
-        if (completed.isNotEmpty) ...[
-          _buildCompletedSeparator(context),
-          ...completed.map((i) => _buildItemCard(context, i, true)),
-        ],
       ],
-    );
+    ];
   }
 
-  // --- Shared UI primitives ----------------------------------------------
+  String _categoryOf(UnifiedShoppingItem item) =>
+      item.category.isEmpty ? ShoppingCategory.other : item.category;
+
+  Widget _inset(Widget child) => Padding(
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppDimensions.layoutMargin,
+    ),
+    child: child,
+  );
+
+  Widget _band(String title, String count) =>
+      _inset(SectionBand(title: title, count: count));
 
   Widget _buildEmptyState(BuildContext context) {
     return StateWidget.empty(
       title: context.l10n.collaborativeNoItemsYet,
-      subtitle: viewModel.canEdit
+      subtitle: _vm.canEdit
           ? context.l10n.collaborativeAddFirstItem
           : context.l10n.collaborativeWaitingForOthers,
       icon: ButleryIcons.shoppingCart,
     );
   }
 
-  /// "Köpt (N)" over a hairline with "Ta bort köpta varor" at the right (#inkop).
-  Widget _buildCompletedSeparator(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Container(
-      margin: const EdgeInsets.only(top: AppDimensions.space16),
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: cs.outlineVariant)),
-      ),
-      // A Wrap, so the longer button label drops under the heading at large
-      // text instead of squeezing the heading to a column.
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Text(
-            context.l10n.shoppingBoughtCount(viewModel.completedItemsCount),
-            style: AppTextStyles.labelLarge.copyWith(
-              color: cs.onSurfaceVariant,
-            ),
-          ),
-          if (onClearCompleted != null)
-            ButleryTextButton(
-              onPressed: onClearCompleted,
-              label: context.l10n.shoppingClearBought,
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildItemCard(
-    BuildContext context,
-    UnifiedShoppingItem item,
-    bool isCompleted, {
+  Widget _row(
+    UnifiedShoppingItem item, {
+    bool isCompleted = false,
     bool greyed = false,
   }) {
-    return CollaborativeItemCard(
-      key: ValueKey(item.id),
-      item: item,
-      isCompleted: isCompleted,
-      greyed: greyed,
-      viewModel: viewModel,
-      onToggleItem: onToggleItem,
+    final selection = widget.selection;
+    return _inset(
+      CollaborativeItemCard(
+        key: ValueKey(item.id),
+        item: item,
+        isCompleted: isCompleted,
+        greyed: greyed,
+        viewModel: _vm,
+        onToggleItem: widget.onToggleItem,
+        selectionMode: selection?.isSelectionMode ?? false,
+        selected: selection?.isSelected(item.id) ?? false,
+        onSelect: selection?.toggleSelection,
+      ),
     );
-  }
-
-  int getTotalItemCount() {
-    final activeCount = viewModel.activeItems.length;
-    final completedCount = viewModel.completedItemsList.length;
-    return activeCount + (completedCount > 0 ? completedCount + 1 : 0);
-  }
-
-  bool isCompletedSeparatorIndex(int index) {
-    return index == viewModel.activeItems.length &&
-        viewModel.completedItemsList.isNotEmpty;
-  }
-
-  bool isActiveItemIndex(int index) {
-    return index < viewModel.activeItems.length;
-  }
-
-  bool isCompletedItemIndex(int index) {
-    final activeCount = viewModel.activeItems.length;
-    final hasCompletedSeparator = viewModel.completedItemsList.isNotEmpty;
-    return hasCompletedSeparator && index > activeCount;
-  }
-
-  dynamic getItemFromIndex(int index) {
-    if (isActiveItemIndex(index)) {
-      return viewModel.activeItems[index];
-    } else if (isCompletedItemIndex(index)) {
-      final completedIndex = index - viewModel.activeItems.length - 1;
-      return viewModel.completedItemsList[completedIndex];
-    }
-    return null;
-  }
-
-  double getEstimatedScrollPosition(String itemId) {
-    const double itemHeight = 80.0;
-    const double separatorHeight = 40.0;
-
-    double scrollPosition = 0.0;
-    for (final item in viewModel.activeItems) {
-      if (item.id == itemId) return scrollPosition;
-      scrollPosition += itemHeight;
-    }
-    if (viewModel.completedItemsList.isNotEmpty) {
-      scrollPosition += separatorHeight;
-    }
-    for (final item in viewModel.completedItemsList) {
-      if (item.id == itemId) return scrollPosition;
-      scrollPosition += itemHeight;
-    }
-    return scrollPosition;
-  }
-
-  Map<String, int> getItemsCounts() {
-    return {
-      'active': viewModel.activeItems.length,
-      'completed': viewModel.completedItemsList.length,
-      'total': viewModel.totalItems,
-    };
   }
 }

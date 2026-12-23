@@ -12,6 +12,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:butlery/widgets/menu/calendar/calendar_markers.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
@@ -176,8 +177,8 @@ void main() {
         ], household: 'hh1'),
       );
 
-      expect(find.text('Ändrad av Erik i dag'), findsOneWidget);
-      expect(find.byKey(const ValueKey('calendar-change-note')), findsOne);
+      expect(find.byTooltip('Ändrad av Erik i dag'), findsOneWidget);
+      expect(find.byKey(CalendarChangedDot.dotKey), findsOne);
       await _leave(tester);
     });
   });
@@ -206,8 +207,8 @@ void main() {
         ], household: 'hh1'),
       );
 
-      expect(find.text('Ändrad av Erik i går'), findsOneWidget);
-      expect(find.byKey(const ValueKey('calendar-change-note')), findsOne);
+      expect(find.byTooltip('Ändrad av Erik i går'), findsOneWidget);
+      expect(find.byKey(CalendarChangedDot.dotKey), findsOne);
       await _leave(tester);
     });
   });
@@ -228,7 +229,7 @@ void main() {
 
       expect(find.text('Erik ändrade veckan i dag'), findsOneWidget);
       expect(find.byType(HouseholdBulkChangeLine), findsOneWidget);
-      expect(find.byKey(const ValueKey('calendar-change-note')), findsNothing);
+      expect(find.byKey(CalendarChangedDot.dotKey), findsNothing);
       await _leave(tester);
     });
   });
@@ -241,7 +242,7 @@ void main() {
         household: false,
       );
 
-      expect(find.byKey(const ValueKey('calendar-change-note')), findsNothing);
+      expect(find.byKey(CalendarChangedDot.dotKey), findsNothing);
       expect(
         find.byKey(const ValueKey('veckomeny-household-line')),
         findsNothing,
@@ -384,7 +385,7 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Ändrad av Erik i dag'), findsWidgets);
+      expect(find.byTooltip('Ändrad av Erik i dag'), findsWidgets);
       await _leave(tester);
     });
   });
