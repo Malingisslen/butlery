@@ -117,8 +117,7 @@ Future<void> showEmptyCellFlow(
 /// rest cannot be loaded.
 Future<Lexicon> _wishLexicon() async {
   try {
-    final loaded = await ServiceLocator.tryGet<LexiconProvider>()?.load();
-    return loaded ?? CodeLexiconProvider.lexicon;
+    return await ServiceLocator.get<LexiconProvider>().load();
   } catch (e) {
     AppLogger.warning('Empty place: lexicon unreadable (${e.runtimeType})');
     return CodeLexiconProvider.lexicon;
