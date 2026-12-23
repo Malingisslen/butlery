@@ -8953,3 +8953,9 @@ SUPERSEDES, in the BUT-1797 entry, `_grantAccessOnReshare` and its "Members alre
 **Cost.** `firestore.rules` wants 3 s between two new rows, so several new recipes shared at once take about 3 s each. The old path was refused there too and reported success.
 
 **Not accepted, open as BUT-2651.** The ordinary share turns the owner's own recipe document into a shared one, so its readers can read the owner's rating, own tag names, heirloom note and the corrections BUT-2607 keeps for the owner. That was so from the ordinary dialog before this change, and now also from these two pages. "Samarbete" moves those fields away, but the owner's own view does not read them back meanwhile, so doing the same here would hide them from the owner.
+
+## BUT-2642 — only the person reads their own import mark (2026-12-23)
+
+SUPERSEDES, in the BUT-2642 entry of 2026-12-22, "Who can read it", "Not done" and "default taken, awaiting Malin". `firestore.rules` now allows a read of `shared_content/{id}/engagements/{uid}` to `uid` alone, for recipes, menus and shopping lists. No app code lists the marks of others. Views and dismissals keep their rule; they hold no recipe id.
+
+**What stands.** The create rules for reports, comments and ratings do not check that the writer can read the recipe, whatever the id's source.
