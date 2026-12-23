@@ -145,9 +145,14 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
 
       // BUT-922: persist the original pasted text as the source artefact
       // so re-extract can reparse without asking the user to repaste.
+      final read = post
+          ? result.recipe.copyWith(
+              title: PostTextCleaner.cleanTitle(result.recipe.title),
+            )
+          : result.recipe;
       final recipe = unstored
-          ? result.recipe.copyWith(description: '')
-          : result.recipe.copyWith(
+          ? read.copyWith(description: '')
+          : read.copyWith(
               sourceArtefact: SourceArtefact(
                 type: SourceArtefactType.textPaste,
                 payload: input,

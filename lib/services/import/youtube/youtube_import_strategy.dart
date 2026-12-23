@@ -190,8 +190,7 @@ class YouTubeImportStrategy extends ImportStrategy with ImportValidationMixin {
     if (text.trim().length < _minAiChars) return _screenshot(url);
     final ImportResultV2 answer;
     try {
-      // Page text and not a transcript: this is written, not spoken.
-      answer = await _llmService.extractFromPageText('$title\n\n$text', url);
+      answer = await _llmService.extractFromPostText('$title\n\n$text', url);
     } catch (e) {
       AppLogger.warning(
         'YouTubeImportStrategy: AI step failed (${e.runtimeType})',
@@ -199,7 +198,7 @@ class YouTubeImportStrategy extends ImportStrategy with ImportValidationMixin {
       return _screenshot(url, notRead: AiNotRead.unavailable);
     }
     if (answer is! ImportSuccess ||
-        !CaptionRulesReader.holdsRecipe(answer.recipe)) {
+        !CaptionRulesReader.namesIngredients(answer.recipe)) {
       return _screenshot(
         url,
         llmUse: answer.llmUse,
@@ -227,7 +226,7 @@ class YouTubeImportStrategy extends ImportStrategy with ImportValidationMixin {
         ? videoTitle.replaceAll('#', '').trim()
         : untagged;
     final cleaned = RecipeTitlePicker.cleanedTitle(title);
-    return cleaned.isEmpty ? title : cleaned;
+    return PostTextCleaner.cleanTitle(cleaned.isEmpty ? title : cleaned);
   }
 
   static ImportSuccess _success(

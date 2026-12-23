@@ -4982,7 +4982,7 @@
         {
           "from": "vm-recipe-detail",
           "to": "svc-unified-recipe",
-          "payload": "updateRecipe(updated) — copyWith skriver bara över tolkade fält, id/createdAt/sourceArtefact bevaras; en omläsning utan beskrivning eller bilder (YouTube) lämnar receptets egna kvar",
+          "payload": "updateRecipe(updated) — copyWith skriver bara över tolkade fält, id/createdAt/sourceArtefact bevaras; en omläsning utan beskrivning, bilder eller steg lämnar receptets egna kvar",
           "transport": "method call",
           "verified": true
         },
@@ -5478,7 +5478,7 @@
         {
           "from": "svc-llm-enhancement",
           "to": "cf-structure",
-          "payload": "structureRecipe(text)",
+          "payload": "structureRecipe(text, läget post: stegen får saknas)",
           "transport": "https-callable",
           "verified": true
         },
@@ -5534,7 +5534,7 @@
         {
           "from": "svc-youtube-import-strategy",
           "to": "svc-llm-enhancement",
-          "payload": "Texten under videon → strukturera recept (structureRecipe, extract), bara när varken reglerna eller länken gav ett; servern sparar inget prov av YouTube-text",
+          "payload": "Texten under videon → strukturera recept (structureRecipe, läget post: stegen får saknas), bara när varken reglerna eller länken gav ett; servern sparar inget prov av YouTube-text",
           "transport": "method-call",
           "verified": true
         },
