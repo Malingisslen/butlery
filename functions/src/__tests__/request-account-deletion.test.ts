@@ -94,6 +94,8 @@ interface FakeDbState {
    * in the allowlist passed.
    */
   throwOnReportsQuery?: boolean;
+  /** Makes every `chat_groups` query throw, so the step that rewrites seats fails. */
+  throwOnChatGroupQuery?: boolean;
   /**
    * A report the ERASED user filed. Answered only for a query with exactly ONE
    * `where` on `reports` — `deleteUserReports`'s `reporterId` equality — so the
@@ -333,6 +335,9 @@ function makeFakeDb(state: FakeDbState): Firestore {
         if (name === GRANTS && state.grants !== undefined) {
           return grantSnapshot([...state.grants.keys()].sort()
             .filter((p) => p.startsWith(`${collPath}/`)));
+        }
+        if (name === "chat_groups" && whereDepth >= 1 && state.throwOnChatGroupQuery) {
+          throw Object.assign(new Error("unavailable"), { code: 14 });
         }
         if (name === "reports" && whereDepth >= 2 && state.throwOnReportsQuery) {
           throw Object.assign(new Error("unavailable"), { code: 14 });
@@ -955,6 +960,34 @@ test("BUT-788: auth.deleteUser failure → failedCollections + success=false, au
   }
   if (state.auditRows[0].gdprCompliant !== false) {
     throw new Error("gdprCompliant should be false when there are failedCollections");
+  }
+});
+
+/**
+ * BUT-2661: when a seat could not be rewritten the friendships stay, and the
+ * step says so. Reported as done, tier 2 would delete the user's own friend
+ * list, which `onUserDeleted` needs to try again.
+ */
+test("BUT-2661: a failed seat rewrite also fails the friendships step", async () => {
+  const run = async (throwOnChatGroupQuery: boolean) =>
+    (await runAccountDeletionWithDeps(
+      {
+        db: makeFakeDb({ auditRows: [], throwOnChatGroupQuery }),
+        auth: makeFakeAuth({ deleteUserUid: null, throwOnDelete: false }),
+        storage: makeFakeStorage({ deletePrefixes: [] }),
+      },
+      "uid-seat",
+      "s@example.com",
+      "user_request",
+    )).failedCollections;
+
+  const failed = await run(true);
+  if (!failed.includes("chat_group_seats") || !failed.includes("friendships")) {
+    throw new Error(`both steps must be reported: ${JSON.stringify(failed)}`);
+  }
+  const clean = await run(false);
+  if (clean.length !== 0) {
+    throw new Error(`control must be clean: ${JSON.stringify(clean)}`);
   }
 });
 
