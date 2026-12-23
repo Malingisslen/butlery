@@ -56,6 +56,7 @@ const RULES = [
 
 const CONTENT_TYPES = [
   "recipe", "comment", "message", "profile", "cook_snap", "group", "menu_dish", "image",
+  "recipe_suggestion",
 ];
 
 /**

@@ -18,6 +18,9 @@ export const Collections = {
   invitedRecipes: "invited_recipes",
   // `{ownerId}_{recipeId}`: who holds such a copy. Server-written.
   recipeInviteMembers: "recipe_invite_members",
+  // A change suggested to someone else's recipe, kept 7 days. The Dart writer
+  // is `FirestoreCollections.recipeSuggestions`.
+  recipeSuggestions: "recipe_suggestions",
   ingredients: "ingredients",
   // Every share the app makes (recipe, menu, shopping list), told apart by
   // `contentType`.

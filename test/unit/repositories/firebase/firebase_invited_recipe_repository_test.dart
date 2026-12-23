@@ -202,6 +202,33 @@ void main() {
       ]);
     });
 
+    test('a group goes as owner and id and comes back as numbers', () async {
+      callableReturns('sendRecipeInvitations', {
+        'sent': <Object?>[],
+        'skipped': <Object?>[],
+        'groups': [
+          {'groupId': 'g1', 'sent': 3, 'full': 1},
+        ],
+      });
+
+      final result = await repo().send(
+        recipeId: 'r1',
+        groups: const [RecipeInviteGroup(ownerId: 'eva', groupId: 'g1')],
+      );
+
+      expect(sentInput(), {
+        'recipeId': 'r1',
+        'userIds': <String>[],
+        'groups': [
+          {'ownerId': 'eva', 'groupId': 'g1'},
+        ],
+      });
+      expect(result.sent, isEmpty);
+      expect(result.groups.keys, ['g1']);
+      expect(result.groups['g1']!.sent, 3);
+      expect(result.groups['g1']!.full, 1);
+    });
+
     test('accept gives the copy to open', () async {
       callableReturns('acceptRecipeInvitation', {
         'success': true,

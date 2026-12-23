@@ -4,10 +4,10 @@
  *
  * Nothing on the invitation is trusted beyond its id and what the server wrote
  * there. One transaction reads the row, the recipe, the seats, the friendship,
- * the blocks and any erasure under way, and writes the copy, the seat and the
- * answer together. The copy is built from the recipe as read there, so an edit
- * at the same moment is either in it or arrives through the recipe's trigger,
- * which then finds the seat.
+ * the blocks, the group it came through and any erasure under way, and writes
+ * the copy, the seat and the answer together. The copy is built from the
+ * recipe as read there, so an edit at the same moment is either in it or
+ * arrives through the recipe's trigger, which then finds the seat.
  *
  * Every refusal is the same word, so the person learns nothing about whether
  * they were blocked. A repeated tap by someone already seated is a success.
@@ -34,10 +34,18 @@ import {
   seatedIds,
 } from "../recipes/recipe-invitation-store";
 import { assertAccountMatured, assertAgeCompliant } from "../shared/caller-eligibility";
+import { GroupRef, groupDocRef } from "../family/group-household";
 import { Collections } from "../shared/collections";
 import { isValidDocId } from "../shared/valid-doc-id";
 import { erasureUnderway } from "./hold-shares-on-block";
-import { eligibility, eligibilityRefs, groupMembers } from "./recipe-invitation-eligibility";
+import {
+  acceptedGroupInvitations,
+  eligibility,
+  eligibilityRefs,
+  groupMembers,
+  isMinorAccount,
+  proofHolder,
+} from "./recipe-invitation-eligibility";
 import { recipeInvitationsOn } from "./recipe-invitation-switch";
 
 export interface AcceptRecipeInvitationRequest {
@@ -70,6 +78,32 @@ export const acceptRecipeInvitation = onCall<AcceptRecipeInvitationRequest>(
   },
 );
 
+/** How a group invitation stands when it is answered. */
+interface GroupStanding {
+  /** Both are still in the group. */
+  bothIn: boolean;
+  /** The group would let the caller in without a friendship. */
+  alone: boolean;
+}
+
+async function readGroupStanding(
+  tx: FirebaseFirestore.Transaction,
+  db: Firestore,
+  group: GroupRef,
+  ownerId: string,
+  callerUid: string,
+): Promise<GroupStanding> {
+  const [groupSnap, ownerAccount] = await tx.getAll(
+    groupDocRef(db, group), db.collection(Collections.users).doc(ownerId),
+  );
+  const members = groupMembers(groupSnap);
+  const bothIn = members.includes(ownerId) && members.includes(callerUid);
+  if (!bothIn || isMinorAccount(ownerAccount)) return { bothIn, alone: false };
+  const holder = proofHolder(group, ownerId, callerUid);
+  const accepted = await tx.get(acceptedGroupInvitations(db, group, [holder]).limit(1));
+  return { bothIn, alone: !accepted.empty };
+}
+
 function unavailable(): HttpsError {
   return new HttpsError("failed-precondition", "Invitation is not available.");
 }
@@ -100,7 +134,8 @@ export async function acceptRecipeInvitationWithDeps(
     ) {
       throw unavailable();
     }
-    const groupId = typeof row.viaGroupId === "string" ? row.viaGroupId : null;
+    const viaGroup = row.viaGroupId != null;
+    const { viaGroupId: groupId, viaGroupOwnerId } = row;
     const refs = invitationRefs(db, ownerId, recipe);
     const copy = copyRef(db, callerUid, ownerId, recipe);
     const [members, recipeSnap, ownerMarker, userMarker, ...standing] = await tx.getAll(
@@ -120,16 +155,15 @@ export async function acceptRecipeInvitationWithDeps(
     }
 
     const who = eligibility(standing);
-    const inGroup = groupId === null
-      ? false
-      : ((ids) => ids.includes(ownerId) && ids.includes(callerUid))(
-        groupMembers(await tx.get(db.collection(Collections.chatGroups).doc(groupId))),
-      );
+    const inGroup = isValidDocId(groupId) && isValidDocId(viaGroupOwnerId)
+      ? await readGroupStanding(tx, db, { ownerId: viaGroupOwnerId, groupId }, ownerId, callerUid)
+      : { bothIn: false, alone: false };
+    const onGroupAlone = inGroup.alone && who.onGroupAlone;
     const held = await tx.get(invitedCopies(db, callerUid).count());
     if (
       !isOpenInvitation(row, Date.now()) ||
       !recipeSnap.exists ||
-      !(groupId === null ? who.asFriend : inGroup && who.viaGroup) ||
+      !(viaGroup ? inGroup.bothIn && (who.asFriend || onGroupAlone) : who.asFriend) ||
       erasureUnderway(ownerMarker) ||
       erasureUnderway(userMarker) ||
       seatedIds(members).length >= MAX_INVITED_PER_RECIPE ||
@@ -139,9 +173,10 @@ export async function acceptRecipeInvitationWithDeps(
     }
 
     const now = Timestamp.now();
-    // A minor's seat always rests on the friendship, also when a group brought
-    // the invitation: it must not outlive the friendship.
-    const seat = { since: now, viaGroupId: who.isMinor ? null : groupId };
+    // A seat rests on the group only where the group would have been enough. A
+    // minor's never is, on either side, and such a seat must not outlive the
+    // friendship.
+    const seat = { since: now, viaGroupId: onGroupAlone ? groupId : null };
     tx.set(copy, {
       ownerId,
       recipeId: recipe,

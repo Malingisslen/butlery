@@ -490,8 +490,36 @@ async function menuDishes(): Promise<void> {
   check("a deleted menu withdraws nothing", (await withdrawReporterCredit(db, gone)) === "menu_gone");
 }
 
+/** A suggested change: only the recipe's owner reads it, and it is the suggester's text. */
+async function suggestions(): Promise<void> {
+  const rows = db.collection("recipe_suggestions");
+  const recipe = { core: { title: "Elak titel", ingredients: ["2 ägg"], imageUrls: ["x"] }, rev: 1 };
+  const id = `sug${RUN}`;
+  await Promise.all([
+    rows.doc(id).set({ suggesterId: OWNER, ownerId: REPORTER, recipeId: "r", suggestion: { recipe } }),
+    rows.doc(`other${id}`).set({ suggesterId: OWNER, ownerId: "someone", recipeId: "r", suggestion: { recipe } }),
+    rows.doc(`empty${id}`).set({ suggesterId: OWNER, ownerId: REPORTER, recipeId: "r", suggestion: "x" }),
+  ]);
+  const seen = await report("recipe_suggestion", id);
+  const outcome = await captureReportEvidence(db, seen, NOW);
+  const text = (await evidence(seen))?.text;
+  check("a suggestion to the reporter's recipe is captured, text only",
+    outcome === "captured" &&
+      JSON.stringify(text) === JSON.stringify({ title: "Elak titel", ingredients: ["2 ägg"] }), JSON.stringify(text));
+  const others = await report("recipe_suggestion", `other${id}`);
+  check("a suggestion to someone else's recipe keeps no text",
+    (await captureReportEvidence(db, others, NOW)) === "not_visible_to_reporter" &&
+      (await evidence(others))?.text === undefined);
+  const wrong = await report("recipe_suggestion", id, { contentOwnerId: "somebody" });
+  check("a report naming someone other than the suggester is an owner mismatch",
+    (await captureReportEvidence(db, wrong, NOW)) === "owner_mismatch");
+  const bad = await report("recipe_suggestion", `empty${id}`);
+  check("a suggestion without a recipe records missing", (await captureReportEvidence(db, bad, NOW)) === "missing");
+}
+
 async function main(): Promise<void> {
   await recipes();
+  await suggestions();
   await messages();
   await others();
   await ordering();

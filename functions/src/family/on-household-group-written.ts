@@ -13,6 +13,10 @@
  * than taken from the event, so an out-of-order or repeated event converges on
  * the group as it is now.
  *
+ * For every group, household or not, the trigger also spends the accepted
+ * invitations of those the write took off the list
+ * (`social/spend-group-invitations.ts`).
+ *
  * Region: inherits europe-west1 via `setGlobalOptions` in index.ts.
  */
 
@@ -26,6 +30,7 @@ import {
   getFirestore,
 } from "firebase-admin/firestore";
 import { Collections } from "../shared/collections";
+import { spendGroupInvitations } from "../social/spend-group-invitations";
 import {
   GroupRef,
   groupDocRef,
@@ -135,22 +140,45 @@ export const onHouseholdGroupWritten = onDocumentWritten(
     retry: true,
   },
   async (event) => {
+    const db = getFirestore();
     const before = event.data?.before?.data();
     const after = event.data?.after?.data();
-    // Only a group that is or was a household can have a linked household.
-    // Most group writes are neither, and this keeps them free of any read.
-    if (before?.isHousehold !== true && after?.isHousehold !== true) return;
-
     const ref = { ownerId: event.params.ownerId, groupId: event.params.groupId };
-    const result = await reconcileGroupHousehold(getFirestore(), ref);
-    if (result.removed.length > 0 || result.unlinked) {
-      logger.info("[onHouseholdGroupWritten] reconciled", {
-        owner_prefix: ref.ownerId.slice(0, 6),
-        groupId: ref.groupId,
-        households: result.householdIds.length,
-        removed: result.removed.length,
-        unlinked: result.unlinked,
-      });
-    }
+    const writtenAtMs = Date.parse(event.time);
+    // Neither waits for the other: a failure in one must not keep the other
+    // undone through every retry.
+    const steps = await Promise.allSettled([
+      spendGroupInvitations(db, ref, {
+        before,
+        after,
+        createdAtMs: event.data?.before?.createTime?.toMillis() ?? writtenAtMs,
+        writtenAtMs,
+      }),
+      reconcileLinked(db, ref, before, after),
+    ]);
+    const failure = steps.find((s) => s.status === "rejected");
+    if (failure) throw failure.reason;
   },
 );
+
+async function reconcileLinked(
+  db: Firestore,
+  ref: GroupRef,
+  before: DocumentData | undefined,
+  after: DocumentData | undefined,
+): Promise<void> {
+  // Only a group that is or was a household can have a linked household.
+  // Most group writes are neither, and this keeps them free of any read.
+  if (before?.isHousehold !== true && after?.isHousehold !== true) return;
+
+  const result = await reconcileGroupHousehold(db, ref);
+  if (result.removed.length > 0 || result.unlinked) {
+    logger.info("[onHouseholdGroupWritten] reconciled", {
+      owner_prefix: ref.ownerId.slice(0, 6),
+      groupId: ref.groupId,
+      households: result.householdIds.length,
+      removed: result.removed.length,
+      unlinked: result.unlinked,
+    });
+  }
+}

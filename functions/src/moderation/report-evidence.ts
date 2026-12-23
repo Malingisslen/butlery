@@ -15,6 +15,8 @@
 
 import { DocumentData, DocumentReference, FieldValue, Firestore, Timestamp, Transaction } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/logger";
+import { suggestedRecipe } from "../recipes/suggested-recipe";
+import { Collections } from "../shared/collections";
 import { isValidDocId } from "../shared/valid-doc-id";
 import { isClosedReportStatus, REPORTS } from "./report-status";
 
@@ -92,6 +94,14 @@ export function findMenuDish(data: Data, dishId: unknown): Data | undefined {
   return menuDishes(data, dishId)[0];
 }
 
+const RECIPE_TEXT_FIELDS = ["title", "description", "ingredients", "instructions"]
+  .map((f): [string, string[]] => [f, [f]]);
+
+/** Older recipes are stored flat, without `core`; the app reads both. */
+function recipeCore(recipe: Data): Data {
+  return typeof recipe.core === "object" && recipe.core !== null ? recipe.core as Data : recipe;
+}
+
 function resolveSource(
   db: Firestore,
   contentType: unknown,
@@ -103,10 +113,8 @@ function resolveSource(
     case "recipe":
       return {
         ref: db.collection("users").doc(ownerId).collection("recipes").doc(contentId),
-        // Older recipes are stored flat, without `core`; the app reads both.
-        textFields: (["title", "description", "ingredients", "instructions"] as const)
-          .map((f): [string, string[]] => [f, [f]]),
-        textRoot: (d) => (typeof d.core === "object" && d.core !== null ? d.core as Data : d),
+        textFields: RECIPE_TEXT_FIELDS,
+        textRoot: recipeCore,
         // A member of the recipe, someone invited to it, or a reader the rules let read its copy on
         // the owner's profile (steg 10E): the copy exists, the owner has not
         // blocked the reporter, and the profile is not hidden.
@@ -123,6 +131,19 @@ function resolveSource(
           if (invited.exists) return true;
           return copy.exists && !block.exists && profile.get("isHidden") !== true;
         },
+      };
+    case "recipe_suggestion":
+      // `ownerId` here is who suggested it; the document's own `ownerId` is
+      // the recipe's owner, the one other person who can read it.
+      return {
+        ref: db.collection(Collections.recipeSuggestions).doc(contentId),
+        textFields: RECIPE_TEXT_FIELDS,
+        textRoot: (d) => {
+          const recipe = suggestedRecipe(d);
+          return recipe ? recipeCore(recipe) : undefined;
+        },
+        authorField: "suggesterId",
+        reporterCanRead: async (d, uid) => d.ownerId === uid,
       };
     case "comment":
       return {

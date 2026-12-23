@@ -19,15 +19,37 @@ class RecipeInviteSkip {
   final RecipeInviteSkipReason reason;
 }
 
+/// A social group (`friend_categories`), named by the account it lies under:
+/// its id alone is not unique across accounts.
+class RecipeInviteGroup {
+  const RecipeInviteGroup({required this.ownerId, required this.groupId});
+
+  final String ownerId;
+  final String groupId;
+}
+
+/// How many a group invitation reached and how many did not fit. The server
+/// never says who, or that somebody was left out.
+class RecipeInviteGroupCount {
+  const RecipeInviteGroupCount({required this.sent, required this.full});
+
+  final int sent;
+  final int full;
+}
+
 class SendRecipeInvitationsResult {
   const SendRecipeInvitationsResult({
     this.sent = const {},
     this.skipped = const [],
+    this.groups = const {},
   });
 
   /// Invited person to invitation id.
   final Map<String, String> sent;
   final List<RecipeInviteSkip> skipped;
+
+  /// Group id to its numbers.
+  final Map<String, RecipeInviteGroupCount> groups;
 }
 
 class AcceptedRecipeInvitation {
@@ -53,10 +75,12 @@ abstract class InvitedRecipeRepository {
   /// nothing and answers with an empty list while the gate is off.
   Stream<List<Recipe>> watchActive();
 
-  /// Invites friends to the user's own [recipeId].
+  /// Invites friends, and everyone the server lets through in [groups] the
+  /// user is in, to the user's own [recipeId].
   Future<SendRecipeInvitationsResult> send({
     required String recipeId,
-    required List<String> userIds,
+    List<String> userIds,
+    List<RecipeInviteGroup> groups,
     String? message,
   });
 
