@@ -256,7 +256,10 @@ final _requiredLists = <_Required>[
 /// Required lists in `firestore.rules` that no entry above compares, because no
 /// writer key set exists for them yet. A new one, or a removed one, moves the
 /// total and fails the census below.
-const _unguardedRequiredLists = 33;
+///
+/// One of them is `mine` on `users/{uid}/invited_recipes` (BUT-2660): no Dart
+/// code writes it yet. The app part that adds the writer adds its entry above.
+const _unguardedRequiredLists = 34;
 
 Set<String> _requiredAfter(String rules, _Required entry) {
   final block = rulesBlock(rules, entry.anchor);

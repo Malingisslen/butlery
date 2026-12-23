@@ -161,6 +161,12 @@ const _knowinglyUncovered = <_Uncovered>[
     'match /user_moderation/{userId}',
   ),
   _Uncovered('recipe_comments/{id}/likes', 'match /likes/{userId}'),
+  // BUT-2660: over the keys of the `mine` map. The app part that writes it
+  // replaces this entry with a guarded one.
+  _Uncovered(
+    'users/{uid}/invited_recipes mine — no app writer yet',
+    'function invitedMineAllowed(',
+  ),
   // The app no longer sends pings (BUT-2648); the block stands until the
   // versions that do are gone.
   _Uncovered('pings/{groupId}/pings', 'function pingShapeOk'),
@@ -747,9 +753,12 @@ void main() {
     // BUT-2644 swapped one for one on notification_history: the client create's
     // keys().hasOnly is gone with the create, and the owner's update is now an
     // affectedKeys().hasOnly, compared against the repository's writes above.
+    // BUT-2660 added two on users/{uid}/invited_recipes: the holder update's
+    // affectedKeys().hasOnly(['mine']), a diff restriction, and the
+    // keys().hasOnly over the `mine` map (in _knowinglyUncovered).
     expect(
       'hasOnly('.allMatches(rules).length,
-      92,
+      94,
       reason:
           'the `hasOnly(` population changed. Reclassify the new call before '
           'touching this number — it counts `keys().hasOnly`, '
