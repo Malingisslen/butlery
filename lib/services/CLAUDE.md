@@ -164,6 +164,9 @@ These services intentionally don't extend `BaseService` because they're pure-com
   hands in — pantry, week reads, recipes from memory — no Firebase handle of their own)
 - `lib/services/notifications/reminder_settings_store.dart` (device-local SharedPreferences
   store for the reminder choices per account; no Firebase, never throws)
+- `lib/services/notifications/push_token_ownership.dart` (one device-local mark and one
+  Firebase Messaging call: whose push token this phone holds; never throws, since a sign-in
+  or sign-out must not fail on it)
 - `lib/services/cooking/cooking_step_memory.dart` (device-local SharedPreferences store for
   the step each recipe was left on in cooking mode; no Firebase, never throws)
 - `lib/services/offline/offline_purge_store.dart` (pure local storage — the uids whose

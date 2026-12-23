@@ -35,7 +35,6 @@ const REPORTER = `rep${RUN}`;
 const OWNER = `own${RUN}`;
 const NOW = new Date("2026-10-11T08:00:00Z");
 
-/** The `notification_history` rules' `hasOnly` list, which a client update must keep satisfying. */
 const HISTORY_KEYS = [
   "userId", "notificationId", "category", "type", "data",
   "sentAt", "delivered", "opened", "deliveredAt", "openedAt", "expireAt",
@@ -163,7 +162,7 @@ async function notices(): Promise<void> {
     reporterRow?.notificationId === reporterRowId(removed.id),
   );
   const extraKeys = Object.keys(reporterRow ?? {}).filter((k) => !HISTORY_KEYS.includes(k));
-  check("a row holds only keys the history rules admit", extraKeys.length === 0, extraKeys.join(","));
+  check("a row holds only the fields the app knows", extraKeys.length === 0, extraKeys.join(","));
   check(
     "the result lists both notices for the push",
     result.notices.map((n) => n.userId).sort().join(",") === [OWNER, REPORTER].sort().join(","),

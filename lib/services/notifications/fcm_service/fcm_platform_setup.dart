@@ -106,6 +106,23 @@ class FcmPlatformSetup {
     }
   }
 
+  /// Removes what the phone shows right now, not what is scheduled: a cooking
+  /// timer must survive an automatic sign-out. Android only: iOS gives remote
+  /// notifications no id to remove them by.
+  static Future<void> clearShownNotifications(
+    FlutterLocalNotificationsPlugin localNotifications,
+  ) async {
+    if (defaultTargetPlatform != TargetPlatform.android || kIsWeb) return;
+    try {
+      for (final shown in await localNotifications.getActiveNotifications()) {
+        final id = shown.id;
+        if (id != null) await localNotifications.cancel(id: id, tag: shown.tag);
+      }
+    } catch (e) {
+      AppLogger.warning('FCM: could not clear shown notifications: $e');
+    }
+  }
+
   static void logMessageDetails(RemoteMessage message) {
     if (kDebugMode) {
       AppLogger.debug(

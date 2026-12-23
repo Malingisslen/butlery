@@ -11,6 +11,10 @@
  * snapshot docs. It is ordered late in the chain out of caution, not because it
  * consumes a producer.
  *
+ * A `notification_history` row means the notice reached the person's list, not
+ * that a push went out: a row stands also when the push was muted, held or had
+ * no phone to go to (BUT-2644). Read the open rate with that in mind.
+ *
  * Firestore writes:
  * /analytics/notifications/effectiveness/{auto} — per-notification correlation
  * /analytics/notifications/summary/{date} — daily aggregate by type

@@ -11,11 +11,12 @@ import * as fs from "fs";
 import * as path from "path";
 import { Firestore } from "firebase-admin/firestore";
 import { mayNotify } from "../notifications/notify-authorization";
+import type { NotifiableRequestType } from "../notifications/client-notification-types";
 
 const ME = "caller";
 const YOU = "target";
 
-/** Holds existing document paths and `from>to:status` requests. */
+/** Holds existing document paths and `from>to:status:type` requests. */
 function fakeDb(paths: string[], requests: string[] = []): Firestore {
   const docRef = (p: string) => ({
     get: async () => ({ exists: paths.includes(p) }),
@@ -28,11 +29,14 @@ function fakeDb(paths: string[], requests: string[] = []): Firestore {
     },
     limit: () => queryRef(filters),
     get: async () => ({
-      empty: !requests.some(
-        (r) =>
-          r.startsWith(`${filters.fromUserId}>${filters.toUserId}:`) &&
-          (filters.status === undefined || r.endsWith(`:${filters.status}`))
-      ),
+      empty: !requests.some((r) => {
+        const [pair, status, type] = r.split(":");
+        return (
+          pair === `${filters.fromUserId}>${filters.toUserId}` &&
+          (filters.status === undefined || status === filters.status) &&
+          (filters.type === undefined || type === filters.type)
+        );
+      }),
     }),
   });
   const collectionRef = (p: string) => ({
@@ -44,19 +48,34 @@ function fakeDb(paths: string[], requests: string[] = []): Firestore {
 
 const FRIEND = `users/${YOU}/friends/${ME}`;
 
-const cases: [string, string[], string[], boolean][] = [
-  ["the target has the caller as a friend", [FRIEND], [], true],
-  ["a stranger", [], [], false],
-  ["only the caller's own list names the target", [`users/${ME}/friends/${YOU}`], [], false],
-  ["the caller sent a friend request", [], [`${ME}>${YOU}:pending`], true],
-  ["the target rejected the caller's request", [], [`${ME}>${YOU}:rejected`], false],
-  ["no longer friends, the caller's accepted request left", [], [`${ME}>${YOU}:accepted`], false],
-  ["the target sent a friend request", [], [`${YOU}>${ME}:pending`], true],
-  ["no longer friends, the target's accepted request left", [], [`${YOU}>${ME}:accepted`], false],
-  ["the target's request, rejected since", [], [`${YOU}>${ME}:rejected`], false],
-  ["a friend the target has blocked", [FRIEND, `blocks/${YOU}_${ME}`], [], false],
-  ["a friend the caller has blocked", [FRIEND, `blocks/${ME}_${YOU}`], [], false],
-  ["a request across a block", [`blocks/${YOU}_${ME}`], [`${ME}>${YOU}:pending`], false],
+type Case = [string, NotifiableRequestType | undefined, string[], string[], boolean];
+
+const PENDING = `${ME}>${YOU}:pending:friend`;
+
+const cases: Case[] = [
+  ["the target has the caller as a friend", undefined, [FRIEND], [], true],
+  ["a stranger", "friend", [], [], false],
+  ["only the caller's own list names the target", undefined,
+    [`users/${ME}/friends/${YOU}`], [], false],
+  ["the caller sent a friend request", "friend", [], [PENDING], true],
+  ["the caller sent a recipe share request", "recipeShareRequest", [],
+    [`${ME}>${YOU}:pending:recipeShareRequest`], true],
+  ["a pending friend request, for a friends-only type", undefined, [], [PENDING], false],
+  ["a pending friend request, for a recipe share request", "recipeShareRequest",
+    [], [PENDING], false],
+  ["a pending group invitation", "friend", [],
+    [`${ME}>${YOU}:pending:groupInvitation`], false],
+  ["a pending list invitation", "recipeShareRequest", [],
+    [`${ME}>${YOU}:pending:listInvitation`], false],
+  ["the target rejected the caller's request", "friend", [],
+    [`${ME}>${YOU}:rejected:friend`], false],
+  ["no longer friends, the caller's accepted request left", "friend", [],
+    [`${ME}>${YOU}:accepted:friend`], false],
+  ["only the target asked the caller", "friend", [],
+    [`${YOU}>${ME}:pending:friend`], false],
+  ["a friend the target has blocked", undefined, [FRIEND, `blocks/${YOU}_${ME}`], [], false],
+  ["a friend the caller has blocked", undefined, [FRIEND, `blocks/${ME}_${YOU}`], [], false],
+  ["a request across a block", "friend", [`blocks/${YOU}_${ME}`], [PENDING], false],
 ];
 
 async function run(): Promise<void> {
@@ -66,14 +85,14 @@ async function run(): Promise<void> {
     console.log(`  ${ok ? "PASS" : "FAIL"}  ${name}`);
   };
 
-  for (const [name, paths, requests, expected] of cases) {
-    const got = await mayNotify(ME, YOU, fakeDb(paths, requests));
+  for (const [name, request, paths, requests, expected] of cases) {
+    const got = await mayNotify(ME, YOU, request, fakeDb(paths, requests));
     report(`${name}: ${expected ? "allowed" : "refused"}`, got === expected);
   }
 
   const nested = `x/friends/${ME}`;
   report("a target id with a slash: refused",
-    !(await mayNotify(ME, nested, fakeDb([`users/${nested}/friends/${ME}`]))));
+    !(await mayNotify(ME, nested, undefined, fakeDb([`users/${nested}/friends/${ME}`]))));
 
   const source = fs.readFileSync(
     path.resolve(__dirname, "../notifications/send-notification.ts"),
@@ -81,9 +100,9 @@ async function run(): Promise<void> {
   );
   const [single, batch] = source.split("export const sendNotificationBatch");
   report("sendNotification asks before it sends",
-    /!\(await mayNotify\(callerUid, targetUserId\)\)[\s\S]*permission-denied[\s\S]*dispatchNotification\(\{/.test(single));
+    /!\(await mayNotify\(callerUid, targetUserId, spec\.request\)\)[\s\S]*permission-denied[\s\S]*dispatchNotification\(\{/.test(single));
   report("sendNotificationBatch asks before it sends",
-    /!\(await mayNotify\(callerUid, targetId\)\)[\s\S]*permission-denied[\s\S]*sendNotificationInternal\(/.test(batch));
+    /mayNotify\(callerUid, n\.targetUserId, spec\.request\)[\s\S]*!\(await allowed\(\)\)[\s\S]*permission-denied[\s\S]*sendNotificationInternal\(/.test(batch));
 
   const total = cases.length + 3;
   console.log(`\n${total - failed}/${total} passed` + (failed ? `, ${failed} failed` : ""));

@@ -359,6 +359,7 @@ class _ButleryAppState extends State<ButleryApp> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       _trackAppOpened();
       _checkClipboardForRecipeUrl();
+      _reminderBootstrap?.settlePushToken();
       unawaited(refreshEmailVerification(ServiceLocator.tryGet<AuthService>()));
     } else if (state == AppLifecycleState.paused) {
       // App went to background

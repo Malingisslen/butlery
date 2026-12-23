@@ -35,12 +35,6 @@ export 'package:butlery/services/notifications/notification_template.dart';
 ///   priority: NotificationPriority.critical,
 ///   category: 'recipe_shared',
 /// );
-/// // Check if notification should be batched
-/// if (notification.type == NotificationType.batchable) {
-///   await batchManager.addToBatch(notification);
-/// } else {
-///   await deliveryManager.sendImmediate(notification);
-/// }
 /// ```
 
 enum NotificationType {

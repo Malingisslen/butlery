@@ -1,7 +1,7 @@
 # Integritetspolicy för Butlery
 
-**Senast uppdaterad:** 22 december 2026
-**Version:** 1.66
+**Senast uppdaterad:** 23 december 2026
+**Version:** 1.67
 
 ---
 
@@ -156,6 +156,8 @@ Vi använder dina personuppgifter för följande ändamål:
 - Meddela dig om kommentarer
 - Informera om delningar
 - Påminna om aktivitet
+
+**Din notislista:** När någon du är vän med, eller som har skickat dig en förfrågan, gör något som du får en notis om sparar vi notisen i din notislista, även om du har stängt av push. Vi sparar avsändarens namn och användar-id, notisens text och vilket innehåll den gäller. Chattmeddelanden sparas inte där. Notisen raderas efter cirka 90 dagar. Den raderas tidigare om du tar bort den, om du blockerar avsändaren eller om någon av er raderar sitt konto.
 
 **AI-stödda funktioner (om du har samtyckt):**
 - Läsa ut och strukturera recept från foton och webblänkar, och från text du klistrar in eller delar till appen när appen själv inte hittar några ingredienser i den
@@ -343,6 +345,7 @@ Loggar du in med Google eller Apple går inloggningen genom Firebase Authenticat
 | Matlådor i kyl och frys | Tills du tar bort dem eller raderar kontot; en tom låda efter 30 dagar | Fullgörande av avtal |
 | Hushållets inköpslista (varor, rätten de kommer från, vem som lade till, ändrade och köpte dem, med namn) | En köpt vara: raderas vid den veckovisa städningen när köpet är mer än 30 dagar gammalt. Övriga: tills någon i hushållet tar bort dem, hushållet tas bort eller inte har använts på två år. Ditt användar-id och namn tas bort när du raderar kontot | Fullgörande av avtal |
 | Hushållets skafferi och matlådor (vem som senast ändrade, utan namn) | Tills någon i hushållet tar bort dem, hushållet tas bort eller inte har använts på två år; en tom matlåda efter 30 dagar. Ditt användar-id tas bort när du raderar kontot | Fullgörande av avtal |
+| Notiser i din notislista (avsändarens namn och användar-id, notisens text) | Cirka 90 dagar, eller tills du tar bort notisen, blockerar avsändaren eller någon av er raderar sitt konto | Fullgörande av avtal |
 | Recept du visar på din profil (det andra ser, med egna bildkopior) | Tills du slutar visa receptet, raderar det eller raderar kontot | Fullgörande av avtal |
 | Kortlänkar när du delar eller bjuder in med en länk (ditt användar-id, länkadressen och när den skapades) | 14 dagar efter att länken skapades, eller tills du raderar kontot | Fullgörande av avtal |
 | Recept du har raderat, med bilder (papperskorgen) | 30 dagar efter raderingen, eller tills du raderar dem för gott, tömmer papperskorgen eller raderar kontot | Fullgörande av avtal |

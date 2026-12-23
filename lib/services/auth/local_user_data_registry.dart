@@ -15,6 +15,7 @@ import 'package:butlery/services/menu/weekly_menu_draft_store.dart';
 import 'package:butlery/services/menu/week_review/week_review_store.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/notifications/reminder_settings_store.dart';
+import 'package:butlery/services/persistence/account_pref_keys.dart';
 import 'package:butlery/services/persistence/auto_save_manager.dart';
 import 'package:butlery/services/shopping/dismissed_dietary_hints_store.dart';
 import 'package:butlery/services/shopping/store_order_learner.dart';
@@ -90,12 +91,14 @@ class LocalUserDataRegistry {
     // What last week's settling took from the pantry, kept for Ångra: it goes
     // on every sign-out (hushållet del 8, K11).
     await WeekReviewStore.clearAll();
+    await _clearAccountPrefs(AccountPrefKeys.clearedOnEverySignOut);
     if (reason == DeviceCleanupReason.automaticSignOut) {
       await _clearLegacyPrefs();
       await FirestoreCacheWipe.cancel();
       return;
     }
     await _clearPrefs();
+    await _clearAccountPrefs(AccountPrefKeys.clearedOnExplicitSignOut);
     // Not awaited: a temp-file delete must not hold a sign-out up.
     unawaited(image_store.clearStagedDraftImage());
     await WeeklyMenuOverflowTrayStore.clearAll(userId: userId);
@@ -123,6 +126,21 @@ class LocalUserDataRegistry {
     } catch (e) {
       AppLogger.warning(
         'LocalUserDataRegistry: could not clear legacy prefs ($e)',
+      );
+    }
+  }
+
+  /// Every account's, as the stores beside it do.
+  static Future<void> _clearAccountPrefs(List<String> bases) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final doomed = AccountPrefKeys.matching(prefs.getKeys(), bases).toList();
+      for (final key in doomed) {
+        await prefs.remove(key);
+      }
+    } catch (e) {
+      AppLogger.warning(
+        'LocalUserDataRegistry: could not clear account prefs ($e)',
       );
     }
   }

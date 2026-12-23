@@ -1,17 +1,7 @@
 import 'package:butlery/models/notification_history_entry.dart';
-import 'package:butlery/services/notifications/notification_types.dart';
 
-/// Repository interface for notification dedup and delivery tracking.
+/// The signed-in person's notification list. The server writes the rows.
 abstract class NotificationHistoryRepository {
-  Future<void> recordNotification({
-    required String notificationId,
-    required NotificationCategory category,
-    required NotificationType type,
-    required Map<String, dynamic> data,
-  });
-
-  Future<bool> wasNotificationSent(String notificationId);
-
   Future<void> markNotificationDelivered(String notificationId);
 
   Future<void> markNotificationOpened(String notificationId);

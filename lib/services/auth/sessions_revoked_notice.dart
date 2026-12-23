@@ -1,15 +1,24 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:butlery/services/persistence/account_pref_keys.dart';
+
 /// BUT-2481: tells the owner, once per device, that their other devices were
 /// signed out.
 class SessionsRevokedNotice {
-  SessionsRevokedNotice({required SharedPreferences prefs, DateTime? now})
-    : _prefs = prefs,
-      _now = now;
+  SessionsRevokedNotice({
+    required SharedPreferences prefs,
+    required String userId,
+    DateTime? now,
+  }) : _prefs = prefs,
+       seenKey = '${AccountPrefKeys.sessionsRevokedSeen}_$userId',
+       checkedSignInKey =
+           '${AccountPrefKeys.sessionsRevokedCheckedSignIn}_$userId',
+       _now = now;
 
-  static const String seenKey = 'sessions_revoked_seen_ms_v1';
-  static const String checkedSignInKey =
-      'sessions_revoked_checked_signin_ms_v1';
+  /// Per account: another person's notice on this phone says nothing about
+  /// this one's.
+  final String seenKey;
+  final String checkedSignInKey;
 
   /// Older than this is history, not news.
   static const Duration maxAge = Duration(days: 30);

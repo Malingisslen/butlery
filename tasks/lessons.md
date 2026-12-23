@@ -4834,3 +4834,10 @@ Date: 2026-12-22
 Trigger: BUT-2623. `acceptFriendRequest` lagade en gammal godkänd förfrågan. Appen slog upp förfrågan på avsändare och mottagare och kunde skicka den gamla radens id när två personer blev vänner på nytt. Det fungerade bara för att servern lagade. Ärendets förslag, laga när exakt en rad saknas, hade lämnat hålet öppet: mottagaren får skriva den ena raden själv.
 Rule: Innan en server börjar neka, läs vilket id och vilken status varje klient faktiskt skickar, och rätta klienten i samma ändring. Fråga också vem som kan skriva det halvfärdiga läge som en reparation litar på.
 Example: 2026-12-22 — testet "accepts the request asked for, not an older one between the two".
+
+
+### En rå flagga från klienten prövas på ett sätt och används på ett annat (2026-12-22)
+Date: 2026-12-22
+Trigger: BUT-2644. `sendNotification` prövade `silent === true` men grenade på `if (silent)`. Värdet `"yes"` bedömdes som en synlig notis och skickades som en tyst, förbi typtabellen, den fasta texten och taket. Mina egna nekande tester skickade bara riktiga boolean-värden.
+Rule: En kontroll av ett klientvärde ska RETURNERA det värde som gäller, och anroparen ska grena på det, aldrig på råvärdet. Nekande tester för en serverfunktion skickar även fel typ ("yes", 1, null).
+Example: 2026-12-22 — `requireClientNotificationType` returnerar `silent` ur tabellen; testfallen "a visible type with silent as a string/number".

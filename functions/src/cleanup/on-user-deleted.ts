@@ -481,7 +481,8 @@ export async function cleanupLegacySharedWithArraysWithDb(
  * the three notification-related queues/streams.
  *
  *   - `scheduled_notifications` — pending/delivered delayed pushes.
- *     Carries title+body PII.
+ *     Carries title+body PII. Also the ones this user SENT to others, by
+ *     `senderId`: their text and name are in the payload.
  *   - `notification_send_events` — per-send analytics row. Carries
  *     `userId` + type only, but still PII-linked.
  *   - `notification_opened_events` — per-tap analytics row from
@@ -501,32 +502,34 @@ export async function cleanupNotificationQueuesWithDb(
   database: Firestore,
   userId: string
 ): Promise<number> {
-  const collections = [
-    "scheduled_notifications",
-    "notification_send_events",
-    "notification_opened_events",
+  const legs = [
+    ["scheduled_notifications", "userId"],
+    ["scheduled_notifications", "senderId"],
+    ["notification_send_events", "userId"],
+    ["notification_opened_events", "userId"],
   ] as const;
 
   let total = 0;
-  for (const collection of collections) {
+  for (const [collection, field] of legs) {
     const snapshot = await database
       .collection(collection)
-      .where("userId", "==", userId)
+      .where(field, "==", userId)
       .get();
     if (snapshot.empty) continue;
 
     // Strict semantics preserved: prior loop didn't catch — a failed commit
     // bubbled up, the cascade aborted, and onUserDeleted retried.
-    // BUT-886: stage an audit row per delete in the same batch. Own-data
-    // delete — targetUid is null.
+    // BUT-886: stage an audit row per delete in the same batch. targetUid is
+    // the recipient of a push this user sent, null for the user's own rows.
     total += await commitInChunks(
       database,
       snapshot.docs,
       (batch, doc) => {
+        const recipient = field === "senderId" ? doc.get("userId") : null;
         batch.delete(doc.ref);
         stageCascadeAuditEntry(database, batch, {
           subjectUserId: userId,
-          targetUid: null,
+          targetUid: typeof recipient === "string" ? recipient : null,
           operation: "cascade_delete",
           resourceType: collection,
           resourceId: doc.id,

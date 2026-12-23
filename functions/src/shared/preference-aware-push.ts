@@ -55,8 +55,37 @@ export type PushSkipReason =
   | "master_disabled"
   | "rate_capped"; // BUT-651: per-user 24h fatigue cap
 
+/**
+ * The app's own categories, as the settings screen lists them. Defaults are the
+ * app's (`NotificationPreferences.defaults`), pinned by
+ * `notification_types_contract_test.dart`.
+ */
+export const CLIENT_CATEGORY_DEFAULTS = {
+  recipes: true,
+  friends: true,
+  collaboration: true,
+  shopping: false,
+  social: false,
+  system: true,
+  messaging: true,
+} as const;
+
+export type ClientNotificationCategory = keyof typeof CLIENT_CATEGORY_DEFAULTS;
+
 /** Notification categories the helper currently knows how to gate. */
-export type NotificationCategory = "reEngagement" | "digest";
+export type NotificationCategory =
+  | "reEngagement"
+  | "digest"
+  | ClientNotificationCategory;
+
+export function isClientCategory(
+  value: unknown
+): value is ClientNotificationCategory {
+  return (
+    typeof value === "string" &&
+    Object.prototype.hasOwnProperty.call(CLIENT_CATEGORY_DEFAULTS, value)
+  );
+}
 
 export interface PreferenceAwarePushResult {
   sent: boolean;
@@ -159,7 +188,10 @@ function isCategoryAllowed(
     if (typeof prefs.digest === "boolean") return prefs.digest;
     return true;
   }
-  return true;
+  const stored = prefs.categorySettings?.[`NotificationCategory.${category}`];
+  return typeof stored === "boolean"
+    ? stored
+    : CLIENT_CATEGORY_DEFAULTS[category];
 }
 
 async function defaultGetPreferences(

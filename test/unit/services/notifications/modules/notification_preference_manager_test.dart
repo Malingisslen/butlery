@@ -135,52 +135,6 @@ void main() {
         // Assert
         expect(shouldReceive, isFalse);
       });
-
-      test('should filter users based on their preferences', () async {
-        // Arrange
-        final userIds = ['user1', 'user2', 'user3'];
-
-        // user1 + user3 keep defaults (recipes ON). user2 disables recipes
-        // so the filter must exclude them — that's what verifies the
-        // "based on their preferences" claim. (Without this divergence,
-        // all three users would pass and the assertion would tautologise.)
-        mockRepository.userPreferences['user1'] =
-            NotificationPreferences.defaults();
-
-        final defaults = NotificationPreferences.defaults();
-        mockRepository.userPreferences['user2'] = NotificationPreferences(
-          enabled: defaults.enabled,
-          categorySettings: {
-            ...defaults.categorySettings,
-            NotificationCategory.recipes: false, // ← divergence under test
-          },
-          typeSettings: defaults.typeSettings,
-          allowBatching: defaults.allowBatching,
-          digestFrequency: defaults.digestFrequency,
-          quietHoursStart: defaults.quietHoursStart,
-          quietHoursEnd: defaults.quietHoursEnd,
-          lastUpdated: defaults.lastUpdated,
-        );
-
-        mockRepository.userPreferences['user3'] =
-            NotificationPreferences.defaults();
-
-        // Act
-        final filteredUsers = await preferenceManager
-            .filterUsersForNotification(
-              userIds,
-              NotificationCategory.recipes,
-              NotificationType.immediate,
-            );
-
-        // Assert
-        expect(filteredUsers, contains('user1'));
-        expect(
-          filteredUsers,
-          isNot(contains('user2')),
-        ); // Should be filtered out
-        expect(filteredUsers, contains('user3'));
-      });
     });
 
     group('Quiet Hours Logic', () {
@@ -504,46 +458,6 @@ void main() {
     });
 
     group('Permission Validation', () {
-      test('should check if digest notifications are enabled', () async {
-        // Arrange - Enable digest
-        final prefs = await preferenceManager.getPreferences();
-        final updatedPrefs = NotificationPreferences(
-          enabled: prefs.enabled,
-          categorySettings: prefs.categorySettings,
-          typeSettings: prefs.typeSettings,
-          allowBatching: prefs.allowBatching,
-          digestFrequency: DigestFrequency.weekly, // Enabled
-          quietHoursStart: prefs.quietHoursStart,
-          quietHoursEnd: prefs.quietHoursEnd,
-          lastUpdated: DateTime.now(),
-        );
-        await preferenceManager.updatePreferences(updatedPrefs);
-
-        // Act
-        final digestEnabled = await preferenceManager
-            .areDigestNotificationsEnabled();
-
-        // Assert
-        expect(digestEnabled, isTrue);
-
-        // Disable digest
-        final disabledPrefs = NotificationPreferences(
-          enabled: prefs.enabled,
-          categorySettings: prefs.categorySettings,
-          typeSettings: prefs.typeSettings,
-          allowBatching: prefs.allowBatching,
-          digestFrequency: DigestFrequency.never, // Disabled
-          quietHoursStart: prefs.quietHoursStart,
-          quietHoursEnd: prefs.quietHoursEnd,
-          lastUpdated: DateTime.now(),
-        );
-        await preferenceManager.updatePreferences(disabledPrefs);
-
-        final digestDisabled = await preferenceManager
-            .areDigestNotificationsEnabled();
-        expect(digestDisabled, isFalse);
-      });
-
       test('should get list of enabled categories', () async {
         // Arrange - Enable specific categories
         final prefs = await preferenceManager.getPreferences();

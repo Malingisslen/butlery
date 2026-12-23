@@ -16873,36 +16873,6 @@ abstract class AppLocalizations {
   /// **'Okänd RealtimeResourceType: {value}'**
   String unknownResourceType(String value);
 
-  /// No description provided for @notificationTitleDailySummary.
-  ///
-  /// In sv, this message translates to:
-  /// **'Daglig sammanfattning'**
-  String get notificationTitleDailySummary;
-
-  /// No description provided for @notificationBodyNoActivityToday.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ingen ny aktivitet i dag'**
-  String get notificationBodyNoActivityToday;
-
-  /// No description provided for @notificationBodyNoActivityToReport.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ingen aktivitet att rapportera'**
-  String get notificationBodyNoActivityToReport;
-
-  /// No description provided for @notificationBodyProblemLoadingActivities.
-  ///
-  /// In sv, this message translates to:
-  /// **'Problem med att ladda aktiviteter'**
-  String get notificationBodyProblemLoadingActivities;
-
-  /// No description provided for @notificationBodyCouldNotCreateSummary.
-  ///
-  /// In sv, this message translates to:
-  /// **'Kunde inte skapa sammanfattning'**
-  String get notificationBodyCouldNotCreateSummary;
-
   /// No description provided for @notificationActionViewRecipes.
   ///
   /// In sv, this message translates to:
@@ -16968,30 +16938,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Receptet kunde inte delas med {name}.'**
   String recipeShareRequestShareFailed(String name);
-
-  /// No description provided for @notificationDigestRecipes.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 recept} other{{count} recept}}'**
-  String notificationDigestRecipes(int count);
-
-  /// No description provided for @notificationDigestFriendActivities.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 vänaktivitet} other{{count} vänaktiviteter}}'**
-  String notificationDigestFriendActivities(int count);
-
-  /// No description provided for @notificationDigestShoppingLists.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 inköpslista} other{{count} inköpslistor}}'**
-  String notificationDigestShoppingLists(int count);
-
-  /// No description provided for @notificationDigestCollaborations.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 samarbete} other{{count} samarbeten}}'**
-  String notificationDigestCollaborations(int count);
 
   /// No description provided for @conditionTypeIngredient.
   ///
@@ -17244,12 +17190,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{count, plural, =1{1 ny händelse} other{{count} nya händelser}} i Butlery'**
   String notificationBatchBodyDefault(int count);
-
-  /// No description provided for @notificationDigestBody.
-  ///
-  /// In sv, this message translates to:
-  /// **'Du har {totalCount, plural, =1{1 ny aktivitet} other{{totalCount} nya aktiviteter}}: {summary}'**
-  String notificationDigestBody(int totalCount, String summary);
 
   /// No description provided for @uploadStatusUploadingNoPending.
   ///
@@ -28675,7 +28615,7 @@ abstract class AppLocalizations {
   /// Note under the notification category toggles
   ///
   /// In sv, this message translates to:
-  /// **'Avstängda kategorier syns fortfarande i notisinkorgen – de skickas bara inte som push.'**
+  /// **'Avstängda kategorier syns fortfarande i notisinkorgen – de skickas bara inte som push. Meddelanden hittar du i chatten.'**
   String get notifCategoriesFootnote;
 
   /// Section overline for the digest frequency row
