@@ -3016,7 +3016,7 @@
     {
       "id": "flow1",
       "label": "importera recept (URL)",
-      "description": "Fulla pipelinen bakom “Importera länk”. Fotoimport (OCR) är en tredje, separat delväg.",
+      "description": "Fulla pipelinen bakom “Importera länk”. Fotoimport (OCR) är en tredje, separat delväg. Innan ett importerat recept öppnas eller sparas frågar appen om det redan finns (ImportResultHandler, DuplicateRecipeFinder), även för flera ikryssade recept (BUT-2552).",
       "steps": [
         {
           "from": "v-smart-import",
@@ -5111,7 +5111,7 @@
     {
       "id": "flow-imp-1",
       "label": "Fotoimport (OCR)",
-      "description": "Kamera/galleri-bild läses först på telefonen (ML Kit) och tolkas med samma regelbaserade textparser som klistra-in-flödet. Kan telefonen inte läsa en sida, hittar den inget recept, eller är handskriven-togglen på, frågar appen innan fotot skickas till Gemini Vision (ocrRecipeImage); servern kör den bara med AI-samtycke. Efter en lyckad telefonläsning kan användaren själv be om AI-läsning (\"Saknas något? Låt AI läsa fotot.\"), och samtyckeskortet visas en gång per fotosession när sidan verkar innehålla fler recept än telefonen hittade. AI läser alla recept på sidan och de går rakt in i receptlistan.",
+      "description": "Kamera/galleri-bild läses först på telefonen (ML Kit) och tolkas med samma regelbaserade textparser som klistra-in-flödet. Kan telefonen inte läsa en sida, hittar den inget recept, eller är handskriven-togglen på, frågar appen innan fotot skickas till Gemini Vision (ocrRecipeImage); servern kör den bara med AI-samtycke. Efter en lyckad telefonläsning kan användaren själv be om AI-läsning (\"Saknas något? Låt AI läsa fotot.\"), och samtyckeskortet visas en gång per fotosession när sidan verkar innehålla fler recept än telefonen hittade. AI läser alla recept på sidan och de går rakt in i receptlistan. Innan ett importerat recept öppnas eller sparas frågar appen om det redan finns (ImportResultHandler, DuplicateRecipeFinder), även för flera ikryssade recept (BUT-2552).",
       "features": [
         "IMP-04",
         "ENG-09"
@@ -5298,7 +5298,7 @@
     {
       "id": "flow-imp-2",
       "label": "Text/klistra in-import",
-      "description": "Inklistrad text (från extern app, klippbord eller efter social/URL-extraktion) körs genom samma regelbaserade textparser som fotoimporten — ingen skillnad mot foto-vägens parsning bortsett från att OCR-steget saknas. Hittar reglerna högst två ingredienser i texten läser AI den en gång, och svaret används bara om det har fler ingredienser och täcker varje mat reglerna hittade, om användaren har samtyckt till AI (BUT-2625); saknas samtycket frågar vyn (ai_not_read_dialog.dart) och läser om texten efter ett ja (BUT-2609).",
+      "description": "Inklistrad text (från extern app, klippbord eller efter social/URL-extraktion) körs genom samma regelbaserade textparser som fotoimporten — ingen skillnad mot foto-vägens parsning bortsett från att OCR-steget saknas. Hittar reglerna högst två ingredienser i texten läser AI den en gång, och svaret används bara om det har fler ingredienser och täcker varje mat reglerna hittade, om användaren har samtyckt till AI (BUT-2625); saknas samtycket frågar vyn (ai_not_read_dialog.dart) och läser om texten efter ett ja (BUT-2609). Innan ett importerat recept öppnas eller sparas frågar appen om det redan finns (ImportResultHandler, DuplicateRecipeFinder), även för flera ikryssade recept (BUT-2552).",
       "features": [
         "IMP-05"
       ],
@@ -5726,7 +5726,7 @@
     {
       "id": "flow-imp-5",
       "label": "Assisterad import",
-      "description": "En 3-stegsguide där användaren TRYCKER FRAM ingrediens- och instruktionsrader från extraherad/OCR:ad/inklistrad text, styrd av rena regel-heuristiker (nyckelord, radmönster) — själva radplockningen i guiden är fortfarande ren heuristik. Den ML-baserade ingrediensrad-kaskaden (CRF → NER/ONNX) körs sedan BUT-1501 även för klistra in-/foto-/röst-importer via TextImportStrategy (den fyller BARA det additiva structuredIngredients-fältet; den platta ingredienslistan som allergimärkningen läser rörs aldrig), men matas inte av guidens manuella radval. Sedan BUT-1501 ankrar guiden dessutom en PII-skrubbad korrigeringssnapshot (BUT-1469-loopen) från det färdiga receptet, så senare redigeringar diffas till aktivt lärande — tidigare var endast Tier-1 URL-importer kopplade till parsing_corrections.",
+      "description": "En 3-stegsguide där användaren TRYCKER FRAM ingrediens- och instruktionsrader från extraherad/OCR:ad/inklistrad text, styrd av rena regel-heuristiker (nyckelord, radmönster) — själva radplockningen i guiden är fortfarande ren heuristik. Den ML-baserade ingrediensrad-kaskaden (CRF → NER/ONNX) körs sedan BUT-1501 även för klistra in-/foto-/röst-importer via TextImportStrategy (den fyller BARA det additiva structuredIngredients-fältet; den platta ingredienslistan som allergimärkningen läser rörs aldrig), men matas inte av guidens manuella radval. Sedan BUT-1501 ankrar guiden dessutom en PII-skrubbad korrigeringssnapshot (BUT-1469-loopen) från det färdiga receptet, så senare redigeringar diffas till aktivt lärande — tidigare var endast Tier-1 URL-importer kopplade till parsing_corrections. Innan ett importerat recept öppnas eller sparas frågar appen om det redan finns (ImportResultHandler, DuplicateRecipeFinder), även för flera ikryssade recept (BUT-2552).",
       "features": [
         "IMP-10",
         "IMP-11",
