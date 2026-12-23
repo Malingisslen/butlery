@@ -163,7 +163,7 @@ function sectionList(value: unknown): string[] | null {
  * not exactly "ready" is copied as "missing", so a copy never reads a part
  * as present that the source did not.
  */
-function embeddedPartList(value: unknown): Data[] | null {
+export function embeddedPartList(value: unknown): Data[] | null {
   if (value === undefined || value === null) return null;
   const unreadable = { heading: "", sourceTitle: "", status: "missing", scale: 1 };
   if (!Array.isArray(value)) return [unreadable];

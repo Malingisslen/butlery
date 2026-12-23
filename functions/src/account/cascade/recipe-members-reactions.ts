@@ -1,7 +1,7 @@
-import { DocumentReference, FieldPath, FieldValue, Firestore, QueryDocumentSnapshot } from "firebase-admin/firestore";
+import { DocumentReference, FieldPath, FieldValue, Firestore, Query, QueryDocumentSnapshot, WriteBatch } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/logger";
 import { hashUid } from "../../shared/hash-uid";
-import { scrubWithOneReread, cappedReread } from "./core";
+import { scrubRows, scrubWithOneReread, cappedReread } from "./core";
 import { scrubCommentField } from "./comments-ratings";
 
 /**
@@ -13,8 +13,8 @@ import { scrubCommentField } from "./comments-ratings";
  */
 export const MAX_RECIPE_MEMBER_SWEEP_ROWS = 2000;
 
-/** True for a document in the erased user's own `users/{uid}/recipes`. */
-function isOwnRecipe(
+/** True for a document in one of the erased user's own subcollections. */
+function isInOwnAccount(
   ref: DocumentReference,
   uid: string,
 ): boolean {
@@ -41,54 +41,94 @@ export async function scrubRecipeMemberPermissions(
   db: Firestore,
   uid: string,
 ): Promise<boolean> {
-  const read = () =>
+  return scrubMemberKey(
+    db,
+    uid,
     db
       .collectionGroup("recipes")
       .where(
         new FieldPath("socialData", "memberPermissions", uid),
         "!=",
         null,
-      )
-      .limit(MAX_RECIPE_MEMBER_SWEEP_ROWS + 1)
-      .get();
+      ),
+    "scrubRecipeMemberPermissions",
+    { rowsMayVanish: false },
+  );
+}
+
+/**
+ * BUT-2651: the same key on the members' copies in other people's accounts.
+ * The trigger rewrites a copy when its recipe is scrubbed, but the erasure
+ * does not rest on a trigger having run.
+ */
+export async function scrubMemberRecipeCopies(
+  db: Firestore,
+  uid: string,
+): Promise<boolean> {
+  return scrubMemberKey(
+    db,
+    uid,
+    db
+      .collectionGroup("member_recipes")
+      .where(
+        new FieldPath("socialData", "memberPermissions", uid),
+        "!=",
+        null,
+      ),
+    "scrubMemberRecipeCopies",
+    // The recipe scrub just before makes the trigger delete every copy whose
+    // last member was this user, while this runs.
+    { rowsMayVanish: true },
+  );
+}
+
+async function scrubMemberKey(
+  db: Firestore,
+  uid: string,
+  naming: Query,
+  label: string,
+  options: { rowsMayVanish: boolean },
+): Promise<boolean> {
+  const mutate = (batch: WriteBatch, doc: QueryDocumentSnapshot) => {
+    batch.update(
+      doc.ref,
+      new FieldPath("socialData", "memberPermissions", uid),
+      FieldValue.delete(),
+      new FieldPath("socialData", "grants", uid),
+      FieldValue.delete(),
+    );
+  };
+  const read = () => naming.limit(MAX_RECIPE_MEMBER_SWEEP_ROWS + 1).get();
   const snap = await read();
 
   if (snap.size > MAX_RECIPE_MEMBER_SWEEP_ROWS) {
     logger.error(
       "[deletion-cascade] implausible recipe member count; not sweeping",
-      { uidHash: hashUid(uid), rows: snap.size },
+      { uidHash: hashUid(uid), label, rows: snap.size },
     );
     return false;
   }
   const othersRecipe = (doc: QueryDocumentSnapshot) =>
-    !isOwnRecipe(doc.ref, uid);
+    !isInOwnAccount(doc.ref, uid);
   const rows = snap.docs.filter(othersRecipe);
   if (rows.length === 0) return true;
 
   try {
-    await scrubWithOneReread(
-      db,
-      rows,
-      cappedReread(
-        read,
-        MAX_RECIPE_MEMBER_SWEEP_ROWS,
-        "scrubRecipeMemberPermissions",
-        othersRecipe,
-      ),
-      (batch, doc) => {
-        batch.update(
-          doc.ref,
-          new FieldPath("socialData", "memberPermissions", uid),
-          FieldValue.delete(),
-          new FieldPath("socialData", "grants", uid),
-          FieldValue.delete(),
-        );
-      },
-      "scrubRecipeMemberPermissions",
-    );
+    if (options.rowsMayVanish) {
+      await scrubRows(db, rows, mutate, label);
+    } else {
+      await scrubWithOneReread(
+        db,
+        rows,
+        cappedReread(read, MAX_RECIPE_MEMBER_SWEEP_ROWS, label, othersRecipe),
+        mutate,
+        label,
+      );
+    }
   } catch (err) {
     logger.error("[deletion-cascade] recipe member scrub failed", {
       uidHash: hashUid(uid),
+      label,
       rows: rows.length,
       errCode: (err as { code?: number | string }).code ?? null,
       errName: err instanceof Error ? err.name : typeof err,
@@ -98,6 +138,7 @@ export async function scrubRecipeMemberPermissions(
 
   logger.info("[deletion-cascade] recipe member scrub", {
     uidHash: hashUid(uid),
+    label,
     rows: rows.length,
   });
   return true;

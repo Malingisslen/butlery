@@ -176,6 +176,18 @@ function indexesDeclared(): void {
     );
   }
 
+  // BUT-2651: the members' copies are swept on the same map by the same files.
+  const copies = overrides.filter((o) => o.collectionGroup === "member_recipes");
+  record(
+    "member_recipes/socialData.memberPermissions has a COLLECTION_GROUP index",
+    copies.length === 1 &&
+      copies[0].fieldPath === "socialData.memberPermissions" &&
+      (copies[0].indexes ?? []).some(
+        (i) => i.queryScope === "COLLECTION_GROUP" && i.order === "ASCENDING",
+      ),
+    JSON.stringify(copies),
+  );
+
   const declared = recipeOverrides.map((o) => o.fieldPath).sort();
   const missing = EXPECTED_RECIPE_FIELD_PATHS.filter(
     (f) => !declared.includes(f),
@@ -316,23 +328,29 @@ function bothSpellingsAreQueried(): void {
  * deliberately sweeps that legacy collection in `deleteRecipes`.
  */
 function mapQueriersStillMatch(): void {
+  mapQueriersMatch('"recipes"|Collections\\.recipes', "recipes");
+  // BUT-2651: the members' copies, by the same files.
+  mapQueriersMatch('"member_recipes"|Collections\\.memberRecipes', "member_recipes");
+}
+
+function mapQueriersMatch(names: string, collection: string): void {
   for (const req of MAP_REQUIRED) {
     const segments = req.fieldPath
       .split(".")
       .map((s) => `"${s}"\\s*,\\s*`)
       .join("");
     const shape = new RegExp(
-      `\\.collectionGroup\\(\\s*("recipes"|Collections\\.recipes)\\s*\\)\\s*` +
+      `\\.collectionGroup\\(\\s*(${names})\\s*\\)\\s*` +
         `\\.where\\(\\s*new\\s+FieldPath\\(\\s*${segments}[A-Za-z_]`,
     );
     for (const querier of req.queriers) {
       const src = readSource(querier);
       record(
-        `${path.basename(querier)} queries a key inside ${req.fieldPath} via a collection group`,
+        `${path.basename(querier)} queries a key inside ${collection}/${req.fieldPath} via a collection group`,
         src !== "" && shape.test(src),
         src === ""
           ? `source not found at ${querier} — the file moved, so the declared index may now serve nothing`
-          : `no \`collectionGroup("recipes").where(new FieldPath(${req.fieldPath
+          : `no \`collectionGroup("${collection}").where(new FieldPath(${req.fieldPath
               .split(".")
               .map((s) => `"${s}"`)
               .join(", ")}, <key>)\` found — the map override would serve nothing`,
