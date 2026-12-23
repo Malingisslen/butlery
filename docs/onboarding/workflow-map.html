@@ -4938,6 +4938,13 @@
           "verified": true
         },
         {
+          "from": "vm-recipe-detail",
+          "to": "svc-unified-recipe",
+          "payload": "BUT-2654: en egen maträtt öppnad från en meny visar ägarens eget recept (getRecipeById, annars fetchFriendRecipe på eget id); en maträtt vars recept är borta förblir en maträtt och sparas aldrig",
+          "transport": "method call",
+          "verified": true
+        },
+        {
           "from": "v-recipe-detail",
           "to": "vm-cook-snap",
           "payload": "CookSnapViewModel skapas per receptvy, startar watchCookSnaps(recipeId)",
@@ -7150,7 +7157,14 @@
         {
           "from": "vm-recipe-detail",
           "to": "svc-unified-recipe",
-          "payload": ".social.rateRecipe — delegerar till RecipeSocialStats.rateRecipe",
+          "payload": "BUT-2654: ägarens stjärna på sitt eget delade recept sparas som eget betyg via updateRecipe",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-recipe-detail",
+          "to": "svc-unified-recipe",
+          "payload": "någon annans delade recept: .social.rateRecipe — delegerar till RecipeSocialStats.rateRecipe",
           "transport": "method call",
           "verified": true
         },
