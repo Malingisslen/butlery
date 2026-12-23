@@ -67,7 +67,7 @@ class ButleryCartFab extends StatelessWidget {
           );
     if (square) {
       final shape = RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
+        borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
       );
       return Semantics(
         label: semanticLabel,

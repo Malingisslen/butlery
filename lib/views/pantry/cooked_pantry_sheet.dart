@@ -5,6 +5,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/swedish_decimal_input.dart';
 import 'package:butlery/services/pantry/cooked_pantry_plan.dart';
@@ -124,20 +125,22 @@ class _CookedPantrySheetState extends State<CookedPantrySheet> {
             ),
             const SizedBox(height: AppDimensions.space12),
             Flexible(
-              child: ListView.separated(
-                shrinkWrap: true,
-                // The floating feedback button sits over this edge (BUT-2261).
-                padding: const EdgeInsetsDirectional.only(
-                  start: AppDimensions.layoutMargin,
-                  end: AppDimensions.minTouchTarget + AppDimensions.space8,
-                ),
-                itemCount: widget.takes.length,
-                separatorBuilder: (_, _) => const ButleryDivider(spacing: 1),
-                itemBuilder: (_, i) => _CookedPantryRow(
-                  key: ValueKey(widget.takes[i].item.id),
-                  take: _take(i),
-                  onToggle: () => _toggle(i),
-                  onEdit: () => _edit(i),
+              child: ButlerySheetListCard(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  // The floating feedback button sits over this edge (BUT-2261).
+                  padding: const EdgeInsetsDirectional.only(
+                    start: AppDimensions.layoutMargin,
+                    end: AppDimensions.minTouchTarget + AppDimensions.space8,
+                  ),
+                  itemCount: widget.takes.length,
+                  separatorBuilder: (_, _) => const ButleryDivider(spacing: 1),
+                  itemBuilder: (_, i) => _CookedPantryRow(
+                    key: ValueKey(widget.takes[i].item.id),
+                    take: _take(i),
+                    onToggle: () => _toggle(i),
+                    onEdit: () => _edit(i),
+                  ),
                 ),
               ),
             ),

@@ -1,10 +1,9 @@
-/// Pins the theme layer to the canonical radius scale (tokens.json
-/// space.radius: sharp 0, knob 2, control 8, card 12, pill 999).
+/// Pins the theme layer to the radius scale in tokens.json space.radius.
 ///
-/// Buttons and fields are control 8, cards are card 12, chips are pill,
-/// sheets round only their top edge at 12, dialogs and snackbars are 8, the
-/// create button is a circle. Radius does
-/// not depend on the mode, so every assertion runs for both themes.
+/// Buttons are 10, fields 12, cards 12, chips pill, sheets round only their
+/// top edge at 22, dialogs are 18, snackbars 14, the create button is a
+/// circle. Radius does not depend on the mode, so every assertion runs for
+/// both themes.
 library;
 
 import 'package:flutter/material.dart';
@@ -23,7 +22,10 @@ OutlinedBorder? _buttonShape(ButtonStyle? style) =>
     style?.shape?.resolve(<WidgetState>{});
 
 void main() {
-  const control = BorderRadius.all(Radius.circular(8));
+  const button = BorderRadius.all(Radius.circular(10));
+  const field = BorderRadius.all(Radius.circular(12));
+  const dialog = BorderRadius.all(Radius.circular(18));
+  const snackBar = BorderRadius.all(Radius.circular(14));
   const card = BorderRadius.all(Radius.circular(12));
 
   for (final entry in {
@@ -34,23 +36,23 @@ void main() {
     final theme = entry.value;
 
     group('radius scale in the $mode theme', () {
-      test('buttons take the control radius, 8', () {
+      test('buttons take the button radius, 10', () {
         expect(
           _radiusOf(_buttonShape(theme.elevatedButtonTheme.style)),
-          control,
+          button,
         );
         expect(
           _radiusOf(_buttonShape(theme.filledButtonTheme.style)),
-          control,
+          button,
         );
         expect(
           _radiusOf(_buttonShape(theme.outlinedButtonTheme.style)),
-          control,
+          button,
         );
-        expect(_radiusOf(_buttonShape(theme.textButtonTheme.style)), control);
+        expect(_radiusOf(_buttonShape(theme.textButtonTheme.style)), button);
       });
 
-      test('fields take the control radius, 8, in every border state', () {
+      test('fields take the field radius, 12, in every border state', () {
         final input = theme.inputDecorationTheme;
         for (final border in [
           input.border,
@@ -60,7 +62,7 @@ void main() {
           input.focusedErrorBorder,
         ]) {
           expect(border, isA<OutlineInputBorder>());
-          expect((border! as OutlineInputBorder).borderRadius, control);
+          expect((border! as OutlineInputBorder).borderRadius, field);
         }
       });
 
@@ -75,25 +77,25 @@ void main() {
         );
       });
 
-      test('sheets round the top edge at 12 and keep the bottom sharp', () {
+      test('sheets round the top edge at 22 and keep the bottom sharp', () {
         final radius = _radiusOf(
           theme.bottomSheetTheme.shape as OutlinedBorder?,
         );
-        expect(radius.topLeft, const Radius.circular(12));
-        expect(radius.topRight, const Radius.circular(12));
+        expect(radius.topLeft, const Radius.circular(22));
+        expect(radius.topRight, const Radius.circular(22));
         expect(radius.bottomLeft, Radius.zero);
         expect(radius.bottomRight, Radius.zero);
       });
 
       // P7-U04 (Q10).
-      test('dialogs take the control radius, 8', () {
-        expect(_radiusOf(theme.dialogTheme.shape as OutlinedBorder?), control);
+      test('dialogs take the dialog radius, 18', () {
+        expect(_radiusOf(theme.dialogTheme.shape as OutlinedBorder?), dialog);
       });
 
-      test('snackbars take the control radius, 8', () {
+      test('snackbars take the snackbar radius, 14', () {
         expect(
           _radiusOf(theme.snackBarTheme.shape as OutlinedBorder?),
-          control,
+          snackBar,
         );
       });
 

@@ -8,6 +8,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/services/menu/week_review/week_review_service.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -81,8 +82,13 @@ class _WeekReviewSheetState extends State<WeekReviewSheet> {
               child: ListView(
                 shrinkWrap: true,
                 children: [
-                  for (final dinner in widget.card.dinners)
-                    _row(context, dinner),
+                  ButlerySheetCard(
+                    margin: false,
+                    rows: [
+                      for (final dinner in widget.card.dinners)
+                        _row(context, dinner),
+                    ],
+                  ),
                 ],
               ),
             ),

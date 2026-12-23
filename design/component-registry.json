@@ -62,8 +62,8 @@
     },
     {
       "kitClass": "b-stepper",
-      "widget": "PortionScaler",
-      "path": "lib/widgets/common/input/portion_scaler.dart"
+      "widget": "PortionScaler / BoxedStepper",
+      "path": "lib/widgets/common/input/"
     },
     {
       "kitClass": "b-dialog",
@@ -112,8 +112,8 @@
     },
     {
       "kitClass": "b-card-surface",
-      "widget": "ButleryCardSurface",
-      "path": "lib/widgets/common/surfaces/butlery_card_surface.dart"
+      "widget": "ButleryCardSurface / ButlerySheetCard / ButlerySheetListCard",
+      "path": "lib/widgets/common/"
     },
     {
       "kitClass": "b-btn-provider",

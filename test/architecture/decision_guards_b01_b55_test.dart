@@ -49,13 +49,20 @@ void main() {
     expect((space['layoutMargin'] as Map)['360-430'], 16);
   });
 
-  test('B-38 radieskalan är 0 · 2 · 8 · 12 · 999', () {
+  // Malin 2026-12-23 (U-12 to U-19) adds the radii of the button (10), field
+  // (12), short message (14), dialog (18) and sheet (22) beside B-38's scale.
+  test('B-38 radieskalan är 0 · 2 · 8 · 12 · 999 och U-raderna', () {
     final radius = (tokens['space'] as Map)['radius'] as Map;
     expect(radius, {
       'sharp': 0,
       'knob': 2,
       'control': 8,
       'card': 12,
+      'button': 10,
+      'field': 12,
+      'snackbar': 14,
+      'dialog': 18,
+      'sheet': 22,
       'pill': 999,
     });
   });

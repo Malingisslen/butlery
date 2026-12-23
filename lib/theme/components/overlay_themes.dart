@@ -50,8 +50,8 @@ class OverlayThemes {
   }
 
   /// A popup menu opens on surface.base, which is what its press fill
-  /// assumes (press_fill_menu_test), with the dialog's edge and radius and no
-  /// shadow, so the dark menu has an edge against the dark page.
+  /// assumes (press_fill_menu_test), with an edge and no shadow, so the dark
+  /// menu has an edge against the dark page.
   static PopupMenuThemeData popupMenuTheme(ColorScheme cs) {
     return PopupMenuThemeData(
       color: cs.surface,
@@ -64,6 +64,49 @@ class OverlayThemes {
         ),
       ),
       textStyle: AppTextStyles.bodyMedium.copyWith(color: cs.onSurface),
+    );
+  }
+
+  /// The clock face (U-21): a white dial in a box that looks like every other
+  /// dialog.
+  static TimePickerThemeData timePickerTheme(ColorScheme cs) {
+    final card = ModeColors.of(cs.brightness).surfaceCard;
+    Color selected(Set<WidgetState> states, Color on, Color off) =>
+        states.contains(WidgetState.selected) ? on : off;
+    final dark = cs.brightness == Brightness.dark;
+    // Dark mode's selected container is the card colour, so the chosen number
+    // box takes the ink fill there.
+    final chosenBox = dark ? cs.primary : cs.primaryContainer;
+    return TimePickerThemeData(
+      backgroundColor: cs.surface,
+      elevation: 12,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(
+          Radius.circular(AppDimensions.radiusDialog),
+        ),
+      ),
+      helpTextStyle: AppTextStyles.dialogTitle.copyWith(color: cs.onSurface),
+      dialBackgroundColor: card,
+      dialHandColor: cs.primary,
+      dialTextColor: WidgetStateColor.resolveWith(
+        (states) => selected(states, cs.onPrimary, cs.onSurface),
+      ),
+      hourMinuteColor: WidgetStateColor.resolveWith(
+        (states) => selected(states, chosenBox, Colors.transparent),
+      ),
+      hourMinuteTextColor: WidgetStateColor.resolveWith(
+        (states) => selected(
+          states,
+          dark ? cs.onPrimary : cs.onSurface,
+          cs.onSurfaceVariant,
+        ),
+      ),
+      hourMinuteShape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(
+          Radius.circular(AppDimensions.radiusField),
+        ),
+      ),
+      entryModeIconColor: cs.onSurface,
     );
   }
 }

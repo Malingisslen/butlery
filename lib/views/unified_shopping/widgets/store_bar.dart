@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/dialogs/dialog_factory.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/shopping_store.dart';
@@ -117,37 +118,42 @@ class StorePickerSheet extends StatelessWidget {
             child: ListView(
               shrinkWrap: true,
               children: [
-                for (final store in viewModel.shoppingStores)
-                  ButleryItemRow(
-                    title: store.name,
-                    selected: store.id == active?.id,
-                    showCheck: true,
-                    onTap: () async {
-                      final navigator = Navigator.of(context);
-                      await viewModel.selectStore(store.id);
-                      navigator.pop();
-                    },
-                    trailing: AppIconButton(
-                      semanticLabel: context.l10n.shoppingStoreDeleteConfirm,
-                      icon: ButleryIcons.close,
-                      onPressed: () => _delete(context, store),
+                ButlerySheetCard(
+                  rows: [
+                    for (final store in viewModel.shoppingStores)
+                      ButleryItemRow(
+                        title: store.name,
+                        selected: store.id == active?.id,
+                        showCheck: true,
+                        onTap: () async {
+                          final navigator = Navigator.of(context);
+                          await viewModel.selectStore(store.id);
+                          navigator.pop();
+                        },
+                        trailing: AppIconButton(
+                          semanticLabel:
+                              context.l10n.shoppingStoreDeleteConfirm,
+                          icon: ButleryIcons.close,
+                          onPressed: () => _delete(context, store),
+                        ),
+                      ),
+                    ButleryItemRow(
+                      title: context.l10n.shoppingStoreNone,
+                      subtitle: context.l10n.shoppingStoreNoneSubtitle,
+                      selected: active == null,
+                      showCheck: true,
+                      onTap: () async {
+                        final navigator = Navigator.of(context);
+                        await viewModel.selectStore(null);
+                        navigator.pop();
+                      },
                     ),
-                  ),
-                ButleryItemRow(
-                  title: context.l10n.shoppingStoreNone,
-                  subtitle: context.l10n.shoppingStoreNoneSubtitle,
-                  selected: active == null,
-                  showCheck: true,
-                  onTap: () async {
-                    final navigator = Navigator.of(context);
-                    await viewModel.selectStore(null);
-                    navigator.pop();
-                  },
-                ),
-                ButleryItemRow(
-                  title: context.l10n.shoppingStoreAdd,
-                  leadingIcon: ButleryIcons.plus,
-                  onTap: () => _add(context),
+                    ButleryItemRow(
+                      title: context.l10n.shoppingStoreAdd,
+                      leadingIcon: ButleryIcons.plus,
+                      onTap: () => _add(context),
+                    ),
+                  ],
                 ),
               ],
             ),

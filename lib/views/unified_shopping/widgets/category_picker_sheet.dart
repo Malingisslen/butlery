@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -46,25 +47,29 @@ class CategoryPickerSheet extends StatelessWidget {
             ),
           ),
           Flexible(
-            child: ListView.builder(
-              shrinkWrap: true,
-              itemCount: ShoppingCategory.all.length,
-              itemBuilder: (context, index) {
-                final category = ShoppingCategory.all[index];
-                final isSelected = category == currentCategory;
-                final color = ShoppingListContentWidget.getCategoryColor(
-                  context,
-                  category,
-                );
+            child: ButlerySheetListCard(
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: ShoppingCategory.all.length,
+                itemBuilder: (context, index) {
+                  final category = ShoppingCategory.all[index];
+                  final isSelected = category == currentCategory;
+                  final color = ShoppingListContentWidget.getCategoryColor(
+                    context,
+                    category,
+                  );
 
-                return ButleryItemRow(
-                  leading: ButlerySwatch(color: color),
-                  title: ShoppingCategory.displayName(category),
-                  selected: isSelected,
-                  showCheck: true,
-                  onTap: isSelected ? null : () => onCategorySelected(category),
-                );
-              },
+                  return ButleryItemRow(
+                    leading: ButlerySwatch(color: color),
+                    title: ShoppingCategory.displayName(category),
+                    selected: isSelected,
+                    showCheck: true,
+                    onTap: isSelected
+                        ? null
+                        : () => onCategorySelected(category),
+                  );
+                },
+              ),
             ),
           ),
         ],

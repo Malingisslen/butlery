@@ -107,6 +107,8 @@ class ComponentThemes {
       OverlayThemes.tooltipTheme(cs);
   static PopupMenuThemeData popupMenuTheme(ColorScheme cs) =>
       OverlayThemes.popupMenuTheme(cs);
+  static TimePickerThemeData timePickerTheme(ColorScheme cs) =>
+      OverlayThemes.timePickerTheme(cs);
 
   // Named styles (accept ColorScheme)
   static ButtonStyle primaryButtonStyle(ColorScheme cs) =>

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/stored_display_name.dart';
 import 'package:butlery/models/cooking/cooking_session.dart';
@@ -64,12 +65,23 @@ class _HouseholdSheet extends StatelessWidget {
           if (byRecipe.isNotEmpty) ...[
             const SizedBox(height: AppDimensions.space16),
             _Heading(l10n.cookingNowEyebrow),
-            for (final group in byRecipe.values) _CookingTile(sessions: group),
+            ButlerySheetCard(
+              margin: false,
+              rows: [
+                for (final group in byRecipe.values)
+                  _CookingTile(sessions: group),
+              ],
+            ),
           ],
           if (online.isNotEmpty) ...[
             const SizedBox(height: AppDimensions.space16),
             _Heading(l10n.familyPresenceTitle),
-            for (final p in online) _OnlineTile(profile: p),
+            ButlerySheetCard(
+              margin: false,
+              rows: [
+                for (final p in online) _OnlineTile(profile: p),
+              ],
+            ),
           ],
         ],
       ),

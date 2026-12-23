@@ -25672,4 +25672,12 @@ class AppLocalizationsSv extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String datePickerConfirm(String date) {
+    return 'Välj $date';
+  }
+
+  @override
+  String get timePickerConfirm => 'Välj';
 }

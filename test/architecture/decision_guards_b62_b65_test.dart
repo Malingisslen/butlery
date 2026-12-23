@@ -18,9 +18,12 @@ String _source(String path) {
 }
 
 void main() {
-  group('B-62 fält och knappar är 40 px men träffytan är 48 dp', () {
+  // Malin 2026-12-23 (U-18) draws buttons 46 high; fields and the round icon
+  // discs keep B-62's 40.
+  group('B-62 fält är 40 px, knappar 46 (U-18), träffytan 48 dp', () {
     test('måtten är de beslutade', () {
       expect(AppDimensions.controlVisualHeight, 40);
+      expect(AppDimensions.buttonVisualHeight, 46);
       expect(AppDimensions.fieldVisualPaddingY, 8);
       expect(AppDimensions.fieldTapPad, 4);
     });
@@ -33,15 +36,18 @@ void main() {
     });
 
     test('knappar och fält läser höjden ur AppDimensions', () {
-      // One read per button theme (elevated, filled, outlined, text, the
-      // hero style and the round icon button's disc), so a single button
-      // drifting to its own height is caught.
+      // One read per button theme (elevated, filled, outlined, text and the
+      // hero style), and one for the round icon button's disc, so a single
+      // button drifting to its own height is caught.
+      final buttons = _source('lib/theme/components/button_themes.dart');
       expect(
-        'AppDimensions.controlVisualHeight'
-            .allMatches(_source('lib/theme/components/button_themes.dart'))
-            .length,
-        6,
-        reason: 'B-62: en knapp ritar inte längre med det delade måttet',
+        'AppDimensions.buttonVisualHeight'.allMatches(buttons).length,
+        5,
+        reason: 'U-18: en knapp ritar inte längre med det delade måttet',
+      );
+      expect(
+        'AppDimensions.controlVisualHeight'.allMatches(buttons).length,
+        1,
       );
       expect(
         'AppDimensions.fieldVisualPaddingY'

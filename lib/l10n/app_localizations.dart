@@ -38968,6 +38968,18 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{count, plural, =1{Lagat 1 gång} other{Lagat {count} ggr}}'**
   String recipeCookedTimesShort(int count);
+
+  /// The button of the date picker sheet, naming the chosen day
+  ///
+  /// In sv, this message translates to:
+  /// **'Välj {date}'**
+  String datePickerConfirm(String date);
+
+  /// The confirm button of the clock face
+  ///
+  /// In sv, this message translates to:
+  /// **'Välj'**
+  String get timePickerConfirm;
 }
 
 class _AppLocalizationsDelegate

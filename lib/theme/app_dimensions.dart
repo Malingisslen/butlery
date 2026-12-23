@@ -31,8 +31,8 @@ class AppDimensions {
   /// The canonical radius scale.
   /// sharp 0 — editorial surfaces (tables, calendar, step cards)
   /// knob 2 — the wordmark's saffron knob and thin bars/indicators
-  /// control 8 — buttons, fields, trays
-  /// card 12 — cards and sheets
+  /// control 8 — trays and small controls
+  /// card 12 — cards
   /// pill 999 — chips, avatars, status pills
   /// Source: tokens.json space.radius and $radiusNote.
   static const double radiusSharp = 0.0;
@@ -40,6 +40,16 @@ class AppDimensions {
   static const double radiusControl = 8.0;
   static const double radiusCard = 12.0;
   static const double radiusPill = 999.0;
+
+  /// Malin 2026-12-23 (U-12 to U-19): tokens.json space.radius.
+  static const double radiusButton = 10.0;
+  static const double radiusField = 12.0;
+  static const double radiusSnackBar = 14.0;
+  static const double radiusDialog = 18.0;
+  static const double radiusSheet = 22.0;
+
+  /// The drawn height of a button (U-18), tokens.json controls.button.minHeight.
+  static const double buttonVisualHeight = 46.0;
 
   /// Hem only (HM-15, HM-22, HM-26): the cards and the search field Malin
   /// approved 2026-12-22 are drawn with their own corners.
@@ -233,8 +243,8 @@ class AppDimensions {
   /// Minimum touch target size (Material Design requirement)
   static const double minTouchTarget = 48.0;
 
-  /// Drawn height of a button and of a text field, as the sketch draws them
-  /// (B-62). The 48 dp touch target (B-03) is kept by padding the hit area,
+  /// Drawn height of the controls that did not move to the button height of
+  /// U-18 (B-62). The 48 dp touch target (B-03) is kept by padding the hit area,
   /// not by drawing the control that tall.
   static const double controlVisualHeight = 40.0;
   static const double fieldVisualPaddingY = 8.0;

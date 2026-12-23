@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/input/butlery_pickers.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/viewmodels/notifications/reminder_settings_viewmodel.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
@@ -75,14 +76,14 @@ class _ReminderSettingsSectionState extends State<ReminderSettingsSection> {
 
   Future<void> _pickTime() async {
     final vm = _vm!;
-    final picked = await showTimePicker(
-      context: context,
+    final picked = await showButleryTimePicker(
+      context,
       initialTime: TimeOfDay(
         hour: vm.settings.hour,
         minute: vm.settings.minute,
       ),
-      switchToInputEntryModeIcon: const ButleryIcon(ButleryIcons.pencil),
-      switchToTimerEntryModeIcon: const ButleryIcon(ButleryIcons.clock),
+      keyboardIcon: const ButleryIcon(ButleryIcons.pencil),
+      dialIcon: const ButleryIcon(ButleryIcons.clock),
     );
     if (picked != null) await vm.setTime(picked.hour, picked.minute);
   }

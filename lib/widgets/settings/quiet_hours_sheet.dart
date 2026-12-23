@@ -8,6 +8,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/input/butlery_pickers.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
@@ -78,11 +79,11 @@ class _QuietHoursSheetState extends State<_QuietHoursSheet> {
   }
 
   Future<void> _pick({required bool isStart}) async {
-    final picked = await showTimePicker(
-      context: context,
+    final picked = await showButleryTimePicker(
+      context,
       initialTime: (isStart ? _start : _end) ?? _defaultStart,
-      switchToInputEntryModeIcon: const ButleryIcon(ButleryIcons.pencil),
-      switchToTimerEntryModeIcon: const ButleryIcon(ButleryIcons.clock),
+      keyboardIcon: const ButleryIcon(ButleryIcons.pencil),
+      dialIcon: const ButleryIcon(ButleryIcons.clock),
     );
     if (picked == null || !mounted) return;
     _set(isStart ? picked : _start, isStart ? _end : picked);

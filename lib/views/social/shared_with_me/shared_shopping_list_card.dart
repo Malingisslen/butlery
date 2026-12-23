@@ -1,6 +1,7 @@
 // lib/views/social/shared_with_me/shared_shopping_list_card.dart
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/shared_content/shared_content_coordinator_viewmodel.dart';
@@ -122,21 +123,21 @@ class SharedShoppingListCard {
 
         // Items list
         Expanded(
-          child: ListView.builder(
+          child: ListView(
             controller: scrollController,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppDimensions.space16,
-            ),
-            itemCount: 1,
-            itemBuilder: (context, index) {
-              return ButleryItemRow(
-                padded: false,
-                leadingIcon: ButleryIcons.shoppingCart,
-                title: context.l10n.shoppingItemCountText(
-                  sharedShoppingList.itemCount,
-                ),
-              );
-            },
+            children: [
+              ButlerySheetCard(
+                rows: [
+                  ButleryItemRow(
+                    padded: false,
+                    leadingIcon: ButleryIcons.shoppingCart,
+                    title: context.l10n.shoppingItemCountText(
+                      sharedShoppingList.itemCount,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
 

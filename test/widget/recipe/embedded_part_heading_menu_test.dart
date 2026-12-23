@@ -212,13 +212,13 @@ void main() {
 
       await openMenu(tester);
 
-      final item = tester.widget<PopupMenuItem<Object?>>(
+      final row = tester.widget<InkWell>(
         find.ancestor(
           of: find.text('Uppdatera från originalet'),
-          matching: find.byWidgetPredicate((w) => w is PopupMenuItem),
+          matching: find.byType(InkWell),
         ),
       );
-      expect(item.enabled, isFalse);
+      expect(row.onTap, isNull);
     });
 
     menuTest('is enabled when the original is loaded', (tester) async {
@@ -227,13 +227,13 @@ void main() {
 
       await openMenu(tester);
 
-      final item = tester.widget<PopupMenuItem<Object?>>(
+      final row = tester.widget<InkWell>(
         find.ancestor(
           of: find.text('Uppdatera från originalet'),
-          matching: find.byWidgetPredicate((w) => w is PopupMenuItem),
+          matching: find.byType(InkWell),
         ),
       );
-      expect(item.enabled, isTrue);
+      expect(row.onTap, isNotNull);
     });
 
     menuTest('an unchanged original says it is up to date and changes '

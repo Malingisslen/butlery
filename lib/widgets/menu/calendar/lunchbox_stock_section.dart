@@ -5,6 +5,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -101,20 +102,24 @@ class LunchboxStockSection extends StatelessWidget {
             l10n.lunchboxStockHeading,
           ),
         ),
-        for (final box in boxes)
-          ButleryItemRow(
-            key: ValueKey('lunchbox-stock-${box.id}'),
-            leadingIcon: mealBoxIcon(box.location),
-            title: box.recipeTitle,
-            titleMaxLines: 2,
-            emphasised: true,
-            subtitle: box.location == MealBoxLocation.freezer
-                ? l10n.mealBoxLunchSubtitleFreezer(box.remaining)
-                : l10n.mealBoxLunchSubtitleFridge(box.remaining),
-            selected: box.id == chosen?.id,
-            showCheck: true,
-            onTap: () => onSelect(box),
-          ),
+        ButlerySheetCard(
+          rows: [
+            for (final box in boxes)
+              ButleryItemRow(
+                key: ValueKey('lunchbox-stock-${box.id}'),
+                leadingIcon: mealBoxIcon(box.location),
+                title: box.recipeTitle,
+                titleMaxLines: 2,
+                emphasised: true,
+                subtitle: box.location == MealBoxLocation.freezer
+                    ? l10n.mealBoxLunchSubtitleFreezer(box.remaining)
+                    : l10n.mealBoxLunchSubtitleFridge(box.remaining),
+                selected: box.id == chosen?.id,
+                showCheck: true,
+                onTap: () => onSelect(box),
+              ),
+          ],
+        ),
         if (loading && boxes.isEmpty)
           muted(l10n.mealBoxesLoading, const ValueKey('lunchbox-stock-loading'))
         else if (failed && boxes.isEmpty)

@@ -3,7 +3,7 @@
 /// **UI Redesign:**
 /// - Bottom Nav: Primary background
 /// - Tab Bar: the saffron plate line under the selected word
-/// - Dialogs/Sheets: Surface
+/// - Dialogs/Sheets: the page colour, no edge
 
 import 'package:flutter/material.dart';
 import 'package:butlery/theme/app_colors.dart';
@@ -93,32 +93,32 @@ class NavigationThemes {
     );
   }
 
-  /// The surface of a layer over the page, a dialog or a sheet. Light stays
-  /// paper; dark steps up to surface.raised, since the dark base is also the
-  /// page and a layer in the same tone has no edge to find.
-  static Color _layerSurface(ColorScheme cs) => cs.brightness == Brightness.dark
-      ? cs.surfaceContainerHighest
-      : cs.surface;
+  /// The surface of a layer over the page, a dialog or a sheet: the page's
+  /// own colour in both modes (Malin 2026-12-23, small views follow the large
+  /// ones), so the white cards and fields inside read as they do on a page.
+  /// The scrim and the shadow separate the layer from what is under it.
+  static Color _layerSurface(ColorScheme cs) => cs.surface;
 
-  /// Dialog theme
-  ///
-  /// Corners take the control radius, 8: the drawn dialog box has
-  /// border-radius 8px (tokens.json space.radius.control).
-  /// Background is paper in light mode and surface.raised in dark mode.
-  /// The scrim and a 1 px edge in border-control separate the layer from
-  /// the page. Dialogs
-  /// must NOT hand-override shape/background (BUT-1237): the theme is the
-  /// single source.
+  static Color _layerShadow(ColorScheme cs) =>
+      (cs.brightness == Brightness.dark ? Colors.black : AppColors.forestGreen)
+          .withValues(alpha: _layerShadowAlpha);
+
+  static const double _layerShadowAlpha = 0.3;
+  static const double _layerElevation = 12;
+
+  /// Dialog theme: no edge, radius 18, a soft shadow (U-12). Dialogs must NOT
+  /// hand-override shape/background (BUT-1237): the theme is the single
+  /// source.
   static DialogThemeData dialogTheme(ColorScheme cs) {
     return DialogThemeData(
       backgroundColor: _layerSurface(cs),
       barrierColor: cs.scrim,
-      elevation: 0,
+      elevation: _layerElevation,
+      shadowColor: _layerShadow(cs),
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: cs.outline),
-        borderRadius: const BorderRadius.all(
-          Radius.circular(AppDimensions.radiusControl),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(
+          Radius.circular(AppDimensions.radiusDialog),
         ),
       ),
       titleTextStyle: AppTextStyles.dialogTitle.copyWith(
@@ -130,28 +130,21 @@ class NavigationThemes {
     );
   }
 
-  /// Bottom sheet theme
+  /// Bottom sheet theme: no edge, top radius 22, a soft shadow (U-13).
   static BottomSheetThemeData bottomSheetTheme(ColorScheme cs) {
     return BottomSheetThemeData(
       backgroundColor: _layerSurface(cs),
-      // Malin 2026-12-08 (Svagare): a soft shadow above the top edge,
-      // ink green, on top of the scrim and the border-control edge.
-      elevation: 0,
+      elevation: _layerElevation,
       surfaceTintColor: Colors.transparent,
-      shadowColor:
-          (cs.brightness == Brightness.dark
-                  ? Colors.black
-                  : AppColors.forestGreen)
-              .withValues(alpha: 0.14),
+      shadowColor: _layerShadow(cs),
       // The bottom edge meets the screen edge and stays sharp.
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: cs.outline),
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppDimensions.radiusCard),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppDimensions.radiusSheet),
         ),
       ),
       modalBackgroundColor: _layerSurface(cs),
-      modalElevation: 3,
+      modalElevation: _layerElevation,
       modalBarrierColor: cs.scrim,
       // On a wide screen every sheet keeps one column.
       constraints: const BoxConstraints(

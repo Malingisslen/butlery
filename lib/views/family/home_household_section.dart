@@ -73,88 +73,86 @@ class HomeHouseholdSheet extends StatelessWidget {
     final vm = context.watch<HomeHouseholdViewModel>();
     final l10n = context.l10n;
     final cs = Theme.of(context).colorScheme;
-    final margin = AppDimensions.layoutMarginOf(context);
-    final sidePadding = EdgeInsets.symmetric(horizontal: margin);
     final errorText = switch (vm.choiceError) {
       HomeChoiceError.failed => l10n.homeHouseholdChangeFailed,
       HomeChoiceError.gone => l10n.homeHouseholdGone,
       null => null,
     };
 
-    return TitledListSheet(
-      title: l10n.homeHouseholdSheetTitle,
-      emptyText: '',
-      rows: [
-        Padding(
-          padding: sidePadding.copyWith(bottom: AppDimensions.space8),
-          child: Text(
-            l10n.homeHouseholdSheetHint,
-            style: AppTextStyles.bodySmall.copyWith(color: cs.onSurfaceVariant),
-          ),
-        ),
-        RadioGroup<String>(
-          groupValue: vm.selectedId,
-          onChanged: (id) {
-            if (id != null) vm.select(id);
-          },
-          child: Column(
-            children: [
-              for (final h in vm.households)
-                ButleryRadioRow<String>(
-                  key: ValueKey('home-household-${h.id}'),
-                  value: h.id,
-                  title: h.name,
-                  enabled: !vm.isSaving,
-                  subtitle: vm.hasSharedWeek(h)
-                      ? l10n.homeHouseholdSharedWeek
-                      : l10n.homeHouseholdNoSharedWeek,
-                ),
-            ],
-          ),
-        ),
-        if (vm.showCopyNote)
+    // The sheet's own padding gives the side margin.
+    return RadioGroup<String>(
+      groupValue: vm.selectedId,
+      onChanged: (id) {
+        if (id != null) vm.select(id);
+      },
+      child: TitledListSheet(
+        title: l10n.homeHouseholdSheetTitle,
+        emptyText: '',
+        above: [
           Padding(
-            padding: sidePadding.copyWith(top: AppDimensions.space8),
+            padding: const EdgeInsets.only(bottom: AppDimensions.space8),
             child: Text(
-              l10n.homeHouseholdCopyNote,
-              key: const ValueKey('home-household-copy-note'),
+              l10n.homeHouseholdSheetHint,
               style: AppTextStyles.bodySmall.copyWith(
                 color: cs.onSurfaceVariant,
               ),
             ),
           ),
-        if (errorText != null)
-          Padding(
-            padding: sidePadding.copyWith(top: AppDimensions.space8),
-            child: Semantics(
-              liveRegion: true,
+        ],
+        rows: [
+          for (final h in vm.households)
+            ButleryRadioRow<String>(
+              key: ValueKey('home-household-${h.id}'),
+              value: h.id,
+              title: h.name,
+              enabled: !vm.isSaving,
+              subtitle: vm.hasSharedWeek(h)
+                  ? l10n.homeHouseholdSharedWeek
+                  : l10n.homeHouseholdNoSharedWeek,
+            ),
+        ],
+        below: [
+          if (vm.showCopyNote)
+            Padding(
+              padding: const EdgeInsets.only(top: AppDimensions.space8),
               child: Text(
-                errorText,
-                key: const ValueKey('home-household-error'),
-                style: AppTextStyles.bodySmall.copyWith(color: cs.error),
+                l10n.homeHouseholdCopyNote,
+                key: const ValueKey('home-household-copy-note'),
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: cs.onSurfaceVariant,
+                ),
               ),
             ),
-          ),
-        Padding(
-          padding: sidePadding.copyWith(
-            top: AppDimensions.space16,
-            bottom: AppDimensions.space16,
-          ),
-          child: ActionButtons.primaryButton(
-            context,
-            key: const ValueKey('home-household-confirm'),
-            label: l10n.homeHouseholdChoose,
-            onPressed: vm.canChoose
-                ? () async {
-                    final done = await vm.confirm();
-                    if (done != null && context.mounted) {
-                      Navigator.of(context).pop(done);
+          if (errorText != null)
+            Padding(
+              padding: const EdgeInsets.only(top: AppDimensions.space8),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  errorText,
+                  key: const ValueKey('home-household-error'),
+                  style: AppTextStyles.bodySmall.copyWith(color: cs.error),
+                ),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.only(top: AppDimensions.space16),
+            child: ActionButtons.primaryButton(
+              context,
+              key: const ValueKey('home-household-confirm'),
+              label: l10n.homeHouseholdChoose,
+              onPressed: vm.canChoose
+                  ? () async {
+                      final done = await vm.confirm();
+                      if (done != null && context.mounted) {
+                        Navigator.of(context).pop(done);
+                      }
                     }
-                  }
-                : null,
+                  : null,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

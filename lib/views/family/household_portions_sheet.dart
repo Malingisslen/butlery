@@ -8,8 +8,8 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/input/boxed_stepper.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
-import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:provider/provider.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -20,7 +20,6 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/user_profile_viewmodel.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 
 /// Opens the sheet. A drag down leaves the stored value as it was; only Klar
@@ -123,44 +122,34 @@ class _PortionsContent extends StatelessWidget {
             style: AppTextStyles.bodySmall.copyWith(color: cs.onSurfaceVariant),
           ),
           const SizedBox(height: AppDimensions.space16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              AppIconButton(
-                // Below 1 goes back to null, each recipe's own portions.
-                onPressed: size == null
-                    ? null
-                    : () => viewModel.updateHouseholdSize(
-                        size <= UserProfile.minHouseholdSize ? null : size - 1,
-                      ),
-                icon: ButleryIcons.minus,
-                semanticLabel: l10n.a11yDecreaseHouseholdSize,
+          Center(
+            child: BoxedStepper(
+              fewerLabel: l10n.a11yDecreaseHouseholdSize,
+              moreLabel: l10n.a11yIncreaseHouseholdSize,
+              // Below 1 goes back to null, each recipe's own portions.
+              onFewer: size == null
+                  ? null
+                  : () => viewModel.updateHouseholdSize(
+                      size <= UserProfile.minHouseholdSize ? null : size - 1,
+                    ),
+              onMore: (size != null && size >= UserProfile.maxHouseholdSize)
+                  ? null
+                  : () => viewModel.updateHouseholdSize((size ?? 0) + 1),
+              value: Text(
+                size?.toString() ?? l10n.householdSizeRecipeDefault,
+                textAlign: TextAlign.center,
+                style:
+                    (size == null
+                            ? AppTextStyles.titleMedium
+                            : AppTextStyles.statNumber)
+                        .copyWith(
+                          color: size == null
+                              ? cs.onSurfaceVariant
+                              : cs.onSurface,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
               ),
-              Expanded(
-                child: Text(
-                  size?.toString() ?? l10n.householdSizeRecipeDefault,
-                  textAlign: TextAlign.center,
-                  style:
-                      (size == null
-                              ? AppTextStyles.titleMedium
-                              : AppTextStyles.statNumber)
-                          .copyWith(
-                            color: size == null
-                                ? cs.onSurfaceVariant
-                                : cs.onSurface,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                ),
-              ),
-              AppIconButton(
-                onPressed:
-                    (size != null && size >= UserProfile.maxHouseholdSize)
-                    ? null
-                    : () => viewModel.updateHouseholdSize((size ?? 0) + 1),
-                icon: ButleryIcons.plus,
-                semanticLabel: l10n.a11yIncreaseHouseholdSize,
-              ),
-            ],
+            ),
           ),
           if (size != null)
             Align(

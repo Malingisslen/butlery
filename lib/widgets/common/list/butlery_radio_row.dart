@@ -7,10 +7,11 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/widgets/common/butlery_control_focus.dart';
 import 'package:butlery/widgets/common/list/hairline_tile.dart';
 
-class ButleryRadioRow<T> extends StatelessWidget {
+class ButleryRadioRow<T> extends StatelessWidget with ButleryFullBleedRow {
   const ButleryRadioRow({
     required this.title,
     required this.value,

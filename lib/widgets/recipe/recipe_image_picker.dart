@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart' show ImageSource;
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -9,7 +10,6 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/recipe_form_viewmodel.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 
@@ -67,25 +67,27 @@ class RecipeImagePicker {
                 style: AppTextStyles.titleMedium,
               ),
             ),
-            const ButleryDivider(spacing: 1),
-            ButleryItemRow(
-              leadingIcon: ButleryIcons.camera,
-              title: context.l10n.imageTakePhoto,
-              subtitle: context.l10n.imageUseCamera,
-              onTap: () => Navigator.pop(context, 'camera'),
+            ButlerySheetCard(
+              rows: [
+                ButleryItemRow(
+                  leadingIcon: ButleryIcons.camera,
+                  title: context.l10n.imageTakePhoto,
+                  subtitle: context.l10n.imageUseCamera,
+                  onTap: () => Navigator.pop(context, 'camera'),
+                ),
+                ButleryItemRow(
+                  leadingIcon: ButleryIcons.image,
+                  title: context.l10n.imageFromGallery,
+                  subtitle: viewModel.canAddMoreImages
+                      ? context.l10n.imageSelectUpTo(
+                          RecipeFormViewModel.maxImages -
+                              viewModel.imageUrls.length,
+                        )
+                      : context.l10n.imageSelectFromGallery,
+                  onTap: () => Navigator.pop(context, 'gallery'),
+                ),
+              ],
             ),
-            ButleryItemRow(
-              leadingIcon: ButleryIcons.image,
-              title: context.l10n.imageFromGallery,
-              subtitle: viewModel.canAddMoreImages
-                  ? context.l10n.imageSelectUpTo(
-                      RecipeFormViewModel.maxImages -
-                          viewModel.imageUrls.length,
-                    )
-                  : context.l10n.imageSelectFromGallery,
-              onTap: () => Navigator.pop(context, 'gallery'),
-            ),
-            const ButleryDivider(spacing: 1),
             ButleryItemRow(
               leadingIcon: ButleryIcons.x,
               title: context.l10n.commonCancel,

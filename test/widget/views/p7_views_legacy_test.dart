@@ -182,7 +182,6 @@ void main() {
 
       expect(find.text(_sv.tagAlreadyExists), findsOneWidget);
       expect(_alertNode(), findsOneWidget);
-      expect(find.byTooltip(_sv.commonClose), findsOneWidget);
       expect(find.text('OK'), findsNothing);
     });
   });

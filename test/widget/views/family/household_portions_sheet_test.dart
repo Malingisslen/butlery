@@ -136,7 +136,7 @@ void main() {
       expect(vm.householdSize, isNull, reason: 'precondition: unset profile');
       expect(find.text(sv.householdSizeRecipeDefault), findsOneWidget);
 
-      final plus = find.byTooltip(sv.a11yIncreaseHouseholdSize);
+      final plus = find.bySemanticsLabel(sv.a11yIncreaseHouseholdSize);
       await tester.tap(plus);
       await tester.pump();
       await tester.tap(plus);
@@ -150,7 +150,7 @@ void main() {
       final (vm, _) = register();
       await openSheet(tester);
 
-      await tester.tap(find.byTooltip(sv.a11yIncreaseHouseholdSize));
+      await tester.tap(find.bySemanticsLabel(sv.a11yIncreaseHouseholdSize));
       await tester.pump();
       expect(vm.householdSize, 1);
 
@@ -167,7 +167,7 @@ void main() {
       final (_, userService) = register();
       await openSheet(tester);
 
-      await tester.tap(find.byTooltip(sv.a11yIncreaseHouseholdSize));
+      await tester.tap(find.bySemanticsLabel(sv.a11yIncreaseHouseholdSize));
       await tester.pump();
       await tester.tap(find.text(sv.commonDone));
       await tester.pumpAndSettle();
@@ -197,7 +197,7 @@ void main() {
       userService.failSaves = true;
       await openSheet(tester);
 
-      await tester.tap(find.byTooltip(sv.a11yIncreaseHouseholdSize));
+      await tester.tap(find.bySemanticsLabel(sv.a11yIncreaseHouseholdSize));
       await tester.pump();
       await tester.tap(find.text(sv.commonDone));
       await tester.pumpAndSettle();
@@ -211,7 +211,7 @@ void main() {
       final (_, userService) = register();
       await openSheet(tester);
 
-      await tester.tap(find.byTooltip(sv.a11yIncreaseHouseholdSize));
+      await tester.tap(find.bySemanticsLabel(sv.a11yIncreaseHouseholdSize));
       await tester.pump();
       // The barrier above the sheet.
       await tester.tapAt(const Offset(10, 10));

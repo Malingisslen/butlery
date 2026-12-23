@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
+import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
@@ -38,22 +39,23 @@ Future<RecipeCardAction?> showRecipeActionsSheet(
       children: [
         ButlerySheetHeader(
           title: title,
-          closeLabel: sheetContext.l10n.commonClose,
         ),
         Flexible(
-          child: ListView(
-            shrinkWrap: true,
+          child: SingleChildScrollView(
             padding: ButlerySheetBody.listPadding(),
-            children: [
-              for (final (action, icon, label) in rows)
-                ButleryItemRow(
-                  key: ValueKey('recipe-action-${action.name}'),
-                  title: label,
-                  leadingIcon: icon,
-                  danger: action == RecipeCardAction.delete,
-                  onTap: () => Navigator.of(sheetContext).pop(action),
-                ),
-            ],
+            child: ButleryRowGroup(
+              onCard: true,
+              rows: [
+                for (final (action, icon, label) in rows)
+                  ButleryItemRow(
+                    key: ValueKey('recipe-action-${action.name}'),
+                    title: label,
+                    leadingIcon: icon,
+                    danger: action == RecipeCardAction.delete,
+                    onTap: () => Navigator.of(sheetContext).pop(action),
+                  ),
+              ],
+            ),
           ),
         ),
       ],

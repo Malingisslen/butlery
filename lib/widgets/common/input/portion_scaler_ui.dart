@@ -2,14 +2,12 @@
 
 import 'package:flutter/material.dart';
 import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
-import 'package:butlery/widgets/common/butlery_control_focus.dart';
 import 'package:butlery/widgets/common/buttons/toggle_button_style.dart';
+import 'package:butlery/widgets/common/input/boxed_stepper.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/common/press_fill.dart';
 
 /// UI components for the portion scaler widget.
 ///
@@ -28,7 +26,6 @@ class PortionScalerUI {
     required Animation<double> scaleAnimation,
     required Function(int) onUpdatePortions,
     required VoidCallback onToggleUnitConversion,
-    bool compact = false,
     bool boxed = false,
   }) {
     return Column(
@@ -43,7 +40,6 @@ class PortionScalerUI {
             maxPortions,
             scaleAnimation,
             onUpdatePortions,
-            compact,
             boxed: true,
           )
         else
@@ -54,7 +50,6 @@ class PortionScalerUI {
             maxPortions,
             scaleAnimation,
             onUpdatePortions,
-            compact,
           ),
 
         // Only add gap when status/toggle content follows
@@ -91,15 +86,13 @@ class PortionScalerUI {
     int maxPortions,
     Animation<double> scaleAnimation,
     Function(int) onUpdatePortions,
-    bool compact,
   ) {
     // A Wrap, so the controls move under the label when large text leaves
     // no room beside it. Full width, as the Row was, so a caller's
-    // background still spans the row; the compact scaler sits beside a
-    // heading and takes only the width it needs.
+    // background still spans the row.
     final header = Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: compact ? AppDimensions.space8 : AppDimensions.space16,
+      spacing: AppDimensions.space16,
       children: [
         Text(
           context.l10n.scalerPortionsLabel,
@@ -114,11 +107,10 @@ class PortionScalerUI {
           maxPortions,
           scaleAnimation,
           onUpdatePortions,
-          compact,
         ),
       ],
     );
-    return compact ? header : SizedBox(width: double.infinity, child: header);
+    return SizedBox(width: double.infinity, child: header);
   }
 
   /// Builds the portion control buttons
@@ -128,11 +120,11 @@ class PortionScalerUI {
     int minPortions,
     int maxPortions,
     Animation<double> scaleAnimation,
-    Function(int) onUpdatePortions,
-    bool compact, {
+    Function(int) onUpdatePortions, {
     bool boxed = false,
   }) {
-    final controls = AnimatedBuilder(
+    final l10n = context.l10n;
+    return AnimatedBuilder(
       animation: scaleAnimation,
       builder: (context, child) {
         return Transform.scale(
@@ -142,7 +134,7 @@ class PortionScalerUI {
           child: Semantics(
             container: true,
             explicitChildNodes: true,
-            label: context.l10n.scalerPortionsLabel,
+            label: l10n.scalerPortionsLabel,
             value: '$currentPortions',
             increasedValue: currentPortions < maxPortions
                 ? '${currentPortions + 1}'
@@ -156,189 +148,31 @@ class PortionScalerUI {
             onDecrease: currentPortions > minPortions
                 ? () => onUpdatePortions(currentPortions - 1)
                 : null,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Minus button
-                _buildControlButton(
-                  context,
-                  icon: ButleryIcons.minus,
-                  compact: compact,
-                  boxed: boxed,
-                  onPressed: currentPortions > minPortions
-                      ? () => onUpdatePortions(currentPortions - 1)
-                      : null,
-                ),
-
-                // Current portions. Boxed, the words may wrap: at large text
-                // on a narrow screen the line is wider than the card.
-                _shrinkable(
-                  boxed,
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppDimensions.space12,
-                    ),
-                    child: ExcludeSemantics(
-                      child: Text(
-                        boxed
-                            ? '$currentPortions ${currentPortions == 1 ? context.l10n.recipePortionSingular : '${context.l10n.recipePortionAbbreviation}.'}'
-                            : '$currentPortions',
-                        style:
-                            (boxed
-                                    ? AppTextStyles.bodyBold
-                                    : AppTextStyles.titleLarge)
-                                .copyWith(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurface,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
+            child: BoxedStepper(
+              fewerLabel: l10n.portionDecrease,
+              moreLabel: l10n.portionIncrease,
+              onFewer: currentPortions > minPortions
+                  ? () => onUpdatePortions(currentPortions - 1)
+                  : null,
+              onMore: currentPortions < maxPortions
+                  ? () => onUpdatePortions(currentPortions + 1)
+                  : null,
+              value: ExcludeSemantics(
+                child: Text(
+                  boxed
+                      ? '$currentPortions ${currentPortions == 1 ? l10n.recipePortionSingular : '${l10n.recipePortionAbbreviation}.'}'
+                      : '$currentPortions',
+                  style: AppTextStyles.bodyBold.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
+                  textAlign: TextAlign.center,
                 ),
-
-                // Plus button
-                _buildControlButton(
-                  context,
-                  icon: ButleryIcons.plus,
-                  compact: compact,
-                  boxed: boxed,
-                  onPressed: currentPortions < maxPortions
-                      ? () => onUpdatePortions(currentPortions + 1)
-                      : null,
-                ),
-              ],
+              ),
             ),
           ),
         );
       },
-    );
-    if (!boxed) return controls;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-      ),
-      child: controls,
-    );
-  }
-
-  static Widget _shrinkable(bool shrinks, Widget child) =>
-      shrinks ? Flexible(child: child) : child;
-
-  /// Builds individual control buttons
-  static Widget _buildControlButton(
-    BuildContext context, {
-    required IconData icon,
-    required VoidCallback? onPressed,
-    required bool compact,
-    bool boxed = false,
-  }) {
-    final cs = Theme.of(context).colorScheme;
-    final box = compact
-        ? AppDimensions.compactStepperButton
-        : AppDimensions.minTouchTarget;
-    final label = icon == ButleryIcons.minus
-        ? context.l10n.portionDecrease
-        : context.l10n.portionIncrease;
-    if (boxed) {
-      final radius = BorderRadius.circular(AppDimensions.radiusControl);
-      return Semantics(
-        label: label,
-        button: true,
-        enabled: onPressed != null,
-        child: ButleryControlFocus(
-          child: Material(
-            type: MaterialType.transparency,
-            child: PressFill(
-              surface: PressSurface.raised,
-              child: InkWell(
-                onTap: onPressed,
-                borderRadius: radius,
-                child: SizedBox.square(
-                  dimension: AppDimensions.minTouchTarget,
-                  child: Center(
-                    child: Ink(
-                      width:
-                          AppDimensions.minTouchTarget - AppDimensions.space8,
-                      height:
-                          AppDimensions.minTouchTarget - AppDimensions.space8,
-                      decoration: BoxDecoration(
-                        color: context.modeColors.surfaceCard,
-                        borderRadius: radius,
-                      ),
-                      child: Center(
-                        child: ButleryIcon(
-                          icon,
-                          size: AppDimensions.iconSizeM,
-                          color: onPressed != null
-                              ? cs.onSurface
-                              : cs.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-    return Semantics(
-      label: label,
-      button: true,
-      enabled: onPressed != null,
-      child: ButleryControlFocus(
-        child: Material(
-          type: MaterialType.transparency,
-          child: PressFill(
-            surface: PressSurface.raised,
-            child: InkWell(
-              onTap: onPressed,
-              borderRadius: BorderRadius.zero,
-              child: SizedBox.square(
-                dimension: AppDimensions.minTouchTarget,
-                child: Center(
-                  child: Ink(
-                    width: box,
-                    height: box,
-                    decoration: BoxDecoration(
-                      color: cs.surfaceContainerHighest,
-                    ),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          color: onPressed != null
-                              ? cs.onSurface
-                              : cs.outlineVariant,
-                          width: AppDimensions.borderWidthEmphasis,
-                        ),
-                      ),
-                      child: Align(
-                        alignment: Alignment.center,
-                        child: ButleryIcon(
-                          icon,
-                          size: compact
-                              ? AppDimensions.iconSizeM
-                              : AppDimensions.iconSizeL,
-                          color: onPressed != null
-                              ? cs.onSurface
-                              : cs.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 

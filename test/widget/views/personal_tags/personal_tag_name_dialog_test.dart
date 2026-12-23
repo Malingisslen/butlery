@@ -74,7 +74,7 @@ void main() {
     ),
   );
 
-  testWidgets('opens as a sheet with a close button, never a dialog', (
+  testWidgets('opens as a sheet with no ×, never a dialog', (
     tester,
   ) async {
     await tester.pumpWidget(opener());
@@ -84,7 +84,7 @@ void main() {
     expect(find.byType(BottomSheet), findsOneWidget);
     expect(find.byType(Dialog), findsNothing);
     expect(find.text('Skapa grupp'), findsOneWidget);
-    expect(find.byTooltip('Stäng'), findsOneWidget);
+    expect(find.byTooltip('Stäng'), findsNothing);
 
     await tester.enterText(find.byType(TextField), 'Frukost');
     await tester.tap(find.text('Skapa'));
@@ -92,8 +92,8 @@ void main() {
     expect(find.byType(PersonalTagNameSheet), findsNothing);
   });
 
-  testWidgets('the close button does nothing while the name is being saved, '
-      'and closes the sheet once the save is done', (tester) async {
+  testWidgets('a tap outside does nothing while the name is being saved, '
+      'and the sheet closes once the save is done', (tester) async {
     final saving = Completer<String?>();
     await tester.pumpWidget(
       MaterialApp(
@@ -125,7 +125,7 @@ void main() {
     // The spinner animates for as long as the save is held.
     await tester.pump();
 
-    await tester.tap(find.byTooltip('Stäng'));
+    await tester.tapAt(const Offset(10, 10));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(PersonalTagNameSheet), findsOneWidget);

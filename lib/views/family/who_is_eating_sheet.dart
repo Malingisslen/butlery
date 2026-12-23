@@ -1,3 +1,4 @@
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
@@ -145,27 +146,29 @@ class _WhoIsEatingSheet extends StatelessWidget {
             ),
             const SizedBox(height: AppDimensions.space12),
             Flexible(
-              child: ListView.separated(
-                shrinkWrap: true,
-                // On a phone the app-wide "!" feedback button floats over
-                // this list at the same right edge, so without this inset it
-                // covers a row's checkbox (BUT-2261). The buttons below sit
-                // lower than it and keep the full width.
-                padding: const EdgeInsetsDirectional.only(
-                  end: AppDimensions.minTouchTarget + AppDimensions.space8,
+              child: ButlerySheetListCard(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  // On a phone the app-wide "!" feedback button floats over
+                  // this list at the same right edge, so without this inset it
+                  // covers a row's checkbox (BUT-2261). The buttons below sit
+                  // lower than it and keep the full width.
+                  padding: const EdgeInsetsDirectional.only(
+                    end: AppDimensions.minTouchTarget + AppDimensions.space8,
+                  ),
+                  itemCount: vm.roster.length,
+                  separatorBuilder: (_, _) => const ButleryDivider(spacing: 1),
+                  itemBuilder: (_, i) {
+                    final member = vm.roster[i];
+                    final selected = vm.isSelected(member.memberId);
+                    return DinerToggleRow(
+                      member: member,
+                      initials: initials[i],
+                      selected: selected,
+                      onTap: () => vm.toggle(member.memberId),
+                    );
+                  },
                 ),
-                itemCount: vm.roster.length,
-                separatorBuilder: (_, _) => const ButleryDivider(spacing: 1),
-                itemBuilder: (_, i) {
-                  final member = vm.roster[i];
-                  final selected = vm.isSelected(member.memberId);
-                  return DinerToggleRow(
-                    member: member,
-                    initials: initials[i],
-                    selected: selected,
-                    onTap: () => vm.toggle(member.memberId),
-                  );
-                },
               ),
             ),
             const SizedBox(height: AppDimensions.space16),

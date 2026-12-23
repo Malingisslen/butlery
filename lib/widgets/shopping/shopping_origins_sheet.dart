@@ -9,6 +9,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart' show DayOfWeek;
@@ -58,20 +59,23 @@ class ShoppingOriginsSheet extends StatelessWidget {
               name,
               origins.dishCount,
             ),
-            closeLabel: l10n.commonClose,
           ),
           const SizedBox(height: AppDimensions.space8),
-          for (final entry in origins.entries)
-            ButleryItemRow(
-              title: entry.recipeName,
-              subtitle: _when(context, l10n, entry),
-              trailing: _amount(entry.amount, entry.unit),
-            ),
-          for (final extra in origins.extraAmounts)
-            ButleryItemRow(
-              title: l10n.shoppingOriginsExtraAmount,
-              trailing: _amount(extra.amount, extra.unit),
-            ),
+          ButlerySheetCard(
+            rows: [
+              for (final entry in origins.entries)
+                ButleryItemRow(
+                  title: entry.recipeName,
+                  subtitle: _when(context, l10n, entry),
+                  trailing: _amount(entry.amount, entry.unit),
+                ),
+              for (final extra in origins.extraAmounts)
+                ButleryItemRow(
+                  title: l10n.shoppingOriginsExtraAmount,
+                  trailing: _amount(extra.amount, extra.unit),
+                ),
+            ],
+          ),
           if (origins.more > 0)
             Padding(
               padding: const EdgeInsets.symmetric(

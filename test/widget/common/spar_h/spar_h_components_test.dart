@@ -26,19 +26,13 @@ Future<void> _pumpHome(WidgetTester tester, Widget Function(BuildContext) b) {
 
 void main() {
   group('ButlerySheetHeader', () {
-    testWidgets('the × closes the sheet and is named for what it closes', (
-      tester,
-    ) async {
-      final handle = tester.ensureSemantics();
+    testWidgets('draws no ×; the sheet closes on the scrim', (tester) async {
       await _pumpHome(
         tester,
         (context) => TextButton(
           onPressed: () => showButlerySheet<void>(
             context: context,
-            builder: (_) => const ButlerySheetHeader(
-              title: 'Näringsvärden',
-              closeLabel: 'Stäng näringsvärden',
-            ),
+            builder: (_) => const ButlerySheetHeader(title: 'Näringsvärden'),
           ),
           child: const Text('open'),
         ),
@@ -46,19 +40,10 @@ void main() {
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
       expect(find.text('Näringsvärden'), findsOneWidget);
-      expect(find.bySemanticsLabel('Stäng näringsvärden'), findsOneWidget);
-      await tester.tap(find.byType(ButleryCloseButton));
+      expect(find.byType(ButleryCloseButton), findsNothing);
+      await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
       expect(find.text('Näringsvärden'), findsNothing);
-      handle.dispose();
-    });
-
-    testWidgets('without a closeLabel it draws no ×', (tester) async {
-      await _pumpHome(
-        tester,
-        (_) => const ButlerySheetHeader(title: 'Titel'),
-      );
-      expect(find.byType(ButleryCloseButton), findsNothing);
     });
   });
 
@@ -193,7 +178,7 @@ void main() {
           ],
         ),
       );
-      await tester.tap(find.byType(PopupMenuButton<String>));
+      await tester.tap(find.byType(ButleryMenu<String>));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Ta bort'));
       await tester.pumpAndSettle();

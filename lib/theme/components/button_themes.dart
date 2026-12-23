@@ -48,8 +48,8 @@ final WidgetStateProperty<Color?> _noFocusTint =
       return null;
     });
 
-const BorderRadius _controlRadius = BorderRadius.all(
-  Radius.circular(AppDimensions.radiusControl),
+const BorderRadius _buttonRadius = BorderRadius.all(
+  Radius.circular(AppDimensions.radiusButton),
 );
 
 /// Icon-button overlay only (B83-1 = A, BUT-2183):
@@ -160,8 +160,8 @@ WidgetStateProperty<Color?> _withDisabled(Color enabled, Color disabled) {
 /// Button-specific theme configurations.
 /// All methods accept [ColorScheme] for dark/light mode awareness.
 ///
-/// Radius: every button takes the control radius, 8 (tokens.json
-/// space.radius.control). The
+/// Radius and height: every button takes radius.button, 10, and is drawn 46
+/// high (U-18). The
 /// FAB and the extended FAB keep their square shape: no canonical source
 /// names a radius for them.
 class ButtonThemes {
@@ -176,14 +176,14 @@ class ButtonThemes {
         elevation: const WidgetStatePropertyAll(0),
         shadowColor: const WidgetStatePropertyAll(Colors.transparent),
         overlayColor: _noFocusTint,
-        backgroundBuilder: _focusRing(_controlRadius),
+        backgroundBuilder: _focusRing(_buttonRadius),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
+            borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
           ),
         ),
         minimumSize: const WidgetStatePropertyAll(
-          Size(double.infinity, AppDimensions.controlVisualHeight),
+          Size(double.infinity, AppDimensions.buttonVisualHeight),
         ),
         padding: const WidgetStatePropertyAll(
           EdgeInsets.symmetric(
@@ -204,14 +204,14 @@ class ButtonThemes {
         backgroundColor: _filledBackground(cs, _fill(cs)),
         foregroundColor: _filledForeground(cs, _onFill(cs)),
         overlayColor: _noFocusTint,
-        backgroundBuilder: _focusRing(_controlRadius),
+        backgroundBuilder: _focusRing(_buttonRadius),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
+            borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
           ),
         ),
         minimumSize: const WidgetStatePropertyAll(
-          Size(double.infinity, AppDimensions.controlVisualHeight),
+          Size(double.infinity, AppDimensions.buttonVisualHeight),
         ),
         padding: const WidgetStatePropertyAll(
           EdgeInsets.symmetric(
@@ -240,14 +240,14 @@ class ButtonThemes {
           BorderSide(color: _unfilledOutline(cs), width: 1.5),
         ),
         overlayColor: _noFocusTint,
-        backgroundBuilder: _focusRing(_controlRadius),
+        backgroundBuilder: _focusRing(_buttonRadius),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
+            borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
           ),
         ),
         minimumSize: const WidgetStatePropertyAll(
-          Size(double.infinity, AppDimensions.controlVisualHeight),
+          Size(double.infinity, AppDimensions.buttonVisualHeight),
         ),
         padding: const WidgetStatePropertyAll(
           EdgeInsets.symmetric(
@@ -274,14 +274,14 @@ class ButtonThemes {
         ),
         backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
         overlayColor: _noFocusTint,
-        backgroundBuilder: _focusRing(_controlRadius),
+        backgroundBuilder: _focusRing(_buttonRadius),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
+            borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
           ),
         ),
         minimumSize: const WidgetStatePropertyAll(
-          Size(0, AppDimensions.controlVisualHeight),
+          Size(0, AppDimensions.buttonVisualHeight),
         ),
         padding: const WidgetStatePropertyAll(
           EdgeInsets.symmetric(
@@ -347,7 +347,7 @@ class ButtonThemes {
           vertical: AppDimensions.space12,
         ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
+          borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
         ),
       );
 
@@ -400,12 +400,12 @@ class ButtonThemes {
       animationDuration: Duration.zero,
       elevation: const WidgetStatePropertyAll(0),
       shadowColor: const WidgetStatePropertyAll(Colors.transparent),
-      backgroundBuilder: _focusRing(_controlRadius),
+      backgroundBuilder: _focusRing(_buttonRadius),
       shape: const WidgetStatePropertyAll(
-        RoundedRectangleBorder(borderRadius: _controlRadius),
+        RoundedRectangleBorder(borderRadius: _buttonRadius),
       ),
       minimumSize: const WidgetStatePropertyAll(
-        Size(double.infinity, AppDimensions.controlVisualHeight),
+        Size(double.infinity, AppDimensions.buttonVisualHeight),
       ),
       padding: const WidgetStatePropertyAll(
         EdgeInsets.symmetric(
@@ -427,7 +427,7 @@ class ButtonThemes {
       vertical: AppDimensions.space12,
     ),
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
+      borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
     ),
   );
 
@@ -451,7 +451,7 @@ class ButtonThemes {
           vertical: AppDimensions.space12,
         ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
+          borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
         ),
       ).copyWith(
         side: _outlineWithDisabled(
@@ -473,7 +473,7 @@ class ButtonThemes {
           vertical: AppDimensions.space12,
         ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
+          borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
         ),
       );
 
@@ -488,7 +488,7 @@ class ButtonThemes {
           vertical: AppDimensions.space12,
         ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
+          borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
         ),
       ).copyWith(
         side: _outlineWithDisabled(

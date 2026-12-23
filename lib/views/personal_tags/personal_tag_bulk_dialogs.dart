@@ -7,6 +7,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/list/butlery_radio_row.dart';
 import 'package:provider/provider.dart';
 
@@ -169,7 +170,6 @@ class _MergeSheetState extends State<_MergeSheet> {
           children: [
             ButlerySheetHeader(
               title: l10n.personalTagMergeTitle,
-              closeLabel: l10n.commonClose,
             ),
             ButlerySheetBody(
               child: Column(
@@ -190,12 +190,17 @@ class _MergeSheetState extends State<_MergeSheet> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         // The tag is chosen by id.
-                        for (final tag in tags)
-                          ButleryRadioRow<String>(
-                            key: ValueKey('merge-keep-${tag.id}'),
-                            value: tag.id,
-                            title: tag.name,
-                          ),
+                        ButlerySheetCard(
+                          margin: false,
+                          rows: [
+                            for (final tag in tags)
+                              ButleryRadioRow<String>(
+                                key: ValueKey('merge-keep-${tag.id}'),
+                                value: tag.id,
+                                title: tag.name,
+                              ),
+                          ],
+                        ),
                       ],
                     ),
                   ),

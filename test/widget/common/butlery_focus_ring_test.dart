@@ -217,12 +217,15 @@ void main() {
       ),
     );
 
-    testWidgets('keeps its edge at focus', (tester) async {
+    testWidgets('keeps its resting box at focus', (tester) async {
       await _pump(tester, field());
       final d = tester.widget<TextField>(find.byType(TextField)).decoration!;
       expect(d.focusedBorder, d.enabledBorder);
       expect(d.focusedErrorBorder, d.errorBorder);
-      expect((d.focusedBorder! as OutlineInputBorder).borderSide.width, 1);
+      expect(
+        (d.focusedBorder! as OutlineInputBorder).borderSide,
+        BorderSide.none,
+      );
     });
 
     for (final entry in containers.entries) {

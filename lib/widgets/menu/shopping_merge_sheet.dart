@@ -4,6 +4,8 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/list/card_row.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
@@ -188,10 +190,15 @@ class _ShoppingMergeSheetState extends State<ShoppingMergeSheet> {
           ),
           if (targets != null && targets.others.isNotEmpty) ...[
             const SizedBox(height: AppDimensions.space8),
-            _TargetRow(
-              targets: targets,
-              targetId: _targetId,
-              onPicked: (id) => setState(() => _targetId = id),
+            ButlerySheetCard(
+              margin: false,
+              rows: [
+                _TargetRow(
+                  targets: targets,
+                  targetId: _targetId,
+                  onPicked: (id) => setState(() => _targetId = id),
+                ),
+              ],
             ),
             const SizedBox(height: AppDimensions.space8),
           ] else
@@ -237,46 +244,48 @@ class _ShoppingMergeSheetState extends State<ShoppingMergeSheet> {
             onTap: () => setState(() => _detailsOpen = !_detailsOpen),
           ),
           if (_detailsOpen) ...[
-            _SwitchRow(
-              which: ShoppingMergeSwitch.duplicates,
-              title: l.shoppingMergeDuplicatesTitle,
-              body: l.shoppingMergeDuplicatesBody,
-              value: _options.mergeDuplicates,
-              divider: true,
-              onChanged: (v) => setState(
-                () => _options = _options.copyWith(mergeDuplicates: v),
-              ),
-            ),
-            _SwitchRow(
-              which: ShoppingMergeSwitch.convert,
-              title: l.shoppingMergeConvertTitle,
-              body: l.shoppingMergeConvertBody,
-              value: _options.convertUnits,
-              divider: true,
-              onChanged: (v) => setState(
-                () => _options = _options.copyWith(convertUnits: v),
-              ),
-            ),
-            _SwitchRow(
-              which: ShoppingMergeSwitch.pantry,
-              title: l.shoppingMergePantryTitle,
-              body: l.shoppingMergePantryBody(merge.atHomeCount),
-              extra: merge.coveredAtHome.isEmpty
-                  ? null
-                  : Text(
-                      l.shoppingMergePantryCovered(
-                        merge.coveredAtHome.join(', '),
-                      ),
-                      key: ShoppingMergeSheet.coveredKey,
-                      style: AppTextStyles.captionBase.copyWith(
-                        color: cs.onSurfaceVariant,
-                      ),
-                    ),
-              value: _options.subtractPantry,
-              divider: false,
-              onChanged: (v) => setState(
-                () => _options = _options.copyWith(subtractPantry: v),
-              ),
+            ButlerySheetCard(
+              margin: false,
+              rows: [
+                _SwitchRow(
+                  which: ShoppingMergeSwitch.duplicates,
+                  title: l.shoppingMergeDuplicatesTitle,
+                  body: l.shoppingMergeDuplicatesBody,
+                  value: _options.mergeDuplicates,
+                  onChanged: (v) => setState(
+                    () => _options = _options.copyWith(mergeDuplicates: v),
+                  ),
+                ),
+                _SwitchRow(
+                  which: ShoppingMergeSwitch.convert,
+                  title: l.shoppingMergeConvertTitle,
+                  body: l.shoppingMergeConvertBody,
+                  value: _options.convertUnits,
+                  onChanged: (v) => setState(
+                    () => _options = _options.copyWith(convertUnits: v),
+                  ),
+                ),
+                _SwitchRow(
+                  which: ShoppingMergeSwitch.pantry,
+                  title: l.shoppingMergePantryTitle,
+                  body: l.shoppingMergePantryBody(merge.atHomeCount),
+                  extra: merge.coveredAtHome.isEmpty
+                      ? null
+                      : Text(
+                          l.shoppingMergePantryCovered(
+                            merge.coveredAtHome.join(', '),
+                          ),
+                          key: ShoppingMergeSheet.coveredKey,
+                          style: AppTextStyles.captionBase.copyWith(
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                  value: _options.subtractPantry,
+                  onChanged: (v) => setState(
+                    () => _options = _options.copyWith(subtractPantry: v),
+                  ),
+                ),
+              ],
             ),
           ],
           if (updatesList) ...[

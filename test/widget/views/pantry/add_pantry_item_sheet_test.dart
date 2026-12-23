@@ -26,16 +26,13 @@
 ///     wildcard `unit` matcher, which is all they had before, cannot tell a
 ///     forwarded selection from a hardcoded default.
 ///
-/// None of these are structural tests. Disclosed reads of internals: the
-/// OFFERED LIST is read off `DropdownButton<String>.items`,
-/// which is `DropdownButtonFormField`'s internal composition (tests 7-9), and
-/// the SELECTION is read off the FormField's own `initialValue` (tests 2, 7,
-/// 9) rather than off rendered pixels.
+/// None of these are structural tests.
 library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/common/feedback/inline_error.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
@@ -207,10 +204,8 @@ void main() {
       await tester.pump();
 
       // Pick a unit other than the 'st' default, so the assertion below can
-      // tell a forwarded selection from a hardcoded one. The closed button
-      // renders every item in an IndexedStack, so the open menu's entry is the
-      // hit-testable one.
-      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      // tell a forwarded selection from a hardcoded one.
+      await tester.tap(find.byType(ButleryDropdown<String>));
       await tester.pumpAndSettle();
       await tester.tap(find.text('dl').hitTestable().last);
       await tester.pumpAndSettle();
@@ -268,10 +263,10 @@ void main() {
 
       expect(
         tester
-            .widget<DropdownButtonFormField<String>>(
-              find.byType(DropdownButtonFormField<String>),
+            .widget<ButleryDropdown<String>>(
+              find.byType(ButleryDropdown<String>),
             )
-            .initialValue,
+            .value,
         'st',
         reason: 'A new item opens on the default unit, not on nothing.',
       );
@@ -518,11 +513,9 @@ void main() {
     await tester.pumpWidget(buildSheet(existingItem: existing));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.tap(find.byType(ButleryDropdown<String>));
     await tester.pumpAndSettle();
 
-    // The closed button renders every item in an IndexedStack, so the open
-    // menu's entry is the hit-testable one.
     await tester.tap(find.text('dl').hitTestable().last);
     await tester.pumpAndSettle();
 
@@ -571,11 +564,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    final dropdown = tester.widget<DropdownButtonFormField<String>>(
-      find.byType(DropdownButtonFormField<String>),
+    final dropdown = tester.widget<ButleryDropdown<String>>(
+      find.byType(ButleryDropdown<String>),
     );
     expect(
-      dropdown.initialValue,
+      dropdown.value,
       'knippe',
       reason: 'The stored unit is what the control must show.',
     );
@@ -584,9 +577,9 @@ void main() {
     // half-applied edit that selects the value without offering it.
     expect(
       tester
-          .widget<DropdownButton<String>>(find.byType(DropdownButton<String>))
-          .items
-          ?.map((i) => i.value)
+          .widget<ButleryDropdown<String>>(find.byType(ButleryDropdown<String>))
+          .options
+          .map((o) => o.value)
           .toList(),
       ['knippe', ...AddPantryItemSheet.offeredUnits],
     );
@@ -631,7 +624,7 @@ void main() {
     await tester.pumpWidget(buildSheet(existingItem: existing));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.tap(find.byType(ButleryDropdown<String>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('dl').hitTestable().last);
     await tester.pumpAndSettle();
@@ -639,14 +632,14 @@ void main() {
     // The stored unit must still be offered, so the mis-pick is undoable.
     expect(
       tester
-          .widget<DropdownButton<String>>(find.byType(DropdownButton<String>))
-          .items
-          ?.map((i) => i.value)
+          .widget<ButleryDropdown<String>>(find.byType(ButleryDropdown<String>))
+          .options
+          .map((o) => o.value)
           .toList(),
       ['knippe', ...AddPantryItemSheet.offeredUnits],
     );
 
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.tap(find.byType(ButleryDropdown<String>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('knippe').hitTestable().last);
     await tester.pumpAndSettle();
@@ -691,15 +684,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    final dropdown = tester.widget<DropdownButtonFormField<String>>(
-      find.byType(DropdownButtonFormField<String>),
+    final dropdown = tester.widget<ButleryDropdown<String>>(
+      find.byType(ButleryDropdown<String>),
     );
-    expect(dropdown.initialValue, isNull);
+    expect(dropdown.value, isNull);
     expect(
       tester
-          .widget<DropdownButton<String>>(find.byType(DropdownButton<String>))
-          .items
-          ?.map((i) => i.value)
+          .widget<ButleryDropdown<String>>(find.byType(ButleryDropdown<String>))
+          .options
+          .map((o) => o.value)
           .toList(),
       AddPantryItemSheet.offeredUnits,
     );
@@ -737,10 +730,8 @@ void main() {
     );
     await tester.pump();
 
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.tap(find.byType(ButleryDropdown<String>));
     await tester.pumpAndSettle();
-    // The closed button renders every item in an IndexedStack, so the open
-    // menu's entry is the hit-testable one.
     await tester.tap(find.text('dl').hitTestable().last);
     await tester.pumpAndSettle();
 
@@ -1060,7 +1051,7 @@ void main() {
     await tester.tap(expiry);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.byKey(const ValueKey('date-picker-confirm')));
     await tester.pumpAndSettle();
 
     expect(expiryFieldText(tester), isNotEmpty);

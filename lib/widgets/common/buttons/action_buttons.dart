@@ -26,7 +26,7 @@ class ActionButtons {
 
   static const ButtonStyle _hugLabel = ButtonStyle(
     minimumSize: WidgetStatePropertyAll(
-      Size(0, AppDimensions.controlVisualHeight),
+      Size(0, AppDimensions.buttonVisualHeight),
     ),
     tapTargetSize: MaterialTapTargetSize.padded,
   );

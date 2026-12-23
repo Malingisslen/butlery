@@ -53,54 +53,70 @@ void main() {
       expect(find.byType(OutlinedButton), findsNothing);
     });
 
-    testWidgets('square draws square corners and an ink edge when outlined', (
-      tester,
-    ) async {
-      late ColorScheme cs;
-      await pump(
+    testWidgets(
+      'square draws the button corners and an ink edge when outlined',
+      (
         tester,
-        Builder(
-          builder: (context) {
-            cs = Theme.of(context).colorScheme;
-            return ActionButtons.outlinedButton(
+      ) async {
+        late ColorScheme cs;
+        await pump(
+          tester,
+          Builder(
+            builder: (context) {
+              cs = Theme.of(context).colorScheme;
+              return ActionButtons.outlinedButton(
+                context,
+                label: 'Tillbaka',
+                onPressed: () {},
+                isExpanded: true,
+                square: true,
+              );
+            },
+          ),
+        );
+        final style = tester
+            .widget<OutlinedButton>(find.byType(OutlinedButton))
+            .style!;
+        expect(
+          style.shape!.resolve({}),
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
+          ),
+        );
+        expect(style.side!.resolve({})!.color, cs.onSurface);
+        expect(
+          tester.getSize(find.byType(OutlinedButton)).height,
+          greaterThanOrEqualTo(AppDimensions.minTouchTarget),
+        );
+      },
+    );
+
+    testWidgets(
+      'a square primary button has the button corners and is filled',
+      (tester) async {
+        await pump(
+          tester,
+          Builder(
+            builder: (context) => ActionButtons.primaryButton(
               context,
-              label: 'Tillbaka',
+              label: 'Nästa',
               onPressed: () {},
               isExpanded: true,
               square: true,
-            );
-          },
-        ),
-      );
-      final style = tester
-          .widget<OutlinedButton>(find.byType(OutlinedButton))
-          .style!;
-      expect(style.shape!.resolve({}), const RoundedRectangleBorder());
-      expect(style.side!.resolve({})!.color, cs.onSurface);
-      expect(
-        tester.getSize(find.byType(OutlinedButton)).height,
-        greaterThanOrEqualTo(AppDimensions.buttonHeight),
-      );
-    });
-
-    testWidgets('a square primary button is square and filled', (tester) async {
-      await pump(
-        tester,
-        Builder(
-          builder: (context) => ActionButtons.primaryButton(
-            context,
-            label: 'Nästa',
-            onPressed: () {},
-            isExpanded: true,
-            square: true,
+            ),
           ),
-        ),
-      );
-      final style = tester
-          .widget<ElevatedButton>(find.byType(ElevatedButton))
-          .style!;
-      expect(style.shape!.resolve({}), const RoundedRectangleBorder());
-    });
+        );
+        final style = tester
+            .widget<ElevatedButton>(find.byType(ElevatedButton))
+            .style!;
+        expect(
+          style.shape!.resolve({}),
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
+          ),
+        );
+      },
+    );
   });
 
   group('StyledInput', () {
@@ -192,27 +208,6 @@ void main() {
   });
 
   group('ButleryDropdown', () {
-    testWidgets('square uses a cornerless edge', (tester) async {
-      await pump(
-        tester,
-        ButleryDropdown<int>(
-          square: true,
-          semanticLabel: 'År',
-          hint: 'Välj',
-          value: null,
-          options: const [ButleryDropdownOption(value: 1, label: 'Ett')],
-          onChanged: (_) {},
-        ),
-      );
-      final decoration = tester
-          .widget<InputDecorator>(find.byType(InputDecorator))
-          .decoration;
-      expect(
-        (decoration.enabledBorder! as dynamic).borderRadius,
-        BorderRadius.zero,
-      );
-    });
-
     testWidgets('a header cannot be picked and an error option reads red', (
       tester,
     ) async {

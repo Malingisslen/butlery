@@ -1,8 +1,7 @@
 // BUT-1845: the meal-type dropdown must render whatever value the recipe
 // actually carries, instead of asserting on it.
 //
-// `DropdownButtonFormField` asserts in its CONSTRUCTOR — re-checked on every
-// build — that exactly one item matches its value. Both recipe-form views USED
+// Both recipe-form views USED
 // TO bind `items:` to the six Swedish `RecipeFormState.mealTypes` while
 // `initialValue:` held the recipe's stored `mealType`, so any other stored
 // value threw on build in debug and rendered a blank control in release. They
@@ -15,6 +14,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -125,25 +125,13 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    /// The dropdown as the framework sees it. Asserting on the widget rather
-    /// than on rendered text matters: a dropdown builds EVERY item into an
-    /// IndexedStack, so `find.text('Lunch')` matches whether or not that row is
-    /// the selected one.
-    DropdownButtonFormField<String> mealTypeDropdown(WidgetTester tester) =>
-        tester.widget<DropdownButtonFormField<String>>(
-          find.byType(DropdownButtonFormField<String>),
-        );
+    /// The dropdown as the framework sees it.
+    ButleryDropdown<String> mealTypeDropdown(WidgetTester tester) => tester
+        .widget<ButleryDropdown<String>>(find.byType(ButleryDropdown<String>));
 
-    /// The offered values, read off the INNER `DropdownButton` — the form field
-    /// does not expose `items`, and this is the widget whose own assert also
-    /// has to match. There is only ever one of it: the open menu route builds
-    /// item BUTTONS, not a second DropdownButton. It is the item LABELS that
-    /// get duplicated, which is why the tap case below needs `hitTestable()`.
-    List<String?> offeredValues(WidgetTester tester) => tester
-        .widget<DropdownButton<String>>(find.byType(DropdownButton<String>))
-        .items!
-        .map((item) => item.value)
-        .toList();
+    List<String?> offeredValues(WidgetTester tester) => mealTypeDropdown(
+      tester,
+    ).options.map((option) => option.value).toList();
 
     testWidgets('an English value renders', (
       tester,
@@ -153,7 +141,7 @@ void main() {
       // Defensive, not the discriminator: a build-time assert already fails
       // the test. This states the intent for the next reader.
       expect(tester.takeException(), isNull);
-      expect(mealTypeDropdown(tester).initialValue, 'dinner');
+      expect(mealTypeDropdown(tester).value, 'dinner');
     });
 
     // In NO list anywhere in the app.
@@ -163,7 +151,7 @@ void main() {
       await pumpSkrivSjalv(tester, 'Huvudrätt');
 
       expect(tester.takeException(), isNull);
-      expect(mealTypeDropdown(tester).initialValue, 'Huvudrätt');
+      expect(mealTypeDropdown(tester).value, 'Huvudrätt');
 
       // The value rendering is not enough on its own. The prepend could be
       // right while the vocabulary behind it is SWAPPED — a real candidate is
@@ -188,7 +176,7 @@ void main() {
       // that widens at the VIEW instead of at the state.
       expect(
         tester
-            .element(find.byType(DropdownButtonFormField<String>))
+            .element(find.byType(ButleryDropdown<String>))
             .read<RecipeFormViewModel>()
             .mealType,
         'Huvudrätt',
@@ -219,13 +207,13 @@ void main() {
       expect(offeredValues(tester), hasLength(6));
 
       tester
-          .element(find.byType(DropdownButtonFormField<String>))
+          .element(find.byType(ButleryDropdown<String>))
           .read<RecipeFormViewModel>()
           .setMealType('Huvudrätt');
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(mealTypeDropdown(tester).initialValue, 'Huvudrätt');
+      expect(mealTypeDropdown(tester).value, 'Huvudrätt');
       expect(
         offeredValues(tester),
         hasLength(7),
@@ -244,7 +232,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(
-        mealTypeDropdown(tester).initialValue,
+        mealTypeDropdown(tester).value,
         isNull,
         reason:
             'An empty value matches no item, so the control must be unselected '
@@ -262,13 +250,10 @@ void main() {
     ) async {
       await pumpSkrivSjalv(tester, 'Huvudrätt');
 
-      await tester.ensureVisible(find.byType(DropdownButtonFormField<String>));
+      await tester.ensureVisible(find.byType(ButleryDropdown<String>));
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.tap(find.byType(ButleryDropdown<String>));
       await tester.pumpAndSettle();
-      // The open menu renders a second copy of each label on top of the
-      // IndexedStack one. hitTestable() picks the copy the user can actually
-      // tap, without depending on traversal order.
       await tester.tap(find.text('Lunch').hitTestable());
       await tester.pumpAndSettle();
 
@@ -276,7 +261,7 @@ void main() {
       // read the viewmodel from a context BELOW the provider — the dropdown's
       // own element. That is the source of truth the save path reads.
       final viewModel = tester
-          .element(find.byType(DropdownButtonFormField<String>))
+          .element(find.byType(ButleryDropdown<String>))
           .read<RecipeFormViewModel>();
       expect(tester.takeException(), isNull);
       expect(
@@ -311,7 +296,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(mealTypeDropdown(tester).initialValue, 'Huvudrätt');
+      expect(mealTypeDropdown(tester).value, 'Huvudrätt');
     });
 
     // BUT-2160: the camera and library answers are explained under the image
@@ -381,7 +366,7 @@ void main() {
     }
 
     void expectSelectedValueReadable(WidgetTester tester) {
-      final dropdown = find.byType(DropdownButton<String>);
+      final dropdown = find.byType(ButleryDropdown<String>);
       final selected = find.descendant(
         of: dropdown,
         matching: find.text('Lunch'),

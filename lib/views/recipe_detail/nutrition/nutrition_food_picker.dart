@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/responsive/breakpoints.dart';
 import 'package:butlery/services/nutrition/nutrition_calculator.dart';
@@ -87,7 +88,6 @@ class _NutritionFoodPickerState extends State<NutritionFoodPicker> {
                 children: [
                   ButlerySheetHeader(
                     title: l10n.nutritionPickerTitle(widget.line.name),
-                    closeLabel: l10n.a11yNutritionPickerClose,
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(
@@ -145,21 +145,24 @@ class _NutritionFoodPickerState extends State<NutritionFoodPicker> {
                         ),
                       ),
                     ),
-                  Flexible(
-                    child: ListView.builder(
-                      shrinkWrap: true,
-                      itemCount: results.length,
-                      itemBuilder: (context, index) {
-                        final food = results[index];
-                        return ButleryItemRow(
-                          key: ValueKey('nutrition-food-${food.id}'),
-                          title: food.name,
-                          enabled: !_vm.isSaving,
-                          onTap: () => _choose(food.id),
-                        );
-                      },
+                  if (results.isNotEmpty)
+                    Flexible(
+                      child: ButlerySheetListCard(
+                        child: ListView.builder(
+                          shrinkWrap: true,
+                          itemCount: results.length,
+                          itemBuilder: (context, index) {
+                            final food = results[index];
+                            return ButleryItemRow(
+                              key: ValueKey('nutrition-food-${food.id}'),
+                              title: food.name,
+                              enabled: !_vm.isSaving,
+                              onTap: () => _choose(food.id),
+                            );
+                          },
+                        ),
+                      ),
                     ),
-                  ),
                 ],
               );
             },

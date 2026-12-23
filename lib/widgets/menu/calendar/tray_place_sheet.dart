@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -44,12 +45,16 @@ class TrayPlaceSheet extends StatelessWidget {
                 mealName(context, slot),
               ),
             ),
-            for (final recipe in dishes)
-              ButleryItemRow(
-                key: dishKey(recipe.id),
-                title: recipe.title,
-                onTap: () => Navigator.of(context).pop(recipe),
-              ),
+            ButlerySheetCard(
+              rows: [
+                for (final recipe in dishes)
+                  ButleryItemRow(
+                    key: dishKey(recipe.id),
+                    title: recipe.title,
+                    onTap: () => Navigator.of(context).pop(recipe),
+                  ),
+              ],
+            ),
           ],
         ),
       ),

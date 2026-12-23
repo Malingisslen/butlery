@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_disc.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -53,22 +54,22 @@ class ImagePickerDialog extends StatelessWidget {
 
             const SizedBox(height: AppDimensions.space32),
 
-            // Camera option
-            _SourceOption(
-              icon: ButleryIcons.camera,
-              label: context.l10n.commonTakePhoto,
-              color: cs.onSurface,
-              onTap: () => Navigator.pop(context, ImageSource.camera),
-            ),
-
-            const SizedBox(height: AppDimensions.space8),
-
-            // Gallery option
-            _SourceOption(
-              icon: ButleryIcons.image,
-              label: context.l10n.commonSelectFromGallery,
-              color: context.modeColors.success,
-              onTap: () => Navigator.pop(context, ImageSource.gallery),
+            ButlerySheetCard(
+              margin: false,
+              rows: [
+                _SourceOption(
+                  icon: ButleryIcons.camera,
+                  label: context.l10n.commonTakePhoto,
+                  color: cs.onSurface,
+                  onTap: () => Navigator.pop(context, ImageSource.camera),
+                ),
+                _SourceOption(
+                  icon: ButleryIcons.image,
+                  label: context.l10n.commonSelectFromGallery,
+                  color: context.modeColors.success,
+                  onTap: () => Navigator.pop(context, ImageSource.gallery),
+                ),
+              ],
             ),
 
             const SizedBox(height: AppDimensions.space32),
@@ -104,8 +105,7 @@ class _SourceOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Theme.of(context).colorScheme.surface,
-      borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
+      type: MaterialType.transparency,
       child: Semantics(
         label: label,
         button: true,

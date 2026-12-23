@@ -46,7 +46,7 @@ void main() {
     final cs = theme.colorScheme;
 
     group('ButleryComposerField, $mode', () {
-      testWidgets('has round ends and the control edge', (tester) async {
+      testWidgets('has round ends and no resting edge', (tester) async {
         await _pump(tester, theme);
 
         final resting =
@@ -55,8 +55,7 @@ void main() {
           resting.borderRadius,
           BorderRadius.circular(AppDimensions.minTouchTarget / 2),
         );
-        expect(resting.borderSide.color, cs.outline);
-        expect(resting.borderSide.width, AppDimensions.borderWidthStandard);
+        expect(resting.borderSide, BorderSide.none);
       });
 
       testWidgets('keeps its edge at focus', (

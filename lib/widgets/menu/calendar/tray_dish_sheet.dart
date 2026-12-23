@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
@@ -121,32 +122,40 @@ class TrayDishSheet extends StatelessWidget {
                 ),
                 child: SectionHeading(l10n.weeklyMenuTraySheetReplaceHeading),
               ),
-              for (final entry in replaceable)
-                ButleryItemRow(
-                  key: replaceKey(entry.id),
-                  title: l10n.weeklyMenuTraySheetReplaceRow(
-                    _weekday(entry.day),
-                    titleOf(entry),
-                  ),
-                  onTap: () => close(TrayDishReplace(entry)),
-                ),
-            ],
-            if (week != null)
-              ButleryItemRow(
-                key: nextWeekKey,
-                leading: ButleryIcon(
-                  ButleryIcons.arrowRight,
-                  color: cs.secondary,
-                ),
-                title: l10n.weeklyMenuOverflowNextWeekAction(week),
-                onTap: () => close(const TrayDishNextWeek()),
+              ButlerySheetCard(
+                rows: [
+                  for (final entry in replaceable)
+                    ButleryItemRow(
+                      key: replaceKey(entry.id),
+                      title: l10n.weeklyMenuTraySheetReplaceRow(
+                        _weekday(entry.day),
+                        titleOf(entry),
+                      ),
+                      onTap: () => close(TrayDishReplace(entry)),
+                    ),
+                ],
               ),
-            ButleryItemRow(
-              key: discardKey,
-              leadingIcon: ButleryIcons.trash2,
-              title: l10n.weeklyMenuTraySheetDrop,
-              danger: true,
-              onTap: () => close(const TrayDishDiscard()),
+            ],
+            ButlerySheetCard(
+              rows: [
+                if (week != null)
+                  ButleryItemRow(
+                    key: nextWeekKey,
+                    leading: ButleryIcon(
+                      ButleryIcons.arrowRight,
+                      color: cs.secondary,
+                    ),
+                    title: l10n.weeklyMenuOverflowNextWeekAction(week),
+                    onTap: () => close(const TrayDishNextWeek()),
+                  ),
+                ButleryItemRow(
+                  key: discardKey,
+                  leadingIcon: ButleryIcons.trash2,
+                  title: l10n.weeklyMenuTraySheetDrop,
+                  danger: true,
+                  onTap: () => close(const TrayDishDiscard()),
+                ),
+              ],
             ),
           ],
         ),

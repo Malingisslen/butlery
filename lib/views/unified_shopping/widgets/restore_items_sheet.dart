@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 
@@ -115,30 +116,40 @@ class RestoreItemsSheet extends StatelessWidget {
                 Text(l.shoppingRestoreEmpty),
               if (removed.isNotEmpty) ...[
                 _Heading(l.shoppingRestoreGroupRemoved),
-                for (final entry in removed)
-                  _RestoreLine(
-                    key: ValueKey('restore-removed-${entry.id}'),
-                    name: entry.name,
-                    text: _amountText(entry.toItem(), withName: true),
-                    at: entry.at,
-                    now: now,
-                    onRestore: () => Navigator.of(context).pop(entry),
-                  ),
+                ButlerySheetCard(
+                  margin: false,
+                  rows: [
+                    for (final entry in removed)
+                      _RestoreLine(
+                        key: ValueKey('restore-removed-${entry.id}'),
+                        name: entry.name,
+                        text: _amountText(entry.toItem(), withName: true),
+                        at: entry.at,
+                        now: now,
+                        onRestore: () => Navigator.of(context).pop(entry),
+                      ),
+                  ],
+                ),
               ],
               if (changed.isNotEmpty) ...[
                 _Heading(l.shoppingRestoreGroupChanged),
-                for (final item in changed)
-                  _RestoreLine(
-                    key: ValueKey('restore-changed-${item.id}'),
-                    name: item.previous!.name,
-                    text: l.shoppingRestoreChangedLine(
-                      _amountText(item.previous!.toItem(), withName: true),
-                      _currentText(item.previous!, item),
-                    ),
-                    at: item.previous!.at,
-                    now: now,
-                    onRestore: () => Navigator.of(context).pop(item),
-                  ),
+                ButlerySheetCard(
+                  margin: false,
+                  rows: [
+                    for (final item in changed)
+                      _RestoreLine(
+                        key: ValueKey('restore-changed-${item.id}'),
+                        name: item.previous!.name,
+                        text: l.shoppingRestoreChangedLine(
+                          _amountText(item.previous!.toItem(), withName: true),
+                          _currentText(item.previous!, item),
+                        ),
+                        at: item.previous!.at,
+                        now: now,
+                        onRestore: () => Navigator.of(context).pop(item),
+                      ),
+                  ],
+                ),
               ],
             ],
           ),

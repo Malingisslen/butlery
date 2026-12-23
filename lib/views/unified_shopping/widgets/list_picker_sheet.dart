@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -56,15 +57,19 @@ class ShoppingListPickerSheet extends StatelessWidget {
             child: ListView(
               shrinkWrap: true,
               children: [
-                for (final list in viewModel.lists)
-                  _row(context, list, activeId),
-                ButleryItemRow(
-                  title: context.l10n.shoppingNewList,
-                  leadingIcon: ButleryIcons.plus,
-                  onTap: () {
-                    Navigator.of(context).pop();
-                    onCreateList();
-                  },
+                ButlerySheetCard(
+                  rows: [
+                    for (final list in viewModel.lists)
+                      _row(context, list, activeId),
+                    ButleryItemRow(
+                      title: context.l10n.shoppingNewList,
+                      leadingIcon: ButleryIcons.plus,
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        onCreateList();
+                      },
+                    ),
+                  ],
                 ),
               ],
             ),

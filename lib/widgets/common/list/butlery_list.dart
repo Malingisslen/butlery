@@ -21,9 +21,9 @@ import 'package:butlery/widgets/common/section_heading.dart';
 
 export 'package:butlery/widgets/common/list/butlery_chevron.dart';
 
-/// A section: an optional overline on the page and its rows in a white card, a
-/// divider between rows but not after the last (Malin 2026-12-22). In a sheet
-/// or dialog the rows stand without the card.
+/// A section: an optional overline and its rows in a white card, a divider
+/// between rows but not after the last (Malin 2026-12-22), on a page and in a
+/// sheet or dialog alike (Malin 2026-12-23).
 class ButleryListSection extends StatelessWidget {
   const ButleryListSection({
     this.title,
@@ -61,9 +61,6 @@ class ButleryListSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final heading = title;
-    // The card is a decision about pages; how sheets and dialogs look is not
-    // decided with it.
-    final onPage = card && ModalRoute.of(context) is! PopupRoute;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -101,7 +98,7 @@ class ButleryListSection extends StatelessWidget {
                 )
               : SectionHeading(heading),
         ),
-        if (rows.isNotEmpty) ButleryRowGroup(rows: rows, onCard: onPage),
+        if (rows.isNotEmpty) ButleryRowGroup(rows: rows, onCard: card),
       ],
     );
   }

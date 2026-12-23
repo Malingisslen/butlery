@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
+import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/input/portion_scaler_ui.dart';
 
@@ -23,7 +23,6 @@ class _Host extends StatefulWidget {
     this.maxPortions = 12,
     this.onUpdatePortions,
     this.onToggleUnitConversion,
-    this.compact = false,
   });
 
   final int currentPortions;
@@ -34,7 +33,6 @@ class _Host extends StatefulWidget {
   final int maxPortions;
   final Function(int)? onUpdatePortions;
   final VoidCallback? onToggleUnitConversion;
-  final bool compact;
 
   @override
   State<_Host> createState() => _HostState();
@@ -74,7 +72,6 @@ class _HostState extends State<_Host> with SingleTickerProviderStateMixin {
       scaleAnimation: _anim,
       onUpdatePortions: widget.onUpdatePortions ?? (_) {},
       onToggleUnitConversion: widget.onToggleUnitConversion ?? () {},
-      compact: widget.compact,
     );
   }
 }
@@ -474,120 +471,8 @@ void main() {
     });
   });
 
-  group('PortionScalerUI — compact scaler beside a heading', () {
-    // The mount recipe_detail_content gives it: a start-aligned Wrap holding
-    // the section heading and the compact scaler.
-    Widget headingRow() => Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppDimensions.space16),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: AppDimensions.space8,
-        runSpacing: AppDimensions.space8,
-        children: const [
-          Text('Ingredienser', key: ValueKey('heading')),
-          _Host(
-            currentPortions: 4,
-            originalPortions: 4,
-            convertToSwedish: false,
-            hasAmericanUnits: false,
-            compact: true,
-          ),
-        ],
-      ),
-    );
-
-    testWidgets('with room to spare the stepper sits on the heading line', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(600, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
-
-      await tester.pumpWidget(createLocalizedTestApp(child: headingRow()));
-
-      expect(tester.takeException(), isNull);
-      final heading = tester.getRect(find.byKey(const ValueKey('heading')));
-      final plus = tester.getRect(find.byIcon(ButleryIcons.plus));
-      expect(plus.center.dy, closeTo(heading.center.dy, heading.height));
-      expect(plus.left, greaterThan(heading.right));
-    });
-
-    testWidgets('at 200 % text on 320 dp the stepper wraps under the heading '
-        'without overflow', (tester) async {
-      tester.view.physicalSize = const Size(320, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
-
-      await tester.pumpWidget(
-        createLocalizedTestApp(
-          child: Builder(
-            builder: (context) => MediaQuery(
-              data: MediaQuery.of(
-                context,
-              ).copyWith(textScaler: const TextScaler.linear(2.0)),
-              child: headingRow(),
-            ),
-          ),
-        ),
-      );
-
-      expect(tester.takeException(), isNull);
-      final heading = tester.getRect(find.byKey(const ValueKey('heading')));
-      for (final icon in [ButleryIcons.minus, ButleryIcons.plus]) {
-        final rect = tester.getRect(find.byIcon(icon));
-        expect(rect.right, lessThanOrEqualTo(320 - AppDimensions.space16));
-        expect(rect.top, greaterThanOrEqualTo(heading.bottom));
-      }
-    });
-  });
-
-  group('PortionScalerUI — compact stepper buttons', () {
-    for (final icon in [ButleryIcons.minus, ButleryIcons.plus]) {
-      testWidgets(
-        '${ButleryGlyph.lookup(icon)!.name}: 48x48 hit area around a compactStepperButton '
-        'drawn square',
-        (tester) async {
-          final calls = <int>[];
-          await tester.pumpWidget(
-            _wrap(
-              _Host(
-                currentPortions: 4,
-                originalPortions: 4,
-                convertToSwedish: false,
-                hasAmericanUnits: false,
-                compact: true,
-                onUpdatePortions: calls.add,
-              ),
-            ),
-          );
-
-          final inkWell = find.ancestor(
-            of: find.byIcon(icon),
-            matching: find.byType(InkWell),
-          );
-          expect(
-            tester.getSize(inkWell),
-            const Size.square(AppDimensions.minTouchTarget),
-          );
-          expect(
-            tester.getSize(
-              find.descendant(of: inkWell, matching: find.byType(Ink)),
-            ),
-            const Size.square(AppDimensions.compactStepperButton),
-          );
-
-          // A tap in the hit area outside the drawn square still steps.
-          final hit = tester.getRect(inkWell);
-          await tester.tapAt(hit.topLeft + const Offset(2, 2));
-          expect(calls, hasLength(1));
-        },
-      );
-    }
-
-    testWidgets('the default stepper draws the full 48 dp button', (
-      tester,
-    ) async {
+  group('PortionScalerUI — stepper buttons', () {
+    testWidgets('are white squares in a 48 dp hit area (U-23)', (tester) async {
       await tester.pumpWidget(
         _wrap(
           const _Host(
@@ -603,10 +488,18 @@ void main() {
         matching: find.byType(InkWell),
       );
       expect(
-        tester.getSize(
-          find.descendant(of: inkWell, matching: find.byType(Ink)),
-        ),
+        tester.getSize(inkWell),
         const Size.square(AppDimensions.minTouchTarget),
+      );
+      final ink = find.descendant(of: inkWell, matching: find.byType(Ink));
+      expect(
+        tester.getSize(ink),
+        const Size.square(AppDimensions.minTouchTarget - AppDimensions.space8),
+      );
+      final context = tester.element(ink);
+      expect(
+        (tester.widget<Ink>(ink).decoration! as BoxDecoration).color,
+        context.modeColors.surfaceCard,
       );
     });
   });

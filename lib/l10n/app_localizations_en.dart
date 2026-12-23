@@ -25911,4 +25911,12 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String datePickerConfirm(String date) {
+    return 'Choose $date';
+  }
+
+  @override
+  String get timePickerConfirm => 'Choose';
 }

@@ -33,6 +33,10 @@ class ButleryRowInset extends InheritedWidget {
 
   final double inset;
 
+  /// Whether the row sits in a card, which draws the lines between rows.
+  static bool inCard(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ButleryRowInset>() != null;
+
   static double of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<ButleryRowInset>()?.inset ?? 0;
 
