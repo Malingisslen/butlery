@@ -11569,6 +11569,14 @@
   "reportDescriptionRequiredHelper": "Required when you choose Other.",
   "menuNoMatchTitle": "No recipes match",
   "menuNoMatchBody": "{count, plural, =1{The description gives no match for your only recipe.} other{The description gives no matches among your {count} recipes.}} Change or drop a requirement and we will find suggestions.",
+  "menuNoMoreMatchTitle": "No more recipes match",
+  "@menuNoMoreMatchTitle": {
+    "description": "Zero new matches because the fitting recipes are already in the week."
+  },
+  "menuNoMoreMatchBody": "What fits the description is already in the week. Change or drop a requirement and we will find more.",
+  "@menuNoMoreMatchBody": {
+    "description": "Under menuNoMoreMatchTitle."
+  },
   "menuNoMatchConstraints": "Requirements: {constraints}",
   "menuNoMatchEditPrompt": "Change the description",
   "menuNoMatchPlanYourself": "Plan the days yourself",

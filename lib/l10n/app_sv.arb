@@ -11719,6 +11719,14 @@
       }
     }
   },
+  "menuNoMoreMatchTitle": "Inga fler recept matchar",
+  "@menuNoMoreMatchTitle": {
+    "description": "Zero new matches because the fitting recipes are already in the week."
+  },
+  "menuNoMoreMatchBody": "Det som passar beskrivningen ligger redan i veckan. Ändra eller släpp ett krav så hittar vi fler.",
+  "@menuNoMoreMatchBody": {
+    "description": "Under menuNoMoreMatchTitle."
+  },
   "menuNoMatchConstraints": "Kraven: {constraints}",
   "@menuNoMatchConstraints": {
     "description": "P6-U01: the requirements the prompt was read as, comma separated.",

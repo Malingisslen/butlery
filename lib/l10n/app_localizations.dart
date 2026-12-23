@@ -24832,6 +24832,18 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Beskrivningen ger ingen träff på ditt enda recept.} other{Beskrivningen ger noll träffar bland dina {count} recept.}} Ändra eller släpp ett krav så hittar vi förslag.'**
   String menuNoMatchBody(int count);
 
+  /// Zero new matches because the fitting recipes are already in the week.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inga fler recept matchar'**
+  String get menuNoMoreMatchTitle;
+
+  /// Under menuNoMoreMatchTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det som passar beskrivningen ligger redan i veckan. Ändra eller släpp ett krav så hittar vi fler.'**
+  String get menuNoMoreMatchBody;
+
   /// P6-U01: the requirements the prompt was read as, comma separated.
   ///
   /// In sv, this message translates to:
