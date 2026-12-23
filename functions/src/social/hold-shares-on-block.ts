@@ -75,8 +75,12 @@ export function erasureUnderway(
 /** What `blockHeld.<uid>` stores, so the unblock can put it back. */
 export interface HeldEntry {
   member: DocumentData | null;
-  /** Their permission when held; null when the hold took nothing from the recipe. */
-  recipePermission: string | null;
+  /**
+   * Their permission when held, as the recipe stores it: the app's
+   * `ResourcePermission` index, so 0 is a viewer. Null when the hold took
+   * nothing from the recipe.
+   */
+  recipePermission: number | string | null;
   /** Whether the recipe recorded grants for them, so the unblock adds `'direct'` back. */
   recipeHadGrants: boolean;
 }
@@ -149,7 +153,7 @@ export async function holdRow(db: Db, rowRef: Ref, other: string): Promise<boole
     // direct (BUT-1797).
     const takesRecipe =
       ownsRecipe &&
-      typeof permission === "string" &&
+      (typeof permission === "number" || typeof permission === "string") &&
       hasGrants &&
       (grants as unknown[]).includes(DIRECT);
     const otherGrants = takesRecipe
