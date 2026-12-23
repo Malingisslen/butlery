@@ -4164,7 +4164,7 @@
         {
           "from": "cf-on-user-deleted",
           "to": "ds-users",
-          "payload": "korsanvändar-städning: vänskaper, social_requests, grupper, presence, notiskyer, sharedBy-tombstones",
+          "payload": "korsanvändar-städning: vänskaper, social_requests, grupper, presence, notisköer (även köade notiser som användaren skickat till andra), sharedBy-tombstones",
           "transport": "Firestore writes",
           "verified": true
         },
@@ -7123,7 +7123,7 @@
         {
           "from": "svc-comments",
           "to": "svc-notification",
-          "payload": "comment_added/comment_reply/comment_mention-notiser — klientinitierat, batchbart för kollaborativa recept",
+          "payload": "comment_added/comment_reply/comment_mention-notiser — klientinitierat, skickas direkt",
           "transport": "method call",
           "verified": true
         },
@@ -8108,6 +8108,13 @@
           "verified": true
         },
         {
+          "from": "cf-sync-block-mirror",
+          "to": "ds-notification-history",
+          "payload": "en ny blockering tar bort den blockerades rader ur blockerarens notislista (BUT-2644)",
+          "transport": "Admin SDK delete",
+          "verified": true
+        },
+        {
           "from": "v-chat-view",
           "to": "v-poll-message-widget",
           "payload": "rendera omröstning från meddelandemetadata",
@@ -8751,7 +8758,7 @@
         {
           "from": "repo-notification-history",
           "to": "ds-notification-history",
-          "payload": "paginerad läsning",
+          "payload": "paginerad läsning av mottagarens egna rader; appen får bara markera levererad/öppnad och radera, aldrig skapa (firestore.rules)",
           "transport": "Firestore read",
           "verified": true
         },
@@ -8786,7 +8793,7 @@
         {
           "from": "v-butlery-app",
           "to": "svc-local-reminder-bootstrap",
-          "payload": "startFromLocator() vid första bygget: lyssnar på inloggningen (ny användare → köa påminnelser, utloggning/kontobyte → avboka den gamla användarens) och lämnar en kallstartstryck till routern efter första bildrutan. Planeringspåminnelsen köas bara när flaggan enable_planning_reminder är på; tinapåminnelsen räknas om en gång per dygn för den som slagit på den",
+          "payload": "startFromLocator() vid första bygget: lyssnar på inloggningen (ny användare → köa påminnelser, utloggning/kontobyte → avboka den gamla användarens) och lämnar en kallstartstryck till routern efter första bildrutan. Planeringspåminnelsen köas bara när flaggan enable_planning_reminder är på; tinapåminnelsen räknas om en gång per dygn för den som slagit på den. Vid start, återkomst till appen, återfått nät och kontobyte raderas telefonens push-token hos Google om den tillhör någon annan än den inloggade (PushTokenOwnership.settleFor, BUT-2646)",
           "transport": "method call",
           "verified": true
         },
@@ -8849,15 +8856,22 @@
         {
           "from": "svc-notification",
           "to": "cf-send-notification",
-          "payload": "klientinitierad push (vänförfrågan, kommentar, betyg, gruppinbjudan m.fl.) — ingen Firestore-triggad avsändare finns i functions/src/social/, allt går via denna callable",
+          "payload": "klientinitierad push (vänförfrågan, kommentar, betyg, gruppinbjudan m.fl.) via denna callable; bara typerna i client-notification-types.ts tas emot, och en vän- eller receptförfrågan får sin text av servern (request-notification.ts)",
           "transport": "HTTPS callable (sendNotification)",
           "verified": true
         },
         {
           "from": "cf-send-notification",
           "to": "cf-notification-gate",
-          "payload": "mayNotify (mottagaren har avsändaren som vän eller en förfrågan står mellan dem, ingen blockering åt något håll), sedan evaluateSendGate — Remote Config-flagga per notistyp (fail-open)",
+          "payload": "mayNotify (mottagaren har avsändaren som vän, eller en förfrågan står mellan dem och typen är just den förfrågans; ingen blockering åt något håll), sedan evaluateSendGate — Remote Config-flagga per notistyp (fail-open)",
           "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "cf-send-notification",
+          "to": "ds-notification-history",
+          "payload": "raden i MOTTAGARENS notislista (recipient-inbox.ts), bara för typer som ska synas där; tak på 20 rader per avsändare och mottagare och dygn, expireAt +90 dagar (BUT-2644)",
+          "transport": "Admin SDK write",
           "verified": true
         },
         {

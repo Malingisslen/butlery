@@ -139,6 +139,7 @@
     "test:activity-digest": "ts-node src/__tests__/send-activity-digest.test.ts",
     "test:notify-authorization": "ts-node src/__tests__/notify-authorization.test.ts",
     "test:send-notification": "ts-node src/__tests__/send-notification.test.ts",
+    "test:notification-inbox": "ts-node src/__tests__/notification-inbox.test.ts",
     "test:fcm-tokens": "ts-node src/__tests__/fcm-tokens.test.ts",
     "test:notification-locale": "ts-node src/__tests__/notification-locale.test.ts",
     "test:ocr-retry": "ts-node src/__tests__/ocr-retry.test.ts",

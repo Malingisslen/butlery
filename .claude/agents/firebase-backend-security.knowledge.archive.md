@@ -11981,3 +11981,7 @@ rule change is needed; `cookCountUndoBoundToEventDelete` is untouched, since no 
 the field; `Recipe.copyWith` keeps the value through sanitizing and normalizing; `_sameContent`
 ignores it. The recipe object saved from the form stays in the in-memory list with the value, so a
 later whole save can name the photo again; the server's holder check decides each time.
+
+## 2026-12-22 — BUT-2644/2645/2646 gate review (staged diff)
+
+A side effect guarded by an in-memory "I did it" flag (`FCMService._pushPermissionsRequested`) is skipped on revoke when the flag is reset by a rebind and only set again by the grant branch. `bindUserContext` sets it false at every sign-in; `initialize` returns early on the second sign-in in one process, so consent granted earlier and withdrawn then never reached `PushAccessRevoker.revoke`. Probe in a scratch copy: bind with consent true, `getToken`, revoke, `deleteTokenCalls` was 0 (control, granted mid-session: 1). Older than the diff. `PushTokenOwnership.settleFor(uid)` does not repair it, since the owner is the same account. Also checked: rows by `senderId` erased and probed, block trigger removes rows, preference keys per uid.

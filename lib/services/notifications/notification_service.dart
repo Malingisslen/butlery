@@ -10,18 +10,16 @@ import 'package:butlery/models/notification_history_entry.dart';
 import 'package:butlery/services/notifications/notification_translations.dart';
 import 'package:butlery/services/notifications/notification_types.dart';
 import 'package:butlery/models/notification_preferences.dart';
-import 'package:butlery/models/notification_batch.dart';
 import 'package:butlery/repositories/interfaces/notification_analytics_repository.dart';
 import 'package:butlery/repositories/interfaces/notification_history_repository.dart';
-import 'package:butlery/repositories/interfaces/notification_batch_repository.dart';
 import 'package:butlery/services/notifications/fcm_service.dart';
 import 'package:butlery/services/account/consent_service.dart';
 import 'package:butlery/models/account/user_consent.dart';
 import 'package:butlery/services/notifications/modules/notification_content_manager.dart';
 import 'package:butlery/services/notifications/modules/notification_preference_manager.dart';
 import 'package:butlery/services/notifications/modules/notification_offline_manager.dart';
-import 'package:butlery/services/notifications/modules/notification_batch_manager.dart';
 import 'package:butlery/services/notifications/modules/fcm_token_manager.dart';
+import 'package:butlery/services/notifications/push_token_ownership.dart';
 import 'package:butlery/services/notifications/modules/notification_analytics_manager.dart';
 import 'package:butlery/repositories/interfaces/notifications_repository.dart'
     as interface_repo;
@@ -30,7 +28,7 @@ import 'package:butlery/repositories/interfaces/auth_repository.dart'
 import 'package:butlery/repositories/interfaces/device_repository.dart';
 import 'package:butlery/core/utils/log_sanitizer.dart';
 
-/// Notification coordinator using modular architecture with 6 specialized managers.
+/// Notification coordinator using modular architecture with specialized managers.
 ///
 /// ## Usage
 /// ```dart
@@ -51,7 +49,6 @@ class NotificationService extends BaseService {
   final interface_repo.NotificationsRepository _notificationsRepository;
   final auth_repo.AuthRepository _authRepository;
   final NotificationHistoryRepository _historyRepository;
-  final NotificationBatchRepository _batchRepository;
   final DeviceRepository _deviceRepository;
   final NotificationAnalyticsRepository _analyticsRepository;
 
@@ -68,7 +65,6 @@ class NotificationService extends BaseService {
   late NotificationContentManager _contentManager;
   late NotificationPreferenceManager _preferenceManager;
   late NotificationOfflineManager _offlineManager;
-  late NotificationBatchManager _batchManager;
   FCMTokenManager? _tokenManager;
   late NotificationAnalyticsManager _analyticsManager;
 
@@ -87,6 +83,7 @@ class NotificationService extends BaseService {
   ConsentService? _subscribedConsentService;
 
   final FCMService _fcmService;
+  final PushTokenOwnership _tokenOwnership;
   // A lookup: ConsentService is user-scoped and may be absent.
   final ConsentService? Function() _getConsentService;
 
@@ -94,20 +91,20 @@ class NotificationService extends BaseService {
     required interface_repo.NotificationsRepository notificationsRepository,
     required auth_repo.AuthRepository authRepository,
     required NotificationHistoryRepository historyRepository,
-    required NotificationBatchRepository batchRepository,
     required DeviceRepository deviceRepository,
     required NotificationAnalyticsRepository analyticsRepository,
     required FCMService fcmService,
+    required PushTokenOwnership tokenOwnership,
     required ConsentService? Function() getConsentService,
     FCMTokenManager Function(String userId)? createTokenManager,
     FirebaseFunctions? functions,
   }) : _notificationsRepository = notificationsRepository,
        _authRepository = authRepository,
        _historyRepository = historyRepository,
-       _batchRepository = batchRepository,
        _deviceRepository = deviceRepository,
        _analyticsRepository = analyticsRepository,
        _fcmService = fcmService,
+       _tokenOwnership = tokenOwnership,
        _getConsentService = getConsentService,
        _createTokenManager = createTokenManager,
        _injectedFunctions = functions;
@@ -139,12 +136,6 @@ class NotificationService extends BaseService {
       sendNotificationCallback: _sendQueuedNotification,
     );
 
-    _batchManager = NotificationBatchManager(
-      userId: userId,
-      repository: _batchRepository,
-      sendBatchCallback: _sendBatchedNotification,
-    );
-
     _tokenManager = _buildTokenManager(userId);
 
     _analyticsManager = NotificationAnalyticsManager(
@@ -166,6 +157,7 @@ class NotificationService extends BaseService {
             userId: userId,
             repository: _deviceRepository,
             messaging: FirebaseMessaging.instance,
+            ownership: _tokenOwnership,
           );
     } catch (e) {
       AppLogger.warning('FCMTokenManager unavailable: $e');
@@ -199,6 +191,11 @@ class NotificationService extends BaseService {
         AppLogger.info(
           '🔔 Initializing NotificationService coordinator for user: ${_userId.maskedUserId}',
         );
+
+        // Whatever this account chose about push: the previous account's token
+        // must not go on delivering here.
+        await _tokenOwnership.settleFor(_userId);
+        if (generation != _generation) return;
 
         // Initialize FCM service (consent-gated for permissions/token).
         final consentService = _getConsentService();
@@ -241,10 +238,6 @@ class NotificationService extends BaseService {
 
         if (generation != _generation) return;
 
-        // Process any pending batches
-        await _batchManager.processAllPendingBatches();
-        if (generation != _generation) return;
-
         // Process offline queue if any notifications are queued
         await _offlineManager.processOfflineQueue();
         if (generation != _generation) return;
@@ -278,41 +271,10 @@ class NotificationService extends BaseService {
             '🔔 Coordinator: Sending immediate notification to ${targetUserIds.length} users',
           );
 
-          // Filter users based on preferences and quiet hours
-          final filteredUserIds = await _preferenceManager
-              .filterUsersForNotification(
-                targetUserIds,
-                strategy.category,
-                strategy.type,
-              );
-
-          if (filteredUserIds.isEmpty) {
-            AppLogger.info(
-              '📋 No users eligible for notification after preference filtering',
-            );
-            return;
-          }
-
+          // Whether the recipient wants a push is the server's to say: this
+          // phone may not read their settings.
           var sent = 0;
-          for (final targetUserId in filteredUserIds) {
-            // Generate unique notification ID
-            final notificationId = _contentManager.generateNotificationId(
-              targetUserId,
-              strategy,
-            );
-
-            // Check if already sent (prevent duplicates)
-            final alreadySent = await _historyRepository.wasNotificationSent(
-              notificationId,
-            );
-            if (alreadySent) {
-              AppLogger.info(
-                '📋 Notification $notificationId already sent, skipping',
-              );
-              continue;
-            }
-
-            // Create notification content
+          for (final targetUserId in targetUserIds) {
             final template = _contentManager.createNotificationContent(
               strategy: strategy,
               variables: variables,
@@ -322,12 +284,11 @@ class NotificationService extends BaseService {
               actions: actions,
             );
 
-            // Send via FCM
+            final String? notificationId;
             try {
-              await _sendFCMNotification(
+              notificationId = await _sendFCMNotification(
                 targetUserId,
                 template,
-                notificationId,
               );
             } on FirebaseFunctionsException catch (e) {
               // The server refuses a recipient who is not a friend, or across
@@ -337,21 +298,15 @@ class NotificationService extends BaseService {
             }
             sent++;
 
-            // Record analytics
+            // Without a row in the recipient's list there is nothing for a
+            // later "opened" to be matched with.
+            if (notificationId == null) continue;
             await _analyticsManager.recordNotificationSent(
               notificationId: notificationId,
               category: strategy.category,
               type: strategy.type,
               targetUserId: targetUserId,
               metadata: template.data,
-            );
-
-            // Record in history
-            await _historyRepository.recordNotification(
-              notificationId: notificationId,
-              category: strategy.category,
-              type: strategy.type,
-              data: template.data,
             );
           }
 
@@ -380,7 +335,8 @@ class NotificationService extends BaseService {
     }
   }
 
-  /// Send batchable notification (comments, likes, activity updates)
+  /// Comments, likes and activity. Sent one by one: a batch was kept under the
+  /// sender's account, which could neither read nor reach the recipient's.
   Future<void> sendBatchableNotification({
     required List<String> targetUserIds,
     required NotificationStrategy strategy,
@@ -388,34 +344,14 @@ class NotificationService extends BaseService {
     LocalizedVariables? variablesByLocale,
     Map<String, dynamic>? additionalData,
     String? imageUrl,
-  }) async {
-    _ensureModulesCreated();
-    await safeExecute(
-      () async {
-        AppLogger.info(
-          '🔔 Coordinator: Processing batchable notification for ${targetUserIds.length} users',
-        );
-
-        // Delegate to batch manager
-        final batched = await _batchManager.addToBatch(
-          targetUserIds: targetUserIds,
-          strategy: strategy,
-          variables: variables,
-          variablesByLocale: variablesByLocale,
-          additionalData: additionalData,
-          imageUrl: imageUrl,
-        );
-
-        if (batched) {
-          AppLogger.success('✅ Batchable notification queued successfully');
-        } else {
-          AppLogger.info('📋 Notification not eligible for batching');
-        }
-      },
-      operationName: 'Send Batchable Notification',
-      customErrorMessage: 'Failed to queue batchable notification',
-    );
-  }
+  }) => sendImmediateNotification(
+    targetUserIds: targetUserIds,
+    strategy: strategy,
+    variables: variables,
+    variablesByLocale: variablesByLocale,
+    additionalData: additionalData,
+    imageUrl: imageUrl,
+  );
 
   /// Send silent notification (background sync, data updates)
   Future<void> sendSilentNotification({
@@ -440,74 +376,6 @@ class NotificationService extends BaseService {
       customErrorMessage: 'Failed to send silent notification',
       logError: true, // Log but don't throw
     );
-  }
-
-  /// Send digest notification (daily/weekly summaries)
-  Future<void> sendDigestNotification({
-    required String targetUserId,
-    required NotificationStrategy strategy,
-    required List<Map<String, String>> activityList,
-    Map<String, dynamic>? additionalData,
-  }) async {
-    _ensureModulesCreated();
-    // Digest notifications are not critical, don't rethrow errors
-    await safeExecute(
-      () async {
-        AppLogger.info(
-          '🔔 Coordinator: Sending digest notification to user: ${targetUserId.maskedUserId}',
-        );
-
-        // Check if user wants digest notifications
-        final digestEnabled = await _preferenceManager
-            .areDigestNotificationsEnabled();
-        if (!digestEnabled) {
-          AppLogger.info('📋 User has disabled digest notifications');
-          return;
-        }
-
-        // Build digest content
-        final digestContent = _contentManager.buildDigestContent(
-          activityList,
-          strategy,
-        );
-
-        // Create notification template
-        final template = _contentManager.createNotificationContent(
-          strategy: strategy,
-          variables: digestContent,
-          additionalData: additionalData,
-        );
-
-        // Generate notification ID
-        final notificationId = _contentManager.generateNotificationId(
-          targetUserId,
-          strategy,
-        );
-
-        // Send via FCM
-        await _sendFCMNotification(targetUserId, template, notificationId);
-
-        // Record analytics
-        await _analyticsManager.recordNotificationSent(
-          notificationId: notificationId,
-          category: strategy.category,
-          type: strategy.type,
-          targetUserId: targetUserId,
-          metadata: template.data,
-        );
-
-        AppLogger.success('✅ Digest notification sent successfully');
-      },
-      operationName: 'Send Digest Notification',
-      customErrorMessage: 'Failed to send digest notification',
-      logError: true, // Log but don't throw
-    );
-  }
-
-  /// Check if user should receive notification based on quiet hours
-  Future<bool> isInQuietHours(String targetUserId) async {
-    _ensureModulesCreated();
-    return await _preferenceManager.isInQuietHours();
   }
 
   /// Handle foreground message
@@ -591,11 +459,11 @@ class NotificationService extends BaseService {
     }
   }
 
-  /// Send FCM notification via Cloud Function
-  Future<void> _sendFCMNotification(
+  /// Sends through the server and returns the id of the row it wrote in the
+  /// recipient's list, or null when it wrote none.
+  Future<String?> _sendFCMNotification(
     String targetUserId,
     NotificationTemplate template,
-    String notificationId,
   ) async {
     try {
       AppLogger.info(
@@ -612,10 +480,9 @@ class NotificationService extends BaseService {
           'localized': template.translations!.map(
             (code, text) => MapEntry(code, text.toMap()),
           ),
-        'data': {
-          ...template.data.map((key, value) => MapEntry(key, value.toString())),
-          'notificationId': notificationId,
-        },
+        'data': template.data.map(
+          (key, value) => MapEntry(key, value.toString()),
+        ),
         if (template.imageUrl != null) 'imageUrl': template.imageUrl,
         'silent': false,
       });
@@ -634,9 +501,10 @@ class NotificationService extends BaseService {
       }
       if (successCount == 0 && failureCount == 0) {
         AppLogger.info(
-          'ℹ️ No FCM tokens registered for user ${targetUserId.maskedUserId}',
+          'ℹ️ No push went out to ${targetUserId.maskedUserId}',
         );
       }
+      return response['notificationId'] as String?;
     } catch (e) {
       AppLogger.error('❌ Failed to send FCM notification', e);
       rethrow;
@@ -682,18 +550,6 @@ class NotificationService extends BaseService {
     );
   }
 
-  /// Callback for sending batched notifications from batch manager
-  Future<void> _sendBatchedNotification(NotificationBatch batch) async {
-    if (batch.notifications.isNotEmpty) {
-      final template = batch.notifications.first;
-      final notificationId = _contentManager.generateNotificationId(
-        batch.userId,
-        NotificationStrategy.recipeComment, // Default strategy for batches
-      );
-      await _sendFCMNotification(batch.userId, template, notificationId);
-    }
-  }
-
   /// Update online status
   void setOnlineStatus(bool isOnline) {
     _ensureModulesCreated();
@@ -728,11 +584,6 @@ class NotificationService extends BaseService {
   Map<String, dynamic> getOfflineQueueStats() {
     _ensureModulesCreated();
     return _offlineManager.getQueueStatistics();
-  }
-
-  Map<String, dynamic> getBatchStats() {
-    _ensureModulesCreated();
-    return _batchManager.getBatchStatistics();
   }
 
   /// Fetches notification history for the current user.
@@ -835,13 +686,13 @@ class NotificationService extends BaseService {
 
   /// Reset state for logout. Allows re-initialization for a new user session.
   Future<void> resetForLogout() async {
-    // Guard on _modulesCreated (not _isInitialized) because modules may have
-    // been lazily created via _ensureModulesCreated() without full FCM init.
-    if (!_modulesCreated) return;
-
     // Before the awaits below, so a start-up that resumes meanwhile is dropped.
     _generation++;
     try {
+      await _fcmService.unbindUser();
+      // Guard on _modulesCreated (not _isInitialized) because modules may have
+      // been lazily created via _ensureModulesCreated() without full FCM init.
+      if (!_modulesCreated) return;
       await _preferenceManager.clearLocalStorage();
       await _tokenManager?.cleanup();
       await _disposeModules();
@@ -867,7 +718,6 @@ class NotificationService extends BaseService {
     _generation++;
     _subscribedConsentService?.removeListener(_handleConsentChange);
     _subscribedConsentService = null;
-    _batchManager.dispose();
     _offlineManager.dispose();
     _tokenManager?.dispose();
     await _analyticsManager.dispose();

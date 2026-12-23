@@ -28,6 +28,8 @@ export async function probeNotificationDelivery(
   // it reads the database, not the erasure path.
   const pairProbes: ReadonlyArray<readonly [string, readonly string[]]> = [
     ["notification_delivery", ["senderId", "targetUserId"]],
+    // The `userId` side is probed with the other `userId` collections.
+    ["notification_history", ["senderId"]],
   ];
   for (const [collection, fields] of pairProbes) {
     for (const field of fields) {

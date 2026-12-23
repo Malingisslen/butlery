@@ -79,46 +79,6 @@ class NotificationPreferenceManager {
     }
   }
 
-  /// Check if multiple users should receive notification (batch check)
-  Future<List<String>> filterUsersForNotification(
-    List<String> userIds,
-    NotificationCategory category,
-    NotificationType type,
-  ) async {
-    try {
-      AppLogger.info(
-        '🔔 Filtering ${userIds.length} users for ${category.name} ${type.name} notification',
-      );
-
-      final results = await Future.wait(
-        userIds.map((userId) async {
-          try {
-            final preferenceManager = NotificationPreferenceManager(
-              notificationsRepository: _notificationsRepository,
-              userId: userId,
-            );
-            final shouldReceive = await preferenceManager
-                .shouldReceiveNotification(category, type);
-            return shouldReceive ? userId : null;
-          } catch (e) {
-            // Default to including user if prefs can't be read
-            return userId;
-          }
-        }),
-      );
-      final filteredUsers = results.whereType<String>().toList();
-
-      AppLogger.success(
-        '✅ Filtered to ${filteredUsers.length} users who should receive notification',
-      );
-      return filteredUsers;
-    } catch (e) {
-      AppLogger.error('❌ Failed to filter users for notification', e);
-      // Return all users as fallback for critical notifications
-      return type == NotificationType.immediate ? userIds : [];
-    }
-  }
-
   /// Check if current user is in quiet hours
   /// Quiet hours prevent non-critical notifications during specified time periods
   Future<bool> isInQuietHours() async {
@@ -131,26 +91,6 @@ class NotificationPreferenceManager {
         e,
       );
       return false; // Default to no quiet hours restriction
-    }
-  }
-
-  /// Check quiet hours for specific user (static helper)
-  static Future<bool> checkQuietHoursForUser(
-    interface_repo.NotificationsRepository notificationsRepository,
-    String userId,
-  ) async {
-    try {
-      final manager = NotificationPreferenceManager(
-        notificationsRepository: notificationsRepository,
-        userId: userId,
-      );
-      return await manager.isInQuietHours();
-    } catch (e) {
-      AppLogger.error(
-        '❌ Failed to check quiet hours for user ${userId.maskedUserId}',
-        e,
-      );
-      return false;
     }
   }
 
@@ -292,17 +232,6 @@ class NotificationPreferenceManager {
     } catch (e) {
       AppLogger.error('❌ Failed to reset preferences to defaults', e);
       rethrow;
-    }
-  }
-
-  /// Check if digest notifications are enabled
-  Future<bool> areDigestNotificationsEnabled() async {
-    try {
-      final preferences = await getPreferences();
-      return preferences.digestFrequency != DigestFrequency.never;
-    } catch (e) {
-      AppLogger.error('❌ Failed to check digest notification status', e);
-      return false;
     }
   }
 

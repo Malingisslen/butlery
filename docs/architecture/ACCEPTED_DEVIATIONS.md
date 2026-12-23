@@ -8943,6 +8943,25 @@ först": at least 14 reads per removed photo, and photos removed offline are del
 
 **Rejected:** a fixed recipe id made from the user and the share. `users/{uid}/trash` refuses a second row under the same id, so a copy saved again after a delete could not be deleted until the first row was gone.
 
+## BUT-2644 — the notification list shows what a person received (2026-12-22, default taken, awaiting Malin)
+
+**2026-12-22 — the server writes the row (BUT-2644).** The app wrote each row under the SENDER's uid, because the rules let a client write only its own rows, so the list showed what a person had sent. `dispatchNotification` now writes it for the recipient, with `senderId` from the verified token, and `firestore.rules` refuses every client create; the owner may change only `delivered`, `deliveredAt`, `opened` and `openedAt`. The row is written whatever happens to the push (muted category, master switch, quiet hours, fatigue cap, no phone), as the settings screen promises, except when the type is switched off remotely.
+
+- No row for chat messages: the chat holds them, and a copy would outlive a deleted message.
+- The sender's name and text stay about 90 days. The recipient can remove the row; a block removes the blocked person's rows; erasure of either account removes them (`senderId` leg in `deleteNotificationAnalytics`, its own probe leg), and `onUserDeleted` also removes held pushes by `senderId`. There is no report path on the row; the content it points at has one.
+- At most 20 rows per sender and recipient in 24 hours, counted with one aggregate read. Sends running at the same moment can pass the count by a few. Above it neither row nor push goes; a failed count lets it through, since a missed limit is better than a lost notice.
+- `correlate-notifications` reads the rows as sent notifications, so its open rate now also counts notices no push was sent for.
+- Art. 15: the recipient's export carries `senderId` as stored, on the reasoning of BUT-1450. The sender's export does not list the rows they caused in others' lists.
+- A push held for quiet hours is checked again when it is due, so a block or an ended friendship stops it.
+
+**2026-12-22 — SUPERSEDES the text half of "who may push to whom (BUT-2616)" and "whichever of the two sent it" (BUT-2623).** Somebody who is not a friend may send only the notification their own pending request belongs to, and the server writes its text in the recipient's language from the sender's public profile name and, for a recipe request, the title of the recipient's own recipe. `mayNotify` takes the request type; a group or list invitation opens nothing. The same fixed text is used between friends for those two types. Any other type needs the target's friend row. What stays: the display name is the sender's own and is not filtered, and between friends the text is the caller's. The callables refuse a type, route or silent flag outside `client-notification-types.ts`, so a client can no longer send a moderation, digest or win-back notice.
+
+## BUT-2646 — one phone, one push token (2026-12-22, default taken)
+
+**2026-12-22 — the token carries its owner's mark (BUT-2646).** Sign-out deletes the phone's push token at Google, but offline that call fails and the token went on receiving the old account's notices. `PushTokenOwnership` keeps the owner's uid on the device; the token is deleted when the app next runs online, at the next sign-in, or before another account claims one.
+
+- Accepted: with no connection and the app closed after sign-out, the old account's notices still arrive until the app is opened online.
+- Accepted: iOS gives the app no way through the plugin in use to remove remote notices already shown, so they stay until swiped away. Android removes the shown ones, never a running cooking timer.
 
 ## A recipe shared from a friend's or a group's page takes the ordinary share path (BUT-2649, 2026-12-22, default taken, awaiting Malin)
 

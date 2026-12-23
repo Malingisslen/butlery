@@ -21,8 +21,10 @@ import 'package:flutter/foundation.dart' show VoidCallback;
 import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter/material.dart'
     show MaterialApp, MaterialPageRoute, RouteSettings, SizedBox;
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
@@ -30,6 +32,8 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/account/user_consent.dart';
 import 'package:butlery/services/account/consent_service.dart';
 import 'package:butlery/services/notifications/fcm_service.dart';
+import 'package:butlery/services/notifications/push_token_ownership.dart';
+import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/widgets/common/feedback_fab.dart' show appNavigatorKey;
@@ -37,6 +41,7 @@ import 'package:butlery/widgets/common/feedback_fab.dart' show appNavigatorKey;
 import '../../../test_support/base_unit_test.dart';
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
+import '../../../test_support/push_messaging_fake.dart';
 
 /// MockFirebaseMessaging variant that records subscribe/unsubscribe/getToken
 /// calls — used to verify the injected mock receives the production calls.
@@ -165,6 +170,23 @@ class _RecordingConsent extends Mock implements ConsentService {
 
 class _MockUserService extends Mock implements UserService {}
 
+class _MockPermission extends Mock implements PermissionService {}
+
+class _MockLocalNotifications extends Mock
+    implements FlutterLocalNotificationsPlugin {}
+
+PermissionService _permissionFor(String? userId) {
+  final permission = _MockPermission();
+  when(() => permission.currentUserId).thenReturn(userId);
+  return permission;
+}
+
+PushTokenOwnership _ownershipFor(FirebaseMessaging messaging) =>
+    PushTokenOwnership(
+      messaging: () => messaging,
+      serverPushSupported: true,
+    );
+
 /// The lookups are inert here: this file tests FCMService's own behaviour.
 /// Which service each lookup reaches is pinned by
 /// messaging_module_fcm_wiring_test.dart.
@@ -172,13 +194,19 @@ FCMService _newFcm(
   FirebaseMessaging messaging, {
   bool? serverPushSupported,
   OwnProfileEditor? Function()? getUserService,
+  String? userId = 'user-a',
+  String? Function()? currentUser,
+  FlutterLocalNotificationsPlugin? localNotifications,
 }) => FCMService(
   messaging: messaging,
+  tokenOwnership: _ownershipFor(messaging),
+  localNotifications: localNotifications,
   getUserService: getUserService ?? () => null,
   getRecipeRepository: () => throw StateError('not wired in this test'),
   getSharedMenuRepository: () => throw StateError('not wired in this test'),
   getRecipeService: () => throw StateError('not wired in this test'),
-  getPermissionService: () => throw StateError('not wired in this test'),
+  getPermissionService: () =>
+      _permissionFor(currentUser == null ? userId : currentUser()),
   serverPushSupported: serverPushSupported,
 );
 
@@ -196,6 +224,7 @@ void main() {
     });
 
     setUp(() async {
+      SharedPreferences.setMockInitialValues({});
       mockMessage = MockRemoteMessage();
       mockNotification = MockRemoteNotification();
       mockMessaging = MockFirebaseMessaging();
@@ -743,6 +772,37 @@ void main() {
         expect(recording.getTokenCalls, greaterThan(0));
       });
 
+      test('revoking deletes the token of someone who had already agreed when '
+          'they signed in', () async {
+        final recording = _RecordingMessaging()
+          ..setFirebaseMessagingState(token: 'live-token');
+        service = _newFcm(recording);
+        final consent = _RecordingConsent()..setConsent(true);
+        await service.bindUserContext(consentService: consent);
+        expect(await service.getToken(), 'live-token');
+
+        consent.setConsent(false);
+        await consent.fire();
+        await pumpEventQueue();
+
+        expect(recording.deleteTokenCalls, 1);
+      });
+
+      test(
+        'a consent change by someone without push deletes nothing',
+        () async {
+          final recording = _RecordingMessaging();
+          service = _newFcm(recording);
+          final consent = _RecordingConsent()..setConsent(false);
+          await service.bindUserContext(consentService: consent);
+
+          await consent.fire();
+          await pumpEventQueue();
+
+          expect(recording.deleteTokenCalls, 0);
+        },
+      );
+
       test(
         're-entry while handler in-flight is debounced (BUT-1054)',
         () async {
@@ -780,6 +840,9 @@ void main() {
         final recording = _RecordingMessaging()
           ..setFirebaseMessagingState(token: 'stale-token');
         service = _newFcm(recording);
+        await service.bindUserContext(
+          consentService: _RecordingConsent()..setConsent(true),
+        );
 
         // Seed: cache the initial token.
         await service.getToken();
@@ -807,11 +870,12 @@ void main() {
         when(() => userService.updateFCMToken(any())).thenAnswer((_) async {});
         service = FCMService(
           messaging: mockMessaging,
+          tokenOwnership: _ownershipFor(mockMessaging),
           getUserService: () => userService,
           getRecipeRepository: () => throw StateError('not wired'),
           getSharedMenuRepository: () => throw StateError('not wired'),
           getRecipeService: () => throw StateError('not wired'),
-          getPermissionService: () => throw StateError('not wired'),
+          getPermissionService: () => _permissionFor('user-a'),
         );
       });
 
@@ -833,6 +897,141 @@ void main() {
         await service.handleTokenRefreshForTest('rotated-token');
 
         verify(() => userService.updateFCMToken('rotated-token')).called(1);
+      });
+    });
+
+    group('Sign-out', () {
+      late _MockUserService userService;
+
+      setUp(() {
+        userService = _MockUserService();
+        when(() => userService.updateFCMToken(any())).thenAnswer((_) async {});
+      });
+
+      test(
+        'a refreshed token is not stored after the user is let go',
+        () async {
+          service = _newFcm(mockMessaging, getUserService: () => userService);
+          await service.bindUserContext(
+            consentService: _RecordingConsent()..setConsent(true),
+          );
+
+          await service.unbindUser();
+          await service.handleTokenRefreshForTest('minted-by-the-deletion');
+
+          verifyNever(() => userService.updateFCMToken(any()));
+        },
+      );
+
+      test('with nobody signed in no token is asked for or stored', () async {
+        final messaging = PushMessagingFake();
+        service = _newFcm(
+          messaging,
+          userId: null,
+          getUserService: () => userService,
+        );
+        await service.bindUserContext(
+          consentService: _RecordingConsent()..setConsent(true),
+        );
+
+        expect(await service.getToken(), isNull);
+        await service.handleTokenRefreshForTest('rotated');
+
+        expect(messaging.getTokenCalls, 0);
+        verifyNever(() => userService.updateFCMToken(any()));
+      });
+
+      // Signed out entirely, and replaced by the next account.
+      for (final after in [null, 'user-b']) {
+        test('a token Google answers with after the account became $after is '
+            'neither saved nor cached', () async {
+          final gate = Completer<void>();
+          final messaging = PushMessagingFake()..holdGetToken = gate;
+          String? signedIn = 'user-a';
+          service = _newFcm(
+            messaging,
+            currentUser: () => signedIn,
+            getUserService: () => userService,
+          );
+          final consent = _RecordingConsent()..setConsent(true);
+          await service.bindUserContext(consentService: consent);
+
+          await consent.fire();
+          await pumpEventQueue();
+          expect(messaging.getTokenCalls, 1, reason: 'the call is pending');
+
+          signedIn = after;
+          gate.complete();
+          await pumpEventQueue();
+
+          verifyNever(() => userService.updateFCMToken(any()));
+          // A cached token would be answered without asking Google again.
+          signedIn = 'user-a';
+          await service.getToken();
+          expect(messaging.getTokenCalls, 2);
+        });
+      }
+
+      test(
+        'a token Google answers with to the same account is saved',
+        () async {
+          final gate = Completer<void>();
+          final messaging = PushMessagingFake()..holdGetToken = gate;
+          service = _newFcm(messaging, getUserService: () => userService);
+          final consent = _RecordingConsent()..setConsent(true);
+          await service.bindUserContext(consentService: consent);
+
+          await consent.fire();
+          await pumpEventQueue();
+          gate.complete();
+          await pumpEventQueue();
+
+          verify(() => userService.updateFCMToken(any())).called(1);
+        },
+      );
+
+      test(
+        'no token while the previous account\'s cannot be deleted',
+        () async {
+          SharedPreferences.setMockInitialValues({
+            PushTokenOwnership.ownerKey: 'someone-else',
+          });
+          final messaging = PushMessagingFake()..failDeleteToken = true;
+          service = _newFcm(messaging, getUserService: () => userService);
+          await service.bindUserContext(
+            consentService: _RecordingConsent()..setConsent(true),
+          );
+
+          expect(await service.getToken(), isNull);
+          await service.handleTokenRefreshForTest('rotated');
+
+          expect(messaging.getTokenCalls, 0);
+          verifyNever(() => userService.updateFCMToken(any()));
+        },
+      );
+
+      test('notifications on screen are removed one by one, so scheduled ones '
+          'such as a cooking timer survive', () async {
+        final plugin = _MockLocalNotifications();
+        when(() => plugin.getActiveNotifications()).thenAnswer(
+          (_) async => const [
+            ActiveNotification(id: 1, tag: 'chat'),
+            ActiveNotification(id: 2),
+          ],
+        );
+        when(
+          () => plugin.cancel(
+            id: any(named: 'id'),
+            tag: any(named: 'tag'),
+          ),
+        ).thenAnswer((_) async {});
+        service = _newFcm(mockMessaging, localNotifications: plugin);
+
+        await service.unbindUser();
+
+        verify(() => plugin.cancel(id: 1, tag: 'chat')).called(1);
+        verify(() => plugin.cancel(id: 2)).called(1);
+        verifyNever(() => plugin.cancelAll());
       });
     });
 

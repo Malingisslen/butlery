@@ -1,5 +1,5 @@
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/services/notifications/push_token_ownership.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 
 /// Consent-revoke cleanup of the FCM token in the SDK and on the profile.
@@ -17,17 +17,14 @@ class PushAccessRevoker {
   /// (SDK + Firestore + memory); FCMTokenManager is per-user (SecureStorage +
   /// instance memory). Each half owns its own lifecycle scope.
   static Future<void> revoke({
-    required FirebaseMessaging messaging,
+    required PushTokenOwnership ownership,
     required OwnProfileEditor? Function() getUserService,
   }) async {
     final userService = getUserService();
     final hasUserService = userService != null;
 
     await Future.wait<void>([
-      // ignore: deprecated_member_use
-      messaging.deleteToken().catchError((e) {
-        AppLogger.warning('⚠️ FCM: Failed to delete SDK token: $e');
-      }),
+      ownership.revoke(),
       if (hasUserService)
         userService.clearFCMToken().catchError((e) {
           AppLogger.warning('⚠️ FCM: Failed to clear profile token: $e');

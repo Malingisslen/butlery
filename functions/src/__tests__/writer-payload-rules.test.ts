@@ -1,12 +1,9 @@
 /**
  * Firestore rules tests that send a writer's REAL payload.
  *
- *   - `notification_history`: `recordNotification` (create),
- *     `markNotificationDelivered` and `markNotificationOpened` (updates). Its
- *     allowlist drifted on 2026-08-12 (BUT-1482) and was then guarded only by a
- *     text comparison (`rules_allowlist_drift_test.dart`) — which proves an
- *     allowlist's content matches its writer, not that the allowlist is
- *     evaluated.
+ *   - `notification_history`: no client create (BUT-2644, the server
+ *     writes the row); the owner's updates are those of
+ *     `markNotificationDelivered` and `markNotificationOpened`.
  *   - `deep_links`: `createShortUrl`'s create, and the BUT-2463 limbs: a get
  *     by code, no list, no update, delete by the creator, no `clicks` access.
  *   - `public_profiles` and `users/{uid}/settings/preferences`: the partial
@@ -84,15 +81,16 @@ const historyDoc = () =>
     .firestore()
     .doc(`notification_history/${NOTIFICATION_ID}`);
 
-/** `recordNotification` verbatim: the nine keys it sets, no more. */
-function recordedPayload(): Record<string, unknown> {
+/** A row as `writeInboxRow` in `recipient-inbox.ts` stores it. */
+function serverRow(): Record<string, unknown> {
   return {
     userId: UID,
+    senderId: OTHER_UID,
     notificationId: NOTIFICATION_ID,
-    category: "social",
-    type: "friendRequest",
-    data: { a: "b" },
-    sentAt: serverTimestamp(),
+    category: "friends",
+    type: "immediate",
+    data: { title: "T", body: "B" },
+    sentAt: Timestamp.now(),
     expireAt: Timestamp.fromDate(new Date(Date.now() + 90 * 24 * 3600 * 1000)),
     delivered: false,
     opened: false,
@@ -101,19 +99,15 @@ function recordedPayload(): Record<string, unknown> {
 
 async function seedHistory(): Promise<void> {
   await env.withSecurityRulesDisabled(async (ctx) => {
-    await ctx.firestore().doc(`notification_history/${NOTIFICATION_ID}`).set({
-      ...recordedPayload(),
-      sentAt: Timestamp.now(),
-    });
+    await ctx.firestore().doc(`notification_history/${NOTIFICATION_ID}`).set(serverRow());
   });
 }
 
-test("notification_history: recordNotification's real payload is ALLOWED", async () => {
-  await assertSucceeds(historyDoc().set(recordedPayload()));
-});
-
-test("notification_history: the same payload plus one unknown key is DENIED", async () => {
-  await assertFails(historyDoc().set({ ...recordedPayload(), surprise: 1 }));
+test("notification_history: a client create under its own uid is DENIED", async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(`notification_history/${NOTIFICATION_ID}`).delete();
+  });
+  await assertFails(historyDoc().set({ ...serverRow(), senderId: UID }));
 });
 
 test("notification_history: markNotificationDelivered's update is ALLOWED", async () => {
@@ -130,16 +124,51 @@ test("notification_history: markNotificationOpened's update is ALLOWED", async (
   );
 });
 
-test("notification_history: the delivered update plus one unknown key is DENIED", async () => {
+// Each denied update is the allowed "delivered" one plus, or with, one change.
+for (const [name, change] of [
+  ["an unknown key", { surprise: 1 }],
+  ["a new data map", { data: { title: "x" } }],
+  ["a new userId", { userId: OTHER_UID }],
+  ["a new senderId", { senderId: UID }],
+  ["a delivered that is not a bool", { delivered: "yes" }],
+  ["a deliveredAt that is not a time", { deliveredAt: "now" }],
+  ["an openedAt that is not a time", { openedAt: 1 }],
+  ["an opened that is not a bool", { opened: 1 }],
+] as const) {
+  test(`notification_history: an update with ${name} is DENIED`, async () => {
+    await seedHistory();
+    await assertFails(
+      historyDoc().update({
+        delivered: true,
+        deliveredAt: serverTimestamp(),
+        ...change,
+      })
+    );
+  });
+}
+
+test("notification_history: another person's row cannot be marked", async () => {
   await seedHistory();
   await assertFails(
-    historyDoc().update({
-      delivered: true,
-      deliveredAt: serverTimestamp(),
-      surprise: 1,
-    })
+    env
+      .authenticatedContext(OTHER_UID)
+      .firestore()
+      .doc(`notification_history/${NOTIFICATION_ID}`)
+      .update({ opened: true, openedAt: serverTimestamp() })
   );
 });
+
+// The two writes the app used to make for a row that does not exist.
+for (const path of [
+  "user_fcm_tokens/wp-no-such-device",
+  "notification_batches/wp-no-such-batch",
+]) {
+  test(`${path.split("/")[0]}: an update of a missing row is DENIED`, async () => {
+    await assertFails(
+      env.authenticatedContext(UID).firestore().doc(path).update({ isActive: false })
+    );
+  });
+}
 
 const linkDoc = (actor: string) =>
   env.authenticatedContext(actor).firestore().doc(`deep_links/${LINK_ID}`);

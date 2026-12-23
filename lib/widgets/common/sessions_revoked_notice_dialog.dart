@@ -24,7 +24,7 @@ Future<void> showSessionsRevokedNoticeIfDue(BuildContext context) async {
     final lastSignIn = user.metadata.lastSignInTime;
     final prefs = await tryGetSharedPreferences(logTag: 'SessionsRevoked');
     if (prefs == null) return;
-    final notice = SessionsRevokedNotice(prefs: prefs);
+    final notice = SessionsRevokedNotice(prefs: prefs, userId: user.uid);
     if (!notice.needsCheck(lastSignIn)) return;
     final revokedAt = await users.fetchSessionsRevokedAt(user.uid);
     await notice.markChecked(lastSignIn!);

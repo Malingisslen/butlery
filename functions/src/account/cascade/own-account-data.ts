@@ -275,9 +275,11 @@ export async function deleteNotificationAnalytics(
   db: Firestore,
   uid: string,
 ): Promise<boolean> {
-  const [history, batches, engagement, deliverySender, deliveryTarget] =
+  const [history, historySent, batches, engagement, deliverySender, deliveryTarget] =
     await Promise.all([
       db.collection("notification_history").where("userId", "==", uid).get(),
+      // BUT-2644: rows in other people's lists carry this person's name and text.
+      db.collection("notification_history").where("senderId", "==", uid).get(),
       db.collection("notification_batches").where("userId", "==", uid).get(),
       db.collection("notification_engagement").where("userId", "==", uid).get(),
       db.collection("notification_delivery").where("senderId", "==", uid).get(),
@@ -288,6 +290,7 @@ export async function deleteNotificationAnalytics(
     ]);
   await batchDeleteAll(db, [
     ...history.docs,
+    ...historySent.docs,
     ...batches.docs,
     ...engagement.docs,
     ...deliverySender.docs,

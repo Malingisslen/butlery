@@ -176,14 +176,14 @@ void main() {
     });
 
     test('nothing remembered reads as the sheet\'s drawn defaults', () {
-      final options = MenuShoppingOptionsMemory(preferences).read();
+      final options = MenuShoppingOptionsMemory(preferences, () => 'u1').read();
 
       expect(options, const MenuShoppingMergeOptions());
     });
 
     test('without device storage the defaults are read and a write is a '
         'no-op', () async {
-      final memory = MenuShoppingOptionsMemory(null);
+      final memory = MenuShoppingOptionsMemory(null, () => 'u1');
 
       await memory.write(const MenuShoppingMergeOptions(convertUnits: false));
 
@@ -198,12 +198,32 @@ void main() {
         subtractPantry: false,
       );
 
-      await MenuShoppingOptionsMemory(preferences).write(chosen);
+      await MenuShoppingOptionsMemory(preferences, () => 'u1').write(chosen);
 
-      final read = MenuShoppingOptionsMemory(preferences).read();
+      final read = MenuShoppingOptionsMemory(preferences, () => 'u1').read();
       expect(read.mergeDuplicates, isFalse);
       expect(read.convertUnits, isTrue);
       expect(read.subtractPantry, isFalse);
+    });
+
+    test('one account\'s rules are not the next one\'s, and nobody signed in '
+        'reads and writes nothing', () async {
+      const chosen = MenuShoppingMergeOptions(subtractPantry: false);
+      String? uid = 'a';
+      final memory = MenuShoppingOptionsMemory(preferences, () => uid);
+      await memory.write(chosen);
+
+      uid = 'b';
+      expect(memory.read(), const MenuShoppingMergeOptions());
+
+      uid = null;
+      final keys = preferences.getKeys();
+      await memory.write(chosen);
+      expect(memory.read(), const MenuShoppingMergeOptions());
+      expect(preferences.getKeys(), keys);
+
+      uid = 'a';
+      expect(memory.read(), chosen);
     });
   });
 }

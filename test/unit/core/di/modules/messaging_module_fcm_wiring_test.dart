@@ -11,6 +11,7 @@ import 'package:flutter/material.dart'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/di/di_container.dart';
@@ -23,7 +24,6 @@ import 'package:butlery/repositories/firebase/firebase_shared_menu_repository.da
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/device_repository.dart';
 import 'package:butlery/repositories/interfaces/notification_analytics_repository.dart';
-import 'package:butlery/repositories/interfaces/notification_batch_repository.dart';
 import 'package:butlery/repositories/interfaces/notification_history_repository.dart';
 import 'package:butlery/repositories/interfaces/notifications_repository.dart'
     show NotificationPreferences, NotificationsRepository;
@@ -32,6 +32,7 @@ import 'package:butlery/services/account/consent_service.dart';
 import 'package:butlery/services/notifications/fcm_service.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
 import 'package:butlery/services/notifications/notification_types.dart';
+import 'package:butlery/services/notifications/push_token_ownership.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
@@ -54,8 +55,6 @@ class _MockRecipeService extends Mock implements UnifiedRecipeService {}
 class _MockPermission extends Mock implements PermissionService {}
 
 class _MockHistoryRepo extends Mock implements NotificationHistoryRepository {}
-
-class _MockBatchRepo extends Mock implements NotificationBatchRepository {}
 
 class _MockDeviceRepo extends Mock implements DeviceRepository {}
 
@@ -163,6 +162,8 @@ void main() {
     await Firebase.initializeApp();
     registerFallbackValue(RecipeFactory.build());
   });
+
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
   tearDown(() async {
     BaseUnitTest.resetMocks();
@@ -350,6 +351,7 @@ void main() {
     'FCMService built directly',
     (wired, messaging) async => FCMService(
       messaging: messaging,
+      tokenOwnership: PushTokenOwnership(messaging: () => messaging),
       getUserService: () => wired.userService,
       getRecipeRepository: () => wired.recipeRepo,
       getSharedMenuRepository: () => wired.menuRepo,
@@ -399,10 +401,10 @@ void main() {
         notificationsRepository: notificationRepo(),
         authRepository: signedInAuth(),
         historyRepository: _MockHistoryRepo(),
-        batchRepository: _MockBatchRepo(),
         deviceRepository: _MockDeviceRepo(),
         analyticsRepository: _MockAnalyticsRepo(),
         fcmService: fcm,
+        tokenOwnership: PushTokenOwnership(),
         getConsentService: () => consent,
       );
       final decoyFcm = _SpyFcm();
@@ -425,11 +427,11 @@ void main() {
       final fcm = _SpyFcm();
       final consent = _Consent();
       put<FCMService>(fcm);
+      put<PushTokenOwnership>(PushTokenOwnership());
       put<ConsentService>(consent);
       put<AuthRepository>(signedInAuth());
       put<NotificationsRepository>(notificationRepo());
       put<NotificationHistoryRepository>(_MockHistoryRepo());
-      put<NotificationBatchRepository>(_MockBatchRepo());
       put<DeviceRepository>(_MockDeviceRepo());
       put<NotificationAnalyticsRepository>(_MockAnalyticsRepo());
       await MessagingModule().configureUserScope(_getIt);

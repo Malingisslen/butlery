@@ -3,6 +3,7 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_profile.dart';
+import 'package:butlery/services/persistence/account_pref_keys.dart';
 import 'package:butlery/services/persistence_service.dart';
 import 'package:butlery/services/search_service.dart';
 import 'package:butlery/services/tagging/tag_editing_service.dart';
@@ -39,8 +40,12 @@ void main() {
       when(() => recipeService.initialize()).thenAnswer((_) async {});
 
       persistence = _MockPersistenceService();
-      when(() => persistence.getBool(any())).thenAnswer((_) async => null);
-      when(() => persistence.setBool(any(), any())).thenAnswer((_) async {});
+      when(
+        () => persistence.getAccountBool(any()),
+      ).thenAnswer((_) async => null);
+      when(
+        () => persistence.setAccountBool(any(), any()),
+      ).thenAnswer((_) async {});
 
       // A user who finished onboarding and has not dismissed the greeting.
       final userService = MockUserService();
@@ -108,7 +113,12 @@ void main() {
       await setRecipes([RecipeFactory.build(id: 'r1')]);
 
       expect(viewModel.showWelcomeBanner, isFalse);
-      verify(() => persistence.setBool(any(), true)).called(1);
+      verify(
+        () => persistence.setAccountBool(
+          AccountPrefKeys.onboardingWelcomeDismissed,
+          true,
+        ),
+      ).called(1);
     });
 
     test('stays hidden when the recipes are deleted again', () async {

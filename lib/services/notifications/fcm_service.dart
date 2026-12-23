@@ -27,6 +27,7 @@ import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/services/notifications/fcm_service/fcm_platform_setup.dart';
 import 'package:butlery/services/notifications/fcm_service/notification_navigator.dart';
 import 'package:butlery/services/notifications/fcm_service/push_access_revoker.dart';
+import 'package:butlery/services/notifications/push_token_ownership.dart';
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_shared_menu_repository.dart';
 import 'package:butlery/widgets/common/feedback_fab.dart' show appNavigatorKey;
@@ -39,6 +40,7 @@ import 'package:butlery/services/unified/unified_recipe_service.dart';
 class FCMService extends BaseService {
   FCMService({
     FirebaseMessaging? messaging,
+    required PushTokenOwnership tokenOwnership,
     FlutterLocalNotificationsPlugin? localNotifications,
     required OwnProfileEditor? Function() getUserService,
     required RecipeRepository Function() getRecipeRepository,
@@ -49,6 +51,7 @@ class FCMService extends BaseService {
   }) : _serverPushSupported =
            serverPushSupported ?? FcmPlatformSetup.serverPushSupported,
        _messaging = messaging ?? FirebaseMessaging.instance,
+       _tokenOwnership = tokenOwnership,
        _localNotifications =
            localNotifications ?? FlutterLocalNotificationsPlugin(),
        _getUserService = getUserService,
@@ -62,6 +65,7 @@ class FCMService extends BaseService {
 
   final bool _serverPushSupported;
   final FirebaseMessaging _messaging;
+  final PushTokenOwnership _tokenOwnership;
   final FlutterLocalNotificationsPlugin _localNotifications;
 
   // Lookups, not instances: the user-scoped services change with the signed-in
@@ -100,10 +104,8 @@ class FCMService extends BaseService {
   /// because they originate from the user-scoped [NotificationService] while
   /// this service is app-scoped.
   ///
-  /// Shadows [BaseService.initialize] (which is parameterless) because FCM
-  /// init needs callbacks; [BaseService]'s standard lifecycle is bypassed
-  /// — we use [safeExecute] for error handling and [onDispose] for cleanup,
-  /// which is what extending [BaseService] is actually for.
+  /// Shadows the parameterless [BaseService.initialize] because FCM init needs
+  /// callbacks.
   @override
   Future<void> initialize({
     Function(RemoteMessage)? onMessageReceived,
@@ -179,10 +181,7 @@ class FCMService extends BaseService {
   /// * `StateError: No authenticated user` from
   ///   `notification_service.dart` if user A's closure runs after logout
   ///
-  /// Safe to call before [initialize] — the listener add becomes a
-  /// no-op when [consentService] is null, and the callbacks just stay
-  /// null until set by a real bind. Safe to call after [onDispose] too —
-  /// `_isDisposed` short-circuits the work.
+  /// Safe to call before [initialize] and after [onDispose].
   Future<void> bindUserContext({
     Function(RemoteMessage)? onMessageReceived,
     Function(RemoteMessage)? onMessageOpenedApp,
@@ -190,14 +189,7 @@ class FCMService extends BaseService {
   }) async {
     if (_isDisposed) return;
 
-    // Short-circuit when nothing actually changed (re-entering an already-
-    // bound user's session). `identical()` is correct for the ConsentService
-    // (per-user instance). For the callbacks, the current call sites pass
-    // method tear-offs (`_handleForegroundMessage`) which Dart guarantees
-    // equal across re-evaluations; if a future caller switches to an inline
-    // closure (`(m) => _handleForegroundMessage(m)`) this short-circuit
-    // silently stops firing — that's a correctness-neutral perf cost (we
-    // re-bind the same handler), not a bug.
+    // Nothing changed: re-entering an already-bound user's session.
     final sameConsent = identical(_consentService, consentService);
     final sameOnMessage = _onMessageReceived == onMessageReceived;
     final sameOnOpened = _onMessageOpenedApp == onMessageOpenedApp;
@@ -210,6 +202,7 @@ class FCMService extends BaseService {
       _consentService?.removeListener(_onConsentChanged);
       _consentService = consentService;
       _consentService?.addListener(_onConsentChanged);
+      _currentToken = null;
     }
 
     _onMessageReceived = onMessageReceived;
@@ -225,6 +218,14 @@ class FCMService extends BaseService {
       'onMessage=${onMessageReceived != null}, '
       'onOpened=${onMessageOpenedApp != null}',
     );
+  }
+
+  /// Lets go of the account that is signing out, before its token is deleted:
+  /// FCM then mints a new one, which must not be written down for that account.
+  /// Also takes its notifications out of the phone's notification tray.
+  Future<void> unbindUser() async {
+    await bindUserContext();
+    await FcmPlatformSetup.clearShownNotifications(_localNotifications);
   }
 
   /// Fails closed — if consent cannot be determined, deny by default.
@@ -249,12 +250,13 @@ class FCMService extends BaseService {
         await FcmPlatformSetup.requestPermissions(_messaging);
         await _refreshToken();
         _pushPermissionsRequested = true;
-      } else if (!hasConsent && _pushPermissionsRequested) {
+      } else if (!hasConsent &&
+          (_pushPermissionsRequested || await _holdsToken())) {
         AppLogger.info(
           '🔔 FCM: Push consent revoked mid-session — clearing token (BUT-573)',
         );
         await PushAccessRevoker.revoke(
-          messaging: _messaging,
+          ownership: _tokenOwnership,
           getUserService: _getUserService,
         );
         _currentToken = null;
@@ -314,22 +316,31 @@ class FCMService extends BaseService {
         return _currentToken;
       }
 
+      final userId = _getPermissionService().currentUserId;
+      if (!await _claimToken()) return null;
       // ignore: deprecated_member_use
-      _currentToken = await _messaging.getToken();
+      final token = await _messaging.getToken();
+      // The account signed out while Google answered.
+      if (_getPermissionService().currentUserId != userId) return null;
 
-      if (_currentToken != null) {
-        AppLogger.info(
-          '🔔 FCM token retrieved: ${_currentToken!.substring(0, _currentToken!.length.clamp(0, 20))}...',
-        );
-      } else {
-        AppLogger.warning('⚠️ Failed to retrieve FCM token');
-      }
-
-      return _currentToken;
+      _currentToken = token;
+      if (token == null) AppLogger.warning('⚠️ Failed to retrieve FCM token');
+      return token;
     } catch (e) {
       AppLogger.error('❌ Failed to get FCM token', e);
       return null;
     }
+  }
+
+  /// A token from before [bindUserContext] reset the permission gate.
+  Future<bool> _holdsToken() async {
+    final userId = _getPermissionService().currentUserId;
+    return userId != null && await _tokenOwnership.isHeldBy(userId);
+  }
+
+  Future<bool> _claimToken() async {
+    final userId = _getPermissionService().currentUserId;
+    return userId != null && await _tokenOwnership.claim(userId);
   }
 
   Future<void> _refreshToken() async {
@@ -343,9 +354,6 @@ class FCMService extends BaseService {
     }
   }
 
-  /// BUT-1035 test seam: exercises the token-refresh-stream handler
-  /// without running [initialize] (which touches static FirebaseMessaging
-  /// streams that the SDK doesn't expose for mocking).
   @visibleForTesting
   Future<void> handleTokenRefreshForTest(String token) =>
       _onTokenRefresh(token);
@@ -356,9 +364,9 @@ class FCMService extends BaseService {
       AppLogger.info(
         '🔔 FCM token refreshed: ${token.substring(0, token.length.clamp(0, 20))}...',
       );
-      _currentToken = token;
       // Revoking consent deletes the token, and FCM then mints a new one.
-      if (!await _hasPushConsent()) return;
+      if (!await _hasPushConsent() || !await _claimToken()) return;
+      _currentToken = token;
       await _updateUserToken(token);
     } catch (e) {
       AppLogger.error('❌ Failed to handle token refresh', e);
@@ -442,10 +450,7 @@ class FCMService extends BaseService {
 
   @override
   Future<void> onDispose() async {
-    // Idempotent — guards against container + manual dispose double-fire.
-    if (_isDisposed) {
-      return;
-    }
+    if (_isDisposed) return;
     _isDisposed = true;
     try {
       AppLogger.info('🔔 Disposing FCM service...');

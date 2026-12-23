@@ -13,16 +13,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
 import 'package:butlery/services/notifications/modules/fcm_token_manager.dart';
+import 'package:butlery/services/notifications/push_token_ownership.dart';
 import 'package:butlery/repositories/interfaces/device_repository.dart';
 import 'package:butlery/models/notification_preferences.dart';
 
 import '../../../../test_support/base_unit_test.dart';
 import '../../../../infrastructure/mocks/production_mocks.dart';
+import '../../../../test_support/push_messaging_fake.dart';
 
 class _MockDeviceRepo extends Mock implements DeviceRepository {}
 
 /// MockFirebaseMessaging variant that returns null token
-class _NullTokenMessaging extends MockFirebaseMessaging {
+class _NullTokenMessaging extends PushMessagingFake {
   @override
   Future<String?> getToken({
     String? serviceWorkerScriptPath,
@@ -80,6 +82,14 @@ class _CountingMessaging extends MockFirebaseMessaging {
     topicCalls++;
   }
 }
+
+PushTokenOwnership _ownershipFor(
+  FirebaseMessaging messaging, {
+  bool? serverPushSupported,
+}) => PushTokenOwnership(
+  messaging: () => messaging,
+  serverPushSupported: serverPushSupported ?? true,
+);
 
 void main() {
   // Shared SecureStorage simulation map — wired into the platform-channel
@@ -141,7 +151,7 @@ void main() {
       SharedPreferences.setMockInitialValues(<String, Object>{});
 
       mockRepo = _MockDeviceRepo();
-      mockMessaging = MockFirebaseMessaging();
+      mockMessaging = PushMessagingFake();
 
       // Configure device repository stubs
       when(
@@ -172,6 +182,7 @@ void main() {
         userId: 'test-user-123',
         repository: mockRepo,
         messaging: mockMessaging,
+        ownership: _ownershipFor(mockMessaging),
       );
     });
 
@@ -207,6 +218,7 @@ void main() {
           userId: 'test-user-123',
           repository: mockRepo,
           messaging: mockMessaging,
+          ownership: _ownershipFor(mockMessaging),
         );
 
         await tokenManager.initialize();
@@ -240,6 +252,7 @@ void main() {
           userId: 'test-user-123',
           repository: mockRepo,
           messaging: nullMessaging,
+          ownership: _ownershipFor(nullMessaging),
         );
 
         await tokenManager.initialize();
@@ -287,6 +300,7 @@ void main() {
           userId: 'test-user-123',
           repository: mockRepo,
           messaging: mockMessaging,
+          ownership: _ownershipFor(mockMessaging),
         );
 
         // Should complete without throwing
@@ -328,11 +342,20 @@ void main() {
         expect(tokens, equals(['t1', 't2']));
       });
 
-      test('should mark device inactive on cleanup', () async {
-        await tokenManager.initialize();
-        await tokenManager.cleanup();
-        verify(() => mockRepo.markDeviceInactive(any())).called(1);
-      });
+      test(
+        'cleanup removes this device\'s row and deletes the token',
+        () async {
+          final messaging = mockMessaging as PushMessagingFake;
+          await tokenManager.initialize();
+
+          await tokenManager.cleanup();
+
+          verify(
+            () => mockRepo.removeOldToken('test-user-123', any()),
+          ).called(1);
+          expect(messaging.deleteTokenCalls, 1);
+        },
+      );
     });
 
     group('Token State', () {
@@ -406,6 +429,7 @@ void main() {
           userId: 'test-user-456',
           repository: mockRepo,
           messaging: mockMessaging,
+          ownership: _ownershipFor(mockMessaging),
         );
         await secondManager.initialize();
         secondManager.dispose();
@@ -474,8 +498,7 @@ void main() {
           await tokenManager.clearLocalToken();
 
           // Assert — both keys gone, in-memory cache nulled, but the manager
-          // is NOT torn down (no dispose, no topic unsubscribe — that's
-          // cleanup()'s job, not clearLocalToken()'s).
+          // is NOT torn down.
           expect(
             secureStore.containsKey('fcm_token'),
             isFalse,
@@ -510,6 +533,109 @@ void main() {
       );
     });
 
+    group('Sign-out', () {
+      late PushMessagingFake messaging;
+      late StreamController<String> refreshes;
+
+      setUp(() {
+        refreshes = StreamController<String>.broadcast();
+        messaging = PushMessagingFake()
+          ..setFirebaseMessagingState(
+            token: 'test-token-001',
+            tokenRefreshStream: refreshes.stream,
+          );
+        tokenManager = FCMTokenManager(
+          userId: 'test-user-123',
+          repository: mockRepo,
+          messaging: messaging,
+          ownership: _ownershipFor(messaging),
+        );
+      });
+
+      tearDown(() => refreshes.close());
+
+      test('with no token registered the device row is left alone', () async {
+        await tokenManager.cleanup();
+
+        verifyNever(() => mockRepo.removeOldToken(any(), any()));
+      });
+
+      testWidgets('finishes when the row update never reaches the server', (
+        tester,
+      ) async {
+        when(
+          () => mockRepo.removeOldToken(any(), any()),
+        ).thenAnswer((_) => Completer<void>().future);
+        // Registers without the refresh listener, whose cancel never
+        // completes inside a widget test's fake clock.
+        await tokenManager.refreshToken();
+        var done = false;
+
+        unawaited(tokenManager.cleanup().then((_) => done = true));
+        // First pump starts the timer, the second runs past it.
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 3));
+
+        expect(done, isTrue);
+      });
+
+      testWidgets('finishes when Google never answers the deletion', (
+        tester,
+      ) async {
+        await tokenManager.refreshToken();
+        messaging.holdDeleteToken = Completer<void>();
+        var done = false;
+
+        unawaited(tokenManager.cleanup().then((_) => done = true));
+        // First pump starts the timer, the second runs past it.
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 6));
+
+        expect(done, isTrue);
+      });
+
+      test('a token refresh after sign-out writes nothing', () async {
+        await tokenManager.initialize();
+        await tokenManager.cleanup();
+        clearInteractions(mockRepo);
+
+        refreshes.add('token-after-sign-out');
+        await pumpEventQueue();
+
+        verifyNever(() => mockRepo.saveTokenToFirestore(any(), any()));
+        expect(secureStore['fcm_token'], isNot('token-after-sign-out'));
+      });
+
+      test('a sign-out while the token is still on its way leaves no row '
+          'written', () async {
+        messaging.holdGetToken = Completer<void>();
+        final starting = tokenManager.initialize();
+        await pumpEventQueue();
+        expect(messaging.getTokenCalls, 1);
+
+        await tokenManager.cleanup();
+        messaging.holdGetToken!.complete();
+        await starting;
+
+        verifyNever(() => mockRepo.saveTokenToFirestore(any(), any()));
+        verifyNever(() => mockRepo.updateDeviceInfo(any(), any()));
+        expect(refreshes.hasListener, isFalse);
+      });
+
+      test('no token is asked for while the previous account\'s cannot be '
+          'deleted', () async {
+        SharedPreferences.setMockInitialValues({
+          PushTokenOwnership.ownerKey: 'someone-else',
+        });
+        messaging.failDeleteToken = true;
+
+        await tokenManager.initialize();
+
+        expect(messaging.getTokenCalls, 0);
+        verifyNever(() => mockRepo.saveTokenToFirestore(any(), any()));
+      });
+    });
+
     // S-91: server push is mobile only, so the web build must never prompt,
     // mint a token or write a device row.
     group('Web build (serverPushSupported: false)', () {
@@ -525,6 +651,10 @@ void main() {
           userId: 'test-user-123',
           repository: mockRepo,
           messaging: counting,
+          ownership: _ownershipFor(
+            counting,
+            serverPushSupported: serverPushSupported,
+          ),
           serverPushSupported: serverPushSupported,
         );
       }
@@ -580,12 +710,10 @@ void main() {
         await tokenManager.updateTopicSubscriptions(
           NotificationPreferences.defaults(),
         );
-        await tokenManager.unsubscribeFromAllTopics();
         await tokenManager.cleanup();
 
         expect(counting.topicCalls, 0);
         expect(counting.deleteTokenCalls, 0);
-        verifyNever(() => mockRepo.markDeviceInactive(any()));
         verifyNever(() => mockRepo.removeOldToken(any(), any()));
       });
     });
