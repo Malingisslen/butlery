@@ -1,14 +1,10 @@
-// BUT-2183 5k: the data-export view leaves the old opacity steps. The success
-// card is the mode's surface tint with no border and the matching on-colour;
-// neutral info cards are the raised surface; borders are outlineVariant. Each
-// test runs in both modes and asserts text and glyph colours as well as fills.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations.dart';
@@ -75,22 +71,6 @@ Future<void> _pumpExport(WidgetTester tester, ThemeData theme) async {
   );
 }
 
-T _above<T extends Widget>(
-  WidgetTester tester,
-  Finder of,
-  bool Function(T) test,
-) => tester.widget<T>(
-  find
-      .ancestor(
-        of: of,
-        matching: find.byWidgetPredicate((w) => w is T && test(w)),
-      )
-      .first,
-);
-
-Card _cardAbove(WidgetTester tester, Finder of) =>
-    _above<Card>(tester, of, (_) => true);
-
 Color? _textColor(WidgetTester tester, Finder text) =>
     tester.widget<Text>(text).style?.color;
 
@@ -117,18 +97,19 @@ void main() {
 
     group('data export view, $mode', () {
       testWidgets(
-        'the finished file is on the page card with its edge, the warning '
-        'line is warning text, and the size line stays secondary',
+        'the finished file is on a white card, the warning line is warning '
+        'text, and the size line stays secondary',
         (tester) async {
           await _pumpExport(tester, theme);
 
           final title = find.text(_sv.dataExportFileTitle);
           expect(title, findsOneWidget);
-          final card = _cardAbove(tester, title);
           expect(
-            card.color,
-            isNull,
-            reason: 'the surface comes from the theme',
+            find.ancestor(
+              of: title,
+              matching: find.byType(ButleryCardSurface),
+            ),
+            findsOneWidget,
           );
           expect(
             _textColor(tester, find.text(_sv.dataExportMemoryNotice)),
@@ -141,7 +122,7 @@ void main() {
         },
       );
 
-      testWidgets('what comes with the file is plain rows, not a card', (
+      testWidgets('the heading of what comes with the file is on the page', (
         tester,
       ) async {
         await _pumpExport(tester, theme);
@@ -151,7 +132,7 @@ void main() {
         expect(title, findsOneWidget);
         expect(find.text(_sv.dataExportIncludesProfile), findsOneWidget);
         expect(
-          find.ancestor(of: title, matching: find.byType(Card)),
+          find.ancestor(of: title, matching: find.byType(ButleryCardSurface)),
           findsNothing,
         );
       });

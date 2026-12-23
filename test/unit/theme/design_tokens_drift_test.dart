@@ -99,10 +99,6 @@ void main() {
     'radiusControl': (AppDimensions.radiusControl, radius['control']),
     'radiusCard': (AppDimensions.radiusCard, radius['card']),
     'radiusPill': (AppDimensions.radiusPill, radius['pill']),
-    'checkboxRadius': (
-      AppDimensions.checkboxRadius,
-      (controls['checkbox'] as Map)['radius'],
-    ),
     'focusRingWidth': (
       AppDimensions.focusRingWidth,
       _px(ring['width'] as Object),
@@ -374,7 +370,6 @@ const _allowedList = <String>[
   'dayColumnBaseWidth',
   'diffFieldNameWidth',
   'presenceNameColumnWidth',
-  'ruleAccentRadius',
   'markerCountGap',
 ];
 final _allowed = _allowedList.toSet();

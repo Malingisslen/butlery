@@ -114,7 +114,6 @@ class _FriendProfileViewState extends State<FriendProfileView> {
       // name is the page's own heading under it.
       title: '',
       backTo: l10n.socialFriendsAndGroups,
-      ruleUnderBar: false,
       actions: [
         FriendProfileMenuButton(
           friendName: friend.displayName,

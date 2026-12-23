@@ -15,7 +15,6 @@ import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/common/butlery_segment_switch.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/input/portion_scaler.dart';
-import 'package:butlery/widgets/common/layout/page_rule.dart';
 import 'package:butlery/widgets/common/list/butlery_checkbox_grid.dart';
 import 'package:butlery/widgets/common/navigation/underline_tabs.dart';
 import 'package:butlery/widgets/common/star_rating_row.dart';
@@ -116,21 +115,6 @@ void main() {
       expect(
         _contrast(fill, dark.colorScheme.surfaceContainerHighest),
         greaterThanOrEqualTo(3.0),
-      );
-    });
-
-    test('a page rule and a layer can be seen against the dark page', () {
-      final cs = dark.colorScheme;
-      expect(
-        _contrast(
-          Color.alphaBlend(ruleInk(cs), cs.surface),
-          cs.surface,
-        ),
-        greaterThanOrEqualTo(3.0),
-      );
-      expect(
-        ruleInk(AppTheme.lightTheme.colorScheme),
-        AppTheme.lightTheme.colorScheme.primary,
       );
     });
 

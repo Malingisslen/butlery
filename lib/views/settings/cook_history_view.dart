@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/core/constants/routes.dart';
@@ -195,7 +196,7 @@ class _CookHistoryContent extends StatelessWidget {
 
 /// One cook or one often-cooked recipe: picture, name and the line under it,
 /// with "Laga igen" at the end while the recipe still exists.
-class _CookRow extends StatelessWidget {
+class _CookRow extends StatelessWidget with ButleryFullBleedRow {
   const _CookRow({
     required this.recipe,
     required this.title,

@@ -228,21 +228,13 @@ Widget _wrap() => MaterialApp(
 );
 
 /// The matches that are not part of what the page template adds: the tab bar
-/// under the page and the top bar's accent rule, which draw their own rounded
-/// shapes.
+/// under the page, which draws its own rounded shapes.
 List<Element> _outsideBottomNav(Finder finder) => finder.evaluate().where((e) {
   final self = find.byElementPredicate((x) => x == e);
   return find
-          .ancestor(of: self, matching: find.byType(ButleryBottomNavigation))
-          .evaluate()
-          .isEmpty &&
-      find
-          .ancestor(
-            of: self,
-            matching: find.byKey(const ValueKey('butleryTopBar.accentRule')),
-          )
-          .evaluate()
-          .isEmpty;
+      .ancestor(of: self, matching: find.byType(ButleryBottomNavigation))
+      .evaluate()
+      .isEmpty;
 }).toList();
 
 void main() {

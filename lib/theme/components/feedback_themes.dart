@@ -166,7 +166,7 @@ class FeedbackThemes {
         if (states.contains(WidgetState.selected)) {
           return cs.primary;
         }
-        return cs.surfaceContainerHighest;
+        return Colors.transparent;
       }),
       checkColor: WidgetStateProperty.resolveWith(
         (states) =>
@@ -180,11 +180,8 @@ class FeedbackThemes {
           width: 1.0,
         );
       }),
-      // The checkbox keeps its own locked radius, 6 (tokens.json
-      // controls.checkbox.radius), outside the five-step scale.
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppDimensions.checkboxRadius),
-      ),
+      // Round everywhere (tokens.json controls.checkbox, Malin 2026-12-22).
+      shape: const CircleBorder(),
     );
   }
 

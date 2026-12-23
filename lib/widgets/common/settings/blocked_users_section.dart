@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
 import 'package:butlery/widgets/common/avatar_circle.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
@@ -288,9 +288,7 @@ class _BlockedUsersSectionState extends State<BlockedUsersSection> {
       subtitle: date,
       checked: picked,
       stackTrailingAtLargeText: true,
-      trailing: ButleryIcon(
-        picked ? ButleryIcons.checkSquare : ButleryIcons.square,
-      ),
+      trailing: ButleryCheckboxMark(checked: picked),
       onTap: () => _toggleSelection(userId),
     );
   }

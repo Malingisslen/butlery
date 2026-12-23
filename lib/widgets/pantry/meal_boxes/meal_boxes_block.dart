@@ -95,7 +95,6 @@ class MealBoxesBlock extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: AppDimensions.space8),
                 child: SectionHeading(
                   l10n.mealBoxesHeading(viewModel.totalRemaining),
-                  tone: SectionHeadingTone.emphasis,
                 ),
               ),
               ButleryOutlinedBox(

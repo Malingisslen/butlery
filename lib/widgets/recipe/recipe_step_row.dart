@@ -11,7 +11,7 @@ import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 import 'package:butlery/widgets/cooking/inline_timer_text.dart';
 
-/// One step of a recipe: a white row with a square tick box. The step the
+/// One step of a recipe: a white row with a tick box. The step the
 /// cook is on carries a thin ink edge and semibold text, the ones after it
 /// softer text, and a ticked one is struck through.
 class RecipeStepRow extends StatelessWidget {
@@ -65,7 +65,7 @@ class RecipeStepRow extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ButleryCheckboxMark(checked: isDone, round: true),
+                    ButleryCheckboxMark(checked: isDone),
                     const SizedBox(width: AppDimensions.space12),
                     Expanded(
                       child: InlineTimerText(

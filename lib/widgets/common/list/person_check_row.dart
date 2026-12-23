@@ -2,7 +2,7 @@
 //
 // One person in a list you tick people from ('Ny delad
 // inköpslista', "Dela med"): the avatar, the name with what it is beside it
-// in the muted tone, the square box at the end, and a hairline under. Every
+// in the muted tone, the box at the end, and a hairline under. Every
 // picker that chooses people draws this row, so none of them sets its own box.
 library;
 

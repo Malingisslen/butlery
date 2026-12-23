@@ -12,6 +12,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -29,6 +30,7 @@ import 'package:butlery/widgets/common/layout/detail_pane.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/avatar_circle.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 import 'package:butlery/widgets/common/sync/sync_queue_indicator.dart';
 import 'package:butlery/widgets/guest/guest_account_sheet.dart';
 import 'package:butlery/widgets/guest/guest_band.dart';
@@ -279,55 +281,59 @@ class _ProfileRowState extends State<_ProfileRow> {
     final selected = DetailPaneScope.maybeOf(
       context,
     )?.isSelected(Routes.profileEdit);
-    return Semantics(
-      container: true,
-      button: true,
-      selected: selected,
-      identifier: 'more-row-${Routes.profileEdit}',
-      child: Material(
-        color: selected == true
-            ? cs.surfaceContainerHighest
-            : Colors.transparent,
-        child: PressFill(
-          surface: PressSurface.base,
-          child: InkWell(
-            key: MoreView.rowKey(Routes.profileEdit),
-            onTap: () => openDetail(context, Routes.profileEdit),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: AppDimensions.space12,
-              ),
-              child: Row(
-                children: [
-                  ExcludeSemantics(
-                    child: AvatarCircle(
-                      imageUrl: users?.currentUserProfile?.avatarUrl,
-                      displayName: shownName,
-                      size: AvatarCircleSize.header,
+    return ButleryCardSurface(
+      clipBehavior: Clip.antiAlias,
+      child: Semantics(
+        container: true,
+        button: true,
+        selected: selected,
+        identifier: 'more-row-${Routes.profileEdit}',
+        child: Material(
+          color: selected == true
+              ? cs.surfaceContainerHighest
+              : Colors.transparent,
+          child: PressFill(
+            surface: PressSurface.base,
+            child: InkWell(
+              key: MoreView.rowKey(Routes.profileEdit),
+              onTap: () => openDetail(context, Routes.profileEdit),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppDimensions.space16,
+                  vertical: AppDimensions.space12,
+                ),
+                child: Row(
+                  children: [
+                    ExcludeSemantics(
+                      child: AvatarCircle(
+                        imageUrl: users?.currentUserProfile?.avatarUrl,
+                        displayName: shownName,
+                        size: AvatarCircleSize.header,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: AppDimensions.space12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          shownName,
-                          style: AppTextStyles.titleMedium.copyWith(
-                            color: cs.onSurface,
+                    const SizedBox(width: AppDimensions.space12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            shownName,
+                            style: AppTextStyles.titleMedium.copyWith(
+                              color: cs.onSurface,
+                            ),
                           ),
-                        ),
-                        Text(
-                          l10n.moreProfileSubtitle,
-                          style: AppTextStyles.captionBase.copyWith(
-                            color: cs.onSurfaceVariant,
+                          Text(
+                            l10n.moreProfileSubtitle,
+                            style: AppTextStyles.captionBase.copyWith(
+                              color: cs.onSurfaceVariant,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  const ButleryChevron(),
-                ],
+                    const ButleryChevron(),
+                  ],
+                ),
               ),
             ),
           ),
@@ -415,7 +421,7 @@ class _SyncBand extends StatelessWidget {
 
 /// Rebuilds with the number of friend requests waiting for the user, live.
 /// Without the friends service (a test host) it stays at zero.
-class _IncomingRequestsCount extends StatefulWidget {
+class _IncomingRequestsCount extends StatefulWidget with ButleryFullBleedRow {
   const _IncomingRequestsCount({required this.builder});
 
   final Widget Function(BuildContext context, int count) builder;

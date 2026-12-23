@@ -86,7 +86,6 @@ function renderDart(t) {
   L.push('  const ButleryControls._();');
   const c = t.controls;
   L.push('  static const double checkboxSize = ' + c.checkbox.size + ';');
-  L.push('  static const double checkboxRadius = ' + c.checkbox.radius + ';');
   L.push('  static const double checkboxBorder = ' + c.checkbox.border + ';');
   L.push('  static const double checkStroke = ' + c.checkbox.checkStroke + ';');
   L.push('  static const double radioSize = ' + c.radio.size + ';');

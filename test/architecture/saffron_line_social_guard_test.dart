@@ -1,39 +1,34 @@
-// The saffron line under the top bar is off only in views that carry a
-// profile header (friend profile, public profile) and in the feedback modal.
-// Every other view keeps it (B-166).
+// No page draws a line under its heading: neither the shared top bar nor a
+// view of its own (Malin 2026-12-22, "Bara rubriken", supersedes the saffron
+// dash of 2026-10-12).
 
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-void main() {
-  test(
-    'only the profile-header views and one modal turn the saffron line off',
-    () {
-      const allowed = {
-        'lib/views/social/friend_profile_view.dart',
-        'lib/views/social/public_profile_view.dart',
-        'lib/widgets/common/feedback_form_dialog.dart',
-      };
-      final off = RegExp(r'ruleUnderBar\s*:\s*false');
-      final found = <String>[];
-      for (final entity in Directory('lib').listSync(recursive: true)) {
-        if (entity is! File || !entity.path.endsWith('.dart')) continue;
-        final path = entity.path.replaceAll(r'\', '/');
-        if (off.hasMatch(entity.readAsStringSync()) &&
-            !allowed.contains(path)) {
-          found.add(path);
-        }
-      }
+final _line = RegExp(r'accentRule|AccentRule|ruleUnderBar|PageRule');
 
-      expect(found, isEmpty);
-      for (final path in allowed) {
-        expect(
-          off.hasMatch(File(path).readAsStringSync()),
-          isTrue,
-          reason: '$path turns the line off, so the allowance is still needed',
-        );
+void main() {
+  test('nothing in lib draws or switches a line under a heading', () {
+    final found = <String>[];
+    for (final entity in Directory('lib').listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      if (_line.hasMatch(entity.readAsStringSync())) {
+        found.add(entity.path.replaceAll(r'\', '/'));
       }
-    },
-  );
+    }
+
+    expect(found, isEmpty);
+  });
+
+  test('the guard catches the shapes it replaces', () {
+    for (final gone in [
+      'const AccentRule.inline()',
+      'ruleUnderBar: false',
+      'accentRule: true',
+      'const PageRule.inline()',
+    ]) {
+      expect(_line.hasMatch(gone), isTrue, reason: gone);
+    }
+  });
 }

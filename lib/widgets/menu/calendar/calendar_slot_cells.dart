@@ -379,8 +379,8 @@ class CalendarDishCell extends StatelessWidget {
                     child: selectionMode
                         ? ButleryIcon(
                             selected
-                                ? ButleryIcons.checkSquare
-                                : ButleryIcons.square,
+                                ? ButleryIcons.circleCheck
+                                : ButleryIcons.circle,
                             size: AppDimensions.iconSize14,
                             color: cs.secondary,
                           )

@@ -14,7 +14,6 @@ import 'package:butlery/widgets/common/emoji_reaction_display.dart';
 import 'package:butlery/widgets/common/emoji_reaction_picker.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/common/layout/page_rule.dart';
 import 'package:butlery/widgets/common/star_rating_row.dart';
 import 'package:butlery/widgets/common/tappable_wrapper.dart';
 
@@ -85,23 +84,6 @@ void main() {
         expect(size.height, greaterThanOrEqualTo(48));
         expect(size.width, greaterThanOrEqualTo(48));
       }
-    });
-  });
-
-  group('the page rule in dark', () {
-    testWidgets('PageRule and AccentRule take the outline, not ink', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _dark(const Column(children: [PageRule.inline(), AccentRule.inline()])),
-      );
-      final cs = AppTheme.darkTheme.colorScheme;
-      final colors = tester
-          .widgetList<Container>(find.byType(Container))
-          .map((c) => c.color)
-          .whereType<Color>();
-      expect(colors, contains(cs.outline));
-      expect(colors, isNot(contains(cs.primary)));
     });
   });
 

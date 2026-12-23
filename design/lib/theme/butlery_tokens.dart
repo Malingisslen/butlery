@@ -1,7 +1,7 @@
 // GENERERAD FIL — ändra källan, inte den här.
 // system 2.1 · tokens 1.14
 // generator tools/gen-flutter.mjs v1.4
-// källfingeravtryck sha256:dda0507ae4ae70ee0d20ed0f5fe155ad243908074080cf9a455051138230e05b (4 indatafiler, generatorns källa inräknad)
+// källfingeravtryck sha256:1088707a53bc68dccb6aee7b5dedffc76d8e04a77d2177255aa147bd1237b50c (4 indatafiler, generatorns källa inräknad)
 // genererad ur källdatum 2026-12-19 (tokens.date — reproducerbart, inte klockan)
 // ignore_for_file: unused_field
 import 'package:flutter/material.dart';
@@ -191,7 +191,6 @@ class ButleryTouch {
 class ButleryControls {
   const ButleryControls._();
   static const double checkboxSize = 20;
-  static const double checkboxRadius = 6;
   static const double checkboxBorder = 1;
   static const double checkStroke = 2.2;
   static const double radioSize = 19;

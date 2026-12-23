@@ -6,7 +6,7 @@ import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/common/cards/styled_card.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 import 'package:butlery/widgets/common/input/butlery_code_field.dart';
 import 'package:butlery/widgets/common/input/butlery_row_field.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
@@ -35,7 +35,7 @@ class MfaEnrollStartForm extends StatelessWidget {
       l10n.mfaStepAddKey,
       l10n.mfaStepEnterCode,
     ];
-    return StyledCard(
+    return ButleryCardSurface(
       child: Padding(
         padding: const EdgeInsets.all(AppDimensions.space16),
         child: Column(
@@ -49,6 +49,7 @@ class MfaEnrollStartForm extends StatelessWidget {
             Text(l10n.mfaAppIntro),
             ButleryListSection(
               key: const ValueKey('mfa.steps'),
+              card: false,
               rows: [
                 for (var i = 0; i < steps.length; i++)
                   _MfaStepRow(number: i + 1, text: steps[i]),
@@ -136,7 +137,7 @@ class MfaTotpSetupForm extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return StyledCard(
+    return ButleryCardSurface(
       child: Padding(
         padding: const EdgeInsets.all(AppDimensions.space16),
         child: Column(

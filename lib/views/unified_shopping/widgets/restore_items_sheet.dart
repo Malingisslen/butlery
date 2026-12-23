@@ -179,7 +179,12 @@ class _Heading extends StatelessWidget {
     padding: const EdgeInsets.only(top: AppDimensions.space8),
     child: Semantics(
       header: true,
-      child: Text(text, style: AppTextStyles.titleSmall),
+      child: Text(
+        text,
+        style: AppTextStyles.titleSmall.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
     ),
   );
 }

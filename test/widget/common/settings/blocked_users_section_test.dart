@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
 import 'package:butlery/widgets/common/settings/blocked_users_section.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
 import 'package:butlery/core/providers/application_provider.dart'
@@ -228,16 +228,31 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('0 valda'), findsOneWidget);
       expect(enter, findsNothing);
-      expect(find.byIcon(ButleryIcons.square), findsNWidgets(3));
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is ButleryCheckboxMark && !w.checked,
+        ),
+        findsNWidgets(3),
+      );
 
       await tester.tap(find.text('Bo Berg'));
       await tester.pumpAndSettle();
-      expect(find.byIcon(ButleryIcons.checkSquare), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is ButleryCheckboxMark && w.checked,
+        ),
+        findsOneWidget,
+      );
       expect(find.text('1 vald'), findsOneWidget);
 
       await tester.tap(cancel);
       await tester.pumpAndSettle();
-      expect(find.byIcon(ButleryIcons.checkSquare), findsNothing);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is ButleryCheckboxMark && w.checked,
+        ),
+        findsNothing,
+      );
       expect(enter, findsOneWidget);
     });
 

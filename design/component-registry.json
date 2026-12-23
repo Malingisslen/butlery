@@ -22,7 +22,7 @@
     },
     {
       "kitClass": "b-section",
-      "widget": "ButleryListSection",
+      "widget": "ButleryListSection / ButleryRowGroup / ButleryFullBleed",
       "path": "lib/widgets/common/list/butlery_list.dart"
     },
     {

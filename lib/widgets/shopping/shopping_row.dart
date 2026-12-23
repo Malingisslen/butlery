@@ -1,6 +1,6 @@
 // lib/widgets/shopping/shopping_row.dart
 //
-// The one row of a shopping list: a square box,
+// The one row of a shopping list: a box,
 // the name with its amount in the muted tone beside it, whatever the list
 // needs at the right, and a hairline under. The personal list and the shared
 // list both draw it; neither sets its own box, type or rule.
@@ -451,7 +451,7 @@ class _ShoppingRowState extends State<ShoppingRow>
         curve: AppMotion.curve,
         width: _boxSize,
         height: _boxSize,
-        radius: AppDimensions.checkboxRadius,
+        radius: _boxSize / 2,
         // Ticked: control.checked.background, ink in both modes. Unticked:
         // the control edge, as the sketch draws the box.
         borderColor: checked ? cs.primary : cs.outline,

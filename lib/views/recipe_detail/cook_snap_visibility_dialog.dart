@@ -4,8 +4,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/cook_snap.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 
 /// BUT-1214: pre-upload dialog offering the per-snap visibility override —
@@ -15,7 +14,7 @@ import 'package:butlery/widgets/common/press_fill.dart';
 ///
 /// Square design-language restyle approved 2026-06-11 (in-review sign-off):
 /// squared dialog on cream, lowercase title in the dialog title role, boxed
-/// option tiles with square check indicators instead of Material radios.
+/// option tiles with check indicators instead of Material radios.
 Future<CookSnapVisibility?> showCookSnapVisibilityDialog(
   BuildContext context, {
   required String message,
@@ -58,10 +57,8 @@ Future<CookSnapVisibility?> showCookSnapVisibilityDialog(
   );
 }
 
-/// Radio-style picker tile in the square design language: boxed row with an
-/// 18x18 square check indicator (selected = green fill + white check, like the
-/// filter toggles). Selection state is exposed via `Semantics(selected:)` per
-/// the radio-picker a11y rule.
+/// Radio-style picker tile: boxed row with a tick mark. Selection state is
+/// exposed via `Semantics(selected:)` per the radio-picker a11y rule.
 class _VisibilityOptionTile extends StatelessWidget {
   const _VisibilityOptionTile({
     super.key,
@@ -113,26 +110,7 @@ class _VisibilityOptionTile extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 18,
-                      height: 18,
-                      decoration: BoxDecoration(
-                        color: selected ? cs.primary : null,
-                        border: selected
-                            ? null
-                            : Border.all(
-                                color: cs.outlineVariant,
-                                width: AppDimensions.borderWidthEmphasis,
-                              ),
-                      ),
-                      child: selected
-                          ? ButleryIcon(
-                              ButleryIcons.check,
-                              size: AppDimensions.iconSize14,
-                              color: cs.onPrimary,
-                            )
-                          : null,
-                    ),
+                    ButleryCheckboxMark(checked: selected),
                     const SizedBox(width: _gap),
                     Expanded(
                       child: Column(
