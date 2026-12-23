@@ -95,6 +95,7 @@ void main() {
   // Shared SecureStorage simulation map — wired into the platform-channel
   // handler in setUpAll, cleared per-test in setUp.
   final Map<String, String?> secureStore = <String, String?>{};
+  var failDeviceIdRead = false;
 
   group('FCMTokenManager', () {
     late FCMTokenManager tokenManager;
@@ -117,15 +118,11 @@ void main() {
             final key = args['key'] as String?;
             switch (call.method) {
               case 'read':
-                // Provide deterministic values for known keys; default is the
-                // legacy device-id fallback used by `_getDeviceId`.
                 if (key == null) return null;
-                if (secureStore.containsKey(key)) return secureStore[key];
-                // The fallback device-id reader uses `butlery_fallback_device_id`.
-                // Anything we haven't written yet → null (matches real plugin).
-                if (key == 'butlery_fallback_device_id') {
-                  return 'test-device-id';
+                if (failDeviceIdRead && key == 'butlery_fallback_device_id') {
+                  throw PlatformException(code: 'keystore');
                 }
+                if (secureStore.containsKey(key)) return secureStore[key];
                 return null;
               case 'write':
                 if (key != null) {
@@ -147,6 +144,9 @@ void main() {
     setUp(() {
       // Reset SecureStorage simulation between tests.
       secureStore.clear();
+      failDeviceIdRead = false;
+      // A phone that already has its id; "Phone id" tests remove it.
+      secureStore['butlery_fallback_device_id'] = 'test-device-id';
       // Default SharedPreferences mock — empty store unless a test seeds it.
       SharedPreferences.setMockInitialValues(<String, Object>{});
 
@@ -168,7 +168,13 @@ void main() {
         () => mockRepo.cleanupOldDevices(any(), any()),
       ).thenAnswer((_) async {});
       when(() => mockRepo.getAllUserTokens(any())).thenAnswer((_) async => []);
-      when(() => mockRepo.markDeviceInactive(any())).thenAnswer((_) async {});
+      when(
+        () => mockRepo.retireOtherRowsOfToken(
+          any(),
+          any(),
+          keepDocId: any(named: 'keepDocId'),
+        ),
+      ).thenAnswer((_) async {});
 
       // MockFirebaseMessaging has concrete overrides for getToken(),
       // requestPermission(), subscribeToTopic(), etc. - use
@@ -356,6 +362,160 @@ void main() {
           expect(messaging.deleteTokenCalls, 1);
         },
       );
+    });
+
+    // The iOS vendor id is not reached here: the VM is not iOS.
+    group('Phone id', () {
+      const idKey = 'butlery_fallback_device_id';
+
+      /// The row ids `initialize` wrote: token row, then device-info row.
+      List<String> writtenRowIds() => [
+        verify(
+              () => mockRepo.saveTokenToFirestore(captureAny(), any()),
+            ).captured.single
+            as String,
+        verify(
+              () => mockRepo.updateDeviceInfo(captureAny(), any()),
+            ).captured.single
+            as String,
+      ];
+
+      void verifyNothingRetired() => verifyNever(
+        () => mockRepo.retireOtherRowsOfToken(
+          any(),
+          any(),
+          keepDocId: any(named: 'keepDocId'),
+        ),
+      );
+
+      test('a stored id is reused and retires nothing', () async {
+        await tokenManager.initialize();
+
+        expect(writtenRowIds(), [
+          'test-user-123_test-device-id',
+          'test-user-123_test-device-id',
+        ]);
+        expect(secureStore[idKey], 'test-device-id');
+        verifyNothingRetired();
+      });
+
+      test('the first run makes one id for both rows, stores it and retires '
+          'the token\'s other rows once', () async {
+        secureStore.remove(idKey);
+
+        await tokenManager.initialize();
+
+        final id = secureStore[idKey]!;
+        expect(writtenRowIds(), ['test-user-123_$id', 'test-user-123_$id']);
+        verify(
+          () => mockRepo.retireOtherRowsOfToken(
+            'test-user-123',
+            'test-token-001',
+            keepDocId: 'test-user-123_$id',
+          ),
+        ).called(1);
+
+        mockMessaging.setFirebaseMessagingState(token: 'test-token-002');
+        await tokenManager.refreshToken();
+
+        verifyNothingRetired();
+      });
+
+      test('two phones with their own storage get different ids', () async {
+        secureStore.remove(idKey);
+        await tokenManager.initialize();
+        final first = writtenRowIds().first;
+
+        secureStore.clear();
+        final other = FCMTokenManager(
+          userId: 'test-user-123',
+          repository: mockRepo,
+          messaging: mockMessaging,
+          ownership: _ownershipFor(mockMessaging),
+        );
+        addTearDown(other.dispose);
+        await other.initialize();
+
+        expect(writtenRowIds().first, isNot(first));
+      });
+
+      test('a failing retire does not fail the save', () async {
+        secureStore.remove(idKey);
+        when(
+          () => mockRepo.retireOtherRowsOfToken(
+            any(),
+            any(),
+            keepDocId: any(named: 'keepDocId'),
+          ),
+        ).thenThrow(Exception('offline'));
+
+        await tokenManager.initialize();
+
+        expect(tokenManager.isInitialized, isTrue);
+        verify(
+          () => mockRepo.retireOtherRowsOfToken(
+            any(),
+            any(),
+            keepDocId: any(named: 'keepDocId'),
+          ),
+        ).called(1);
+        verify(() => mockRepo.cleanupOldDevices(any(), any())).called(1);
+      });
+      group('on Android', () {
+        var buildIdReads = 0;
+
+        setUp(() => buildIdReads = 0);
+
+        FCMTokenManager androidPhone() {
+          final manager = FCMTokenManager(
+            userId: 'test-user-123',
+            repository: mockRepo,
+            messaging: mockMessaging,
+            ownership: _ownershipFor(mockMessaging),
+            isAndroid: true,
+            readBuildId: () async {
+              buildIdReads++;
+              return 'BUILD';
+            },
+          );
+          addTearDown(manager.dispose);
+          return manager;
+        }
+
+        test('the rows get the stored random id, never the build id', () async {
+          secureStore.remove(idKey);
+
+          await androidPhone().initialize();
+
+          final id = secureStore[idKey]!;
+          expect(writtenRowIds(), ['test-user-123_$id', 'test-user-123_$id']);
+          expect(buildIdReads, 0);
+        });
+
+        test('two phones of one model get different rows', () async {
+          secureStore.remove(idKey);
+          await androidPhone().initialize();
+          final first = writtenRowIds().first;
+
+          secureStore.clear();
+          await androidPhone().initialize();
+
+          expect(writtenRowIds().first, isNot(first));
+        });
+
+        test('with secure storage unreadable the rows get the build id and '
+            'nothing is retired', () async {
+          failDeviceIdRead = true;
+
+          await androidPhone().initialize();
+
+          expect(writtenRowIds(), [
+            'test-user-123_BUILD',
+            'test-user-123_BUILD',
+          ]);
+          verifyNothingRetired();
+        });
+      });
     });
 
     group('Token State', () {

@@ -5,7 +5,6 @@ import 'package:butlery/services/notifications/notification_translations.dart';
 import 'package:butlery/services/notifications/notification_types.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
-import 'package:butlery/l10n/app_localizations.dart';
 
 /// Fills in a notification's title and body, in every language the app has.
 class NotificationContentManager {
@@ -139,60 +138,6 @@ class NotificationContentManager {
     }
   }
 
-  /// Build combined notification from multiple templates
-  /// Combines multiple notifications into a single summary notification
-  /// to prevent notification spam while preserving important information
-  NotificationTemplate buildBatchedNotification(
-    List<NotificationTemplate> notifications,
-  ) {
-    if (notifications.isEmpty) {
-      throw ArgumentError('Cannot batch empty notification list');
-    }
-
-    if (notifications.length == 1) {
-      AppLogger.debug('🔔 Single notification in batch, returning as-is');
-      return notifications.first;
-    }
-
-    try {
-      AppLogger.info(
-        '🔔 Building batched notification from ${notifications.length} templates',
-      );
-
-      final firstNotification = notifications.first;
-      final category = firstNotification.data['category'] as String;
-
-      final batchContent = batchContentFor(
-        category,
-        notifications.length,
-        AppLocale.current,
-      );
-
-      final batchedTemplate = NotificationTemplate(
-        title: batchContent['title']!,
-        body: batchContent['body']!,
-        data: {
-          ...firstNotification.data,
-          'batched': true,
-          'count': notifications.length,
-          'original_notifications': notifications.map((n) => n.data).toList(),
-          ...NotificationTemplate.batchDestination(notifications),
-        },
-        imageUrl: firstNotification.imageUrl, // Use first notification's image
-        actions: _generateBatchActions(category),
-      );
-
-      AppLogger.success(
-        '✅ Created batched notification: "${batchContent['title']}"',
-      );
-      return batchedTemplate;
-    } catch (e) {
-      AppLogger.error('❌ Failed to build batched notification', e);
-      // Return first notification as fallback
-      return notifications.first;
-    }
-  }
-
   /// Substitute variables in template strings
   String _substituteVariables(String template, Map<String, String> variables) {
     String result = template;
@@ -218,71 +163,5 @@ class NotificationContentManager {
         ...strategy.deepLinkData(null),
       },
     );
-  }
-
-  /// Summary title and body for [count] batched notifications of [category].
-  static Map<String, String> batchContentFor(
-    String category,
-    int count,
-    AppLocalizations l,
-  ) {
-    switch (category) {
-      case 'recipes':
-        return {
-          'title': l.notificationTitleNewRecipeActivity,
-          'body': l.notificationBatchBodyRecipes(count),
-        };
-      case 'friends':
-        return {
-          'title': l.notificationTitleFriendActivity,
-          'body': l.notificationBatchBodyFriends(count),
-        };
-      case 'shopping':
-        return {
-          'title': l.notificationTitleShoppingLists,
-          'body': l.notificationBatchBodyShopping(count),
-        };
-      case 'collaboration':
-        return {
-          'title': l.notificationTitleCollaborationActivity,
-          'body': l.notificationBatchBodyCollaboration(count),
-        };
-      default:
-        return {
-          'title': l.notificationDefaultTitle,
-          'body': l.notificationBatchBodyDefault(count),
-        };
-    }
-  }
-
-  /// Generate action buttons for batched notifications
-  List<NotificationAction>? _generateBatchActions(String category) {
-    final l = AppLocale.current;
-    switch (category) {
-      case 'recipes':
-        return [
-          NotificationAction(
-            id: 'view_recipes',
-            title: l.notificationActionViewRecipes,
-            data: const {'action': 'navigate', 'destination': '/recipes'},
-          ),
-        ];
-      case 'friends':
-        return [
-          NotificationAction(
-            id: 'view_friends',
-            title: l.notificationActionViewFriends,
-            data: const {'action': 'navigate', 'destination': '/friends'},
-          ),
-        ];
-      default:
-        return [
-          NotificationAction(
-            id: 'open_app',
-            title: l.notificationActionOpenApp,
-            data: const {'action': 'navigate', 'destination': '/home'},
-          ),
-        ];
-    }
   }
 }

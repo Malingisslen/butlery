@@ -106,8 +106,19 @@ class FirebaseDeviceRepository
   }
 
   @override
-  Future<void> markDeviceInactive(String docId) async {
-    await collection.doc(docId).update({'isActive': false});
+  Future<void> retireOtherRowsOfToken(
+    String userId,
+    String token, {
+    required String keepDocId,
+  }) async {
+    final query = await collection
+        .where('userId', isEqualTo: userId)
+        .where('token', isEqualTo: token)
+        .where('isActive', isEqualTo: true)
+        .get();
+    for (final doc in query.docs) {
+      if (doc.id != keepDocId) await doc.reference.update({'isActive': false});
+    }
   }
 
   @override

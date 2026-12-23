@@ -1,6 +1,5 @@
 import 'package:clock/clock.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
-import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/services/notifications/notification_translations.dart';
 import 'package:butlery/services/notifications/notification_types.dart';
 
@@ -23,29 +22,6 @@ class NotificationTemplate {
     this.actions,
     this.translations,
   });
-
-  /// The destination of a batch of [items]: theirs when they all share one,
-  /// otherwise home rather than one arbitrary item's screen. A template stored
-  /// before BUT-2400 carries no route, which also lands home.
-  static Map<String, String> batchDestination(
-    List<NotificationTemplate> items,
-  ) {
-    final first = items.first.data;
-    final route = first['route'];
-    final shared =
-        route is String &&
-        items.every(
-          (n) =>
-              n.data['route'] == route &&
-              n.data['targetId'] == first['targetId'],
-        );
-    final type = first['notificationType'];
-    return {
-      'route': shared ? route : NotificationRoutes.home,
-      'targetId': shared ? (first['targetId']?.toString()).orEmpty() : '',
-      'notificationType': type is String && type.isNotEmpty ? type : 'batched',
-    };
-  }
 
   /// Create from strategy with variable substitution
   factory NotificationTemplate.fromStrategy(

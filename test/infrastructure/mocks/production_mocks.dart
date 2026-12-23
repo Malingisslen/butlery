@@ -3293,11 +3293,6 @@ class MockNotificationRepository extends Mock {
   Future<List<String>> getAllUserTokens(String userId) async {
     return ['mock-token-1', 'mock-token-2'];
   }
-
-  /// Mark device as inactive
-  Future<void> markDeviceInactive(String userId, String deviceId) async {
-    // Mock device deactivation
-  }
 }
 
 // ✅ REMOVED: Duplicate MockLegacyNotificationRepository - keeping the complete version

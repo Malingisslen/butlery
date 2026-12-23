@@ -158,6 +158,28 @@ test("notification_history: another person's row cannot be marked", async () => 
   );
 });
 
+const historyAs = (actor: string) =>
+  env.authenticatedContext(actor).firestore().doc(`notification_history/${NOTIFICATION_ID}`);
+
+test("notification_history: the person can GET their own row, nobody else", async () => {
+  await seedHistory();
+  await assertSucceeds(historyDoc().get());
+  await assertFails(historyAs(OTHER_UID).get());
+  await assertFails(
+    env.unauthenticatedContext().firestore().doc(`notification_history/${NOTIFICATION_ID}`).get()
+  );
+});
+
+test("notification_history: a stranger's DELETE is DENIED", async () => {
+  await seedHistory();
+  await assertFails(historyAs(OTHER_UID).delete());
+});
+
+test("notification_history: the person can DELETE their own row", async () => {
+  await seedHistory();
+  await assertSucceeds(historyDoc().delete());
+});
+
 // The two writes the app used to make for a row that does not exist.
 for (const path of [
   "user_fcm_tokens/wp-no-such-device",

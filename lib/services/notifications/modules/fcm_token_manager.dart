@@ -9,6 +9,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:uuid/uuid.dart';
 import 'package:butlery/services/notifications/fcm_service/fcm_platform_setup.dart';
 import 'package:butlery/services/notifications/notification_types.dart';
 import 'package:butlery/services/notifications/push_token_ownership.dart';
@@ -78,21 +79,31 @@ class FCMTokenManager {
   );
 
   final bool _serverPushSupported;
+  final bool _isAndroid;
+  final Future<String> Function() _readBuildId;
 
   /// [serverPushSupported] defaults to [FcmPlatformSetup.serverPushSupported];
-  /// tests pass `false` to run the web branch on the VM.
+  /// tests pass `false` to run the web branch on the VM, and [isAndroid] with
+  /// [readBuildId] to run Android's.
   FCMTokenManager({
     required String userId,
     required DeviceRepository repository,
     required FirebaseMessaging messaging,
     required PushTokenOwnership ownership,
     bool? serverPushSupported,
+    bool? isAndroid,
+    Future<String> Function()? readBuildId,
   }) : _repository = repository,
        _userId = userId,
        _messaging = messaging,
        _ownership = ownership,
        _serverPushSupported =
-           serverPushSupported ?? FcmPlatformSetup.serverPushSupported;
+           serverPushSupported ?? FcmPlatformSetup.serverPushSupported,
+       _isAndroid = isAndroid ?? (!kIsWeb && Platform.isAndroid),
+       _readBuildId = readBuildId ?? _buildIdOfPhone;
+
+  static Future<String> _buildIdOfPhone() async =>
+      (await DeviceInfoPlugin().androidInfo).id;
 
   /// Initialize FCM token management for the user
   /// This should be called after user authentication to ensure tokens are properly managed
@@ -340,13 +351,33 @@ class FCMTokenManager {
         'isActive': true,
       };
 
-      await _repository.saveTokenToFirestore(
-        '${_userId}_${await _getDeviceId()}',
-        tokenDoc,
-      );
+      final docId = '${_userId}_${await _getDeviceId()}';
+      await _repository.saveTokenToFirestore(docId, tokenDoc);
+      if (_deviceIdIsNew) {
+        _deviceIdIsNew = false;
+        await _retireEarlierRows(token, keepDocId: docId);
+      }
     } catch (e) {
       AppLogger.error('❌ Failed to save token to Firestore', e);
       rethrow;
+    }
+  }
+
+  /// The phone got its id just now, so a row it had under an earlier id still
+  /// holds the token and would give every push twice. A failure leaves that row
+  /// to [_cleanupOldDevices].
+  Future<void> _retireEarlierRows(
+    String token, {
+    required String keepDocId,
+  }) async {
+    try {
+      await _repository.retireOtherRowsOfToken(
+        _userId,
+        token,
+        keepDocId: keepDocId,
+      );
+    } catch (e) {
+      AppLogger.warning('⚠️ Failed to retire earlier device rows: $e');
     }
   }
 
@@ -498,46 +529,44 @@ class FCMTokenManager {
     return age.inHours < 1;
   }
 
-  /// Cached device ID to avoid repeated async calls
-  String? _cachedDeviceId;
+  /// The lookup rather than its answer: the token and the device info are saved
+  /// at once, and both must get the same id the first time.
+  Future<String>? _deviceId;
 
-  /// Get a unique device identifier using device_info_plus
-  Future<String> _getDeviceId() async {
-    if (_cachedDeviceId != null) return _cachedDeviceId!;
+  /// This phone's id was made in this run.
+  bool _deviceIdIsNew = false;
 
+  Future<String> _getDeviceId() => _deviceId ??= _readDeviceId();
+
+  Future<String> _readDeviceId() async {
     try {
-      if (kIsWeb) {
-        _cachedDeviceId = await _fallbackDeviceId();
-      } else {
-        final deviceInfo = DeviceInfoPlugin();
-        if (Platform.isAndroid) {
-          final android = await deviceInfo.androidInfo;
-          _cachedDeviceId = android.id;
-        } else if (Platform.isIOS) {
-          final ios = await deviceInfo.iosInfo;
-          _cachedDeviceId =
-              ios.identifierForVendor ?? await _fallbackDeviceId();
-        } else {
-          _cachedDeviceId = await _fallbackDeviceId();
-        }
+      if (!kIsWeb && Platform.isIOS) {
+        final vendorId = (await DeviceInfoPlugin().iosInfo).identifierForVendor;
+        if (vendorId != null) return vendorId;
       }
+      return await _storedDeviceId();
     } catch (e) {
       AppLogger.warning('Failed to get device ID: $e');
-      _cachedDeviceId = await _fallbackDeviceId();
+      // Ask again next time rather than keep the failure.
+      _deviceId = null;
+      // The build number is shared by phones of one model, but unlike a new
+      // random id at every start it does not leave a row, and a push, each time.
+      if (_isAndroid) return _readBuildId();
+      return _storedDeviceId();
     }
-    return _cachedDeviceId!;
   }
 
-  static const _fallbackDeviceIdKey = 'butlery_fallback_device_id';
+  static const _storedDeviceIdKey = 'butlery_fallback_device_id';
 
-  /// Fallback device ID when platform-specific ID is unavailable.
-  /// Persists to secure storage so the same ID is reused across sessions.
-  Future<String> _fallbackDeviceId() async {
-    final existing = await _secureStorage.read(key: _fallbackDeviceIdKey);
+  /// A random id kept in secure storage. The app takes no part in Android's
+  /// backup, so the id does not move to another phone.
+  Future<String> _storedDeviceId() async {
+    final existing = await _secureStorage.read(key: _storedDeviceIdKey);
     if (existing != null) return existing;
 
-    final newId = 'fallback_${DateTime.now().millisecondsSinceEpoch}';
-    await _secureStorage.write(key: _fallbackDeviceIdKey, value: newId);
+    final newId = const Uuid().v4();
+    await _secureStorage.write(key: _storedDeviceIdKey, value: newId);
+    _deviceIdIsNew = true;
     return newId;
   }
 

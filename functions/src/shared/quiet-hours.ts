@@ -53,6 +53,25 @@ export interface QuietHoursDecision {
   config: QuietHoursConfig;
 }
 
+/** The owner's client writes the point, so one that is no time of day is no point. */
+export function quietHourPoint(value: unknown): QuietHourPoint | null {
+  const { hour, minute } = (value ?? {}) as Partial<QuietHourPoint>;
+  const within = (n: number | undefined, max: number): n is number =>
+    Number.isInteger(n) && n! >= 0 && n! <= max;
+  return within(hour, 23) && within(minute, 59) ? { hour, minute } : null;
+}
+
+/** The owner's client writes this too, and `Intl` throws on a zone it does not know. */
+function knownTimezone(value: unknown): string {
+  if (typeof value !== "string") return DEFAULT_TIMEZONE;
+  try {
+    new Intl.DateTimeFormat("en-GB", { timeZone: value });
+    return value;
+  } catch {
+    return DEFAULT_TIMEZONE;
+  }
+}
+
 /**
  * Reads the user's quiet-hours config from `user_notification_preferences/{uid}`.
  * Returns a default-disabled config when the doc is missing. Test seam.
@@ -70,14 +89,14 @@ export async function loadQuietHoursConfig(
       return { timezone: DEFAULT_TIMEZONE, start: null, end: null, enabled: false };
     }
     const data = snap.data() ?? {};
-    const start = data.quietHoursStart as QuietHourPoint | null | undefined;
-    const end = data.quietHoursEnd as QuietHourPoint | null | undefined;
-    const timezone = (data.timezone as string | undefined) ?? DEFAULT_TIMEZONE;
+    const start = quietHourPoint(data.quietHoursStart);
+    const end = quietHourPoint(data.quietHoursEnd);
+    const timezone = knownTimezone(data.timezone);
     const enabled = Boolean(start && end);
     return {
       timezone,
-      start: start ?? null,
-      end: end ?? null,
+      start,
+      end,
       enabled,
     };
   } catch (err) {

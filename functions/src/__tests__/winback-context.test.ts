@@ -35,10 +35,9 @@ function assertKey(copy: ContextualCopy | null, key: string): void {
 
 const NOW = 1_700_000_000_000;
 
-/** A user doc with everything set (no free signal would fire). */
+/** A user doc from which no free signal fires. */
 const FULLY_SET = {
   hasCompletedOnboarding: true,
-  allergenPreferences: { gluten: "free" },
   publicRecipeCount: 0,
   friendsCount: 0,
 };
@@ -74,46 +73,43 @@ const cases: TestCase[] = [
     },
   },
   {
-    name: "friend share outranks an unset-prefs user (priority order)",
+    name: "friend share outranks saved recipes and friends (priority order)",
     fn: async () => {
       const copy = await resolveContextualWinbackCopy(
         "u1",
-        { hasCompletedOnboarding: false }, // would otherwise be setup_prefs
+        { publicRecipeCount: 4, friendsCount: 2 },
         {
           now: NOW,
-          loadRecentShare: async () => ({
-            sharerName: "Bo",
-            sharedAtMs: NOW,
-          }),
+          loadRecentShare: async () => ({ sharerName: "Bo", sharedAtMs: NOW }),
         },
       );
       assertKey(copy, "ctx_friend_share");
     },
   },
   {
-    name: "no share + onboarding incomplete → setup_prefs",
+    name: "onboarding incomplete and no allergy list, with recipes → saved_recipes",
     fn: async () => {
       const copy = await resolveContextualWinbackCopy(
         "u1",
-        { hasCompletedOnboarding: false, allergenPreferences: { x: "y" } },
+        { hasCompletedOnboarding: false, publicRecipeCount: 4 },
         { now: NOW, loadRecentShare: async () => null },
       );
-      assertKey(copy, "ctx_setup_prefs");
+      assertKey(copy, "ctx_saved_recipes");
     },
   },
   {
-    name: "no share + missing allergenPreferences → setup_prefs",
+    name: "onboarding incomplete and nothing else → null, no preferences nudge",
     fn: async () => {
       const copy = await resolveContextualWinbackCopy(
         "u1",
-        { hasCompletedOnboarding: true },
+        { hasCompletedOnboarding: false },
         { now: NOW, loadRecentShare: async () => null },
       );
-      assertKey(copy, "ctx_setup_prefs");
+      assert(copy === null, `expected null, got ${JSON.stringify(copy)}`);
     },
   },
   {
-    name: "prefs set + has recipes → saved_recipes",
+    name: "has recipes → saved_recipes",
     fn: async () => {
       const copy = await resolveContextualWinbackCopy(
         "u1",
@@ -124,7 +120,7 @@ const cases: TestCase[] = [
     },
   },
   {
-    name: "prefs set + no recipes + has friends → has_friends",
+    name: "no recipes + has friends → has_friends",
     fn: async () => {
       const copy = await resolveContextualWinbackCopy(
         "u1",
@@ -135,7 +131,7 @@ const cases: TestCase[] = [
     },
   },
   {
-    name: "fully-set user with nothing actionable → null (generic fallback)",
+    name: "nothing actionable → null (generic fallback)",
     fn: async () => {
       const copy = await resolveContextualWinbackCopy("u1", FULLY_SET, {
         now: NOW,
@@ -149,7 +145,7 @@ const cases: TestCase[] = [
     fn: async () => {
       const copy = await resolveContextualWinbackCopy(
         "u1",
-        { hasCompletedOnboarding: false },
+        { publicRecipeCount: 1 },
         {
           now: NOW,
           loadRecentShare: async () => {
@@ -157,7 +153,7 @@ const cases: TestCase[] = [
           },
         },
       );
-      assertKey(copy, "ctx_setup_prefs");
+      assertKey(copy, "ctx_saved_recipes");
     },
   },
   {

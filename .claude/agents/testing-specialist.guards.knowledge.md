@@ -229,3 +229,4 @@
   (`intent: selfRemoval` at the module's single call site) sat in such a body while 2313 tests passed
   over it, and the layer's sibling hand-passes that same argument in its own suite — which is the exact
   incident that layer's comments already warn about.
+- **A validation added to one reader of a stored value does not cover the others** — grep the stored key for every reader and feed the bad values through each (BUT-2624: `quietHoursStart` is read in `quiet-hours.ts` and in `preference-aware-push.ts`).

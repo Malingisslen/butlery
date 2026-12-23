@@ -505,6 +505,15 @@ class NotificationService extends BaseService {
         );
       }
       return response['notificationId'] as String?;
+    } on FirebaseFunctionsException catch (e) {
+      if (e.code == 'permission-denied') {
+        AppLogger.info(
+          'ℹ️ The server refused a notification to this recipient',
+        );
+      } else {
+        AppLogger.error('❌ Failed to send FCM notification', e);
+      }
+      rethrow;
     } catch (e) {
       AppLogger.error('❌ Failed to send FCM notification', e);
       rethrow;
@@ -616,10 +625,24 @@ class NotificationService extends BaseService {
   /// + memory; this one handles SecureStorage on revoke and starts the token
   /// manager on grant.
   bool _consentHandlerInProgress = false;
+  bool _consentChangePending = false;
 
   Future<void> _handleConsentChange() async {
-    if (_consentHandlerInProgress || _subscribedConsentService == null) return;
+    _consentChangePending = true;
+    if (_consentHandlerInProgress) return;
     _consentHandlerInProgress = true;
+    try {
+      while (_consentChangePending) {
+        _consentChangePending = false;
+        await _applyConsent();
+      }
+    } finally {
+      _consentHandlerInProgress = false;
+    }
+  }
+
+  Future<void> _applyConsent() async {
+    if (_subscribedConsentService == null) return;
     try {
       final hasConsent = await ConsentService.checkSafely(
         _subscribedConsentService,
@@ -640,8 +663,6 @@ class NotificationService extends BaseService {
         '❌ NotificationService: consent-change handler failed',
         e,
       );
-    } finally {
-      _consentHandlerInProgress = false;
     }
   }
 

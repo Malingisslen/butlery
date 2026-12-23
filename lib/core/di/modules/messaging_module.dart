@@ -24,8 +24,6 @@ import 'package:butlery/repositories/interfaces/notifications_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_notifications_repository.dart';
 import 'package:butlery/repositories/interfaces/notification_history_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_notification_history_repository.dart';
-import 'package:butlery/repositories/interfaces/notification_batch_repository.dart';
-import 'package:butlery/repositories/firebase/firebase_notification_batch_repository.dart';
 import 'package:butlery/repositories/interfaces/notification_analytics_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_notification_analytics_repository.dart';
 import 'package:butlery/repositories/interfaces/device_repository.dart';
@@ -57,8 +55,6 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/services/social/blocking/blocked_user_filter.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/menu/group_weekly_menu_plan_service.dart';
-import 'package:butlery/repositories/interfaces/recipe_repository.dart';
-import 'package:butlery/repositories/firebase/firebase_shared_menu_repository.dart';
 
 // Firestore repository
 import 'package:butlery/repositories/firestore_repository.dart';
@@ -96,7 +92,6 @@ class MessagingModule implements DIModule {
     PresenceService,
     NotificationsRepository, // Also provides notifications repository
     NotificationHistoryRepository,
-    NotificationBatchRepository,
     NotificationAnalyticsRepository,
     DeviceRepository,
     NotificationService,
@@ -222,13 +217,6 @@ class MessagingModule implements DIModule {
         ),
       );
 
-      // Notification batch repository for batch aggregation
-      container.registerLazySingleton<NotificationBatchRepository>(
-        () => FirebaseNotificationBatchRepository(
-          authRepository: container<AuthRepository>(),
-        ),
-      );
-
       // BUT-504: notification analytics persistence (delivery + engagement),
       // extracted so NotificationAnalyticsManager no longer holds Firestore.
       container.registerLazySingleton<NotificationAnalyticsRepository>(
@@ -259,10 +247,6 @@ class MessagingModule implements DIModule {
           getUserService: () => container.isRegistered<UserService>()
               ? container<UserService>()
               : null,
-          getRecipeRepository: () => container<RecipeRepository>(),
-          getSharedMenuRepository: () =>
-              container<FirebaseSharedMenuRepository>(),
-          getRecipeService: () => container<UnifiedRecipeService>(),
           getPermissionService: () => container<PermissionService>(),
         ),
         dispose: (s) => s.dispose(),

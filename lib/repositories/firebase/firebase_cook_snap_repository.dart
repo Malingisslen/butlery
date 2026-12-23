@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:rxdart/rxdart.dart';
 
+import 'package:butlery/repositories/firebase/readable_queries.dart';
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/core/extensions/iterable_extensions.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -84,8 +84,9 @@ class FirebaseCookSnapRepository extends BaseFirebaseRepository<CookSnap>
   }) async {
     if (viewerId.isEmpty) return const [];
 
-    final snapshots = await Future.wait(
-      _readQueries(recipeId, viewerId, friendIds, limit).map((q) => q.get()),
+    final snapshots = await readableQueries(
+      _readQueries(recipeId, viewerId, friendIds, limit),
+      what: 'cook snap',
     );
 
     return _mergeAndRank(snapshots, limit);
@@ -100,18 +101,9 @@ class FirebaseCookSnapRepository extends BaseFirebaseRepository<CookSnap>
   }) {
     if (viewerId.isEmpty) return Stream<List<CookSnap>>.value(const []);
 
-    final streams = _readQueries(
-      recipeId,
-      viewerId,
-      friendIds,
-      limit,
-    ).map((q) => q.snapshots()).toList();
-
-    // combineLatestList waits for every chunk's first emission before
-    // producing output (no partial-state UI flashes), and propagates cancel
-    // to every inner subscription.
-    return Rx.combineLatestList(
-      streams,
+    return watchReadableQueries(
+      _readQueries(recipeId, viewerId, friendIds, limit),
+      what: 'cook snap',
     ).map((snaps) => _mergeAndRank(snaps, limit));
   }
 

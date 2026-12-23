@@ -3,7 +3,6 @@
 ///   - `FirebaseNotificationsRepository.deleteAllByUser` (user_notifications)
 ///   - `FirebaseNotificationsRepository.deletePreferencesForUser`
 ///   - `FirebaseNotificationHistoryRepository.deleteAllByUser`
-///   - `FirebaseNotificationBatchRepository.deleteAllByUser`
 ///
 /// Each follows the golden 4-test set from the BUT-498 plan: happy path,
 /// empty path, permission denial, batch chunking. The chunking test runs
@@ -18,7 +17,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/repositories/firebase/firebase_device_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_messaging_repository.dart';
-import 'package:butlery/repositories/firebase/firebase_notification_batch_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_notification_history_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_notifications_repository.dart';
 
@@ -201,75 +199,6 @@ void main() {
             .get();
         expect(remaining.docs.length, equals(1));
         expect(remaining.docs.first.data()['userId'], equals(_strangerUid));
-      },
-    );
-
-    test('empty path — no docs match, returns 0', () async {
-      final count = await repo.deleteAllByUser(_ownerUid);
-      expect(count, equals(0));
-    });
-
-    test('permission denial — caller != target userId throws', () async {
-      expect(
-        () => repo.deleteAllByUser(_strangerUid),
-        throwsA(isA<PermissionDeniedException>()),
-      );
-    });
-  });
-
-  group('FirebaseNotificationBatchRepository.deleteAllByUser', () {
-    late FakeFirebaseFirestore fakeFirestore;
-    late FakeAuthRepository mockAuth;
-    late FirebaseNotificationBatchRepository repo;
-
-    setUpAll(() async {
-      await BaseUnitTest.setupUnit();
-    });
-
-    setUp(() {
-      fakeFirestore = FakeFirebaseFirestore();
-      mockAuth = FakeAuthRepository();
-      mockAuth.setAuthState(userId: _ownerUid, isAuthenticated: true);
-      repo = FirebaseNotificationBatchRepository(
-        firestore: fakeFirestore,
-        authRepository: mockAuth,
-      );
-    });
-
-    Future<void> seedBatches(String userId, int count) async {
-      for (var i = 0; i < count; i++) {
-        await fakeFirestore
-            .collection('notification_batches')
-            .doc('$userId-batch-$i')
-            .set({
-              'userId': userId,
-              'batchKey': '$userId-batch-$i',
-              'notifications': const [],
-              'count': 0,
-              'lastUpdated': DateTime(2026, 4, i + 1),
-              'createdAt': DateTime(2026, 4, i + 1),
-              'scheduledFor': DateTime(2026, 4, i + 2),
-            });
-      }
-    }
-
-    test(
-      'happy path — owner scrub returns count, leaves others alone',
-      () async {
-        await seedBatches(_ownerUid, 2);
-        await seedBatches(_strangerUid, 3);
-
-        final count = await repo.deleteAllByUser(_ownerUid);
-
-        expect(count, equals(2));
-        final remaining = await fakeFirestore
-            .collection('notification_batches')
-            .get();
-        expect(remaining.docs.length, equals(3));
-        expect(
-          remaining.docs.every((d) => d.data()['userId'] == _strangerUid),
-          isTrue,
-        );
       },
     );
 

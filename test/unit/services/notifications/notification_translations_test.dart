@@ -2,7 +2,6 @@
 // device, because the recipient's language is only known to the server.
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:butlery/models/notification_batch.dart';
 import 'package:butlery/services/notifications/modules/notification_content_manager.dart';
 import 'package:butlery/services/notifications/notification_translations.dart';
 import 'package:butlery/services/notifications/notification_types.dart';
@@ -114,55 +113,5 @@ void main() {
         expect(template.translations!['en']!.body, 'english');
       },
     );
-
-    test(
-      'translations survive the batch round trip through Firestore maps',
-      () {
-        final original = NotificationTemplate.fromStrategy(
-          NotificationStrategy.friendRequest,
-          {'senderName': 'Anna'},
-        );
-
-        final restored = NotificationTemplateSerializer.fromMap(
-          original.toMap(),
-        );
-
-        expect(restored.translations!['en']!.title, 'New friend request');
-        expect(restored.translations!['sv']!.body, 'Anna vill bli vän med dig');
-      },
-    );
-
-    test(
-      'a batch saved before translations existed reads back without them',
-      () {
-        final restored = NotificationTemplateSerializer.fromMap({
-          'title': 'Gammal',
-          'body': 'Notis',
-          'data': <String, dynamic>{},
-        });
-
-        expect(restored.translations, isNull);
-      },
-    );
-  });
-
-  group('batch summary', () {
-    test('is written in the requested language', () {
-      final sv = NotificationContentManager.batchContentFor(
-        'recipes',
-        3,
-        AppLocalizationsSv(),
-      );
-      final en = NotificationContentManager.batchContentFor(
-        'recipes',
-        3,
-        AppLocalizationsEn(),
-      );
-
-      expect(sv['title'], 'Ny receptaktivitet');
-      expect(sv['body'], '3 nya händelser på dina recept');
-      expect(en['title'], 'New recipe activity');
-      expect(en['body'], '3 new events on your recipes');
-    });
   });
 }

@@ -53,12 +53,6 @@ abstract interface class FriendsActions {
   /// Search for users by query
   Future<List<UserProfile>> searchUsers(String query);
 
-  /// Get friends of a specific user
-  Future<List<UserProfile>> getFriendsOfUser(String userId);
-
-  /// Get recent collaborators
-  Future<List<UserProfile>> getRecentCollaborators();
-
   /// Cancel sent invitation (for ViewModels)
   Future<bool> cancelSentInvitation(String invitationId);
 }

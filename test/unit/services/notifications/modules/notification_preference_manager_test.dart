@@ -1,7 +1,6 @@
 /// Unit tests for NotificationPreferenceManager
 ///
-/// Tests notification preference management including user preference checking,
-/// quiet hours logic, preference CRUD operations, permission validation, and caching.
+/// Tests notification preference management: quiet hours logic, preference CRUD operations, permission validation, and caching.
 /// Tests against the REAL NotificationPreferenceManager production code.
 library;
 
@@ -96,47 +95,6 @@ void main() {
       BaseUnitTest.resetMocks();
     });
 
-    group('User Preference Checking', () {
-      test('should allow notification when preferences enabled', () async {
-        // Act
-        final shouldReceive = await preferenceManager.shouldReceiveNotification(
-          NotificationCategory.recipes,
-          NotificationType.immediate,
-        );
-
-        // Assert
-        expect(shouldReceive, isTrue);
-      });
-
-      test('should block notification when category disabled', () async {
-        // Arrange - Update preferences to disable recipes
-        final prefs = await preferenceManager.getPreferences();
-        final updatedPrefs = NotificationPreferences(
-          enabled: prefs.enabled,
-          categorySettings: {
-            ...prefs.categorySettings,
-            NotificationCategory.recipes: false,
-          },
-          typeSettings: prefs.typeSettings,
-          allowBatching: prefs.allowBatching,
-          digestFrequency: prefs.digestFrequency,
-          quietHoursStart: prefs.quietHoursStart,
-          quietHoursEnd: prefs.quietHoursEnd,
-          lastUpdated: DateTime.now(),
-        );
-        await preferenceManager.updatePreferences(updatedPrefs);
-
-        // Act
-        final shouldReceive = await preferenceManager.shouldReceiveNotification(
-          NotificationCategory.recipes,
-          NotificationType.batchable,
-        );
-
-        // Assert
-        expect(shouldReceive, isFalse);
-      });
-    });
-
     group('Quiet Hours Logic', () {
       const overnight = (
         TimeOfDay(hour: 22, minute: 0),
@@ -187,35 +145,6 @@ void main() {
           },
         );
       }
-
-      test('should allow immediate notifications during quiet hours', () async {
-        // Arrange - Set quiet hours
-        final prefs = await preferenceManager.getPreferences();
-        final updatedPrefs = NotificationPreferences(
-          enabled: prefs.enabled,
-          categorySettings: prefs.categorySettings,
-          typeSettings: prefs.typeSettings,
-          allowBatching: prefs.allowBatching,
-          digestFrequency: prefs.digestFrequency,
-          quietHoursStart: const TimeOfDay(hour: 0, minute: 0),
-          quietHoursEnd: const TimeOfDay(
-            hour: 23,
-            minute: 59,
-          ), // Always in quiet hours
-          lastUpdated: DateTime.now(),
-        );
-        await preferenceManager.updatePreferences(updatedPrefs);
-
-        // Act - Immediate notifications should bypass quiet hours
-        final shouldReceiveImmediate = await preferenceManager
-            .shouldReceiveNotification(
-              NotificationCategory.friends,
-              NotificationType.immediate,
-            );
-
-        // Assert
-        expect(shouldReceiveImmediate, isTrue);
-      });
     });
 
     group('Preference CRUD Operations', () {

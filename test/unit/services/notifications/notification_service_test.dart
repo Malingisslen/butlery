@@ -25,6 +25,7 @@ import 'package:butlery/repositories/interfaces/device_repository.dart';
 import 'package:butlery/repositories/interfaces/notification_analytics_repository.dart';
 
 import 'package:butlery/core/di/di_container.dart';
+import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 
 import '../../../test_support/base_unit_test.dart';
@@ -215,6 +216,7 @@ void main() {
       buildSending({
         String? Function(String target)? rowId,
         Set<String> refused = const {},
+        String refusalCode = 'permission-denied',
       }) {
         final callable = _MockCallable();
         final functions = _MockFunctions();
@@ -232,7 +234,7 @@ void main() {
           final target = request['targetUserId'] as String;
           if (refused.contains(target)) {
             throw FirebaseFunctionsException(
-              code: 'permission-denied',
+              code: refusalCode,
               message: 'refused',
             );
           }
@@ -337,6 +339,38 @@ void main() {
           ]);
         },
       );
+
+      for (final (code, isError) in [
+        ('permission-denied', false),
+        ('internal', true),
+      ]) {
+        test('a send failing with $code is '
+            '${isError ? '' : 'not '}logged as an error', () async {
+          // `AppLogger.error` is observable through its analytics callback,
+          // which has no reset, so it is left doing nothing.
+          final errors = <String>[];
+          AppLogger.configureAnalytics((_, _, message, _) async {
+            errors.add(message);
+          });
+          addTearDown(
+            () => AppLogger.configureAnalytics((_, _, _, _) async {}),
+          );
+          final sut = buildSending(
+            refused: {'not-a-friend'},
+            refusalCode: code,
+          );
+
+          await send(sut.service, ['not-a-friend']);
+          await pumpEventQueue();
+
+          expect(sut.calls, hasLength(1));
+          expect(
+            errors.where((m) => m.contains('Failed to send FCM notification')),
+            isError ? isNotEmpty : isEmpty,
+          );
+          if (!isError) expect(errors, isEmpty);
+        });
+      }
 
       test(
         'a batchable notification calls the server once per recipient',
@@ -552,6 +586,29 @@ void main() {
         verify(() => tokenManager.clearLocalToken()).called(1);
         verify(() => tokenManager.dispose()).called(1);
         verifyNever(() => tokenManager.updateTopicSubscriptions(any()));
+      });
+
+      test('a revoke during a grant still stops the token manager', () async {
+        final starting = Completer<void>();
+        when(
+          () => tokenManager.initialize(),
+        ).thenAnswer((_) => starting.future);
+        final consent = _FakeConsent(false);
+        final service = buildWith(consent);
+        await service.initialize();
+
+        consent.pushGranted = true;
+        final grant = consent.fire();
+        await Future<void>.delayed(Duration.zero);
+        verify(() => tokenManager.initialize()).called(1);
+        consent.pushGranted = false;
+        final revoke = consent.fire();
+        starting.complete();
+        await Future.wait([grant, revoke]);
+        await pumpEventQueue();
+
+        verify(() => tokenManager.clearLocalToken()).called(1);
+        verify(() => tokenManager.dispose()).called(1);
       });
 
       test('a grant after a revoke starts a fresh token manager', () async {

@@ -1,4 +1,5 @@
-/// `cleanupOldDevices` switches off the devices a person no longer uses.
+/// `cleanupOldDevices` switches off the devices a person no longer uses, and
+/// `retireOtherRowsOfToken` the other rows holding this phone's token.
 library;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -69,4 +70,34 @@ void main() {
 
     expect(await field('me_phone', 'isActive'), isTrue);
   });
+
+  test(
+    'only the same user\'s other active rows with this token are retired',
+    () async {
+      Future<void> row(
+        String id,
+        String userId,
+        String token, {
+        bool isActive = true,
+      }) => firestore.collection('user_fcm_tokens').doc(id).set({
+        'userId': userId,
+        'token': token,
+        'isActive': isActive,
+        'lastUpdated': Timestamp.fromDate(DateTime.utc(2026)),
+      });
+      await row('me_keep', 'me', 't1');
+      await row('me_earlier', 'me', 't1');
+      await row('me_other_phone', 'me', 't2');
+      await row('me_already_off', 'me', 't1', isActive: false);
+      await row('you_same_token', 'you', 't1');
+
+      await repo.retireOtherRowsOfToken('me', 't1', keepDocId: 'me_keep');
+
+      expect(await field('me_keep', 'isActive'), isTrue);
+      expect(await field('me_earlier', 'isActive'), isFalse);
+      expect(await field('me_other_phone', 'isActive'), isTrue);
+      expect(await field('me_already_off', 'isActive'), isFalse);
+      expect(await field('you_same_token', 'isActive'), isTrue);
+    },
+  );
 }

@@ -13,6 +13,7 @@
 ///   5. stream variant mirrors the get variant.
 library;
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -22,6 +23,78 @@ import 'package:butlery/repositories/firebase/firebase_cook_snap_repository.dart
 import '../../infrastructure/mocks/production_mocks.dart';
 import '../../infrastructure/mocks/recording_query.dart';
 import '../../test_support/base_unit_test.dart';
+
+/// The fake's data, with every friend query naming [refused] refused as the
+/// rules refuse it. `fake_cloud_firestore` cannot refuse a query.
+class _RefusingFirestore extends Fake implements FirebaseFirestore {
+  _RefusingFirestore(this._inner, this.refused);
+
+  final FakeFirebaseFirestore _inner;
+  final String refused;
+
+  @override
+  CollectionReference<Map<String, dynamic>> collection(String path) =>
+      _RefusingQuery(_inner.collection(path), refused, false);
+}
+
+// ignore: subtype_of_sealed_class
+class _RefusingQuery extends Fake
+    implements CollectionReference<Map<String, dynamic>> {
+  _RefusingQuery(this._inner, this._refused, this._denied);
+
+  final Query<Map<String, dynamic>> _inner;
+  final String _refused;
+  final bool _denied;
+
+  FirebaseException get _refusal =>
+      FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied');
+
+  @override
+  Query<Map<String, dynamic>> where(
+    Object field, {
+    Object? isEqualTo,
+    Object? isNotEqualTo,
+    Object? isLessThan,
+    Object? isLessThanOrEqualTo,
+    Object? isGreaterThan,
+    Object? isGreaterThanOrEqualTo,
+    Object? arrayContains,
+    Iterable<Object?>? arrayContainsAny,
+    Iterable<Object?>? whereIn,
+    Iterable<Object?>? whereNotIn,
+    bool? isNull,
+  }) => _RefusingQuery(
+    _inner.where(field, isEqualTo: isEqualTo, whereIn: whereIn),
+    _refused,
+    _denied || (whereIn?.contains(_refused) ?? false),
+  );
+
+  @override
+  Query<Map<String, dynamic>> orderBy(
+    Object field, {
+    bool descending = false,
+  }) => _RefusingQuery(
+    _inner.orderBy(field, descending: descending),
+    _refused,
+    _denied,
+  );
+
+  @override
+  Query<Map<String, dynamic>> limit(int limit) =>
+      _RefusingQuery(_inner.limit(limit), _refused, _denied);
+
+  @override
+  Future<QuerySnapshot<Map<String, dynamic>>> get([GetOptions? options]) async {
+    if (_denied) throw _refusal;
+    return _inner.get(options);
+  }
+
+  @override
+  Stream<QuerySnapshot<Map<String, dynamic>>> snapshots({
+    bool includeMetadataChanges = false,
+    ListenSource source = ListenSource.defaultSource,
+  }) => _denied ? Stream.error(_refusal) : _inner.snapshots();
+}
 
 void main() {
   group('FirebaseCookSnapRepository — friends-aware queries', () {
@@ -364,6 +437,37 @@ void main() {
         expect(await repo.ownSnapExists('no-such-snap'), isFalse);
       },
     );
+
+    group('one refused friend query (BUT-2624)', () {
+      // Ten friends a query: `ex-friend` is in the first, `f10` in the second.
+      final friendIds = {'ex-friend', for (var i = 0; i < 12; i++) 'f$i'};
+
+      Future<FirebaseCookSnapRepository> seededRepo() async {
+        await seedSnaps(recipeId: 'r1', userIds: [viewer, 'f10']);
+        return FirebaseCookSnapRepository(
+          firestore: _RefusingFirestore(fakeFirestore, 'ex-friend'),
+          authRepository: mockAuthRepository,
+        );
+      }
+
+      test('getCookSnapsForRecipe keeps the other snaps', () async {
+        final snaps = await (await seededRepo()).getCookSnapsForRecipe(
+          'r1',
+          viewerId: viewer,
+          friendIds: friendIds,
+        );
+
+        expect(snaps.map((s) => s.userId).toSet(), {viewer, 'f10'});
+      });
+
+      test('watchCookSnaps keeps the other snaps', () async {
+        final snaps = await (await seededRepo())
+            .watchCookSnaps('r1', viewerId: viewer, friendIds: friendIds)
+            .first;
+
+        expect(snaps.map((s) => s.userId).toSet(), {viewer, 'f10'});
+      });
+    });
 
     test(
       'watchCookSnaps cancellation cancels every inner chunk subscription '

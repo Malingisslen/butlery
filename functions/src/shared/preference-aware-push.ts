@@ -41,9 +41,11 @@
 import { logger } from "firebase-functions/logger";
 import { getFirestore } from "firebase-admin/firestore";
 import { sendPushToUser } from "./fcm-tokens";
+import { quietHourPoint } from "./quiet-hours";
 import {
   checkAndIncrement,
   Priority,
+  priorityOfType,
   RateCapResult,
 } from "../notifications/notification-rate-cap";
 
@@ -239,8 +241,8 @@ export async function sendPushToUserRespectingPreferences(
     return { sent: false, reason: "opted_out" };
   }
 
-  const start = prefs.quietHoursStart;
-  const end = prefs.quietHoursEnd;
+  const start = quietHourPoint(prefs.quietHoursStart);
+  const end = quietHourPoint(prefs.quietHoursEnd);
   if (start && end) {
     const stockholmNow = stockholmHourMinute(getNow());
     if (isInQuietWindow(stockholmNow, start, end)) {
@@ -253,13 +255,14 @@ export async function sendPushToUserRespectingPreferences(
     }
   }
 
-  // BUT-651: global per-user 24h fatigue cap. Win-back, digests, and other
-  // category-aware sends are non-critical by definition; critical sends
+  // BUT-651: global per-user 24h fatigue cap. The type decides what a push
+  // counts as (BUT-2655), read from `data` so that one held for quiet hours is
+  // counted the same when it is delivered. None is critical; critical sends
   // (security alerts, admin moderation) call sendPushToUser directly and
   // therefore bypass this gate intentionally.
   const capDecision = await checkRateCap({
     userId,
-    priority: "noncritical" as Priority,
+    priority: priorityOfType(data?.notificationType),
     now: getNow(),
   });
   if (!capDecision.allowed) {

@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-23): kvarvarande notisfel
+
+Se `tasks/notisrester-plan.md`.
+
 # Aktiv plan (2026-12-23): inbjudan till recept, app-planens del 2 (grupper på servern)
 
 Se `tasks/recipe-invitations-app-plan.md`, avsnitt A2 och C del 2.

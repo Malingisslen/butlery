@@ -732,7 +732,7 @@ test("activity and cook snaps: the lookups follow the names, not the rows or the
 
 // ---------------------------------------------------------------------------
 // Shared content (firebase_group_shared_content_repository.dart,
-// shared_recipe_owner_lookup.dart, friends_utility_operations.dart)
+// shared_recipe_owner_lookup.dart)
 // ---------------------------------------------------------------------------
 
 ownRows(
@@ -835,6 +835,15 @@ ownRows(
   "push tokens: the user's active devices",
   on("user_fcm_tokens", (uid) => [
     where("userId", "==", uid),
+    where("isActive", "==", true),
+  ]),
+  [`${ME}_d1`]
+);
+ownRows(
+  "push tokens: the user's rows of one token",
+  on("user_fcm_tokens", (uid) => [
+    where("userId", "==", uid),
+    where("token", "==", "t1"),
     where("isActive", "==", true),
   ]),
   [`${ME}_d1`]

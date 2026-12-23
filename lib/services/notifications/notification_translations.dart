@@ -12,14 +12,6 @@ class NotificationText {
   const NotificationText({required this.title, required this.body});
 
   Map<String, String> toMap() => {'title': title, 'body': body};
-
-  static NotificationText? fromMap(Object? raw) {
-    if (raw is! Map) return null;
-    final title = raw['title'];
-    final body = raw['body'];
-    if (title is! String || body is! String) return null;
-    return NotificationText(title: title, body: body);
-  }
 }
 
 /// Variable values that differ by language, keyed by locale code. Overlays the

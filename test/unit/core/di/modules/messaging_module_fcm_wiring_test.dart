@@ -6,51 +6,33 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_core_platform_interface/test.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart' show VoidCallback;
-import 'package:flutter/material.dart'
-    show MaterialApp, MaterialPageRoute, RouteSettings, SizedBox;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/di/modules/messaging_module.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
 import 'package:butlery/models/account/user_consent.dart';
-import 'package:butlery/models/shared_menu.dart';
-import 'package:butlery/models/social_request.dart';
-import 'package:butlery/repositories/firebase/firebase_shared_menu_repository.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/device_repository.dart';
 import 'package:butlery/repositories/interfaces/notification_analytics_repository.dart';
 import 'package:butlery/repositories/interfaces/notification_history_repository.dart';
 import 'package:butlery/repositories/interfaces/notifications_repository.dart'
     show NotificationPreferences, NotificationsRepository;
-import 'package:butlery/repositories/interfaces/recipe_repository.dart';
 import 'package:butlery/services/account/consent_service.dart';
 import 'package:butlery/services/notifications/fcm_service.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
-import 'package:butlery/services/notifications/notification_types.dart';
 import 'package:butlery/services/notifications/push_token_ownership.dart';
 import 'package:butlery/services/permission_service.dart';
-import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
-import 'package:butlery/widgets/common/feedback_fab.dart' show appNavigatorKey;
 
 import '../../../../infrastructure/di/test_service_locator.dart';
-import '../../../../infrastructure/factories/recipe_factory.dart';
 import '../../../../infrastructure/mocks/production_mocks.dart';
 import '../../../../test_support/base_unit_test.dart';
 
 class _MockUserService extends Mock implements UserService {}
-
-class _MockRecipeRepository extends Mock implements RecipeRepository {}
-
-class _MockSharedMenuRepo extends Mock
-    implements FirebaseSharedMenuRepository {}
-
-class _MockRecipeService extends Mock implements UnifiedRecipeService {}
 
 class _MockPermission extends Mock implements PermissionService {}
 
@@ -60,8 +42,6 @@ class _MockDeviceRepo extends Mock implements DeviceRepository {}
 
 class _MockAnalyticsRepo extends Mock
     implements NotificationAnalyticsRepository {}
-
-class _FakeSharedMenu extends Fake implements SharedMenu {}
 
 class _MockAuth extends Mock implements AuthRepository {}
 
@@ -123,16 +103,10 @@ void put<T extends Object>(T instance) {
 class _Fcm {
   _Fcm({
     required this.userService,
-    required this.recipeRepo,
-    required this.menuRepo,
-    required this.recipes,
     required this.permission,
   });
 
   final _MockUserService userService;
-  final _MockRecipeRepository recipeRepo;
-  final _MockSharedMenuRepo menuRepo;
-  final _MockRecipeService recipes;
   final _MockPermission permission;
 }
 
@@ -140,27 +114,22 @@ _Fcm _newFcmMocks() {
   final userService = _MockUserService();
   when(() => userService.updateFCMToken(any())).thenAnswer((_) async {});
   when(() => userService.clearFCMToken()).thenAnswer((_) async {});
-  final recipeRepo = _MockRecipeRepository();
-  final menuRepo = _MockSharedMenuRepo();
-  final recipes = _MockRecipeService();
   final permission = _MockPermission();
   when(() => permission.currentUserId).thenReturn('me-uid');
   return _Fcm(
     userService: userService,
-    recipeRepo: recipeRepo,
-    menuRepo: menuRepo,
-    recipes: recipes,
     permission: permission,
   );
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   setUpAll(() async {
     await BaseUnitTest.setupUnit();
     // The module builds FCMService with the platform FirebaseMessaging.
     setupFirebaseCoreMocks();
     await Firebase.initializeApp();
-    registerFallbackValue(RecipeFactory.build());
   });
 
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -185,9 +154,6 @@ void main() {
   void putDecoys() {
     final decoy = _newFcmMocks();
     put<UserService>(decoy.userService);
-    put<RecipeRepository>(decoy.recipeRepo);
-    put<FirebaseSharedMenuRepository>(decoy.menuRepo);
-    put<UnifiedRecipeService>(decoy.recipes);
     final permission = _MockPermission();
     when(() => permission.currentUserId).thenReturn('decoy-uid');
     put<PermissionService>(permission);
@@ -241,109 +207,6 @@ void main() {
 
         verify(() => wired.userService.clearFCMToken()).called(1);
       });
-
-      Future<List<RouteSettings>> pumpNavigator(WidgetTester tester) async {
-        final pushed = <RouteSettings>[];
-        await tester.pumpWidget(
-          MaterialApp(
-            navigatorKey: appNavigatorKey,
-            home: const SizedBox(),
-            onGenerateRoute: (settings) {
-              pushed.add(settings);
-              return MaterialPageRoute<void>(
-                settings: settings,
-                builder: (_) => const SizedBox(),
-              );
-            },
-          ),
-        );
-        return pushed;
-      }
-
-      RemoteMessage push(Map<String, dynamic> data) {
-        final message = MockRemoteMessage();
-        when(() => message.data).thenReturn(data);
-        return message;
-      }
-
-      testWidgets('a shared recipe opens the recipe read from its recipe '
-          'repository', (tester) async {
-        final recipe = RecipeFactory.build(id: 'r1');
-        when(() => wired.recipeRepo.read('r1')).thenAnswer((_) async => recipe);
-        final pushed = await pumpNavigator(tester);
-
-        await fcm.handleNotificationNavigation(
-          push({
-            'type': NotificationPayloadType.recipeShared,
-            'recipeId': 'r1',
-          }),
-        );
-        await tester.pumpAndSettle();
-
-        expect(pushed.map((r) => r.name), [Routes.recipeDetail]);
-        expect(pushed.single.arguments, same(recipe));
-      });
-
-      testWidgets('a collaboration invite to a recipe reads it from the '
-          'recipe repository', (tester) async {
-        final recipe = RecipeFactory.build(id: 'r2');
-        when(() => wired.recipeRepo.read('r2')).thenAnswer((_) async => recipe);
-        final pushed = await pumpNavigator(tester);
-
-        await fcm.handleNotificationNavigation(
-          push({
-            'type': NotificationPayloadType.collaborationInvite,
-            'resourceType': 'recipe',
-            'resourceId': 'r2',
-          }),
-        );
-        await tester.pumpAndSettle();
-
-        expect(pushed.single.arguments, same(recipe));
-      });
-
-      testWidgets('a collaboration invite to a menu reads it from the shared '
-          'menu repository', (tester) async {
-        final menu = _FakeSharedMenu();
-        when(
-          () => wired.menuRepo.getSharedMenu('m1'),
-        ).thenAnswer((_) async => menu);
-        final pushed = await pumpNavigator(tester);
-
-        await fcm.handleNotificationNavigation(
-          push({
-            'type': NotificationPayloadType.collaborationInvite,
-            'resourceType': 'menu',
-            'resourceId': 'm1',
-          }),
-        );
-        await tester.pumpAndSettle();
-
-        expect(pushed.map((r) => r.name), [Routes.menuPreview]);
-        expect(pushed.single.arguments, same(menu));
-      });
-
-      testWidgets('a share request opens the owner\'s recipe from the recipe '
-          'service and addresses the request to the permission service\'s '
-          'user', (tester) async {
-        final recipe = RecipeFactory.build(id: 'r3');
-        when(() => wired.recipes.getRecipeById('r3')).thenReturn(recipe);
-        final pushed = await pumpNavigator(tester);
-
-        await fcm.handleNotificationNavigation(
-          push({
-            'type': NotificationPayloadType.recipeShareRequest,
-            'recipeId': 'r3',
-            'requestId': 'req-1',
-            'fromUserId': 'friend-uid',
-          }),
-        );
-        await tester.pumpAndSettle();
-
-        final args = pushed.single.arguments! as Map<String, dynamic>;
-        expect(args['recipe'], same(recipe));
-        expect((args['shareRequest'] as SocialRequest).toUserId, 'me-uid');
-      });
     });
   }
 
@@ -353,9 +216,6 @@ void main() {
       messaging: messaging,
       tokenOwnership: PushTokenOwnership(messaging: () => messaging),
       getUserService: () => wired.userService,
-      getRecipeRepository: () => wired.recipeRepo,
-      getSharedMenuRepository: () => wired.menuRepo,
-      getRecipeService: () => wired.recipes,
       getPermissionService: () => wired.permission,
     ),
   );
@@ -447,14 +307,11 @@ void main() {
   });
 
   group('FCMService built by MessagingModule', () {
-    test('it reaches the container\'s user, recipe, menu and permission '
+    test('it reaches the container\'s user and permission '
         'services', () async {
       await resetLocator();
       final wired = _newFcmMocks();
       put<UserService>(wired.userService);
-      put<RecipeRepository>(wired.recipeRepo);
-      put<FirebaseSharedMenuRepository>(wired.menuRepo);
-      put<UnifiedRecipeService>(wired.recipes);
       put<PermissionService>(wired.permission);
       await MessagingModule().configure(_getIt);
       final fcm = _getIt<FCMService>();
@@ -462,75 +319,6 @@ void main() {
       await fcm.bindUserContext(consentService: _Consent());
       await fcm.handleTokenRefreshForTest('tok-m');
       verify(() => wired.userService.updateFCMToken('tok-m')).called(1);
-    });
-
-    testWidgets('its navigation reads from the container\'s repositories and '
-        'services', (tester) async {
-      await resetLocator();
-      final wired = _newFcmMocks();
-      final recipe = RecipeFactory.build(id: 'rm');
-      when(() => wired.recipeRepo.read('rm')).thenAnswer((_) async => recipe);
-      when(() => wired.recipes.getRecipeById('rm')).thenReturn(recipe);
-      final menu = _FakeSharedMenu();
-      when(
-        () => wired.menuRepo.getSharedMenu('mm'),
-      ).thenAnswer((_) async => menu);
-      put<UserService>(wired.userService);
-      put<RecipeRepository>(wired.recipeRepo);
-      put<FirebaseSharedMenuRepository>(wired.menuRepo);
-      put<UnifiedRecipeService>(wired.recipes);
-      put<PermissionService>(wired.permission);
-      await MessagingModule().configure(_getIt);
-      final fcm = _getIt<FCMService>();
-      final pushed = <RouteSettings>[];
-      await tester.pumpWidget(
-        MaterialApp(
-          navigatorKey: appNavigatorKey,
-          home: const SizedBox(),
-          onGenerateRoute: (settings) {
-            pushed.add(settings);
-            return MaterialPageRoute<void>(
-              settings: settings,
-              builder: (_) => const SizedBox(),
-            );
-          },
-        ),
-      );
-
-      Future<void> tap(Map<String, dynamic> data) async {
-        final message = MockRemoteMessage();
-        when(() => message.data).thenReturn(data);
-        await fcm.handleNotificationNavigation(message);
-        await tester.pumpAndSettle();
-      }
-
-      await tap({
-        'type': NotificationPayloadType.recipeShared,
-        'recipeId': 'rm',
-      });
-      await tap({
-        'type': NotificationPayloadType.collaborationInvite,
-        'resourceType': 'menu',
-        'resourceId': 'mm',
-      });
-      await tap({
-        'type': NotificationPayloadType.recipeShareRequest,
-        'recipeId': 'rm',
-        'requestId': 'req',
-        'fromUserId': 'friend-uid',
-      });
-
-      expect(pushed.map((r) => r.name), [
-        Routes.recipeDetail,
-        Routes.menuPreview,
-        Routes.recipeDetail,
-      ]);
-      expect(pushed[0].arguments, same(recipe));
-      expect(pushed[1].arguments, same(menu));
-      final request =
-          (pushed[2].arguments! as Map<String, dynamic>)['shareRequest']
-              as SocialRequest;
-      expect(request.toUserId, 'me-uid');
     });
   });
 }
