@@ -130,6 +130,7 @@ export function readMine(value: unknown): InvitedMine {
 export interface ConversionInput {
   newRecipeId: string;
   userId: string;
+  ownerId: string;
   /** From `buildInvitedCore`, on the newest version that could be read. */
   core: Data;
   mine: InvitedMine;
@@ -179,9 +180,12 @@ export function buildConvertedRecipe(input: ConversionInput): Data {
     socialData: null,
     realtimeData: null,
     rev: 0,
-    // How the person's own weeks and cook history find the recipe again. No
-    // name or uid of the owner: no erasure would reach it here.
+    // How the person's own weeks and cook history find the recipe again.
     invitedFromId: input.sourceRecipeId,
+    // Whose name the app shows after "Från". The uid and never the name:
+    // `eraseCopiedFrom` finds it by its value when the owner is erased. Beside
+    // `core`, so no copy made for someone else carries it.
+    copiedFromUserId: input.ownerId,
   };
 }
 

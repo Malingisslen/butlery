@@ -323,6 +323,7 @@ async function finishSeat(ending: Ending): Promise<Outcome> {
       tx.create(newRecipe, buildConvertedRecipe({
         newRecipeId,
         userId,
+        ownerId,
         core: kept,
         mine: readMine(copy.get("mine")),
         photos,

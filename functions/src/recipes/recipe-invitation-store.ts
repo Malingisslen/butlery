@@ -34,6 +34,13 @@ export const INVITATION_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const DECLINE_MEMORY_MS = 30 * 24 * 60 * 60 * 1000;
 
+/** A public display name as invitations store it, "?" when there is none. */
+export function shownName(value: unknown): string {
+  return typeof value === "string" && value.length > 0
+    ? Array.from(value).slice(0, 100).join("")
+    : "?";
+}
+
 export interface Seat {
   since: Timestamp;
   /** The `chat_groups` id the person came in through, null for a friend's seat. */

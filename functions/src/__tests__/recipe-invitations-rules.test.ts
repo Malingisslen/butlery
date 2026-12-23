@@ -5,6 +5,7 @@
  * Prerequisite: Firestore emulator (127.0.0.1:8080).
  * Run: npx ts-node src/__tests__/recipe-invitations-rules.test.ts
  */
+import * as assert from "assert";
 import * as fs from "fs";
 import * as path from "path";
 import {
@@ -13,7 +14,8 @@ import {
   assertFails,
   assertSucceeds,
 } from "@firebase/rules-unit-testing";
-import { serverTimestamp } from "firebase/firestore";
+import { increment, serverTimestamp } from "firebase/firestore";
+import { emptyMine } from "../recipes/invited-recipe-copy";
 import { invitationId } from "../recipes/recipe-invitation-store";
 
 const PROJECT_ID = "butlery-recipe-invitations-rules-test";
@@ -53,6 +55,10 @@ const request = (extra: Record<string, unknown> = {}) => ({
   type: "recipeInvitation", recipeOwnerId: OWNER, recipeId: "r1", toUserId: GUEST,
   status: "pending", sentAt: new Date(), ...extra,
 });
+
+function expectSame(actual: unknown, expected: unknown): void {
+  assert.deepStrictEqual(actual, expected);
+}
 
 type TestFn = () => Promise<void>;
 const tests: { name: string; fn: TestFn }[] = [];
@@ -97,6 +103,80 @@ test("their part keeps its keys, types and size", async () => {
     { ...MINE, personalTagIds: "t" }, { ...MINE, lastCookedAt: "igår" },
     { ...MINE, personalTags: Array.from({ length: 101 }, () => "t") }, { isFavorite: true }, null,
   ]) await assertFails(as(GUEST).doc(COPY).update({ mine: bad }));
+});
+// The app's own updates, `InvitedMineWrite` in
+// lib/repositories/firebase/invited_mine_write.dart. They name single fields,
+// so the five keys the rule wants come from the copy as the server made it.
+const cooked = () => ({ "mine.cookCount": increment(1), "mine.lastCookedAt": new Date() });
+const uncooked = { "mine.cookCount": increment(-1), "mine.lastCookedAt": null };
+const freshCopy = { ownerId: OWNER, recipeId: "r1", state: "active", core: {}, mine: emptyMine() };
+const mineNow = async (): Promise<Record<string, unknown> | undefined> => {
+  let data: Record<string, unknown> | undefined;
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    data = (await ctx.firestore().doc(COPY).get()).data()?.mine;
+  });
+  return data;
+};
+test("each update the app makes is let in on a copy as the server made it", async () => {
+  for (const update of [
+    { "mine.isFavorite": true },
+    { "mine.personalTagIds": ["t"], "mine.personalTags": [{ tagId: "t", name: "Min", sources: ["manual"] }] },
+    cooked(), { "mine.cookCount": increment(1) },
+  ]) {
+    await seed({ [COPY]: freshCopy });
+    await assertSucceeds(as(GUEST).doc(COPY).update(update));
+  }
+  await assertSucceeds(as(GUEST).doc(COPY).update(uncooked));
+  expectSame(await mineNow(), emptyMine());
+});
+test("an undo too many is refused, and a copy missing one of the keys takes no update", async () => {
+  await seed({ [COPY]: freshCopy });
+  await assertFails(as(GUEST).doc(COPY).update(uncooked));
+  const { lastCookedAt: _gone, ...four } = emptyMine();
+  await seed({ [COPY]: { ...freshCopy, mine: four } });
+  await assertFails(as(GUEST).doc(COPY).update({ "mine.isFavorite": true }));
+});
+test("two phones offline keep each other's changes", async () => {
+  await seed({ [COPY]: freshCopy });
+  const phone = as(GUEST);
+  const tablet = as(GUEST);
+  for (const db of [phone, tablet]) await db.doc(COPY).get();
+  await Promise.all([phone.disableNetwork(), tablet.disableNetwork()]);
+  const queued = [
+    phone.doc(COPY).update(cooked()),
+    phone.doc(COPY).update({ "mine.isFavorite": true }),
+    tablet.doc(COPY).update(cooked()),
+  ];
+  const seen = (await phone.doc(COPY).get({ source: "cache" })).data();
+  expectSame([seen?.mine.cookCount, seen?.mine.isFavorite], [1, true]);
+  await phone.enableNetwork();
+  await tablet.enableNetwork();
+  await assertSucceeds(Promise.all(queued));
+  const mine = await mineNow();
+  expectSame([mine?.cookCount, mine?.isFavorite], [2, true]);
+});
+test("a count queued offline on a copy that is then gone is refused and brings nothing back", async () => {
+  await seed({ [COPY]: freshCopy });
+  const phone = as(GUEST);
+  await phone.doc(COPY).get();
+  await phone.disableNetwork();
+  const queued = phone.doc(COPY).update(cooked());
+  // Awaited below; this keeps the refusal from counting as unhandled.
+  queued.catch(() => undefined);
+  await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc(COPY).delete());
+  await phone.enableNetwork();
+  const code = await queued.then(() => "written", (e: { code?: string }) => e.code);
+  // The two codes the repository reads as "no longer there".
+  if (code !== "permission-denied" && code !== "not-found") throw new Error(`got ${code}`);
+  expectSame(await mineNow(), undefined);
+});
+test("the list of active copies is the holder's to ask for", async () => {
+  await seed({ [`users/${GUEST}/invited_recipes/${OWNER}_r2`]: { ...freshCopy, state: "trashed" } });
+  const active = (uid: string) => as(uid).collection(`users/${GUEST}/invited_recipes`)
+    .where("state", "==", "active").limit(100).get();
+  const mine = await assertSucceeds(active(GUEST));
+  expectSame(mine.docs.map((d: { id: string }) => d.id), [`${OWNER}_r1`]);
+  await assertFails(active(OWNER));
 });
 test("nobody makes or removes a copy from a client", async () => {
   await seed();

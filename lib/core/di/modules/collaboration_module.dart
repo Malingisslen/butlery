@@ -37,6 +37,10 @@ import 'package:butlery/services/realtime/overwritten_version_service.dart';
 import 'package:butlery/repositories/interfaces/recipe_suggestion_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_recipe_suggestion_repository.dart';
 import 'package:butlery/services/recipe_suggestion_service.dart';
+import 'package:butlery/repositories/interfaces/invited_recipe_repository.dart';
+import 'package:butlery/repositories/firebase/firebase_invited_recipe_repository.dart';
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
+import 'package:butlery/services/feature_flags/recipe_invitations_gate.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/realtime/realtime_menu_service.dart';
@@ -67,6 +71,9 @@ class CollaborationModule implements DIModule {
     // P5-U27b: suggestions to someone else's shared recipe, kept 7 days.
     RecipeSuggestionRepository,
     RecipeSuggestionService,
+    // BUT-2660: recipes others have invited the user to.
+    RecipeInvitationsGate,
+    InvitedRecipeRepository,
     RealtimeMenuService,
     UnifiedShoppingService,
     // BUT-2561 del 4: the household's shared list.
@@ -104,6 +111,20 @@ class CollaborationModule implements DIModule {
     container.registerLazySingleton<RecipeSuggestionRepository>(
       () => FirebaseRecipeSuggestionRepository(
         authRepository: app<AuthRepository>(),
+      ),
+    );
+
+    container.registerLazySingleton<RecipeInvitationsGate>(
+      () => RecipeInvitationsGate(
+        featureFlags: () => app.isRegistered<FeatureFlagService>()
+            ? app<FeatureFlagService>()
+            : null,
+      ),
+    );
+    container.registerLazySingleton<InvitedRecipeRepository>(
+      () => FirebaseInvitedRecipeRepository(
+        authRepository: app<AuthRepository>(),
+        gate: container<RecipeInvitationsGate>(),
       ),
     );
 

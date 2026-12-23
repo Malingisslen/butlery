@@ -103,6 +103,11 @@ const REQUIRED: {
     order: "ASCENDING",
     queriers: ["functions/src/cleanup/recipe-reference-cleanup.ts"],
   },
+  {
+    fieldPath: "copiedFromUserId",
+    order: "ASCENDING",
+    queriers: ["functions/src/account/cascade/recipe-invitations.ts"],
+  },
 ];
 
 /**
@@ -198,6 +203,23 @@ function indexesDeclared(): void {
         (i) => i.queryScope === "COLLECTION_GROUP" && i.order === "ASCENDING",
       ),
     JSON.stringify(invited),
+  );
+
+  // A kept recipe in the trash, found by whom it was copied from. The TTL is a
+  // separate override on the same collection and must stay beside it.
+  const trash = overrides.filter((o) => o.collectionGroup === "trash");
+  const copiedFrom = trash.find((o) => o.fieldPath === "payload.copiedFromUserId");
+  record(
+    "trash/payload.copiedFromUserId has a COLLECTION_GROUP index, beside the TTL",
+    trash.length === 2 &&
+      trash.some((o) => o.fieldPath === "expireAt" && o.ttl === true) &&
+      (copiedFrom?.indexes ?? []).some(
+        (i) => i.queryScope === "COLLECTION_GROUP" && i.order === "ASCENDING",
+      ) &&
+      /collectionGroup\("trash"\)\.where\("payload\.copiedFromUserId"/.test(
+        readSource("functions/src/account/cascade/recipe-invitations.ts"),
+      ),
+    JSON.stringify(trash),
   );
 
   const declared = recipeOverrides.map((o) => o.fieldPath).sort();
