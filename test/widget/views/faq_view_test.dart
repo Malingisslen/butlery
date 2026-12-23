@@ -5,6 +5,7 @@
 // strings. This test proves the 5 FAQ questions render from the Swedish locale,
 // so a regression that drops a tile or mis-wires an l10n key is caught.
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/l10n/app_localizations_sv.dart';
@@ -41,6 +42,22 @@ void main() {
           reason: 'Each FAQ question tile must render its Swedish l10n text.',
         );
       }
+    });
+
+    testWidgets('a question is a plain row on the paper, not a filled band', (
+      tester,
+    ) async {
+      final sv = AppLocalizationsSv();
+      await tester.pumpWidget(
+        createLocalizedTestApp(wrapInScaffold: false, child: const FaqView()),
+      );
+      await tester.pumpAndSettle();
+
+      final tile = find.widgetWithText(ListTile, sv.faqQ2);
+      final ink = tester.widget<Ink>(
+        find.descendant(of: tile, matching: find.byType(Ink)),
+      );
+      expect((ink.decoration! as ShapeDecoration).color, Colors.transparent);
     });
 
     group('search (Mer del 2)', () {

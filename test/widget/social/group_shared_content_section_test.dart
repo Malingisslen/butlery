@@ -102,6 +102,27 @@ void main() {
     expect(find.text(sv.groupSharedContentLoadFailed), findsNothing);
   });
 
+  testWidgets('the shared content is counted in three tiles side by side', (
+    tester,
+  ) async {
+    await pump(tester, _Service());
+
+    final labels = [
+      sv.groupSharedRecipesLabel(0),
+      sv.groupSharedMenusLabel(0),
+      sv.groupSharedListsLabel(0),
+    ];
+    final tops = <double>{};
+    final lefts = <double>{};
+    for (final label in labels) {
+      final found = find.text(label).first;
+      tops.add(tester.getTopLeft(found).dy);
+      lefts.add(tester.getTopLeft(found).dx);
+    }
+    expect(tops, hasLength(1));
+    expect(lefts, hasLength(3));
+  });
+
   testWidgets('a rebuild does not subscribe again', (tester) async {
     final service = _Service();
     await pump(tester, service);
