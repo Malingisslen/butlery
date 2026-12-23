@@ -25,11 +25,15 @@ import {
 import { deleteParkedOwnerFields } from "./parked-owner-fields";
 import { deleteUnsharedRecipePhotos } from "./photo-references";
 import { deleteRecipePhotos, recipePhotoUrls } from "./storage-path-guard";
+import { isData } from "../recipes/invited-recipe-copy";
+import { endSeatsOfDeletedRecipe, eventMillis } from "../recipes/sync-invited-recipes";
 import { clearSharedEventImages } from "./clear-shared-event-images";
 
 export interface TrashCleanupDeps extends CleanupDeps {
   /** BUT-2619: deletes the owner's parked fields. Logs, never throws. */
   dropParkedFields?: (userId: string, recipeId: string) => Promise<unknown>;
+  /** Gives the people invited to the recipe their own copy, photos included. */
+  endInvitedSeats?: (userId: string, recipeId: string, lastDoc: unknown) => Promise<unknown>;
 }
 
 export type TrashCleanupOutcome =
@@ -79,6 +83,9 @@ export async function handleTrashItemDeleted(
   }
 
   await deleteRecipeSourceText(deps.db, userId, sourceId, "onTrashItemDeleted");
+  // Before the photos go: the invited people's copies are made from them. A
+  // failure stops here and the trigger runs again.
+  await deps.endInvitedSeats?.(userId, sourceId, data.payload);
   await deps.dropParkedFields?.(userId, sourceId);
   const urls = recipePhotoUrls(data.payload);
   if (typeof data.thumbnailUrl === "string") urls.push(data.thumbnailUrl);
@@ -126,7 +133,8 @@ async function isReported(
 }
 
 export const onTrashItemDeleted = onDocumentDeleted(
-  "users/{userId}/trash/{itemId}",
+  // retry: the invited people's copies are made here, and nothing makes them later.
+  { document: "users/{userId}/trash/{itemId}", retry: true, timeoutSeconds: 300 },
   async (event) => {
     const { userId, itemId } = event.params;
     const db = getFirestore();
@@ -138,6 +146,13 @@ export const onTrashItemDeleted = onDocumentDeleted(
         feed: db,
         dropParkedFields: (owner, recipe) =>
           deleteParkedOwnerFields(db, bucket, owner, recipe, "onTrashItemDeleted"),
+        endInvitedSeats: (owner, recipe, lastDoc) =>
+          endSeatsOfDeletedRecipe(
+            db,
+            owner,
+            recipe,
+            isData(lastDoc) ? { doc: lastDoc, deletedAtMs: eventMillis(event.time) } : null,
+          ),
       },
       userId,
       itemId,

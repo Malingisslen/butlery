@@ -61,6 +61,8 @@ export const COLLECTIONS_TO_DELETE: CollectionTarget[] = [
       "public_recipes",
       // What members read of a shared recipe (BUT-2651).
       "member_recipes",
+      // What the user reads of recipes they are invited to.
+      "invited_recipes",
       // BOTH spellings, deliberately (BUT-2040). `rate_limits` is the live one
       // (`FirestoreCollections.userRateLimits`); `rateLimits` is the
       // pre-rename name, with no writer and rows still standing in production
@@ -105,6 +107,8 @@ export const COLLECTIONS_TO_DELETE: CollectionTarget[] = [
   { name: "shared_content" },
   { name: "shared_personal_tags" },
   { name: "social_requests" },
+  // Who holds a reading copy of an invited recipe.
+  { name: "recipe_invite_members" },
   // BUT-2044: the PRE-RENAME spelling, merged into `social_requests` by
   // `6091b004c` (2026-03-24) with no migration. A row carries `fromUserId`,
   // `toUserId` and a free-text `message`, so it is user data by content, not
@@ -584,6 +588,7 @@ export const KNOWN_SUBCOLLECTION_NAMES = new Set<string>([
   "poll_votes", // messages/{messageId}
   "public_recipes", // users/{uid} (steg 10E)
   "member_recipes", // users/{uid} (BUT-2651)
+  "invited_recipes", // users/{uid}
   "report_history", // user_moderation/{contentOwnerId} (BUT-2046)
   "ratings", // menu_ratings/{menuId}
   "votes", // realtime_menus/{menuId}, realtime_resources/{menuId} (BUT-2118)

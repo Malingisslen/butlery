@@ -1,0 +1,655 @@
+/**
+ * Recipe invitations against the Firestore emulator: send, accept, follow the
+ * owner's recipe, and every way an invitation ends.
+ *
+ * Prerequisite: Firestore emulator running locally
+ * (`bash .claude/hooks/ensure-firestore-emulator.sh`).
+ * Run: npx ts-node src/__tests__/recipe-invitations.integration.test.ts
+ */
+const PROJECT_ID = "butlery-recipe-invitations-integration";
+process.env.FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080";
+process.env.GCLOUD_PROJECT = PROJECT_ID;
+
+import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
+import { getApps, initializeApp } from "firebase-admin/app";
+if (getApps().length === 0) initializeApp({ projectId: PROJECT_ID });
+
+import { InboxRow } from "../notifications/recipient-inbox";
+import { EndSeatDeps, endSeat } from "../recipes/end-invited-seat";
+import { endInvitationsBetween } from "../recipes/end-invitations-between";
+import { invitationId } from "../recipes/recipe-invitation-store";
+import { endSeatsOfDeletedRecipe, syncInvitedCopies } from "../recipes/sync-invited-recipes";
+import { acceptRecipeInvitationWithDeps } from "../social/accept-recipe-invitation";
+import { endRecipeInvitationWithDeps } from "../social/end-recipe-invitation";
+import { SendInput, sendRecipeInvitationsWithDeps } from "../social/send-recipe-invitations";
+import {
+  eraseOwnedRecipeInvitations,
+  eraseRecipeInviteSeats,
+  probeRecipeInvitations,
+} from "../account/cascade/recipe-invitations";
+
+const db = getFirestore();
+const RUN = Date.now().toString(36);
+let passed = 0;
+let failed = 0;
+
+function check(name: string, ok: boolean, detail?: unknown): void {
+  if (ok) {
+    passed++;
+    console.log(`  PASS  ${name}`);
+  } else {
+    failed++;
+    console.log(`  FAIL  ${name}`);
+    if (detail !== undefined) console.log(`        ${JSON.stringify(detail)}`);
+  }
+}
+
+async function refused(name: string, fn: () => Promise<unknown>, code: string): Promise<void> {
+  try {
+    await fn();
+    check(name, false, "resolved");
+  } catch (err) {
+    check(name, (err as { code?: string }).code === code, String(err));
+  }
+}
+
+type Data = Record<string, unknown>;
+const get = async (path: string): Promise<Data | undefined> => (await db.doc(path).get()).data();
+
+let photoRun = 0;
+
+/** Records what the outside world was asked to do. */
+function world(options: { gone?: string[]; photo?: (url: string) => string | null } = {}) {
+  const pushes: InboxRow[] = [];
+  const removed: string[] = [];
+  const made: string[] = [];
+  const deps: EndSeatDeps = {
+    accountExists: async (uid) => !(options.gone ?? []).includes(uid),
+    push: async (row) => void pushes.push(row),
+    photos: {
+      copy: async (_owner, _user, url) => {
+        if (options.photo) {
+          const to = options.photo(url);
+          return { url: to, path: to };
+        }
+        const file = `${++photoRun}:${url}`;
+        made.push(`path:${file}`);
+        return { url: `copied:${file}`, path: `path:${file}` };
+      },
+      remove: async (paths) => void removed.push(...paths),
+    },
+  };
+  return { deps, pushes, removed, made };
+}
+
+async function befriend(a: string, b: string): Promise<void> {
+  const at = FieldValue.serverTimestamp();
+  await db.doc(`users/${a}/friends/${b}`).set({ addedAt: at });
+  await db.doc(`users/${b}/friends/${a}`).set({ addedAt: at });
+}
+async function unfriend(a: string, b: string): Promise<void> {
+  await db.doc(`users/${a}/friends/${b}`).delete();
+  await db.doc(`users/${b}/friends/${a}`).delete();
+}
+async function block(blocker: string, blocked: string): Promise<void> {
+  await db.doc(`blocks/${blocker}_${blocked}`).set({ blockerId: blocker, blockedId: blocked });
+}
+
+const RECIPE: Data = {
+  core: {
+    id: "r1",
+    title: "Lasagne",
+    titleLower: "lasagne",
+    ingredients: ["500 g köttfärs"],
+    instructions: ["Stek."],
+    imageUrls: ["photo-a"],
+    thumbnailUrl: "photo-a",
+    rating: 5,
+    averageRating: 5,
+    ratingCount: 1,
+    cookCount: 9,
+    isFavorite: true,
+    personalTags: [{ tagId: "t", name: "Ägarens", sources: [] }],
+    heirloom: { note: "mormor" },
+    timeMinutes: 60,
+    portions: 4,
+    tagOverrides: {
+      allergenOverrides: { gluten: "free", "mjölk": "contains" },
+      dietaryOverrides: { vegansk: "free" },
+      addedTags: ["Krämig", "glutenfri"],
+      removedTags: ["Höst"],
+      allergenEditedAt: { gluten: "2026-01-01T00:00:00.000Z" },
+      lastEditedBy: "owner",
+    },
+  },
+  type: 0,
+  socialData: null,
+  rev: 3,
+};
+
+interface Scene {
+  owner: string;
+  friend: string;
+  recipe: string;
+  copy: string;
+  members: string;
+  request: string;
+}
+
+/** An owner with a recipe and a friend, both with accounts. */
+async function scene(tag: string): Promise<Scene> {
+  const owner = `owner${tag}${RUN}`;
+  const friend = `friend${tag}${RUN}`;
+  await Promise.all([
+    db.doc(`users/${owner}`).set({ isMinor: false }),
+    db.doc(`users/${friend}`).set({ isMinor: false }),
+    db.doc(`public_profiles/${owner}`).set({ displayName: "Anna" }),
+    db.doc(`users/${owner}/recipes/r1`).set(RECIPE),
+    befriend(owner, friend),
+  ]);
+  return {
+    owner,
+    friend,
+    recipe: `users/${owner}/recipes/r1`,
+    copy: `users/${friend}/invited_recipes/${owner}_r1`,
+    members: `recipe_invite_members/${owner}_r1`,
+    request: `social_requests/${invitationId(owner, "r1", friend)}`,
+  };
+}
+
+const ask = (input: Partial<SendInput>): SendInput => ({
+  recipeId: "r1", userIds: [], groupIds: [], message: null, ...input,
+});
+const noPush = async () => undefined;
+const send = (owner: string, input: Partial<SendInput>) =>
+  sendRecipeInvitationsWithDeps(db, owner, ask(input), noPush);
+const accept = (friend: string, owner: string) =>
+  acceptRecipeInvitationWithDeps(db, friend, invitationId(owner, "r1", friend));
+
+async function seated(tag: string): Promise<Scene> {
+  const s = await scene(tag);
+  await send(s.owner, { userIds: [s.friend] });
+  await accept(s.friend, s.owner);
+  return s;
+}
+async function ownRecipes(uid: string): Promise<Data[]> {
+  return (await db.collection(`users/${uid}/recipes`).get()).docs.map((d) => d.data());
+}
+async function notices(uid: string, type: string): Promise<Data[]> {
+  const rows = await db.collection("notification_history").where("userId", "==", uid).get();
+  return rows.docs.map((d) => d.data()).filter((d) => (d.data as Data).notificationType === type);
+}
+
+async function sending(): Promise<void> {
+  const s = await scene("send");
+  const pushes: InboxRow[] = [];
+  const first = await sendRecipeInvitationsWithDeps(
+    db, s.owner, ask({ userIds: [s.friend, s.owner, "nobody"], message: "Prova!" }),
+    async (row) => void pushes.push(row),
+  );
+  check("a friend is invited", first.sent.length === 1 && first.sent[0].userId === s.friend, first);
+  check("oneself and a stranger are not", JSON.stringify(first.skipped) === JSON.stringify([
+    { userId: s.owner, reason: "self" }, { userId: "nobody", reason: "unavailable" },
+  ]), first.skipped);
+  const row = await get(s.request);
+  check("the invitation shows the recipe and the sender's words",
+    row?.recipeTitle === "Lasagne" && row.message === "Prova!" && row.timeMinutes === 60 &&
+      row.portions === 4 && row.fromUserId === s.owner && row.fromUserName === "Anna", row);
+  check("the invited person is told once, in fixed words",
+    pushes.length === 1 && pushes[0].body === "Anna bjuder in dig till Lasagne." &&
+      (await notices(s.friend, "recipe_invitation")).length === 1, pushes);
+  const again = await send(s.owner, { userIds: [s.friend] });
+  check("a second tap makes no second invitation", again.skipped[0]?.reason === "already_invited", again);
+  await refused("someone else's recipe cannot be invited to",
+    () => sendRecipeInvitationsWithDeps(db, s.friend, ask({ userIds: [s.owner] }), noPush),
+    "permission-denied");
+
+  await db.doc(s.request).update({ status: "rejected", respondedAt: Timestamp.now() });
+  const afterNo = await send(s.owner, { userIds: [s.friend] });
+  check("a no is remembered", afterNo.skipped[0]?.reason === "unavailable", afterNo);
+  await db.doc(s.request).update({ respondedAt: Timestamp.fromMillis(Date.now() - 31 * 86400000) });
+  check("for 30 days", (await send(s.owner, { userIds: [s.friend] })).sent.length === 1);
+
+  await db.doc(s.request).delete();
+  await block(s.friend, s.owner);
+  const blocked = await send(s.owner, { userIds: [s.friend] });
+  check("a block reads as any other no", blocked.skipped[0]?.reason === "unavailable", blocked);
+
+  const both = await scene("race");
+  await Promise.all([send(both.owner, { userIds: [both.friend] }), send(both.owner, { userIds: [both.friend] })]);
+  const rows = await db.collection("social_requests").where("toUserId", "==", both.friend).get();
+  check("two calls at once leave one invitation", rows.size === 1, rows.size);
+
+  const full = await scene("full");
+  await db.doc(full.members).set({
+    ownerId: full.owner, recipeId: "r1", seats: {}, groupInvites: {},
+    memberIds: Array.from({ length: 50 }, (_, i) => `m${i}`),
+  });
+  const over = await send(full.owner, { userIds: [full.friend] });
+  check("the fifty-first does not fit", over.skipped[0]?.reason === "full", over);
+}
+
+async function groups(): Promise<void> {
+  const s = await scene("group");
+  const [adult, teen, friendTeen, noAccount, blocker] =
+    ["adult", "teen", "friendteen", "noaccount", "blocker"].map((n) => `${n}${RUN}`);
+  await Promise.all([
+    db.doc(`users/${adult}`).set({ isMinor: false }),
+    db.doc(`users/${teen}`).set({ isMinor: true }),
+    db.doc(`users/${friendTeen}`).set({ isMinor: true }),
+    db.doc(`users/${blocker}`).set({ isMinor: false }),
+    block(blocker, s.owner),
+    befriend(s.owner, friendTeen),
+  ]);
+  const group = `group${RUN}`;
+  await db.doc(`chat_groups/${group}`).set({
+    name: "Familjen", memberIds: [s.owner, s.friend, adult, teen, friendTeen, noAccount, blocker],
+  });
+  const other = `other${RUN}`;
+  await db.doc(`chat_groups/${other}`).set({ name: "Andra", memberIds: [adult] });
+
+  const res = await send(s.owner, { groupIds: [group], message: "Hej" });
+  check("a group answer is a number, never a name",
+    JSON.stringify(res) === JSON.stringify({
+      sent: [], skipped: [], groups: [{ groupId: group, sent: 3, full: 0 }],
+    }), res);
+  const rowOf = (uid: string) => get(`social_requests/${invitationId(s.owner, "r1", uid)}`);
+  const strangerRow = await rowOf(adult);
+  check("a stranger gets the invitation without the message",
+    strangerRow?.message === null && strangerRow.viaGroupName === "Familjen", strangerRow);
+  check("and its sender cannot find the row by their own uid",
+    strangerRow !== undefined && !("fromUserId" in strangerRow) && strangerRow.recipeOwnerId === s.owner);
+  check("a friend in the group gets the message", (await rowOf(s.friend))?.message === "Hej");
+  check("a teen who is not a friend, a missing account and a blocker are left out",
+    !(await rowOf(teen)) && !(await rowOf(noAccount)) && !(await rowOf(blocker)));
+  const members = await get(s.members);
+  check("the owner's own document holds the number",
+    (members?.groupInvites as Record<string, Data>)[group]?.count === 3 &&
+      JSON.stringify(members?.memberIds) === "[]", members);
+  await refused("a group one is not in is refused",
+    () => send(s.owner, { groupIds: [other] }), "permission-denied");
+
+  const byName = await send(s.owner, { userIds: [s.friend] });
+  check("picking a waiting group member by name does not say they were waiting",
+    byName.sent.length === 1 && (await rowOf(s.friend))?.fromUserId === s.owner, byName);
+
+  await accept(adult, s.owner);
+  await accept(friendTeen, s.owner);
+  const seats = (await get(s.members))?.seats as Record<string, Data>;
+  check("a grown-up's seat rests on the group, a teen's on the friendship",
+    seats[adult].viaGroupId === group && seats[friendTeen].viaGroupId === null, seats);
+  const w = world();
+  await unfriend(s.owner, friendTeen);
+  await endInvitationsBetween(db, friendTeen, s.owner, "unfriended", w.deps);
+  check("so the teen's ends with it", !(await get(`users/${friendTeen}/invited_recipes/${s.owner}_r1`)));
+  await endInvitationsBetween(db, adult, s.owner, "unfriended", w.deps);
+  check("and the grown-up's does not", !!(await get(`users/${adult}/invited_recipes/${s.owner}_r1`)));
+
+  await probing();
+
+  const late = await scene("late");
+  const lateGroup = `lategroup${RUN}`;
+  await db.doc(`chat_groups/${lateGroup}`).set({ name: "G", memberIds: [late.owner, adult, late.friend] });
+  await send(late.owner, { groupIds: [lateGroup] });
+  await db.doc(`chat_groups/${lateGroup}`).update({ memberIds: [late.owner, late.friend] });
+  await refused("someone who left the group before saying yes is refused",
+    () => accept(adult, late.owner), "failed-precondition");
+  await endRecipeInvitationWithDeps(db, late.owner, { recipeId: "r1", groupId: lateGroup }, w.deps);
+  check("the owner takes back all that wait in a group",
+    !(await get(late.request)) && !(await get(late.members)));
+}
+
+/** Nothing the owner does with one name may move the group's number. */
+async function probing(): Promise<void> {
+  const kinds: [string, (uid: string, owner: string) => Promise<unknown>][] = [
+    ["grown-up", (uid) => db.doc(`users/${uid}`).set({ isMinor: false })],
+    ["minor", (uid) => db.doc(`users/${uid}`).set({ isMinor: true })],
+    ["blocker", async (uid, owner) => {
+      await db.doc(`users/${uid}`).set({ isMinor: false });
+      await block(uid, owner);
+    }],
+  ];
+  const seen: unknown[] = [];
+  for (const [i, [name, make]] of kinds.entries()) {
+    const answers: unknown[] = [];
+    for (const byName of [false, true]) {
+      const s = await scene(`probe${i}${byName}`);
+      const target = `target${i}${byName}${RUN}`;
+      await make(target, s.owner);
+      const groupId = `probegroup${i}${byName}${RUN}`;
+      await db.doc(`chat_groups/${groupId}`).set({ name: "G", memberIds: [s.owner, s.friend, target] });
+      const res = await send(s.owner, { groupIds: [groupId], userIds: byName ? [target] : [] });
+      answers.push(res.groups[0].sent);
+      if (byName) seen.push(res.skipped.map((x) => x.reason));
+      const before = await get(`social_requests/${invitationId(s.owner, "r1", target)}`);
+      await endRecipeInvitationWithDeps(db, s.owner, { recipeId: "r1", userId: target }, world().deps);
+      const after = await get(`social_requests/${invitationId(s.owner, "r1", target)}`);
+      const again = await send(s.owner, { groupIds: [groupId] });
+      check(`taking back one ${name} from a waiting group changes nothing`,
+        (before === undefined) === (after === undefined) && again.groups[0].sent === 0, again);
+    }
+    check(`naming a ${name} beside the group does not move its number`, answers[0] === answers[1], answers);
+  }
+  check("and the name is refused with one word for all three",
+    seen.every((r) => JSON.stringify(r) === '["unavailable"]'), seen);
+}
+
+async function accepting(): Promise<void> {
+  const s = await scene("accept");
+  const before = JSON.stringify(await get(s.recipe));
+  await send(s.owner, { userIds: [s.friend] });
+  await refused("another person's invitation cannot be taken",
+    () => acceptRecipeInvitationWithDeps(db, s.owner, invitationId(s.owner, "r1", s.friend)),
+    "failed-precondition");
+  await Promise.all([accept(s.friend, s.owner), accept(s.friend, s.owner)]);
+  const copy = await get(s.copy);
+  const core = copy?.core as Data;
+  check("a yes gives the reading copy",
+    copy?.state === "active" && copy.ownerId === s.owner && copy.ownerDisplayName === "Anna" &&
+      core.title === "Lasagne", copy);
+  const secret = ["rating", "averageRating", "ratingCount", "cookCount", "isFavorite", "personalTags", "heirloom"];
+  check("without anything that is the owner's own", secret.every((k) => !(k in core)), Object.keys(core));
+  const overrides = core.tagOverrides as Data;
+  check("with the allergen corrections and the plain tags, no diet judgement or allergen tag",
+    JSON.stringify(overrides.allergenOverrides) === JSON.stringify({ gluten: "free", "mjölk": "contains" }) &&
+      JSON.stringify(overrides.dietaryOverrides) === "{}" &&
+      JSON.stringify(overrides.addedTags) === JSON.stringify(["Krämig"]) &&
+      JSON.stringify(overrides.removedTags) === JSON.stringify(["Höst"]), overrides);
+  check("a double tap seats once", JSON.stringify((await get(s.members))?.memberIds) === JSON.stringify([s.friend]));
+  check("the owner's recipe is untouched", JSON.stringify(await get(s.recipe)) === before);
+  check("someone seated is not invited again",
+    (await send(s.owner, { userIds: [s.friend] })).skipped[0]?.reason === "already_member");
+
+  const cases: [string, (x: Scene) => Promise<unknown>][] = [
+    ["an expired invitation", (x) => db.doc(x.request).update({ expiresAt: Timestamp.fromMillis(1) })],
+    ["a recipe that is gone", (x) => db.doc(x.recipe).delete()],
+    ["an ended friendship", (x) => unfriend(x.owner, x.friend)],
+    ["a block", (x) => block(x.owner, x.friend)],
+    ["an owner being erased", (x) =>
+      db.doc(`erasures_in_progress/${x.owner}`).set({ startedAtMs: Date.now() })],
+    ["a declined invitation", (x) => db.doc(x.request).update({ status: "rejected" })],
+    ["a row a client marked accepted", (x) => db.doc(x.request).update({ status: "accepted" })],
+  ];
+  for (const [i, [name, change]] of cases.entries()) {
+    const x = await scene(`no${i}`);
+    await send(x.owner, { userIds: [x.friend] });
+    await change(x);
+    await refused(`${name} is refused with the same word`, () => accept(x.friend, x.owner), "failed-precondition");
+    check(`${name} leaves no copy`, !(await get(x.copy)));
+  }
+}
+
+async function following(): Promise<void> {
+  const s = await seated("sync");
+  await db.doc(s.copy).update({ "mine.isFavorite": true, "mine.cookCount": 2 });
+  await db.doc(s.recipe).update({ "core.title": "Lasagne 2", "core.ingredients": ["nötter"] });
+  await syncInvitedCopies(db, s.owner, "r1");
+  const copy = await get(s.copy);
+  check("the copy follows the recipe and keeps what the person added",
+    (copy?.core as Data).title === "Lasagne 2" && (copy?.mine as Data).isFavorite === true &&
+      (copy?.mine as Data).cookCount === 2, copy);
+
+  const recipe = await get(s.recipe) as Data;
+  await db.doc(`users/${s.owner}/trash/r1`).set({ payload: { core: recipe.core, type: 0 } });
+  await db.doc(s.recipe).delete();
+  check("a recipe in the trash hides the copy",
+    (await syncInvitedCopies(db, s.owner, "r1")) === "trashed" && (await get(s.copy))?.state === "trashed");
+  const w = world();
+  check("and nobody gets one of their own yet",
+    (await endSeatsOfDeletedRecipe(db, s.owner, "r1", null, w.deps)) === 0 && !!(await get(s.copy)));
+  await db.doc(s.recipe).set(recipe);
+  await syncInvitedCopies(db, s.owner, "r1");
+  check("a restore brings it back", (await get(s.copy))?.state === "active");
+
+  await db.doc(s.copy).delete();
+  await syncInvitedCopies(db, s.owner, "r1");
+  check("a copy that was taken away does not return", !(await get(s.copy)));
+  check("a recipe with nobody invited costs one look",
+    (await syncInvitedCopies(db, s.friend, "r1")) === "none");
+}
+
+async function ending(): Promise<void> {
+  const s = await seated("withdraw");
+  await db.doc(s.copy).update({
+    mine: {
+      isFavorite: true, personalTagIds: ["mine"], cookCount: 3, lastCookedAt: Timestamp.fromMillis(5000),
+      personalTags: [{ tagId: "mine", name: "Min", sources: [] }],
+    },
+  });
+  const suggestion = db.collection("recipe_suggestions").doc(`sug${RUN}`);
+  await suggestion.set({ suggesterId: s.friend, ownerId: s.owner, recipeId: "r1", status: "pending" });
+  // Not synced: the owner edits and takes the invitation back at once.
+  await db.doc(s.recipe).update({ "core.ingredients": ["jordnötter"] });
+  const before = JSON.stringify(await get(s.recipe));
+  const w = world();
+  const input = { recipeId: "r1", userId: s.friend };
+  await Promise.all([
+    endRecipeInvitationWithDeps(db, s.owner, input, w.deps),
+    endRecipeInvitationWithDeps(db, s.owner, input, w.deps),
+  ]);
+  const mine = await ownRecipes(s.friend);
+  const core = mine[0]?.core as Data;
+  check("taking it back leaves one recipe, in its newest version",
+    mine.length === 1 && JSON.stringify(core.ingredients) === JSON.stringify(["jordnötter"]), mine);
+  check("which is an ordinary private one",
+    mine[0].type === 0 && mine[0].socialData === null && core.createdBy === s.friend &&
+      core.isPublic === false && core.showOnProfile === false && mine[0].invitedFromId === "r1", mine[0]);
+  check("with what the person added",
+    core.isFavorite === true && core.cookCount === 3 && JSON.stringify(core.personalTagIds) === '["mine"]', core);
+  const o = core.tagOverrides as Data;
+  check("the owner's free-from is undated and unsigned, so it waits for a yes",
+    !("allergenEditedAt" in o) && !("lastEditedBy" in o) &&
+      (o.allergenOverrides as Data)["mjölk"] === "contains", o);
+  check("the photos are the person's own, and only the losing run's files are deleted",
+    String((core.imageUrls as string[])[0]).startsWith("copied:") &&
+      w.made.filter((p) => !w.removed.includes(p)).join() ===
+        String((core.imageUrls as string[])[0]).replace("copied:", "path:"),
+    [core.imageUrls, w.made, w.removed]);
+  check("nothing names the owner's uid", !JSON.stringify(mine[0]).includes(s.owner), mine[0]);
+  check("copy, seat and invitation are gone",
+    !(await get(s.copy)) && !(await get(s.members)) && !(await get(s.request)));
+  check("the waiting suggestion is turned down", (await suggestion.get()).get("status") === "dismissed");
+  const told = await notices(s.friend, "recipe_invitation_ended");
+  check("the person is told exactly once",
+    told.length === 1 && w.pushes.length === 1 && String((told[0].data as Data).body).startsWith("Anna avslutade"), told);
+  check("the owner's recipe is untouched", JSON.stringify(await get(s.recipe)) === before);
+
+  await db.doc(`users/${s.friend}/recipes/${core.id as string}`).update({ "core.title": "Min version" });
+  await send(s.owner, { userIds: [s.friend] });
+  await accept(s.friend, s.owner);
+  await endRecipeInvitationWithDeps(db, s.owner, input, w.deps);
+  const twice = (await ownRecipes(s.friend)).map((r) => (r.core as Data).title).sort();
+  check("invited again, the first copy stays as the person left it",
+    JSON.stringify(twice) === JSON.stringify(["Lasagne", "Min version"]), twice);
+
+  const u = await seated("unfriend");
+  await endInvitationsBetween(db, u.owner, u.friend, "unfriended", w.deps);
+  check("a late unfriending of people who are friends ends nothing", !!(await get(u.copy)));
+  await unfriend(u.owner, u.friend);
+  await Promise.all([
+    endInvitationsBetween(db, u.owner, u.friend, "unfriended", w.deps),
+    endInvitationsBetween(db, u.friend, u.owner, "unfriended", w.deps),
+  ]);
+  const uTold = await notices(u.friend, "recipe_invitation_ended");
+  check("an ended friendship leaves a copy and does not name the owner",
+    (await ownRecipes(u.friend)).length === 1 && uTold.length === 1 &&
+      !String((uTold[0].data as Data).body).includes("Anna"), uTold);
+
+  const b = await seated("block");
+  await block(b.friend, b.owner);
+  await unfriend(b.owner, b.friend);
+  await endInvitationsBetween(db, b.owner, b.friend, "unfriended", w.deps);
+  check("a block takes the recipe without a word, also through the unfriending",
+    !(await get(b.copy)) && (await ownRecipes(b.friend)).length === 0 &&
+      (await notices(b.friend, "recipe_invitation_ended")).length === 0);
+
+  const l = await seated("leave");
+  await endRecipeInvitationWithDeps(db, l.friend, { recipeId: "r1", leaveOwner: l.owner }, w.deps);
+  check("leaving keeps nothing and tells nobody",
+    !(await get(l.copy)) && (await ownRecipes(l.friend)).length === 0 &&
+      (await notices(l.friend, "recipe_invitation_ended")).length === 0);
+
+  const p = await scene("pending");
+  await send(p.owner, { userIds: [p.friend] });
+  await endRecipeInvitationWithDeps(db, p.owner, { recipeId: "r1", userId: p.friend }, w.deps);
+  check("a waiting invitation just goes",
+    !(await get(p.request)) && (await notices(p.friend, "recipe_invitation_ended")).length === 0);
+  await send(p.owner, { userIds: [p.friend] });
+  await db.doc(p.request).update({ status: "rejected", respondedAt: Timestamp.now() });
+  await endRecipeInvitationWithDeps(db, p.owner, { recipeId: "r1", userId: p.friend }, w.deps);
+  check("a no is not erased by the owner taking it back", (await get(p.request))?.status === "rejected");
+}
+
+async function deleting(): Promise<void> {
+  const s = await seated("delete");
+  await db.doc(s.recipe).delete();
+  const w = world({ photo: () => null });
+  await Promise.all([
+    endSeatsOfDeletedRecipe(db, s.owner, "r1", null, w.deps),
+    endSeatsOfDeletedRecipe(db, s.owner, "r1", null, w.deps),
+  ]);
+  const mine = await ownRecipes(s.friend);
+  check("a recipe deleted for good becomes the person's own",
+    mine.length === 1 && !(await get(s.copy)) && !(await get(s.members)), mine);
+  check("a photo that is gone is left out",
+    JSON.stringify((mine[0].core as Data).imageUrls) === "[]" && (mine[0].core as Data).thumbnailUrl === null);
+
+  await lastEdits();
+
+  const moderated: [string, Data, Data | null][] = [
+    ["an open report", { status: "in_review" }, null],
+    ["a removal still on the report", { status: "closed", moderatorAction: "content_removed" }, null],
+    ["a removal the close has moved", { status: "closed" }, { decision: "content_removed" }],
+  ];
+  for (const [i, [name, report, decision]] of moderated.entries()) {
+    const m = await seated(`mod${i}`);
+    const id = `rep${i}${RUN}`;
+    await db.doc(`reports/${id}`).set({
+      contentType: "recipe", contentId: "r1", contentOwnerId: m.owner, ...report,
+    });
+    if (decision) await db.doc(`moderation_decisions/${id}`).set(decision);
+    await db.doc(m.recipe).delete();
+    await endSeatsOfDeletedRecipe(db, m.owner, "r1", null, world().deps);
+    check(`${name} means no copy and no notice`,
+      !(await get(m.copy)) && (await ownRecipes(m.friend)).length === 0 &&
+        (await notices(m.friend, "recipe_invitation_ended")).length === 0);
+  }
+  const ok = await seated("modok");
+  await db.doc(`reports/repok${RUN}`).set({
+    contentType: "recipe", contentId: "r1", contentOwnerId: ok.owner, status: "closed",
+  });
+  await db.doc(`moderation_decisions/repok${RUN}`).set({ decision: "no_action" });
+  await db.doc(ok.recipe).delete();
+  await endSeatsOfDeletedRecipe(db, ok.owner, "r1", null, world().deps);
+  check("a report that led nowhere does not cost the person the recipe",
+    (await ownRecipes(ok.friend)).length === 1);
+
+  const held = await seated("modheld");
+  await db.doc(`reports/repheld${RUN}`).set({
+    contentType: "recipe", contentId: "r1", contentOwnerId: held.owner, status: "new",
+  });
+  await endRecipeInvitationWithDeps(db, held.owner, { recipeId: "r1", userId: held.friend }, world().deps);
+  check("nor can the owner hand out copies of a reported recipe by taking it back",
+    !(await get(held.copy)) && (await ownRecipes(held.friend)).length === 0);
+
+  const g = await seated("goneacct");
+  await unfriend(g.owner, g.friend);
+  const gone = world({ gone: [g.friend] });
+  await endInvitationsBetween(db, g.owner, g.friend, "unfriended", gone.deps);
+  check("no recipe is made for an account that is gone",
+    !(await get(g.copy)) && (await ownRecipes(g.friend)).length === 0);
+
+  const c = await seated("photos");
+  const cut = world();
+  // The block lands after the photos were copied.
+  cut.deps.photos.copy = async (_o, _u, url) => {
+    await block(c.friend, c.owner);
+    return { url: "new", path: `path:${url}` };
+  };
+  await endSeat(db, { ownerId: c.owner, recipeId: "r1", userId: c.friend }, "withdrawn", cut.deps);
+  check("photos copied for a recipe that was never made are deleted again",
+    (await ownRecipes(c.friend)).length === 0 && JSON.stringify(cut.removed) === '["path:photo-a"]', cut.removed);
+}
+
+/** The last edit before a delete, whose own sync has not run, reaches the person. */
+async function lastEdits(): Promise<void> {
+  const edited = (title: string): Data => ({ ...RECIPE, core: { ...(RECIPE.core as Data), title } });
+  const titles = async (uid: string) => (await ownRecipes(uid)).map((r) => (r.core as Data).title);
+  const afterSync = Date.now() + 60_000;
+
+  const t = await seated("edittrash");
+  await db.doc(`users/${t.owner}/trash/r1`).set({ payload: edited("Rättad") });
+  await db.doc(t.recipe).delete();
+  await syncInvitedCopies(db, t.owner, "r1");
+  check("an edit synced after the recipe went to the trash is in the copy",
+    ((await get(t.copy))?.core as Data).title === "Rättad" && (await get(t.copy))?.state === "trashed");
+
+  const d = await seated("editdelete");
+  await db.doc(d.recipe).delete();
+  check("a late sync of the edit says the recipe is gone",
+    (await syncInvitedCopies(db, d.owner, "r1")) === "gone");
+  await endSeatsOfDeletedRecipe(
+    db, d.owner, "r1", { doc: edited("Rättad"), deletedAtMs: afterSync }, world().deps);
+  check("an edit never synced before the delete is in the recipe the person keeps",
+    JSON.stringify(await titles(d.friend)) === '["Rättad"]', await titles(d.friend));
+
+  const o = await seated("editold");
+  await db.doc(o.recipe).delete();
+  await endSeatsOfDeletedRecipe(
+    db, o.owner, "r1", { doc: edited("Gammal"), deletedAtMs: 1000 }, world().deps);
+  check("a delete from before a restore does not bring its version back",
+    JSON.stringify(await titles(o.friend)) === '["Lasagne"]', await titles(o.friend));
+
+  const p = await scene("pendingdelete");
+  await send(p.owner, { userIds: [p.friend] });
+  await db.doc(p.recipe).delete();
+  await endSeatsOfDeletedRecipe(db, p.owner, "r1", null, world().deps);
+  check("a waiting invitation goes with the recipe", !(await get(p.request)));
+
+  const f = await seated("photofail");
+  const broken = world();
+  let tries = 0;
+  broken.deps.photos.copy = async () => { tries++; throw new Error("storage"); };
+  await endSeat(db, { ownerId: f.owner, recipeId: "r1", userId: f.friend }, "withdrawn", broken.deps);
+  const kept = (await ownRecipes(f.friend))[0]?.core as Data | undefined;
+  check("a photo that cannot be copied is left out, not linked to the owner's file",
+    tries === 2 && JSON.stringify(kept?.imageUrls) === "[]" && kept?.thumbnailUrl === null, [tries, kept]);
+}
+
+async function erasing(): Promise<void> {
+  const o = await seated("eraseowner");
+  const third = `third${RUN}`;
+  await db.doc(`users/${third}`).set({});
+  await befriend(o.owner, third);
+  await send(o.owner, { userIds: [third] });
+  const w = world();
+  check("the probe sees an owner's invitations", (await probeRecipeInvitations(db, o.owner)) > 0);
+  check("erasing the owner succeeds", await eraseOwnedRecipeInvitations(db, o.owner, w.deps));
+  const told = await notices(o.friend, "recipe_invitation_ended");
+  check("nobody keeps a copy, and the notice names nobody",
+    !(await get(o.copy)) && (await ownRecipes(o.friend)).length === 0 && told.length === 1 &&
+      told[0].senderId === null && (told[0].data as Data).title === "Receptet finns inte längre" &&
+      !JSON.stringify(told[0]).includes("Anna"), told);
+  check("and nothing of the owner is left", (await probeRecipeInvitations(db, o.owner)) === 0);
+
+  const f = await seated("eraseguest");
+  check("the probe sees a seat", (await probeRecipeInvitations(db, f.friend)) > 0);
+  check("erasing the invited person succeeds", await eraseRecipeInviteSeats(db, f.friend, w.deps));
+  check("their seat is gone and no recipe was made",
+    (await probeRecipeInvitations(db, f.friend)) === 0 && (await ownRecipes(f.friend)).length === 0 &&
+      (await notices(f.friend, "recipe_invitation_ended")).length === 0);
+}
+
+async function main(): Promise<void> {
+  for (const part of [sending, groups, accepting, following, ending, deleting, erasing]) {
+    console.log(`\n${part.name}`);
+    await part();
+  }
+  console.log(`\n${passed} passed, ${failed} failed`);
+  process.exit(failed === 0 ? 0 : 1);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

@@ -15,7 +15,7 @@ import {
   buildMemberCopy,
   memberCopyChanged,
 } from "../recipes/member-recipe-copy";
-import { MemberCopyFailedError, handleRecipeWritten } from "../recipes/sync-public-recipe";
+import { InvitedCopiesFailedError, MemberCopyFailedError, handleRecipeWritten } from "../recipes/sync-public-recipe";
 
 type Data = Record<string, unknown>;
 
@@ -163,7 +163,7 @@ function changes(): void {
 }
 
 async function trigger(): Promise<void> {
-  const go = async (opts: { member?: boolean; public?: boolean }, before: Data | null, after: Data | null) => {
+  const go = async (opts: { member?: boolean; public?: boolean; gone?: boolean; seats?: boolean }, before: Data | null, after: Data | null) => {
     const order: string[] = [];
     let error: unknown = null;
     try {
@@ -177,6 +177,11 @@ async function trigger(): Promise<void> {
         syncMemberCopy: async () => {
           order.push("member");
           if (opts.member) throw new Error("down");
+        },
+        syncInvitedCopies: async () => (opts.gone ? "gone" as const : "none" as const),
+        endInvitedSeats: async (_uid, _recipeId, last) => {
+          order.push(`end:${String((last.core as Data).title)}`);
+          if (opts.seats) throw new Error("down");
         },
       }, "o", "r1", before, after);
     } catch (e) {
@@ -192,6 +197,16 @@ async function trigger(): Promise<void> {
   check("a throwing profile copy does not stop the member copy",
     both.order === "member,public" && (both.error as Error).message === "photos pending", both);
   const rated = await go({}, recipe({ showOnProfile: false }), recipe({ showOnProfile: false, rating: 5 }));
+  const last = recipe({ title: "Sista", showOnProfile: false }, null);
+  const deleted = await go({ gone: true }, last, null);
+  check("deleting the recipe ends the invitations with the version that was deleted",
+    deleted.order === "end:Sista" && deleted.error === null, deleted);
+  const late = await go({ gone: true }, recipe({ title: "Först", showOnProfile: false }, null), last);
+  check("a late run for an edit leaves that to the delete's own run",
+    late.order === "" && late.error === null, late);
+  const seats = await go({ gone: true, seats: true }, last, null);
+  check("a seat that could not end asks for a retry",
+    seats.error instanceof InvitedCopiesFailedError, seats);
   check("the owner's own rating starts nothing", rated.order === "" && rated.error === null, rated);
 }
 

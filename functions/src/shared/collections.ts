@@ -13,6 +13,11 @@ export const Collections = {
   // BUT-2651: `users/{uid}/member_recipes`, what the people a recipe is shared
   // with read of it. The Dart reader is `FirestoreCollections.userMemberRecipes`.
   memberRecipes: "member_recipes",
+  // `users/{uid}/invited_recipes/{ownerId}_{recipeId}`: the reading copy an
+  // invited person holds. Server-written, except the holder's own `mine`.
+  invitedRecipes: "invited_recipes",
+  // `{ownerId}_{recipeId}`: who holds such a copy. Server-written.
+  recipeInviteMembers: "recipe_invite_members",
   ingredients: "ingredients",
   // Every share the app makes (recipe, menu, shopping list), told apart by
   // `contentType`.

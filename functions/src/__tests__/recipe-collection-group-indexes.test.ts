@@ -188,6 +188,18 @@ function indexesDeclared(): void {
     JSON.stringify(copies),
   );
 
+  // The reading copies of invited recipes, found by their owner in an erasure.
+  const invited = overrides.filter((o) => o.collectionGroup === "invited_recipes");
+  record(
+    "invited_recipes/ownerId has a COLLECTION_GROUP index",
+    invited.length === 1 &&
+      invited[0].fieldPath === "ownerId" &&
+      (invited[0].indexes ?? []).some(
+        (i) => i.queryScope === "COLLECTION_GROUP" && i.order === "ASCENDING",
+      ),
+    JSON.stringify(invited),
+  );
+
   const declared = recipeOverrides.map((o) => o.fieldPath).sort();
   const missing = EXPECTED_RECIPE_FIELD_PATHS.filter(
     (f) => !declared.includes(f),

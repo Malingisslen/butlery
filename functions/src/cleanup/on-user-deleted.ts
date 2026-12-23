@@ -19,6 +19,10 @@ import { Collections } from "../shared/collections";
 import { anonymizeReportsUnlessHeldWithDb } from "../moderation/erasure-hold";
 import { withTimeout } from "../shared/with-timeout";
 import { cleanUserFromLearnedAliases } from "../account/cascade/learned-aliases";
+import {
+  eraseOwnedRecipeInvitations,
+  eraseRecipeInviteSeats,
+} from "../account/cascade/recipe-invitations";
 import { scrubIngredientChangeRequestAuthors } from "../account/cascade/ingredient-change-requests";
 import { cascadeArrayRemove, commitInChunks } from "../shared/batch-update";
 import {
@@ -154,6 +158,12 @@ export async function cleanupUserSocialData(
     reportsAnonymized: 0,
     recipeCookEventsPurged: 0,
   };
+
+  // Before the friend documents go: `onFriendRemoved` would otherwise see an
+  // ended friendship. The account deletion cascade has already run both; they
+  // cover an auth user deleted some other way.
+  await eraseRecipeInviteSeats(db, userId);
+  await eraseOwnedRecipeInvitations(db, userId);
 
   // Fetch friends list once (used by the merged friendship + friend-count step)
   const friendsSnapshot = await db

@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-23): inbjudan till recept, del 1 servern
+
+Se `tasks/recipe-invitations-server-plan.md`.
+
 # Aktiv plan (2026-12-23): BUT-2559 och BUT-2528 prisklasser och taggnamn
 
 Se `tasks/but-2559-2528-plan.md`.

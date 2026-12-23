@@ -194,6 +194,26 @@ export const RATE_LIMIT_CONFIGS: Record<string, RateLimitConfig> = {
     refillRate: 10,
     refillIntervalMs: 60000,
   },
+  // One call carries up to 50 people and 10 groups; same numbers as the list
+  // invitations above.
+  sendRecipeInvitations: {
+    maxTokens: 5,
+    refillRate: 5,
+    refillIntervalMs: 60000,
+    dailyLimit: 50,
+  },
+  // An accept seats at most the caller.
+  acceptRecipeInvitation: {
+    maxTokens: 10,
+    refillRate: 10,
+    refillIntervalMs: 60000,
+  },
+  // No daily cap: taking an invitation back must not run out.
+  endRecipeInvitation: {
+    maxTokens: 20,
+    refillRate: 20,
+    refillIntervalMs: 60000,
+  },
   // BUT-2267. Joining is idempotent and writes one household document, so a
   // burst bucket without a daily cap.
   joinGroupHousehold: {

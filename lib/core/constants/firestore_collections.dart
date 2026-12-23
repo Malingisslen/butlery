@@ -176,6 +176,12 @@ abstract final class FirestoreCollections {
   // BUT-2651: users/{uid}/member_recipes, what the people a recipe is shared
   // with read of it. Server-written; `Collections.memberRecipes` in functions.
   static const String userMemberRecipes = 'member_recipes';
+  // users/{uid}/invited_recipes/{ownerId}_{recipeId}: the copy of a recipe
+  // someone else invited this user to. The server keeps it in step; only its
+  // `mine` map is the user's to write.
+  static const String invitedRecipes = 'invited_recipes';
+  // Who holds a copy of a recipe, readable by its owner only.
+  static const String recipeInviteMembers = 'recipe_invite_members';
   // P5-U27b: a change to someone else's shared recipe, kept 7 days as a
   // suggestion the owner accepts or dismisses.
   // Top-level: the suggester and the owner both read it.
