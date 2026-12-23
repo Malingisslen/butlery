@@ -18,6 +18,7 @@ if (!getApps().length) {
 const db = getFirestore();
 
 import { scrubMemberRecipeCopies } from "../account/account-deletion-cascade";
+import { backfillMemberRecipes } from "../recipes/backfill-member-recipes";
 import { reconcileMemberRecipe } from "../recipes/sync-member-recipe";
 import { syncPublicRecipe } from "../recipes/sync-public-recipe";
 
@@ -99,6 +100,44 @@ async function main(): Promise<void> {
       data: { before, after },
     } as unknown as Parameters<typeof syncPublicRecipe.run>[0]);
     check("the deployed trigger writes the copy", (await copy.get()).exists);
+  }
+  {
+    // Alone in the database, since the job walks every recipe there is.
+    await fetch(
+      `http://${process.env.FIRESTORE_EMULATOR_HOST}/emulator/v1/projects/${PROJECT_ID}/databases/(default)/documents`,
+      { method: "DELETE" },
+    );
+    const untouched = await shared();
+    const stale = await shared();
+    const kept = await shared();
+    await reconcileMemberRecipe(db, stale.uid, "r1");
+    await stale.recipe.update({ "core.title": "Ny" });
+    await reconcileMemberRecipe(db, kept.uid, "r1");
+    const keptAt = (await kept.copy.get()).updateTime;
+    const erasing = await shared();
+    await db.doc(`erasures_in_progress/${erasing.uid}`).set({ startedAtMs: Date.now() });
+    await db.doc(`users/${untouched.uid}/recipes/own`).set({ core: { id: "own", title: "Egen" }, socialData: null });
+    await db.doc(`elsewhere/x/recipes/r1`).set((await untouched.recipe.get()).data() as DocumentData);
+    const before = await untouched.recipe.get();
+
+    const dry = await backfillMemberRecipes(db, { apply: false, pageSize: 2 });
+    check("a dry run counts across pages and writes nothing",
+      dry.recipes === 5 && dry.shared === 4 && dry.missing === 2 && dry.stale === 1 &&
+        dry.written === 0 && !(await untouched.copy.get()).exists, dry);
+
+    const done = await backfillMemberRecipes(db, { apply: true, pageSize: 2 });
+    const copy = (await untouched.copy.get()).data() as DocumentData;
+    check("the missing and the stale copy are written, and none for an owner under erasure",
+      done.written === 2 && done.dropped === 1 && done.failed === 0 &&
+        copy.core.title === "Lasagne" && !("rating" in copy.core) &&
+        (await stale.copy.get()).get("core.title") === "Ny" && !(await erasing.copy.get()).exists, done);
+    check("neither the recipe nor a copy already right is written",
+      (await untouched.recipe.get()).updateTime!.isEqual(before.updateTime!) &&
+        (await kept.copy.get()).updateTime!.isEqual(keptAt!));
+    await db.doc(`erasures_in_progress/${erasing.uid}`).delete();
+    await erasing.recipe.delete();
+    const again = await backfillMemberRecipes(db, { apply: false });
+    check("run again it has nothing left to write", again.missing === 0 && again.stale === 0, again);
   }
   console.log(`\n${run - failed}/${run} passed`);
   process.exit(failed > 0 ? 1 : 0);

@@ -356,6 +356,30 @@ void main() {
         verifyNever(() => recipeService.updateRecipe(any()));
       });
 
+      test('a re-read that finds one or two ingredients does not replace a '
+          'longer list, as the AI reads from a paste', () async {
+        original = original.copyWith(
+          ingredients: const ['3 ägg', '2 dl mjöl', '4 dl mjölk'],
+        );
+        for (final few in [
+          ['3 ägg'],
+          ['3 ägg', '2 dl mjöl'],
+        ]) {
+          reimportAnswers(
+            () async => ImportManagerResult.success(
+              extracted.copyWith(ingredients: few),
+            ),
+          );
+          final vm = buildViewModel();
+          expect(
+            await vm.reextractFromSource(originalArtefact),
+            ReextractOutcome.failure,
+          );
+          expect(vm.recipe.ingredients, original.ingredients);
+        }
+        verifyNever(() => recipeService.updateRecipe(any()));
+      });
+
       test('a re-read without steps keeps the steps and their headings '
           '(BUT-2609)', () async {
         original = original.copyWith(instructionSections: ['Sås']);

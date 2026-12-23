@@ -160,7 +160,7 @@ We use your personal data for the following purposes:
 **Your notification list:** When someone who is your friend, or who has sent you a request, does something you are notified about, we store the notification in your notification list, even if you have turned push off. We store the sender's name and user id, the text of the notification and which content it is about. Chat messages are not stored there. The notification is deleted after about 90 days. It is deleted earlier if you remove it, if you block the sender or if either of you deletes their account.
 
 **AI-assisted features (if you have consented):**
-- Extract and structure recipes from photos and web links, and from text you paste or share to the app when the app itself finds no ingredients in it
+- Extract and structure recipes from photos and web links, and from text you paste or share to the app when the app itself finds at most two ingredients in it
 - Read recipes from the text under a video or post on YouTube, TikTok or Instagram when the app's own rules do not find the recipe
 - Suggest weekly menus and recipe enhancements
 

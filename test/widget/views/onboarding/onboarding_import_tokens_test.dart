@@ -266,7 +266,7 @@ void main() {
         () => manager.autoImport(
           any(),
           onProgress: any(named: 'onProgress'),
-          aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
         ),
       ).thenAnswer(
         (_) async => reason == null

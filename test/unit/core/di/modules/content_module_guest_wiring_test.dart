@@ -203,7 +203,7 @@ void main() {
 
       await userScope<ImportManager>().autoParseMulti(
         paste,
-        aiWhenNoIngredients: true,
+        aiWhenFewIngredients: true,
       );
 
       expect(
