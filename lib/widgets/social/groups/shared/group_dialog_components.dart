@@ -9,7 +9,6 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
-import 'package:butlery/widgets/common/buttons/butlery_close_button.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
@@ -186,13 +185,11 @@ class WarningDisplayWidget extends StatelessWidget {
 class DialogHeader extends StatelessWidget {
   final String title;
   final IconData icon;
-  final VoidCallback onClose;
 
   const DialogHeader({
     super.key,
     required this.title,
     required this.icon,
-    required this.onClose,
   });
 
   @override
@@ -202,9 +199,9 @@ class DialogHeader extends StatelessWidget {
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.primaryContainer,
         // The header fills the dialog's top edge, so its corners follow the
-        // dialog's own radius, 8, not the card's 12.
+        // dialog's own radius.
         borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(AppDimensions.radiusControl),
+          top: Radius.circular(AppDimensions.radiusDialog),
         ),
       ),
       child: Row(
@@ -214,16 +211,13 @@ class DialogHeader extends StatelessWidget {
             color: Theme.of(context).colorScheme.onSurface,
           ),
           const SizedBox(width: AppDimensions.space4),
-          Text(
-            title,
-            style: AppTextStyles.headlineSmall.copyWith(
-              color: Theme.of(context).colorScheme.onSurface,
+          Expanded(
+            child: Text(
+              title,
+              style: AppTextStyles.headlineSmall.copyWith(
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
             ),
-          ),
-          const Spacer(),
-          ButleryCloseButton(
-            semanticLabel: context.l10n.commonClose,
-            onPressed: onClose,
           ),
         ],
       ),
@@ -254,9 +248,9 @@ class DialogFooter extends StatelessWidget {
       padding: const EdgeInsets.all(AppDimensions.space12),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        // The footer fills the dialog's bottom edge: dialog radius 8
+        // The footer fills the dialog's bottom edge.
         borderRadius: const BorderRadius.vertical(
-          bottom: Radius.circular(AppDimensions.radiusControl),
+          bottom: Radius.circular(AppDimensions.radiusDialog),
         ),
       ),
       child: Column(

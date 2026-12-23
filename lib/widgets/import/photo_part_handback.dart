@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/router/photo_part_route.dart';
@@ -91,14 +92,19 @@ abstract final class PhotoPartHandback {
                   ),
                 ),
                 const SizedBox(height: AppDimensions.space8),
-                for (var i = 0; i < recipes.length; i++)
-                  ButleryItemRow(
-                    key: ValueKey('photo_part_choice_$i'),
-                    padded: false,
-                    title: recipes[i].title,
-                    showChevron: true,
-                    onTap: () => Navigator.pop(sheetContext, recipes[i]),
-                  ),
+                ButlerySheetCard(
+                  margin: false,
+                  rows: [
+                    for (var i = 0; i < recipes.length; i++)
+                      ButleryItemRow(
+                        key: ValueKey('photo_part_choice_$i'),
+                        padded: false,
+                        title: recipes[i].title,
+                        showChevron: true,
+                        onTap: () => Navigator.pop(sheetContext, recipes[i]),
+                      ),
+                  ],
+                ),
                 Center(
                   child: ButleryTextButton(
                     key: const ValueKey('photo_part_choice_cancel'),

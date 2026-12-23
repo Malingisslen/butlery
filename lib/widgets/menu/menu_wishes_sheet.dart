@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/list/card_row.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/menu/menu_wish.dart';
@@ -127,32 +129,47 @@ class MenuWishesSheet extends StatelessWidget {
                       ),
                     ),
                   ),
-                for (final wish in wishes)
-                  _SavedWishRow(
-                    key: ValueKey('menu-wish-${wish.id}'),
-                    wish: wish,
-                    onRename: () => unawaited(_rename(sheetContext, wish)),
-                    onRemove: () => unawaited(_remove(sheetContext, wish)),
-                  ),
+                ButlerySheetCard(
+                  margin: false,
+                  rows: [
+                    for (final wish in wishes)
+                      _SavedWishRow(
+                        key: ValueKey('menu-wish-${wish.id}'),
+                        wish: wish,
+                        onRename: () => unawaited(_rename(sheetContext, wish)),
+                        onRemove: () => unawaited(_remove(sheetContext, wish)),
+                      ),
+                  ],
+                ),
                 if (last != null) ...[
                   const SizedBox(height: AppDimensions.space12),
-                  ButleryItemRow(
-                    key: const ValueKey('menu-wish-last'),
-                    title: l10n.menuWishLastTitle,
-                    subtitle: last.text,
-                    onTap: () => Navigator.of(context).pop(
-                      MenuWishFill(
-                        text: last.text,
-                        pantryFocus: last.pantryFocus,
-                        sourceId: VeckomenyQuickPicks.lastSourceId,
+                  ButlerySheetCard(
+                    margin: false,
+                    rows: [
+                      ButleryItemRow(
+                        key: const ValueKey('menu-wish-last'),
+                        title: l10n.menuWishLastTitle,
+                        subtitle: last.text,
+                        onTap: () => Navigator.of(context).pop(
+                          MenuWishFill(
+                            text: last.text,
+                            pantryFocus: last.pantryFocus,
+                            sourceId: VeckomenyQuickPicks.lastSourceId,
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ],
                 const SizedBox(height: AppDimensions.space12),
                 SectionHeading(l10n.menuWishesBuiltInTitle),
-                ButleryItemRow(title: l10n.menuQuickFastTitle),
-                ButleryItemRow(title: l10n.menuQuickPantryTitle),
+                ButlerySheetCard(
+                  margin: false,
+                  rows: [
+                    ButleryItemRow(title: l10n.menuQuickFastTitle),
+                    ButleryItemRow(title: l10n.menuQuickPantryTitle),
+                  ],
+                ),
                 Padding(
                   padding: const EdgeInsets.only(top: AppDimensions.space8),
                   child: Text(
@@ -171,7 +188,7 @@ class MenuWishesSheet extends StatelessWidget {
   }
 }
 
-class _SavedWishRow extends StatelessWidget {
+class _SavedWishRow extends StatelessWidget with ButleryFullBleedRow {
   const _SavedWishRow({
     super.key,
     required this.wish,

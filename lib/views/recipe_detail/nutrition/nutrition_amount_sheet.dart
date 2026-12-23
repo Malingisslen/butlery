@@ -167,7 +167,6 @@ class _NutritionAmountSheetState extends State<NutritionAmountSheet> {
                 children: [
                   ButlerySheetHeader(
                     title: l10n.nutritionAmountSheetTitle(_line.name),
-                    closeLabel: l10n.a11yNutritionPickerClose,
                   ),
                   Padding(
                     padding: const EdgeInsets.all(AppDimensions.space16),

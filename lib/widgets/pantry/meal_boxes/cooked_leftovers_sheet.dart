@@ -5,6 +5,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/services/pantry/cooked_pantry_plan.dart';
@@ -126,17 +127,22 @@ class _CookedLeftoversSheetState extends State<CookedLeftoversSheet> {
             SectionHeading(
               l10n.cookedLeftoversOverHeading,
             ),
-            ButleryItemRow(
-              padded: false,
-              leadingIcon: mealBoxIcon(_location),
-              title: l10n.cookedLeftoversBoxes,
-              subtitle: l10n.cookedLeftoversEaters(offer.eaters),
-              trailing: MealBoxStepper(
-                value: _boxes,
-                fewerLabel: l10n.a11yCookedLeftoversFewer,
-                moreLabel: l10n.a11yCookedLeftoversMore,
-                onChanged: (next) => setState(() => _boxes = next),
-              ),
+            ButlerySheetCard(
+              margin: false,
+              rows: [
+                ButleryItemRow(
+                  padded: false,
+                  leadingIcon: mealBoxIcon(_location),
+                  title: l10n.cookedLeftoversBoxes,
+                  subtitle: l10n.cookedLeftoversEaters(offer.eaters),
+                  trailing: MealBoxStepper(
+                    value: _boxes,
+                    fewerLabel: l10n.a11yCookedLeftoversFewer,
+                    moreLabel: l10n.a11yCookedLeftoversMore,
+                    onChanged: (next) => setState(() => _boxes = next),
+                  ),
+                ),
+              ],
             ),
             Padding(
               padding: const EdgeInsets.only(top: AppDimensions.space8),
@@ -154,27 +160,32 @@ class _CookedLeftoversSheetState extends State<CookedLeftoversSheet> {
               SectionHeading(
                 l10n.cookedLeftoversPantryHeading,
               ),
-              ButleryItemRow(
-                key: const ValueKey('leftovers-pantry'),
-                padded: false,
-                title: l10n.cookedLeftoversPantrySummary(_takes.length),
-                titleMaxLines: 1,
-                subtitleWidget: Text(
-                  _takes.map((t) => t.item.ingredientName).join(', '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.captionBase.copyWith(
-                    color: cs.onSurfaceVariant,
+              ButlerySheetCard(
+                margin: false,
+                rows: [
+                  ButleryItemRow(
+                    key: const ValueKey('leftovers-pantry'),
+                    padded: false,
+                    title: l10n.cookedLeftoversPantrySummary(_takes.length),
+                    titleMaxLines: 1,
+                    subtitleWidget: Text(
+                      _takes.map((t) => t.item.ingredientName).join(', '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.captionBase.copyWith(
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                    trailing: Text(
+                      l10n.cookedLeftoversChange,
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                    showChevron: true,
+                    onTap: _editPantry,
                   ),
-                ),
-                trailing: Text(
-                  l10n.cookedLeftoversChange,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: cs.onSurfaceVariant,
-                  ),
-                ),
-                showChevron: true,
-                onTap: _editPantry,
+                ],
               ),
             ],
             const SizedBox(height: AppDimensions.space16),

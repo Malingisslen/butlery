@@ -20,6 +20,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/menu/week_template_entry.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
@@ -312,7 +313,7 @@ void main() {
     );
 
     testWidgets(
-      'PopupMenuButton "Ladda" option also delegates to loadSavedMenu',
+      'the menu "Ladda" row also delegates to loadSavedMenu',
       (tester) async {
         final vm = _vm();
         when(() => vm.refreshSavedMenus()).thenAnswer((_) async {});
@@ -323,7 +324,7 @@ void main() {
         await tester.pumpWidget(_wrap(LoadMenuBottomSheet(viewModel: vm)));
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byType(PopupMenuButton<String>));
+        await tester.tap(find.byType(ButleryMenu<String>));
         await tester.pumpAndSettle();
 
         // Popup label "Ladda meny" comes from menuLoad
@@ -350,7 +351,7 @@ void main() {
       }
 
       Future<void> deleteFirst(WidgetTester tester) async {
-        await tester.tap(find.byType(PopupMenuButton<String>).first);
+        await tester.tap(find.byType(ButleryMenu<String>).first);
         await tester.pumpAndSettle();
         await tester.tap(find.text('Ta bort'));
         await tester.pump();

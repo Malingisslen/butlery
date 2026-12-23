@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/widgets/common/butlery_segment_switch.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
@@ -250,12 +251,12 @@ void main() {
       tester,
     ) async {
       await pumpSection(tester, strip: true);
-      expect(find.byType(SegmentedButton<NutritionBasis>), findsNothing);
+      expect(find.byType(ButlerySegmentSwitch<NutritionBasis>), findsNothing);
 
       await tester.tap(find.byKey(const ValueKey('nutrition-strip')));
       await tester.pumpAndSettle();
 
-      expect(find.byType(SegmentedButton<NutritionBasis>), findsOneWidget);
+      expect(find.byType(ButlerySegmentSwitch<NutritionBasis>), findsOneWidget);
     });
 
     testWidgets('strip does not overflow at 1.4x text on a 320 dp screen', (

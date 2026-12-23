@@ -6,6 +6,8 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
+import 'package:butlery/widgets/common/input/boxed_stepper.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/household_roster_member.dart';
@@ -332,50 +334,58 @@ class _LunchboxSheetState extends State<LunchboxSheet> {
         _recipeId != null &&
         !shown.any((r) => r.id == _recipeId);
     return [
-      ButleryItemRow(
-        key: const ValueKey('lunchbox-source-leftovers'),
-        leadingIcon: ButleryIcons.history,
-        title: l10n.lunchboxSourceLeftovers,
-        subtitle: monday
-            ? (leftovers && _recipeTitle != null
-                  ? _recipeTitle!
-                  : l10n.lunchboxLeftoversPreviousWeek)
-            : widget.leftoversTitle == null
-            ? l10n.lunchboxLeftoversNone
-            : l10n.lunchboxLeftoversFrom(widget.leftoversTitle!),
-        enabled: monday || widget.leftoversTitle != null,
-        selected: leftovers,
-        showCheck: true,
-        onTap: monday
-            ? () => _pick(LunchboxSource.leftovers, previousWeek: true)
-            : widget.leftoversTitle == null
-            ? null
-            : _chooseSameWeekLeftovers,
-      ),
-      ButleryItemRow(
-        key: const ValueKey('lunchbox-source-prepday'),
-        leadingIcon: ButleryIcons.refrigerator,
-        title: l10n.lunchboxSourcePrepDay,
-        subtitle: prepDay && _recipeTitle != null
-            ? _recipeTitle!
-            : l10n.lunchboxPickDish,
-        selected: prepDay,
-        showCheck: true,
-        onTap: () => _pick(LunchboxSource.prepDay),
+      ButlerySheetCard(
+        rows: [
+          ButleryItemRow(
+            key: const ValueKey('lunchbox-source-leftovers'),
+            leadingIcon: ButleryIcons.history,
+            title: l10n.lunchboxSourceLeftovers,
+            subtitle: monday
+                ? (leftovers && _recipeTitle != null
+                      ? _recipeTitle!
+                      : l10n.lunchboxLeftoversPreviousWeek)
+                : widget.leftoversTitle == null
+                ? l10n.lunchboxLeftoversNone
+                : l10n.lunchboxLeftoversFrom(widget.leftoversTitle!),
+            enabled: monday || widget.leftoversTitle != null,
+            selected: leftovers,
+            showCheck: true,
+            onTap: monday
+                ? () => _pick(LunchboxSource.leftovers, previousWeek: true)
+                : widget.leftoversTitle == null
+                ? null
+                : _chooseSameWeekLeftovers,
+          ),
+          ButleryItemRow(
+            key: const ValueKey('lunchbox-source-prepday'),
+            leadingIcon: ButleryIcons.refrigerator,
+            title: l10n.lunchboxSourcePrepDay,
+            subtitle: prepDay && _recipeTitle != null
+                ? _recipeTitle!
+                : l10n.lunchboxPickDish,
+            selected: prepDay,
+            showCheck: true,
+            onTap: () => _pick(LunchboxSource.prepDay),
+          ),
+        ],
       ),
       if (widget.stockBoxes != null) _stockSection(),
-      if (shown.isEmpty && !chosenElsewhere)
-        ButleryItemRow(
-          key: const ValueKey('lunchbox-source-suggestion-none'),
-          leadingIcon: ButleryIcons.sparkles,
-          title: l10n.lunchboxSourceSuggestion,
-          subtitle: l10n.lunchboxNoSuggestions,
-          enabled: false,
-        ),
-      for (final recipe in shown)
-        _suggestionRow(context, recipe.id, recipe.title),
-      if (chosenElsewhere)
-        _suggestionRow(context, _recipeId!, _recipeTitle.orEmpty()),
+      ButlerySheetCard(
+        rows: [
+          if (shown.isEmpty && !chosenElsewhere)
+            ButleryItemRow(
+              key: const ValueKey('lunchbox-source-suggestion-none'),
+              leadingIcon: ButleryIcons.sparkles,
+              title: l10n.lunchboxSourceSuggestion,
+              subtitle: l10n.lunchboxNoSuggestions,
+              enabled: false,
+            ),
+          for (final recipe in shown)
+            _suggestionRow(context, recipe.id, recipe.title),
+          if (chosenElsewhere)
+            _suggestionRow(context, _recipeId!, _recipeTitle.orEmpty()),
+        ],
+      ),
     ];
   }
 
@@ -413,18 +423,17 @@ class _LunchboxSheetState extends State<LunchboxSheet> {
         ),
         child: SectionHeading(l10n.lunchboxTakersHeading),
       ),
-      for (final member in widget.roster)
-        Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppDimensions.space16,
-          ),
-          child: PersonCheckRow(
-            key: ValueKey('lunchbox-taker-${member.memberId}'),
-            name: member.displayName,
-            checked: _takers.contains(member.memberId),
-            onChanged: (on) => _setTakers(member.memberId, on),
-          ),
-        ),
+      ButlerySheetCard(
+        rows: [
+          for (final member in widget.roster)
+            PersonCheckRow(
+              key: ValueKey('lunchbox-taker-${member.memberId}'),
+              name: member.displayName,
+              checked: _takers.contains(member.memberId),
+              onChanged: (on) => _setTakers(member.memberId, on),
+            ),
+        ],
+      ),
       Padding(
         padding: const EdgeInsets.fromLTRB(
           AppDimensions.space16,
@@ -458,36 +467,32 @@ class _LunchboxSheetState extends State<LunchboxSheet> {
               style: AppTextStyles.bodyBold.copyWith(color: cs.onSurface),
             ),
           ),
-          AppIconButton(
-            key: const ValueKey('lunchbox-portions-minus'),
-            icon: ButleryIcons.minus,
-            semanticLabel: l10n.a11yLunchboxFewer,
-            onPressed: _portions <= 1
+          BoxedStepper(
+            fewerKey: const ValueKey('lunchbox-portions-minus'),
+            moreKey: const ValueKey('lunchbox-portions-plus'),
+            fewerLabel: l10n.a11yLunchboxFewer,
+            moreLabel: l10n.a11yLunchboxMore,
+            onFewer: _portions <= 1
                 ? null
                 : () => setState(() {
                     _portions--;
                     _portionsTouched = true;
                   }),
-          ),
-          SizedBox(
-            width: AppDimensions.space32,
-            child: Text(
-              '$_portions',
-              key: const ValueKey('lunchbox-portions'),
-              textAlign: TextAlign.center,
-              style: AppTextStyles.titleMedium.copyWith(color: cs.onSurface),
-            ),
-          ),
-          AppIconButton(
-            key: const ValueKey('lunchbox-portions-plus'),
-            icon: ButleryIcons.plus,
-            semanticLabel: l10n.a11yLunchboxMore,
-            onPressed: _portions >= _maxPortions
+            onMore: _portions >= _maxPortions
                 ? null
                 : () => setState(() {
                     _portions++;
                     _portionsTouched = true;
                   }),
+            value: Text(
+              '$_portions',
+              key: const ValueKey('lunchbox-portions'),
+              textAlign: TextAlign.center,
+              style: AppTextStyles.bodyBold.copyWith(
+                color: cs.onSurface,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
           ),
         ],
       ),

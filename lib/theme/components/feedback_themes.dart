@@ -41,7 +41,7 @@ class FeedbackThemes {
   ///   member textOnPrimary; 11.36:1 on ink).
   /// * Action: text.accent.onInk (member textAccentOnInk; produktbeslut
   ///   R7-5 = A).
-  /// * Radius 8 (radius.control).
+  /// * Radius 14 (radius.snackbar, U-19).
   /// * Dark mode: a 1 px border.subtle edge (rgba(245,244,237,0.18)), since
   ///   ink on the dark page is only a small step. Interpretation;
   ///   the drawing is light mode only.
@@ -57,7 +57,7 @@ class FeedbackThemes {
           ? AppColorsDark.textAccentOnInk
           : AppColors.textAccentOnInk,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
+        borderRadius: BorderRadius.circular(AppDimensions.radiusSnackBar),
         side: dark
             ? const BorderSide(color: AppColorsDark.creamDarker)
             : BorderSide.none,

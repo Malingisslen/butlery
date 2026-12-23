@@ -6,7 +6,6 @@ library;
 
 import 'package:flutter/material.dart';
 
-import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 
@@ -32,7 +31,6 @@ class ButlerySheetFrame extends StatelessWidget {
           children: [
             ButlerySheetHeader(
               title: title,
-              closeLabel: context.l10n.commonClose,
             ),
             ButlerySheetBody(child: child),
           ],

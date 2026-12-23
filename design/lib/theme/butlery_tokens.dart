@@ -1,7 +1,7 @@
 // GENERERAD FIL — ändra källan, inte den här.
 // system 2.1 · tokens 1.14
 // generator tools/gen-flutter.mjs v1.4
-// källfingeravtryck sha256:1088707a53bc68dccb6aee7b5dedffc76d8e04a77d2177255aa147bd1237b50c (4 indatafiler, generatorns källa inräknad)
+// källfingeravtryck sha256:6741ab3ec80ab95efa6e7754c2eab00fb6b4e28faab5a9bbc931322f0fc7725e (4 indatafiler, generatorns källa inräknad)
 // genererad ur källdatum 2026-12-19 (tokens.date — reproducerbart, inte klockan)
 // ignore_for_file: unused_field
 import 'package:flutter/material.dart';
@@ -158,7 +158,12 @@ class ButleryRadius {
   static const double sharp = 0;
   static const double knob = 2;
   static const double control = 8;
+  static const double button = 10;
   static const double card = 12;
+  static const double field = 12;
+  static const double snackbar = 14;
+  static const double dialog = 18;
+  static const double sheet = 22;
   static const double pill = 999;
 }
 

@@ -8,6 +8,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
@@ -38,7 +39,9 @@ class PersonCheckRow extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return DecoratedBox(
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+        border: ButleryRowInset.inCard(context)
+            ? null
+            : Border(bottom: BorderSide(color: cs.outlineVariant)),
       ),
       child: Semantics(
         label: detail == null ? name : '$name, $detail',

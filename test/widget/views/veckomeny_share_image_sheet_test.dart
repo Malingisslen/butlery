@@ -246,6 +246,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('veckomeny-root-more')));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Dela som bild'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Dela som bild'));
       await tester.pumpAndSettle();
     });

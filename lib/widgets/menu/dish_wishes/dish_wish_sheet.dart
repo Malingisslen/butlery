@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'package:butlery/widgets/common/search_note_row.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/search_unclear_text.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -194,14 +195,19 @@ class _DishWishSheetState extends State<DishWishSheet> {
                     shrinkWrap: true,
                     padding: AppDimensions.responsiveContentPadding(context),
                     children: [
-                      for (final c in offered)
-                        ButleryListRow(
-                          key: ValueKey(
-                            'dish-wish-candidate-${c.wish.ownerId}_${c.recipe.id}',
-                          ),
-                          label: c.recipe.title,
-                          onTap: () => unawaited(_wish(c)),
-                        ),
+                      ButlerySheetCard(
+                        margin: false,
+                        rows: [
+                          for (final c in offered)
+                            ButleryListRow(
+                              key: ValueKey(
+                                'dish-wish-candidate-${c.wish.ownerId}_${c.recipe.id}',
+                              ),
+                              label: c.recipe.title,
+                              onTap: () => unawaited(_wish(c)),
+                            ),
+                        ],
+                      ),
                     ],
                   ),
           ),

@@ -119,7 +119,10 @@ class WeekReviewCardView extends StatelessWidget {
                     label: l10n.hemWeekReviewConfirm,
                     onPressed: busy ? null : onConfirm,
                     busy: busy,
-                    minimumSize: const Size(0, AppDimensions.minTouchTarget),
+                    minimumSize: const Size(
+                      0,
+                      AppDimensions.buttonVisualHeight,
+                    ),
                   ),
                   const SizedBox(width: AppDimensions.space8),
                   ButleryTextButton(

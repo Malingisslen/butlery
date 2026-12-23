@@ -6,6 +6,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/auth/password_rule_tick.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
@@ -23,7 +24,7 @@ Future<void> showAccountPasswordSheet(BuildContext context) async {
   final changed = await showButlerySheet<bool>(
     context: context,
     // A drag down closes a sheet without asking, which would throw a typed
-    // password away; × and Back go through UnsavedChangesGuard.
+    // password away; Back goes through UnsavedChangesGuard.
     enableDrag: false,
     builder: (_) => const AccountPasswordSheet(),
   );
@@ -172,6 +173,13 @@ class _AccountPasswordSheetState extends State<AccountPasswordSheet> {
                     label: l10n.accountSecurityChangePassword,
                     busy: _viewModel.isLoading,
                     onPressed: _change,
+                  ),
+                  // The sheet cannot be dragged away and draws no × (U-13), so this is
+                  // its way out.
+                  ButleryTextButton(
+                    key: const ValueKey('accountSheet.cancel'),
+                    label: l10n.commonCancel,
+                    onPressed: () => Navigator.of(context).maybePop(),
                   ),
                 ],
               ),

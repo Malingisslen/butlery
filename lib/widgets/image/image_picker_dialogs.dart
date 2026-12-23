@@ -1,6 +1,7 @@
 // lib/widgets/image/image_picker_dialogs.dart
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -12,7 +13,6 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
-import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 
 /// Progress data for upload operations
@@ -51,24 +51,28 @@ class ImagePickerDialogs {
               style: AppTextStyles.displaySmall,
             ),
             const SizedBox(height: AppDimensions.space24),
-            ButleryItemRow(
-              leadingIcon: ButleryIcons.camera,
-              title: context.l10n.commonTakePhoto,
-              subtitle: context.l10n.imageUseCameraForNewPhoto,
-              onTap: () {
-                AppLogger.info('📷 Användaren valde kamera');
-                Navigator.pop(context, ImageSource.camera);
-              },
-            ),
-            const ButleryDivider(),
-            ButleryItemRow(
-              leadingIcon: ButleryIcons.image,
-              title: context.l10n.commonSelectFromGallery,
-              subtitle: context.l10n.imageSelectExistingFromGallery,
-              onTap: () {
-                AppLogger.info('🖼️ Användaren valde galleri');
-                Navigator.pop(context, ImageSource.gallery);
-              },
+            ButlerySheetCard(
+              margin: false,
+              rows: [
+                ButleryItemRow(
+                  leadingIcon: ButleryIcons.camera,
+                  title: context.l10n.commonTakePhoto,
+                  subtitle: context.l10n.imageUseCameraForNewPhoto,
+                  onTap: () {
+                    AppLogger.info('📷 Användaren valde kamera');
+                    Navigator.pop(context, ImageSource.camera);
+                  },
+                ),
+                ButleryItemRow(
+                  leadingIcon: ButleryIcons.image,
+                  title: context.l10n.commonSelectFromGallery,
+                  subtitle: context.l10n.imageSelectExistingFromGallery,
+                  onTap: () {
+                    AppLogger.info('🖼️ Användaren valde galleri');
+                    Navigator.pop(context, ImageSource.gallery);
+                  },
+                ),
+              ],
             ),
             const SizedBox(height: AppDimensions.space24),
           ],

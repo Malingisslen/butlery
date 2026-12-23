@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
-import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/input/field_error_line.dart';
@@ -119,7 +118,6 @@ class _PersonalTagNameSheetState extends State<PersonalTagNameSheet> {
             children: [
               ButlerySheetHeader(
                 title: widget.title,
-                closeLabel: context.l10n.commonClose,
               ),
               ButlerySheetBody(
                 child: Column(

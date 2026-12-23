@@ -2,25 +2,12 @@
 
 part of 'butlery_menu.dart';
 
-/// The row of [ButleryMenuChoice.featured] buttons on top of a menu. It is a
-/// bare entry, not a [PopupMenuItem], whose semantics would merge the buttons
-/// into one node.
-class _FeaturedRow<T> extends PopupMenuEntry<T> {
+/// The row of [ButleryMenuChoice.featured] buttons on top of a menu sheet.
+class _FeaturedRow<T> extends StatelessWidget {
   const _FeaturedRow({required this.choices});
 
   final List<ButleryMenuChoice<T>> choices;
 
-  @override
-  double get height => AppDimensions.minTouchTarget;
-
-  @override
-  bool represents(T? value) => false;
-
-  @override
-  State<_FeaturedRow<T>> createState() => _FeaturedRowState<T>();
-}
-
-class _FeaturedRowState<T> extends State<_FeaturedRow<T>> {
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -30,7 +17,7 @@ class _FeaturedRowState<T> extends State<_FeaturedRow<T>> {
       ),
       child: Row(
         children: [
-          for (final c in widget.choices)
+          for (final c in choices)
             Expanded(child: _FeaturedChoice<T>(choice: c)),
         ],
       ),

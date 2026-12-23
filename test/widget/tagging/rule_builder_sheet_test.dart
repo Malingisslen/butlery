@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:butlery/widgets/common/butlery_segment_switch.dart';
 import 'package:butlery/widgets/common/input/butlery_switch.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/tagging/personal_tag.dart';
@@ -139,10 +140,10 @@ void main() {
         );
         expect(nameField.controller?.text, 'My Rule');
 
-        final segmented = tester.widget<SegmentedButton<MatchMode>>(
-          find.byType(SegmentedButton<MatchMode>),
+        final segmented = tester.widget<ButlerySegmentSwitch<MatchMode>>(
+          find.byType(ButlerySegmentSwitch<MatchMode>),
         );
-        expect(segmented.selected, contains(MatchMode.any));
+        expect(segmented.selected, MatchMode.any);
       });
 
       testWidgets('shows edit title and save button', (tester) async {

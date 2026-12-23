@@ -2,7 +2,7 @@
   GENERERAD FIL — ändra källan, inte den här.
   system 2.1 · tokens 1.14
   generator tools/gen-css.mjs v1.3
-  källfingeravtryck sha256:d4f07c527b1f3e63ce1ced356b971aa3b46557afa42f44fd863ec3a4b0fbc91d (4 indatafiler, generatorns källa inräknad)
+  källfingeravtryck sha256:6f0b04bf033730d0cdc3e8ed13f9f3d4ffd6d3ebb4b30214009871c2487ff0b2 (4 indatafiler, generatorns källa inräknad)
   genererad ur källdatum 2026-12-19 (tokens.date — reproducerbart, inte klockan)
 */
 
@@ -81,11 +81,16 @@
   --butlery-palette-wheat: #D8B784;
   --butlery-progress-indicator: #D68523;
   --butlery-progress-track: #E6EAD9;
+  --butlery-radius-button: 10px;
   --butlery-radius-card: 12px;
   --butlery-radius-control: 8px;
+  --butlery-radius-dialog: 18px;
+  --butlery-radius-field: 12px;
   --butlery-radius-knob: 2px;
   --butlery-radius-pill: 999px;
   --butlery-radius-sharp: 0px;
+  --butlery-radius-sheet: 22px;
+  --butlery-radius-snackbar: 14px;
   --butlery-scrim: rgba(36,56,44,0.40);
   --butlery-space-12: 12px;
   --butlery-space-16: 16px;

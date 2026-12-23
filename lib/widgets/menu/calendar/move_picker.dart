@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
@@ -51,12 +52,16 @@ class ChoiceSheet<T> extends StatelessWidget {
               style: AppTextStyles.titleSmall.copyWith(color: cs.onSurface),
             ),
           ),
-          for (final choice in choices)
-            ButleryItemRow(
-              leading: ButleryIcon(choice.icon, color: cs.secondary),
-              title: choice.label,
-              onTap: () => Navigator.of(context).pop(choice.value),
-            ),
+          ButlerySheetCard(
+            rows: [
+              for (final choice in choices)
+                ButleryItemRow(
+                  leading: ButleryIcon(choice.icon, color: cs.secondary),
+                  title: choice.label,
+                  onTap: () => Navigator.of(context).pop(choice.value),
+                ),
+            ],
+          ),
         ],
       ),
     );

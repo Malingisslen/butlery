@@ -1,0 +1,58 @@
+/// The shared white card for rows in a sheet (U-13).
+library;
+
+import 'package:flutter/material.dart';
+
+import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/widgets/common/list/card_row.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
+
+class ButlerySheetCard extends StatelessWidget {
+  const ButlerySheetCard({required this.rows, this.margin = true, super.key});
+
+  /// Nothing is drawn when there are none.
+  final List<Widget> rows;
+
+  /// False where the sheet's own padding already gives the side margin.
+  final bool margin;
+
+  @override
+  Widget build(BuildContext context) {
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: _padding(margin),
+      child: ButleryRowGroup(rows: rows, onCard: true),
+    );
+  }
+}
+
+/// The same card around a list that builds its rows lazily or scrolls itself.
+class ButlerySheetListCard extends StatelessWidget {
+  const ButlerySheetListCard({
+    required this.child,
+    this.margin = true,
+    super.key,
+  });
+
+  final Widget child;
+  final bool margin;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: _padding(margin),
+      child: ButleryCardSurface(
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+          type: MaterialType.transparency,
+          child: ButleryRowInset(inset: AppDimensions.space16, child: child),
+        ),
+      ),
+    );
+  }
+}
+
+EdgeInsets _padding(bool margin) => EdgeInsets.symmetric(
+  horizontal: margin ? AppDimensions.space16 : 0,
+  vertical: AppDimensions.space4,
+);

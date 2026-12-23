@@ -118,19 +118,16 @@ void main() {
       );
     });
 
-    test('dialogs and sheets stand one step above the page, behind a scrim '
-        'that can be seen', () {
+    test('dialogs and sheets have the page colour, behind a scrim that can '
+        'be seen', () {
       final cs = dark.colorScheme;
-      expect(dark.dialogTheme.backgroundColor, cs.surfaceContainerHighest);
-      expect(
-        dark.bottomSheetTheme.modalBackgroundColor,
-        cs.surfaceContainerHighest,
-      );
+      expect(dark.dialogTheme.backgroundColor, cs.surface);
+      expect(dark.bottomSheetTheme.modalBackgroundColor, cs.surface);
       expect(dark.dialogTheme.barrierColor, cs.scrim);
       expect(dark.bottomSheetTheme.modalBarrierColor, cs.scrim);
-      final edge = (dark.dialogTheme.shape! as RoundedRectangleBorder).side;
-      expect(edge.color, cs.outline);
-      expect(dark.dialogTheme.elevation, 0);
+      final shape = dark.dialogTheme.shape! as RoundedRectangleBorder;
+      expect(shape.side, BorderSide.none);
+      expect(dark.dialogTheme.elevation, greaterThan(0));
       // A scrim in the page's own colour darkens nothing.
       final dimmed = Color.alphaBlend(cs.scrim, cs.surface);
       expect(
@@ -264,7 +261,14 @@ void main() {
 
       expect(
         tester
-            .getSemantics(find.byType(ButlerySegmentSwitch<String>))
+            .getSemantics(
+              find
+                  .descendant(
+                    of: find.byType(UnderlineTabs<String>),
+                    matching: find.byType(Semantics),
+                  )
+                  .first,
+            )
             .getSemanticsData()
             .role,
         SemanticsRole.radioGroup,

@@ -145,7 +145,7 @@ void main() {
   testWidgets('an untouched form closes without asking', (tester) async {
     await openSheet(tester);
 
-    await tester.tap(find.byTooltip(l10n.commonClose));
+    await tester.tap(find.byKey(const ValueKey('accountSheet.cancel')));
     await tester.pumpAndSettle();
 
     expect(find.text(l10n.unsavedChangesTitle), findsNothing);

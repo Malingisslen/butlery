@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/viewmodels/assisted_import_viewmodel.dart';
 import 'package:butlery/viewmodels/recipe_form/recipe_form_state.dart';
 import 'package:butlery/widgets/import/youtube_logo_link.dart';
@@ -62,9 +63,9 @@ void main() {
 
       expect(tester.takeException(), isNull);
       final offered = tester
-          .widget<DropdownButton<String>>(find.byType(DropdownButton<String>))
-          .items!
-          .map((item) => item.value)
+          .widget<ButleryDropdown<String>>(find.byType(ButleryDropdown<String>))
+          .options
+          .map((option) => option.value)
           .toList();
       expect(offered, contains(viewModel.mealType));
       expect(RecipeFormState.mealTypes, containsAll(offered));
@@ -74,7 +75,7 @@ void main() {
         ('Beskrivning', TextFormField),
         ('Portioner', TextFormField),
         ('Tid att laga', TextFormField),
-        ('Måltid', DropdownButtonFormField<String>),
+        ('Måltid', ButleryDropdown<String>),
       ]) {
         expect(fieldLabelled(label, type: type), findsOneWidget, reason: label);
         expect(

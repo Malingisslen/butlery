@@ -116,7 +116,7 @@ void main() {
     verify(() => viewModel.mergeTagsInto('a', ['b', 'c'])).called(1);
   });
 
-  testWidgets('the close button does nothing while the merge is running, and '
+  testWidgets('a tap outside does nothing while the merge is running, and '
       'the sheet closes once it is done', (tester) async {
     final merging = Completer<int>();
     when(
@@ -128,7 +128,7 @@ void main() {
     // The spinner animates for as long as the merge is held.
     await tester.pump();
 
-    await tester.tap(find.byTooltip('Stäng'));
+    await tester.tapAt(const Offset(10, 10));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Slå ihop taggar'), findsOneWidget);
@@ -138,12 +138,12 @@ void main() {
     expect(find.text('Slå ihop taggar'), findsNothing);
   });
 
-  testWidgets('the close button shuts the sheet without merging', (
+  testWidgets('a tap outside shuts the sheet without merging', (
     tester,
   ) async {
     await openSheet(tester);
 
-    await tester.tap(find.byTooltip('Stäng'));
+    await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 
     verifyNever(() => viewModel.mergeTagsInto(any(), any()));

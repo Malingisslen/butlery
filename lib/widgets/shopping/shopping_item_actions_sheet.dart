@@ -4,6 +4,7 @@
 // now that the row no longer carries a ⋮ menu.
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
@@ -35,27 +36,31 @@ Future<ShoppingItemAction?> showShoppingItemActionsSheet(
               padding: const EdgeInsets.all(AppDimensions.space16),
               child: Text(itemName, style: AppTextStyles.titleLarge),
             ),
-            if (hasOrigins)
-              ButleryListRow(
-                key: const ValueKey('shopping-item-action-origins'),
-                label: l10n.shoppingShowOrigins,
-                onTap: () => choose(ShoppingItemAction.showOrigins),
-              ),
-            ButleryListRow(
-              key: const ValueKey('shopping-item-action-edit'),
-              label: l10n.commonEdit,
-              onTap: () => choose(ShoppingItemAction.edit),
-            ),
-            if (canMove)
-              ButleryListRow(
-                key: const ValueKey('shopping-item-action-move'),
-                label: l10n.shoppingMoveToCategory,
-                onTap: () => choose(ShoppingItemAction.move),
-              ),
-            ButleryListRow.danger(
-              key: const ValueKey('shopping-item-action-delete'),
-              label: l10n.commonDelete,
-              onTap: () => choose(ShoppingItemAction.delete),
+            ButlerySheetCard(
+              rows: [
+                if (hasOrigins)
+                  ButleryListRow(
+                    key: const ValueKey('shopping-item-action-origins'),
+                    label: l10n.shoppingShowOrigins,
+                    onTap: () => choose(ShoppingItemAction.showOrigins),
+                  ),
+                ButleryListRow(
+                  key: const ValueKey('shopping-item-action-edit'),
+                  label: l10n.commonEdit,
+                  onTap: () => choose(ShoppingItemAction.edit),
+                ),
+                if (canMove)
+                  ButleryListRow(
+                    key: const ValueKey('shopping-item-action-move'),
+                    label: l10n.shoppingMoveToCategory,
+                    onTap: () => choose(ShoppingItemAction.move),
+                  ),
+                ButleryListRow.danger(
+                  key: const ValueKey('shopping-item-action-delete'),
+                  label: l10n.commonDelete,
+                  onTap: () => choose(ShoppingItemAction.delete),
+                ),
+              ],
             ),
           ],
         ),

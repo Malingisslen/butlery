@@ -209,7 +209,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(sv.nutritionAmountSaveFailed), findsOneWidget);
 
-      await tester.tap(find.byType(IconButton).last);
+      // No × in the header (U-13): a tap on the dimmed page closes it.
+      await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
       await tester.tap(find.text(sv.nutritionEnterAmount));
       await tester.pumpAndSettle();

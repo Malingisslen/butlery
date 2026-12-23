@@ -125,7 +125,6 @@ class _EditGroupDialogState extends State<EditGroupDialog> {
             DialogHeader(
               title: context.l10n.socialEditGroup,
               icon: ButleryIcons.pencil,
-              onClose: () => Navigator.of(context).pop(),
             ),
 
             Flexible(

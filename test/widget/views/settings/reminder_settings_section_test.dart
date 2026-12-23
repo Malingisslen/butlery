@@ -275,7 +275,7 @@ void main() {
     await tester.tap(find.text(_sv.reminderTimeRow));
     await tester.pumpAndSettle();
     expect(find.byType(TimePickerDialog), findsOneWidget);
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text('Välj'));
     await tester.pumpAndSettle();
 
     expect(service.saves.single.hour, 9);

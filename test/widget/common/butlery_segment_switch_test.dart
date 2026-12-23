@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/widgets/common/butlery_segment_switch.dart';
+import 'package:butlery/widgets/common/navigation/underline_tabs.dart';
 
 import '../../infrastructure/helpers/widget_test_app.dart';
 
@@ -53,10 +54,11 @@ void main() {
 
     expect(picked, isEmpty);
     expect(
-      tester
-          .widget<SegmentedButton<String>>(find.byType(SegmentedButton<String>))
-          .onSelectionChanged,
-      isNull,
+      tester.widgetList<InkWell>(find.byType(InkWell)).map((w) => w.onTap),
+      [
+        null,
+        null,
+      ],
     );
   });
 
@@ -68,26 +70,37 @@ void main() {
     await tester.tap(find.text('Några'));
     await tester.pump();
     expect(picked, isEmpty);
-
-    final enabledHalf = tester.widget<SegmentedButton<String>>(
-      find.byType(SegmentedButton<String>),
+    expect(
+      tester
+          .widgetList<InkWell>(find.byType(InkWell))
+          .map((w) => w.onTap != null),
+      [true, false],
     );
-    expect(enabledHalf.segments.map((s) => s.enabled), [true, false]);
   });
 
-  testWidgets('at 200 % text the chip fallback respects both rules', (
+  testWidgets('it is underlined text tabs read as a radio group', (
     tester,
   ) async {
-    final picked = await pump(tester, disabled: {'b'}, textScale: 2.0);
+    final handle = tester.ensureSemantics();
+    await pump(tester, textScale: 2.0);
 
+    expect(find.byType(UnderlineTabs<String>), findsOneWidget);
     expect(find.byType(SegmentedButton<String>), findsNothing);
-    await tester.tap(find.text('Några'));
-    await tester.pump();
-    expect(picked, isEmpty);
-
-    final off = await pump(tester, enabled: false, textScale: 2.0);
-    await tester.tap(find.text('Några'));
-    await tester.pump();
-    expect(off, isEmpty);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Alla')),
+      matchesSemantics(
+        label: 'Alla',
+        isButton: true,
+        isInMutuallyExclusiveGroup: true,
+        hasCheckedState: true,
+        isChecked: true,
+        hasEnabledState: true,
+        isEnabled: true,
+        hasTapAction: true,
+        hasFocusAction: true,
+        isFocusable: true,
+      ),
+    );
+    handle.dispose();
   });
 }

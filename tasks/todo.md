@@ -372,3 +372,7 @@ lists are left as they are.
 # Aktiv plan (2026-12-23): receptsidan R-50 till R-62
 
 Se `tasks/receptsidan-r50-plan.md`.
+
+# Aktiv plan (2026-12-23): U-12 till U-24 gemensamma delar
+
+Se `tasks/dialoger-falt-plan.md`.

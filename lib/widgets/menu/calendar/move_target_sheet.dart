@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -41,18 +42,23 @@ Future<(DayOfWeek, MealSlot)?> showMoveTargetSheet(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    for (final day in DayOfWeek.values)
-                      for (final slot in MealSlot.values)
-                        if (!(plan?.hasBoxAt(day, slot) ?? false))
-                          ButleryItemRow(
-                            leading: ButleryIcon(
-                              ButleryIcons.utensils,
-                              color: cs.secondary,
-                            ),
-                            title: '${day.displayLabel} · ${slot.displayLabel}',
-                            onTap: () =>
-                                Navigator.of(sheetContext).pop((day, slot)),
-                          ),
+                    ButlerySheetCard(
+                      rows: [
+                        for (final day in DayOfWeek.values)
+                          for (final slot in MealSlot.values)
+                            if (!(plan?.hasBoxAt(day, slot) ?? false))
+                              ButleryItemRow(
+                                leading: ButleryIcon(
+                                  ButleryIcons.utensils,
+                                  color: cs.secondary,
+                                ),
+                                title:
+                                    '${day.displayLabel} · ${slot.displayLabel}',
+                                onTap: () =>
+                                    Navigator.of(sheetContext).pop((day, slot)),
+                              ),
+                      ],
+                    ),
                   ],
                 ),
               ),

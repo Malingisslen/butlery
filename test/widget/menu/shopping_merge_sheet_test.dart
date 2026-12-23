@@ -308,7 +308,7 @@ void main() {
     (
       'dark',
       AppTheme.darkTheme,
-      const Color(0xFF1E2E24),
+      const Color(0xFF0E1812),
       const Color(0xFFA9B2A0),
       const Color(0xFFDCA968),
     ),

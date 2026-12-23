@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/layout/word_fit.dart';
+import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
 
 class DiffVersion {
@@ -48,17 +49,25 @@ class DiffFieldRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionHeading(title),
         const SizedBox(height: AppDimensions.space8),
-        for (final v in versions)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppDimensions.space8),
-            child: isLargeText(context)
-                ? _stacked(context, v)
-                : _line(context, v),
-          ),
+        // The versions in one white card (U-24).
+        ButleryRowGroup(
+          onCard: true,
+          rows: [
+            for (final v in versions)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: AppDimensions.space12,
+                ),
+                child: isLargeText(context)
+                    ? _stacked(context, v)
+                    : _line(context, v),
+              ),
+          ],
+        ),
       ],
     );
   }

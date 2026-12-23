@@ -44,7 +44,7 @@ class SaffronSquareButton extends StatelessWidget {
       semanticLabel: semanticLabel,
       onPressed: onPressed,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
+        borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
       ),
       dimension: AppDimensions.minTouchTarget,
       busy: busy,

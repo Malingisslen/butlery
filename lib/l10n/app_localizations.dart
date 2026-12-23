@@ -29347,12 +29347,6 @@ abstract class AppLocalizations {
   /// BUT-643 nutrition values.
   ///
   /// In sv, this message translates to:
-  /// **'Stäng näringsvärden'**
-  String get a11yNutritionClose;
-
-  /// BUT-643 nutrition values.
-  ///
-  /// In sv, this message translates to:
   /// **'Per portion'**
   String get nutritionBasisPerPortion;
 
@@ -29810,12 +29804,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Ta bort hushållets val'**
   String get nutritionPickerClear;
-
-  /// BUT-643 nutrition values.
-  ///
-  /// In sv, this message translates to:
-  /// **'Stäng livsmedelsväljaren'**
-  String get a11yNutritionPickerClose;
 
   /// BUT-643 nutrition values.
   ///
@@ -38986,6 +38974,18 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{count, plural, =1{Lagat 1 gång} other{Lagat {count} ggr}}'**
   String recipeCookedTimesShort(int count);
+
+  /// The button of the date picker sheet, naming the chosen day
+  ///
+  /// In sv, this message translates to:
+  /// **'Välj {date}'**
+  String datePickerConfirm(String date);
+
+  /// The confirm button of the clock face
+  ///
+  /// In sv, this message translates to:
+  /// **'Välj'**
+  String get timePickerConfirm;
 }
 
 class _AppLocalizationsDelegate

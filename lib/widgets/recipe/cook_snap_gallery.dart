@@ -4,6 +4,7 @@ library;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
@@ -261,25 +262,29 @@ class _SnapThumbnail extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (isOwn)
-              ButleryItemRow(
-                leadingIcon: ButleryIcons.trash2,
-                danger: true,
-                title: context.l10n.cookSnapDelete,
-                onTap: () {
-                  Navigator.pop(context);
-                  onDelete();
-                },
-              )
-            else
-              ButleryItemRow(
-                leadingIcon: ButleryIcons.flag,
-                title: context.l10n.cookSnapReport,
-                onTap: () {
-                  Navigator.pop(context);
-                  onReport();
-                },
-              ),
+            ButlerySheetCard(
+              rows: [
+                if (isOwn)
+                  ButleryItemRow(
+                    leadingIcon: ButleryIcons.trash2,
+                    danger: true,
+                    title: context.l10n.cookSnapDelete,
+                    onTap: () {
+                      Navigator.pop(context);
+                      onDelete();
+                    },
+                  )
+                else
+                  ButleryItemRow(
+                    leadingIcon: ButleryIcons.flag,
+                    title: context.l10n.cookSnapReport,
+                    onTap: () {
+                      Navigator.pop(context);
+                      onReport();
+                    },
+                  ),
+              ],
+            ),
           ],
         ),
       ),

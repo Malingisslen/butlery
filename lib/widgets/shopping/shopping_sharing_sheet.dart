@@ -5,6 +5,7 @@
 // "Lämna listan".
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -308,35 +309,43 @@ class _ShoppingSharingSheetState extends State<ShoppingSharingSheet> {
           Flexible(
             child: ListView(
               shrinkWrap: true,
-              children: [for (final id in ids) _memberRow(id, cs)],
+              children: [
+                ButlerySheetCard(
+                  rows: [for (final id in ids) _memberRow(id, cs)],
+                ),
+              ],
             ),
           ),
-          if (_canManage)
-            ButleryItemRow(
-              key: const ValueKey('sharing-invite'),
-              title: l10n.listInviteHeading,
-              leadingIcon: ButleryIcons.userPlus,
-              showChevron: true,
-              enabled: !_busy,
-              onTap: _invite,
-            ),
-          if (_canLeave)
-            ButleryItemRow(
-              key: const ValueKey('sharing-leave'),
-              title: l10n.shoppingLeaveList,
-              leadingIcon: ButleryIcons.logOut,
-              danger: true,
-              enabled: !_busy,
-              onTap: () => ShoppingLeaveListAction.confirmAndLeave(
-                context,
-                widget.list,
-                // Closes this sheet once the question is answered yes, before
-                // the write lands: the read rule denies the list the instant
-                // it does, and popping earlier would take the confirm dialog's
-                // own context with it.
-                onConfirmed: () => Navigator.pop(context),
-              ),
-            ),
+          ButlerySheetCard(
+            rows: [
+              if (_canManage)
+                ButleryItemRow(
+                  key: const ValueKey('sharing-invite'),
+                  title: l10n.listInviteHeading,
+                  leadingIcon: ButleryIcons.userPlus,
+                  showChevron: true,
+                  enabled: !_busy,
+                  onTap: _invite,
+                ),
+              if (_canLeave)
+                ButleryItemRow(
+                  key: const ValueKey('sharing-leave'),
+                  title: l10n.shoppingLeaveList,
+                  leadingIcon: ButleryIcons.logOut,
+                  danger: true,
+                  enabled: !_busy,
+                  onTap: () => ShoppingLeaveListAction.confirmAndLeave(
+                    context,
+                    widget.list,
+                    // Closes this sheet once the question is answered yes, before
+                    // the write lands: the read rule denies the list the instant
+                    // it does, and popping earlier would take the confirm dialog's
+                    // own context with it.
+                    onConfirmed: () => Navigator.pop(context),
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );

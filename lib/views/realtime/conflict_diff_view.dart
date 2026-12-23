@@ -30,7 +30,6 @@
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/utils/stored_display_name.dart';
 import 'package:flutter/material.dart';
-import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 
@@ -275,8 +274,6 @@ class _ConflictDiffViewState extends State<ConflictDiffView> {
         ),
         const SizedBox(height: AppDimensions.space16),
         for (final field in _diff.changedFields) ...[
-          const ButleryDivider(),
-          const SizedBox(height: AppDimensions.space12),
           DiffFieldRow(
             title: conflictFieldLabel(l, field.fieldKey),
             emptyText: l.conflictDiffEmptyValue,

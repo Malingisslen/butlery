@@ -1,15 +1,21 @@
 // lib/widgets/common/menus/butlery_menu.dart
 //
-// The ⋯ menu on a card or a header, and the dropdown in a form. A view hands
+// The ⋯ menu on a card or a header, as a sheet, and the dropdown in a form
+// (butlery_dropdown.dart). A view hands
 // over the choices; the glyph, the touch target, the focus ring, the arrow
 // colours and the row layout are drawn here.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
+import 'package:butlery/theme/app_motion.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/theme/components/input_themes.dart';
 import 'package:butlery/widgets/common/butlery_control_focus.dart';
 import 'package:butlery/widgets/common/butlery_tap_target.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
@@ -17,9 +23,12 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/input/field_error_line.dart';
 import 'package:butlery/widgets/common/input/labeled_field.dart';
-import 'package:butlery/widgets/common/input/styled_input_borders.dart';
+import 'package:butlery/widgets/common/list/card_row.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 
 part 'butlery_menu_featured.dart';
+part 'butlery_menu_sheet.dart';
+part 'butlery_dropdown.dart';
 
 /// One choice in a [ButleryMenu].
 class ButleryMenuChoice<T> {
@@ -80,7 +89,25 @@ class ButleryMenuChoice<T> {
   final String? subtitle;
 }
 
-/// A button that opens a menu of [choices] and reports the one picked.
+/// Opens [choices] in a bottom sheet (U-14) and returns the value picked, or
+/// null when the sheet is closed without one. The rows sit in white cards,
+/// split where a choice asks for a divider. [semanticLabel] names the sheet
+/// for a screen reader; no title is drawn.
+Future<T?> showButleryMenuSheet<T>(
+  BuildContext context, {
+  required List<ButleryMenuChoice<T>> choices,
+  required String semanticLabel,
+}) {
+  return showButlerySheet<T>(
+    context: context,
+    builder: (_) => _MenuSheet<T>(
+      choices: choices,
+      semanticLabel: semanticLabel,
+    ),
+  );
+}
+
+/// A button that opens a sheet of [choices] and reports the one picked.
 class ButleryMenu<T> extends StatelessWidget {
   const ButleryMenu({
     required this.choices,
@@ -114,9 +141,18 @@ class ButleryMenu<T> extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
   final ButtonStyle? style;
 
+  Future<void> _open(BuildContext context) async {
+    if (choices.isEmpty) return;
+    final picked = await showButleryMenuSheet<T>(
+      context,
+      choices: choices,
+      semanticLabel: semanticLabel,
+    );
+    if (picked != null && context.mounted) onSelected(picked);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     assert(
       choices
           .where((c) => c.featured)
@@ -129,78 +165,24 @@ class ButleryMenu<T> extends StatelessWidget {
           ),
       'a featured choice is a plain enabled button',
     );
+    final child = this.child;
+    if (child != null) {
+      return Tooltip(
+        message: semanticLabel,
+        child: PressFill(
+          surface: PressSurface.base,
+          child: InkWell(onTap: () => _open(context), child: child),
+        ),
+      );
+    }
     return PressFill(
       surface: PressSurface.base,
-      child: PopupMenuButton<T>(
+      child: IconButton(
         tooltip: semanticLabel,
         padding: padding ?? const EdgeInsets.all(AppDimensions.space8),
         style: style,
-        icon:
-            iconWidget ??
-            (child == null ? ButleryIcon(icon, color: iconColor) : null),
-        onSelected: onSelected,
-        itemBuilder: (context) => [
-          if (choices.any((c) => c.featured))
-            _FeaturedRow<T>(choices: choices.where((c) => c.featured).toList()),
-          for (final c in choices.where((c) => !c.featured)) ...[
-            if (c.dividerBefore) const PopupMenuDivider(),
-            ButleryMenuItem<T>(
-              key: c.itemKey,
-              value: c.value,
-              enabled: c.enabled,
-              child: Row(
-                children: [
-                  if (c.icon != null) ...[
-                    ButleryIcon(
-                      c.icon!,
-                      color: c.danger
-                          ? cs.error
-                          : c.iconColor ?? (c.selected ? cs.onSurface : null),
-                    ),
-                    const SizedBox(width: AppDimensions.space8),
-                  ],
-                  Flexible(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          c.label,
-                          style: AppTextStyles.bodyMedium.copyWith(
-                            color: !c.enabled
-                                ? AppModeColors.textDisabled(cs.brightness)
-                                : c.danger
-                                ? cs.error
-                                : null,
-                            fontFeatures: c.tabularFigures
-                                ? const [FontFeature.tabularFigures()]
-                                : null,
-                          ),
-                        ),
-                        if (c.subtitle != null)
-                          Text(
-                            c.subtitle!,
-                            style: AppTextStyles.captionBase.copyWith(
-                              color: cs.onSurfaceVariant,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  if (c.trailingIcon != null) ...[
-                    const SizedBox(width: AppDimensions.space8),
-                    ButleryIcon(
-                      c.trailingIcon!,
-                      size: AppDimensions.iconSizeM,
-                      color: cs.onSurface,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ],
-        child: child,
+        icon: iconWidget ?? ButleryIcon(icon, color: iconColor),
+        onPressed: () => _open(context),
       ),
     );
   }
@@ -244,125 +226,6 @@ class ButleryDropdownOption<T> {
   /// A glyph before the label, as the eye, pencil or crown of a permission.
   final IconData? icon;
   final Color? iconColor;
-}
-
-/// A form field that picks one of [options]. The stored value and the options
-/// must come from one read: the framework re-checks that they match on every
-/// build.
-class ButleryDropdown<T> extends StatelessWidget {
-  const ButleryDropdown({
-    required this.options,
-    required this.value,
-    required this.onChanged,
-    required this.semanticLabel,
-    this.hint,
-    this.label,
-    this.validator,
-    this.autovalidateMode,
-    this.errorText,
-    this.dense = false,
-    this.square = false,
-    this.closedShowsSubtitle = false,
-    super.key,
-  });
-
-  final List<ButleryDropdownOption<T>> options;
-  final T? value;
-
-  /// Null disables the field.
-  final ValueChanged<T>? onChanged;
-  final String? hint;
-
-  /// The visible label above the box, drawn as a text field's is.
-  final String? label;
-
-  /// Runs inside a Form, as a text field's validator does.
-  final String? Function(T?)? validator;
-  final AutovalidateMode? autovalidateMode;
-
-  /// An error set from outside the Form, in the error line under the box.
-  final String? errorText;
-
-  /// A tighter box, for a field inside a card or a rule row.
-  final bool dense;
-
-  /// Square corners and a hairline edge, as the onboarding screens draw it.
-  final bool square;
-
-  /// The closed field shows the second line too, for a choice that is
-  /// recognised by it, such as a list by its item count.
-  final bool closedShowsSubtitle;
-
-  /// Names the field for a screen reader, since the chosen value alone does
-  /// not.
-  final String semanticLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final borders = square
-        ? styledInputBorders(context, square: true, showWarning: false)
-        : null;
-    final field = PressFill(
-      surface: PressSurface.base,
-      child: DropdownButtonFormField<T>(
-        // initialValue is read once; a new value rebuilds the field.
-        key: ValueKey<T?>(value),
-        initialValue: value,
-        isExpanded: true,
-        // A closed field with a second line needs more than the dense
-        // button height.
-        isDense:
-            !(closedShowsSubtitle && options.any((o) => o.subtitle != null)),
-        // Null lets an option with a second line take the height it needs.
-        itemHeight: options.any((o) => o.subtitle != null)
-            ? null
-            : kMinInteractiveDimension,
-        icon: const ButleryIcon(ButleryIcons.chevronDown),
-        iconEnabledColor: cs.onSurfaceVariant,
-        iconDisabledColor: AppModeColors.textDisabled(cs.brightness),
-        hint: hint == null ? null : Text(hint!),
-        style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurface),
-        validator: validator,
-        autovalidateMode: autovalidateMode,
-        errorBuilder: FieldErrorLine.builder,
-        decoration: InputDecoration(
-          isDense: dense,
-          border: borders?.base,
-          enabledBorder: borders?.resting,
-          focusedBorder: borders?.resting,
-          errorBorder: borders?.error,
-          focusedErrorBorder: borders?.error,
-          disabledBorder: borders?.disabled,
-          error: errorText == null || validator != null
-              ? null
-              : FieldErrorLine(errorText!),
-        ),
-        // The closed field shows one line; the second line is for the menu.
-        selectedItemBuilder: (context) => [
-          for (final o in options)
-            _OptionRow(option: o, compact: !closedShowsSubtitle),
-        ],
-        items: [
-          for (final o in options)
-            DropdownMenuItem<T>(
-              value: o.value,
-              enabled: !o.header,
-              child: _OptionRow(option: o),
-            ),
-        ],
-        onChanged: onChanged == null
-            ? null
-            : (v) {
-                if (v != null) onChanged!(v);
-              },
-      ),
-    );
-    return Semantics(
-      label: semanticLabel,
-      child: label == null ? field : LabeledField(label: label, child: field),
-    );
-  }
 }
 
 class _OptionRow<T> extends StatelessWidget {

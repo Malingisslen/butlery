@@ -186,7 +186,7 @@ void main() {
         final handle = tester.ensureSemantics();
         await tester.pump();
         final stop = find.descendant(
-          of: find.byType(PopupMenuButton<int>),
+          of: find.byType(ButleryMenu<int>),
           matching: find.byType(IconButton),
         );
         expect(announcedLines(tester, stop), ['Fler åtgärder']);
@@ -202,7 +202,12 @@ void main() {
         await tester.pumpAndSettle();
 
         final menuStyle = tester
-            .widget<PopupMenuButton<int>>(find.byType(PopupMenuButton<int>))
+            .widget<IconButton>(
+              find.descendant(
+                of: find.byType(ButleryMenu<int>),
+                matching: find.byType(IconButton),
+              ),
+            )
             .style!;
         expect(
           menuStyle.overlayColor!.resolve({WidgetState.pressed}),

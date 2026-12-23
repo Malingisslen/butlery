@@ -1,7 +1,7 @@
 // lib/widgets/common/buttons/square_button_style.dart
 //
-// The onboarding button: square corners and a taller box; the outlined one
-// takes an ink edge. A disabled outlined
+// The onboarding button: the outlined one takes an ink edge. Height and
+// corners are every button's (U-18). A disabled outlined
 // button keeps the theme's disabled edge.
 library;
 
@@ -14,10 +14,14 @@ ButtonStyle squareButtonStyle(ThemeData theme, {required bool filled}) {
   final themeSide = theme.outlinedButtonTheme.style?.side;
   return ButtonStyle(
     shape: const WidgetStatePropertyAll<OutlinedBorder>(
-      RoundedRectangleBorder(),
+      RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(
+          Radius.circular(AppDimensions.radiusButton),
+        ),
+      ),
     ),
     minimumSize: const WidgetStatePropertyAll(
-      Size(0, AppDimensions.buttonHeight),
+      Size(0, AppDimensions.buttonVisualHeight),
     ),
     textStyle: WidgetStatePropertyAll(AppTextStyles.labelLarge),
     side: filled
