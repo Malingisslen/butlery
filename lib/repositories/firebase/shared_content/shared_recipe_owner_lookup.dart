@@ -8,11 +8,11 @@ typedef OwnRecipeShare = ({
 });
 
 /// Finds the share rows a user made of their own recipe and unions their
-/// recipients: every share writes its own row, so one recipe can have several.
+/// recipients: one recipe can have several.
 ///
-/// Two writers produce these rows and they spell the recipe key differently:
-/// the share repository writes `originalRecipeId`, `RecipeSharingManager`
-/// writes `recipeId`. Both are read, as `removeRecipientsFromOwnShares` does.
+/// The share repository writes the recipe key as `originalRecipeId`. Rows from
+/// before BUT-2649 can carry it as `recipeId`, so both are read, as
+/// `removeRecipientsFromOwnShares` does.
 /// The filter on `sharedByUserId` is the signed-in user, never a parameter, so
 /// the query is the one `firestore.rules` allows the sharer to list.
 class SharedRecipeOwnerLookup {

@@ -208,6 +208,16 @@ class SocialRecipeCoordinator extends BaseService with UserContextMixin {
     permission,
   );
 
+  /// The share the friend and group pages make: through the groups when any is
+  /// picked, so it can be revoked as a group share, otherwise to the friends.
+  Future<bool> shareRecipeForReading({
+    required String recipeId,
+    required List<String> friendIds,
+    required List<String> groupIds,
+  }) => groupIds.isEmpty
+      ? shareRecipeWithFriends(recipeId: recipeId, friendIds: friendIds)
+      : shareRecipeWithGroups(recipeId, groupIds, ResourcePermission.read);
+
   Future<bool> unshareRecipe(String recipeId) async =>
       await _sharingService.unshareRecipe(recipeId);
   Future<bool> canEditRecipe(String recipeId, String userId) async =>

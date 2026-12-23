@@ -152,9 +152,8 @@ class FirebaseSharedRecipeRepository
   /// lifts five scalars off the source recipe, and `toFirestore` emits
   /// `recipeTitle`, `recipeImageUrl`, `recipePortions`, `recipeTimeMinutes` and
   /// `recipeDescription`. The one URL among them, `recipeImageUrl`, is never
-  /// passed to a launcher by any reader of this collection — see the note on
-  /// `sanitizeSharedRecipeText`, which owns that claim for both writers. So
-  /// there is no link vector here; this is hygiene, not a hole.
+  /// passed to a launcher by any reader of this collection. So there is no link
+  /// vector here; this is hygiene, not a hole.
   ///
   /// That is a claim about the WRITE. On the read side a legacy V1
   /// `recipeSnapshot` would deserialize a `sourceUrl` that `contentSnapshot`
@@ -239,7 +238,7 @@ class FirebaseSharedRecipeRepository
 
     // BUT-1132: idempotent share — check for existing shared_recipes doc with
     // same (sharedByUserId, originalRecipeId). If found, reuse + addMember new
-    // recipients (addMember is idempotent at member-doc level via .set()).
+    // recipients (addMember leaves an existing member's row alone).
     final existingQuery = await getCollectionRef()
         .where('sharedByUserId', isEqualTo: sharedRecipe.sharedByUserId)
         .where('originalRecipeId', isEqualTo: sharedRecipe.originalRecipeId)
@@ -404,9 +403,8 @@ class FirebaseSharedRecipeRepository
   /// [recipeId], so a person whose access was revoked loses the card in
   /// "Delat med mig" as well as the recipe (BUT-1815).
   ///
-  /// Two queries because the two writers spell the recipe key differently:
-  /// this repository writes `originalRecipeId`, `RecipeSharingManager` writes
-  /// `recipeId`. Only the sharer's own rows are touched, which is all
+  /// Two queries because rows from before BUT-2649 can carry the recipe key as
+  /// `recipeId`, where this repository writes `originalRecipeId`. Only the sharer's own rows are touched, which is all
   /// `firestore.rules` lets a client update. Rows another sender made when
   /// re-sharing stay as they are.
   Future<void> removeRecipientsFromOwnShares({

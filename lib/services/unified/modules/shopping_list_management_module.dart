@@ -56,8 +56,7 @@ class ShoppingListManagementModule {
       // Save to repository
       final savedList = await repository.create(newList);
 
-      // Add to lists array
-      lists.add(savedList);
+      _addUnlessPresent(savedList);
       notifyListeners();
 
       return savedList.id;
@@ -69,6 +68,12 @@ class ShoppingListManagementModule {
       AppLogger.error('Failed to create personal list', e);
       return null;
     }
+  }
+
+  /// The live stream can deliver a new list before its create has returned, and
+  /// a second row for it stood in the list picker (BUT-2643).
+  void _addUnlessPresent(UnifiedShoppingList list) {
+    if (!lists.any((l) => l.id == list.id)) lists.add(list);
   }
 
   /// Creates a collaborative list with only the owner seated. Nobody is put on
@@ -114,8 +119,7 @@ class ShoppingListManagementModule {
       // Save to Firebase repository
       final savedList = await repository.create(newList);
 
-      // Add to local lists array
-      lists.add(savedList);
+      _addUnlessPresent(savedList);
       notifyListeners();
 
       AppLogger.success('Created collaborative list: ${savedList.name}');

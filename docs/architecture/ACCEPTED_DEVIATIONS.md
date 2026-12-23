@@ -8940,3 +8940,16 @@ först": at least 14 reads per removed photo, and photos removed offline are del
 **Not done:** narrowing the marks' read rule to the person themselves, which first needs a check of what lists the marks for menus and shopping lists.
 
 **Rejected:** a fixed recipe id made from the user and the share. `users/{uid}/trash` refuses a second row under the same id, so a copy saved again after a delete could not be deleted until the first row was gone.
+
+
+## A recipe shared from a friend's or a group's page takes the ordinary share path (BUT-2649, 2026-12-22, default taken, awaiting Malin)
+
+SUPERSEDES, in the BUT-1797 entry, `_grantAccessOnReshare` and its "Members already present keep the permission they hold", and, for recipes shared from a friend's or a group's page, BUT-1812's "one row per share" (Malin 2026-08-16).
+
+`RecipeSharingManager` no longer writes `shared_content`; the coordinator does, as from the ordinary share dialog. Its row had no `members/{uid}` rows, so the recipient could neither list nor open the share.
+
+**What follows.** Sharing the same recipe again reuses the sharer's own row. New recipients read the recipe where this path made them editors; an existing editor who gets the recipe again as "read" stays an editor (`SocialRecipeSharingService`). Any other existing permission is replaced by the new share's.
+
+**Cost.** `firestore.rules` wants 3 s between two new rows, so several new recipes shared at once take about 3 s each. The old path was refused there too and reported success.
+
+**Not accepted, open as BUT-2651.** The ordinary share turns the owner's own recipe document into a shared one, so its readers can read the owner's rating, own tag names, heirloom note and the corrections BUT-2607 keeps for the owner. That was so from the ordinary dialog before this change, and now also from these two pages. "Samarbete" moves those fields away, but the owner's own view does not read them back meanwhile, so doing the same here would hide them from the owner.
