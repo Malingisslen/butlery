@@ -52,16 +52,22 @@ abstract final class PostTextCleaner {
     return _wordSign.hasMatch(cleaned) ? cleaned : title.trim();
   }
 
-  static final _picture = RegExp(
-    r'\p{Extended_Pictographic}|\p{Regional_Indicator}|\p{Emoji_Modifier}',
-    unicode: true,
-  );
+  // Written out as ranges: the analyzer in CI calls the emoji properties
+  // (\p{Extended_Pictographic}) an invalid expression.
+  static const _pictures =
+      r'\u{1F000}-\u{1F1E5}\u{1F200}-\u{1FAFF}\u{2600}-\u{27BF}'
+      r'\u{2B00}-\u{2BFF}\u{2300}-\u{23FF}\u{2194}-\u{21AA}\u{25AA}\u{25AB}'
+      r'\u{25B6}\u{25C0}\u{25FB}-\u{25FE}\u{203C}\u{2049}\u{2122}\u{2139}'
+      r'\u{3030}\u{303D}\u{3297}\u{3299}\u{A9}\u{AE}';
+  static const _flags = r'\u{1F1E6}-\u{1F1FF}';
+
+  static final _picture = RegExp('[$_pictures$_flags]', unicode: true);
 
   static final _emptyBrackets = RegExp(r'\(\s*\)|\[\s*\]');
 
   // What turns "3" into a keycap picture, among others: the "3" is kept.
   static final _pictureJoiner = RegExp(r'[\uFE0F\u200D\u20E3]');
-  static final _drawing = RegExp(r'\p{Extended_Pictographic}', unicode: true);
+  static final _drawing = RegExp('[$_pictures]', unicode: true);
   static final _danglingSigns = RegExp(r'^[\s|•·–—-]+|[\s|•·–—-]+$');
 
   static final _letterOrDigit = RegExp(r'[\p{L}\p{N}]', unicode: true);
