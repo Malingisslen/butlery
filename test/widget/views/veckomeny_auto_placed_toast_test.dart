@@ -17,6 +17,7 @@ import 'package:provider/provider.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/services/menu/dish_shortfall.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
@@ -203,6 +204,33 @@ void main() {
     expect(text(_sv.menuAutoPlacedPartialToast(2, 5)), findsOneWidget);
     expect(text(_sv.menuAutoPlacedToast(3)), findsNothing);
   });
+
+  for (final (boxes, line) in [
+    (0, _sv.menuAutoPlacedPartialToast(2, 5)),
+    (2, '${_sv.menuAutoPlacedWithBoxesToast(2, 2)}.'),
+  ]) {
+    testWidgets('fewer dinners found, $boxes boxes: the receipt says what kept '
+        'the others out', (tester) async {
+      when(() => vm.lastStockLunchCount).thenReturn(boxes);
+      await announce(
+        tester,
+        placed: 2,
+        partial: const MenuPartialOutcome(
+          found: 2,
+          requested: 5,
+          missing: [],
+          why: DishShortfall(unsafe: 4),
+        ),
+      );
+
+      expect(
+        text(
+          '$line Varför inte fler? 4 passar inte säkert allergier och kost.',
+        ),
+        findsOneWidget,
+      );
+    });
+  }
 
   group('Ångra after the automatic placement', () {
     testWidgets('the receipt carries Ångra and no Ändra', (tester) async {

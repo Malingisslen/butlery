@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
-import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/menu/dish_shortfall.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
@@ -18,7 +18,7 @@ import '../../infrastructure/factories/recipe_factory.dart';
 void main() {
   Future<DishSheetResult?> open(
     WidgetTester tester,
-    Future<List<Recipe>> Function() load,
+    Future<SwapOffer> Function() load,
   ) async {
     DishSheetResult? result;
     await tester.pumpWidget(
@@ -70,7 +70,7 @@ void main() {
                   title: 'Soppa',
                   subtitle: 'Mån · Middag · 3 äter',
                   showWhoEats: false,
-                  loadSuggestions: () async => [pasta],
+                  loadSuggestions: () async => SwapOffer([pasta]),
                 ),
               ),
               child: const Text('open'),
@@ -102,7 +102,7 @@ void main() {
   testWidgets('offers Visa receptet, Flytta and Ta bort, each as its own row', (
     tester,
   ) async {
-    await open(tester, () async => []);
+    await open(tester, () async => const SwapOffer([]));
 
     expect(find.text('Visa receptet'), findsOneWidget);
     expect(find.text('Flytta'), findsOneWidget);
@@ -136,7 +136,7 @@ void main() {
                   showWhoEats: false,
                   allergenLine: const Text('Innehåller nötter'),
                   swapBackTitle: 'Pasta',
-                  loadSuggestions: () async => const [],
+                  loadSuggestions: () async => const SwapOffer([]),
                 ),
               ),
               child: const Text('open'),
@@ -153,5 +153,55 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(result?.action, DishAction.swapBack);
+  });
+
+  testWidgets('few suggestions say how many recipes each demand kept out', (
+    tester,
+  ) async {
+    final pasta = RecipeFactory.build(id: 'pasta', title: 'Pasta');
+    await open(
+      tester,
+      () async => SwapOffer(
+        [pasta],
+        shortfall: const DishShortfall(unsafe: 15, offWish: 6, inWeek: 2),
+      ),
+    );
+
+    expect(find.text('Pasta'), findsOneWidget);
+    expect(
+      find.text(
+        'Varför inte fler? 15 passar inte säkert allergier och kost, '
+        '6 följer inte önskemålet och 2 finns redan i veckan.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('no suggestion and nothing kept out says there are no more '
+      'recipes', (tester) async {
+    await open(
+      tester,
+      () async => const SwapOffer([], shortfall: DishShortfall()),
+    );
+
+    expect(
+      find.text('Du har inte fler recept för den här måltiden.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a full list says nothing about more', (tester) async {
+    await open(tester, () async => const SwapOffer([]));
+
+    expect(find.byKey(const ValueKey('dish-sheet-why-few')), findsNothing);
+  });
+
+  testWidgets('a pool that cannot be read is not called a lack of recipes', (
+    tester,
+  ) async {
+    await open(tester, () async => throw StateError('offline'));
+
+    expect(find.text('Förslagen kunde inte läsas.'), findsOneWidget);
+    expect(find.text('Sök bland alla recept'), findsOneWidget);
   });
 }

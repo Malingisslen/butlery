@@ -45,6 +45,10 @@ class MenuPoolStats {
   /// household exists).
   final int hiddenByAllergenFilter;
 
+  /// The recipes behind [hiddenByAllergenFilter], so a short suggestion can say
+  /// how many of them were for the meal in question.
+  final List<Recipe> hiddenRecipes;
+
   /// Recipes that stayed in the pool despite an UNKNOWN effective status for
   /// a tracked allergen — the `includeUnknownInMenu` soft path. The UI marks
   /// these with an "allergener okända" chip.
@@ -55,6 +59,7 @@ class MenuPoolStats {
 
   const MenuPoolStats({
     required this.hiddenByAllergenFilter,
+    this.hiddenRecipes = const [],
     required this.unknownSoftRecipeIds,
     required this.prefSource,
   });
@@ -70,8 +75,14 @@ class MenuPoolStats {
 /// message (errorNoRecipesAvailable), kept apart from "Inga recept matchar",
 /// which is a library with recipes where none matched.
 class MenuNoRecipesException implements Exception {
-  const MenuNoRecipesException();
+  const MenuNoRecipesException({this.allHidden = false});
+
+  /// The library has recipes and the allergen and diet filter took them all,
+  /// so asking for more recipes would be the wrong answer.
+  final bool allHidden;
 
   @override
-  String toString() => AppLocale.current.errorNoRecipesAvailable;
+  String toString() => allHidden
+      ? AppLocale.current.errorAllRecipesHidden
+      : AppLocale.current.errorNoRecipesAvailable;
 }

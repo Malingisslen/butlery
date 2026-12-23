@@ -177,7 +177,10 @@ class MenuGenerator {
   /// P6-U01: how many recipes the last [generateMenuFromPrompt] could choose
   /// from (the allergen-safe pool), so a result with no matches can say
   /// "bland dina 84 recept".
-  int lastPoolSize = 0;
+  int get lastPoolSize => lastPool.length;
+
+  /// The recipes behind [lastPoolSize].
+  List<Recipe> lastPool = const [];
 
   /// True when the last generation, re-shuffle or swap could not read the
   /// earlier weeks, so it ran without the repeat down-weighting. A new
@@ -240,7 +243,7 @@ class MenuGenerator {
       _userService,
       presentMemberIds,
     );
-    final beforeCount = recipes.length;
+    final before = recipes;
     final unknownSoft = <String>{};
     if (filterByAllergens) {
       final safe = MenuPoolPrefs.filterByPrefs(
@@ -267,8 +270,14 @@ class MenuGenerator {
       recipes = MenuPoolPrefs.filterByPrefs(recipes, prefs, allergens: false);
     }
     if (isCancelled?.call() ?? false) return recipes;
+    final left = {for (final r in recipes) r.id};
+    final hidden = [
+      for (final r in before)
+        if (!left.contains(r.id)) r,
+    ];
     lastPoolStats = MenuPoolStats(
-      hiddenByAllergenFilter: beforeCount - recipes.length,
+      hiddenByAllergenFilter: hidden.length,
+      hiddenRecipes: hidden,
       unknownSoftRecipeIds: unknownSoft,
       prefSource: prefSource,
     );
@@ -345,9 +354,11 @@ class MenuGenerator {
       admitByChoice: admitByChoice && scope != null,
     );
     _stopIfCancelled(isCancelled);
-    lastPoolSize = available.length;
+    lastPool = available;
     if (available.isEmpty) {
-      throw const MenuNoRecipesException();
+      throw MenuNoRecipesException(
+        allHidden: lastPoolStats?.hiddenRecipes.isNotEmpty ?? false,
+      );
     }
 
     final pool = PromptKeywordFilter.apply(prompt, available);
