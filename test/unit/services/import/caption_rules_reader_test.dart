@@ -163,6 +163,23 @@ void main() {
     );
   });
 
+  test('a re-read of a post drops the emojis from its title', () async {
+    const text =
+        'Krämig pasta ⭐\nIngredienser:\n2 dl grädde\n400 g pasta\n'
+        'Gör så här:\nKoka pastan.';
+    Future<String?> title(Map<String, dynamic>? options) async =>
+        (await TextImportStrategy().import(
+          text,
+          options: options,
+        )).recipe?.title;
+
+    expect(
+      await title({TextImportStrategy.postTextOption: true}),
+      'Krämig pasta',
+    );
+    expect(await title(null), contains('⭐'));
+  });
+
   group('holdsRecipe', () {
     Recipe recipeWith(List<String> ingredients, List<String> steps) =>
         Recipe.personal(
@@ -206,5 +223,50 @@ void main() {
         isFalse,
       );
     });
+  });
+
+  test('a blog text around a recipe adds no ingredient and no step', () async {
+    final recipe = await CaptionRulesReader().read(
+      '''
+One pot pasta med korv ⭐
+
+Hej och välkomna! Idag lagar jag en av familjens favoriter.
+
+Recept
+4 portioner
+
+400 g pasta
+2 dl grädde
+1 st lök
+
+Gör så här:
+Skala och hacka löken.
+Knåda ihop resten.
+Servera med parmesan.
+
+Vad är din favoritpasta?
+\uFFFD
+Jag heter Anna och lagar mat för hela familjen varje vecka.
+© 2026 Testkocken. All rights reserved.''',
+      artefactType: SourceArtefactType.tiktokCaption,
+      sourceUrl: 'https://www.tiktok.com/@t/video/1',
+    );
+    expect(recipe?.title, 'One pot pasta med korv');
+    expect(recipe?.ingredients, ['400 g pasta', '2 dl grädde', '1 st lök']);
+    expect(recipe?.instructions, [
+      'Skala och hacka löken.',
+      'Knåda ihop resten.',
+      'Servera med parmesan.',
+    ]);
+  });
+
+  test('a list under a question keeps the foods without an amount', () async {
+    final recipe = await CaptionRulesReader().read(
+      'Pancakes\nWhat you need?\n3 eggs\nMilk\nSalt\nInstructions:\n'
+      'Whisk everything together.\nFry in butter.',
+      artefactType: SourceArtefactType.instagramCaption,
+      sourceUrl: 'https://www.instagram.com/p/x/',
+    );
+    expect(recipe?.ingredients.join(' ').toLowerCase(), contains('milk'));
   });
 }

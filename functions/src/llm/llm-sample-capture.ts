@@ -55,7 +55,7 @@ export function resetSampleCaptureCacheForTest(): void {
 }
 
 export interface LlmSampleInput {
-  /** 'extract' | 'enhance' | 'spoken' | 'ingredientLines' | 'ocr' | 'shadow'. */
+  /** 'extract' | 'enhance' | 'spoken' | 'post' | 'ingredientLines' | 'ocr' | 'shadow'. */
   mode: string;
   /** 'text' (URL/scrape/transcript) or 'image' (OCR — bytes NOT stored). */
   inputKind: "text" | "image";

@@ -1,90 +1,19 @@
 // lib/services/notifications/modules/notification_content_manager.dart
 
 import 'package:clock/clock.dart';
-import 'dart:math';
 import 'package:butlery/services/notifications/notification_translations.dart';
 import 'package:butlery/services/notifications/notification_types.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 
-/// Specialized notification content generation and management module providing comprehensive message creation capabilities.
-/// This focused module implements sophisticated notification content generation following Single Responsibility Principle,
-/// handling all aspects of notification message creation, template management, and content formatting. It provides
-/// comprehensive content generation capabilities including localized messaging, dynamic variable substitution,
-/// and intelligent content optimization for enhanced user engagement through personalized notifications.
-/// **Single Responsibility Focus:**
-/// This module exclusively handles notification content generation responsibilities:
-/// - **Unique ID Generation**: Sophisticated notification identifier creation ensuring proper deduplication and tracking
-/// - **Template Management**: Advanced template processing with dynamic variable substitution and localization support
-/// - **Batch Content Building**: Intelligent batched notification content generation optimizing delivery efficiency
-/// - **Digest Generation**: Comprehensive digest content creation providing curated activity summaries
-/// - **Message Localization**: Swedish and English message formatting with cultural cooking terminology integration
-/// **What This Module Does NOT Handle:**
-/// - FCM token management and message delivery (handled by FCMTokenManager and FCMService)
-/// - User preferences and quiet hours (handled by NotificationPreferenceManager)
-/// - Offline queuing and retry logic (handled by NotificationOfflineManager)
-/// - Delivery analytics and tracking (handled by NotificationAnalyticsManager)
-/// **Content Generation Features:**
-/// - Advanced template engine supporting complex variable substitution and conditional content
-/// - Comprehensive localization system with Swedish cooking terminology and cultural references
-/// - Dynamic content optimization based on user engagement patterns and preferences
-/// - Intelligent digest generation providing meaningful activity summaries and recommendations
-/// - Rich content support including recipe previews, cooking tips, and social engagement elements
-/// **Template System Capabilities:**
-/// - Multi-variable substitution with nested object support for complex content generation
-/// - Conditional content rendering based on user context and notification parameters
-/// - Fallback content strategies ensuring graceful handling of missing template variables
-/// - Content length optimization for different notification delivery channels and platforms
-/// - Swedish cultural cooking terminology integration for authentic user experience
-/// **Usage Examples:**
-/// ```dart
-/// final contentManager = NotificationContentManager(userId: currentUserId);
-/// // Generate unique notification ID
-/// final notificationId = contentManager.generateNotificationId(targetUserId, strategy);
-/// // Create personalized notification content
-/// final content = await contentManager.createNotificationContent(
-///   strategy: recipeSharedStrategy,
-///   variables: {
-///     'senderName': 'Anna',
-///     'recipeTitle': 'Köttbullar med gräddsås',
-///   },
-/// );
-/// // Generate digest content
-/// final digest = await contentManager.generateDigestContent(activityData);
-/// ```
+/// Fills in a notification's title and body, in every language the app has.
 class NotificationContentManager {
-  static final Random _secureRandom = Random.secure();
   final String _userId;
 
   NotificationContentManager({
     required String userId,
   }) : _userId = userId;
-
-  /// Generate unique notification ID
-  /// Creates unique identifiers using strategy category, user ID, timestamp, and random number
-  /// to ensure no duplicate notifications and enable proper deduplication
-  String generateNotificationId(
-    String targetUserId,
-    NotificationStrategy strategy,
-  ) {
-    try {
-      final timestamp = DateTime.now().millisecondsSinceEpoch;
-      // Wider random domain so two calls in the same millisecond don't
-      // collide on the random suffix — nextInt(1000) gave a 1/1000
-      // collision per same-ms pair, which fast CI runners hit reliably.
-      final random = _secureRandom.nextInt(1000000000);
-      final id =
-          '${strategy.category.name}_${targetUserId}_${timestamp}_$random';
-
-      AppLogger.debug('🔔 Generated notification ID: $id');
-      return id;
-    } catch (e) {
-      AppLogger.error('❌ Failed to generate notification ID', e);
-      // Fallback to simple timestamp-based ID
-      return 'fallback_${targetUserId}_${DateTime.now().millisecondsSinceEpoch}';
-    }
-  }
 
   /// Create notification content from strategy with variable substitution
   /// Main entry point for creating notification content
@@ -264,55 +193,6 @@ class NotificationContentManager {
     }
   }
 
-  /// Build digest content from activity list
-  /// Creates summary content for digest notifications that aggregate
-  /// multiple activities over a longer time period
-  Map<String, String> buildDigestContent(
-    List<Map<String, String>> activityList,
-    NotificationStrategy strategy,
-  ) {
-    try {
-      AppLogger.info(
-        '🔔 Building digest content for ${activityList.length} activities',
-      );
-
-      final l = AppLocale.current;
-      if (activityList.isEmpty) {
-        return {
-          'title': l.notificationTitleDailySummary,
-          'body': l.notificationBodyNoActivityToday,
-          'count': '0',
-          'summary': l.notificationBodyNoActivityToReport,
-        };
-      }
-
-      final categoryCount = <String, int>{};
-      for (final activity in activityList) {
-        final category = activity['category'] ?? 'unknown';
-        categoryCount[category] = (categoryCount[category] ?? 0) + 1;
-      }
-
-      final digestContent = _generateDigestSummary(
-        categoryCount,
-        activityList.length,
-      );
-
-      AppLogger.success(
-        '✅ Created digest content with ${activityList.length} activities',
-      );
-      return digestContent;
-    } catch (e) {
-      AppLogger.error('❌ Failed to build digest content', e);
-      final l = AppLocale.current;
-      return {
-        'title': l.notificationTitleDailySummary,
-        'body': l.notificationBodyProblemLoadingActivities,
-        'count': activityList.length.toString(),
-        'summary': l.notificationBodyCouldNotCreateSummary,
-      };
-    }
-  }
-
   /// Substitute variables in template strings
   String _substituteVariables(String template, Map<String, String> variables) {
     String result = template;
@@ -404,42 +284,5 @@ class NotificationContentManager {
           ),
         ];
     }
-  }
-
-  /// Generate digest summary from category counts
-  Map<String, String> _generateDigestSummary(
-    Map<String, int> categoryCount,
-    int totalCount,
-  ) {
-    final l = AppLocale.current;
-    final summaryParts = <String>[];
-
-    categoryCount.forEach((category, itemCount) {
-      switch (category) {
-        case 'recipes':
-          summaryParts.add(l.notificationDigestRecipes(itemCount));
-          break;
-        case 'friends':
-          summaryParts.add(l.notificationDigestFriendActivities(itemCount));
-          break;
-        case 'shopping':
-          summaryParts.add(l.notificationDigestShoppingLists(itemCount));
-          break;
-        case 'collaboration':
-          summaryParts.add(l.notificationDigestCollaborations(itemCount));
-          break;
-        default:
-          summaryParts.add('$itemCount $category');
-      }
-    });
-
-    final summaryText = summaryParts.join(', ');
-
-    return {
-      'title': l.notificationTitleDailySummary,
-      'body': l.notificationDigestBody(totalCount, summaryText),
-      'count': totalCount.toString(),
-      'summary': summaryText,
-    };
   }
 }

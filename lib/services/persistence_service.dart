@@ -18,6 +18,7 @@
 
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/services/persistence/account_pref_keys.dart';
 import 'package:butlery/core/base/base_service.dart';
 
 /// Local data persistence service providing comprehensive storage management and session continuity.
@@ -50,24 +51,54 @@ class PersistenceService extends BaseService {
   static const String _sortCriteriaKey = 'butlery_sort_criteria';
   static const String _sortAscendingKey = 'butlery_sort_ascending';
   static const String _defaultPortionsKey = 'butlery_default_portions';
-  // BUT-921: persist active recipe-list filters across navigations.
-  static const String _recipeTimeFiltersKey = 'butlery_recipe_time_filters';
-  static const String _recipeMealTypeFiltersKey =
-      'butlery_recipe_mealtype_filters';
-  // BUT-1015: extended filter persistence (rating/allergen/dietary/personalTag).
-  static const String _recipeRatingFiltersKey = 'butlery_recipe_rating_filters';
-  static const String _recipeAllergenFiltersKey =
-      'butlery_recipe_allergen_filters';
-  static const String _recipeDietaryFiltersKey =
-      'butlery_recipe_dietary_filters';
-  static const String _recipePersonalTagFiltersKey =
-      'butlery_recipe_personaltag_filters';
-  static const String _recipeExcludedPersonalTagFiltersKey =
-      'butlery_recipe_excluded_personaltag_filters';
-  static const String _recipeFavoritesOnlyKey = 'butlery_recipe_favorites_only';
-  // BUT-1028: persist recipe-list scroll offset across navigations.
-  static const String _recipeListScrollOffsetKey =
-      'butlery_recipe_list_scroll_offset';
+
+  /// Who is signed in, read at each use, never kept: the recipe list's filters
+  /// and history belong to that account ([AccountPrefKeys]). Without it they
+  /// are neither read nor written.
+  final String? Function()? _currentUserId;
+
+  PersistenceService({String? Function()? currentUserId})
+    : _currentUserId = currentUserId;
+
+  String? _accountKey(String base) =>
+      AccountPrefKeys.forAccount(base, _currentUserId?.call());
+
+  Future<T?> _readForAccount<T>(
+    String base,
+    T? Function(SharedPreferences prefs, String key) read,
+  ) async {
+    try {
+      final prefs = await _prefs;
+      final key = _accountKey(base);
+      return key == null ? null : read(prefs, key);
+    } catch (e) {
+      AppLogger.error('Failed to load $base', e, 'Persistence');
+      return null;
+    }
+  }
+
+  Future<void> _writeForAccount(
+    String base,
+    Future<bool> Function(SharedPreferences prefs, String key) write,
+  ) async {
+    // Before the await: the value belongs to whoever is signed in now.
+    final key = _accountKey(base);
+    if (key == null) return;
+    try {
+      await write(await _prefs, key);
+    } catch (e) {
+      AppLogger.error('Failed to save $base', e, 'Persistence');
+    }
+  }
+
+  Future<List<String>> _readList(String base) async =>
+      await _readForAccount(base, (prefs, key) => prefs.getStringList(key)) ??
+      const [];
+
+  Future<void> _writeList(String base, List<String> values) => _writeForAccount(
+    base,
+    (prefs, key) => prefs.setStringList(key, values),
+  );
 
   /// Provides access to the SharedPreferences instance for cross-platform local storage operations.
   /// This getter manages the SharedPreferences singleton instance providing the underlying
@@ -153,245 +184,81 @@ class PersistenceService extends BaseService {
     }
   }
 
-  /// BUT-921: load persisted recipe-list time filters. Empty list when none.
-  Future<List<String>> getRecipeTimeFilters() async {
-    try {
-      final prefs = await _prefs;
-      return prefs.getStringList(_recipeTimeFiltersKey) ?? const [];
-    } catch (e) {
-      AppLogger.error('Failed to load recipe time filters', e, 'Persistence');
-      return const [];
-    }
-  }
+  // BUT-921, BUT-1015: the recipe list's filters across navigations.
+  Future<List<String>> getRecipeTimeFilters() =>
+      _readList(AccountPrefKeys.recipeTimeFilters);
 
-  /// BUT-921: persist recipe-list time filters. Pass empty to clear.
-  Future<void> setRecipeTimeFilters(List<String> ids) async {
-    try {
-      final prefs = await _prefs;
-      await prefs.setStringList(_recipeTimeFiltersKey, ids);
-    } catch (e) {
-      AppLogger.error('Failed to save recipe time filters', e, 'Persistence');
-    }
-  }
+  Future<void> setRecipeTimeFilters(List<String> ids) =>
+      _writeList(AccountPrefKeys.recipeTimeFilters, ids);
 
-  /// BUT-921: load persisted recipe-list meal-type filters. Empty list when none.
-  Future<List<String>> getRecipeMealTypeFilters() async {
-    try {
-      final prefs = await _prefs;
-      return prefs.getStringList(_recipeMealTypeFiltersKey) ?? const [];
-    } catch (e) {
-      AppLogger.error(
-        'Failed to load recipe meal-type filters',
-        e,
-        'Persistence',
-      );
-      return const [];
-    }
-  }
+  Future<List<String>> getRecipeMealTypeFilters() =>
+      _readList(AccountPrefKeys.recipeMealTypeFilters);
 
-  /// BUT-921: persist recipe-list meal-type filters. Pass empty to clear.
-  Future<void> setRecipeMealTypeFilters(List<String> ids) async {
-    try {
-      final prefs = await _prefs;
-      await prefs.setStringList(_recipeMealTypeFiltersKey, ids);
-    } catch (e) {
-      AppLogger.error(
-        'Failed to save recipe meal-type filters',
-        e,
-        'Persistence',
-      );
-    }
-  }
+  Future<void> setRecipeMealTypeFilters(List<String> ids) =>
+      _writeList(AccountPrefKeys.recipeMealTypeFilters, ids);
 
-  /// BUT-1015: extended filter persistence (rating).
-  Future<List<String>> getRecipeRatingFilters() async {
-    try {
-      final prefs = await _prefs;
-      return prefs.getStringList(_recipeRatingFiltersKey) ?? const [];
-    } catch (e) {
-      AppLogger.error('Failed to load recipe rating filters', e, 'Persistence');
-      return const [];
-    }
-  }
+  Future<List<String>> getRecipeRatingFilters() =>
+      _readList(AccountPrefKeys.recipeRatingFilters);
 
-  Future<void> setRecipeRatingFilters(List<String> ids) async {
-    try {
-      final prefs = await _prefs;
-      await prefs.setStringList(_recipeRatingFiltersKey, ids);
-    } catch (e) {
-      AppLogger.error('Failed to save recipe rating filters', e, 'Persistence');
-    }
-  }
+  Future<void> setRecipeRatingFilters(List<String> ids) =>
+      _writeList(AccountPrefKeys.recipeRatingFilters, ids);
 
-  /// BUT-1015: extended filter persistence (allergen-free).
-  Future<List<String>> getRecipeAllergenFilters() async {
-    try {
-      final prefs = await _prefs;
-      return prefs.getStringList(_recipeAllergenFiltersKey) ?? const [];
-    } catch (e) {
-      AppLogger.error(
-        'Failed to load recipe allergen filters',
-        e,
-        'Persistence',
-      );
-      return const [];
-    }
-  }
+  Future<List<String>> getRecipeAllergenFilters() =>
+      _readList(AccountPrefKeys.recipeAllergenFilters);
 
-  Future<void> setRecipeAllergenFilters(List<String> ids) async {
-    try {
-      final prefs = await _prefs;
-      await prefs.setStringList(_recipeAllergenFiltersKey, ids);
-    } catch (e) {
-      AppLogger.error(
-        'Failed to save recipe allergen filters',
-        e,
-        'Persistence',
-      );
-    }
-  }
+  Future<void> setRecipeAllergenFilters(List<String> ids) =>
+      _writeList(AccountPrefKeys.recipeAllergenFilters, ids);
 
-  /// BUT-1015: extended filter persistence (dietary).
-  Future<List<String>> getRecipeDietaryFilters() async {
-    try {
-      final prefs = await _prefs;
-      return prefs.getStringList(_recipeDietaryFiltersKey) ?? const [];
-    } catch (e) {
-      AppLogger.error(
-        'Failed to load recipe dietary filters',
-        e,
-        'Persistence',
-      );
-      return const [];
-    }
-  }
+  Future<List<String>> getRecipeDietaryFilters() =>
+      _readList(AccountPrefKeys.recipeDietaryFilters);
 
-  Future<void> setRecipeDietaryFilters(List<String> ids) async {
-    try {
-      final prefs = await _prefs;
-      await prefs.setStringList(_recipeDietaryFiltersKey, ids);
-    } catch (e) {
-      AppLogger.error(
-        'Failed to save recipe dietary filters',
-        e,
-        'Persistence',
-      );
-    }
-  }
+  Future<void> setRecipeDietaryFilters(List<String> ids) =>
+      _writeList(AccountPrefKeys.recipeDietaryFilters, ids);
 
-  /// BUT-1015: extended filter persistence (personal tag UUIDs, AND-include).
-  Future<List<String>> getRecipePersonalTagFilters() async {
-    try {
-      final prefs = await _prefs;
-      return prefs.getStringList(_recipePersonalTagFiltersKey) ?? const [];
-    } catch (e) {
-      AppLogger.error(
-        'Failed to load recipe personal-tag filters',
-        e,
-        'Persistence',
-      );
-      return const [];
-    }
-  }
+  Future<List<String>> getRecipePersonalTagFilters() =>
+      _readList(AccountPrefKeys.recipePersonalTagFilters);
 
-  Future<void> setRecipePersonalTagFilters(List<String> ids) async {
-    try {
-      final prefs = await _prefs;
-      await prefs.setStringList(_recipePersonalTagFiltersKey, ids);
-    } catch (e) {
-      AppLogger.error(
-        'Failed to save recipe personal-tag filters',
-        e,
-        'Persistence',
-      );
-    }
-  }
+  Future<void> setRecipePersonalTagFilters(List<String> ids) =>
+      _writeList(AccountPrefKeys.recipePersonalTagFilters, ids);
 
-  /// BUT-1015: extended filter persistence (excluded personal tag UUIDs, OR-exclude).
-  Future<List<String>> getRecipeExcludedPersonalTagFilters() async {
-    try {
-      final prefs = await _prefs;
-      return prefs.getStringList(_recipeExcludedPersonalTagFiltersKey) ??
-          const [];
-    } catch (e) {
-      AppLogger.error(
-        'Failed to load recipe excluded personal-tag filters',
-        e,
-        'Persistence',
-      );
-      return const [];
-    }
-  }
+  Future<List<String>> getRecipeExcludedPersonalTagFilters() =>
+      _readList(AccountPrefKeys.recipeExcludedPersonalTagFilters);
 
-  Future<void> setRecipeExcludedPersonalTagFilters(List<String> ids) async {
-    try {
-      final prefs = await _prefs;
-      await prefs.setStringList(_recipeExcludedPersonalTagFiltersKey, ids);
-    } catch (e) {
-      AppLogger.error(
-        'Failed to save recipe excluded personal-tag filters',
-        e,
-        'Persistence',
-      );
-    }
-  }
+  Future<void> setRecipeExcludedPersonalTagFilters(List<String> ids) =>
+      _writeList(AccountPrefKeys.recipeExcludedPersonalTagFilters, ids);
 
-  /// BUT-1015: extended filter persistence (favorites-only bool).
-  Future<bool> getRecipeFavoritesOnly() async {
-    try {
-      final prefs = await _prefs;
-      return prefs.getBool(_recipeFavoritesOnlyKey) ?? false;
-    } catch (e) {
-      AppLogger.error(
-        'Failed to load recipe favorites-only flag',
-        e,
-        'Persistence',
-      );
-      return false;
-    }
-  }
+  Future<bool> getRecipeFavoritesOnly() async =>
+      await getAccountBool(AccountPrefKeys.recipeFavoritesOnly) ?? false;
 
-  Future<void> setRecipeFavoritesOnly(bool value) async {
-    try {
-      final prefs = await _prefs;
-      await prefs.setBool(_recipeFavoritesOnlyKey, value);
-    } catch (e) {
-      AppLogger.error(
-        'Failed to save recipe favorites-only flag',
-        e,
-        'Persistence',
-      );
-    }
-  }
+  Future<void> setRecipeFavoritesOnly(bool value) =>
+      setAccountBool(AccountPrefKeys.recipeFavoritesOnly, value);
 
   /// BUT-1028: recipe-list scroll offset (logical pixels). Returns 0.0 when
   /// nothing has been persisted yet — the caller treats <= 0 as "no restore".
-  Future<double> getRecipeListScrollOffset() async {
-    try {
-      final prefs = await _prefs;
-      return prefs.getDouble(_recipeListScrollOffsetKey) ?? 0.0;
-    } catch (e) {
-      AppLogger.error(
-        'Failed to load recipe-list scroll offset',
-        e,
-        'Persistence',
-      );
-      return 0.0;
-    }
-  }
+  Future<double> getRecipeListScrollOffset() async =>
+      await _readForAccount(
+        AccountPrefKeys.recipeListScrollOffset,
+        (prefs, key) => prefs.getDouble(key),
+      ) ??
+      0.0;
 
-  Future<void> setRecipeListScrollOffset(double offset) async {
-    try {
-      final prefs = await _prefs;
-      await prefs.setDouble(_recipeListScrollOffsetKey, offset);
-    } catch (e) {
-      AppLogger.error(
-        'Failed to save recipe-list scroll offset',
-        e,
-        'Persistence',
-      );
-    }
-  }
+  Future<void> setRecipeListScrollOffset(double offset) => _writeForAccount(
+    AccountPrefKeys.recipeListScrollOffset,
+    (prefs, key) => prefs.setDouble(key, offset),
+  );
+
+  Future<List<String>> getSearchHistory() =>
+      _readList(AccountPrefKeys.searchHistory);
+
+  Future<void> setSearchHistory(List<String> queries) =>
+      _writeList(AccountPrefKeys.searchHistory, queries);
+
+  /// [base] is one of [AccountPrefKeys].
+  Future<bool?> getAccountBool(String base) =>
+      _readForAccount(base, (prefs, key) => prefs.getBool(key));
+
+  Future<void> setAccountBool(String base, bool value) =>
+      _writeForAccount(base, (prefs, key) => prefs.setBool(key, value));
 
   Future<int> getDefaultPortions() async {
     try {

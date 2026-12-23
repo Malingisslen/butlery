@@ -6918,11 +6918,6 @@
       }
     }
   },
-  "notificationTitleDailySummary": "Daily summary",
-  "notificationBodyNoActivityToday": "No new activity today",
-  "notificationBodyNoActivityToReport": "No activity to report",
-  "notificationBodyProblemLoadingActivities": "Problem loading activities",
-  "notificationBodyCouldNotCreateSummary": "Could not create summary",
   "notificationActionViewRecipes": "View recipes",
   "notificationActionViewFriends": "View friends",
   "notificationActionOpenApp": "Open app",
@@ -6969,38 +6964,6 @@
     "placeholders": {
       "name": {
         "type": "String"
-      }
-    }
-  },
-  "notificationDigestRecipes": "{count, plural, =1{1 recipe} other{{count} recipes}}",
-  "@notificationDigestRecipes": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "notificationDigestFriendActivities": "{count, plural, =1{1 friend activity} other{{count} friend activities}}",
-  "@notificationDigestFriendActivities": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "notificationDigestShoppingLists": "{count, plural, =1{1 shopping list} other{{count} shopping lists}}",
-  "@notificationDigestShoppingLists": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "notificationDigestCollaborations": "{count, plural, =1{1 collaboration} other{{count} collaborations}}",
-  "@notificationDigestCollaborations": {
-    "placeholders": {
-      "count": {
-        "type": "int"
       }
     }
   },
@@ -7092,17 +7055,6 @@
     "placeholders": {
       "count": {
         "type": "int"
-      }
-    }
-  },
-  "notificationDigestBody": "You have {totalCount, plural, =1{1 new activity} other{{totalCount} new activities}}: {summary}",
-  "@notificationDigestBody": {
-    "placeholders": {
-      "totalCount": {
-        "type": "int"
-      },
-      "summary": {
-        "type": "String"
       }
     }
   },
@@ -13907,7 +13859,7 @@
   "@notifCategoriesSection": {
     "description": "Section overline above the notification category toggles"
   },
-  "notifCategoriesFootnote": "Muted categories still show in the notification inbox – they are only not sent as push.",
+  "notifCategoriesFootnote": "Muted categories still show in the notification inbox – they are only not sent as push. Messages are in the chat.",
   "@notifCategoriesFootnote": {
     "description": "Note under the notification category toggles"
   },
@@ -20619,6 +20571,10 @@
   "@weeklyMealEmptyWish": {"description": "Empty place sheet: wish field hint"},
   "weeklyMealEmptyWishMissed": "Nothing in your recipes matched. Here are other suggestions.",
   "@weeklyMealEmptyWishMissed": {"description": "Empty place sheet: shown when the wish matched no recipe"},
+  "weeklyMealEmptyWishUnclear": "We're not sure about “{phrase}”. Try for example “fisk utan räkor” (fish without shrimp) or “räkor nej tack” (no shrimp, thanks).",
+  "@weeklyMealEmptyWishUnclear": {"description": "Empty place sheet and the recipe search boxes: a no in the text could not be read, so nothing is suggested or found", "placeholders": {"phrase": {"type": "String"}}},
+  "weeklyMealEmptyWishNone": "Nothing in your recipes fits the wish.",
+  "@weeklyMealEmptyWishNone": {"description": "Empty place sheet: shown when no recipe meets the wish"},
   "weeklyMealEmptyLunchbox": "Lunchbox from the fridge or freezer",
   "@weeklyMealEmptyLunchbox": {"description": "Empty place sheet: lunchbox row on a lunch place"},
   "weeklyMealEmptyPlacedUndo": "{dish} added to {day}, {meal}",

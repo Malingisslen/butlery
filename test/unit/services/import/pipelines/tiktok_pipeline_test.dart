@@ -26,7 +26,7 @@ import 'tiktok_page_fixture.dart';
 // Fakes
 // ---------------------------------------------------------------------------
 
-/// Records every call to [extractFromPageText] and returns a queued
+/// Records every call to [extractFromPostText] and returns a queued
 /// `ImportResultV2`.
 class _FakeLlmEnhancement extends Fake implements LlmEnhancementService {
   /// FIFO queue of canned responses. If empty, returns a generic failure.
@@ -36,11 +36,10 @@ class _FakeLlmEnhancement extends Fake implements LlmEnhancementService {
   final List<String> seenUrls = [];
 
   @override
-  Future<ImportResultV2> extractFromPageText(
+  Future<ImportResultV2> extractFromPostText(
     String pageText,
-    String url, {
-    int currentTier = 3,
-  }) async {
+    String url,
+  ) async {
     seenTexts.add(pageText);
     seenUrls.add(url);
     if (responses.isEmpty) {
@@ -488,12 +487,18 @@ void main() {
 
     test('an AI answer with ingredients and no steps is a recipe', () async {
       llm.responses.add(
-        _llmSuccess(recipe: _recipe().copyWith(instructions: const [])),
+        _llmSuccess(
+          recipe: _recipe().copyWith(
+            title: '🍩 Donuts',
+            instructions: const [],
+          ),
+        ),
       );
 
       final result = await pipelineFor(caption).importV2(input);
 
       expect((result as ImportSuccess).recipe.ingredients, hasLength(3));
+      expect(result.recipe.title, 'Donuts');
     });
 
     test('a caption whose ingredient rows have run together is left to the '

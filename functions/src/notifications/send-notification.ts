@@ -16,6 +16,15 @@ import { logger } from "firebase-functions/logger";
 import { BatchResponse, MulticastMessage, getMessaging } from "firebase-admin/messaging";
 import { enforceRateLimit } from "../middleware/rate_limiter";
 import { mayNotify } from "./notify-authorization";
+import { requireClientNotificationType } from "./client-notification-types";
+import { buildRequestNotification } from "./request-notification";
+import {
+  MAX_INBOX_BODY,
+  MAX_INBOX_TITLE,
+  newInboxRowId,
+  pairIsOverDailyCap,
+  writeInboxRow,
+} from "./recipient-inbox";
 import { isAllowedUrl } from "../shared/url-safety";
 import {
   getActiveTokensForUser,
@@ -69,6 +78,8 @@ interface NotificationResponse {
   successCount: number;
   failureCount: number;
   error?: string;
+  /** The row in the recipient's list; absent when none was written. */
+  notificationId?: string;
 }
 
 /**
@@ -98,7 +109,7 @@ export const sendNotification = onCall(
     // leaves a `system_events` audit row.
     await enforceRateLimit(callerUid, "sendNotification");
 
-    const { targetUserId, title, body, localized, data: payload, imageUrl, silent } = data;
+    const { targetUserId, title, body, localized, data: payload, imageUrl } = data;
 
     // Validate required fields
     if (!targetUserId) {
@@ -108,6 +119,8 @@ export const sendNotification = onCall(
       );
     }
 
+    const { spec, silent } = requireClientNotificationType(payload, data.silent);
+
     if (!silent && (!title || !body)) {
       throw new HttpsError(
         "invalid-argument",
@@ -116,7 +129,7 @@ export const sendNotification = onCall(
     }
 
     // Authorization: verify caller can send to target user
-    if (callerUid !== targetUserId && !(await mayNotify(callerUid, targetUserId))) {
+    if (callerUid !== targetUserId && !(await mayNotify(callerUid, targetUserId, spec.request))) {
       logger.warn(
         `Unauthorized notification attempt: ${callerUid} -> ${targetUserId}`
       );
@@ -128,6 +141,7 @@ export const sendNotification = onCall(
 
     try {
       const result = await dispatchNotification({
+        callerUid,
         targetUserId,
         title,
         body,
@@ -138,6 +152,7 @@ export const sendNotification = onCall(
       });
       return result;
     } catch (error) {
+      if (error instanceof HttpsError) throw error;
       // BUT-641: helper throws on missing/unknown schema fields. Surface
       // as `invalid-argument` so the client sees a useful error instead
       // of a generic `internal` (which would also trigger client retry).
@@ -185,6 +200,8 @@ export const sendNotification = onCall(
  * `sendNotificationInternal`.
  */
 export interface DispatchOptions {
+  /** The signed-in sender, from the verified token and never from the payload. */
+  callerUid: string;
   targetUserId: string;
   title?: string;
   body?: string;
@@ -212,26 +229,49 @@ export interface DispatchOptions {
   recordEvent?: typeof recordNotificationSendEvent;
   /** Test seam: override the recipient-language lookup. */
   getLocale?: typeof readRecipientLocale;
+  /** Test seam: override the server-written text of a request notification. */
+  requestNotification?: typeof buildRequestNotification;
+  /** Test seam: override the recipient's notification list. */
+  inbox?: InboxDeps;
 }
+
+export interface InboxDeps {
+  newId: () => string;
+  overCap: (senderId: string, userId: string) => Promise<boolean>;
+  write: typeof writeInboxRow;
+}
+
+const defaultInbox: InboxDeps = {
+  newId: () => newInboxRowId(),
+  overCap: (senderId, userId) => pairIsOverDailyCap(senderId, userId),
+  write: (row) => writeInboxRow(row),
+};
 
 export async function dispatchNotification(
   opts: DispatchOptions
 ): Promise<NotificationResponse> {
   const {
+    callerUid,
     targetUserId,
     title: sentTitle,
     body: sentBody,
     localized,
     data: payload,
     imageUrl,
-    silent,
     getLocale,
     preferenceAwareSend = sendPushToUserRespectingPreferences,
     silentSend = (msg) => getMessaging().sendEachForMulticast(msg),
     getTokens = getActiveTokensForUser,
     gate = evaluateSendGate,
     recordEvent = recordNotificationSendEvent,
+    requestNotification = buildRequestNotification,
+    inbox = defaultInbox,
   } = opts;
+
+  const { notificationType, spec, silent } = requireClientNotificationType(
+    payload,
+    opts.silent
+  );
 
   if (silent) {
     return await dispatchSilent({
@@ -244,80 +284,107 @@ export async function dispatchNotification(
 
   // BUT-2385: chosen before the gate so a push held for quiet hours is queued
   // in the recipient's language.
-  const { title, body } = await resolveText({
-    userId: targetUserId,
-    title: sentTitle,
-    body: sentBody,
-    localized,
-    getLocale,
-  });
+  const text = spec.request
+    ? await requestNotification({
+      request: spec.request,
+      callerUid,
+      targetUserId,
+      data: payload ?? {},
+      getLocale,
+    })
+    : {
+      ...(await resolveText({
+        userId: targetUserId,
+        title: sentTitle,
+        body: sentBody,
+        localized,
+        getLocale,
+      })),
+      data: payload,
+    };
+  const title = (sanitizeText(text.title) || "Butlery").slice(0, MAX_INBOX_TITLE);
+  const body = (sanitizeText(text.body) || "").slice(0, MAX_INBOX_BODY);
+
+  const keepsRow = spec.delivery === "row" && callerUid !== targetUserId;
+  if (keepsRow && (await inbox.overCap(callerUid, targetUserId))) {
+    logger.warn("notification_pair_daily_cap", { notificationType });
+    return { success: true, successCount: 0, failureCount: 0 };
+  }
+
+  const notificationId = keepsRow ? inbox.newId() : undefined;
+  const data = sanitizeData(
+    {
+      ...text.data,
+      category: spec.category,
+      // The caller cannot point the push at a row of its own choosing.
+      notificationId: notificationId ?? "",
+    },
+    spec.request ? undefined : imageUrl
+  );
+  if (!notificationId) delete data.notificationId;
 
   // BUT-647 + BUT-645: server-side pre-send gate. Drops if the type's RC
   // flag is off; drops or delays if the user is inside their quiet-hours
   // window. The gate handles its own analytics + scheduled-queue enqueue
   // so the dispatcher doesn't have to know about either subsystem.
-  const notificationType = payload?.notificationType;
-  if (notificationType) {
-    const decision = await gate({
+  const decision = await gate({
+    userId: targetUserId,
+    notificationType,
+    senderId: callerUid,
+    payload: { title, body, data },
+  });
+
+  // BUT-2644: the list shows what the person got whether or not the phone
+  // buzzed, so only a type that is switched off altogether leaves no row.
+  const saved =
+    notificationId !== undefined &&
+    decision.action !== "type_disabled" &&
+    (await inbox.write({
+      id: notificationId,
       userId: targetUserId,
+      senderId: callerUid,
+      category: spec.category,
+      title,
+      body,
+      route: data.route,
+      targetId: data.targetId,
       notificationType,
-      payload: {
-        title: sanitizeText(title) || "Butlery",
-        body: sanitizeText(body) || "",
-        data: sanitizeData(payload, imageUrl),
-      },
-    });
-    if (decision.action !== "proceed") {
-      return {
-        success: true, // gate decisions are not failures
-        successCount: 0,
-        failureCount: 0,
-      };
-    }
+    }));
+  const row = saved ? { notificationId } : {};
+
+  if (decision.action !== "proceed") {
+    // Gate decisions are not failures.
+    return { success: true, successCount: 0, failureCount: 0, ...row };
   }
 
-  // Non-silent: route through the preference-aware gate. The category param
-  // is `reEngagement` because the BUT-438 contract only types that literal;
-  // for callable-driven pushes (friend requests, recipe shares, etc.) the
-  // category gate is N/A — the master toggle + quiet hours are the gates
-  // we actually care about here. The client-side `categorySettings` map
-  // governs whether the callable is invoked at all.
   const result = await preferenceAwareSend(
     targetUserId,
-    {
-      title: sanitizeText(title) || "Butlery",
-      body: sanitizeText(body) || "",
-    },
-    "reEngagement",
-    sanitizeData(payload, imageUrl)
+    { title, body },
+    spec.category,
+    data
   );
 
   if (!result.sent) {
     logger.info(
       `Notification gated for user ${targetUserId}: ${result.reason}`
     );
-    return {
-      success: true, // gating is not a failure
-      successCount: 0,
-      failureCount: 0,
-    };
+    // Gating is not a failure.
+    return { success: true, successCount: 0, failureCount: 0, ...row };
   }
 
   // BUT-645: record send-event for CTR analytics. Best-effort — failure
-  // here is logged but does not propagate. Skipped if no notification type
-  // (legacy callers without the BUT-641 schema field).
-  if (notificationType) {
-    await recordEvent({
-      userId: targetUserId,
-      notificationType,
-      channel: "fcm",
-    });
-  }
+  // here is logged but does not propagate.
+  await recordEvent({
+    userId: targetUserId,
+    notificationType,
+    channel: "fcm",
+  });
 
   return {
     success: (result.successCount ?? 0) > 0,
     successCount: result.successCount ?? 0,
     failureCount: result.failureCount ?? 0,
+    ...row,
   };
 }
 
@@ -437,7 +504,13 @@ function validateNotification(notification: NotificationRequest): string | null 
   if (notification.targetUserId.length > 128) {
     return "targetUserId exceeds maximum length";
   }
-  if (!notification.silent) {
+  let silent: boolean;
+  try {
+    ({ silent } = requireClientNotificationType(notification.data, notification.silent));
+  } catch (error) {
+    return (error as HttpsError).message;
+  }
+  if (!silent) {
     if (!notification.title || typeof notification.title !== "string") {
       return "title is required for display notifications";
     }
@@ -604,17 +677,24 @@ export const sendNotificationBatch = onCall(
     // below dereferences it or spends a Firestore read on it.
     assertBatchValid(notifications);
 
-    // Authorization: verify caller can send to all target users
-    const uniqueTargets = [...new Set(
-      notifications.map((n) => n.targetUserId).filter((id) => id !== callerUid)
-    )];
+    // Authorization: verify caller can send each type to its target. Keyed on
+    // the pair, since a pending request opens one type and not the others.
+    const checks = new Map<string, () => Promise<boolean>>();
+    for (const n of notifications) {
+      if (n.targetUserId === callerUid) continue;
+      const { spec } = requireClientNotificationType(n.data, n.silent);
+      checks.set(
+        `${n.targetUserId} ${spec.request ?? ""}`,
+        () => mayNotify(callerUid, n.targetUserId, spec.request)
+      );
+    }
 
-    if (uniqueTargets.length > 0) {
+    if (checks.size > 0) {
       const unauthorizedTargets: string[] = [];
 
-      for (const targetId of uniqueTargets) {
-        if (!(await mayNotify(callerUid, targetId))) {
-          unauthorizedTargets.push(targetId);
+      for (const [key, allowed] of checks) {
+        if (!(await allowed())) {
+          unauthorizedTargets.push(key.split(" ")[0]);
         }
       }
 
@@ -643,7 +723,7 @@ export const sendNotificationBatch = onCall(
         batch.map(async (notification) => {
           try {
             // Recursively call the single notification logic
-            const result = await sendNotificationInternal(notification);
+            const result = await sendNotificationInternal(callerUid, notification);
             return result;
           } catch (error) {
             return {
@@ -669,6 +749,7 @@ export const sendNotificationBatch = onCall(
  * as in the single-call path.
  */
 async function sendNotificationInternal(
+  callerUid: string,
   data: NotificationRequest
 ): Promise<NotificationResponse> {
   const { targetUserId, title, body, localized, data: payload, imageUrl, silent } = data;
@@ -684,6 +765,7 @@ async function sendNotificationInternal(
 
   try {
     return await dispatchNotification({
+      callerUid,
       targetUserId,
       title,
       body,

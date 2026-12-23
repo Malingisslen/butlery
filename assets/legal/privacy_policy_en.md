@@ -1,7 +1,7 @@
 # Privacy Policy for Butlery
 
-**Last updated:** December 22, 2026
-**Version:** 1.66
+**Last updated:** December 23, 2026
+**Version:** 1.68
 
 ---
 
@@ -157,16 +157,18 @@ We use your personal data for the following purposes:
 - Inform about shares
 - Remind about activity
 
+**Your notification list:** When someone who is your friend, or who has sent you a request, does something you are notified about, we store the notification in your notification list, even if you have turned push off. We store the sender's name and user id, the text of the notification and which content it is about. Chat messages are not stored there. The notification is deleted after about 90 days. It is deleted earlier if you remove it, if you block the sender or if either of you deletes their account.
+
 **AI-assisted features (if you have consented):**
 - Extract and structure recipes from photos and web links, and from text you paste or share to the app when the app itself finds no ingredients in it
-- Read recipes from the text under a YouTube video when the app's own rules do not find the recipe
+- Read recipes from the text under a video or post on YouTube, TikTok or Instagram when the app's own rules do not find the recipe
 - Suggest weekly menus and recipe enhancements
 
 **Photos of recipes.** A photo of a recipe is first read on your phone, with text recognition from Google (ML Kit) that runs on the phone. The photo is not sent anywhere for that. If the phone cannot read the photo, finds no recipe in it, or it is handwritten, the app asks: “Do you want AI to read the photo? The photo will then be sent to Google to be read.” Only when you say yes is the photo sent to the AI, and your yes is recorded as consent to AI processing. Without that consent our server does not accept the photo.
 
 These features use AI (Google Cloud Vertex AI / Gemini, processed within the EU — see section 6). Content produced with AI assistance — such as a recipe read from a photo or a suggested menu — is generated to help you and is always presented for your review and editing before it is saved; you decide what to keep. In line with the EU AI Act (Regulation (EU) 2024/1689, Article 50), we tell you here when you receive AI-assisted content. Butlery does not use AI chatbots, emotion recognition, or AI-generated media presented as real.
 
-**Samples from AI recipe reading.** When AI reads a recipe from a photo, a web page or text you have pasted, we store the text sent to the AI and the AI's answer, but never the image itself. Email addresses, phone numbers, personal identity numbers, street addresses and names are removed first. For a small share of the recipes you import by photo, link or pasted text, we may also let the AI read the recipe when our own parsing has already succeeded, to compare the two. The comparison does not change your recipe. We only do this if you have consented to AI processing. We use the samples to improve Butlery's own recipe reading. They are labelled with a code derived from your user id, never with your name or email. No one can read them in the app, and they are deleted automatically after 30 days, even if you have deleted your account. The AI runs in Google Cloud Vertex AI within the EU (Google's EU multi-region for photos, otherwise europe-west4; europe-west4/the Netherlands for text, otherwise the EU multi-region). Legal basis: your consent. If you withdraw your AI consent, no further comparisons are made. We store no samples of, and make no comparisons with, text that we fetch with YouTube's service. A screenshot of a video, however, is read like any other photo.
+**Samples from AI recipe reading.** When AI reads a recipe from a photo, a web page, the text under a TikTok or Instagram post or text you have pasted, we store the text sent to the AI and the AI's answer, but never the image itself. Email addresses, phone numbers, personal identity numbers, street addresses and names are removed first. For a small share of the recipes you import by photo, link or pasted text, we may also let the AI read the recipe when our own parsing has already succeeded, to compare the two. The comparison does not change your recipe. We only do this if you have consented to AI processing. We use the samples to improve Butlery's own recipe reading. They are labelled with a code derived from your user id, never with your name or email. No one can read them in the app, and they are deleted automatically after 30 days, even if you have deleted your account. The AI runs in Google Cloud Vertex AI within the EU (Google's EU multi-region for photos, otherwise europe-west4; europe-west4/the Netherlands for text, otherwise the EU multi-region). Legal basis: your consent. If you withdraw your AI consent, no further comparisons are made. We store no samples of, and make no comparisons with, text that we fetch with YouTube's service. A screenshot of a video, however, is read like any other photo.
 
 **Your own allergies and dietary choices (if you have consented):**
 
@@ -342,6 +344,7 @@ If you sign in with Google or Apple, sign-in goes through Firebase Authenticatio
 | Meal boxes in the fridge and freezer | Until you remove them or delete the account; an empty box after 30 days | Performance of contract |
 | The household's shopping list (items, the dish they come from, who added, changed and bought them, with names) | A bought item: deleted by the weekly clean-up once the purchase is more than 30 days old. Others: until someone in the household removes them, the household is deleted or has not been used for two years. Your user id and name are removed when you delete your account | Performance of contract |
 | The household's pantry and meal boxes (who last changed them, without names) | Until someone in the household removes them, the household is deleted or has not been used for two years; an empty meal box after 30 days. Your user id is removed when you delete your account | Performance of contract |
+| Notifications in your notification list (the sender's name and user id, the text of the notification) | About 90 days, or until you remove the notification, block the sender or either of you deletes their account | Performance of contract |
 | Recipes you show on your profile (what others see, with separate photo copies) | Until you stop showing the recipe, delete it or delete your account | Performance of contract |
 | Short links when you share or invite with a link (your user id, the link address and when it was created) | 14 days after the link was created, or until you delete the account | Performance of contract |
 | Recipes you have deleted, with photos (the trash) | 30 days after the deletion, or until you delete them for good, empty the trash or delete the account | Performance of contract |

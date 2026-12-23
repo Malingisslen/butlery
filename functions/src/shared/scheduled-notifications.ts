@@ -92,6 +92,8 @@ export interface EnqueueScheduledNotificationOpts {
   notificationType: string;
   deliverAt: Date;
   payload: ScheduledNotificationPayload;
+  /** The person behind the push; delivery asks again whether they may send. */
+  senderId?: string;
   /** Test seam. */
   db?: Firestore;
 }
@@ -114,6 +116,7 @@ export async function enqueueScheduledNotification(
     notificationType: opts.notificationType,
     deliverAt: Timestamp.fromDate(opts.deliverAt),
     payload: opts.payload,
+    ...(opts.senderId ? { senderId: opts.senderId } : {}),
     status: "pending",
     createdAt: FieldValue.serverTimestamp(),
     attempts: 0,

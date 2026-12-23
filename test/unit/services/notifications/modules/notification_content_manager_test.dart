@@ -1,7 +1,7 @@
 /// Unit tests for NotificationContentManager
 ///
 /// Tests notification content generation including template creation,
-/// variable substitution, localization, batch content building, and digest generation.
+/// variable substitution, localization, and batch content building.
 /// Tests against the REAL NotificationContentManager production code.
 library;
 
@@ -81,61 +81,6 @@ void main() {
       // Clean up
       await TestServiceLocator.reset();
       BaseUnitTest.resetMocks();
-    });
-
-    group('Notification ID Generation', () {
-      test('should generate unique notification IDs', () {
-        // Arrange
-        final strategy = createTestStrategy(
-          category: NotificationCategory.recipes,
-        );
-
-        // Act
-        final id1 = contentManager.generateNotificationId('user-456', strategy);
-        final id2 = contentManager.generateNotificationId('user-456', strategy);
-
-        // Assert
-        expect(id1, isNotEmpty);
-        expect(id2, isNotEmpty);
-        expect(id1, isNot(equals(id2))); // Should be unique
-        expect(id1, contains('recipes'));
-        expect(id1, contains('user-456'));
-      });
-
-      test('should handle ID generation errors gracefully', () {
-        // Arrange
-        final strategy = createTestStrategy();
-
-        // Act - Generate with special characters in user ID
-        final id = contentManager.generateNotificationId(
-          'user/with\\special:chars',
-          strategy,
-        );
-
-        // Assert
-        expect(id, isNotEmpty);
-        expect(id, contains('user/with\\special:chars'));
-      });
-
-      test('should include timestamp in notification ID', () {
-        // Arrange
-        final strategy = createTestStrategy();
-        final beforeTime = DateTime.now().millisecondsSinceEpoch;
-
-        // Act
-        final id = contentManager.generateNotificationId('user-789', strategy);
-        final afterTime = DateTime.now().millisecondsSinceEpoch;
-
-        // Assert
-        // Extract timestamp from ID (format: category_userId_timestamp_random)
-        final parts = id.split('_');
-        expect(parts.length, greaterThanOrEqualTo(4));
-
-        final timestamp = int.tryParse(parts[2]);
-        expect(timestamp, isNotNull);
-        expect(timestamp!, greaterThanOrEqualTo(beforeTime));
-        expect(timestamp, lessThanOrEqualTo(afterTime));
-      });
     });
 
     group('Template Creation', () {
@@ -461,62 +406,6 @@ void main() {
         ]);
         expect(batched.data['route'], NotificationRoutes.home);
         expect(batched.data['notificationType'], 'batched');
-      });
-    });
-
-    group('Digest Content', () {
-      test('should build digest content from activity list', () {
-        // Arrange
-        final activities = [
-          {'category': 'recipes', 'title': 'Recipe 1'},
-          {'category': 'recipes', 'title': 'Recipe 2'},
-          {'category': 'friends', 'title': 'Friend activity'},
-          {'category': 'shopping', 'title': 'Shopping update'},
-        ];
-        final strategy = createTestStrategy();
-
-        // Act
-        final digest = contentManager.buildDigestContent(activities, strategy);
-
-        // Assert
-        expect(digest['title'], equals('Daglig sammanfattning'));
-        expect(digest['body'], contains('4 nya aktiviteter'));
-        expect(digest['body'], contains('2 recept'));
-        // Plural-aware in Swedish: 1 -> singular form.
-        expect(digest['body'], contains('1 vänaktivitet'));
-        expect(digest['body'], contains('1 inköpslista'));
-        expect(digest['count'], equals('4'));
-      });
-
-      test('should handle empty activity list', () {
-        // Arrange
-        final activities = <Map<String, String>>[];
-        final strategy = createTestStrategy();
-
-        // Act
-        final digest = contentManager.buildDigestContent(activities, strategy);
-
-        // Assert
-        expect(digest['title'], equals('Daglig sammanfattning'));
-        expect(digest['body'], equals('Ingen ny aktivitet i dag'));
-        expect(digest['count'], equals('0'));
-        expect(digest['summary'], equals('Ingen aktivitet att rapportera'));
-      });
-
-      test('should handle digest content generation errors', () {
-        // Arrange
-        final activities = <Map<String, String>>[
-          {'category': 'unknown'}, // Will trigger unknown category path
-        ];
-        final strategy = createTestStrategy();
-
-        // Act
-        final digest = contentManager.buildDigestContent(activities, strategy);
-
-        // Assert
-        expect(digest['title'], isNotEmpty);
-        expect(digest['body'], isNotEmpty);
-        expect(digest['count'], equals('1'));
       });
     });
   });

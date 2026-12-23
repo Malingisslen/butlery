@@ -1543,6 +1543,25 @@ void main() {
           return target;
         }
 
+        test('a recipe that came without steps still needs none '
+            '(BUT-2609)', () async {
+          final source = RecipeFormState(
+            initialRecipe: threeSteps().copyWith(instructions: []),
+            isTemplate: true,
+          );
+          addTearDown(source.dispose);
+
+          formState = await restoreInto(
+            RecipeFormState(),
+            source.serializeFormData(),
+          );
+
+          expect(
+            formState.saveBlockers,
+            isNot(contains(RecipeSaveBlocker.instructions)),
+          );
+        });
+
         test('a missing part and the step headings survive', () async {
           final source = RecipeFormState(
             initialRecipe: threeSteps(

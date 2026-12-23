@@ -10715,24 +10715,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get notificationTitleDailySummary => 'Daglig sammanfattning';
-
-  @override
-  String get notificationBodyNoActivityToday => 'Ingen ny aktivitet i dag';
-
-  @override
-  String get notificationBodyNoActivityToReport =>
-      'Ingen aktivitet att rapportera';
-
-  @override
-  String get notificationBodyProblemLoadingActivities =>
-      'Problem med att ladda aktiviteter';
-
-  @override
-  String get notificationBodyCouldNotCreateSummary =>
-      'Kunde inte skapa sammanfattning';
-
-  @override
   String get notificationActionViewRecipes => 'Visa recept';
 
   @override
@@ -10773,50 +10755,6 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String recipeShareRequestShareFailed(String name) {
     return 'Receptet kunde inte delas med $name.';
-  }
-
-  @override
-  String notificationDigestRecipes(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count recept',
-      one: '1 recept',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String notificationDigestFriendActivities(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count vänaktiviteter',
-      one: '1 vänaktivitet',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String notificationDigestShoppingLists(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count inköpslistor',
-      one: '1 inköpslista',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String notificationDigestCollaborations(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count samarbeten',
-      one: '1 samarbete',
-    );
-    return '$_temp0';
   }
 
   @override
@@ -10989,17 +10927,6 @@ class AppLocalizationsSv extends AppLocalizations {
       one: '1 ny händelse',
     );
     return '$_temp0 i Butlery';
-  }
-
-  @override
-  String notificationDigestBody(int totalCount, String summary) {
-    String _temp0 = intl.Intl.pluralLogic(
-      totalCount,
-      locale: localeName,
-      other: '$totalCount nya aktiviteter',
-      one: '1 ny aktivitet',
-    );
-    return 'Du har $_temp0: $summary';
   }
 
   @override
@@ -18599,7 +18526,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get notifCategoriesFootnote =>
-      'Avstängda kategorier syns fortfarande i notisinkorgen – de skickas bara inte som push.';
+      'Avstängda kategorier syns fortfarande i notisinkorgen – de skickas bara inte som push. Meddelanden hittar du i chatten.';
 
   @override
   String get notifDigestSection => 'Sammanfattning';
@@ -24352,6 +24279,15 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get weeklyMealEmptyWishMissed =>
       'Inget i dina recept matchade önskemålet. Här är andra förslag.';
+
+  @override
+  String weeklyMealEmptyWishUnclear(String phrase) {
+    return 'Vi är osäkra på ”$phrase”. Skriv till exempel ”fisk utan räkor” eller ”räkor nej tack”.';
+  }
+
+  @override
+  String get weeklyMealEmptyWishNone =>
+      'Inget i dina recept passar önskemålet.';
 
   @override
   String get weeklyMealEmptyLunchbox => 'Matlåda från kylen eller frysen';

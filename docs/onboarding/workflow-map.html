@@ -4170,7 +4170,7 @@
         {
           "from": "cf-on-user-deleted",
           "to": "ds-users",
-          "payload": "korsanvändar-städning: vänskaper, social_requests, grupper, presence, notiskyer, sharedBy-tombstones",
+          "payload": "korsanvändar-städning: vänskaper, social_requests, grupper, presence, notisköer (även köade notiser som användaren skickat till andra), sharedBy-tombstones",
           "transport": "Firestore writes",
           "verified": true
         },
@@ -4699,7 +4699,7 @@
     {
       "id": "flow-rec-1",
       "label": "bläddra & sök recept",
-      "description": "Sökrutan och sorteringen filtrerar helt lokalt över redan inlästa recept — ingen nätverksanrop per tangenttryckning. Allergenfria filter är säkerhetsspärrade — kräver 100% taggtäckning. Nytt (Increment E2): vid varje listförändring (sök/sortering/filter/loadMore) körs en batchad pooled-ratings-läsning för “Butlery-betyget”-pillen, men den är bakom feature-flaggan enable_pooled_ratings som är AV — anropet till repo-ratings nås därför aldrig i produktion. Röstsökning (REC-16, röstplanen fas 2a, 2026-07-14): mikrofon i sökfältet — transkriptet landar i sökrutan som om det skrivits (samma onSearchChanged-väg, samma lokala filtrering); nekad mikrofon lämnar skrivvägen orörd. BUT-2550 (2026-12-06): filter, sökning, receptets märken och samlingskortet läser allergen- och kostsvaret genom AllergenVerdict (samma bedömning som menyn: gammal eller ofullständig taggning blir okänd, egen rättelse vinner); ett arkitekturtest stoppar nya råa läsningar.",
+      "description": "Sökrutan och sorteringen filtrerar helt lokalt över redan inlästa recept — ingen nätverksanrop per tangenttryckning. Ett nej i sökrutan (”utan nötter”) är ett krav på receptet, inte ord att leta efter, och ett nej som appen inte säkert förstår ger inga träffar utan ett besked om hur man skriver; samma regel gäller alla sökrutor för recept (BUT-2628). Allergenfria filter är säkerhetsspärrade — kräver 100% taggtäckning. Nytt (Increment E2): vid varje listförändring (sök/sortering/filter/loadMore) körs en batchad pooled-ratings-läsning för “Butlery-betyget”-pillen, men den är bakom feature-flaggan enable_pooled_ratings som är AV — anropet till repo-ratings nås därför aldrig i produktion. Röstsökning (REC-16, röstplanen fas 2a, 2026-07-14): mikrofon i sökfältet — transkriptet landar i sökrutan som om det skrivits (samma onSearchChanged-väg, samma lokala filtrering); nekad mikrofon lämnar skrivvägen orörd. BUT-2550 (2026-12-06): filter, sökning, receptets märken och samlingskortet läser allergen- och kostsvaret genom AllergenVerdict (samma bedömning som menyn: gammal eller ofullständig taggning blir okänd, egen rättelse vinner); ett arkitekturtest stoppar nya råa läsningar.",
       "features": [
         "REC-01",
         "REC-02",
@@ -4989,7 +4989,7 @@
         {
           "from": "vm-recipe-detail",
           "to": "svc-unified-recipe",
-          "payload": "updateRecipe(updated) — copyWith skriver bara över tolkade fält, id/createdAt/sourceArtefact bevaras; en omläsning utan beskrivning eller bilder (YouTube) lämnar receptets egna kvar",
+          "payload": "updateRecipe(updated) — copyWith skriver bara över tolkade fält, id/createdAt/sourceArtefact bevaras; en omläsning utan beskrivning, bilder eller steg lämnar receptets egna kvar",
           "transport": "method call",
           "verified": true
         },
@@ -5485,7 +5485,7 @@
         {
           "from": "svc-llm-enhancement",
           "to": "cf-structure",
-          "payload": "structureRecipe(text)",
+          "payload": "structureRecipe(text, läget post: stegen får saknas)",
           "transport": "https-callable",
           "verified": true
         },
@@ -5541,7 +5541,7 @@
         {
           "from": "svc-youtube-import-strategy",
           "to": "svc-llm-enhancement",
-          "payload": "Texten under videon → strukturera recept (structureRecipe, extract), bara när varken reglerna eller länken gav ett; servern sparar inget prov av YouTube-text",
+          "payload": "Texten under videon → strukturera recept (structureRecipe, läget post: stegen får saknas), bara när varken reglerna eller länken gav ett; servern sparar inget prov av YouTube-text",
           "transport": "method-call",
           "verified": true
         },
@@ -7129,7 +7129,7 @@
         {
           "from": "svc-comments",
           "to": "svc-notification",
-          "payload": "comment_added/comment_reply/comment_mention-notiser — klientinitierat, batchbart för kollaborativa recept",
+          "payload": "comment_added/comment_reply/comment_mention-notiser — klientinitierat, skickas direkt",
           "transport": "method call",
           "verified": true
         },
@@ -8114,6 +8114,13 @@
           "verified": true
         },
         {
+          "from": "cf-sync-block-mirror",
+          "to": "ds-notification-history",
+          "payload": "en ny blockering tar bort den blockerades rader ur blockerarens notislista (BUT-2644)",
+          "transport": "Admin SDK delete",
+          "verified": true
+        },
+        {
           "from": "v-chat-view",
           "to": "v-poll-message-widget",
           "payload": "rendera omröstning från meddelandemetadata",
@@ -8757,7 +8764,7 @@
         {
           "from": "repo-notification-history",
           "to": "ds-notification-history",
-          "payload": "paginerad läsning",
+          "payload": "paginerad läsning av mottagarens egna rader; appen får bara markera levererad/öppnad och radera, aldrig skapa (firestore.rules)",
           "transport": "Firestore read",
           "verified": true
         },
@@ -8792,7 +8799,7 @@
         {
           "from": "v-butlery-app",
           "to": "svc-local-reminder-bootstrap",
-          "payload": "startFromLocator() vid första bygget: lyssnar på inloggningen (ny användare → köa påminnelser, utloggning/kontobyte → avboka den gamla användarens) och lämnar en kallstartstryck till routern efter första bildrutan. Planeringspåminnelsen köas bara när flaggan enable_planning_reminder är på; tinapåminnelsen räknas om en gång per dygn för den som slagit på den",
+          "payload": "startFromLocator() vid första bygget: lyssnar på inloggningen (ny användare → köa påminnelser, utloggning/kontobyte → avboka den gamla användarens) och lämnar en kallstartstryck till routern efter första bildrutan. Planeringspåminnelsen köas bara när flaggan enable_planning_reminder är på; tinapåminnelsen räknas om en gång per dygn för den som slagit på den. Vid start, återkomst till appen, återfått nät och kontobyte raderas telefonens push-token hos Google om den tillhör någon annan än den inloggade (PushTokenOwnership.settleFor, BUT-2646)",
           "transport": "method call",
           "verified": true
         },
@@ -8855,15 +8862,22 @@
         {
           "from": "svc-notification",
           "to": "cf-send-notification",
-          "payload": "klientinitierad push (vänförfrågan, kommentar, betyg, gruppinbjudan m.fl.) — ingen Firestore-triggad avsändare finns i functions/src/social/, allt går via denna callable",
+          "payload": "klientinitierad push (vänförfrågan, kommentar, betyg, gruppinbjudan m.fl.) via denna callable; bara typerna i client-notification-types.ts tas emot, och en vän- eller receptförfrågan får sin text av servern (request-notification.ts)",
           "transport": "HTTPS callable (sendNotification)",
           "verified": true
         },
         {
           "from": "cf-send-notification",
           "to": "cf-notification-gate",
-          "payload": "mayNotify (mottagaren har avsändaren som vän eller en förfrågan står mellan dem, ingen blockering åt något håll), sedan evaluateSendGate — Remote Config-flagga per notistyp (fail-open)",
+          "payload": "mayNotify (mottagaren har avsändaren som vän, eller en förfrågan står mellan dem och typen är just den förfrågans; ingen blockering åt något håll), sedan evaluateSendGate — Remote Config-flagga per notistyp (fail-open)",
           "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "cf-send-notification",
+          "to": "ds-notification-history",
+          "payload": "raden i MOTTAGARENS notislista (recipient-inbox.ts), bara för typer som ska synas där; tak på 20 rader per avsändare och mottagare och dygn, expireAt +90 dagar (BUT-2644)",
+          "transport": "Admin SDK write",
           "verified": true
         },
         {

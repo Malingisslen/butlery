@@ -6970,11 +6970,6 @@
       }
     }
   },
-  "notificationTitleDailySummary": "Daglig sammanfattning",
-  "notificationBodyNoActivityToday": "Ingen ny aktivitet i dag",
-  "notificationBodyNoActivityToReport": "Ingen aktivitet att rapportera",
-  "notificationBodyProblemLoadingActivities": "Problem med att ladda aktiviteter",
-  "notificationBodyCouldNotCreateSummary": "Kunde inte skapa sammanfattning",
   "notificationActionViewRecipes": "Visa recept",
   "notificationActionViewFriends": "Visa vänner",
   "notificationActionOpenApp": "Öppna app",
@@ -7021,38 +7016,6 @@
     "placeholders": {
       "name": {
         "type": "String"
-      }
-    }
-  },
-  "notificationDigestRecipes": "{count, plural, =1{1 recept} other{{count} recept}}",
-  "@notificationDigestRecipes": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "notificationDigestFriendActivities": "{count, plural, =1{1 vänaktivitet} other{{count} vänaktiviteter}}",
-  "@notificationDigestFriendActivities": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "notificationDigestShoppingLists": "{count, plural, =1{1 inköpslista} other{{count} inköpslistor}}",
-  "@notificationDigestShoppingLists": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "notificationDigestCollaborations": "{count, plural, =1{1 samarbete} other{{count} samarbeten}}",
-  "@notificationDigestCollaborations": {
-    "placeholders": {
-      "count": {
-        "type": "int"
       }
     }
   },
@@ -7144,17 +7107,6 @@
     "placeholders": {
       "count": {
         "type": "int"
-      }
-    }
-  },
-  "notificationDigestBody": "Du har {totalCount, plural, =1{1 ny aktivitet} other{{totalCount} nya aktiviteter}}: {summary}",
-  "@notificationDigestBody": {
-    "placeholders": {
-      "totalCount": {
-        "type": "int"
-      },
-      "summary": {
-        "type": "String"
       }
     }
   },
@@ -14470,7 +14422,7 @@
   "@notifCategoriesSection": {
     "description": "Section overline above the notification category toggles"
   },
-  "notifCategoriesFootnote": "Avstängda kategorier syns fortfarande i notisinkorgen – de skickas bara inte som push.",
+  "notifCategoriesFootnote": "Avstängda kategorier syns fortfarande i notisinkorgen – de skickas bara inte som push. Meddelanden hittar du i chatten.",
   "@notifCategoriesFootnote": {
     "description": "Note under the notification category toggles"
   },
@@ -20633,6 +20585,10 @@
   "@weeklyMealEmptyWish": {"description": "Empty place sheet: wish field hint"},
   "weeklyMealEmptyWishMissed": "Inget i dina recept matchade önskemålet. Här är andra förslag.",
   "@weeklyMealEmptyWishMissed": {"description": "Empty place sheet: shown when the wish matched no recipe"},
+  "weeklyMealEmptyWishUnclear": "Vi är osäkra på ”{phrase}”. Skriv till exempel ”fisk utan räkor” eller ”räkor nej tack”.",
+  "@weeklyMealEmptyWishUnclear": {"description": "Empty place sheet and the recipe search boxes: a no in the text could not be read, so nothing is suggested or found", "placeholders": {"phrase": {"type": "String"}}},
+  "weeklyMealEmptyWishNone": "Inget i dina recept passar önskemålet.",
+  "@weeklyMealEmptyWishNone": {"description": "Empty place sheet: shown when no recipe meets the wish"},
   "weeklyMealEmptyLunchbox": "Matlåda från kylen eller frysen",
   "@weeklyMealEmptyLunchbox": {"description": "Empty place sheet: lunchbox row on a lunch place"},
   "weeklyMealEmptyPlacedUndo": "{dish} lades på {day}, {meal}",

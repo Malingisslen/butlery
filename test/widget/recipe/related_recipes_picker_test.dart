@@ -259,6 +259,32 @@ void main() {
     },
   );
 
+  testWidgets(
+    'a no the search cannot read is asked about, not shown as empty',
+    (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          RelatedRecipesEditor(
+            currentRecipeId: 'r-current',
+            relatedRecipes: const [],
+            onLink: (_) async => true,
+            onUnlink: (_) async => true,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.tap(find.text('+ Länka relaterat recept'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(EditableText).first, 'räkfritt');
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Vi är osäkra på ”räkfritt”'), findsOneWidget);
+    },
+  );
+
   testWidgets('Avbryt closes the picker after a selection and never links', (
     tester,
   ) async {

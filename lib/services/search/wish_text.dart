@@ -1,0 +1,133 @@
+import 'package:butlery/services/search/denied_food.dart';
+import 'package:butlery/utils/text/swedish_character_normalizer.dart';
+
+/// How a typed text about recipes is cut into words.
+class WishText {
+  const WishText._();
+
+  static const _l = '(?<![a-zåäö0-9])';
+  static const _r = '(?![a-zåäö0-9])';
+
+  static final _splitEnding = RegExp(
+    '-(?=(?:fri|fritt|frit|fria|allerg[a-z]*|intoleran[a-z]*)$_r)',
+  );
+  static final _cutShort = RegExp('$_l([a-zåäö]+)-(?=[\\s,]|\$)');
+
+  /// The folded words of [text] that end in a hyphen: "ägg- och nötallergi".
+  static Set<String> hyphened(String text) => {
+    for (final m in _cutShort.allMatches(plain(text))) fold(m.group(1)!),
+  };
+
+  // "alergisk", "allegisk", "nötalergi".
+  static final _allergySlip = RegExp(r'al+(?:rer|er|re|e)g(?=i)');
+  static final _intoleranceSlip = RegExp('int+ol+er+(?=an)');
+  static final _freeSlip = RegExp('(?:firtt|frtit|friitt)$_r');
+  static final _valfri = RegExp('${_l}valfri(?:tt|a)?$_r');
+  static final _oneWord = RegExp(
+    '${_l}utan(?!för|på|till|om)(?=[a-zåäö]{3,})',
+  );
+  static final _shortUtan = RegExp('$_l(?:utn|uta)$_r');
+
+  /// [text] in lower case, with the usual slips in a no written as meant and
+  /// every sign but the comma gone.
+  static String prepare(String text) => _mendNo(plain(text))
+      .replaceAll(_allergySlip, 'allerg')
+      .replaceAll(_intoleranceSlip, 'intoler')
+      .replaceAll(_freeSlip, 'fritt')
+      .replaceAll(_valfri, '')
+      .replaceAll(_oneWord, 'utan ')
+      .replaceAll(_shortUtan, 'utan')
+      .replaceAll(RegExp(r'\b(?:annat|annan)\s+än(?![a-zåäö])'), 'utom')
+      .replaceAll(_splitEnding, '')
+      .replaceAll(RegExp('[/&+]'), ' och ')
+      .replaceAll(RegExp('[.;!?\n]'), ', ')
+      .replaceAll(RegExp('[-–—"”“\'’:()]'), ' ');
+
+  /// A no written with a slip ("utam", "allergsik") as it was meant.
+  static String _mendNo(String text) => text.replaceAllMapped(_word, (m) {
+    final word = m.group(0)!;
+    if (!_notNo.contains(word) && DeniedFood.isSlipOf(word, 'utan')) {
+      return 'utan';
+    }
+    if (word.length > 7 &&
+        !word.startsWith('allergi') &&
+        DeniedFood.isSlipOf(word, 'allergisk')) {
+      return 'allergisk';
+    }
+    return word;
+  });
+
+  /// Words close to "utan" that are words of their own.
+  static const _notNo = {'utan', 'utav', 'utah'};
+
+  static bool isTimeWord(String word) =>
+      int.tryParse(word) != null || _timeWords.contains(word);
+
+  static const _timeWords = {
+    'min',
+    'minut',
+    'minuter',
+    'max',
+    'hogst',
+    'under',
+    'inom',
+    'over',
+    'tar',
+    'langre',
+    'mer',
+    'an',
+    'halv',
+    'timme',
+    'timmar',
+    'halvtimme',
+    'kvart',
+    'snabb',
+    'snabbt',
+    'snabba',
+  };
+
+  /// Lower case with å, ä and ö in one piece (a paste from a Mac splits them)
+  /// and every other accent gone, since the parser cuts a word at "è".
+  static String plain(String text) {
+    var plain = text.toLowerCase();
+    for (final MapEntry(:key, :value) in _accents.entries) {
+      plain = plain.replaceAll(key, value);
+    }
+    return plain;
+  }
+
+  static const _accents = {
+    'a\u030a': 'å',
+    'a\u0308': 'ä',
+    'o\u0308': 'ö',
+    '\u0300': '',
+    '\u0301': '',
+    '\u0302': '',
+    '\u0303': '',
+    'é': 'e',
+    'è': 'e',
+    'ê': 'e',
+    'ë': 'e',
+    'á': 'a',
+    'à': 'a',
+    'â': 'a',
+    'í': 'i',
+    'î': 'i',
+    'ó': 'o',
+    'ô': 'o',
+    'ú': 'u',
+    'û': 'u',
+    'ü': 'u',
+    'ç': 'c',
+    'ñ': 'n',
+  };
+
+  static final _word = RegExp('[a-zåäö0-9]+');
+  static final wordOrComma = RegExp('[a-zåäö0-9]+|,');
+
+  static List<String> tokens(String text) => [
+    for (final m in _word.allMatches(plain(text))) m.group(0)!,
+  ];
+
+  static String fold(String word) => SwedishCharacterNormalizer.normalize(word);
+}

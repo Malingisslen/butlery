@@ -664,6 +664,9 @@ class RecipeDetailViewModel extends BaseViewModel {
     final imageUrls = extracted.imageUrls.isEmpty
         ? _recipe.imageUrls
         : extracted.imageUrls;
+    // A post's text can name the ingredients only.
+    final keepSteps =
+        extracted.instructions.isEmpty && _recipe.instructions.isNotEmpty;
 
     // Overwrite only the parsed fields; copyWith keeps id + createdAt, and we
     // re-pass the ORIGINAL sourceArtefact so the capture metadata is preserved.
@@ -672,8 +675,10 @@ class RecipeDetailViewModel extends BaseViewModel {
       description: description,
       ingredients: extracted.ingredients,
       structuredIngredients: extracted.core.structuredIngredients,
-      instructions: extracted.instructions,
-      instructionSections: extracted.core.instructionSections,
+      instructions: keepSteps ? _recipe.instructions : extracted.instructions,
+      instructionSections: keepSteps
+          ? _recipe.core.instructionSections
+          : extracted.core.instructionSections,
       portions: extracted.core.portions,
       timeMinutes: extracted.core.timeMinutes,
       imageUrls: imageUrls,

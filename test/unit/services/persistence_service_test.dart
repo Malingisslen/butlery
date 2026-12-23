@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:butlery/services/persistence/account_pref_keys.dart';
 import 'package:butlery/services/persistence_service.dart';
 import '../../test_support/base_unit_test.dart';
 import '../../infrastructure/di/test_service_locator.dart';
@@ -77,7 +78,7 @@ void main() {
     // Override SharedPreferences.getInstance to return our mock
     // Note: In real implementation, we'd inject SharedPreferences through constructor
     // For now, we'll test the service as-is
-    service = PersistenceService();
+    service = PersistenceService(currentUserId: () => 'u1');
   });
 
   tearDown(() async {
@@ -119,13 +120,120 @@ void main() {
     });
   });
 
+  group('values that belong to one account', () {
+    String? uid;
+    late PersistenceService shared;
+
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      uid = 'a';
+      shared = PersistenceService(currentUserId: () => uid);
+    });
+
+    Future<List<Object?>> readAll() async => [
+      await shared.getSearchHistory(),
+      await shared.getRecipeTimeFilters(),
+      await shared.getRecipeMealTypeFilters(),
+      await shared.getRecipeRatingFilters(),
+      await shared.getRecipeAllergenFilters(),
+      await shared.getRecipeDietaryFilters(),
+      await shared.getRecipePersonalTagFilters(),
+      await shared.getRecipeExcludedPersonalTagFilters(),
+      await shared.getRecipeFavoritesOnly(),
+      await shared.getRecipeListScrollOffset(),
+      await shared.getAccountBool(AccountPrefKeys.onboardingBannerDismissed),
+    ];
+
+    Future<void> writeAll() async {
+      await shared.setSearchHistory(['q']);
+      await shared.setRecipeTimeFilters(['t']);
+      await shared.setRecipeMealTypeFilters(['m']);
+      await shared.setRecipeRatingFilters(['r']);
+      await shared.setRecipeAllergenFilters(['gluten']);
+      await shared.setRecipeDietaryFilters(['vegan']);
+      await shared.setRecipePersonalTagFilters(['p']);
+      await shared.setRecipeExcludedPersonalTagFilters(['x']);
+      await shared.setRecipeFavoritesOnly(true);
+      await shared.setRecipeListScrollOffset(9);
+      await shared.setAccountBool(
+        AccountPrefKeys.onboardingBannerDismissed,
+        true,
+      );
+    }
+
+    const written = <Object?>[
+      ['q'],
+      ['t'],
+      ['m'],
+      ['r'],
+      ['gluten'],
+      ['vegan'],
+      ['p'],
+      ['x'],
+      true,
+      9.0,
+      true,
+    ];
+    const nothing = <Object?>[
+      <String>[],
+      <String>[],
+      <String>[],
+      <String>[],
+      <String>[],
+      <String>[],
+      <String>[],
+      <String>[],
+      false,
+      0.0,
+      null,
+    ];
+
+    test(
+      'the next account reads none of them, and the first gets them back',
+      () async {
+        await writeAll();
+        expect(await readAll(), written);
+
+        uid = 'b';
+        expect(await readAll(), nothing);
+
+        uid = 'a';
+        expect(await readAll(), written);
+      },
+    );
+
+    test('signed out, nothing is read or written', () async {
+      await writeAll();
+      final prefs = await SharedPreferences.getInstance();
+      final before = prefs.getKeys();
+
+      for (final signedOut in [null, '']) {
+        uid = signedOut;
+        await writeAll();
+        expect(await readAll(), nothing);
+      }
+
+      expect(prefs.getKeys(), before);
+    });
+
+    test('a value stored without an account is nobody\'s', () async {
+      SharedPreferences.setMockInitialValues({
+        AccountPrefKeys.searchHistory: ['old'],
+        AccountPrefKeys.recipeAllergenFilters: ['gluten'],
+      });
+
+      expect(await shared.getSearchHistory(), isEmpty);
+      expect(await shared.getRecipeAllergenFilters(), isEmpty);
+    });
+  });
+
   group('a stored value of the wrong type', () {
     test('falls back to the list view and no favourites filter', () async {
       SharedPreferences.setMockInitialValues({
         'butlery_view_mode': 'grid',
-        'butlery_recipe_favorites_only': 'yes',
+        'butlery_recipe_favorites_only_u1': 'yes',
       });
-      final service = PersistenceService();
+      final service = PersistenceService(currentUserId: () => 'u1');
 
       expect(await service.getIsGridView(), isFalse);
       expect(await service.getRecipeFavoritesOnly(), isFalse);

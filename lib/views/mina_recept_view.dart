@@ -33,6 +33,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:butlery/widgets/common/search_unclear_text.dart';
 import 'package:butlery/core/responsive/breakpoints.dart';
 import 'package:butlery/core/keyboard/app_actions.dart'
     show mainTabSwitchRequest;
@@ -711,6 +712,7 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
         libraryIsEmpty
             ? const HemEmptyState()
             : StateWidget.noSearchResults(
+                subtitle: searchUnclearText(context, viewModel.searchQuery),
                 onAction: viewModel.searchQuery.isNotEmpty
                     ? () => viewModel.updateSearch('')
                     : viewModel.clearAllFilters,

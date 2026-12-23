@@ -8869,6 +8869,8 @@ SUPERSEDES, in the BUT-2607 entry above, "members see "free from" even when the 
 A suggestion offered after the week was made needs a trusted FREE for the wish's "utan X", also on a recipe with no `tagResult`. That is stricter than `_passesGlobals`, which lets an unlabelled recipe into the generated week (2026-12-04) and stands. A dish the person names (typed search in an empty day, "byt tisdag till pasta") follows only what the wish was to be without, allergens and single ingredients, not its diet or time.
 "Fyll i resten av veckan" draws only recipes the week's wish lets in (`WeekWish.joins`): with something typed only what the wish was to be without binds, with an empty field its diet and time too. An unlabelled recipe passes "utan X" there as in generation, never a diet.
 
+**2026-12-22 — a typed no is a demand (BUT-2628, default taken, awaiting Malin).** `TypedWish` reads the text of an empty day and of every box that uses `RecipeSearchMatcher`. Diet, time and "utan X" typed in the empty day bind there; the week's diet and time only put the dishes that follow them first. An allergen needs a trusted FREE, so a recipe with an unknown verdict does not show for "utan nötter". One exception in the search boxes: a recipe whose own title holds the typed text ("Bullar utan nötter") is found while its verdict is UNKNOWN, never when it is CONTAINS. A search box without a no word searches as before, so "nötfri" there still looks for the text. The search over shared content looks for the whole typed phrase and is unchanged: "utan nötter" there finds only text that says so. A no is read in fixed forms only (`RefusalReader`: "utan/inga/inte X, Y och Z", "tål inte X", "X nej tack", "nötallergi"). A no in any other form is not guessed at: the empty day and the search boxes find nothing, except in a box a recipe with that very name, and say which words they are unsure of and how to write it. The accepted cost is a needless question now and then ("utan nötter pasta"); a refusal with no no word in it ("räkor ger utslag") is not recognised as one.
+
 ## BUT-2635 — a photo two of the owner's recipes show, and an open report (2026-12-22, default taken, awaiting Malin)
 
 - `deleteUnsharedRecipePhotos` keeps a file that another of the owner's recipes, trash copies or
@@ -8941,6 +8943,25 @@ först": at least 14 reads per removed photo, and photos removed offline are del
 
 **Rejected:** a fixed recipe id made from the user and the share. `users/{uid}/trash` refuses a second row under the same id, so a copy saved again after a delete could not be deleted until the first row was gone.
 
+## BUT-2644 — the notification list shows what a person received (2026-12-22, default taken, awaiting Malin)
+
+**2026-12-22 — the server writes the row (BUT-2644).** The app wrote each row under the SENDER's uid, because the rules let a client write only its own rows, so the list showed what a person had sent. `dispatchNotification` now writes it for the recipient, with `senderId` from the verified token, and `firestore.rules` refuses every client create; the owner may change only `delivered`, `deliveredAt`, `opened` and `openedAt`. The row is written whatever happens to the push (muted category, master switch, quiet hours, fatigue cap, no phone), as the settings screen promises, except when the type is switched off remotely.
+
+- No row for chat messages: the chat holds them, and a copy would outlive a deleted message.
+- The sender's name and text stay about 90 days. The recipient can remove the row; a block removes the blocked person's rows; erasure of either account removes them (`senderId` leg in `deleteNotificationAnalytics`, its own probe leg), and `onUserDeleted` also removes held pushes by `senderId`. There is no report path on the row; the content it points at has one.
+- At most 20 rows per sender and recipient in 24 hours, counted with one aggregate read. Sends running at the same moment can pass the count by a few. Above it neither row nor push goes; a failed count lets it through, since a missed limit is better than a lost notice.
+- `correlate-notifications` reads the rows as sent notifications, so its open rate now also counts notices no push was sent for.
+- Art. 15: the recipient's export carries `senderId` as stored, on the reasoning of BUT-1450. The sender's export does not list the rows they caused in others' lists.
+- A push held for quiet hours is checked again when it is due, so a block or an ended friendship stops it.
+
+**2026-12-22 — SUPERSEDES the text half of "who may push to whom (BUT-2616)" and "whichever of the two sent it" (BUT-2623).** Somebody who is not a friend may send only the notification their own pending request belongs to, and the server writes its text in the recipient's language from the sender's public profile name and, for a recipe request, the title of the recipient's own recipe. `mayNotify` takes the request type; a group or list invitation opens nothing. The same fixed text is used between friends for those two types. Any other type needs the target's friend row. What stays: the display name is the sender's own and is not filtered, and between friends the text is the caller's. The callables refuse a type, route or silent flag outside `client-notification-types.ts`, so a client can no longer send a moderation, digest or win-back notice.
+
+## BUT-2646 — one phone, one push token (2026-12-22, default taken)
+
+**2026-12-22 — the token carries its owner's mark (BUT-2646).** Sign-out deletes the phone's push token at Google, but offline that call fails and the token went on receiving the old account's notices. `PushTokenOwnership` keeps the owner's uid on the device; the token is deleted when the app next runs online, at the next sign-in, or before another account claims one.
+
+- Accepted: with no connection and the app closed after sign-out, the old account's notices still arrive until the app is opened online.
+- Accepted: iOS gives the app no way through the plugin in use to remove remote notices already shown, so they stay until swiped away. Android removes the shown ones, never a running cooking timer.
 
 ## A recipe shared from a friend's or a group's page takes the ordinary share path (BUT-2649, 2026-12-22, default taken, awaiting Malin)
 
@@ -8953,3 +8974,9 @@ SUPERSEDES, in the BUT-1797 entry, `_grantAccessOnReshare` and its "Members alre
 **Cost.** `firestore.rules` wants 3 s between two new rows, so several new recipes shared at once take about 3 s each. The old path was refused there too and reported success.
 
 **Not accepted, open as BUT-2651.** The ordinary share turns the owner's own recipe document into a shared one, so its readers can read the owner's rating, own tag names, heirloom note and the corrections BUT-2607 keeps for the owner. That was so from the ordinary dialog before this change, and now also from these two pages. "Samarbete" moves those fields away, but the owner's own view does not read them back meanwhile, so doing the same here would hide them from the owner.
+
+## BUT-2642 — only the person reads their own import mark (2026-12-23)
+
+SUPERSEDES, in the BUT-2642 entry of 2026-12-22, "Who can read it", "Not done" and "default taken, awaiting Malin". `firestore.rules` now allows a read of `shared_content/{id}/engagements/{uid}` to `uid` alone, for recipes, menus and shopping lists. No app code lists the marks of others. Views and dismissals keep their rule; they hold no recipe id.
+
+**What stands.** The create rules for reports, comments and ratings do not check that the writer can read the recipe, whatever the id's source.

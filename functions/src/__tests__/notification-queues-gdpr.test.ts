@@ -39,6 +39,7 @@ interface SeedDoc {
   collection: string;
   id: string;
   userId: string;
+  senderId?: string;
 }
 
 interface FakeStore {
@@ -69,6 +70,7 @@ function makeFakeDb(store: FakeStore) {
                 empty: matches.length === 0,
                 docs: matches.map((m) => ({
                   id: m.id,
+                  get: (f: string) => (m as never as Record<string, unknown>)[f],
                   ref: {
                     delete: async () => {
                       store.deleted.add(`${m.collection}/${m.id}`);
@@ -369,12 +371,37 @@ async function recipeCookEventsNoopWhenAbsent(): Promise<void> {
   );
 }
 
+/** BUT-2644: a delayed push this user sent holds their name and text. */
+async function deletesPushesThisUserSent(): Promise<void> {
+  const store: FakeStore = {
+    docs: [
+      { collection: "scheduled_notifications", id: "s1", userId: "u2", senderId: "u1" },
+      { collection: "scheduled_notifications", id: "s2", userId: "u2", senderId: "u3" },
+    ],
+    deleted: new Set(),
+    audits: [],
+  };
+  const total = await cleanupNotificationQueuesWithDb(
+    makeFakeDb(store) as never,
+    "u1"
+  );
+  record(
+    "deletes delayed pushes this user sent to others, audited with the recipient",
+    total === 1 &&
+      [...store.deleted].join() === "scheduled_notifications/s1" &&
+      store.audits.length === 1 &&
+      (store.audits[0].data.metadata as { targetUid?: string }).targetUid === "u2",
+    `total=${total} deleted=${[...store.deleted]} audit=${JSON.stringify(store.audits[0]?.data.metadata)}`
+  );
+}
+
 async function runAll(): Promise<void> {
   console.log("Security-C2: GDPR notification-queue cascade tests\n");
   console.log("===================================================\n");
   await deletesAcrossAllThreeCollections();
   await leavesOtherUsersAlone();
   await emptyCollectionsNoop();
+  await deletesPushesThisUserSent();
   await totalReflectsCrossCollectionSum();
   await purgesRecipeCookEventsTree();
   await recipeCookEventsNoopWhenAbsent();

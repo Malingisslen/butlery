@@ -1,14 +1,23 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import 'package:butlery/app/local_reminder_bootstrap.dart';
+import 'package:butlery/core/di/di_container.dart';
+import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/notifications/reminder_settings.dart';
+import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/services/notifications/local_reminder_service.dart';
+import 'package:butlery/services/notifications/push_token_ownership.dart';
 import 'package:butlery/services/notifications/reminder_settings_store.dart';
+
+class _MockAuthRepository extends Mock implements AuthRepository {}
+
+class _MockOwnership extends Mock implements PushTokenOwnership {}
 
 class _MockPlugin extends Mock implements FlutterLocalNotificationsPlugin {}
 
@@ -110,6 +119,8 @@ void main() {
   LocalReminderBootstrap build({
     bool flag = true,
     Future<void> Function(String userId)? thawSync,
+    Listenable? connectionChanges,
+    Future<void> Function()? settlePushToken,
   }) => LocalReminderBootstrap(
     authChanges: auth,
     currentUserId: () => auth.uid,
@@ -123,7 +134,56 @@ void main() {
     openPayload: opened.add,
     afterFrame: (callback) => frames.add(callback),
     thawSync: thawSync,
+    connectionChanges: connectionChanges,
+    settlePushToken: settlePushToken,
   );
+
+  test('the old account\'s push token is tried again at start, on an account '
+      'change and when the connection changes, until disposed', () async {
+    final connection = ChangeNotifier();
+    addTearDown(connection.dispose);
+    var tries = 0;
+    final bootstrap = build(
+      connectionChanges: connection,
+      settlePushToken: () async => tries++,
+    )..start();
+    expect(tries, 1, reason: 'at start, with nobody signed in');
+
+    auth.signIn('u1');
+    expect(tries, 2);
+    auth.signOut();
+    expect(tries, 3);
+    connection.notifyListeners();
+    expect(tries, 4);
+
+    bootstrap.dispose();
+    connection.notifyListeners();
+    auth.signIn('u2');
+    expect(tries, 4);
+  });
+
+  test('left to itself it asks the auth repository who is signed in', () async {
+    final repository = _MockAuthRepository();
+    when(() => repository.currentUserId).thenReturn('u1');
+    final ownership = _MockOwnership();
+    when(() => ownership.settleFor(any())).thenAnswer((_) async => true);
+    await GetIt.instance.reset();
+    final container = DIContainer();
+    container.container.registerSingleton<AuthRepository>(repository);
+    container.container.registerSingleton<PushTokenOwnership>(ownership);
+    ServiceLocator.initialize(container);
+    addTearDown(() async {
+      ServiceLocator.reset();
+      await GetIt.instance.reset();
+    });
+
+    // The app's own auth service has not answered yet.
+    final bootstrap = build()..start();
+    addTearDown(bootstrap.dispose);
+    await pumpEventQueue();
+
+    verify(() => ownership.settleFor('u1')).called(1);
+  });
 
   test(
     'signing in runs the thaw sync for that account, sign-out does not',

@@ -357,7 +357,9 @@ class CoreModule implements DIModule {
 
       // Persistence service for local data storage and caching
       container.registerLazySingleton<PersistenceService>(
-        () => PersistenceService(),
+        () => PersistenceService(
+          currentUserId: () => container<AuthRepository>().currentUserId,
+        ),
       );
 
       // Holds the Art. 12(4) retention notice on this device until it has been

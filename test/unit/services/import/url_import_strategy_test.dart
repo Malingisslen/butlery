@@ -1937,6 +1937,10 @@ class _CountingLlm extends Fake implements LlmEnhancementService {
       llmCost: 0.0012,
     );
   }
+
+  @override
+  Future<ImportResultV2> extractFromPostText(String text, String url) =>
+      extractFromPageText(text, url);
 }
 
 class _ConsentMissingLlm extends _CountingLlm {

@@ -1,7 +1,7 @@
 # Integritetspolicy för Butlery
 
-**Senast uppdaterad:** 22 december 2026
-**Version:** 1.66
+**Senast uppdaterad:** 23 december 2026
+**Version:** 1.68
 
 ---
 
@@ -157,16 +157,18 @@ Vi använder dina personuppgifter för följande ändamål:
 - Informera om delningar
 - Påminna om aktivitet
 
+**Din notislista:** När någon du är vän med, eller som har skickat dig en förfrågan, gör något som du får en notis om sparar vi notisen i din notislista, även om du har stängt av push. Vi sparar avsändarens namn och användar-id, notisens text och vilket innehåll den gäller. Chattmeddelanden sparas inte där. Notisen raderas efter cirka 90 dagar. Den raderas tidigare om du tar bort den, om du blockerar avsändaren eller om någon av er raderar sitt konto.
+
 **AI-stödda funktioner (om du har samtyckt):**
 - Läsa ut och strukturera recept från foton och webblänkar, och från text du klistrar in eller delar till appen när appen själv inte hittar några ingredienser i den
-- Läsa ut recept från texten under en YouTube-video när appens egna regler inte hittar receptet
+- Läsa ut recept från texten under en video eller ett inlägg på YouTube, TikTok eller Instagram när appens egna regler inte hittar receptet
 - Föreslå veckomenyer och receptförbättringar
 
 **Foton av recept.** Ett foto av ett recept läses först i telefonen, med textigenkänning från Google (ML Kit) som körs i telefonen. Då skickas fotot ingenstans. Om telefonen inte kan läsa fotot, inte hittar något recept i det eller om det är handskrivet frågar appen: ”Vill du att AI läser fotot? Då skickas fotot till Google för att läsas.” Först när du svarar ja skickas fotot till AI:n, och ditt ja sparas som samtycke till AI-bearbetning. Utan det samtycket tar vår server inte emot fotot.
 
 Dessa funktioner använder AI (Google Cloud Vertex AI / Gemini, behandlas inom EU – se avsnitt 6). Innehåll som tas fram med AI-stöd – som ett recept avläst från ett foto eller en föreslagen meny – skapas för att hjälpa dig och visas alltid för din granskning och redigering innan det sparas; du avgör vad du behåller. I linje med EU:s AI-förordning (förordning (EU) 2024/1689, artikel 50) informerar vi dig här när du tar emot AI-stött innehåll. Butlery använder inte AI-chattbottar, känsloigenkänning eller AI-genererat material som utges för att vara verkligt.
 
-**Prov från AI:ns receptläsning.** När AI läser ut ett recept från ett foto, en webbsida eller text du har klistrat in sparar vi texten som skickades till AI:n och AI:ns svar, men aldrig själva bilden. E-postadresser, telefonnummer, personnummer, gatuadresser och namn tas bort först. För en liten andel av de recept du importerar med foto, länk eller inklistrad text kan vi också låta AI:n läsa receptet när vår egen tolkning redan lyckats, för att jämföra de två. Jämförelsen ändrar inte ditt recept. Det gör vi bara om du har samtyckt till AI-bearbetning. Proverna använder vi för att förbättra Butlerys egen receptläsning. De märks med en kod som räknas fram ur ditt användar-id, aldrig med ditt namn eller din e-post. Ingen kan läsa dem i appen, och de raderas automatiskt efter 30 dagar, även om du har raderat kontot. AI:n körs i Google Cloud Vertex AI inom EU (Googles EU-multiregion för foton, annars europe-west4; europe-west4/Nederländerna för text, annars EU-multiregionen). Rättslig grund: ditt samtycke. Återkallar du AI-samtycket görs inga fler jämförelser. Från text som vi hämtar med YouTubes tjänst sparar vi inga prov och gör inga jämförelser. En skärmbild av en video läses däremot som vilket foto som helst.
+**Prov från AI:ns receptläsning.** När AI läser ut ett recept från ett foto, en webbsida, texten under ett inlägg på TikTok eller Instagram eller text du har klistrat in sparar vi texten som skickades till AI:n och AI:ns svar, men aldrig själva bilden. E-postadresser, telefonnummer, personnummer, gatuadresser och namn tas bort först. För en liten andel av de recept du importerar med foto, länk eller inklistrad text kan vi också låta AI:n läsa receptet när vår egen tolkning redan lyckats, för att jämföra de två. Jämförelsen ändrar inte ditt recept. Det gör vi bara om du har samtyckt till AI-bearbetning. Proverna använder vi för att förbättra Butlerys egen receptläsning. De märks med en kod som räknas fram ur ditt användar-id, aldrig med ditt namn eller din e-post. Ingen kan läsa dem i appen, och de raderas automatiskt efter 30 dagar, även om du har raderat kontot. AI:n körs i Google Cloud Vertex AI inom EU (Googles EU-multiregion för foton, annars europe-west4; europe-west4/Nederländerna för text, annars EU-multiregionen). Rättslig grund: ditt samtycke. Återkallar du AI-samtycket görs inga fler jämförelser. Från text som vi hämtar med YouTubes tjänst sparar vi inga prov och gör inga jämförelser. En skärmbild av en video läses däremot som vilket foto som helst.
 
 **Dina egna allergier och kostval (om du har samtyckt):**
 
@@ -343,6 +345,7 @@ Loggar du in med Google eller Apple går inloggningen genom Firebase Authenticat
 | Matlådor i kyl och frys | Tills du tar bort dem eller raderar kontot; en tom låda efter 30 dagar | Fullgörande av avtal |
 | Hushållets inköpslista (varor, rätten de kommer från, vem som lade till, ändrade och köpte dem, med namn) | En köpt vara: raderas vid den veckovisa städningen när köpet är mer än 30 dagar gammalt. Övriga: tills någon i hushållet tar bort dem, hushållet tas bort eller inte har använts på två år. Ditt användar-id och namn tas bort när du raderar kontot | Fullgörande av avtal |
 | Hushållets skafferi och matlådor (vem som senast ändrade, utan namn) | Tills någon i hushållet tar bort dem, hushållet tas bort eller inte har använts på två år; en tom matlåda efter 30 dagar. Ditt användar-id tas bort när du raderar kontot | Fullgörande av avtal |
+| Notiser i din notislista (avsändarens namn och användar-id, notisens text) | Cirka 90 dagar, eller tills du tar bort notisen, blockerar avsändaren eller någon av er raderar sitt konto | Fullgörande av avtal |
 | Recept du visar på din profil (det andra ser, med egna bildkopior) | Tills du slutar visa receptet, raderar det eller raderar kontot | Fullgörande av avtal |
 | Kortlänkar när du delar eller bjuder in med en länk (ditt användar-id, länkadressen och när den skapades) | 14 dagar efter att länken skapades, eller tills du raderar kontot | Fullgörande av avtal |
 | Recept du har raderat, med bilder (papperskorgen) | 30 dagar efter raderingen, eller tills du raderar dem för gott, tömmer papperskorgen eller raderar kontot | Fullgörande av avtal |

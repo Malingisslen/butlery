@@ -9,6 +9,10 @@ Se `tasks/but-2643-sharing-plan.md`.
 
 Se `tasks/but-2647-plan.md`.
 
+# Aktiv plan (2026-12-22): BUT-2644, BUT-2645 och BUT-2646 notiser och kontobyte <!-- claim-lint:ok ticket ids, not a count -->
+
+Se `tasks/but-2644-notiser-kontobyte-plan.md`.
+
 # Aktiv plan (2026-12-22): BUT-2636 korta ingrediensrader som försvinner vid import
 
 Se `tasks/but-2636-short-rows-plan.md`.

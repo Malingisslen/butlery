@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/search/recipe_search_matcher.dart';
+import 'package:butlery/services/search/typed_wish.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
@@ -26,33 +27,10 @@ class EmptyCellResult {
   final Recipe? pick;
 }
 
-/// Words that carry no recipe in a wish like "något snabbt med fisk".
-const _fillerWords = {
-  'något',
-  'nåt',
-  'nånting',
-  'med',
-  'och',
-  'som',
-  'en',
-  'ett',
-  'till',
-  'vill',
-  'ha',
-  'jag',
-  'på',
-  'av',
-  'i',
-};
-
-/// The pool's dishes that match the wish, the ones matching most words first.
-/// Deterministic on purpose: a wish here is a search, so it costs no model call.
-List<Recipe> rankByWish(List<Recipe> pool, String wish) {
-  final words = [
-    for (final w in RecipeSearchMatcher.queryWords(wish))
-      if (!_fillerWords.contains(w)) w,
-  ];
-  if (words.isEmpty) return const [];
+/// The pool's dishes that match the words of a wish, the ones matching most
+/// first. Deterministic on purpose: a wish here is a search, so it costs no
+/// model call.
+List<Recipe> rankByWords(List<Recipe> pool, List<String> words) {
   final scored = <(Recipe, int)>[];
   for (final recipe in pool) {
     final hits = words.where((w) => RecipeSearchMatcher.matches(recipe, w));
@@ -69,7 +47,8 @@ class FreePlaceSheet extends StatefulWidget {
     required this.subtitle,
     required this.showLunchbox,
     required this.loadPool,
-    required this.defaultPicks,
+    required this.picks,
+    required this.readWish,
   });
 
   final String title;
@@ -77,8 +56,11 @@ class FreePlaceSheet extends StatefulWidget {
   final bool showLunchbox;
   final Future<List<Recipe>> Function() loadPool;
 
-  /// The three suggestions shown before a wish is typed.
-  final List<Recipe> Function(List<Recipe> pool) defaultPicks;
+  /// Three suggestions out of the pool. [typed] is true when the pool holds
+  /// only what the person's own words ask for.
+  final List<Recipe> Function(List<Recipe> pool, {bool typed}) picks;
+
+  final TypedWish Function(String text) readWish;
 
   @override
   State<FreePlaceSheet> createState() => _FreePlaceSheetState();
@@ -88,7 +70,7 @@ class _FreePlaceSheetState extends State<FreePlaceSheet> {
   final _wish = TextEditingController();
   List<Recipe>? _pool;
   List<Recipe> _shown = const [];
-  bool _wishMissed = false;
+  String? _notice;
 
   @override
   void initState() {
@@ -99,7 +81,7 @@ class _FreePlaceSheetState extends State<FreePlaceSheet> {
           if (!mounted) return;
           setState(() {
             _pool = pool;
-            _shown = widget.defaultPicks(pool);
+            _shown = widget.picks(pool);
           });
         })
         .catchError((Object _) {
@@ -117,20 +99,30 @@ class _FreePlaceSheetState extends State<FreePlaceSheet> {
   void _submit(String text) {
     final pool = _pool;
     if (pool == null) return;
-    if (text.trim().isEmpty) {
-      setState(() {
-        _wishMissed = false;
-        _shown = widget.defaultPicks(pool);
-      });
-      return;
-    }
-    final matches = rankByWish(pool, text);
+    final (shown, notice) = _answer(pool, text);
     setState(() {
-      _wishMissed = matches.isEmpty;
-      _shown = matches.isEmpty
-          ? widget.defaultPicks(pool)
-          : matches.take(3).toList();
+      _shown = shown;
+      _notice = notice;
     });
+  }
+
+  (List<Recipe>, String?) _answer(List<Recipe> pool, String text) {
+    if (text.trim().isEmpty) return (widget.picks(pool), null);
+    final l10n = context.l10n;
+    final wish = widget.readWish(text);
+    final unclear = wish.unclear;
+    // An allergy word is never guessed at: no dish until it is understood.
+    if (unclear != null) {
+      return (const [], l10n.weeklyMealEmptyWishUnclear(unclear));
+    }
+    final allowed = wish.hasDemands ? pool.where(wish.allows).toList() : pool;
+    if (allowed.isEmpty) return (const [], l10n.weeklyMealEmptyWishNone);
+    final matches = rankByWords(allowed, wish.words);
+    if (matches.isNotEmpty) return (matches.take(3).toList(), null);
+    final others = widget.picks(allowed, typed: wish.hasDemands);
+    if (others.isEmpty) return (const [], l10n.weeklyMealEmptyWishNone);
+    final met = wish.words.isEmpty && wish.hasDemands;
+    return (others, met ? null : l10n.weeklyMealEmptyWishMissed);
   }
 
   void _close(EmptyCellResult result) => Navigator.of(context).pop(result);
@@ -180,7 +172,7 @@ class _FreePlaceSheetState extends State<FreePlaceSheet> {
                 onSubmitted: _submit,
               ),
             ),
-            if (_wishMissed)
+            if (_notice case final notice?)
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppDimensions.space16,
@@ -189,7 +181,7 @@ class _FreePlaceSheetState extends State<FreePlaceSheet> {
                   0,
                 ),
                 child: Text(
-                  l10n.weeklyMealEmptyWishMissed,
+                  notice,
                   style: AppTextStyles.bodySmall.copyWith(
                     color: cs.onSurfaceVariant,
                   ),

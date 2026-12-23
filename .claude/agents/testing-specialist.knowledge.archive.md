@@ -40344,3 +40344,6 @@ Trigger: a new `canSaveSwap` owner check turned the swap suite red. The fixtures
 
 ### 2026-12-22 — BUT-2628 week wish (triggers: week wish, swap, remember-on-apply, parsePrompt stub)
 `WeekEditViewModel._rememberAvoided` runs only after an applied change with a live avoid queue; "utan nötter" typed on a week with no dish to change records nothing (red test in week_edit_viewmodel_test.dart). `menu_live_session_test` failed with `type 'Null' is not a subtype of type 'Future<ParsedMenuRequest?>'` once `swapSingleRecipe` read the prompt; fixed by stubbing.
+
+## 2026-12-22 — push token sign-out tests [testWidgets, fakeAsync, stream cancel]
+Two FCMTokenManager.cleanup timeout tests stayed `done == false` under pump after `initialize()` had subscribed to `onTokenRefresh`; registering through `refreshToken()` instead made them pass. A `StreamController` with no listener hung `tearDown` for 30 s on `close()`; `broadcast()` fixed it.

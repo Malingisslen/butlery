@@ -4,6 +4,7 @@ import 'package:clock/clock.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/import/import_strategy.dart';
+import 'package:butlery/services/import/post_text/post_text_cleaner.dart';
 import 'package:butlery/services/import/post_text/recipe_link_finder.dart';
 import 'package:butlery/services/import/text_import_strategy.dart';
 
@@ -30,11 +31,16 @@ class CaptionRulesReader {
 
   /// The bar itself, for a caller that holds the recipe without its result.
   static bool holdsRecipe(Recipe? recipe) {
-    if (recipe == null) return false;
-    final ingredients = recipe.ingredients.where((i) => i.trim().isNotEmpty);
-    final steps = recipe.instructions.where((s) => s.trim().isNotEmpty);
-    return ingredients.length >= _minIngredients && steps.isNotEmpty;
+    if (recipe == null || !namesIngredients(recipe)) return false;
+    return recipe.instructions.any((s) => s.trim().isNotEmpty);
   }
+
+  /// The bar for an AI answer: a post often shows the steps and lists the
+  /// ingredients only, so there an answer without steps is still a recipe.
+  /// The rules are held to [holdsRecipe], since they may have missed the steps.
+  static bool namesIngredients(Recipe recipe) =>
+      recipe.ingredients.where((i) => i.trim().isNotEmpty).length >=
+      _minIngredients;
 
   static final _amount = RegExp(
     r'(?:\d[\d.,/]*\s*[½¼¾⅓⅔⅛]?|[½¼¾⅓⅔⅛])\s*(?:dl|cl|ml|l|liter|msk|tsk|krm|kg|hg|g|gram|st|cups?|'
@@ -83,7 +89,9 @@ class CaptionRulesReader {
   }) async {
     final recipe = await _read(text, {TextImportStrategy.postTextOption: true});
     return recipe?.copyWith(
-      title: _usableTitle(recipe.title) ?? fallbackTitle ?? recipe.title,
+      title: PostTextCleaner.cleanTitle(
+        _usableTitle(recipe.title) ?? fallbackTitle ?? recipe.title,
+      ),
       sourceUrl: sourceUrl,
       sourceArtefact: SourceArtefact(
         type: artefactType,

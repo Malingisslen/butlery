@@ -2,6 +2,7 @@ import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/services/import/import_strategy.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
+import 'package:butlery/services/import/post_text/post_text_cleaner.dart';
 
 /// Reads a saved caption or video transcript with AI. Only a re-import uses
 /// it, so it is never picked for an input on its own.
@@ -35,6 +36,13 @@ class SpokenTextReimportStrategy implements ImportStrategy {
       input,
       (options?['sourceUrl'] as String?).orEmpty(),
     );
-    return result.toLegacyResult();
+    final read = result.toLegacyResult();
+    final recipe = read.recipe;
+    if (!read.isSuccess || recipe == null) return read;
+    return ImportResult.success(
+      recipe.copyWith(title: PostTextCleaner.cleanTitle(recipe.title)),
+      warnings: read.warnings,
+      metadata: read.metadata,
+    );
   }
 }

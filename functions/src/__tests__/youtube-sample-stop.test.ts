@@ -74,7 +74,7 @@ const cases: UnitCase[] = [
     name: "no sample in any mode when the source is YouTube, readable answer or not",
     fn: async () => {
       const url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
-      for (const mode of ["extract", "enhance", "spoken", "ingredientLines"] as const) {
+      for (const mode of ["extract", "enhance", "spoken", "post", "ingredientLines"] as const) {
         assertEqual(await samplesFor(url, mode), 0, mode);
       }
       assertEqual(await samplesFor(url, "extract", "not json"), 0, "unreadable answer");
@@ -85,6 +85,7 @@ const cases: UnitCase[] = [
     fn: async () => {
       assertEqual(await samplesFor("https://www.ica.se/recept/pannkakor/", "extract"), 1, "web page");
       assertEqual(await samplesFor(undefined, "extract"), 1, "pasted text");
+      assertEqual(await samplesFor("https://www.tiktok.com/@t/video/1", "post"), 1, "a post");
     },
   },
   {
@@ -92,7 +93,7 @@ const cases: UnitCase[] = [
     fn: async () => {
       // Pinned from the app's side in youtube_source_reaches_server_test.dart.
       const sent = "https://www.youtube.com/watch?#";
-      for (const mode of ["extract", "enhance", "spoken", "ingredientLines"] as const) {
+      for (const mode of ["extract", "enhance", "spoken", "post", "ingredientLines"] as const) {
         assertEqual(await samplesFor(sent, mode), 0, mode);
       }
     },

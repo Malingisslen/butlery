@@ -7,6 +7,7 @@ import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/auth/provider_sign_in_types.dart';
 import 'package:butlery/services/auth/auth_provider_flows.dart';
 import 'package:butlery/services/auth/session_revocation_service.dart';
+import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/services/auth/sessions_revoked_notice.dart';
 import 'package:butlery/utils/shared_preferences_safe.dart';
 import 'package:butlery/services/auth_service.dart';
@@ -72,8 +73,12 @@ class SessionRevocationHandler {
         .revokeOtherSessions();
     if (outcome == SessionRevocationOutcome.revoked) {
       final prefs = await tryGetSharedPreferences(logTag: 'SessionsRevoked');
-      if (prefs != null) {
-        await SessionsRevokedNotice(prefs: prefs).markPressedHere();
+      final userId = ServiceLocator.get<AuthRepository>().currentUserId;
+      if (prefs != null && userId != null) {
+        await SessionsRevokedNotice(
+          prefs: prefs,
+          userId: userId,
+        ).markPressedHere();
       }
     }
     switch (outcome) {

@@ -12,6 +12,7 @@ void main() {
     SharedPreferences.setMockInitialValues(seed);
     return SessionsRevokedNotice(
       prefs: await SharedPreferences.getInstance(),
+      userId: 'anna',
       now: now,
     );
   }
@@ -25,6 +26,24 @@ void main() {
     expect(n.needsCheck(signIn), isFalse);
     expect(n.needsCheck(now), isTrue, reason: 'a new sign-in checks again');
     expect(n.needsCheck(null), isFalse);
+  });
+
+  test('what one account has seen says nothing to the next on the same '
+      'phone', () async {
+    final anna = await notice();
+    final bo = SessionsRevokedNotice(
+      prefs: await SharedPreferences.getInstance(),
+      userId: 'bo',
+      now: now,
+    );
+    final signIn = now.subtract(const Duration(days: 1));
+    final at = now.subtract(const Duration(hours: 2));
+    await anna.markChecked(signIn);
+    expect(await anna.due(at), at);
+
+    expect(bo.needsCheck(signIn), isTrue);
+    expect(await bo.due(at), at);
+    expect(anna.needsCheck(signIn), isFalse);
   });
 
   test('nothing to announce without a revoke time', () async {

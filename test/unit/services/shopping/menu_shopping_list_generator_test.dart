@@ -1811,6 +1811,7 @@ void main() {
           'still read so staples stay off, and the list is written', () async {
         await MenuShoppingOptionsMemory(
           prefs,
+          () => links.auth().currentUserId,
         ).write(const MenuShoppingMergeOptions(subtractPantry: false));
         seedTwoRecipePlan();
         seedList([weekRow('stale-row', 'gammal vara', ShoppingRowOrigin.plan)]);
@@ -1826,6 +1827,7 @@ void main() {
           'non-staple is still bought', () async {
         await MenuShoppingOptionsMemory(
           prefs,
+          () => links.auth().currentUserId,
         ).write(const MenuShoppingMergeOptions(subtractPantry: false));
         seedTwoRecipePlan();
         seedList([weekRow('stale-row', 'gammal vara', ShoppingRowOrigin.plan)]);

@@ -1367,8 +1367,8 @@ service cloud.firestore {
         || isSharedMember('shared_content', contentId)
         || request.auth.uid in resource.data.sharedToUserIds
       );
-      // BUT-1812. `contentId` is an AUTO-ID for all three content types: every
-      // share writes its own row. It used to be the recipeId for recipes only,
+      // BUT-1812. `contentId` is an AUTO-ID for all three content types. It
+      // used to be the recipeId for recipes only,
       // which made a second share of the same recipe an UPDATE of whatever row
       // already sat there — including one another user had created, which the
       // update branch below then refused, so the re-share added nobody to
@@ -1417,8 +1417,7 @@ service cloud.firestore {
         && rateLimitStamped('shared_content', 3, contentId);
 
       // Update stays for the in-place edits the menu and shopping-list flows
-      // make to a row they already own (title, isActive, recipient list). It is
-      // no longer on the recipe re-share path at all — that is a create now.
+      // make to a row they already own (title, isActive, recipient list).
       //
       // The mirror is consulted only when the recipient list GAINS someone, so
       // a member leaving or editing a list is never refused for a block
@@ -1485,8 +1484,9 @@ service cloud.firestore {
         allow delete: if isAuthenticated() && request.auth.uid == userId;
       }
 
+      // BUT-2642: a mark names the copy its owner saved, so only they read it.
       match /engagements/{userId} {
-        allow read: if isAuthenticated() && hasSharedAccess('shared_content', contentId);
+        allow read: if isAuthenticated() && request.auth.uid == userId;
         allow create, update: if isAuthenticated()
           && request.auth.uid == userId
           && request.resource.data.userId == userId
@@ -5193,19 +5193,17 @@ service cloud.firestore {
     match /notification_history/{notificationId} {
       allow read, delete: if isAuthenticated()
         && resource.data.userId == request.auth.uid;
-      allow create, update: if isAuthenticated()
-        && request.resource.data.userId == request.auth.uid
-        // BUT-1482 sprint, 2026-08-12: `expireAt` was missing. The writer has
-        // stamped it since 2026-03-24 (a 90-day TTL), four days after this
-        // allowlist was written, and both sibling analytics collections below
-        // already list it. Writer: firebase_notification_history_repository.dart:99.
-        && request.resource.data.keys().hasOnly([
-          'userId', 'notificationId', 'category', 'type', 'data',
-          'sentAt', 'delivered', 'opened', 'deliveredAt', 'openedAt',
-          'expireAt'
-        ])
-        // S2: Limit data field size to prevent abuse
-        && request.resource.data.get('data', {}).size() <= 20;
+      // BUT-2644: a row says what somebody ELSE sent, so only the server
+      // writes one. The person may mark their own row as shown or opened.
+      allow create: if false;
+      allow update: if isAuthenticated()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['delivered', 'deliveredAt', 'opened', 'openedAt'])
+        && request.resource.data.delivered is bool
+        && request.resource.data.opened is bool
+        && request.resource.data.get('deliveredAt', request.time) is timestamp
+        && request.resource.data.get('openedAt', request.time) is timestamp;
     }
 
     // NOTIFICATION BATCHES - Batched notification queue

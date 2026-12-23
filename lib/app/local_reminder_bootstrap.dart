@@ -4,12 +4,15 @@ import 'package:flutter/widgets.dart';
 
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/services/auth_service.dart';
+import 'package:butlery/services/connectivity_monitoring_service.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/notifications/local_notification_payload_parser.dart';
 import 'package:butlery/services/notifications/local_reminder_service.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
+import 'package:butlery/services/notifications/push_token_ownership.dart';
 import 'package:butlery/services/notifications/reminder_settings_store.dart';
 import 'package:butlery/services/notifications/thaw_reminder_sync.dart';
 
@@ -29,12 +32,15 @@ class LocalReminderBootstrap {
     void Function(String payload)? openPayload,
     void Function(VoidCallback callback)? afterFrame,
     Future<void> Function(String userId)? thawSync,
+    this.connectionChanges,
+    Future<void> Function()? settlePushToken,
   }) : _currentUserId = currentUserId,
        _flagOn = flagOn ?? _flagFromLocator,
        _weekHasMenu = weekHasMenu ?? _weekHasMenuFromLocator,
        _openPayload = openPayload ?? _openThroughRouter,
        _afterFrame = afterFrame ?? _afterNextFrame,
-       _thawSync = thawSync ?? _thawSyncFromLocator;
+       _thawSync = thawSync ?? _thawSyncFromLocator,
+       _settlePushToken = settlePushToken ?? _settlePushTokenFromLocator;
 
   final Listenable authChanges;
   final String? Function() _currentUserId;
@@ -44,6 +50,8 @@ class LocalReminderBootstrap {
   final void Function(String payload) _openPayload;
   final void Function(VoidCallback callback) _afterFrame;
   final Future<void> Function(String userId) _thawSync;
+  final Listenable? connectionChanges;
+  final Future<void> Function() _settlePushToken;
 
   String? _lastUserId;
   String? _coldStartPayload;
@@ -57,6 +65,17 @@ class LocalReminderBootstrap {
 
   static Future<void> _thawSyncFromLocator(String userId) async {
     await ServiceLocator.tryGet<ThawReminderSync>()?.sync(userId);
+  }
+
+  /// Asks Firebase itself who is signed in: [AuthService.currentUser] is null
+  /// until the auth stream has answered, which would cost a signed-in person
+  /// their token.
+  static Future<void> _settlePushTokenFromLocator() async {
+    final auth = ServiceLocator.tryGet<AuthRepository>();
+    if (auth == null) return;
+    await ServiceLocator.tryGet<PushTokenOwnership>()?.settleFor(
+      auth.currentUserId,
+    );
   }
 
   /// Null (not false) when the read failed, so a failed read is neither
@@ -87,6 +106,7 @@ class LocalReminderBootstrap {
       authChanges: auth,
       currentUserId: () => auth.currentUser?.uid,
       reminders: reminders,
+      connectionChanges: ServiceLocator.tryGet<ConnectivityMonitoringService>(),
     )..start();
   }
 
@@ -95,11 +115,25 @@ class LocalReminderBootstrap {
     if (_started) return;
     _started = true;
     authChanges.addListener(_onAuthChanged);
+    connectionChanges?.addListener(settlePushToken);
+    settlePushToken();
     _onAuthChanged();
     unawaited(_readColdStart());
   }
 
-  void dispose() => authChanges.removeListener(_onAuthChanged);
+  void dispose() {
+    authChanges.removeListener(_onAuthChanged);
+    connectionChanges?.removeListener(settlePushToken);
+  }
+
+  /// A sign-out without a connection leaves the old account's push token
+  /// alive, so it is tried again at each chance: start, resume, connection
+  /// back, account change.
+  void settlePushToken() => unawaited(
+    _settlePushToken().catchError((Object e) {
+      AppLogger.warning('LocalReminderBootstrap: push token: $e');
+    }),
+  );
 
   Future<void> _readColdStart() async {
     try {
@@ -126,6 +160,7 @@ class LocalReminderBootstrap {
     if (userId == _lastUserId) return;
     final before = _lastUserId;
     _lastUserId = userId;
+    settlePushToken();
     if (userId == null) {
       _coldStartPayload = null;
       if (before != null) {

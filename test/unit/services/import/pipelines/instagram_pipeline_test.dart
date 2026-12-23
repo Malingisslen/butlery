@@ -11,7 +11,7 @@ import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/pipelines/instagram_pipeline.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Records every call to [extractFromPageText] and returns a queued answer.
+/// Records every call to [extractFromPostText] and returns a queued answer.
 /// A call to any other method, the transcript one among them, throws.
 class _FakeLlmEnhancement extends Fake implements LlmEnhancementService {
   final List<ImportResultV2> responses = [];
@@ -19,11 +19,10 @@ class _FakeLlmEnhancement extends Fake implements LlmEnhancementService {
   final List<String> seenUrls = [];
 
   @override
-  Future<ImportResultV2> extractFromPageText(
+  Future<ImportResultV2> extractFromPostText(
     String pageText,
-    String url, {
-    int currentTier = 3,
-  }) async {
+    String url,
+  ) async {
     seenTexts.add(pageText);
     seenUrls.add(url);
     if (responses.isEmpty) {
