@@ -1857,7 +1857,7 @@
       "id": "cf-sync-public-recipe",
       "label": "syncPublicRecipe",
       "context": "cloud-function",
-      "path": "functions/src/recipes/sync-public-recipe.ts, functions/src/recipes/public-recipe-copy.ts, functions/src/recipes/public-recipe-images.ts"
+      "path": "functions/src/recipes/sync-public-recipe.ts, functions/src/recipes/public-recipe-copy.ts, functions/src/recipes/public-recipe-images.ts, functions/src/recipes/sync-member-recipe.ts, functions/src/recipes/member-recipe-copy.ts"
     },
     {
       "id": "ds-recipe-comments",
@@ -3725,6 +3725,20 @@
           "payload": "status → accepted",
           "transport": "Firestore update",
           "verified": true
+        },
+        {
+          "from": "ds-recipes",
+          "to": "cf-sync-public-recipe",
+          "payload": "när det medlemmarna ser i receptet har ändrats (BUT-2651)",
+          "transport": "Firestore trigger",
+          "verified": true
+        },
+        {
+          "from": "cf-sync-public-recipe",
+          "to": "ds-recipes",
+          "payload": "skriver users/{ägare}/member_recipes/{id}: receptet utan ägarens betyg, egna taggar, arvsanteckning, källa och lagningar. Den som receptet delats med läser kopian (MemberRecipeReader), och receptet självt bara när kopian saknas eller nekas",
+          "transport": "Firestore write (Admin SDK)",
+          "verified": true
         }
       ],
       "area": "socialt",
@@ -3801,6 +3815,20 @@
           "to": "repo-shared",
           "payload": "removeRecipientsFromOwnShares(recipeId, alla tidigare medlemmar utom ägaren) — fel loggas och ångrar inte",
           "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "ds-recipes",
+          "to": "cf-sync-public-recipe",
+          "payload": "socialData ändrad (BUT-2651)",
+          "transport": "Firestore trigger",
+          "verified": true
+        },
+        {
+          "from": "cf-sync-public-recipe",
+          "to": "ds-recipes",
+          "payload": "member_recipes-kopian skrivs om utan den borttagna, eller raderas när ingen medlem är kvar",
+          "transport": "Firestore write (Admin SDK)",
           "verified": true
         }
       ],

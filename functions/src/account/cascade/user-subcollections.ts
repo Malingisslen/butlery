@@ -90,6 +90,12 @@ export const EXPORT_EXEMPT: Record<string, string> = {
     "`scenario_blockMirrorExemptionRestsOnTheSameDecision` fails if that " +
     "section returns, so the dependency stays enforced rather than " +
     "described.",
+  member_recipes:
+    "A COPY of the requester's own shared recipes, made by the server for the " +
+    "people they are shared with (BUT-2651). Every value in it comes from the " +
+    "recipe at `users/{uid}/recipes`, which the export reproduces whole, and " +
+    "it holds fewer fields than that recipe. NOT put to Malin. Named in the " +
+    "bundle's data_minimisation line.",
   // ── No writer of the `users/{uid}` path. Swept for legacy rows only. ──
   // The cascade sweeps these so an account predating their removal cannot hold
   // rows the probe reports forever. Nothing writes them today, so for a current
@@ -256,6 +262,9 @@ export const USER_SUBCOLLECTIONS: readonly string[] = [
   // Steg 10E: the profile copy of each recipe its owner chose to show, written
   // only by `syncPublicRecipe`. Exported in the account-subcollections section.
   "public_recipes",
+  // BUT-2651: what the people a recipe is shared with read of it, written by
+  // the trigger on the recipe. Not exported: see `EXPORT_EXEMPT`.
+  "member_recipes",
   // NO live writer found in `lib/` or `functions/src`. Swept anyway, because
   // an account predating a writer's removal can still hold rows, and by the
   // superset rule above such a row would otherwise be permanently residual.

@@ -273,6 +273,7 @@ const cases: UnitCase[] = [
           photoArgs.push(...args);
         },
         syncPublicCopy: async () => void order.push("sync"),
+        syncMemberCopy: async () => undefined,
       }, "o", "r1", recipe(), after);
       assertEqual(json(order), json(["mark", "photos"]), "marked, photos handled, no sync");
       assertEqual(photoArgs.slice(0, 2).join(), "o,r1", "the owner's recipe");
@@ -299,6 +300,7 @@ const cases: UnitCase[] = [
             order.push("sync");
             throw new Error("storage down");
           },
+          syncMemberCopy: async () => undefined,
         }, "o", "r1", null, shown);
       } catch (err) {
         thrown = (err as Error).message;
@@ -319,6 +321,7 @@ const cases: UnitCase[] = [
             markHouseholdIndex: mark,
             deleteRemovedPhotos: async () => undefined,
             syncPublicCopy: async () => void order.push("sync"),
+            syncMemberCopy: async () => undefined,
           }, "o", "r1", null, shown);
         } catch (err) {
           error = err;

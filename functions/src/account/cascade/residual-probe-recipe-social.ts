@@ -1,4 +1,4 @@
-import { FieldPath, Firestore } from "firebase-admin/firestore";
+import { FieldPath, Firestore, Query } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/logger";
 import { hashUid } from "../../shared/hash-uid";
 import { commentLikeRows } from "./comments-ratings";
@@ -79,26 +79,51 @@ export async function probeRecipeMemberKeys(
   db: Firestore,
   uid: string,
 ): Promise<number> {
+  return (
+    (await countMemberKeys(
+      uid,
+      "recipes",
+      db
+        .collectionGroup("recipes")
+        .where(
+          new FieldPath("socialData", "memberPermissions", uid),
+          "!=",
+          null,
+        ),
+    )) +
+    // BUT-2651: the members' copies of those recipes.
+    (await countMemberKeys(
+      uid,
+      "member_recipes",
+      db
+        .collectionGroup("member_recipes")
+        .where(
+          new FieldPath("socialData", "memberPermissions", uid),
+          "!=",
+          null,
+        ),
+    ))
+  );
+}
+
+async function countMemberKeys(
+  uid: string,
+  collection: string,
+  naming: Query,
+): Promise<number> {
   let residual = 0;
   // BUT-2272: the erased uid as a member of other people's shared recipes.
-  // A plain count, with no skip for the user's own recipes: the probe runs
-  // after tier 1, where `deleteRecipes` removes those, so one still standing
+  // A plain count, with no skip for the user's own documents: the probe runs
+  // after the steps that delete those, so one still standing
   // is residue too. Uncapped, so it stays loud when the capped scrub declined.
   try {
-    const snap = await db
-      .collectionGroup("recipes")
-      .where(
-        new FieldPath("socialData", "memberPermissions", uid),
-        "!=",
-        null,
-      )
-      .count()
-      .get();
+    const snap = await naming.count().get();
     const count = snap.data().count ?? 0;
     if (count > 0) {
       residual += count;
       logger.warn("[deletion-cascade] residual recipe member keys", {
         uidHash: hashUid(uid),
+        collection,
         field: "socialData.memberPermissions.<uid>",
         count,
       });
@@ -107,6 +132,7 @@ export async function probeRecipeMemberKeys(
     residual += 1;
     logger.error("[deletion-cascade] residual probe failed: recipe members", {
       uidHash: hashUid(uid),
+      collection,
       errCode: (err as { code?: number | string }).code ?? null,
       errName: err instanceof Error ? err.name : typeof err,
     });

@@ -52,6 +52,7 @@ import 'package:butlery/repositories/firebase/base_shared_content_repository.dar
 import 'package:butlery/repositories/firebase/base_view_repository.dart';
 import 'package:butlery/repositories/firebase/base_engagement_repository.dart';
 import 'package:butlery/repositories/firebase/base_dismissal_repository.dart';
+import 'package:butlery/repositories/firebase/modules/member_recipe_reader.dart';
 import 'package:butlery/repositories/firebase/shared_content/shared_recipe_view_repository.dart';
 import 'package:butlery/repositories/firebase/shared_content/shared_recipe_engagement_repository.dart';
 import 'package:butlery/repositories/firebase/shared_content/shared_recipe_dismissal_repository.dart';
@@ -332,29 +333,24 @@ class FirebaseSharedRecipeRepository
     await addView(recipeId, userId);
   }
 
-  /// The recipe [shared] points at, read from its owner's collection, or null
-  /// when it is gone or the reader holds no grant on it.
+  /// The recipe [shared] points at, as its owner shares it, or null when it is
+  /// gone or the reader holds no grant on it.
   ///
   /// The share row carries only a summary; the read rides on the recipe's
-  /// `memberPermissions` grant, which the share itself writes.
+  /// `memberPermissions` grant, which the share itself writes. A share made
+  /// before BUT-2268 granted no read, and an unshare revokes it.
   Future<Recipe?> getSourceRecipe(SharedRecipe shared) async {
-    try {
-      final doc = await firestore
-          .collection(FirestoreCollections.users)
-          .doc(shared.sharedByUserId)
-          .collection(FirestoreCollections.recipes)
-          .doc(shared.originalRecipeId)
-          .get();
-      if (!doc.exists) return null;
-      // Whose collection it lies in decides whose recipe it is, never the
-      // document: a `createdBy` that names the reader would make the sharer's
-      // "free from" count as the reader's own (BUT-2607).
-      return Recipe.fromFirestore(doc)..core.createdBy = shared.sharedByUserId;
-    } on FirebaseException catch (e) {
-      // A share made before BUT-2268 granted no read, and an unshare revokes it.
-      if (e.code == 'permission-denied') return null;
-      rethrow;
-    }
+    final doc = await MemberRecipeReader(firestore).read(
+      ownerId: shared.sharedByUserId,
+      recipeId: shared.originalRecipeId,
+      readerId: authRepository.currentUser?.uid,
+    );
+    // Whose collection it lies in decides whose recipe it is, never the
+    // document: a `createdBy` that names the reader would make the sharer's
+    // "free from" count as the reader's own (BUT-2607).
+    return doc == null
+        ? null
+        : (Recipe.fromFirestore(doc)..core.createdBy = shared.sharedByUserId);
   }
 
   /// Mark shared recipe as imported by user (copy-on-write)

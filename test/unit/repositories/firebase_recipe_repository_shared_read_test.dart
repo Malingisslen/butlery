@@ -115,6 +115,7 @@ void main() {
   group('FirebaseRecipeRepository.watchSharedRecipe', () {
     late FirebaseRecipeRepository repository;
     late FakeFirebaseFirestore fakeFirestore;
+    late FakeAuthRepository auth;
 
     const callerId = 'caller-user';
     const ownerId = 'owner-user';
@@ -125,7 +126,7 @@ void main() {
 
     setUp(() {
       fakeFirestore = FakeFirebaseFirestore();
-      final auth = FakeAuthRepository();
+      auth = FakeAuthRepository();
       auth.setAuthState(
         user: FakeUser(),
         userId: callerId,
@@ -193,26 +194,50 @@ void main() {
       await expectation;
     });
 
-    test('a denied read becomes null; any other error passes on', () async {
-      expect(
-        await FirebaseRecipeRepository.denialAsNull(
-          Stream<Recipe?>.error(
-            FirebaseException(
-              plugin: 'cloud_firestore',
-              code: 'permission-denied',
-            ),
-          ),
-        ).toList(),
-        [null],
+    test('a member reads the copy, live and once, and the owner the recipe '
+        '(BUT-2651)', () async {
+      await recipeDoc(ownerId).set(
+        sharedWithCaller(ResourcePermission.editor).toFirestore(),
       );
-      expect(
-        FirebaseRecipeRepository.denialAsNull(
-          Stream<Recipe?>.error(
-            FirebaseException(plugin: 'cloud_firestore', code: 'unavailable'),
-          ),
-        ).toList(),
-        throwsA(isA<FirebaseException>()),
+      final copy = sharedWithCaller(ResourcePermission.editor).toFirestore();
+      (copy['core'] as Map)['title'] = 'Kopian';
+      await fakeFirestore
+          .collection('users')
+          .doc(ownerId)
+          .collection('member_recipes')
+          .doc('r1')
+          .set(copy);
+
+      final once = await repository.readSharedRecipe(
+        ownerId: ownerId,
+        recipeId: 'r1',
       );
+      final live = await repository
+          .watchSharedRecipe(ownerId: ownerId, recipeId: 'r1')
+          .first;
+
+      expect(once!.title, 'Kopian');
+      expect(live!.title, 'Kopian');
+      expect(live.createdBy, ownerId);
+      expect(
+        live.socialData?.memberPermissions?[callerId],
+        ResourcePermission.editor,
+      );
+
+      auth.setAuthState(
+        user: FakeUser(uid: ownerId),
+        userId: ownerId,
+        isAuthenticated: true,
+      );
+      final ownOnce = await repository.readSharedRecipe(
+        ownerId: ownerId,
+        recipeId: 'r1',
+      );
+      final ownLive = await repository
+          .watchSharedRecipe(ownerId: ownerId, recipeId: 'r1')
+          .first;
+      expect(ownOnce!.title, 'Pannkakor');
+      expect(ownLive!.title, 'Pannkakor');
     });
   });
 }

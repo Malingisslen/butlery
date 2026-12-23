@@ -97,7 +97,8 @@ the suggestion rules' membership check is its own rules function if this change 
 - Menus already shared keep what they hold until they are shared again.
 
 ## Cost
-Per save of a shared recipe: one read and one write more, in a trigger that already runs. Per read
+Per save of a shared recipe: two reads (the recipe and the erasure
+marker) and one write more, in a trigger that already runs, when something members see has changed. Per read
 by a member: one rules `get()`. Recipes that are not shared: no extra write.
 
 ## Verification
