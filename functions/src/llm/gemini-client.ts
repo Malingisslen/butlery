@@ -32,7 +32,7 @@ import {
 } from "./gemini-sdk";
 
 /** Prompt version — bump on any prompt change for traceability */
-export const PROMPT_VERSION = "4.1.0";
+export const PROMPT_VERSION = "4.2.0";
 
 /**
  * Vertex AI region — EU data residency (BUT-607).
@@ -380,6 +380,19 @@ const UNREADABLE_RULE = `- Gissa aldrig en ingrediens du inte kan läsa. Går et
 export const OCR_RETRY_SYSTEM_PROMPT_RULES = `TEXTEN ÄR LÄST UR EN BILD:
 - Texten kan innehålla ${UNREADABLE_MARKER} där bildläsaren inte kunde läsa. Ersätt det aldrig med en gissning, för det vidare enligt regeln nedan
 ${UNREADABLE_RULE}`;
+
+// BUT-2609: the text under a video or a post often lists the ingredients and
+// shows the steps in the film. Appended in `post` mode only, so web pages and
+// pasted text keep the rule that a recipe has steps.
+export const POST_TEXT_SYSTEM_PROMPT_RULES = `TEXTEN STÅR UNDER EN VIDEO ELLER ETT INLÄGG I SOCIALA MEDIER. Reglerna här går före receptreglerna och exemplen ovan, men aldrig före SÄKERHETSREGELN:
+- Stegen visas ofta bara i filmen. Har texten ingredienser men inga steg är det ändå ett recept: returnera ingredienserna och instructions=[]
+- Hitta ALDRIG på steg, inte heller ur rättens namn eller ingredienserna. Skriv bara steg som står i texten (stegen i exempel 3, 4 och 5 ovan är påhittade, gör inte så här)
+- Står inga ingredienser i texten: returnera title="Inget recept hittades" med tomma ingredients- och instructions-arrayer
+- Radbrytningar kan saknas. Dela upp ingredienser som står efter varandra på samma rad, och hoppa inte över någon
+- En ingrediens är mat som receptet använder. Rubriker ("Recept", "Ingredienser", "Gör så här") är aldrig ingredienser, och mat som texten bara varnar för eller pratar om är det inte heller. En ingrediens med varumärke är fortfarande en ingrediens
+- Ta inte med personliga berättelser, frågor till tittaren, länkar, hashtaggar, reklam, rabattkoder, uppmaningar att följa eller gilla, eller copyright-rader, varken bland ingredienserna eller stegen
+- title: rättens namn utan emojis och hashtaggar. Står inget namn i texten: ett kort namn på rätten utifrån maten i receptet
+- portions, prepTimeMinutes och cookTimeMinutes: null om de inte står i texten`;
 
 export const RECIPE_EXTRACTION_SYSTEM_PROMPT = `${INJECTION_DEFENSE}Du är expert på att extrahera recept från svensk text.
 

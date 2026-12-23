@@ -21,6 +21,20 @@ Följ mig för fler enkla middagar
 Använd koden KOCK15 för 15% rabatt
 Subscribe for more videos
 Instagram: @testkocken
+Recept
+👩‍🍳 RECEPT 👇
+Hela receptet:
+© 2026 Testkocken
+Copyright Testkocken. All rights reserved.
+Vad är din favoritpasta?
+Gillar du jordnötter? 😋
+What would you add?
+Smaklig måltid!
+Hoppas att det smakar!
+Thanks for watching
+Jag heter Anna och lagar mat varje dag.
+På min blogg finns mer.
+\uFFFD
 Insta @kock99 och TikTok @kock99
 0:00 Intro
 1:10 Så gör du
@@ -58,6 +72,21 @@ Insta @kock99 och TikTok @kock99
       '½ @avokadobolaget',
       '2 @tortillabrod och @salsa.se',
       '1 e @zorbino www.zorbino.example',
+      '🥜',
+      'Smör eller margarin?',
+      'Har du ingen grädde? Ta 2 dl mjölk.',
+      'Vad behövs: ägg, mjölk?',
+      'Receptet: 2 ägg',
+      'Recept från www.zorbino.example',
+      '© Testkocken, smör',
+      'Smaklig måltid med parmesan',
+      'Hoppas att det smakar, grädda i 20 min',
+      'Jordnötterna från min kanal',
+      'Hoppas du gillar det! Knåda sedan degen.',
+      'Hope you enjoy! Whisk it all together.',
+      'My channel favourite: fold in the whites',
+      'Do not overmix the batter, ok?',
+      'What you need?',
       // English.
       'May contain nuts',
       'Contains: milk, egg, soy',
@@ -93,12 +122,67 @@ Insta @kock99 och TikTok @kock99
         'Use code KOCK15 for 10% off $food',
         'Subscribe for more $food',
         '0:00 Intro\n1:10 $food\n2:20 Servering',
+        '© Testkocken $food',
+        'Hoppas att det smakar $food',
+        'På min blogg $food',
       ]) {
         final kept = PostTextCleaner.clean('Pasta\n$row\nVatten');
         if (!kept.toLowerCase().contains(food.toLowerCase())) lost.add(row);
       }
     }
     expect(lost, isEmpty);
+  });
+
+  test('a question to the viewers goes also when it names a food', () {
+    // The app counts the recipe's own rows only, and a question is not one.
+    expect(cleaned('2 ägg\nVilken nöt är godast?'), ['2 ägg']);
+  });
+
+  test('a question over a list is its heading and stays', () {
+    for (final heading in [
+      'What you need?',
+      "What you'll need?",
+      'What goes in it?',
+      'Vad behövs?',
+      'Vad har vi i den?',
+    ]) {
+      for (final first in ['3 eggs', 'Mjölk', 'Peanut butter']) {
+        expect(cleaned('Pancakes\n$heading\n\n$first'), contains(heading));
+      }
+    }
+  });
+
+  test('a heading the parser knows stays whatever follows it', () {
+    expect(
+      cleaned('Pancakes\nWhat you need?\n👇\nMilk'),
+      contains('What you need?'),
+    );
+  });
+
+  test('the parts around a recipe label stay apart', () {
+    expect(
+      PostTextCleaner.clean('Pasta\nRecept\n2 ägg'),
+      'Pasta\n\n2 ägg',
+    );
+  });
+
+  test('a title loses its emojis and nothing else', () {
+    expect(PostTextCleaner.cleanTitle('🍝 Krämig pasta 🍝😋'), 'Krämig pasta');
+    expect(
+      PostTextCleaner.cleanTitle('Pasta 👩‍🍳 på 15 min!'),
+      'Pasta på 15 min!',
+    );
+    expect(PostTextCleaner.cleanTitle('Tacos | 🌮 |'), 'Tacos');
+    expect(PostTextCleaner.cleanTitle('Kaka (🍫)'), 'Kaka');
+    expect(
+      PostTextCleaner.cleanTitle('Crème brûlée & kaffe'),
+      'Crème brûlée & kaffe',
+    );
+    expect(
+      PostTextCleaner.cleanTitle('3\uFE0F\u20E3-ingredienspasta'),
+      '3-ingredienspasta',
+    );
+    expect(PostTextCleaner.cleanTitle('🍝🍝'), '🍝🍝');
   });
 
   test('one row that looks like a time is not a chapter list', () {

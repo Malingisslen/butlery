@@ -71,6 +71,8 @@ class SocialRecipeCreationService extends BaseService with UserContextMixin {
         title: title,
         ingredients: ingredients,
         instructions: instructions,
+        // A recipe that is already saved without steps can be shared.
+        stepsOptional: contentFrom != null,
       )) {
         _handleError('Invalid recipe data provided');
         return null;
@@ -205,6 +207,7 @@ class SocialRecipeCreationService extends BaseService with UserContextMixin {
     required String title,
     required List<String> ingredients,
     required List<String> instructions,
+    bool stepsOptional = false,
   }) {
     if (title.trim().isEmpty) {
       _handleError('Recipe title cannot be empty');
@@ -216,7 +219,7 @@ class SocialRecipeCreationService extends BaseService with UserContextMixin {
       return false;
     }
 
-    if (instructions.isEmpty) {
+    if (instructions.isEmpty && !stepsOptional) {
       _handleError('Recipe must have at least one instruction');
       return false;
     }

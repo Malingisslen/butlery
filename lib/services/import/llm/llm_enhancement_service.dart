@@ -244,6 +244,23 @@ class LlmEnhancementService extends BaseService {
     String pageText,
     String url, {
     int currentTier = 3,
+  }) => _extractFromText(
+    pageText,
+    url,
+    currentTier: currentTier,
+    mode: StructureMode.extract,
+  );
+
+  /// [extractFromPageText] for the text under a video or a post. The answer
+  /// may hold ingredients and no steps, since a post often only shows them.
+  Future<ImportResultV2> extractFromPostText(String text, String url) =>
+      _extractFromText(text, url, currentTier: 3, mode: StructureMode.post);
+
+  Future<ImportResultV2> _extractFromText(
+    String pageText,
+    String url, {
+    required int currentTier,
+    required StructureMode mode,
   }) async {
     AppLogger.debug(
       'LlmEnhancementService: Extracting from page text (${pageText.length} chars)',
@@ -268,7 +285,7 @@ class LlmEnhancementService extends BaseService {
     try {
       final response = await _llmService.structureRecipe(
         text: pageText,
-        mode: StructureMode.extract,
+        mode: mode,
         sourceUrl: url,
       );
 
@@ -312,7 +329,7 @@ class LlmEnhancementService extends BaseService {
     }
   }
 
-  /// Extract a recipe from a post's caption or a video's transcript.
+  /// Extract a recipe from the text a recipe kept from a post or a video.
   Future<ImportResultV2> extractFromTranscript(
     String transcript,
     String url, {
@@ -340,7 +357,7 @@ class LlmEnhancementService extends BaseService {
     try {
       final response = await _llmService.structureRecipe(
         text: transcript,
-        mode: StructureMode.spoken,
+        mode: StructureMode.post,
         sourceUrl: url,
       );
 

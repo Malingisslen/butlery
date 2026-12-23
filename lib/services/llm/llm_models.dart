@@ -22,8 +22,11 @@ enum StructureMode {
   /// Improve partial extraction with original text
   enhance,
 
-  /// Extract from video transcript (YouTube, TikTok)
+  /// Extract from video transcript
   spoken,
+
+  /// Extract from the text under a video or a post, whose steps may be missing
+  post,
 
   /// Parse individual ingredient lines (selective CRF→LLM routing)
   ingredientLines,

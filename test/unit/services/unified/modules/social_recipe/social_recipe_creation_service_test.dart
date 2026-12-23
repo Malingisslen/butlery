@@ -594,6 +594,23 @@ void main() {
         expect(errorMessage, isNotNull); // Service returns generic error
       });
 
+      test('a saved recipe without steps can be shared (BUT-2609)', () async {
+        final recipeId = await creationService.createCollaborativeRecipe(
+          title: 'Fryspizza',
+          ingredients: ['mjöl'],
+          instructions: const [],
+          contentFrom: RecipeCore(
+            title: 'Fryspizza',
+            description: '',
+            ingredients: ['mjöl'],
+            instructions: const [],
+            mealType: 'Middag',
+          ),
+        );
+
+        expect(recipeId, isNotNull);
+      });
+
       test('should validate portions if provided', () async {
         // Arrange
         const title = 'Recipe with Invalid Portions';

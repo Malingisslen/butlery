@@ -1006,6 +1006,11 @@ void main() {
     });
   });
 
+  test("a post's text is read in post mode", () async {
+    await service.extractFromPostText('2 ägg', 'https://src.test');
+    expect(llm.lastStructureMode, StructureMode.post);
+  });
+
   group('extractFromTranscript', () {
     /// Failure-mode test: when LLM can't structure a video transcript,
     /// we fall back to ImportNeedsAssistance (NOT ImportFailure) — the
@@ -1100,14 +1105,14 @@ void main() {
       expect(result.pipeline, 'video');
     });
 
-    test('uses StructureMode.spoken', () async {
+    test('asks in post mode, since a caption may lack steps', () async {
       llm.structureResponse = StructureRecipeResponse(
         success: true,
         recipe: _extracted(),
         estimatedCost: 0,
       );
       await service.extractFromTranscript('t', 'u');
-      expect(llm.lastStructureMode, StructureMode.spoken);
+      expect(llm.lastStructureMode, StructureMode.post);
     });
   });
 

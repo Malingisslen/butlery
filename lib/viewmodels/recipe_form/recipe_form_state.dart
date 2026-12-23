@@ -61,6 +61,10 @@ class RecipeFormState extends ChangeNotifier {
   // _originalRecipe) so LLM-captured sections survive the first save.
   List<RecipeIngredient>? _seedStructured;
 
+  // The recipe was opened with ingredients and no steps, so it may be saved
+  // without them.
+  bool _stepsOptional = false;
+
   // Auto-save manager for draft persistence
   late final RecipeFormAutoSaveManager _autoSaveManager;
 
@@ -341,6 +345,9 @@ class RecipeFormState extends ChangeNotifier {
     final ingredients = recipe.ingredients.isNotEmpty
         ? [...recipe.ingredients, '']
         : [''];
+    _stepsOptional =
+        recipe.instructions.every((s) => s.trim().isEmpty) &&
+        recipe.ingredients.any((i) => i.trim().isNotEmpty);
     final instructions = recipe.instructions.isNotEmpty
         ? [...recipe.instructions, '']
         : [''];
@@ -498,6 +505,7 @@ class RecipeFormState extends ChangeNotifier {
     ingredientCleanCheck: _ingredientCleanCheck,
     stepCleanCheck: _instructionCleanCheck,
     bookkeepingConsistent: _bookkeepingConsistent,
+    stepsOptional: _stepsOptional,
   );
 
   /// The managers agree with their own values and with what would be saved.
@@ -843,6 +851,7 @@ class RecipeFormState extends ChangeNotifier {
       'imageUrls': _imageUrls,
       'ingredients': _ingredientsManager.values,
       'instructions': _instructionsManager.values,
+      'stepsOptional': _stepsOptional,
       'ingredientSections': [
         for (final h in _ingredientSectionState.sectionsForLines()) h.orEmpty(),
       ],
@@ -891,6 +900,7 @@ class RecipeFormState extends ChangeNotifier {
       _ingredientsManager.updateItems(ingredients);
       _instructionsManager.updateItems(instructions);
       _tagsManager.updateItems(tags);
+      _stepsOptional = _stepsOptional || draftData['stepsOptional'] == true;
 
       // Re-seed the section sidecar to the restored line count. Without this the
       // sidecar keeps its stale row list and SectionedIngredientListBuilder
@@ -1093,6 +1103,7 @@ class RecipeFormState extends ChangeNotifier {
     _sourceAuthor = null;
     _sourceText = null;
     _storedSourceText = null;
+    _stepsOptional = false;
 
     _ingredientsManager.updateItems(['']);
     _instructionsManager.updateItems(['']);

@@ -36,7 +36,19 @@ Each entry leads with the version + ship date, then four sections:
 
 ---
 
-## v4.1.0 — 2026-11-22 (current)
+## v4.2.0 — 2026-12-22 (current)
+
+**What changed:** New compiled-in block `POST_TEXT_SYSTEM_PROMPT_RULES`, appended after the extraction prompt in the new `post` mode only: ingredients without steps are a recipe, steps are never invented, headings, blog text, questions, links and copyright lines are left out, and the title carries no emojis. Every other mode's prompt is unchanged.
+
+**Why:** BUT-2609, phone trial 2026-12-22: a video whose text listed the ingredients without steps was refused, and blog text came in among the steps.
+
+**Expected impact:** Fewer `not_a_recipe` answers for posts and videos. MINOR bump: added instruction, same schema. A `system/prompts` doc below 4.2.0 is no longer served.
+
+**Linked metrics / tickets:** BUT-2609. Watch `not_a_recipe` per `mode` on `structure_recipe.complete`.
+
+---
+
+## v4.1.0 — 2026-11-22
 
 **What changed:** New compiled-in user prompt `INGREDIENT_RETRY_USER_PROMPT` (`ocr-ingredient-retry.ts`), sent with the same photo, system prompt (printed or handwritten) and model as the first photo call, only when that call's answer held titled recipes without ingredients. It asks for just those recipes, with their ingredient lists, and lists their titles in a `<titlar>` block marked as data. It is never read from `system/prompts`. The first photo call's prompts are unchanged.
 
