@@ -20,14 +20,13 @@ import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
-import 'package:butlery/widgets/common/buttons/action_buttons.dart';
-import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/recipe/duplicate_merge_rows.dart';
+import 'package:butlery/widgets/recipe/duplicate_merge_actions.dart';
 
 /// Actions the user can take when a duplicate is detected.
 enum DuplicateMergeChoice {
@@ -201,6 +200,7 @@ Future<DuplicateMergeResult?> showDuplicateMergeSheet({
   required Recipe existingRecipe,
   required Recipe newRecipe,
   required double similarityScore,
+  bool canUpdate = true,
 }) {
   return showButlerySheet<DuplicateMergeResult>(
     context: context,
@@ -208,6 +208,7 @@ Future<DuplicateMergeResult?> showDuplicateMergeSheet({
       existingRecipe: existingRecipe,
       newRecipe: newRecipe,
       similarityScore: similarityScore,
+      canUpdate: canUpdate,
     ),
   );
 }
@@ -217,10 +218,13 @@ class _DuplicateMergeSheetContent extends StatelessWidget {
   final Recipe newRecipe;
   final double similarityScore;
 
+  final bool canUpdate;
+
   const _DuplicateMergeSheetContent({
     required this.existingRecipe,
     required this.newRecipe,
     required this.similarityScore,
+    required this.canUpdate,
   });
 
   DuplicateMergeResult _result(DuplicateMergeChoice choice) =>
@@ -365,7 +369,8 @@ class _DuplicateMergeSheetContent extends StatelessWidget {
             ),
           ),
           const ButleryDivider(spacing: AppDimensions.dividerHeight),
-          _ActionButtons(
+          DuplicateMergeActions(
+            canUpdate: canUpdate,
             onChoice: (c) => Navigator.of(context).pop(_result(c)),
           ),
         ],
@@ -427,71 +432,6 @@ class _SimilarityBadge extends StatelessWidget {
     return UnifiedBadge.status(
       label: context.l10n.duplicateMergeSimilarity(percent),
       tone: percent >= 80 ? BadgeTone.neutral : BadgeTone.warning,
-    );
-  }
-}
-
-class _ActionButtons extends StatelessWidget {
-  final void Function(DuplicateMergeChoice) onChoice;
-  const _ActionButtons({required this.onChoice});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return SafeArea(
-      child: Padding(
-        padding: AppDimensions.paddingSymmetric16x8,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: ActionButtons.primaryButton(
-                    context,
-                    label: l10n.duplicateMergeBestFields,
-                    icon: ButleryIcons.merge,
-                    isExpanded: true,
-                    onPressed: () =>
-                        onChoice(DuplicateMergeChoice.mergeBestFields),
-                  ),
-                ),
-                const SizedBox(width: AppDimensions.space8),
-                Expanded(
-                  child: ActionButtons.outlinedButton(
-                    context,
-                    label: l10n.duplicateMergeSaveAsNew,
-                    icon: ButleryIcons.plus,
-                    isExpanded: true,
-                    onPressed: () => onChoice(DuplicateMergeChoice.saveAsNew),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppDimensions.space8),
-            Row(
-              children: [
-                Expanded(
-                  child: ButleryTextButton(
-                    label: l10n.duplicateMergeKeepExisting,
-                    onPressed: () =>
-                        onChoice(DuplicateMergeChoice.keepExisting),
-                  ),
-                ),
-                const SizedBox(width: AppDimensions.space8),
-                Expanded(
-                  child: ButleryTextButton(
-                    label: l10n.duplicateMergeReplaceWithNew,
-                    onPressed: () =>
-                        onChoice(DuplicateMergeChoice.replaceWithNew),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

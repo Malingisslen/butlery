@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart'
@@ -10,7 +11,9 @@ import 'package:butlery/core/providers/application_provider.dart'
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/parsing/parse_metadata.dart';
 import 'package:butlery/models/parsing/parsed_recipe.dart';
+import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/parsing/cache/parsed_recipe_cache.dart';
 import 'package:butlery/services/parsing/feedback/import_correction_snapshot.dart';
 import 'package:butlery/theme/app_theme.dart';
@@ -18,6 +21,7 @@ import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/import/batch_import_preview.dart';
 
 import '../../infrastructure/builders/recipe_builder.dart';
+import '../../infrastructure/mocks/production_mocks.dart';
 
 void main() {
   final clean = RecipeBuilder()
@@ -30,6 +34,24 @@ void main() {
       .withTitle('Potatisbullar')
       .withIngredients(['} dl potatismjöl', '2z dl vetemjöl', '1 ägg'])
       .build();
+  final sv = AppLocalizationsSv();
+  late MockUnifiedRecipeService service;
+
+  setUp(() async {
+    await GetIt.instance.reset();
+    app_provider.ServiceLocator.reset();
+    service = MockUnifiedRecipeService();
+    service.setRecipeState(recipes: const [], isInitialized: true);
+    when(() => service.findByTitle(any())).thenAnswer((_) async => []);
+    when(() => service.findBySourceUrl(any())).thenAnswer((_) async => []);
+    GetIt.instance.registerSingleton<UnifiedRecipeService>(service);
+    app_provider.ServiceLocator.initialize(DIContainer());
+  });
+
+  tearDown(() async {
+    await GetIt.instance.reset();
+    app_provider.ServiceLocator.reset();
+  });
 
   Future<List<Object?>> pumpPreview(
     WidgetTester tester, {
@@ -189,21 +211,7 @@ void main() {
 
     setUp(() {
       cache = ParsedRecipeCache();
-      app_provider.ServiceLocator.reset();
-      app_provider.ServiceLocator.initialize(DIContainer());
-      final getIt = GetIt.instance;
-      if (getIt.isRegistered<ParsedRecipeCache>()) {
-        getIt.unregister<ParsedRecipeCache>();
-      }
-      getIt.registerSingleton<ParsedRecipeCache>(cache);
-    });
-
-    tearDown(() {
-      final getIt = GetIt.instance;
-      if (getIt.isRegistered<ParsedRecipeCache>()) {
-        getIt.unregister<ParsedRecipeCache>();
-      }
-      app_provider.ServiceLocator.reset();
+      GetIt.instance.registerSingleton<ParsedRecipeCache>(cache);
     });
 
     Future<void> openAndClose(WidgetTester tester) async {
@@ -263,5 +271,131 @@ void main() {
 
       expect(snapshots, [null, null]);
     });
+  });
+
+  group('BUT-2663 the duplicate question before the review', () {
+    final stored = RecipeBuilder()
+        .withId('stored')
+        .withTitle('Potatisbullar')
+        .withIngredients(['gammal rad'])
+        .build();
+    final row = find.byKey(const ValueKey('batch-import-unread-1'));
+
+    Future<List<Object?>> openRow(
+      WidgetTester tester,
+      List<Object?> editorArgs,
+    ) async {
+      registerFallbackValue(stored);
+      when(
+        () => service.findByTitle('Potatisbullar'),
+      ).thenAnswer((_) async => [stored]);
+      final popped = await pumpPreview(
+        tester,
+        recipes: [clean, unread],
+        popped: [],
+        editorArgs: editorArgs,
+      );
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      return popped;
+    }
+
+    // The row still asks to be reviewed, so it is not marked as opened.
+    void expectStillUnreviewed(List<Object?> editorArgs, List<Object?> popped) {
+      expect(editorArgs, isEmpty);
+      expect(popped, isEmpty);
+      expect(find.byType(BatchImportPreview), findsOneWidget);
+      expect(row.hitTestable(), findsOneWidget);
+      expect(
+        find.text('2 rader kunde inte läsas. Tryck för att granska receptet.'),
+        findsOneWidget,
+      );
+      expect(find.text('Öppnat för granskning'), findsNothing);
+      verifyNever(() => service.updateRecipe(any()));
+    }
+
+    testWidgets('asks before the form opens and offers no write to the stored '
+        'recipe', (tester) async {
+      final editorArgs = <Object?>[];
+      await openRow(tester, editorArgs);
+
+      expect(find.text(sv.duplicateMergeSaveAsNew), findsOneWidget);
+      expect(find.text(sv.duplicateMergeKeepExisting), findsOneWidget);
+      expect(find.text(sv.duplicateMergeReplaceWithNew), findsNothing);
+      expect(find.text(sv.duplicateMergeBestFields), findsNothing);
+      expect(editorArgs, isEmpty);
+    });
+
+    testWidgets('"Spara som nytt" opens the form and marks the row', (
+      tester,
+    ) async {
+      final editorArgs = <Object?>[];
+      await openRow(tester, editorArgs);
+      await tester.tap(find.text(sv.duplicateMergeSaveAsNew));
+      await tester.pumpAndSettle();
+
+      expect(editorArgs.single, {'initialRecipe': unread, 'isTemplate': true});
+      Navigator.of(tester.element(find.text('editor'))).pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Öppnat för granskning'), findsOneWidget);
+    });
+
+    testWidgets('"Behåll befintligt" stays on the preview', (tester) async {
+      final editorArgs = <Object?>[];
+      final popped = await openRow(tester, editorArgs);
+      await tester.tap(find.text(sv.duplicateMergeKeepExisting));
+      await tester.pumpAndSettle();
+
+      expectStillUnreviewed(editorArgs, popped);
+    });
+
+    testWidgets('a dismissed question stays, and the next tap asks again', (
+      tester,
+    ) async {
+      final editorArgs = <Object?>[];
+      final popped = await openRow(tester, editorArgs);
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
+
+      expectStillUnreviewed(editorArgs, popped);
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(find.text(sv.duplicateMergeSaveAsNew), findsOneWidget);
+    });
+
+    // Recipes read off one page share its address without being the same one.
+    for (final (name, shared) in [('one row', false), ('two rows', true)]) {
+      testWidgets(
+        'an address on $name ${shared ? 'is no' : 'is a'} duplicate',
+        (
+          tester,
+        ) async {
+          const page = 'https://exempel.se/middagar';
+          when(() => service.findBySourceUrl(page)).thenAnswer(
+            (_) async => [stored.copyWith(title: 'Mormors middag')],
+          );
+          final fromPage = unread.copyWith(sourceUrl: page);
+          final editorArgs = <Object?>[];
+          await pumpPreview(
+            tester,
+            recipes: [
+              shared ? clean.copyWith(sourceUrl: page) : clean,
+              fromPage,
+            ],
+            popped: [],
+            editorArgs: editorArgs,
+          );
+
+          await tester.tap(row);
+          await tester.pumpAndSettle();
+
+          expect(
+            find.text(sv.duplicateMergeSaveAsNew),
+            shared ? findsNothing : findsOneWidget,
+          );
+          expect(editorArgs, hasLength(shared ? 1 : 0));
+        },
+      );
+    }
   });
 }

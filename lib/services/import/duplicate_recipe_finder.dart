@@ -32,10 +32,14 @@ abstract final class DuplicateRecipeFinder {
   ///
   /// [bySource] false leaves the address out: recipes read off one page share
   /// it without being the same recipe.
+  ///
+  /// [localOnly] compares with the recipes already in memory and reads nothing,
+  /// for a file that can hold hundreds.
   static Future<({Recipe existing, double score})?> find(
     UnifiedRecipeService recipeService,
     Recipe recipe, {
     bool bySource = true,
+    bool localOnly = false,
   }) async {
     try {
       final fingerprinter = ContentFingerprint();
@@ -50,14 +54,25 @@ abstract final class DuplicateRecipeFinder {
       final sourceUrl = recipe.sourceUrl;
       List<Recipe> matches = [];
       if (bySource && isDedupableSourceUrl(sourceUrl)) {
-        matches = await recipeService
-            .findBySourceUrl(sourceUrl!)
-            .timeout(_lookupTimeout, onTimeout: () => const []);
+        matches = localOnly
+            ? [
+                for (final r in recipeService.recipes)
+                  if (r.sourceUrl == sourceUrl) r,
+              ]
+            : await recipeService
+                  .findBySourceUrl(sourceUrl!)
+                  .timeout(_lookupTimeout, onTimeout: () => const []);
       }
       if (matches.isEmpty && recipe.title.isNotEmpty) {
-        matches = await recipeService
-            .findByTitle(recipe.title)
-            .timeout(_lookupTimeout, onTimeout: () => const []);
+        final title = recipe.title.trim().toLowerCase();
+        matches = localOnly
+            ? [
+                for (final r in recipeService.recipes)
+                  if (r.title.trim().toLowerCase() == title) r,
+              ]
+            : await recipeService
+                  .findByTitle(recipe.title)
+                  .timeout(_lookupTimeout, onTimeout: () => const []);
       }
       if (matches.isNotEmpty) {
         final existing = matches.first;
