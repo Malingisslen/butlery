@@ -262,7 +262,9 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
     if (secondaryLine != null) {
       text += _secondaryGap + _lineHeight(_secondaryStyle) * _secondaryMaxLines;
     }
-    if (progress != null) text += AppDimensions.space8 + _ProgressRule.height;
+    if (progress != null) {
+      text += AppDimensions.space8 + ButleryProgressRule.height;
+    }
     final content = text > hitbox ? text : hitbox;
     var height = _isRoot
         ? _padTop + content + _padBottom
@@ -455,7 +457,7 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
               children: [
                 row,
                 const SizedBox(height: AppDimensions.space8),
-                _ProgressRule(
+                ButleryProgressRule(
                   key: const ValueKey('butleryTopBar.progress'),
                   value: progress!.clamp(0.0, 1.0),
                   color: foreground,
@@ -562,6 +564,22 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
     final canPop =
         implyBack && (ModalRoute.of(context)?.impliesAppBarDismissal ?? false);
     if (onBack == null && !canPop) return null;
+    return ButleryBackButton(backTo: backTo, onPressed: onBack);
+  }
+}
+
+/// The bar's back arrow, also handed to [ButleryTopBar.leading] by a pushed
+/// page that draws the root bar.
+class ButleryBackButton extends StatelessWidget {
+  const ButleryBackButton({this.backTo, this.onPressed, super.key});
+
+  final String? backTo;
+
+  /// Null gives [Navigator.maybePop].
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
     final name = backTo == null
         ? context.l10n.commonBack
         : context.l10n.commonBackTo(backTo!);
@@ -576,7 +594,7 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
       // har; arket anger ingen egen storlek för toppfältet.
       icon: const ButleryIcon(ButleryIcons.arrowLeft),
       tooltip: name,
-      onPressed: onBack ?? () => Navigator.maybePop(context),
+      onPressed: onPressed ?? () => Navigator.maybePop(context),
     );
   }
 }
@@ -696,8 +714,8 @@ class _Hitbox extends StatelessWidget {
 }
 
 /// Den tunna mätstapeln under sekundärraden: en mörk del av en ljus skena.
-class _ProgressRule extends StatelessWidget {
-  const _ProgressRule({
+class ButleryProgressRule extends StatelessWidget {
+  const ButleryProgressRule({
     required this.value,
     required this.color,
     required this.track,

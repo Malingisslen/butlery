@@ -30,7 +30,6 @@ void main() {
     when(() => vm.canEdit).thenReturn(false);
     when(() => vm.activeItems).thenReturn([item]);
     when(() => vm.completedItemsList).thenReturn(const []);
-    when(() => vm.getItemTrailingWidgets(any())).thenReturn(const []);
     final ticked = <String>[];
     await tester.pumpWidget(
       createLocalizedTestApp(

@@ -70,9 +70,11 @@ void main() {
     final today = _decorationOf(tester, _todayDish).border! as Border;
     expect(today.top.color, cs.onSurface);
     expect(today.top.width, 1.5);
+    expect(_decorationOf(tester, _todayDish).boxShadow, isNull);
+    expect(_decorationOf(tester, _otherDish).boxShadow, isNotEmpty);
 
     final other = _decorationOf(tester, _otherDish).border! as Border;
-    expect(other.top.color, cs.outlineVariant);
+    expect(other.top.color, Colors.transparent);
     expect(other.top.width, 1);
 
     final empty = _decorationOf(tester, _todayEmpty);

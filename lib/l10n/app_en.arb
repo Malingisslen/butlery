@@ -4324,10 +4324,8 @@
   "addRecipeTitle": "Add recipe",
   "authPassword": "Password",
   "authTagline": "Recipes, menu and shopping in one place.",
-  "collaborativeAdd": "Add",
   "collaborativeAddFirstItem": "Add the first item",
   "collaborativeAdding": "Adding …",
-  "collaborativeAddItemHint": "Add item …",
   "collaborativeClearAll": "Remove all",
   "collaborativeClearCompleted": "Remove bought items",
   "collaborativeClearCompletedConfirm": "Do you want to remove all bought items?",
@@ -4343,17 +4341,6 @@
   "@collaborativeCompletedItemsCleared": {
     "placeholders": {
       "count": {
-        "type": "int"
-      }
-    }
-  },
-  "collaborativeCompletedOf": "{completed} of {total} completed",
-  "@collaborativeCompletedOf": {
-    "placeholders": {
-      "completed": {
-        "type": "int"
-      },
-      "total": {
         "type": "int"
       }
     }
@@ -5118,7 +5105,6 @@
       }
     }
   },
-  "commonAdding": "Adding …",
   "a11yHidePassword": "Hide password",
   "a11yShowPassword": "Show password",
   "a11yLoading": "Loading",
@@ -9563,7 +9549,6 @@
       }
     }
   },
-  "efterZon": "By zone",
   "alla": "All",
   "nagonAnnanTogDen": "{name} grabbed that – pick another",
   "@nagonAnnanTogDen": {
@@ -21622,5 +21607,54 @@
     "placeholders": {"date": {"type": "String"}}
   },
   "timePickerConfirm": "Choose",
-  "@timePickerConfirm": {"description": "The confirm button of the clock face"}
+  "@timePickerConfirm": {"description": "The confirm button of the clock face"},
+  "weeklyMenuLegendChanged": "Changed",
+  "@weeklyMenuLegendChanged": {
+    "description": "Legend entry: a dish someone else changed"
+  },
+  "weeklyMenuRowCook": "{name} cooks",
+  "@weeklyMenuRowCook": {
+    "description": "Line under a dish in the list: who cooks",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingSharedWith": "shared with {names}",
+  "@shoppingSharedWith": {
+      "placeholders": {
+          "names": {
+              "type": "String"
+          }
+      }
+  },
+  "shoppingSharedWithAndMore": "shared with {names} and {count} more",
+  "@shoppingSharedWithAndMore": {
+      "placeholders": {
+          "names": {
+              "type": "String"
+          },
+          "count": {
+              "type": "int"
+          }
+      }
+  },
+  "shoppingSharedWithCount": "shared with {count, plural, =1{1 person} other{{count} people}}",
+  "@shoppingSharedWithCount": {
+      "placeholders": {
+          "count": {
+              "type": "int"
+          }
+      }
+  },
+  "shoppingRowYouTake": "You've got it",
+  "shoppingRowTakes": "{name} has it",
+  "@shoppingRowTakes": {
+      "placeholders": {
+          "name": {
+              "type": "String"
+          }
+      }
+  }
 }

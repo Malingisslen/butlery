@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:butlery/widgets/menu/calendar/calendar_markers.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/router/recipe_detail_route_args.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
@@ -21,7 +22,7 @@ import '../../test_support/base_unit_test.dart';
 import 'household_week_harness.dart';
 
 void main() {
-  const changeNote = ValueKey('calendar-change-note');
+  const changeNote = CalendarChangedDot.dotKey;
 
   setUpAll(() async {
     await BaseUnitTest.setupUnit();
@@ -289,7 +290,7 @@ void main() {
     // week object whose line has to be worked out afresh.
     WeeklyMenuPlan savedAgain() => plan.copyWith(entries: [...plan.entries]);
 
-    testWidgets('the "Ändrad av" line under it goes, the other dish keeps '
+    testWidgets('the "Ändrad av" dot on it goes, the other dish keeps '
         'its line, and it stays gone when the week is read again', (
       tester,
     ) async {
@@ -368,7 +369,7 @@ void main() {
       );
 
       expect(noteIn('Bröd +1'), findsOneWidget);
-      expect(find.text('Ändrad av Erik i dag'), findsOneWidget);
+      expect(find.byTooltip('Ändrad av Erik i dag'), findsOneWidget);
       expect(noteIn('Frukt +1'), findsNothing);
       await hhLeave(tester);
     });

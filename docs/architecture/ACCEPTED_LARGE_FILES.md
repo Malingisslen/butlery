@@ -108,8 +108,8 @@ Already modular services or well-organized modules within service facades. Furth
 | `fcm_token_manager.dart` | | FCM token lifecycle management |
 | `deep_link_service.dart` | 566 | Deep link routing service |
 | `llm_tier.dart` | 732 | LLM-based recipe parsing tier |
-| `unified_shopping_service.dart` | 939 | Shopping service facade. BUT-2140 added the restore module's wiring and two delegates; the restore logic lives in `shopping_restore_module.dart`. BUT-2561 del 4 added the household list's wiring and one delegate; that logic lives in `shopping_household_list_module.dart`. |
-| `shopping_item_management_module.dart` | 603 | Per-item facade over the active list (add, merge-add, edit, remove, tick), each with its optimistic local change and rollback. Was 556 with no row when BUT-2140 PR 3 added the two copies the repository needs for the 30-day restore (`before`, `removed`); the bulk actions already went to `shopping_bulk_item_module.dart`. |
+| `unified_shopping_service.dart` | 1009 | Shopping service facade. BUT-2140 added the restore module's wiring and two delegates; the restore logic lives in `shopping_restore_module.dart`. BUT-2561 del 4 added the household list's wiring and one delegate; that logic lives in `shopping_household_list_module.dart`. V-170 added the delegates that act on a list by id. |
+| `shopping_item_management_module.dart` | 617 | Per-item facade over the active list (add, merge-add, edit, remove, tick), each with its optimistic local change and rollback. Was 556 with no row when BUT-2140 PR 3 added the two copies the repository needs for the 30-day restore (`before`, `removed`); the bulk actions already went to `shopping_bulk_item_module.dart`. V-170: add and tick also work on a named list. |
 | `realtime_menu_service.dart` | 534 | Explicit facade; delegates to MenuOperations + MenuParticipants modules |
 | `search_service.dart` | 538 | Recipe/content search service |
 | `social_recipe_operations.dart` | 512 | Social recipe sharing/rating ops |

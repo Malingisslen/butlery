@@ -77,12 +77,12 @@
     },
     {
       "kitClass": "b-topbar-root",
-      "widget": "ButleryTopBar",
+      "widget": "ButleryTopBar / ButleryProgressRule",
       "path": "lib/widgets/common/butlery_top_bar.dart"
     },
     {
       "kitClass": "b-topbar-sub",
-      "widget": "ButleryTopBar",
+      "widget": "ButleryTopBar / ButleryBackButton",
       "path": "lib/widgets/common/butlery_top_bar.dart"
     },
     {

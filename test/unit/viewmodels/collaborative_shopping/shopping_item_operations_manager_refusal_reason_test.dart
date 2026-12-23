@@ -58,14 +58,14 @@ void main() {
     expect(await toggle(canEdit: false), isFalse);
 
     expect(manager.error, sv.shoppingNoEditPermissionShared);
-    verifyNever(() => shopping.toggleItemBought(any()));
+    verifyNever(() => shopping.toggleItemBoughtIn(any(), any()));
   });
 
   test('a tick with no list loaded says the list is gone', () async {
     expect(await toggle(noList: true), isFalse);
 
     expect(manager.error, sv.shoppingListNotFound);
-    verifyNever(() => shopping.toggleItemBought(any()));
+    verifyNever(() => shopping.toggleItemBoughtIn(any(), any()));
   });
 
   test('a tick on a row the list no longer has gets the cause-neutral '
@@ -80,14 +80,14 @@ void main() {
     expect(await toggle(on: emptied), isFalse);
 
     expect(manager.error, sv.errorCouldNotUpdateItem);
-    verifyNever(() => shopping.toggleItemBought(any()));
+    verifyNever(() => shopping.toggleItemBoughtIn(any(), any()));
   });
 
   test(
     "a refusal from the service surfaces the service's own reason",
     () async {
       when(
-        () => shopping.toggleItemBought(item.id),
+        () => shopping.toggleItemBoughtIn('list-1', item.id),
       ).thenAnswer((_) async => false);
       when(() => shopping.consumeMutationError()).thenReturn(sv.errorNetwork);
 
@@ -102,7 +102,7 @@ void main() {
     'a refusal with no parked reason falls back to the generic sentence',
     () async {
       when(
-        () => shopping.toggleItemBought(item.id),
+        () => shopping.toggleItemBoughtIn('list-1', item.id),
       ).thenAnswer((_) async => false);
       when(() => shopping.consumeMutationError()).thenReturn(null);
 
@@ -113,7 +113,9 @@ void main() {
   );
 
   test('a throwing service gives the generic sentence, not silence', () async {
-    when(() => shopping.toggleItemBought(item.id)).thenThrow(Exception('x'));
+    when(
+      () => shopping.toggleItemBoughtIn('list-1', item.id),
+    ).thenThrow(Exception('x'));
 
     expect(await toggle(), isFalse);
 
@@ -126,7 +128,7 @@ void main() {
     expect(manager.hasError, isTrue);
 
     when(
-      () => shopping.toggleItemBought(item.id),
+      () => shopping.toggleItemBoughtIn('list-1', item.id),
     ).thenAnswer((_) async => true);
     expect(await toggle(), isTrue);
 
@@ -141,7 +143,8 @@ void main() {
       expect(id, isNull);
       expect(manager.error, sv.shoppingNoEditPermissionShared);
       verifyNever(
-        () => shopping.addItemToActiveListWithId(
+        () => shopping.addItemTo(
+          any(),
           name: any(named: 'name'),
           amount: any(named: 'amount'),
           unit: any(named: 'unit'),

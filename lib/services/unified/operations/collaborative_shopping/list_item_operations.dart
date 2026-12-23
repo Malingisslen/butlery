@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
@@ -5,10 +6,11 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/unified/operations/collaborative_shopping/list_lifecycle_operations.dart';
 
-/// Handles collaborative shopping list item operations (add, remove, toggle).
+/// Handles collaborative shopping list item operations (add, remove, toggle,
+/// restore).
 ///
-/// BUT-1665: every mutation here is a SINGLE-item change to a list two people
-/// may be holding open at once. The cached list is used only for the existence
+/// BUT-1665: every mutation here changes only the rows it names, on a list two
+/// people may be holding open at once. The cached list is used only for the existence
 /// and permission checks; the actual edit is applied to the live document
 /// inside a Firestore transaction ([_mutateSharedList]), so one member ticking
 /// "mjölk" no longer erases the other member's tick on "bröd".
@@ -174,6 +176,36 @@ class ListItemOperations {
       AppLogger.error('Failed to remove item from collaborative list', e);
       return false;
     }
+  }
+
+  /// Ångra for a delete: puts [items] back as they were, with the same ids,
+  /// claims and ticks. A row that is already on the live list is left as it
+  /// is, and the rows leave the 30-day removed history.
+  Future<bool> restoreItems({
+    required String listId,
+    required List<UnifiedShoppingItem> items,
+  }) async {
+    if (_preflight(listId, 'restore') == null) return false;
+
+    final ids = {for (final item in items) item.id};
+    return _mutateSharedList(listId, (live) {
+      final present = {for (final item in live.items) item.id};
+      final missing = items.where((i) => !present.contains(i.id)).toList();
+      if (missing.isEmpty) return live;
+      final now = clock.now().toUtc();
+      return live.copyWith(
+        items: [...live.items, ...missing],
+        recentlyRemoved: [
+          for (final snapshot in live.recentlyRemoved)
+            if (!ids.contains(snapshot.id)) snapshot,
+        ],
+        updatedAt: now,
+        lastActivityAt: now,
+        lastActivityByUserId: _getCurrentUserId(),
+        // Empty, never null — see the note in [addItem].
+        lastActivityByDisplayName: _getCurrentUserDisplayName().orEmpty(),
+      );
+    });
   }
 
   bool canEdit(String listId) {

@@ -150,6 +150,7 @@ class CalendarCellMarks {
     this.fixedDayBroken = false,
     this.swappedFrom,
     this.cookName,
+    this.changeNote,
   });
 
   final bool isNew;
@@ -158,6 +159,9 @@ class CalendarCellMarks {
   /// The cook's name on a household week, drawn as a letter box; null when
   /// nobody cooks or the name cannot be told.
   final String? cookName;
+
+  /// "Ändrad av Erik i dag" on a household week, drawn as a dot (V-162).
+  final String? changeNote;
 
   /// Name of the dish "Byt rätt" replaced; null when none was.
   final String? swappedFrom;
@@ -192,6 +196,7 @@ class CalendarCellMarks {
       (lunchbox ? 18.0 : 0) +
       (presentCount != null ? 28.0 : 0) +
       (cookName != null ? AvatarCircleSize.inline.pixels : 0) +
+      (changeNote != null ? 14.0 : 0) +
       (placementOrder != null ? 14.0 : 0);
 }
 
@@ -214,7 +219,6 @@ class CalendarDishCell extends StatelessWidget {
     this.maxTitleLines,
     this.meta,
     this.metaBold = false,
-    this.changeNote,
     this.choiceNote,
     this.onChoiceTap,
     this.choiceSemanticsLabel,
@@ -235,9 +239,6 @@ class CalendarDishCell extends StatelessWidget {
   /// differs from the household.
   final String? meta;
   final bool metaBold;
-
-  /// "Ändrad av Erik i dag" on a household week, under [meta].
-  final String? changeNote;
 
   /// BUT-2483: "Margarin i stället för smör" under the name. One tap takes the
   /// choice back ([onChoiceTap]); the dish itself still opens on its own tap.
@@ -294,6 +295,7 @@ class CalendarDishCell extends StatelessWidget {
           size: AvatarCircleSize.inline,
           announceName: true,
         ),
+      if (marks.changeNote case final note?) CalendarChangedDot(note: note),
       if (marks.isNew) const CalendarNewDot(),
     ];
     final cell = Semantics(
@@ -301,96 +303,92 @@ class CalendarDishCell extends StatelessWidget {
       value: semanticsValue,
       button: true,
       selected: selectionMode ? selected : null,
-      child: Material(
-        color: context.modeColors.surfaceCard,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
-        child: PressFill(
-          surface: PressSurface.base,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
-            onTap: onTap,
-            child: CalendarCellFrame(
-              selected: selected,
-              platedByPress: true,
-              child: Stack(
-                children: [
-                  if (edgeColor case final color?)
-                    PositionedDirectional(
-                      start: 0,
-                      top: 0,
-                      bottom: 0,
-                      width: _kEdgeWidth,
-                      child: ColoredBox(color: color),
-                    ),
-                  Padding(
-                    padding: EdgeInsetsDirectional.only(
-                      start: edgeColor == null ? 0 : _kEdgeRoom,
-                      end: selectionMode ? 0 : marks.reservedWidth,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        name,
-                        if (marks.swappedFrom != null || meta != null)
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            spacing: AppDimensions.space4,
-                            children: [
-                              Expanded(
-                                child: meta == null
-                                    ? const SizedBox.shrink()
-                                    : Text(
-                                        meta!,
-                                        style:
-                                            (metaBold
-                                                    ? AppTextStyles
-                                                          .labelSmallBold
-                                                    : AppTextStyles.labelSmall)
-                                                .copyWith(
-                                                  color: cs.onSurfaceVariant,
-                                                ),
-                                      ),
-                              ),
-                              if (marks.swappedFrom case final from?)
-                                CalendarSwappedMark(from: from),
-                            ],
-                          ),
-                        if (choiceNote case final text?)
-                          _ChoiceRow(
-                            text: text,
-                            semanticsLabel: choiceSemanticsLabel,
-                            onTap: selectionMode ? null : onChoiceTap,
-                          ),
-                        if (changeNote case final text?)
-                          Text(
-                            text,
-                            key: const ValueKey('calendar-change-note'),
-                            style: AppTextStyles.labelSmall.copyWith(
-                              color: cs.onSurfaceVariant,
+      child: CalendarCellShadow(
+        selected: selected,
+        child: Material(
+          color: context.modeColors.surfaceCard,
+          borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
+          child: PressFill(
+            surface: PressSurface.base,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
+              onTap: onTap,
+              child: CalendarCellFrame(
+                selected: selected,
+                platedByPress: true,
+                child: Stack(
+                  children: [
+                    if (edgeColor case final color?)
+                      PositionedDirectional(
+                        start: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: _kEdgeWidth,
+                        child: ColoredBox(color: color),
+                      ),
+                    Padding(
+                      padding: EdgeInsetsDirectional.only(
+                        start: edgeColor == null ? 0 : _kEdgeRoom,
+                        end: selectionMode ? 0 : marks.reservedWidth,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          name,
+                          if (marks.swappedFrom != null || meta != null)
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              spacing: AppDimensions.space4,
+                              children: [
+                                Expanded(
+                                  child: meta == null
+                                      ? const SizedBox.shrink()
+                                      : Text(
+                                          meta!,
+                                          style:
+                                              (metaBold
+                                                      ? AppTextStyles
+                                                            .labelSmallBold
+                                                      : AppTextStyles
+                                                            .labelSmall)
+                                                  .copyWith(
+                                                    color: cs.onSurfaceVariant,
+                                                  ),
+                                        ),
+                                ),
+                                if (marks.swappedFrom case final from?)
+                                  CalendarSwappedMark(from: from),
+                              ],
                             ),
-                          ),
-                      ],
+                          if (choiceNote case final text?)
+                            _ChoiceRow(
+                              text: text,
+                              semanticsLabel: choiceSemanticsLabel,
+                              onTap: selectionMode ? null : onChoiceTap,
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                  PositionedDirectional(
-                    top: 0,
-                    end: 0,
-                    child: selectionMode
-                        ? ButleryIcon(
-                            selected
-                                ? ButleryIcons.circleCheck
-                                : ButleryIcons.circle,
-                            size: AppDimensions.iconSize14,
-                            color: cs.secondary,
-                          )
-                        : Row(
-                            mainAxisSize: MainAxisSize.min,
-                            spacing: AppDimensions.space4,
-                            children: corner,
-                          ),
-                  ),
-                ],
+                    PositionedDirectional(
+                      top: 0,
+                      end: 0,
+                      child: selectionMode
+                          ? ButleryIcon(
+                              selected
+                                  ? ButleryIcons.circleCheck
+                                  : ButleryIcons.circle,
+                              size: AppDimensions.iconSize14,
+                              color: cs.secondary,
+                            )
+                          : Row(
+                              mainAxisSize: MainAxisSize.min,
+                              spacing: AppDimensions.space4,
+                              children: corner,
+                            ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

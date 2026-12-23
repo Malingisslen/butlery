@@ -2,22 +2,18 @@
 
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/avatar_stack.dart';
-import 'package:butlery/widgets/common/indicators/plate_line.dart';
+import 'package:butlery/widgets/common/butlery_top_bar.dart';
 import 'package:butlery/viewmodels/collaborative_shopping_viewmodel.dart';
+import 'package:butlery/viewmodels/collaborative_shopping/collaborative_shopping_people.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_disc.dart';
 import 'package:butlery/widgets/common/layout/word_fit.dart';
 import 'package:butlery/core/utils/stored_display_name.dart';
 
-/// Focused widget for collaborative shopping list header
-/// This widget handles ONLY header display responsibilities:
-/// - The people on the list, its state and its activity
-/// - Description display
-/// - Progress tracking and visualization
-/// ❌ DOES NOT CONTAIN: Item management, actions, business logic
+/// Under the title: the count line with the people, the progress rule, and
+/// the description and who is shopping when there is something to say.
 class CollaborativeShoppingHeader extends StatelessWidget {
   final CollaborativeShoppingViewModel viewModel;
 
@@ -28,8 +24,12 @@ class CollaborativeShoppingHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // #inkop: no tinted card; the title is in the bar, so the header is the
-    // people, the state and the progress, on the page.
+    final cs = Theme.of(context).colorScheme;
+    final total = viewModel.totalItems;
+    final grey = AppTextStyles.captionBase.copyWith(
+      color: cs.onSurfaceVariant,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppDimensions.layoutMargin,
@@ -38,63 +38,89 @@ class CollaborativeShoppingHeader extends StatelessWidget {
         AppDimensions.space8,
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _buildPeopleSection(context),
+          _buildPeopleLine(context, grey),
+          if (total > 0) ...[
+            const SizedBox(height: AppDimensions.space8),
+            ButleryProgressRule(
+              key: const ValueKey('collaborativeShopping.progress'),
+              value: viewModel.completedItems / total,
+              color: cs.onSurface,
+              track: cs.outlineVariant,
+            ),
+          ],
           if (viewModel.hasDescription) ...[
             const SizedBox(height: AppDimensions.space8),
-            _buildDescriptionSection(context),
+            Text(
+              viewModel.listDescription,
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: cs.onSurfaceVariant,
+              ),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+            ),
           ],
           if (viewModel.hasActiveShoppers) ...[
             const SizedBox(height: AppDimensions.space4),
             _buildPresenceSection(context),
           ],
-          const SizedBox(height: AppDimensions.space12),
-          _buildProgressSection(context),
         ],
       ),
     );
   }
 
-  Widget _buildPeopleSection(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+  Widget _buildPeopleLine(BuildContext context, TextStyle style) {
+    final l10n = context.l10n;
+    final total = viewModel.totalItems;
+    final line = Semantics(
+      liveRegion: true,
+      child: Text(
+        [
+          total == 0
+              ? l10n.shoppingRootLineEmptyShort
+              : l10n.shoppingRootLineShort(viewModel.completedItems, total),
+          ?_sharedWith(context),
+        ].join(' · '),
+        key: const ValueKey('collaborativeShopping.countLine'),
+        style: style,
+      ),
+    );
     final avatars = AvatarStack(
       names: viewModel.participantNames,
       extra: viewModel.participantsWithoutName,
     );
-    final summary = Text(
-      '${viewModel.memberCountText} · ${viewModel.activitySummary}',
-      style: AppTextStyles.labelMedium.copyWith(color: cs.onSurfaceVariant),
-      maxLines: isLargeText(context) ? null : 2,
-      overflow: isLargeText(context) ? null : TextOverflow.ellipsis,
-    );
-    // The summary beside the avatars and the badge is left with a word's
-    // width at large text, so it takes its own line there.
+    // The line beside the avatars is left with a word's width at large text,
+    // so it takes its own line there.
     if (isLargeText(context)) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              avatars,
-              const Spacer(),
-              _buildStatusBadge(context),
-            ],
-          ),
+          avatars,
           const SizedBox(height: AppDimensions.space4),
-          summary,
+          line,
         ],
       );
     }
     return Row(
       children: [
+        Expanded(child: line),
+        const SizedBox(width: AppDimensions.space8),
         avatars,
-        const SizedBox(width: AppDimensions.space8),
-        Expanded(child: summary),
-        const SizedBox(width: AppDimensions.space8),
-        _buildStatusBadge(context),
       ],
     );
+  }
+
+  String? _sharedWith(BuildContext context) {
+    final names = viewModel.otherParticipantNames;
+    final unnamed = viewModel.otherParticipantsWithoutName;
+    final l10n = context.l10n;
+    if (names.isEmpty) {
+      return unnamed == 0 ? null : l10n.shoppingSharedWithCount(unnamed);
+    }
+    return unnamed == 0
+        ? l10n.shoppingSharedWith(names.join(', '))
+        : l10n.shoppingSharedWithAndMore(names.join(', '), unnamed);
   }
 
   /// BUT-238: "Anna handlar nu" + green dot per active peer.
@@ -130,73 +156,5 @@ class CollaborativeShoppingHeader extends StatelessWidget {
           ),
       ],
     );
-  }
-
-  Widget _buildStatusBadge(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final color = viewModel.getStatusColor(cs, context.modeColors);
-    return Text(
-      viewModel.statusText,
-      style: AppTextStyles.labelLarge.copyWith(color: color),
-    );
-  }
-
-  Widget _buildDescriptionSection(BuildContext context) {
-    return Text(
-      viewModel.listDescription,
-      style: AppTextStyles.bodyMedium.copyWith(
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-      ),
-      maxLines: 3,
-      overflow: TextOverflow.ellipsis,
-    );
-  }
-
-  Widget _buildProgressSection(BuildContext context) {
-    final progress = viewModel.completionPercentage / 100;
-    final cs = Theme.of(context).colorScheme;
-    final butlery = context.modeColors;
-    final progressColor = viewModel.getProgressColor(cs, butlery);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildProgressStats(context, progressColor),
-        const SizedBox(height: AppDimensions.space4),
-        _buildProgressBar(context, progress, progressColor),
-      ],
-    );
-  }
-
-  Widget _buildProgressStats(BuildContext context, Color progressColor) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          context.l10n.collaborativeCompletedOf(
-            viewModel.completedItems,
-            viewModel.totalItems,
-          ),
-          style: AppTextStyles.bodyBold,
-        ),
-        Text(
-          '${viewModel.completionPercentage.toStringAsFixed(0)}%',
-          style: AppTextStyles.bodyBold.copyWith(
-            color: progressColor,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildProgressBar(
-    BuildContext context,
-    double progress,
-    Color progressColor,
-  ) {
-    // The list's progress is the determinate plate line: progressIndicator
-    // on progressTrack, per mode (B-18). The count next
-    // to it carries the number, so the line is not read twice.
-    return ExcludeSemantics(child: PlateLine(value: progress));
   }
 }

@@ -126,6 +126,9 @@ class CalendarWeekTable extends StatelessWidget {
         // The eater line in each cell says it now, so the corner mark and its
         // legend entry stay off.
         showPresence: false,
+        showChanged: entries.any(
+          (e) => household?.noteFor(plan, e) != null,
+        ),
         showLunchbox: boxVerdicts.isNotEmpty,
         showFixedDay: entries.any((e) => vm.isFixedDayBroken(e.id)),
         showSwapped: entries.any((e) => previousTitleOf(vm, e) != null),
@@ -324,7 +327,6 @@ class _DayCells {
         title: vm.entryTitle(entry),
         meta: _eatersMeta(l10n, slot),
         metaBold: family && _eatersDeviate(slot),
-        changeNote: _noteFor(context, entry),
         choiceNote: choice == null ? null : calendarChoiceNote(l10n, choice),
         choiceSemanticsLabel: choice == null
             ? null
@@ -343,6 +345,7 @@ class _DayCells {
           placementOrder: order,
           swappedFrom: previousTitleOf(vm, entry),
           cookName: _cookName(entry),
+          changeNote: _noteFor(context, entry),
         ),
         semanticsLabel: selecting
             ? l10n.a11yWeeklyMenuSelectEntry
@@ -462,6 +465,7 @@ class _DayCells {
           unjudged: entries.any((e) => vm.isAllergenUnchecked(e.id)),
           placementOrder: order,
           cookName: entries.length == 1 ? _cookName(entries.first) : null,
+          changeNote: _noteFor(context, entries.first),
           swappedFrom: entries
               .map((e) => previousTitleOf(vm, e))
               .nonNulls
@@ -475,7 +479,6 @@ class _DayCells {
             : l10n.a11yWeeklyMenuPlacementOrder(order),
         selectionMode: selecting,
         selected: allSelected,
-        changeNote: _noteFor(context, entries.first),
         onTap: () {
           for (final e in entries) {
             household?.markEntrySeen(e);

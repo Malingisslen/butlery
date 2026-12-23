@@ -178,8 +178,10 @@ class ShoppingAppBar {
 
   static Widget buildFloatingActionButton(
     BuildContext context,
-    VoidCallback onAddItem,
-  ) {
+    VoidCallback onAddItem, {
+    bool busy = false,
+    String? busyLabel,
+  }) {
     // BUT-403: `btn-add-shopping-item` identifier for browser a11y queries.
     return Semantics(
       identifier: 'btn-add-shopping-item',
@@ -190,6 +192,8 @@ class ShoppingAppBar {
           child: HeroButton(
             key: const ValueKey('test-shopping-list-add'),
             onPressed: onAddItem,
+            busy: busy,
+            busyLabel: busyLabel,
             icon: ButleryIcons.plus,
             label: context.l10n.shoppingAddItem,
           ),

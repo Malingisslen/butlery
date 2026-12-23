@@ -22,23 +22,38 @@ import 'package:butlery/core/utils/validation_utils.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
+import 'package:butlery/models/unified/unified_shopping_list.dart';
 
 /// Shopping item dialogs for adding and editing items
 class ShoppingItemDialogs {
+  /// The add sheet itself, for the personal and the shared list alike. Null
+  /// when it was closed without adding.
+  static Future<UnifiedShoppingItem?> showAddItemSheet(
+    BuildContext context, {
+    required String? userId,
+    required List<UnifiedShoppingList> lists,
+    required String? Function(String name) savedCategoryFor,
+  }) => showButlerySheet<UnifiedShoppingItem>(
+    context: context,
+    builder: (context) => ShoppingAddItemSheet(
+      suggester: _loadSuggester(userId, lists),
+      suggestCategory: (name) => _CategorySuggester.suggest(
+        name,
+        savedCategory: savedCategoryFor(name),
+      ),
+    ),
+  );
+
   static Future<void> showAddItemDialog(
     BuildContext context,
     UnifiedShoppingViewModel viewModel,
     Function(String) onError,
   ) async {
-    final result = await showButlerySheet<UnifiedShoppingItem>(
-      context: context,
-      builder: (context) => ShoppingAddItemSheet(
-        suggester: _loadSuggester(viewModel),
-        suggestCategory: (name) => _CategorySuggester.suggest(
-          name,
-          savedCategory: viewModel.savedCategoryFor(name),
-        ),
-      ),
+    final result = await showAddItemSheet(
+      context,
+      userId: viewModel.currentUserId,
+      lists: viewModel.lists,
+      savedCategoryFor: viewModel.savedCategoryFor,
     );
 
     if (result != null && context.mounted) {
@@ -83,11 +98,11 @@ class ShoppingItemDialogs {
   /// The registry and the lists are in memory; the pantry is read once and, if that fails,
   /// left out: a missing suggestion never stops an add.
   static Future<ShoppingItemSuggester> _loadSuggester(
-    UnifiedShoppingViewModel viewModel,
+    String? userId,
+    List<UnifiedShoppingList> lists,
   ) async {
     final registry = ServiceLocator.tryGet<IngredientRegistryService>();
     final registryNames = registry?.allIngredients ?? const <String>{};
-    final userId = viewModel.currentUserId;
     var pantryNames = const <String>[];
     final pantry = ServiceLocator.tryGet<PantryService>();
     if (pantry != null && userId != null) {
@@ -101,7 +116,7 @@ class ShoppingItemDialogs {
     return ShoppingItemSuggester(
       pantryNames: pantryNames,
       boughtItems: [
-        for (final list in viewModel.lists)
+        for (final list in lists)
           for (final item in list.items)
             if (item.bought) (name: item.name, at: item.purchasedAt),
       ],

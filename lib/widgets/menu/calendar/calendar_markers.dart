@@ -38,6 +38,34 @@ class CalendarNewDot extends StatelessWidget {
   }
 }
 
+/// A dish another household member changed, not yet seen here (V-162). The
+/// name of who is in the label, so the cell stays one size.
+class CalendarChangedDot extends StatelessWidget {
+  const CalendarChangedDot({super.key, required this.note});
+
+  /// "Ändrad av Erik i dag".
+  final String note;
+
+  static const Key dotKey = ValueKey('calendar-changed-dot');
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: note,
+      excludeFromSemantics: true,
+      child: Semantics(
+        label: note,
+        child: ButleryDisc(
+          paintOnly: true,
+          key: dotKey,
+          color: Theme.of(context).colorScheme.onSecondaryContainer,
+          child: const SizedBox.square(dimension: _kDotSize),
+        ),
+      ),
+    );
+  }
+}
+
 /// A dish someone eating this meal cannot eat. Icon and words, not colour
 /// alone: the tooltip and the screen-reader label say what is wrong and name
 /// nobody.
@@ -239,6 +267,7 @@ class CalendarLegend extends StatelessWidget {
     this.showUnjudged = false,
     this.showFixedDay = false,
     this.showSwapped = false,
+    this.showChanged = false,
   });
 
   final bool showNew;
@@ -248,6 +277,7 @@ class CalendarLegend extends StatelessWidget {
   final bool showUnjudged;
   final bool showFixedDay;
   final bool showSwapped;
+  final bool showChanged;
 
   static const Key legendKey = ValueKey('calendar-legend');
 
@@ -259,7 +289,8 @@ class CalendarLegend extends StatelessWidget {
         !showLunchbox &&
         !showUnjudged &&
         !showFixedDay &&
-        !showSwapped) {
+        !showSwapped &&
+        !showChanged) {
       return const SizedBox.shrink();
     }
     final l10n = context.l10n;
@@ -289,6 +320,15 @@ class CalendarLegend extends StatelessWidget {
                 child: const SizedBox.square(dimension: _kDotSize),
               ),
               l10n.weeklyMenuLegendNew,
+            ),
+          if (showChanged)
+            entry(
+              ButleryDisc(
+                paintOnly: true,
+                color: Theme.of(context).colorScheme.onSecondaryContainer,
+                child: const SizedBox.square(dimension: _kDotSize),
+              ),
+              l10n.weeklyMenuLegendChanged,
             ),
           if (showLunchbox)
             Text(

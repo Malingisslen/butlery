@@ -14,6 +14,10 @@ const _rootBarFiles = {
   'lib/views/veckomeny_view.dart',
   'lib/views/unified_shopping_view.dart',
   'lib/views/more/more_view.dart',
+  // Not a main tab: Malin 2026-12-23 (V-170) chose the large title for the
+  // shared list, so that it looks like the list on the Inköp tab. It keeps
+  // its back button and the tab bar.
+  'lib/views/social/collaborative_shopping_view.dart',
 };
 
 final _rootBar = RegExp(r'\b(?:ButleryTopBar|ButleryPage)\.rot\(');

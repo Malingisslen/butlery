@@ -83,8 +83,12 @@ class ShoppingItemOperationsManager extends ChangeNotifier
     String itemName,
     bool canEdit,
     Future<void> Function() onListRefresh,
-    void Function(String activity, DateTime time) onActivityUpdate,
-  ) async {
+    void Function(String activity, DateTime time) onActivityUpdate, {
+    double amount = 1.0,
+    String unit = '',
+    String category = ShoppingCategory.other,
+    String? note,
+  }) async {
     _beginOperation();
     // An empty field is not a refusal — the shopper simply hasn't typed
     // anything, and a snackbar would be noise. A LOCAL permission refusal is a
@@ -102,11 +106,13 @@ class ShoppingItemOperationsManager extends ChangeNotifier
     try {
       AppLogger.info('➕ Lägger till artikel: $itemName');
 
-      final id = await _shoppingService.addItemToActiveListWithId(
+      final id = await _shoppingService.addItemTo(
+        listId,
         name: itemName.trim(),
-        amount: 1.0,
-        unit: '',
-        category: ShoppingCategory.other,
+        amount: amount,
+        unit: unit,
+        category: category,
+        note: note,
       );
 
       if (id != null) {
@@ -129,6 +135,24 @@ class ShoppingItemOperationsManager extends ChangeNotifier
     } finally {
       _setAddingItem(false);
     }
+  }
+
+  /// The bulk delete of "Välj". False when the rows could not be removed.
+  Future<bool> removeItems(Iterable<String> itemIds, bool canEdit) async {
+    _beginOperation();
+    if (!canEdit) return false;
+    return _shoppingService.removeItemsFrom(listId, itemIds.toList());
+  }
+
+  /// "Ångra" after [removeItems]: the rows come back as they were, claim and
+  /// tick included.
+  Future<bool> restoreItems(
+    List<UnifiedShoppingItem> items,
+    bool canEdit,
+  ) async {
+    _beginOperation();
+    if (!canEdit) return false;
+    return _shoppingService.restoreItemsTo(listId, items);
   }
 
   Future<bool> toggleItemCompletion(
@@ -159,7 +183,10 @@ class ShoppingItemOperationsManager extends ChangeNotifier
         return false;
       }
 
-      final success = await _shoppingService.toggleItemBought(itemId);
+      final success = await _shoppingService.toggleItemBoughtIn(
+        listId,
+        itemId,
+      );
 
       if (success) {
         await onListRefresh();

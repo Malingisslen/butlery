@@ -28,7 +28,8 @@ void main() {
       final service = MockUnifiedShoppingService();
       final gate = Completer<String?>();
       when(
-        () => service.addItemToActiveListWithId(
+        () => service.addItemTo(
+          any(),
           name: any(named: 'name'),
           amount: any(named: 'amount'),
           unit: any(named: 'unit'),

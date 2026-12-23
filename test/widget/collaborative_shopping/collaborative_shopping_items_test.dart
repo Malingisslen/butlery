@@ -60,6 +60,9 @@ class _FakeCollaborativeShoppingViewModel extends ChangeNotifier
   int get totalItems => items.length;
 
   @override
+  List<String> get categoryOrder => ShoppingCategory.defaultStoreOrder;
+
+  @override
   List<UnifiedShoppingItem> get activeItems =>
       items.where((i) => !i.bought).toList();
 
@@ -247,8 +250,18 @@ void main() {
         ),
       );
 
+      Future<void> openBought(WidgetTester tester) async {
+        await tester.tap(
+          find.byKey(const ValueKey('collaborativeShopping.boughtHeader')),
+        );
+        await tester.pump();
+      }
+
       testWidgets('a bought row names who bought it', (tester) async {
         await pumpItems(tester, [bought('Smör', buyer: 'Anna')]);
+        // Folded by default: the rows are not there until the band is opened.
+        expect(find.text('Smör'), findsNothing);
+        await openBought(tester);
 
         expect(find.text('Smör'), findsOneWidget);
         expect(find.text('Anna'), findsOneWidget);
@@ -268,6 +281,7 @@ void main() {
             purchasedByDisplayName: 'Anna',
           ),
         ]);
+        await openBought(tester);
 
         // Positive control: all three rows are drawn.
         expect(find.text('Smör'), findsOneWidget);
@@ -285,6 +299,7 @@ void main() {
           [bought('Smör')],
           onClearCompleted: () => cleared++,
         );
+        await openBought(tester);
 
         await tester.tap(find.text('Ta bort köpta varor'));
         await tester.pump();
@@ -298,10 +313,11 @@ void main() {
           tester,
         ) async {
           await pumpItems(tester, [bought('Smör')]);
+          await openBought(tester);
 
           // Positive control: the bought section is there.
           expect(find.text('Smör'), findsOneWidget);
-          expect(find.text('Köpt (1)'), findsOneWidget);
+          expect(find.text('KÖPT (1)'), findsOneWidget);
           expect(find.text('Ta bort köpta varor'), findsNothing);
         },
       );
@@ -357,14 +373,20 @@ void main() {
       },
     );
 
-    testWidgets('Efter zon mode: groups items by ShoppingCategory', (
+    testWidgets('Alla mode: a band per category with its "0 av 2"', (
       tester,
     ) async {
       final vm = _FakeCollaborativeShoppingViewModel(
-        viewMode: ShoppingViewMode.byZone,
         items: [
           item(id: '1', name: 'Mjölk', category: ShoppingCategory.dairy),
           item(id: '2', name: 'Äpple', category: ShoppingCategory.fruitVeg),
+          item(id: '3', name: 'Päron', category: ShoppingCategory.fruitVeg),
+          item(
+            id: '4',
+            name: 'Smör',
+            category: ShoppingCategory.dairy,
+            bought: true,
+          ),
         ],
       );
 
@@ -378,8 +400,42 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Mjölk'), findsOneWidget);
-      expect(find.text('Äpple'), findsOneWidget);
+      expect(find.text('0 av 2'), findsOneWidget);
+      expect(find.text('1 av 2'), findsOneWidget);
+      expect(find.text('Efter zon'), findsNothing);
+    });
+
+    testWidgets('the right side says who takes the row', (tester) async {
+      final vm = _FakeCollaborativeShoppingViewModel(
+        items: [
+          item(
+            id: '1',
+            name: 'Mjölk',
+            assignedTo: 'me',
+            assignedDisplayName: 'Malin',
+          ),
+          item(
+            id: '2',
+            name: 'Bröd',
+            assignedTo: 'alex',
+            assignedDisplayName: 'Alex',
+          ),
+          item(id: '3', name: 'Pasta'),
+        ],
+      );
+
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: CollaborativeShoppingItems(
+            viewModel: vm,
+            onToggleItem: (_) {},
+          ),
+        ),
+      );
+
+      expect(find.text('Du tar'), findsOneWidget);
+      expect(find.text('Alex tar'), findsOneWidget);
+      expect(find.text('Tar jag'), findsOneWidget);
     });
 
     testWidgets('claim flow: tap Tar jag triggers claim', (tester) async {
@@ -461,9 +517,9 @@ void main() {
       expect(vm.viewMode, equals(ShoppingViewMode.myPart));
     });
 
-    // BUT-2275 finding 3: badges are worked out over every assignee on the
-    // list, so a done item's assignee still splits a collision.
-    testWidgets('assignees with the same initials get distinct badges', (
+    // BUT-2275 finding 3: two people with the same initials must not look
+    // alike; the row now says the whole name.
+    testWidgets('assignees with the same initials are named apart', (
       tester,
     ) async {
       final vm = _FakeCollaborativeShoppingViewModel(
@@ -476,16 +532,9 @@ void main() {
           ),
           item(
             id: '2',
-            name: 'Ägg',
+            name: 'Bröd',
             assignedTo: 'u2',
             assignedDisplayName: 'Mikael A',
-            bought: true,
-          ),
-          item(
-            id: '3',
-            name: 'Bröd',
-            assignedTo: 'u3',
-            assignedDisplayName: 'Kalle B',
           ),
         ],
       );
@@ -499,10 +548,8 @@ void main() {
         ),
       );
 
-      expect(find.text('Ma'), findsOneWidget);
-      expect(find.text('Mi'), findsOneWidget);
-      expect(find.text('KB'), findsOneWidget);
-      expect(find.text('MA'), findsNothing);
+      expect(find.text('Maria A tar'), findsOneWidget);
+      expect(find.text('Mikael A tar'), findsOneWidget);
     });
   });
 
@@ -544,6 +591,11 @@ void main() {
             CollaborativeShoppingItems(viewModel: vm, onToggleItem: (_) {}),
           ),
         );
+
+        await tester.tap(
+          find.byKey(const ValueKey('collaborativeShopping.boughtHeader')),
+        );
+        await tester.pump();
 
         TextStyle? nameStyle(String text) =>
             tester.widget<Text>(find.text(text)).style;
@@ -625,6 +677,10 @@ void main() {
         [_item(id: 'b', name: 'Smör')],
       );
 
+      await tester.tap(
+        find.byKey(const ValueKey('collaborativeShopping.boughtHeader')),
+      );
+      await tester.pumpAndSettle();
       expect(find.text('Smör'), findsOneWidget);
       expect(find.byType(ShoppingDietaryHintBox), findsNothing);
     });

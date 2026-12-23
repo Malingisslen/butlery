@@ -6,6 +6,7 @@ import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/common/chips/butlery_action_chip.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
@@ -30,6 +31,7 @@ class WeekMealList extends StatefulWidget {
     this.roster = const [],
     this.readOnly = false,
     this.onTapRecipe,
+    this.household,
   });
 
   final WeeklyMenuPlanViewModel vm;
@@ -46,6 +48,9 @@ class WeekMealList extends StatefulWidget {
   /// recipe through [onTapRecipe] when this device can read it.
   final bool readOnly;
   final ValueChanged<String>? onTapRecipe;
+
+  /// Set on a household week: who cooks and who changed a dish.
+  final HouseholdWeekViewModel? household;
 
   @override
   State<WeekMealList> createState() => _WeekMealListState();
@@ -182,6 +187,7 @@ class _WeekMealListState extends State<WeekMealList> {
                         plan: widget.plan,
                         entry: entry,
                         roster: widget.roster,
+                        household: widget.household,
                       ),
                 title:
                     title ??
@@ -226,6 +232,9 @@ class _WeekMealListState extends State<WeekMealList> {
                 onTap: widget.readOnly && entry == null
                     ? null
                     : () {
+                        if (entry != null) {
+                          widget.household?.markEntrySeen(entry);
+                        }
                         if (widget.readOnly) {
                           // As the read-only calendar: a recipe this device
                           // can read, or one whose owner shared it, and

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_opacity.dart';
+import 'package:butlery/theme/app_shadows.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 
 /// The place a cell has to stay tappable: B-03.
@@ -35,6 +36,31 @@ class CalendarTodayScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(CalendarTodayScope old) => isToday != old.isToday;
+}
+
+/// The soft shadow of a filled cell that sits under an ink press (V-160). It
+/// goes outside the press's Material, where it cannot darken the plate. A
+/// chosen cell and today's dishes have their edge instead.
+class CalendarCellShadow extends StatelessWidget {
+  const CalendarCellShadow({
+    super.key,
+    this.selected = false,
+    required this.child,
+  });
+
+  final bool selected;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final marked = selected || CalendarTodayScope.of(context);
+    return ButleryOutlinedBox(
+      paintOnly: true,
+      radius: AppDimensions.radiusControl,
+      boxShadow: marked ? null : AppShadows.card(context),
+      child: child,
+    );
+  }
 }
 
 /// What every cell of the table shares: the white plate, the radius and the
@@ -76,12 +102,12 @@ class CalendarCellFrame extends StatelessWidget {
           : empty
           ? plate.withValues(alpha: AppOpacity.onInk60)
           : plate,
-      borderColor: marked
-          ? cs.onSurface
-          : empty
-          ? Colors.transparent
-          : cs.outlineVariant,
+      // A transparent edge keeps the cell's inner width the same as a marked one.
+      borderColor: marked ? cs.onSurface : Colors.transparent,
       borderWidth: marked ? 1.5 : 1,
+      boxShadow: marked || empty || platedByPress
+          ? null
+          : AppShadows.card(context),
       radius: AppDimensions.radiusControl,
       padding: const EdgeInsets.all(AppDimensions.space8),
       constraints: const BoxConstraints(minHeight: kCalendarCellMinHeight),

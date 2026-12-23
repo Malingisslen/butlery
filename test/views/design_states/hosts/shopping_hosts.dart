@@ -187,6 +187,8 @@ Widget _collaborativeView(HostContext ctx) {
       activeListId: 'list-delad',
     );
   when(service.loadLists).thenAnswer((_) async {});
+  final preferences = _categoryPreferences();
+  when(() => service.categoryPreferences).thenReturn(preferences);
   TestServiceLocator.registerMock<UnifiedShoppingService>(service);
   _collaborative[ctx] = service;
   return const CollaborativeShoppingView(listId: 'list-delad');
@@ -407,6 +409,8 @@ final StateHost sharedListSketchHost = StateHost(
         activeListId: list.id,
       );
     when(service.loadLists).thenAnswer((_) async {});
+    final preferences = _categoryPreferences();
+    when(() => service.categoryPreferences).thenReturn(preferences);
     TestServiceLocator.registerMock<UnifiedShoppingService>(service);
     return CollaborativeShoppingView(listId: list.id);
   },

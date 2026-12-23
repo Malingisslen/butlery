@@ -28,17 +28,13 @@ import 'package:butlery/core/utils/stored_display_name.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 
-/// Shopping list item grouping mode for the collaborative view (BUT-238).
+/// The tabs of the collaborative view (BUT-238).
 enum ShoppingViewMode {
   /// Default flat list — active items then completed.
   all,
 
   /// 3-section split: Min del / {name}s del / Otilldelat.
   myPart,
-
-  /// Grouped by store zone (ShoppingCategory.defaultStoreOrder),
-  /// with assignees visible inside each zone.
-  byZone,
 }
 
 class CollaborativeShoppingViewModel extends ChangeNotifier
@@ -263,19 +259,55 @@ class CollaborativeShoppingViewModel extends ChangeNotifier
 
   /// Adds [itemName] and returns the new row's id, or null when nothing was
   /// added. The view's "Ångra" passes that id to [removeAddedItem].
-  Future<String?> addItem(String itemName) async {
+  Future<String?> addItem(
+    String itemName, {
+    double amount = 1.0,
+    String unit = '',
+    String category = ShoppingCategory.other,
+    String? note,
+  }) async {
     return await _itemOperationsManager.addItem(
       itemName,
       canEdit,
       () => _loadList(),
       _updateActivity,
+      amount: amount,
+      unit: unit,
+      category: category,
+      note: note,
     );
   }
+
+  Future<bool> removeItems(Iterable<String> itemIds) =>
+      _thenReload(_itemOperationsManager.removeItems(itemIds, canEdit));
+
+  Future<bool> restoreItems(List<UnifiedShoppingItem> items) =>
+      _thenReload(_itemOperationsManager.restoreItems(items, canEdit));
+
+  Future<bool> _thenReload(Future<bool> change) async {
+    final ok = await change;
+    if (isDisposed) return ok;
+    try {
+      await _loadList();
+      notifyListeners();
+    } catch (e) {
+      // The change stands either way; the list's stream redraws it.
+      AppLogger.error('Refresh after a bulk change failed', e);
+    }
+    return ok;
+  }
+
+  /// What the add sheet and the category headings need, all held in memory.
+  List<UnifiedShoppingList> get lists => _shoppingService.lists;
+  List<String> get categoryOrder =>
+      _shoppingService.categoryPreferences.getEffectiveCategoryOrder(listId);
+  String? savedCategoryFor(String itemName) =>
+      _shoppingService.categoryPreferences.getUserCategoryOverride(itemName);
 
   /// "Ångra" after [addItem]: removes exactly the row that was added, by id.
   /// False when the row could not be removed, so the view can say so.
   Future<bool> removeAddedItem(String itemId) async {
-    final removed = await _shoppingService.removeItemFromActiveList(itemId);
+    final removed = await _shoppingService.removeItemsFrom(listId, [itemId]);
     if (!removed) return false;
     try {
       await _loadList();
@@ -298,7 +330,7 @@ class CollaborativeShoppingViewModel extends ChangeNotifier
   }
 
   Future<bool> clearCompletedItems() async {
-    return await _shoppingService.clearCompletedItems();
+    return await _shoppingService.clearBoughtItemsIn(listId);
   }
 
   /// BUT-1722: reads and clears why the last item operation failed — the

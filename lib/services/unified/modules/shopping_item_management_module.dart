@@ -55,11 +55,11 @@ class ShoppingItemManagementModule {
   /// Records the Swedish sentence the shopping view shows for [error].
   /// The mapping itself lives in [shoppingFailureMessage] so this seam and
   /// `UnifiedShoppingService` cannot drift apart.
-  void _report(Object error) {
+  void _report(Object error, String listId) {
     reportFailure?.call(
       shoppingFailureMessage(
         error,
-        shared: activeList?.isCollaborative ?? false,
+        shared: lists.any((l) => l.id == listId && l.isCollaborative),
       ),
     );
   }
@@ -82,29 +82,6 @@ class ShoppingItemManagementModule {
     if (activeListId == null) return null;
     try {
       return lists.firstWhere((list) => list.id == activeListId);
-    } catch (e) {
-      return null;
-    }
-  }
-
-  Future<String?> addItemToList(String listId, String itemName) async {
-    try {
-      final item = UnifiedShoppingItem(
-        name: itemName,
-        amount: 1,
-      );
-      await repository.addItem(listId, item);
-
-      // Update local state
-      final listIndex = lists.indexWhere((list) => list.id == listId);
-      if (listIndex >= 0) {
-        lists[listIndex] = lists[listIndex].copyWith(
-          items: [...lists[listIndex].items, item],
-        );
-        notifyListeners();
-      }
-
-      return item.id;
     } catch (e) {
       return null;
     }
@@ -157,12 +134,34 @@ class ShoppingItemManagementModule {
     if (activeListId == null) {
       return null;
     }
+    return addItemToList(
+      activeListId,
+      name: name,
+      amount: amount,
+      unit: unit,
+      category: category,
+      note: note,
+      estimatedPrice: estimatedPrice,
+      priority: priority,
+    );
+  }
 
+  /// [addItemToActiveListWithId] on [listId], whichever list is active.
+  Future<String?> addItemToList(
+    String listId, {
+    required String name,
+    double? amount,
+    String? unit,
+    String? category,
+    String? note,
+    double? estimatedPrice,
+    int? priority,
+  }) async {
     try {
-      // Verify the active list exists
+      // Verify the list exists
       lists.firstWhere(
-        (list) => list.id == activeListId,
-        orElse: () => throw StateError('Active list not found'),
+        (list) => list.id == listId,
+        orElse: () => throw StateError('List not found'),
       );
 
       // Auto-categorize when category is empty or default
@@ -186,13 +185,13 @@ class ShoppingItemManagementModule {
       // list's write only settles once the network is back, so an add that
       // waited for it left the row invisible for as long as the shop had no
       // reception.
-      _replaceItems(activeListId, (items) => [...items, item]);
+      _replaceItems(listId, (items) => [...items, item]);
 
       try {
-        await repository.addItem(activeListId, item);
+        await repository.addItem(listId, item);
       } catch (e) {
         _replaceItems(
-          activeListId,
+          listId,
           (items) => items.where((i) => i.id != item.id).toList(),
         );
         rethrow;
@@ -200,7 +199,7 @@ class ShoppingItemManagementModule {
 
       return item.id;
     } catch (e) {
-      AppLogger.error('Failed to add item to active list: $e');
+      AppLogger.error('Failed to add item to list: $e');
       return null;
     }
   }
@@ -498,9 +497,13 @@ class ShoppingItemManagementModule {
     if (activeListId == null) {
       return _failListMissing();
     }
+    return toggleItemBoughtIn(activeListId, itemId);
+  }
 
+  /// [toggleItemBought] on [listId], whichever list is active.
+  Future<bool> toggleItemBoughtIn(String listId, String itemId) async {
     // Find the item in local state
-    final listIndex = lists.indexWhere((list) => list.id == activeListId);
+    final listIndex = lists.indexWhere((list) => list.id == listId);
     if (listIndex == -1) {
       return _failListMissing();
     }
@@ -527,18 +530,18 @@ class ShoppingItemManagementModule {
 
     // BACKGROUND SYNC: Atomic update to Firebase
     try {
-      await repository.updateItem(activeListId, updatedItem);
+      await repository.updateItem(listId, updatedItem);
       return true;
     } catch (e) {
       // ROLLBACK: Revert to original state on failure. BUT-1696: say why —
       // an un-ticking checkbox with no message is the shared-list bug report
       // this ticket exists for.
-      _report(e);
+      _report(e, listId);
       // Re-find the list rather than reusing the index captured before the
       // await: the collaborative snapshot handler rebuilds `lists` while the
       // write is in flight, so that index can point at a different list by now
       // — or past the end of a shorter one.
-      final listIdx = lists.indexWhere((list) => list.id == activeListId);
+      final listIdx = lists.indexWhere((list) => list.id == listId);
       if (listIdx >= 0) {
         final rollbackItems = List<UnifiedShoppingItem>.from(
           lists[listIdx].items,
@@ -577,9 +580,20 @@ class ShoppingItemManagementModule {
     return ShoppingCategory.other;
   }
 
-  /// Bulk actions over the active list live in [ShoppingBulkItemModule]; the
-  /// two methods below keep this module's public surface unchanged.
+  /// Bulk actions live in [ShoppingBulkItemModule]; the methods below hand
+  /// over to it.
   Future<bool> clearCompletedItems() => _bulk.clearCompletedItems();
+
+  Future<bool> clearCompletedItemsIn(String listId) =>
+      _bulk.clearCompletedItemsIn(listId);
+
+  Future<bool> removeItemsFrom(String listId, List<String> itemIds) =>
+      _bulk.removeItemsFrom(listId, itemIds);
+
+  Future<bool> restoreItemsTo(
+    String listId,
+    List<UnifiedShoppingItem> items,
+  ) => _bulk.restoreItemsTo(listId, items);
 
   Future<bool> uncheckAllItems() => _bulk.uncheckAllItems();
 

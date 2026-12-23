@@ -25,7 +25,6 @@ class CollaborativeViewModeToggle extends StatelessWidget {
         labelOf: (m) => switch (m) {
           ShoppingViewMode.all => context.l10n.alla,
           ShoppingViewMode.myPart => context.l10n.minDel,
-          ShoppingViewMode.byZone => context.l10n.efterZon,
         },
         selected: mode,
         onChanged: onChanged,
