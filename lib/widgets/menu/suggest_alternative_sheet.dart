@@ -4,6 +4,7 @@
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/search_unclear_text.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/core/utils/firebase_url_utils.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -139,7 +140,11 @@ class _SheetContentState extends State<_SheetContent> {
                     child: _filtered.isEmpty
                         ? Center(
                             child: Text(
-                              context.l10n.menuVoteNoAlternatives,
+                              searchUnclearText(
+                                    context,
+                                    _searchController.text,
+                                  ) ??
+                                  context.l10n.menuVoteNoAlternatives,
                               style: AppTextStyles.bodyMedium.copyWith(
                                 color: cs.onSurfaceVariant,
                               ),

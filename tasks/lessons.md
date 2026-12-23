@@ -16,6 +16,18 @@ rule is internalised (roughly six weeks).
 
 ## Current
 
+### Ett sökfält som letar efter varje ord läser "utan X" som "med X" (BUT-2628, 2026-12-22)
+Date: 2026-12-22
+Trigger: Fältet på en tom dag visade rätten med cashewnötter för "utan nötter" och räkcocktail för "något snabbt vegetariskt". Testerna prövade bara önskemål som räknar upp vad man vill ha, på två påhittade recept.
+Rule: Varje fält där man kan skriva fritt prövas med ett nekande, en kost och en tid, på riktiga recept, innan det kallas klart. När ett fält får en säker läsning, grepa alla andra som letar i samma recept och pröva samma tre formuleringar där.
+Example: 2026-12-22 — `typed_wish_test.dart` kör formuleringarna mot recepten från helhetstestet, både för fältet och för sökningen.
+
+### När granskaren hittar nya formuleringar varje varv är grammatiken fel, inte orden (BUT-2628, 2026-12-22)
+Date: 2026-12-22
+Trigger: Tre granskningar i rad hittade nya svenska sätt att säga nej som lästes baklänges ("fisk men inte lax", "räkor vill ingen äta"). Varje rättning lade till ord och nästa varv hittade fler.
+Rule: En säkerhetsläsning av fri text har ett fåtal fasta former den kan, och allt annat med ett nekande ord blir en fråga till användaren. Lägg aldrig till ord för ord efter ett andra blockerande varv.
+Example: 2026-12-22 — `RefusalReader` läser fasta former, resten ger "Vi är osäkra på …". Granskaren hittade ändå luckor i formerna själva ("tofu nej tack", "räkor, sesam- och nötallergi", "mjölk, nötallergi"): pröva varje form mot blandade listor och okända ord innan granskning.
+
 ### [Tagging] A match is not proof of the whole name (BUT-2483, 2026-12-21)
 Date: 2026-12-21
 Trigger: Philadelphia, Kexchoklad and Lingongrova read "innehåller inte" for milk and gluten. The first diagnosis named the fuzzy match; the probe showed the name was already cut to "kex" and "lingon" before the lookup ran.

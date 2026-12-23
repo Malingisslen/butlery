@@ -18,8 +18,11 @@ import 'package:butlery/services/menu/parser/wish_vocabulary.dart';
 class CodeLexiconProvider implements LexiconProvider {
   const CodeLexiconProvider();
 
+  /// For a reader that cannot wait, such as a search box on each keystroke.
+  static final Lexicon lexicon = Lexicon(withWishVocabulary(_entries));
+
   @override
-  Future<Lexicon> load() async => Lexicon(withWishVocabulary(_entries));
+  Future<Lexicon> load() async => lexicon;
 
   static const Map<LexiconCategory, Map<String, String>> _entries = {
     LexiconCategory.numbers: _numbers,

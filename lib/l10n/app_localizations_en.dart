@@ -24559,6 +24559,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'Nothing in your recipes matched. Here are other suggestions.';
 
   @override
+  String weeklyMealEmptyWishUnclear(String phrase) {
+    return 'We\'re not sure about “$phrase”. Try for example “fisk utan räkor” (fish without shrimp) or “räkor nej tack” (no shrimp, thanks).';
+  }
+
+  @override
+  String get weeklyMealEmptyWishNone =>
+      'Nothing in your recipes fits the wish.';
+
+  @override
   String get weeklyMealEmptyLunchbox => 'Lunchbox from the fridge or freezer';
 
   @override

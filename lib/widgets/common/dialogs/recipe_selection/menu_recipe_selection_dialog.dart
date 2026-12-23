@@ -1,6 +1,7 @@
 // lib/widgets/common/dialogs/recipe_selection/menu_recipe_selection_dialog.dart
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/search_unclear_text.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:provider/provider.dart';
@@ -167,6 +168,7 @@ class _MenuRecipeSelectionDialogState extends State<MenuRecipeSelectionDialog> {
         Expanded(
           child: filteredRecipes.isEmpty && _searchQuery.isNotEmpty
               ? StateWidget.noSearchResults(
+                  subtitle: searchUnclearText(context, _searchQuery),
                   onAction: () {
                     if (mounted) {
                       setState(() {

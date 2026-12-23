@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/search_unclear_text.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
@@ -220,7 +221,8 @@ class _PickPartSheetState extends State<PickPartSheet> {
                     child: Text(
                       _candidates.isEmpty
                           ? context.l10n.recipePartPickNoRecipes
-                          : context.l10n.recipePartPickNoMatch,
+                          : searchUnclearText(context, _query) ??
+                                context.l10n.recipePartPickNoMatch,
                       textAlign: TextAlign.center,
                       style: AppTextStyles.bodyMedium.copyWith(
                         color: cs.onSurfaceVariant,

@@ -101,13 +101,16 @@ class StateWidget extends StatelessWidget {
   }
 
   /// Empty state for "no search results".
+  /// [subtitle] replaces "Prova att söka på något annat".
   factory StateWidget.noSearchResults({
+    String? subtitle,
     String? actionLabel,
     VoidCallback? onAction,
   }) {
     return StateWidget(
       type: StateType.empty,
       emptyVariant: EmptyStateVariant.noSearchResults,
+      subtitle: subtitle,
       actionLabel: actionLabel,
       onAction: onAction,
     );
