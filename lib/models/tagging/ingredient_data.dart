@@ -327,6 +327,10 @@ class IngredientData {
     return group == groupPath || group.startsWith('$groupPath/');
   }
 
+  /// A premium price that says something about the dish. A spice is bought by
+  /// the gram, so its price per kilo does not make a recipe expensive.
+  bool get countsAsPremium => priceCategory == 'premium' && !isInGroup('spice');
+
   // Property helpers
 
   /// Checks if ingredient has a specific property.

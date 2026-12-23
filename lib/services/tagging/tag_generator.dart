@@ -64,7 +64,9 @@ typedef ConfigBackedPhases = ({
 /// 2.4.10: an English row is read without the description after its food, a
 /// food in a parenthesis is read, and ready-made foods whose recipe the brand
 /// decides prove less free (BUT-2483).
-const String kTagGeneratorVersion = '2.4.10';
+/// 2.4.11: a spice never counts as premium, and risotto, lasagne, pytt and
+/// biff are dish types (BUT-2559, BUT-2528).
+const String kTagGeneratorVersion = '2.4.11';
 
 /// Orchestrates the 5-phase tag generation process.
 ///

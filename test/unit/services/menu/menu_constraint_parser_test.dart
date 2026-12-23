@@ -252,7 +252,7 @@ void main() {
     for (final pair in [
       ('italiensk', 'italiensk'),
       ('mexikansk', 'mexikansk'),
-      ('thai', 'thailandsk'),
+      ('thai', 'thailändsk'),
       ('asiatisk', 'asiatisk'),
       ('indisk', 'indisk'),
       ('japansk', 'japansk'),
@@ -606,7 +606,7 @@ void main() {
       final result = p('3 middagar, tisdag thai');
       final pin = result.dayPins.where((p) => p.weekdayIndex == 2);
       expect(pin, isNotEmpty);
-      expect(pin.first.constraint.requiredCuisines, contains('thailandsk'));
+      expect(pin.first.constraint.requiredCuisines, contains('thailändsk'));
     });
   });
 

@@ -31,6 +31,7 @@ class ReservedTags {
     'soppa', 'sallad', 'gryta', 'gratäng', 'curry', 'smörgås', 'hamburgare',
     'pizza', 'taco', 'bowl', 'paj', 'kaka', 'bröd', 'köttbullar', 'omelett',
     'pannkaka', 'våffla', 'smoothie', 'wok', 'dipp', 'sås',
+    'risotto', 'lasagne', 'pytt', 'biff',
     // Phase 2: Derived
     'pasta-dish', 'rice-dish', 'noodle-dish', 'potato-dish', 'bread-dish',
     'stark', 'mild', 'få-ingredienser', 'rå', 'one-pot', 'plåtmat',
