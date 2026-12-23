@@ -158,7 +158,7 @@ void main() {
         );
         expect(material.color, const Color(0xFF24382C));
         final shape = material.shape! as RoundedRectangleBorder;
-        expect(shape.borderRadius, BorderRadius.circular(8));
+        expect(shape.borderRadius, BorderRadius.circular(14));
         expect(
           shape.side,
           mode == 'dark'
