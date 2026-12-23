@@ -6,6 +6,7 @@ import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/services/ingredients/ingredient_identity.dart';
 import 'package:butlery/services/menu/entry_choices.dart';
+import 'package:butlery/services/pantry/pantry_unit_factor.dart';
 import 'package:butlery/services/shopping/ingredient_categorizer.dart';
 import 'package:butlery/services/shopping/shopping_line_cleaner.dart';
 import 'package:butlery/services/shopping/shopping_origin_parts.dart';
@@ -78,8 +79,8 @@ typedef ScaledRecipe = ({Recipe recipe, double factor});
 /// - Quantities sum when the normalized name matches AND the units are either
 ///   identical ("2 dl mjöl" + "1 dl mjöl" → "3 dl mjöl") or compatible within
 ///   the same measurement family (BUT-1278: "3 dl" + "200 ml" → "500 ml";
-///   "1 kg" + "300 g" → "1.3 kg"). Unit-less counts like "st" only sum on an
-///   exact unit-string match.
+///   "1 kg" + "300 g" → "1.3 kg"). A count sums with a count, whether it is
+///   written "3 ägg" or "2 st ägg" (BUT-2639).
 /// - BUT-1613: each placement's numeric amounts are multiplied by its [factor]
 ///   before summing. Amount-less lines carry no quantity, so a factor can never
 ///   scale one to zero or drop it — they always pass through present and
@@ -155,8 +156,10 @@ class MenuShoppingAggregator {
         if (displayName.isEmpty) continue;
         final nameKey = IngredientIdentity.nameKey(displayName);
         rawRows++;
+        final isCount = PantryUnitFactor.isCount(unit);
+        final sumUnit = isCount ? '' : unit;
         // Merging off: the row counter keeps every line apart.
-        final key = mergeDuplicates ? '$nameKey|$unit' : '$rawRows';
+        final key = mergeDuplicates ? '$nameKey|$sumUnit' : '$rawRows';
 
         final acc = byKey.putIfAbsent(
           key,
@@ -167,6 +170,8 @@ class MenuShoppingAggregator {
             order: byKey.length,
           ),
         );
+        // "st" when any line says it, whichever dish comes first.
+        if (isCount && unit.isNotEmpty) acc.unit = unit;
         acc.sourceCount++;
         acc.placements.add(index);
         acc.origins.add(
@@ -400,7 +405,7 @@ class _Accumulator {
   });
   final String displayName;
   final String nameKey;
-  final String unit;
+  String unit;
 
   /// BUT-2304: first-seen position in pass 1.
   final int order;

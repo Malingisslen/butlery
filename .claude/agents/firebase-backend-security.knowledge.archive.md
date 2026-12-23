@@ -11985,3 +11985,14 @@ later whole save can name the photo again; the server's holder check decides eac
 ## 2026-12-22 — BUT-2644/2645/2646 gate review (staged diff)
 
 A side effect guarded by an in-memory "I did it" flag (`FCMService._pushPermissionsRequested`) is skipped on revoke when the flag is reset by a rebind and only set again by the grant branch. `bindUserContext` sets it false at every sign-in; `initialize` returns early on the second sign-in in one process, so consent granted earlier and withdrawn then never reached `PushAccessRevoker.revoke`. Probe in a scratch copy: bind with consent true, `getToken`, revoke, `deleteTokenCalls` was 0 (control, granted mid-session: 1). Older than the diff. `PushTokenOwnership.settleFor(uid)` does not repair it, since the owner is the same account. Also checked: rows by `senderId` erased and probed, block trigger removes rows, preference keys per uid.
+
+## 2026-12-23 — BUT-2639/BUT-2631 shopping row merging and Ångra history (gate review, pass)
+
+`stagePutBack` adds `arrayRemove` of the stored `recentlyRemoved` elements to the batch that writes
+the rows. Traced: `addItemsBatchToList` is past `validateOwnership`; the parent rule is
+`isOwner(userId)` with no key allowlist, so no rule change; the extra read happens only when the
+list already read holds an entry with a written id. Check-off, list merge and week sync compare
+`ShoppingLineCleaner` names; "laktosfri", "glutenfri" and plant-based marks survive the cleaning
+because `nameKey` must read the same without the removed words, and a name with a parenthesis,
+Alpro or Valio is not cleaned. Low: `fillUnknownQuantity` on an amount-less "vitlöksklyftor" row
+takes the bought unit of a "vitlök" row, so whole heads read back as cloves. No new principle.

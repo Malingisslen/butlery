@@ -13,17 +13,20 @@ import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 
 /// The lists as a sheet, opened by the list name in the root bar (Malin
 /// 2026-12-07, "Listan är rubriken"): the lists with their count and
-/// permission, a tick on the open one, and "Ny lista" last.
+/// permission, a tick on the open one, and "Ny lista" last where the view can
+/// create one.
 class ShoppingListPickerSheet extends StatelessWidget {
   const ShoppingListPickerSheet({
-    required this.viewModel,
-    required this.onCreateList,
+    required this.lists,
+    required this.activeId,
     required this.onPicked,
+    this.onCreateList,
     super.key,
   });
 
-  final UnifiedShoppingViewModel viewModel;
-  final VoidCallback onCreateList;
+  final List<UnifiedShoppingList> lists;
+  final String? activeId;
+  final VoidCallback? onCreateList;
   final ValueChanged<String> onPicked;
 
   static Future<void> show(
@@ -32,10 +35,27 @@ class ShoppingListPickerSheet extends StatelessWidget {
     required VoidCallback onCreateList,
     required ValueChanged<String> onPicked,
   }) {
+    return showLists(
+      context,
+      lists: viewModel.lists,
+      activeId: viewModel.activeList?.id,
+      onCreateList: onCreateList,
+      onPicked: onPicked,
+    );
+  }
+
+  static Future<void> showLists(
+    BuildContext context, {
+    required List<UnifiedShoppingList> lists,
+    required String? activeId,
+    required ValueChanged<String> onPicked,
+    VoidCallback? onCreateList,
+  }) {
     return showButlerySheet<void>(
       context: context,
       builder: (_) => ShoppingListPickerSheet(
-        viewModel: viewModel,
+        lists: lists,
+        activeId: activeId,
         onCreateList: onCreateList,
         onPicked: onPicked,
       ),
@@ -44,7 +64,7 @@ class ShoppingListPickerSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final activeId = viewModel.activeList?.id;
+    final create = onCreateList;
     return SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -59,16 +79,16 @@ class ShoppingListPickerSheet extends StatelessWidget {
               children: [
                 ButlerySheetCard(
                   rows: [
-                    for (final list in viewModel.lists)
-                      _row(context, list, activeId),
-                    ButleryItemRow(
-                      title: context.l10n.shoppingNewList,
-                      leadingIcon: ButleryIcons.plus,
-                      onTap: () {
-                        Navigator.of(context).pop();
-                        onCreateList();
-                      },
-                    ),
+                    for (final list in lists) _row(context, list),
+                    if (create != null)
+                      ButleryItemRow(
+                        title: context.l10n.shoppingNewList,
+                        leadingIcon: ButleryIcons.plus,
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          create();
+                        },
+                      ),
                   ],
                 ),
               ],
@@ -79,15 +99,11 @@ class ShoppingListPickerSheet extends StatelessWidget {
     );
   }
 
-  Widget _row(
-    BuildContext context,
-    UnifiedShoppingList list,
-    String? activeId,
-  ) {
+  Widget _row(BuildContext context, UnifiedShoppingList list) {
     final option = ShoppingListHeader.listOption(
       context,
       list,
-      allLists: viewModel.lists,
+      allLists: lists,
     );
     final suffix = option.subtitleSuffix;
     return ButleryItemRow(

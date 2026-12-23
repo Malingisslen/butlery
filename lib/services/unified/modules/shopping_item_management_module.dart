@@ -1,6 +1,8 @@
 // lib/services/unified/modules/shopping_item_management_module.dart
 
 import 'package:butlery/services/ingredients/ingredient_identity.dart';
+import 'package:butlery/services/pantry/pantry_unit_factor.dart';
+import 'package:butlery/services/shopping/shopping_line_cleaner.dart';
 import 'package:butlery/utils/text/unit_definitions.dart';
 import 'package:clock/clock.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
@@ -216,6 +218,21 @@ class ShoppingItemManagementModule {
     notifyListeners();
   }
 
+  /// What makes two rows one: the name and unit as the week's list reads
+  /// them, so "citron, finrivet skal" is citron and "3 ägg" counts as "3 st"
+  /// (BUT-2639).
+  static ({String name, String unit}) _mergeKey(UnifiedShoppingItem item) {
+    final (:name, :unit) = ShoppingLineCleaner.clean(
+      item.name,
+      unit: UnitDefinitions.canonical(item.unit),
+      hasAmount: item.amount > 0,
+    );
+    return (
+      name: IngredientIdentity.nameKey(name),
+      unit: PantryUnitFactor.isCount(unit) ? '' : unit,
+    );
+  }
+
   /// Add multiple items to active list using batch operations for better performance
   Future<bool> addItemsBatchToActiveList(
     List<UnifiedShoppingItem> items,
@@ -241,11 +258,13 @@ class ShoppingItemManagementModule {
       final existingItems = lists[listIndex].items;
       final weekRowIds = {...?lists[listIndex].menuItemIds};
       final itemsToAdd = <UnifiedShoppingItem>[];
-      final itemsToUpdate = <UnifiedShoppingItem>[];
+      // By row id: two new items can join the same row, and the second adds
+      // to what the first left.
+      final mergedById = <String, UnifiedShoppingItem>{};
 
       // Dedup: merge quantities for matching items
       for (final newItem in items) {
-        final normalizedName = IngredientIdentity.nameKey(newItem.name);
+        final key = _mergeKey(newItem);
         final matchIndex = existingItems.indexWhere((existing) {
           // A row the week wrote follows the week; summing a recipe's amount
           // into it would read as the user's edit and freeze it (BUT-2531).
@@ -253,17 +272,13 @@ class ShoppingItemManagementModule {
               weekRowIds.contains(existing.id)) {
             return false;
           }
-          final existingName = IngredientIdentity.nameKey(existing.name);
-          if (existingName != normalizedName) return false;
-          final unitsMatch =
-              UnitDefinitions.canonical(existing.unit) ==
-              UnitDefinitions.canonical(newItem.unit);
-          return unitsMatch;
+          return _mergeKey(existing) == key;
         });
 
         if (matchIndex >= 0) {
           // Merge: sum amounts into existing item
-          final existing = existingItems[matchIndex];
+          final onList = existingItems[matchIndex];
+          final existing = mergedById[onList.id] ?? onList;
           // BUT-2067: a sum, so the same guard as in
           // `shopping_list_generator`. This one is reached repeatedly — the
           // merge runs every time the same item is added again — so an amount
@@ -280,11 +295,13 @@ class ShoppingItemManagementModule {
             ),
             pantryMark: existing.pantryMark ?? newItem.pantryMark,
           );
-          itemsToUpdate.add(merged);
+          mergedById[existing.id] = merged;
         } else {
           itemsToAdd.add(getCategoryPreferences().withUserCategory(newItem));
         }
       }
+
+      final itemsToUpdate = mergedById.values.toList();
 
       // Snapshot pre-update item values so committed merges can be rolled
       // back if a later updateItem/addItemsBatch throws. Without this, a

@@ -193,6 +193,29 @@ class ShoppingRestoreOperationsModule {
     }
   }
 
+  /// Personal list: stages on [batch] that the rows [ids] names, which the
+  /// same batch writes, leave `recentlyRemoved`. Ångra after a delete puts a
+  /// row back with its old id; its entry would otherwise be offered for
+  /// restore while the row is on the list. The parent is read again only when
+  /// [list] holds such an entry, so adding a new row costs nothing extra.
+  Future<void> stagePutBack(
+    WriteBatch batch,
+    String uid,
+    UnifiedShoppingList list,
+    Set<String> ids,
+  ) async {
+    if (!list.recentlyRemoved.any((s) => ids.contains(s.id))) return;
+    final parent = getUserCollection(uid).doc(list.id);
+    final stored = RestorableRows.storedElements(
+      (await parent.get()).data()?[UnifiedShoppingList.recentlyRemovedKey],
+      ids,
+    );
+    if (stored.isEmpty) return;
+    batch.update(parent, {
+      UnifiedShoppingList.recentlyRemovedKey: FieldValue.arrayRemove(stored),
+    });
+  }
+
   /// Puts the removed row [entry] back on [listId] with its old id, and takes
   /// [entry] out of `recentlyRemoved` in the same write. The restorer is
   /// stamped as `addedBy`, so a shared list's erasure trail names them.

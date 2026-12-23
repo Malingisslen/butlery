@@ -10,6 +10,8 @@ import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/services/ingredients/ingredient_identity.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
+import 'package:butlery/services/pantry/pantry_unit_factor.dart';
+import 'package:butlery/services/shopping/shopping_line_cleaner.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/utils/text/unit_definitions.dart';
 
@@ -94,21 +96,23 @@ class ShoppingCheckoffPantryService with StreamManagementMixin {
     UnifiedShoppingItem item,
   ) async {
     // Dedup: aggregate into an existing pantry item with the same ingredient
-    // name + unit, instead of creating a duplicate entry.
+    // name + unit, instead of creating a duplicate entry. Both sides are read
+    // the way the list's pantry deduction reads them, so what covers a row
+    // there is what a check-off grows here (BUT-2639).
     final existing = await _pantryFor(userId);
+    final bought = _asTheListReads(item.name, item.unit);
     final sameName = existing
         .where(
           (p) => IngredientIdentity.sameItem(
-            p.ingredientName,
+            _asTheListReads(p.ingredientName, p.unit).name,
             p.ingredientId,
-            item.name,
+            bought.name,
             item.ingredientId,
           ),
         )
         .toList();
-    final unit = UnitDefinitions.canonical(item.unit);
     final match = sameName.firstWhereOrNull(
-      (p) => UnitDefinitions.canonical(p.unit) == unit,
+      (p) => _asTheListReads(p.ingredientName, p.unit).unit == bought.unit,
     );
 
     if (match != null && match.quantity != null) {
@@ -138,8 +142,23 @@ class ShoppingCheckoffPantryService with StreamManagementMixin {
     // bought amount, in the bought unit, since "har hemma" named no unit to
     // keep. Interpretation: that holds for a same-name row in any unit; a
     // row with a known amount in another unit is still a row of its own.
+    // Names that are only alike once cleaned must agree on cloves or heads,
+    // since the row keeps its own name and takes the bought unit.
     final unknown =
-        match ?? sameName.firstWhereOrNull((p) => p.quantity == null);
+        match ??
+        sameName.firstWhereOrNull(
+          (p) =>
+              p.quantity == null &&
+              (IngredientIdentity.sameItem(
+                    p.ingredientName,
+                    p.ingredientId,
+                    item.name,
+                    item.ingredientId,
+                  ) ||
+                  (_asTheListReads(p.ingredientName, p.unit).unit ==
+                          'klyfta') ==
+                      (bought.unit == 'klyfta')),
+        );
     if (unknown != null) {
       // Nothing known was bought: "har hemma" stays as it is. Otherwise the
       // amount goes relatively, so a second purchase on another device at
@@ -179,6 +198,22 @@ class ShoppingCheckoffPantryService with StreamManagementMixin {
       itemId: added.id,
       kind: PantryCheckoffKind.created,
       amount: item.amount,
+    );
+  }
+
+  /// One of the returned unit holds as much as one of [unit], so a bought
+  /// amount is added to the row as it is.
+  static ({String name, String unit}) _asTheListReads(
+    String name,
+    String unit,
+  ) {
+    final clean = ShoppingLineCleaner.clean(
+      name,
+      unit: UnitDefinitions.canonical(unit),
+    );
+    return (
+      name: clean.name,
+      unit: PantryUnitFactor.isCount(clean.unit) ? '' : clean.unit,
     );
   }
 

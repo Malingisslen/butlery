@@ -17,6 +17,14 @@ import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/core/constants/routes.dart';
+import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/models/unified/unified_shopping_list.dart';
+import 'package:butlery/services/unified/unified_shopping_service.dart';
+import 'package:butlery/views/unified_shopping/widgets/list_picker_sheet.dart';
+import 'package:butlery/views/unified_shopping/widgets/shopping_dialogs.dart';
+import 'package:butlery/viewmodels/unified_shopping_viewmodel.dart';
+import 'package:butlery/core/utils/snackbar_utils.dart';
 
 /// The shared list's menu (share, clear bought) and its view-only strip.
 class CollaborativeShoppingActions extends BaseActionHandler
@@ -46,6 +54,70 @@ class CollaborativeShoppingActions extends BaseActionHandler
           ),
       ],
     );
+  }
+
+  /// V-170: the lists, opened by the list name in the bar as on Inköp. A
+  /// shared list takes this page's place; any other opens on the Inköp tab.
+  Future<void> showListPicker(BuildContext context) {
+    final openId = viewModel.listId;
+    return ShoppingListPickerSheet.showLists(
+      context,
+      lists: viewModel.lists,
+      activeId: openId,
+      onCreateList: () => _createList(context),
+      onPicked: (listId) async {
+        if (listId == openId) return;
+        final navigator = Navigator.of(context);
+        final shared = viewModel.lists.any(
+          (l) => l.id == listId && l.type == ListType.collaborative,
+        );
+        if (shared) {
+          await navigator.pushReplacementNamed(
+            Routes.collaborativeShopping,
+            arguments: listId,
+          );
+          return;
+        }
+        await ServiceLocator.get<UnifiedShoppingService>().setActiveList(
+          listId,
+        );
+        if (!navigator.mounted) return;
+        await navigator.pushReplacementNamed(Routes.shoppingList);
+      },
+    );
+  }
+
+  /// "Ny lista": the same dialog as on Inköp, then the new list opens there.
+  Future<void> _createList(BuildContext context) async {
+    final navigator = Navigator.of(context);
+    final lists = ServiceLocator.get<UnifiedShoppingViewModel>();
+    final before = {for (final list in lists.lists) list.id};
+    var created = false;
+    String? newId;
+    try {
+      await ShoppingDialogs.showCreateListDialog(
+        context,
+        lists,
+        (message) {
+          created = true;
+          SnackBarUtils.showSuccess(context, message);
+        },
+        (message) => SnackBarUtils.showFailure(context, what: message),
+      );
+      newId = lists.lists
+          .map((list) => list.id)
+          .where((id) => !before.contains(id))
+          .firstOrNull;
+    } finally {
+      lists.dispose();
+    }
+    if (!created) return;
+    // Creating a list does not open it, so it is made the open one here.
+    if (newId != null) {
+      await ServiceLocator.get<UnifiedShoppingService>().setActiveList(newId);
+    }
+    if (!navigator.mounted) return;
+    await navigator.pushReplacementNamed(Routes.shoppingList);
   }
 
   Widget buildReadOnlySection(BuildContext context) {

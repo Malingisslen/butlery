@@ -150,10 +150,34 @@ void main() {
       ('paprika, röd', 'paprika, röd'),
       ('spenat, fryst', 'spenat, fryst'),
       ('grädde, eller havregrädde', 'grädde, eller havregrädde'),
-      ('citron, finrivet skal', 'citron, finrivet skal'),
+      // BUT-2639: room-warm butter is butter, and the peel comes on a lemon.
+      ('smör, rumsvarmt', 'smör'),
+      ('rumsvarmt smör', 'smör'),
+      ('ägg, rumsvarma', 'ägg'),
+      ('citron, finrivet skal', 'citron'),
+      ('citroner, rivet skal och saft', 'citroner'),
+      ('lime, skalet', 'lime'),
+      ('smör, rumsvarmt och laktosfritt', 'smör, rumsvarmt och laktosfritt'),
+      ('rumsvarmt laktosfritt smör', 'laktosfritt smör'),
+      ('potatis, skal', 'potatis, skal'),
+      ('citron, finrivet skal av', 'citron, finrivet skal av'),
+      ('torkad citron, skal', 'torkad citron'),
     ]) {
       test('"$name" reads "$expected"', () => expect(_clean(name), expected));
     }
+
+    test('peel and room-warm butter join the plain rows (BUT-2639)', () {
+      final rows = _rows([
+        '1 citron',
+        '1 citron, finrivet skal',
+        '50 g smör',
+        '100 g smör, rumsvarmt',
+      ]);
+      expect(
+        rows.map((r) => (r.name, r.amount, r.unit)),
+        unorderedEquals([('citron', 2, ''), ('smör', 150, 'g')]),
+      );
+    });
 
     test('milk and lactose-free milk stay two rows', () {
       expect(
@@ -244,6 +268,13 @@ void main() {
         '50 g Svenskt laktosfritt smör från Arla®',
         '50 g vegan butter',
       ],
+      // BUT-2639
+      [
+        '50 g smör, rumsvarmt',
+        '50 g laktosfritt smör, rumsvarmt',
+        '50 g växtbaserat smör, rumsvarmt',
+        '50 g smör (glutenfritt), rumsvarmt',
+      ],
       ['2 dl grädde', '2 dl havregrädde', '2 dl sojagrädde'],
       ['100 g pasta', '100 g glutenfri pasta'],
       ['2 dl yoghurt', '2 dl yoghurt från Alpro'],
@@ -262,6 +293,27 @@ void main() {
         expect(rows.every((r) => r.sourceCount == 1), isTrue);
       });
     }
+  });
+
+  group('pieces with and without "st" (BUT-2639)', () {
+    for (final lines in [
+      ['3 ägg', '2 st ägg'],
+      ['2 st ägg', '3 ägg'],
+      ['ägg', '3 ägg', '2 st ägg'],
+    ]) {
+      test(lines.join(' + '), () {
+        final row = _rows(lines).single;
+        expect((row.name, row.amount, row.unit), ('ägg', 5, 'st'));
+        expect(row.extraAmounts, isEmpty);
+        expect(row.origins.single.amount, 5);
+      });
+    }
+
+    test('pieces and grams stay two amounts', () {
+      final row = _rows(['3 morötter', '2 st morötter', '200 g morötter']);
+      expect((row.single.amount, row.single.unit), (5, 'st'));
+      expect(row.single.extraAmounts, [(amount: 200.0, unit: 'g')]);
+    });
   });
 
   group('whole pieces', () {

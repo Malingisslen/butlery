@@ -219,6 +219,15 @@ void main() {
         'older',
       ]);
     });
+
+    test('a row that stands on the list is not offered', () {
+      final at = now.subtract(const Duration(hours: 1));
+      final list = emptyList().copyWith(
+        items: [row('back')],
+        recentlyRemoved: [snapshot('back', at), snapshot('away', at)],
+      );
+      expect(RestorableRows.restorableAt(list, now).map((s) => s.id), ['away']);
+    });
   });
 
   group('storedElements', () {

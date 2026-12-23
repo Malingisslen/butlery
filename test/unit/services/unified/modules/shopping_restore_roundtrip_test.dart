@@ -15,6 +15,7 @@ import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/repositories/firebase/firebase_shopping_repository.dart';
+import 'package:butlery/services/shopping/restorable_rows.dart';
 import 'package:butlery/services/unified/modules/shopping_item_management_module.dart';
 import 'package:butlery/services/unified/modules/shopping_restore_module.dart';
 
@@ -132,4 +133,58 @@ void main() {
       expect(lists.single.recentlyRemoved, isEmpty);
     });
   }
+
+  test('personal: Ångra after a delete takes the row out of the history, '
+      'stored and in memory', () async {
+    final lists = [await seed(ListType.personal)];
+    final row = lists.single.items.single;
+    final items = ShoppingItemManagementModule(
+      repository: repository,
+      lists: lists,
+      getActiveListId: () => 'L',
+      notifyListeners: () {},
+      getCategoryPreferences: () => throw StateError('not used by a removal'),
+      getLookupService: () => throw StateError('not used by a removal'),
+    );
+
+    await withClock(ticking(), () async {
+      expect(await items.removeItemsFrom('L', [row.id]), isTrue);
+      expect(lists.single.recentlyRemoved, hasLength(1));
+      expect((await repository.read('L'))!.recentlyRemoved, hasLength(1));
+
+      expect(await items.restoreItemsTo('L', [row]), isTrue);
+      expect(RestorableRows.hasRestorable(lists.single, clock.now()), isFalse);
+    });
+
+    expect(lists.single.items.map((i) => i.id), [row.id]);
+    expect(lists.single.recentlyRemoved, isEmpty);
+    expect((await repository.read('L'))!.recentlyRemoved, isEmpty);
+  });
+
+  test('personal: Ångra for one row leaves the others restorable', () async {
+    final lists = [await seed(ListType.personal)];
+    final row = lists.single.items.single;
+    final other = UnifiedShoppingItem(id: 'ägg', name: 'ägg', amount: 6);
+    final items = ShoppingItemManagementModule(
+      repository: repository,
+      lists: lists,
+      getActiveListId: () => 'L',
+      notifyListeners: () {},
+      getCategoryPreferences: () => throw StateError('not used by a removal'),
+      getLookupService: () => throw StateError('not used by a removal'),
+    );
+    await repository.addItemsBatch('L', [other]);
+    lists[0] = lists.single.copyWith(items: [row, other]);
+
+    await withClock(ticking(), () async {
+      await items.removeItemsFrom('L', [row.id, other.id]);
+      await items.restoreItemsTo('L', [row]);
+    });
+
+    expect(lists.single.recentlyRemoved.map((s) => s.id), ['ägg']);
+    expect(
+      (await repository.read('L'))!.recentlyRemoved.map((s) => s.id),
+      ['ägg'],
+    );
+  });
 }
