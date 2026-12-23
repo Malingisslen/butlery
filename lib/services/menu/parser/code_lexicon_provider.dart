@@ -343,9 +343,9 @@ class CodeLexiconProvider implements LexiconProvider {
     'franskt': 'fransk',
     'medelhav': 'medelhavsmat',
     'medelhavsmat': 'medelhavsmat',
-    'thailändsk': 'thailandsk',
-    'thailandsk': 'thailandsk',
-    'thai': 'thailandsk',
+    'thailändsk': 'thailändsk',
+    'thailandsk': 'thailändsk',
+    'thai': 'thailändsk',
     'indisk': 'indisk',
     'indiskt': 'indisk',
     'kinesisk': 'kinesisk',
@@ -365,8 +365,8 @@ class CodeLexiconProvider implements LexiconProvider {
     'amerikansk': 'amerikansk',
     'amerikanskt': 'amerikansk',
     'american': 'amerikansk',
-    'mellanöstern': 'mellanoostern',
-    'mellanostern': 'mellanoostern',
+    'mellanöstern': 'mellanöstern',
+    'mellanostern': 'mellanöstern',
     'etiopisk': 'etiopisk',
     'etiopiskt': 'etiopisk',
     'marockansk': 'marockansk',
@@ -379,9 +379,8 @@ class CodeLexiconProvider implements LexiconProvider {
     'argentinskt': 'argentinsk',
   };
 
-  // Format/recipe-shape stems — values are free-form tag strings the recipe
-  // pool may or may not carry. Missing tags trigger a warning chip but don't
-  // crash the parse.
+  // Format/recipe-shape stems — every value is a tag name the tagger writes,
+  // or the wish matches nothing (`lexicon_tag_targets_test.dart`).
   static const Map<String, String> _formatStems = {
     'soppa': 'soppa',
     'soppor': 'soppa',
@@ -398,14 +397,15 @@ class CodeLexiconProvider implements LexiconProvider {
     'wok': 'wok',
     'wokrätt': 'wok',
     'wokratt': 'wok',
-    'poke': 'poke-bowl',
-    'bowl': 'poke-bowl',
+    'poke': 'bowl',
+    'bowl': 'bowl',
     'biff': 'biff',
     'bröd': 'bröd',
     'brod': 'bröd',
     'bullar': 'bröd',
     'pytt': 'pytt',
-    'pannkakor': 'pannkakor',
+    'pannkaka': 'pannkaka',
+    'pannkakor': 'pannkaka',
     // The tagger emits `taco` (Phase1MethodCalculator.calculateDishTypeTags).
     'tacos': 'taco',
     'taco': 'taco',
@@ -418,9 +418,9 @@ class CodeLexiconProvider implements LexiconProvider {
   // a constraint requiring the 'bröd' tag).
   static const Map<String, String> _verbObjectMap = {
     'baka': 'bröd',
-    'grilla': 'grill',
-    'grillar': 'grill',
-    'grillat': 'grill',
+    'grilla': 'grillad',
+    'grillar': 'grillad',
+    'grillat': 'grillad',
     'wokar': 'wok',
     'steka': 'stekt',
   };

@@ -237,7 +237,7 @@ const wishFacit = <WishCase>[
   // ---- cuisines ----
   WishCase('italienskt', cuis: {'italiensk'}),
   WishCase('asiatiska rätter', cuis: {'asiatisk'}),
-  WishCase('indiskt och thai', cuis: {'indisk', 'thailandsk'}),
+  WishCase('indiskt och thai', cuis: {'indisk', 'thailändsk'}),
   WishCase('mexikanskt på fredag', days: {5: <String>{}}, cuis: {'mexikansk'}),
   WishCase('3 middagar, något grekiskt', cuis: {'grekisk'}),
   WishCase('kinesiskt', cuis: {'kinesisk'}),
@@ -265,7 +265,7 @@ const wishFacit = <WishCase>[
   WishCase('hamburgare', tags: {'hamburgare'}),
   WishCase('köttbullar', tags: {'köttbullar'}),
   WishCase('fiskrätter', tags: {'fisk'}),
-  WishCase('pannkakor', tags: {'pannkakor'}),
+  WishCase('pannkakor', tags: {'pannkaka'}),
   WishCase('sallad till lunch', c: {'lunch': 1}, tags: {'sallad'}),
   WishCase('fisk och vegetariskt', diet: {'vegetarisk'}, tags: {'fisk'}),
 

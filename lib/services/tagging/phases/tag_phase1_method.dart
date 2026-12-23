@@ -63,6 +63,10 @@ class Phase1MethodCalculator {
     return tags;
   }
 
+  static final RegExp _biffDish = RegExp(
+    r'(?<![a-zåäö])(pann)?biff(?!tomat)',
+  );
+
   /// Calculates dish type tags from recipe title.
   static Set<String> calculateDishTypeTags(String title) {
     final tags = <String>{};
@@ -90,7 +94,14 @@ class Phase1MethodCalculator {
       'wok': ['wok'],
       'dipp': ['dipp', 'dip'],
       'sås': ['sås'],
+      'risotto': ['risotto'],
+      'lasagne': ['lasagne', 'lasagnette'],
+      'pytt': ['pytt'],
     };
+
+    // A word that begins with "biff", or "pannbiff": not the tomato, and not
+    // the patties in "morotsbiffar".
+    if (_biffDish.hasMatch(titleLower)) tags.add('biff');
 
     for (final entry in dishTypes.entries) {
       for (final keyword in entry.value) {

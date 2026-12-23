@@ -122,6 +122,24 @@ void main() {
       expect(tags('Het kycklinggryta'), contains('stark'));
     });
 
+    test('a premium spice does not make a dish lyx', () {
+      expect(
+        tagsFor(
+          'Lyxpasta',
+          ingredients: [
+            (name: 'pasta', group: 'grain/pasta-bread', props: {}, price: null),
+            (
+              name: 'saffran',
+              group: 'spice/ground',
+              props: {},
+              price: 'premium',
+            ),
+          ],
+        ),
+        isNot(contains('lyxig')),
+      );
+    });
+
     test('lyx needs a premium ingredient', () {
       expect(tagsFor('Lyxpasta'), isNot(contains('lyxig')));
       expect(
@@ -133,7 +151,7 @@ void main() {
               name: 'havskräfta',
               group: 'protein/seafood/shellfish',
               props: {},
-              price: 'high',
+              price: 'premium',
             ),
           ],
         ),

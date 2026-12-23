@@ -389,15 +389,13 @@ class TagPhase3Complex {
         ),
       );
 
-  /// Every main ingredient is known and none is premium or high in price
+  /// Every main ingredient is known and none is premium in price
   /// (Malin 2026-10-30, kärnflöde steg 5 beslut 8).
   bool _isBudgetvanlig(List<IngredientLine> mains) =>
       _allMainsKnown(mains) &&
       mains.every(
         (l) => l.ingredients.every(
-          (i) =>
-              i.priceCategory != null &&
-              !const {'premium', 'high'}.contains(i.priceCategory),
+          (i) => i.priceCategory != null && !i.countsAsPremium,
         ),
       );
 
