@@ -54,6 +54,7 @@ class CollaborativeShoppingItems extends StatefulWidget {
 class _CollaborativeShoppingItemsState
     extends State<CollaborativeShoppingItems> {
   bool _boughtOpen = false;
+  final Set<String> _collapsed = {};
 
   CollaborativeShoppingViewModel get _vm => widget.viewModel;
 
@@ -113,10 +114,12 @@ class _CollaborativeShoppingItemsState
     return [
       for (final key in keys) ...[
         _band(
+          key,
           ShoppingCategory.displayName(key),
           context.l10n.shoppingCategoryProgress(bought[key] ?? 0, total[key]!),
         ),
-        for (final item in byCategory[key]!) _row(item),
+        if (!_collapsed.contains(key))
+          for (final item in byCategory[key]!) _row(item),
         const SizedBox(height: AppDimensions.space16),
       ],
     ];
@@ -127,22 +130,29 @@ class _CollaborativeShoppingItemsState
     final others = _vm.othersItems;
     final unassigned = _vm.unassignedItems;
     Iterable<Widget> section(
+      String key,
       String title,
       List<UnifiedShoppingItem> items, {
       bool greyed = false,
     }) => [
       if (items.isNotEmpty) ...[
-        _band(title, '${items.length}'),
-        for (final item in items) _row(item, greyed: greyed),
+        _band(key, title, '${items.length}'),
+        if (!_collapsed.contains(key))
+          for (final item in items) _row(item, greyed: greyed),
         const SizedBox(height: AppDimensions.space16),
       ],
     ];
 
     return [
-      ...section(context.l10n.minDel, mine),
+      ...section('part:mine', context.l10n.minDel, mine),
       if (others.isNotEmpty)
-        ...section(_othersTitle(context, others), others, greyed: true),
-      ...section(context.l10n.otilldelat, unassigned),
+        ...section(
+          'part:others',
+          _othersTitle(context, others),
+          others,
+          greyed: true,
+        ),
+      ...section('part:unassigned', context.l10n.otilldelat, unassigned),
     ];
   }
 
@@ -204,8 +214,17 @@ class _CollaborativeShoppingItemsState
     child: child,
   );
 
-  Widget _band(String title, String count) =>
-      _inset(SectionBand(title: title, count: count));
+  Widget _band(String key, String title, String count) => _inset(
+    SectionBand(
+      key: ValueKey('collaborativeShopping.band.$key'),
+      title: title,
+      count: count,
+      expanded: !_collapsed.contains(key),
+      onTap: () => setState(() {
+        if (!_collapsed.remove(key)) _collapsed.add(key);
+      }),
+    ),
+  );
 
   Widget _buildEmptyState(BuildContext context) {
     return StateWidget.empty(

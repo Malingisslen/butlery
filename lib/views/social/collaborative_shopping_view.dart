@@ -348,6 +348,12 @@ class _CollaborativeShoppingViewContent extends StatelessWidget {
           ? context.l10n.bulkSelectedCount(selection.selectedCount)
           : viewModel.listTitle,
       titleStyle: selecting ? ButleryTopBar.selectionCountStyle : null,
+      titleAction: selecting || !viewModel.hasData
+          ? null
+          : () => actions.showListPicker(context),
+      titleActionLabel: selecting || !viewModel.hasData
+          ? null
+          : context.l10n.shoppingSelectList,
       leading: selecting
           ? ButleryCancelSelectionButton(
               key: const ValueKey('shopping-selection-cancel'),
