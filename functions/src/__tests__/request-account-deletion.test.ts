@@ -507,6 +507,9 @@ function makeFakeDb(state: FakeDbState): Firestore {
         where() {
           return query;
         },
+        orderBy() {
+          return query;
+        },
         limit() {
           return query;
         },
@@ -718,9 +721,10 @@ test("BUT-788: full cascade reports every step + writes audit + calls auth.delet
     "recipe_member_permissions",
     // BUT-2651, same reason.
     "member_recipe_copies",
-    // Same reason; both run before tier 1.
+    // Same reason; all three run before tier 1.
     "recipe_invite_seats",
     "recipe_invitations_owned",
+    "recipe_copied_from",
     // BUT-2463, same reason.
     "deep_links",
     "messages",

@@ -102,7 +102,11 @@ export {
   scrubCommentSharedWith,
   deleteCommentLikes,
 } from "./cascade/comments-ratings";
-export { eraseOwnedRecipeInvitations, eraseRecipeInviteSeats } from "./cascade/recipe-invitations";
+export {
+  eraseCopiedFrom,
+  eraseOwnedRecipeInvitations,
+  eraseRecipeInviteSeats,
+} from "./cascade/recipe-invitations";
 export {
   MAX_RECIPE_MEMBER_SWEEP_ROWS,
   scrubRecipeMemberPermissions,

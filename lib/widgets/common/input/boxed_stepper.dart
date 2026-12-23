@@ -22,6 +22,7 @@ class BoxedStepper extends StatelessWidget {
     required this.onMore,
     this.fewerKey,
     this.moreKey,
+    this.edgeColor,
     super.key,
   });
 
@@ -36,10 +37,15 @@ class BoxedStepper extends StatelessWidget {
   final Key? fewerKey;
   final Key? moreKey;
 
+  /// A form field's warning or error edge around the box.
+  final Color? edgeColor;
+
   @override
   Widget build(BuildContext context) {
+    final edge = edgeColor;
     return DecoratedBox(
       decoration: BoxDecoration(
+        border: edge == null ? null : Border.all(color: edge),
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
       ),

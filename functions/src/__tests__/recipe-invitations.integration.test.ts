@@ -18,11 +18,14 @@ import { InboxRow } from "../notifications/recipient-inbox";
 import { EndSeatDeps, endSeat } from "../recipes/end-invited-seat";
 import { endInvitationsBetween } from "../recipes/end-invitations-between";
 import { invitationId } from "../recipes/recipe-invitation-store";
-import { endSeatsOfDeletedRecipe, syncInvitedCopies } from "../recipes/sync-invited-recipes";
+import { endSeatsOfDeletedRecipe, syncInvitedCopies, syncInvitedStep } from "../recipes/sync-invited-recipes";
+import { handleRecipeWritten } from "../recipes/sync-public-recipe";
 import { acceptRecipeInvitationWithDeps } from "../social/accept-recipe-invitation";
 import { endRecipeInvitationWithDeps } from "../social/end-recipe-invitation";
 import { SendInput, sendRecipeInvitationsWithDeps } from "../social/send-recipe-invitations";
+import { cleanupUserSocialData } from "../cleanup/on-user-deleted";
 import {
+  eraseCopiedFrom,
   eraseOwnedRecipeInvitations,
   eraseRecipeInviteSeats,
   probeRecipeInvitations,
@@ -36,7 +39,13 @@ const db = getFirestore();
 // which it does. Retried here so that the suite tests the outcome of the race.
 const runTransaction = db.runTransaction.bind(db);
 const CLOSED_RETRIES = 5;
+/** Set by a test that needs a seat to fail: how many transactions refuse from now. */
+let refuseTransactions = 0;
 db.runTransaction = async <T>(...args: Parameters<typeof db.runTransaction<T>>): Promise<T> => {
+  if (refuseTransactions > 0) {
+    refuseTransactions--;
+    throw Object.assign(new Error("refused by the test"), { code: 14 });
+  }
   for (let attempt = 1; ; attempt++) {
     try {
       return await runTransaction(...args);
@@ -215,7 +224,8 @@ async function sending(): Promise<void> {
     row?.recipeTitle === "Lasagne" && row.message === "Prova!" && row.timeMinutes === 60 &&
       row.portions === 4 && row.fromUserId === s.owner && row.fromUserName === "Anna", row);
   check("the invited person is told once, in fixed words",
-    pushes.length === 1 && pushes[0].body === "Anna bjuder in dig till Lasagne." &&
+    pushes.length === 1 && pushes[0].title === "Anna bjuder in dig till ett recept" &&
+      pushes[0].body === "Lasagne" &&
       (await notices(s.friend, "recipe_invitation")).length === 1, pushes);
   const again = await send(s.owner, { userIds: [s.friend] });
   check("a second tap makes no second invitation", again.skipped[0]?.reason === "already_invited", again);
@@ -452,7 +462,8 @@ async function ending(): Promise<void> {
     mine.length === 1 && JSON.stringify(core.ingredients) === JSON.stringify(["jordnötter"]), mine);
   check("which is an ordinary private one",
     mine[0].type === 0 && mine[0].socialData === null && core.createdBy === s.friend &&
-      core.isPublic === false && core.showOnProfile === false && mine[0].invitedFromId === "r1", mine[0]);
+      core.isPublic === false && core.showOnProfile === false && mine[0].invitedFromId === "r1" &&
+      mine[0].copiedFromUserId === s.owner, mine[0]);
   check("with what the person added",
     core.isFavorite === true && core.cookCount === 3 && JSON.stringify(core.personalTagIds) === '["mine"]', core);
   const o = core.tagOverrides as Data;
@@ -464,13 +475,14 @@ async function ending(): Promise<void> {
       w.made.filter((p) => !w.removed.includes(p)).join() ===
         String((core.imageUrls as string[])[0]).replace("copied:", "path:"),
     [core.imageUrls, w.made, w.removed]);
-  check("nothing names the owner's uid", !JSON.stringify(mine[0]).includes(s.owner), mine[0]);
+  const { copiedFromUserId: _from, ...unmarked } = mine[0];
+  check("the owner's uid is in that one field only", !JSON.stringify(unmarked).includes(s.owner), mine[0]);
   check("copy, seat and invitation are gone",
     !(await get(s.copy)) && !(await get(s.members)) && !(await get(s.request)));
   check("the waiting suggestion is turned down", (await suggestion.get()).get("status") === "dismissed");
   const told = await notices(s.friend, "recipe_invitation_ended");
   check("the person is told exactly once",
-    told.length === 1 && w.pushes.length === 1 && String((told[0].data as Data).body).startsWith("Anna avslutade"), told);
+    told.length === 1 && w.pushes.length === 1 && (told[0].data as Data).title === "Anna har dragit tillbaka inbjudan", told);
   check("the owner's recipe is untouched", JSON.stringify(await get(s.recipe)) === before);
 
   await db.doc(`users/${s.friend}/recipes/${core.id as string}`).update({ "core.title": "Min version" });
@@ -659,8 +671,147 @@ async function erasing(): Promise<void> {
       (await notices(f.friend, "recipe_invitation_ended")).length === 0);
 }
 
+/** One seat that cannot be ended costs neither the others nor its own second try. */
+async function erasingWithAFailure(): Promise<void> {
+  const o = await seated("eraseretry");
+  const second = `second${RUN}`;
+  await db.doc(`users/${second}`).set({});
+  await befriend(o.owner, second);
+  await send(o.owner, { userIds: [second] });
+  await accept(second, o.owner);
+  // Sorts after r1, so it lies on the page behind the one that fails.
+  await db.doc(`users/${o.owner}/recipes/r2`).set(RECIPE);
+  await sendRecipeInvitationsWithDeps(db, o.owner, ask({ recipeId: "r2", userIds: [o.friend] }), noPush);
+  await acceptRecipeInvitationWithDeps(db, o.friend, invitationId(o.owner, "r2", o.friend));
+
+  const w = world();
+  refuseTransactions = 1;
+  check("a seat that fails makes the step report it", !(await eraseOwnedRecipeInvitations(db, o.owner, w.deps, 1)));
+  refuseTransactions = 0;
+  check("its member document stays, with that seat only",
+    JSON.stringify((await get(o.members))?.memberIds) === JSON.stringify([o.friend]), await get(o.members));
+  check("the other person and the recipe on the next page are done",
+    !(await get(`recipe_invite_members/${o.owner}_r2`)) && w.pushes.length === 2, w.pushes);
+  check("no copy of the erased person's recipe is left meanwhile",
+    !(await get(o.copy)) && !(await get(`users/${second}/invited_recipes/${o.owner}_r1`)));
+  check("and the probe still sees it", (await probeRecipeInvitations(db, o.owner)) > 0);
+
+  // By then the recipe itself is gone too.
+  await db.doc(o.recipe).delete();
+  check("the next run ends it", await eraseOwnedRecipeInvitations(db, o.owner, w.deps, 1));
+  check("nothing is left, no recipe was made, and the notice has words",
+    (await probeRecipeInvitations(db, o.owner)) === 0 && (await ownRecipes(o.friend)).length === 0 &&
+      w.pushes.length === 3 && w.pushes[2].body === "Receptet går inte längre att öppna.", w.pushes);
+
+  // The invited person's own erasure, on two people's recipes.
+  const f = await seated("seatretry");
+  const zoe = `zoe${RUN}`;
+  await db.doc(`users/${zoe}`).set({});
+  await db.doc(`users/${zoe}/recipes/r1`).set(RECIPE);
+  await befriend(zoe, f.friend);
+  await send(zoe, { userIds: [f.friend] });
+  await accept(f.friend, zoe);
+  refuseTransactions = 1;
+  check("an invited person's failed seat is reported", !(await eraseRecipeInviteSeats(db, f.friend, w.deps, 1)));
+  refuseTransactions = 0;
+  check("the failed one stays and the next one is gone",
+    !!(await get(f.members)) && !(await get(`recipe_invite_members/${zoe}_r1`)));
+  check("and the next run takes it",
+    (await eraseRecipeInviteSeats(db, f.friend, w.deps, 1)) && !(await get(f.members)));
+}
+
+/** The uid behind "Från" goes with the account; the recipe and all else stays. */
+async function erasingCopiedFrom(): Promise<void> {
+  const s = await seated("from");
+  const w = world();
+  await endRecipeInvitationWithDeps(db, s.owner, { recipeId: "r1", userId: s.friend }, w.deps);
+  const keptId = ((await ownRecipes(s.friend))[0].core as Data).id as string;
+  const keptPath = `users/${s.friend}/recipes/${keptId}`;
+  // The kept recipe is itself invited to, so a wrong step would reach a guest.
+  const guest = `guest${RUN}`;
+  await db.doc(`users/${guest}`).set({});
+  await befriend(s.friend, guest);
+  await sendRecipeInvitationsWithDeps(db, s.friend, ask({ recipeId: keptId, userIds: [guest] }), noPush);
+  await acceptRecipeInvitationWithDeps(db, guest, invitationId(s.friend, keptId, guest));
+  const guestCopy = `users/${guest}/invited_recipes/${s.friend}_${keptId}`;
+  const inTrash = (uid: string) => ({ payload: { core: { title: "x" }, copiedFromUserId: uid }, expireAt: 1 });
+  await db.doc(`users/${s.friend}/trash/t1`).set(inTrash(s.owner));
+  await db.doc(`users/${s.friend}/trash/t2`).set(inTrash("someone"));
+  await db.doc(`users/${s.friend}/recipes/other`).set({ core: {}, copiedFromUserId: "someone" });
+  const before = await get(keptPath) as Data;
+  const guestBefore = JSON.stringify(await get(guestCopy));
+  const told = async () => (await db.collection("notification_history")
+    .where("userId", "in", [s.friend, guest]).get()).size;
+  const toldBefore = await told();
+
+  check("no copy made for someone else names the owner", !guestBefore.includes(s.owner));
+  check("the probe sees the recipe and the one in the trash", (await probeRecipeInvitations(db, s.owner)) === 2);
+  check("the uid is taken off", await eraseCopiedFrom(db, s.owner, 1));
+  check("and nothing is left to find", (await probeRecipeInvitations(db, s.owner)) === 0);
+  const after = await get(keptPath) as Data;
+  const { copiedFromUserId: _gone, ...expected } = before;
+  check("the recipe is otherwise as it was",
+    JSON.stringify(Object.entries(after).sort()) === JSON.stringify(Object.entries(expected).sort()), after);
+  const trashed = await get(`users/${s.friend}/trash/t1`);
+  check("the trash row too",
+    JSON.stringify(trashed?.payload) === '{"core":{"title":"x"}}' && trashed?.expireAt === 1, trashed);
+  check("someone else's uid stays",
+    (await get(`users/${s.friend}/recipes/other`))?.copiedFromUserId === "someone" &&
+      ((await get(`users/${s.friend}/trash/t2`))?.payload as Data).copiedFromUserId === "someone");
+
+  // What the recipe trigger does with that write.
+  const ran: string[] = [];
+  await handleRecipeWritten({
+    markHouseholdIndex: async () => "unchanged",
+    deleteRemovedPhotos: async () => undefined,
+    syncPublicCopy: async () => void ran.push("public"),
+    syncMemberCopy: async () => void ran.push("members"),
+    syncInvitedCopies: async (owner, recipe) => {
+      ran.push("invited");
+      return syncInvitedStep(db, owner, recipe);
+    },
+    endInvitedSeats: async () => void ran.push("ended"),
+  }, s.friend, keptId, before, after);
+  // An account removed directly in Auth never meets the cascade.
+  await db.doc(keptPath).update({ copiedFromUserId: s.owner });
+  await cleanupUserSocialData(s.owner);
+  check("the Auth trigger takes it off too", !("copiedFromUserId" in (await get(keptPath) as Data)));
+
+  check("it sets off no sync, no notice and no new recipe",
+    ran.length === 0 && (await told()) === toldBefore && JSON.stringify(await get(guestCopy)) === guestBefore &&
+      (await ownRecipes(guest)).length === 0, ran);
+}
+
+/** Nothing is sent or accepted until the server's own switch is on. */
+async function switchedOff(): Promise<void> {
+  const s = await scene("switch");
+  await send(s.owner, { userIds: [s.friend] });
+  for (const [name, config] of [
+    ["missing", null], ["false", { recipeInvitationsEnabled: false }], ["the word true", { recipeInvitationsEnabled: "true" }],
+  ] as const) {
+    if (config === null) await db.doc("system/config").delete();
+    else await db.doc("system/config").set(config);
+    await refused(`${name}: no invitation is sent`,
+      () => send(s.owner, { userIds: [s.friend] }), "failed-precondition");
+    await refused(`${name}: none is accepted`, () => accept(s.friend, s.owner), "failed-precondition");
+  }
+  check("and no seat was made", !(await get(s.copy)) && !(await get(s.members)));
+  await db.doc("system/config").set(SWITCHED_ON);
+  await accept(s.friend, s.owner);
+  await db.doc("system/config").delete();
+  await endRecipeInvitationWithDeps(db, s.friend, { recipeId: "r1", leaveOwner: s.owner }, world().deps);
+  check("leaving works with the switch off", !(await get(s.copy)) && !(await get(s.members)));
+  await db.doc("system/config").set(SWITCHED_ON);
+}
+
+const SWITCHED_ON = { recipeInvitationsEnabled: true };
+
 async function main(): Promise<void> {
-  for (const part of [sending, groups, accepting, following, ending, deleting, erasing]) {
+  await db.doc("system/config").set(SWITCHED_ON);
+  for (const part of [
+    sending, groups, accepting, following, ending, deleting, erasing,
+    erasingWithAFailure, erasingCopiedFrom, switchedOff,
+  ]) {
     console.log(`\n${part.name}`);
     await part();
   }

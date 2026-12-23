@@ -55,8 +55,7 @@ interface Predicate {
   value: unknown;
 }
 
-function matches(doc: FakeDoc, p: Predicate | null): boolean {
-  if (!p) return true;
+function matches(doc: FakeDoc, p: Predicate): boolean {
   const actual = getPath(doc.data, p.field);
   if (p.op === "==") return actual === p.value;
   if (p.op === "array-contains") {
@@ -122,7 +121,7 @@ function makeFakeDb(seed: Record<string, FakeDoc[]>) {
   }
 
   interface QueryState {
-    predicate: Predicate | null;
+    predicates: Predicate[];
     ordered: boolean;
     limitN: number;
     afterKey: string | null;
@@ -141,19 +140,19 @@ function makeFakeDb(seed: Record<string, FakeDoc[]>) {
   function makeQuery(
     collectionKeys: string[],
     state: QueryState = {
-      predicate: null,
+      predicates: [],
       ordered: false,
       limitN: Number.POSITIVE_INFINITY,
       afterKey: null,
     }
   ) {
-    const { predicate, ordered, limitN, afterKey } = state;
+    const { predicates, ordered, limitN, afterKey } = state;
 
     return {
       where(field: string, op: string, value: unknown) {
         return makeQuery(collectionKeys, {
           ...state,
-          predicate: { field, op, value },
+          predicates: [...predicates, { field, op, value }],
         });
       },
       orderBy() {
@@ -169,7 +168,7 @@ function makeFakeDb(seed: Record<string, FakeDoc[]>) {
         let rows: ReturnType<typeof docSnap>[] = [];
         for (const ck of collectionKeys) {
           for (const doc of store[ck] || []) {
-            if (matches(doc, predicate)) rows.push(docSnap(ck, doc));
+            if (predicates.every((p) => matches(doc, p))) rows.push(docSnap(ck, doc));
           }
         }
         if (ordered) {
@@ -978,6 +977,46 @@ void (async () => {
           (w) => "contributorUserIds" in w.data
         );
         assertEqual(rewroteTrail, false, "contributor trail never written");
+      },
+    },
+    {
+      name: "BUT-2660: a rename reaches the copies of invited recipes and the invitations still waiting",
+      fn: async () => {
+        const copy = (ownerId: string) => ({ ownerId, ownerDisplayName: "Anna" });
+        const row = (extra: Record<string, unknown>) => ({
+          recipeOwnerId: UID, status: "pending", fromUserName: "Anna", ...extra,
+        });
+        const seed = () => ({
+          "users/f1/invited_recipes": [
+            { id: `${UID}_r1`, data: copy(UID) },
+            { id: `${OTHER}_r2`, data: copy(OTHER) },
+          ],
+          "users/f2/invited_recipes": [{ id: `${UID}_r1`, data: copy(UID) }],
+          [Collections.socialRequests]: [
+            // A group's row has no `fromUserId`.
+            { id: "group", data: row({ viaGroupId: "g" }) },
+            { id: "named", data: row({ fromUserId: UID }) },
+            { id: "answered", data: row({ status: "accepted" }) },
+            { id: "someone else's", data: row({ recipeOwnerId: OTHER }) },
+          ],
+        });
+        const read = (fake: ReturnType<typeof makeFakeDb>) => [
+          ...["users/f1/invited_recipes", "users/f2/invited_recipes"]
+            .flatMap((k) => fake.store[k].map((d) => d.data.ownerDisplayName)),
+          ...fake.store[Collections.socialRequests].map((d) => d.data.fromUserName),
+        ].join(",");
+
+        const renamed = makeFakeDb(seed());
+        await propagateProfileUpdate(renamed.db, UID, "Anna", "Annika", null, null);
+        assertEqual(read(renamed), "Annika,Anna,Annika,Annika,Annika,Anna,Anna", "only this user's, only waiting");
+
+        const emptied = makeFakeDb(seed());
+        await propagateProfileUpdate(emptied.db, UID, "Anna", "", null, null);
+        assertEqual(read(emptied), "?,Anna,?,?,?,Anna,Anna", "no name reads as when the invitation was sent");
+
+        const avatar = makeFakeDb(seed());
+        await propagateProfileUpdate(avatar.db, UID, "Anna", "Anna", "a", "b");
+        assertEqual(read(avatar), "Anna,Anna,Anna,Anna,Anna,Anna,Anna", "an avatar change writes none of them");
       },
     },
     {

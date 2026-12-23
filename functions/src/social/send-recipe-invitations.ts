@@ -56,6 +56,7 @@ import {
   eligibilityRefs,
   groupMembers,
 } from "./recipe-invitation-eligibility";
+import { recipeInvitationsOn } from "./recipe-invitation-switch";
 
 export const MAX_GROUPS_PER_CALL = 10;
 export const MAX_MESSAGE_LENGTH = 500;
@@ -150,6 +151,9 @@ export async function sendRecipeInvitationsWithDeps(
   input: SendInput,
   push: NoticePush = pushInvitationNotice,
 ): Promise<SendRecipeInvitationsResponse> {
+  if (!(await recipeInvitationsOn(db))) {
+    throw new HttpsError("failed-precondition", "recipe-invitations-off");
+  }
   const { recipeId } = input;
   const groups = await readGroups(db, callerUid, input.groupIds);
   const response: SendRecipeInvitationsResponse = {

@@ -31,6 +31,7 @@ import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/menu/group_weekly_menu_viewmodel.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/menu/group_weekly_menu_widget.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 
 class _MockService extends Mock implements GroupWeeklyMenuPlanService {}
 
@@ -365,6 +366,8 @@ void main() {
 
       expect(find.text('Linsgryta med spetskål'), findsOne);
       await openDish(tester);
+      // U-13: the dishes stand in the sheet's white card.
+      expect(find.byType(ButlerySheetCard), findsOneWidget);
       expect(removeButton('e1'), findsNothing);
       expect(
         find.text('Du kan se gruppens meny men inte ändra i den.'),

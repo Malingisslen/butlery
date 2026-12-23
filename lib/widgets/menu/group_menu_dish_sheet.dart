@@ -17,6 +17,7 @@ import 'package:butlery/viewmodels/menu/group_weekly_menu_viewmodel.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 
 Future<void> showGroupDishSheet({
   required BuildContext context,
@@ -44,16 +45,22 @@ Future<void> showGroupDishSheet({
               AppDimensions.space16,
             ),
             children: [
-              for (final entry in entries)
-                _DishBlock(
-                  vm: vm,
-                  entry: entry,
-                  day: day,
-                  onRemove: (id) async {
-                    Navigator.of(sheetContext).pop();
-                    await onRemove(id);
-                  },
-                ),
+              ButlerySheetCard(
+                margin: false,
+                rows: [
+                  for (final entry in entries)
+                    _DishBlock(
+                      key: ValueKey('group-menu-dish-${entry.id}'),
+                      vm: vm,
+                      entry: entry,
+                      day: day,
+                      onRemove: (id) async {
+                        Navigator.of(sheetContext).pop();
+                        await onRemove(id);
+                      },
+                    ),
+                ],
+              ),
             ],
           );
         },
@@ -68,6 +75,7 @@ class _DishBlock extends StatelessWidget {
     required this.entry,
     required this.day,
     required this.onRemove,
+    super.key,
   });
 
   final GroupWeeklyMenuViewModel vm;
@@ -85,7 +93,7 @@ class _DishBlock extends StatelessWidget {
         : vm.displayNameFor(entry.proposedBy!);
     final voters = entry.votedInBy;
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppDimensions.space16),
+      padding: const EdgeInsets.symmetric(vertical: AppDimensions.space12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

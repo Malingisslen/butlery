@@ -20,6 +20,7 @@ import 'package:butlery/widgets/common/state_widget.dart';
 
 import '../../infrastructure/helpers/ink_fill.dart';
 import '../../infrastructure/helpers/widget_test_app.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 
 void main() {
   group('SubstitutionBottomSheet', () {
@@ -60,6 +61,14 @@ void main() {
 
       // Context hint renders when provided.
       expect(find.text('i bakning'), findsOneWidget);
+      // U-13: the rows stand in the sheet's white card.
+      expect(
+        find.ancestor(
+          of: find.text('kvarg'),
+          matching: find.byType(ButlerySheetCard),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a recipe that cannot be saved shows the swaps without a '

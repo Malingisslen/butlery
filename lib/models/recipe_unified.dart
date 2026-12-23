@@ -14,6 +14,7 @@ import 'package:butlery/core/mixins/json_serializable_mixin.dart';
 import 'package:butlery/core/utils/serialization_utils.dart' as utils;
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
+import 'package:butlery/models/recipe/recipe_invitation.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
@@ -1625,6 +1626,10 @@ class Recipe {
   /// revisions existed has none, and a queued write of it is not compared.
   final int? rev;
 
+  /// Set when the recipe is someone else's that this user was invited to
+  /// (BUT-2660). Never serialised: a stored copy has no invitation behind it.
+  final RecipeInvitation? invitation;
+
   /// BUT-955: hard cap on per-recipe share count. At ~36 bytes per UUID the
   /// 1MB Firestore doc limit is reached around 27k shares; capping at 200
   /// leaves plenty of headroom for other fields. The 200 value tracks
@@ -1649,6 +1654,7 @@ class Recipe {
     this.realtimeData,
     this.offlineData,
     this.rev,
+    this.invitation,
   });
 
   // Convenience getters that delegate to core
@@ -1979,6 +1985,7 @@ class Recipe {
   }) {
     return Recipe(
       rev: rev == _sentinel ? this.rev : rev as int?,
+      invitation: invitation,
       core: core.copyWith(
         familyAverage: familyAverage,
         familyRatingCount: familyRatingCount,

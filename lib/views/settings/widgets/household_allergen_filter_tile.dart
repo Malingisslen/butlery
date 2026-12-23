@@ -20,6 +20,7 @@ import 'package:butlery/widgets/common/dialogs/base_dialog.dart';
 import 'package:butlery/widgets/common/feedback/inline_warning.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
+import 'package:butlery/widgets/common/list/card_row.dart';
 
 /// Settings toggle: opt out of household-wide allergen filtering in menus.
 ///
@@ -189,7 +190,12 @@ class _HouseholdAllergenFilterTileState
       children: [
         row,
         Padding(
-          padding: const EdgeInsets.only(bottom: AppDimensions.space8),
+          padding: EdgeInsets.fromLTRB(
+            ButleryRowInset.of(context),
+            0,
+            ButleryRowInset.of(context),
+            AppDimensions.space8,
+          ),
           child: InlineWarning(
             icon: ButleryIcons.triangleAlert,
             color: colors.warning,

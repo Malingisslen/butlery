@@ -111,6 +111,15 @@ final _requiredLists = <_Required>[
     mustContain: 'consentVersion',
     writer: 'HouseholdAllergenShare.toFirestore',
   ),
+  // BUT-2660. The writes name single fields and the rule reads the document
+  // after them, so no one write carries all five. Compared here is that every
+  // key the rule wants is one the app can write, not renamed on one side.
+  const _Required(
+    label: 'users/{uid}/invited_recipes mine',
+    anchor: 'function invitedMineAllowed(',
+    mustContain: 'cookCount',
+    writer: 'InvitedMineWrite, all its updates together',
+  ),
   const _Required(
     label: 'signup_allowlist create',
     anchor: 'match /signup_allowlist/{email}',
@@ -256,10 +265,7 @@ final _requiredLists = <_Required>[
 /// Required lists in `firestore.rules` that no entry above compares, because no
 /// writer key set exists for them yet. A new one, or a removed one, moves the
 /// total and fails the census below.
-///
-/// One of them is `mine` on `users/{uid}/invited_recipes` (BUT-2660): no Dart
-/// code writes it yet. The app part that adds the writer adds its entry above.
-const _unguardedRequiredLists = 34;
+const _unguardedRequiredLists = 33;
 
 Set<String> _requiredAfter(String rules, _Required entry) {
   final block = rulesBlock(rules, entry.anchor);

@@ -2,6 +2,7 @@
 /// few dishes to swap it for, so a swap needs no second dialog.
 library;
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -132,40 +133,44 @@ class _DishSheetState extends State<DishSheet> {
                 ],
               ),
             ),
-            if (widget.showRecipe)
-              _row(
-                ButleryIcons.utensils,
-                l10n.weeklyMealActionsOpenRecipe,
-                DishAction.recipe,
-              ),
-            if (widget.showWhoEats)
-              _row(
-                ButleryIcons.users,
-                l10n.weeklyMealActionsWhoEats,
-                DishAction.whoEats,
-              ),
-            if (widget.cookValue case final value?)
-              _row(
-                ButleryIcons.user,
-                l10n.weeklyMealActionCook,
-                DishAction.cook,
-                value: value,
-              ),
-            if (widget.swapBackTitle case final title?)
-              _row(
-                ButleryIcons.swapHorizontal,
-                l10n.weeklyMealActionsSwapBack(title),
-                DishAction.swapBack,
-              ),
-            _row(
-              ButleryIcons.arrowRight,
-              l10n.weeklyMealActionsMove,
-              DishAction.move,
-            ),
-            _row(
-              ButleryIcons.trash2,
-              l10n.weeklyMealActionsRemove,
-              DishAction.remove,
+            ButlerySheetCard(
+              rows: [
+                if (widget.showRecipe)
+                  _row(
+                    ButleryIcons.utensils,
+                    l10n.weeklyMealActionsOpenRecipe,
+                    DishAction.recipe,
+                  ),
+                if (widget.showWhoEats)
+                  _row(
+                    ButleryIcons.users,
+                    l10n.weeklyMealActionsWhoEats,
+                    DishAction.whoEats,
+                  ),
+                if (widget.cookValue case final value?)
+                  _row(
+                    ButleryIcons.user,
+                    l10n.weeklyMealActionCook,
+                    DishAction.cook,
+                    value: value,
+                  ),
+                if (widget.swapBackTitle case final title?)
+                  _row(
+                    ButleryIcons.swapHorizontal,
+                    l10n.weeklyMealActionsSwapBack(title),
+                    DishAction.swapBack,
+                  ),
+                _row(
+                  ButleryIcons.arrowRight,
+                  l10n.weeklyMealActionsMove,
+                  DishAction.move,
+                ),
+                _row(
+                  ButleryIcons.trash2,
+                  l10n.weeklyMealActionsRemove,
+                  DishAction.remove,
+                ),
+              ],
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
@@ -182,16 +187,20 @@ class _DishSheetState extends State<DishSheet> {
             if (offer == null && !_unreadable)
               const SizedBox(height: 48, child: Center(child: PlateLine()))
             else
-              for (final recipe in offer?.dishes ?? const <Recipe>[])
-                ButleryItemRow(
-                  key: ValueKey('dish-sheet-swap-${recipe.id}'),
-                  leading: RecipeThumb(imageUrl: recipe.primaryImageUrl),
-                  title: recipe.title,
-                  subtitle: recipe.timeMinutes == null
-                      ? null
-                      : l10n.weeklyMealSheetMinutes(recipe.timeMinutes!),
-                  onTap: () => _close(DishSheetResult.swap(recipe)),
-                ),
+              ButlerySheetCard(
+                rows: [
+                  for (final recipe in offer?.dishes ?? const <Recipe>[])
+                    ButleryItemRow(
+                      key: ValueKey('dish-sheet-swap-${recipe.id}'),
+                      leading: RecipeThumb(imageUrl: recipe.primaryImageUrl),
+                      title: recipe.title,
+                      subtitle: recipe.timeMinutes == null
+                          ? null
+                          : l10n.weeklyMealSheetMinutes(recipe.timeMinutes!),
+                      onTap: () => _close(DishSheetResult.swap(recipe)),
+                    ),
+                ],
+              ),
             if (note != null)
               Padding(
                 key: const ValueKey('dish-sheet-why-few'),
@@ -206,10 +215,14 @@ class _DishSheetState extends State<DishSheet> {
                   ),
                 ),
               ),
-            _row(
-              ButleryIcons.search,
-              l10n.weeklyMealSheetSearchAll,
-              DishAction.search,
+            ButlerySheetCard(
+              rows: [
+                _row(
+                  ButleryIcons.search,
+                  l10n.weeklyMealSheetSearchAll,
+                  DishAction.search,
+                ),
+              ],
             ),
           ],
         ),

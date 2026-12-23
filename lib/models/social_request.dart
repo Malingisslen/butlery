@@ -15,6 +15,9 @@ enum SocialRequestType {
   groupInvitation,
   recipeShareRequest,
   listInvitation,
+
+  /// Written by the `sendRecipeInvitations` callable, never by the client.
+  recipeInvitation,
 }
 
 enum SocialRequestStatus { pending, accepted, rejected, cancelled, expired }
@@ -24,6 +27,9 @@ class SocialRequest {
 
   final String id;
   final SocialRequestType type;
+
+  /// Empty on a recipe invitation that came through a group: the server leaves
+  /// it out there, so read [recipeOwnerId] for those.
   final String fromUserId;
   final String toUserId;
   final SocialRequestStatus status;
@@ -38,7 +44,7 @@ class SocialRequest {
   final String? groupEmoji;
   final String? fromUserName;
 
-  // Recipe share request fields (null for other types)
+  // Recipe share request and recipe invitation fields (null for other types)
   final String? recipeId;
   final String? recipeTitle;
 
@@ -49,6 +55,15 @@ class SocialRequest {
 
   /// `view` or `edit`: the level the invitation seats the invitee with.
   final String? permission;
+
+  // Recipe invitation fields (null for other types).
+  /// Whose recipe it is, on every recipe invitation.
+  final String? recipeOwnerId;
+  final String? recipeImageUrl;
+  final int? timeMinutes;
+  final int? portions;
+  final String? viaGroupId;
+  final String? viaGroupName;
 
   SocialRequest({
     required this.id,
@@ -69,6 +84,12 @@ class SocialRequest {
     this.listId,
     this.listName,
     this.permission,
+    this.recipeOwnerId,
+    this.recipeImageUrl,
+    this.timeMinutes,
+    this.portions,
+    this.viaGroupId,
+    this.viaGroupName,
   }) : sentAt = sentAt ?? clock.now().toUtc(),
        expiresAt =
            expiresAt ?? (sentAt ?? clock.now().toUtc()).add(_expiryDuration);
@@ -175,6 +196,18 @@ class SocialRequest {
       listId: SerializationUtils.safeNullableString(data, 'listId'),
       listName: SerializationUtils.safeNullableString(data, 'listName'),
       permission: SerializationUtils.safeNullableString(data, 'permission'),
+      recipeOwnerId: SerializationUtils.safeNullableString(
+        data,
+        'recipeOwnerId',
+      ),
+      recipeImageUrl: SerializationUtils.safeNullableString(
+        data,
+        'recipeImageUrl',
+      ),
+      timeMinutes: SerializationUtils.safeNullableInt(data, 'timeMinutes'),
+      portions: SerializationUtils.safeNullableInt(data, 'portions'),
+      viaGroupId: SerializationUtils.safeNullableString(data, 'viaGroupId'),
+      viaGroupName: SerializationUtils.safeNullableString(data, 'viaGroupName'),
     );
   }
 
@@ -199,6 +232,12 @@ class SocialRequest {
       if (listId != null) 'listId': listId,
       if (listName != null) 'listName': listName,
       if (permission != null) 'permission': permission,
+      if (recipeOwnerId != null) 'recipeOwnerId': recipeOwnerId,
+      if (recipeImageUrl != null) 'recipeImageUrl': recipeImageUrl,
+      if (timeMinutes != null) 'timeMinutes': timeMinutes,
+      if (portions != null) 'portions': portions,
+      if (viaGroupId != null) 'viaGroupId': viaGroupId,
+      if (viaGroupName != null) 'viaGroupName': viaGroupName,
     };
   }
 
@@ -225,6 +264,12 @@ class SocialRequest {
       listId: listId,
       listName: listName,
       permission: permission,
+      recipeOwnerId: recipeOwnerId,
+      recipeImageUrl: recipeImageUrl,
+      timeMinutes: timeMinutes,
+      portions: portions,
+      viaGroupId: viaGroupId,
+      viaGroupName: viaGroupName,
     );
   }
 
@@ -234,6 +279,7 @@ class SocialRequest {
   bool get isFriendRequest => type == SocialRequestType.friend;
   bool get isGroupInvitation => type == SocialRequestType.groupInvitation;
   bool get isListInvitation => type == SocialRequestType.listInvitation;
+  bool get isRecipeInvitation => type == SocialRequestType.recipeInvitation;
   bool get isRecipeShareRequest => type == SocialRequestType.recipeShareRequest;
 
   /// Convert to legacy FriendRequest for backward compatibility with VMs/views

@@ -34,8 +34,10 @@ extension RecipeFormSaveFlow on RecipeFormPageState {
     if (!viewModel.isValid) {
       update(() => triedIncompleteSave = true);
       final fieldsOk = formKey.currentState?.validate() ?? false;
-      // A title error shows at the top by itself.
-      if (fieldsOk) await scrollToFirstSaveBlocker(viewModel);
+      // The form refuses a title too, so this runs whether or not it passed.
+      if (fieldsOk || _titleBlocks(viewModel)) {
+        await scrollToFirstSaveBlocker(viewModel);
+      }
       return;
     }
     await _createSaveAfterUnreadCheck();
@@ -162,8 +164,19 @@ extension RecipeFormSaveFlow on RecipeFormPageState {
     }
     update(() => triedIncompleteSave = true);
     final fieldsOk = formKey.currentState?.validate() ?? false;
-    if (fieldsOk) await scrollToFirstSaveBlocker(viewModel);
+    if (fieldsOk || _titleBlocks(viewModel)) {
+      await scrollToFirstSaveBlocker(viewModel);
+    }
   }
+
+  static bool _titleBlocks(RecipeFormViewModel viewModel) =>
+      switch (viewModel.saveBlockers.firstOrNull?.kind) {
+        RecipeSaveBlockerKind.title ||
+        RecipeSaveBlockerKind.titleTooShort ||
+        RecipeSaveBlockerKind.titleTooLong ||
+        RecipeSaveBlockerKind.titleNotAllowed => true,
+        _ => false,
+      };
 
   /// Validates the form and, when a field refuses, scrolls to it so its error
   /// text is read. Catches the fields the save blockers do not know, such as
@@ -181,6 +194,13 @@ extension RecipeFormSaveFlow on RecipeFormPageState {
   Future<void> scrollToFirstSaveBlocker(RecipeFormViewModel viewModel) async {
     final blocker = viewModel.saveBlockers.firstOrNull;
     if (blocker == null) return;
+    if (_titleBlocks(viewModel)) {
+      final titleContext = titleKey.currentContext;
+      if (titleContext == null || !titleContext.mounted) return;
+      await _ensureVisible(titleContext);
+      if (mounted) titleFocusNode.requestFocus();
+      return;
+    }
     final section = switch (blocker.kind) {
       RecipeSaveBlockerKind.title ||
       RecipeSaveBlockerKind.titleTooShort ||

@@ -16,6 +16,8 @@ import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/star_rating_row.dart';
 import 'package:butlery/widgets/image/image_picker_dialogs.dart';
 import 'package:butlery/widgets/recipe/after_cook_rows.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
+import 'package:butlery/widgets/common/list/card_row.dart';
 
 /// What the user filled in after a cook. Every field is optional.
 class CookDetails {
@@ -137,14 +139,19 @@ class _CookDetailsSheetState extends State<_CookDetailsSheet> {
       ];
     }
     return [
-      for (final m in diners.present)
-        DinerStarsRow(
-          key: ValueKey('diner-${m.memberId}'),
-          name: m.displayName,
-          stars: diners.starsFor(m.memberId),
-          isHolder: diners.isHolder(m.memberId),
-          onChanged: (s) => diners.setStars(m.memberId, s),
-        ),
+      ButlerySheetCard(
+        margin: false,
+        rows: [
+          for (final m in diners.present)
+            DinerStarsRow(
+              key: ValueKey('diner-${m.memberId}'),
+              name: m.displayName,
+              stars: diners.starsFor(m.memberId),
+              isHolder: diners.isHolder(m.memberId),
+              onChanged: (s) => diners.setStars(m.memberId, s),
+            ),
+        ],
+      ),
     ];
   }
 
@@ -196,10 +203,17 @@ class _CookDetailsSheetState extends State<_CookDetailsSheet> {
               textInputAction: TextInputAction.done,
             ),
             const SizedBox(height: AppDimensions.space8),
-            AddPhotoRow(
-              chosen: _photoSource != null,
-              visibilityText: _visibilityText,
-              onTap: _pickPhoto,
+            ButlerySheetCard(
+              margin: false,
+              rows: [
+                ButleryFullBleed(
+                  child: AddPhotoRow(
+                    chosen: _photoSource != null,
+                    visibilityText: _visibilityText,
+                    onTap: _pickPhoto,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: AppDimensions.space16),
             ActionButtons.primaryButton(

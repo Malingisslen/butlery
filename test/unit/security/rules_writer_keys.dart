@@ -28,6 +28,7 @@ import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/repositories/firebase/firebase_meal_box_repository.dart';
 import 'package:butlery/repositories/firebase/household_meal_box_writes.dart';
+import 'package:butlery/repositories/firebase/invited_mine_write.dart';
 import 'package:butlery/repositories/firebase/firebase_signup_allowlist_repository.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_source_text_operations.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
@@ -246,6 +247,15 @@ const allowlists = <Allowlist>[
     writer:
         'lib/models/family/household_trip.dart HouseholdTrip.toFirestore, '
         'written by FirebaseHouseholdTripRepository.saveOwnTrip',
+  ),
+  // BUT-2660: over the keys of the `mine` map. `invited_recipes` admits no
+  // other key.
+  Allowlist(
+    label: 'users/{uid}/invited_recipes mine',
+    mustContain: 'cookCount',
+    anchor: 'function invitedMineAllowed(',
+    writer:
+        'lib/repositories/firebase/invited_mine_write.dart InvitedMineWrite',
   ),
   // Källtext: the owner-only page text of a link-imported recipe.
   Allowlist(
@@ -587,6 +597,18 @@ Map<String, Set<String>> writtenKeys() => {
     from: DateTime(2026),
     to: DateTime(2026),
   ).toFirestore().keys.toSet(),
+  // Field paths into the map: the prefix is checked rather than dropped, since
+  // a key outside `mine` is refused whatever it is called.
+  'users/{uid}/invited_recipes mine': {
+    for (final write in [
+      InvitedMineWrite.favorite(isFavorite: true),
+      InvitedMineWrite.personalTags(const []),
+      InvitedMineWrite.cooked(lastCookedAt: DateTime(2026)),
+      InvitedMineWrite.uncooked(lastCookedAt: null),
+    ])
+      for (final path in write.keys)
+        path.startsWith('mine.') ? path.substring(5) : 'outside mine: $path',
+  },
   // The one map the page text is written with.
   'users/{uid}/recipe_source_texts': RecipeSourceTextOperations.writeMap(
     'x',

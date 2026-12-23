@@ -36,7 +36,7 @@ class DinerStarsRow extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final label = isHolder ? '$name (${l10n.familyRatingYou})' : name;
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppDimensions.space8),
+      padding: const EdgeInsets.symmetric(vertical: AppDimensions.space8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

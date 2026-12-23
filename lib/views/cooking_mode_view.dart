@@ -56,10 +56,10 @@ import 'package:butlery/widgets/cooking/voice_heard_chip.dart';
 import 'package:butlery/widgets/common/swipe_hint_banner.dart';
 import 'package:butlery/widgets/cooking/substitution_bottom_sheet.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
-import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 import 'package:butlery/widgets/common/layout/word_fit.dart';
+import 'package:butlery/widgets/common/input/boxed_stepper.dart';
 
 /// How cooking mode was left, returned to the recipe detail view that
 /// pushed it.
@@ -866,46 +866,28 @@ class _IngredientsPanel extends StatelessWidget {
                   l10n.cookingModePortions,
                   style: AppTextStyles.bodyBold.copyWith(color: muted),
                 ),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: AppModeColors.surfaceRaisedOnInk(),
-                    borderRadius: BorderRadius.circular(
-                      AppDimensions.radiusPill,
+                // The box is light in both modes' own sense, so its focus rings
+                // follow the theme and not the dark page around it.
+                FocusRingSurface(
+                  brightness: cs.brightness,
+                  child: BoxedStepper(
+                    fewerLabel: l10n.portionDecrease,
+                    moreLabel: l10n.portionIncrease,
+                    onFewer:
+                        vm.currentPortions > CookingModeViewModel.minPortions
+                        ? () => vm.updatePortions(vm.currentPortions - 1)
+                        : null,
+                    onMore:
+                        vm.currentPortions < CookingModeViewModel.maxPortions
+                        ? () => vm.updatePortions(vm.currentPortions + 1)
+                        : null,
+                    value: Text(
+                      '${vm.currentPortions}',
+                      style: AppTextStyles.bodyBold.copyWith(
+                        color: cs.onSurface,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _buildPortionButton(
-                        context,
-                        icon: ButleryIcons.minus,
-                        onPressed:
-                            vm.currentPortions >
-                                CookingModeViewModel.minPortions
-                            ? () => vm.updatePortions(vm.currentPortions - 1)
-                            : null,
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppDimensions.space12,
-                        ),
-                        child: Text(
-                          '${vm.currentPortions}',
-                          style: AppTextStyles.groupTitle.copyWith(
-                            color: cs.onPrimary,
-                          ),
-                        ),
-                      ),
-                      _buildPortionButton(
-                        context,
-                        icon: ButleryIcons.plus,
-                        onPressed:
-                            vm.currentPortions <
-                                CookingModeViewModel.maxPortions
-                            ? () => vm.updatePortions(vm.currentPortions + 1)
-                            : null,
-                      ),
-                    ],
                   ),
                 ),
               ],
@@ -1148,44 +1130,6 @@ class _IngredientsPanel extends StatelessWidget {
       index: index,
       swap: chosen,
       onRecipeChanged: vm.replaceRecipe,
-    );
-  }
-
-  Widget _buildPortionButton(
-    BuildContext context, {
-    required IconData icon,
-    required VoidCallback? onPressed,
-  }) {
-    final cs = Theme.of(context).colorScheme;
-    final isEnabled = onPressed != null;
-    final label = icon == ButleryIcons.minus
-        ? context.l10n.portionDecrease
-        : context.l10n.portionIncrease;
-    return Semantics(
-      label: label,
-      button: true,
-      enabled: isEnabled,
-      child: Material(
-        color: Colors.transparent,
-        child: PressFill(
-          surface: Theme.of(context).brightness == Brightness.dark
-              ? PressSurface.base
-              : PressSurface.ink,
-          child: InkWell(
-            onTap: onPressed,
-            child: Container(
-              width: AppDimensions.minTouchTarget,
-              height: AppDimensions.minTouchTarget,
-              alignment: Alignment.center,
-              child: ButleryIcon(
-                icon,
-                size: AppDimensions.iconSizeL,
-                color: isEnabled ? cs.onPrimary : _disabledOnInk,
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
