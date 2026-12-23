@@ -46,10 +46,15 @@ abstract class CookEventRepository extends Repository<CookEvent> {
   /// [attendeeMemberIds] records who was eating (the "who's eating today" pick,
   /// roster member ids). Defaults to empty — when empty the stored doc keeps its
   /// original `{recipeId, cookedAt}` shape.
+  ///
+  /// [invitedCopyId] is set for a recipe the user is invited to (BUT-2660):
+  /// the count is then the user's own on that copy, and the owner's recipe is
+  /// not touched. The event names [recipeId] as for any recipe.
   Future<CookEventReceipt?> logCookEvent(
     String recipeId,
     DateTime cookedAt, {
     List<String> attendeeMemberIds = const [],
+    String? invitedCopyId,
   });
 
   /// Document id of the event the latest successful [logCookEvent] on this
@@ -66,10 +71,14 @@ abstract class CookEventRepository extends Repository<CookEvent> {
   /// An event that is already gone writes nothing and returns
   /// [CookUndoOutcome.alreadyGone], so a second tap cannot lower the count
   /// twice. An event of another recipe is refused ([CookUndoOutcome.denied]).
+  ///
+  /// [invitedCopyId] is the one [logCookEvent] was given. When that copy is
+  /// gone the event goes alone.
   Future<CookUndoOutcome> undoCookEvent(
     String eventId,
     String recipeId, {
     DateTime? previousLastCookedAt,
+    String? invitedCopyId,
   });
 
   /// Adds the after-cook details to the signed-in user's own event

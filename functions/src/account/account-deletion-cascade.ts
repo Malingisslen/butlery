@@ -3,7 +3,7 @@
  *
  * Runs under Admin SDK from the `requestAccountDeletion` callable. Owns the
  * user's own-data deletion across ~25 collections; cross-user cleanup
- * (friendships, friend counts, group memberships, anonymizations) is owned
+ * (group memberships, anonymizations) is owned
  * by the existing `onUserDeleted` v1 auth trigger which fires automatically
  * AFTER `admin.auth().deleteUser(uid)` — see request-account-deletion.ts.
  *

@@ -17,6 +17,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/repositories/household_week_scope.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/family/household_recipe_pool_service.dart';
 import 'package:butlery/services/household_service.dart';
@@ -34,6 +35,7 @@ import '../../../infrastructure/helpers/own_preferences_stub.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../infrastructure/mocks/firestore_singleton.dart';
 import '../../../test_support/base_unit_test.dart';
+import '../../../test_support/invited_recipes.dart';
 
 const _prefs = UserAllergenPreferences(
   trackedAllergens: {'gluten'},
@@ -97,6 +99,7 @@ void main() {
 
   late MenuViewModel vm;
   late _MockMenuService menuService;
+  late MockUnifiedRecipeService recipes;
 
   setUpAll(() async {
     await BaseUnitTest.setupUnit();
@@ -113,7 +116,7 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    final recipes = MockFactory.createUnifiedRecipeService()
+    recipes = MockFactory.createUnifiedRecipeService()
       ..setRecipeState(
         recipes: [_dish('own-1', TriState.free)],
         currentUserId: 'u1',
@@ -158,9 +161,31 @@ void main() {
     expect(pool.map((r) => r.id), ['own-1', 'anna-1']);
   });
 
+  test('the pool holds a recipe the person is invited to only when the week '
+      'is their own (BUT-2660)', () async {
+    recipes.setLibraryRecipes([
+      _dish('own-1', TriState.free),
+      invitedRecipe(
+        'annas-lasagne',
+        allergens: const {'gluten': TriState.free},
+      ),
+    ]);
+    for (final (household, holdsIt) in [(null, true), ('hh1', false)]) {
+      TestServiceLocator.registerSingleton<HouseholdWeekScope>(
+        HouseholdWeekScope(
+          enabled: () => true,
+          resolve: (_) async => household,
+        ),
+      );
+      final pool = await vm.getAvailableRecipesAsync();
+      expect(pool.any((r) => r.id == 'annas-lasagne'), holdsIt);
+    }
+  });
+
   test(
     'saving and sharing a menu leaves out the household pool\'s dish and '
-    'keeps a dish that is not in the person\'s library (a friend\'s)',
+    'a recipe the person is only invited to, and keeps a dish that is not in '
+    'the person\'s library (a friend\'s)',
     () async {
       final own = _dish('own-1', TriState.free);
       final shared = _dish('anna-1', TriState.free);
@@ -174,7 +199,7 @@ void main() {
         ),
       ).thenAnswer(
         (_) async => {
-          'Middag': [own, shared, friends],
+          'Middag': [own, shared, friends, invitedRecipe('annas-lasagne')],
         },
       );
       final ops =
@@ -192,7 +217,7 @@ void main() {
       await vm.generateMenu('Valid prompt');
       expect(
         vm.menu['Middag']!.map((r) => r.id),
-        containsAll(['own-1', 'anna-1', 'friend-1']),
+        containsAll(['own-1', 'anna-1', 'friend-1', 'annas-lasagne']),
         reason: 'premise: the on-screen menu holds the shared dish',
       );
 

@@ -26,6 +26,7 @@ import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
+import 'package:butlery/viewmodels/menu/menu_generator/own_week_library.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/dish_wish_placement.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/overflow_pool_sort.dart';
@@ -137,7 +138,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     if (allergenScope != null) {
       _allergenMarks = WeeklyAllergenMarks(
         resolve: allergenScope,
-        recipeFor: _recipeService.getRecipeById,
+        recipeFor: _recipeService.libraryRecipeById,
         onChanged: notifyListeners,
         scopeOn: _allergenScopeOn,
         tripKeyFor: _trips.tripKeyFor,
@@ -147,7 +148,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       _fixedDayMarks = FixedDayAllergenMarks(
         rules: fixedDayRules,
         loadLexicon: fixedDayLexicon,
-        recipeFor: _recipeService.getRecipeById,
+        recipeFor: _recipeService.libraryRecipeById,
         onChanged: notifyListeners,
       );
     }
@@ -222,7 +223,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   final HouseholdChoiceSources _householdChoices;
 
   late final _choices = WeekEntryChoices(
-    recipeFor: _recipeService.getRecipeById,
+    recipeFor: _recipeService.libraryRecipeById,
     scopeFor: (plan) => _allergenMarks?.scopeFor(plan),
     householdFor: (plan) => _householdChoices.latest(plan.householdId!),
   );
@@ -661,11 +662,11 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// What the calendar calls [entry]: the recipe's current title when it is
   /// loaded. No read is made for it.
   String entryTitle(WeeklyMenuPlanEntry entry) =>
-      entry.titleFor(_recipeService.getRecipeById(entry.recipeId));
+      entry.titleFor(_recipeService.libraryRecipeById(entry.recipeId));
 
   /// Resolves a recipe by ID for navigation. Returns null if deleted.
   Recipe? resolveForNavigation(String recipeId) =>
-      _recipeService.getRecipeById(recipeId);
+      _recipeService.libraryRecipeById(recipeId);
 
   /// BUT-2486: [day]'s lunchbox on the week on screen, or null.
   Lunchbox? lunchboxAt(DayOfWeek day) => boxAt(day, MealSlot.lunch);
@@ -681,7 +682,11 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     final plan = _plan;
     final box = plan?.boxAt(day, slot);
     if (plan == null || box == null) return null;
-    return WeeklyLunchboxes.titleOf(box, plan, _recipeService.getRecipeById);
+    return WeeklyLunchboxes.titleOf(
+      box,
+      plan,
+      _recipeService.libraryRecipeById,
+    );
   }
 
   /// BUT-2486: the allergen verdict on [day]'s lunchbox, null without a box.
@@ -700,7 +705,21 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
 
   /// BUT-2486: the loaded recipes that suit a lunchbox. No read is made.
   List<Recipe> get lunchboxSuggestions =>
-      WeeklyLunchboxes.suggestions(_recipeService.recipes);
+      WeeklyLunchboxes.suggestions(weekLibrary);
+
+  /// What may be suggested for the week on screen. Without the recipes the
+  /// person is only invited to on a household week, since the other members
+  /// cannot open them (BUT-2660).
+  List<Recipe> get weekLibrary => _plan?.householdId == null
+      ? _recipeService.libraryRecipes
+      : _recipeService.recipes;
+
+  /// Who invited the person to [entry]'s recipe, when it stands in a household
+  /// week, whose other members cannot open it. Null for every other dish.
+  String? invitedOwnerIdOf(WeeklyMenuPlanEntry entry) =>
+      _plan?.householdId == null
+      ? null
+      : _recipeService.libraryRecipeById(entry.recipeId)?.invitation?.ownerId;
 
   /// BUT-2486: [box] becomes [day]'s lunch (replacing a lunch dish there).
   Future<bool> setLunchbox(DayOfWeek day, Lunchbox box) =>
@@ -736,7 +755,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   LunchboxFollowResult? _lastLunchboxChange;
 
   bool _suitsLunchbox(String recipeId) {
-    final recipe = _recipeService.getRecipeById(recipeId);
+    final recipe = _recipeService.libraryRecipeById(recipeId);
     return recipe != null && LunchboxSuitability.suits(recipe);
   }
 
@@ -1080,6 +1099,11 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     }
     if (_applyInFlight) return null;
     _applyInFlight = true;
+    // Suggested for an own week, or kept as a draft from one, and now placed on
+    // a household's.
+    if (_plan?.householdId != null) {
+      generated = OwnWeekLibrary.withoutInvited(generated);
+    }
     // Min resa: the boxes go on the trip's days only, as the dishes do.
     lunchboxDays = fillDaysOf(lunchboxDays);
     _lastApplyLeftWeekUnchanged = true;
@@ -1183,7 +1207,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
           dayPins: parsedRequest?.dayPins ?? const [],
           allowedAt: allowedAt,
           dislikesFor: (plan) => _dislikesFor(plan, dislikesByMember),
-          recipeFor: _recipeService.getRecipeById,
+          recipeFor: _recipeService.libraryRecipeById,
           suitsLunchbox: _suitsLunchbox,
           now: now ?? clock.now(),
         );
@@ -1336,7 +1360,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         week: base,
         days: days,
         now: now,
-        recipeFor: _recipeService.getRecipeById,
+        recipeFor: _recipeService.libraryRecipeById,
         dislikes: _dislikesFor(base, dislikesByMember),
       );
       if (!identical(_plan, week)) return StockLunchFill.none;
@@ -1413,7 +1437,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       recipeTitle: recipeTitle,
       recipeImageUrl:
           recipeImageUrl ??
-          _recipeService.getRecipeById(recipeId)?.primaryImageUrl,
+          _recipeService.libraryRecipeById(recipeId)?.primaryImageUrl,
     ),
     errorPrefix: AppLocale.current.weeklyMenuAddRecipeFailed,
   );
@@ -1670,7 +1694,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       current,
       entries,
       inTray: {for (final r in t.recipes) r.id, ...t.unresolvedIds},
-      recipeFor: _recipeService.getRecipeById,
+      recipeFor: _recipeService.libraryRecipeById,
     );
   }
 
@@ -2039,7 +2063,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       _stopPendingTray();
       return;
     }
-    if (!pending.any((id) => _recipeService.getRecipeById(id) != null)) {
+    if (!pending.any((id) => _recipeService.libraryRecipeById(id) != null)) {
       return;
     }
     final revision = _trayRevision;
@@ -2078,7 +2102,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   }) => OverflowPoolSort.of(
     ids,
     readPool: _safePool,
-    recipeFor: recipeFor ?? _recipeService.getRecipeById,
+    recipeFor: recipeFor ?? _recipeService.libraryRecipeById,
   );
 
   static int _totalWithout(int total, List<String> unsafe) =>

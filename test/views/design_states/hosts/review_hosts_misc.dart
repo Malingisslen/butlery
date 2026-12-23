@@ -54,6 +54,7 @@ import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../infrastructure/mocks/service_mocks.dart'
     show MockChatGroupRepository;
 import '../state_host.dart';
+import '../../../test_support/own_recipes_only.dart';
 
 class _MockMessaging extends Mock implements MessagingService {}
 
@@ -67,7 +68,9 @@ class _MockUsers extends Mock implements UserService {}
 
 class _MockFlags extends Mock implements FeatureFlagService {}
 
-class _MockRecipes extends Mock implements UnifiedRecipeService {}
+class _MockRecipes extends Mock
+    with OwnRecipesOnly
+    implements UnifiedRecipeService {}
 
 class _MockRealtimeSync extends Mock implements RealtimeSyncService {}
 

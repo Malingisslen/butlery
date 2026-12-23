@@ -5,6 +5,7 @@ import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
+import 'package:butlery/repositories/firebase/invited_mine_write.dart';
 import 'package:butlery/repositories/firebase/queued_write.dart';
 import 'package:butlery/repositories/interfaces/week_review_repository.dart';
 
@@ -215,10 +216,20 @@ class FirebaseWeekReviewRepository
       });
       if (!cook.bumpsRecipe) continue;
       final before = cook.previousLastCookedAt;
+      final isLatest = before == null || cook.cookedAt.isAfter(before);
+      final copyId = cook.invitedCopyId;
+      if (copyId != null) {
+        batch.update(
+          InvitedMineWrite.copyOf(firestore, uid, copyId),
+          InvitedMineWrite.cooked(
+            lastCookedAt: isLatest ? cook.cookedAt : null,
+          ),
+        );
+        continue;
+      }
       batch.update(_recipe(uid, cook.recipeId), {
         'core.cookCount': FieldValue.increment(1),
-        if (before == null || cook.cookedAt.isAfter(before))
-          'core.lastCookedAt': Timestamp.fromDate(cook.cookedAt),
+        if (isLatest) 'core.lastCookedAt': Timestamp.fromDate(cook.cookedAt),
         'core.updatedAt': FieldValue.serverTimestamp(),
       });
     }
@@ -239,6 +250,7 @@ class FirebaseWeekReviewRepository
     required List<WeekReviewUnbump> unbumps,
   }) async {
     final uid = _writer(userId, 'update');
+    final countedCopies = await _countedCopies(uid, unbumps);
     final batch = firestore.batch();
     batch.update(_weekRef(week), {'review.undone': true, ..._revision(week)});
     final pantry = _pantry(uid, pantryHouseholdId);
@@ -260,6 +272,16 @@ class FirebaseWeekReviewRepository
     for (final u in unbumps) {
       batch.delete(_events(uid).doc(u.eventId));
       final restored = u.lastCookedAt;
+      final copyId = u.invitedCopyId;
+      if (copyId != null) {
+        if (countedCopies.contains(copyId)) {
+          batch.update(
+            InvitedMineWrite.copyOf(firestore, uid, copyId),
+            InvitedMineWrite.uncooked(lastCookedAt: restored),
+          );
+        }
+        continue;
+      }
       batch.update(_recipe(uid, u.recipeId), {
         'core.cookCount': FieldValue.increment(-1),
         'core.lastCookedAt': restored == null
@@ -270,6 +292,23 @@ class FirebaseWeekReviewRepository
       });
     }
     await batch.commit();
+  }
+
+  /// The invited copies in [unbumps] that still have a count to lower. An
+  /// invitation can end at any time, and the server refuses the whole batch
+  /// for one copy that is gone.
+  Future<Set<String>> _countedCopies(
+    String uid,
+    List<WeekReviewUnbump> unbumps,
+  ) async {
+    final counted = <String>{};
+    for (final copyId in unbumps.map((u) => u.invitedCopyId).nonNulls) {
+      final copy = await InvitedMineWrite.copyOf(firestore, uid, copyId).get();
+      final mine = copy.data()?['mine'];
+      final count = mine is Map ? mine['cookCount'] : null;
+      if (count is int && count >= 1) counted.add(copyId);
+    }
+    return counted;
   }
 
   /// The row fields Ångra writes back: what names and places the row, never

@@ -9142,6 +9142,33 @@ Default taken, except the minor's rule and the group owner's, which are Malin's.
 
 Default taken.
 
+## BUT-2661, BUT-2605, BUT-2659, BUT-2650 — erasure from friends' lists and chat seats, the export of sent shares, and one consent at a time (2026-12-23)
+
+SUPERSEDES, in the BUT-2527/BUT-2564 entry, "`chat_groups.memberAddedBy` values still name the erased user as the one who
+added a member: the minor-membership check reads them", and, in the villkor 13 entry, "other seats keep the erased uid".
+
+- **Who added whom.** `eraseSeatedBy` (step `chat_group_seats`, before tier 1, also in `onUserDeleted`) rewrites every
+  `memberAddedBy` value naming the user: "deleted" (`ERASED_ADDER`) when that member had them as a friend at that moment,
+  otherwise the value is removed. The child check counts "deleted" as a friend, so a child a friend added stays in the
+  chat, and a child nobody vouches for is removed, as before. `chat_groups.seatedByUserIds` holds the values as a list so
+  that erasure and probe can find them; it may keep the uid of someone whose added members have all left, until erasure.
+  The child staying is Malin's decision, 2026-12-23: "Ja, barnet stannar" (cmsg_01F5P6nMEdkertEC5ocVYr7S4PxeyhHHpD4CeG3xcWyAgo).
+- **Friends' lists.** `eraseFriendships` (step `friendships`, before tier 2, also in `onUserDeleted`) removes the user from
+  each friend's list and lowers the friend's count in one transaction per 90 friends. It does not run when a seat could
+  not be rewritten: the rows then stand on both sides and `onUserDeleted` tries both steps again.
+- **What is not found.** A friend's row holds no uid but its document id. The user is found in the lists of the people in
+  their own list and in their friend requests. Someone who still lists the user, while the user's list lacks them and no
+  request is left, keeps the row, and the probe does not see it.
+- **During an erasure** `acceptFriendRequest` refuses, with the answer a spent request gets.
+- **Earlier erasures** left such rows in production. Nothing cleans them; that deletes data and is Malin's to decide.
+- **Art. 15.** `shares_sent` carries every field the app writes on a share except the embedded `menuSnapshot` and
+  `listData` copies, held by `shares-sent-keys.test.ts`. That a user's id sits in others' friend lists and on chat seats is
+  named in the `others_documents` gap, not listed.
+- **Consent.** A yes to one purpose changes that purpose only, in a transaction, and leaves the accepted version: the
+  renewal question still comes. A consent that cannot be read reads as no, and nothing is saved over it. Taking all
+  optional consents back works without reading them, also from the page that could not load them. Accepting a new version
+  in the renewal changes the version only. "Spara" on Samtycken still writes every switch it shows.
+
 ## Notification leftovers (BUT-2624, BUT-2655, BUT-2656, 2026-12-23)
 
 - **Cook snaps.** SUPERSEDES "while one refused cook-snap query fails them all" in the BUT-2617 entry. A refused query

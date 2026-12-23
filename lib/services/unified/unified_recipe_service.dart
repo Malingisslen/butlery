@@ -13,6 +13,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:butlery/repositories/firebase/firebase_auth_repository.dart';
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
+import 'package:butlery/repositories/interfaces/invited_recipe_repository.dart';
 import 'package:butlery/repositories/interfaces/comments_repository.dart';
 import 'package:butlery/services/social/blocking/blocked_user_filter.dart';
 import 'package:butlery/repositories/interfaces/ratings_repository.dart';
@@ -25,6 +26,7 @@ import 'package:butlery/services/analytics/analytics_events.dart';
 import 'package:butlery/services/offline/queued_recipe_writer.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
+import 'package:butlery/services/feature_flags/recipe_invitations_gate.dart';
 import 'package:butlery/services/realtime_sync_service.dart';
 import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
@@ -43,6 +45,7 @@ import 'package:butlery/services/unified/recipe_relations_service.dart';
 import 'package:butlery/services/unified/modules/personal_recipe_module.dart';
 import 'package:butlery/services/unified/modules/social_recipe_module.dart';
 import 'package:butlery/services/unified/modules/recipe_cache_module.dart';
+import 'package:butlery/services/unified/modules/invited_recipe_module.dart';
 import 'package:butlery/services/unified/modules/service_adapters/recipe_service_adapter.dart';
 import 'package:butlery/repositories/firebase/firebase_shared_recipe_repository.dart';
 
@@ -111,6 +114,8 @@ class UnifiedRecipeService
   final FeatureFlagService? Function()? _getFeatureFlags;
   final RealtimeSyncService? Function()? _getRealtimeSync;
   final FirebaseAuditRepository? Function()? _getAuditRepository;
+  final InvitedRecipeRepository? Function()? _getInvitedRecipes;
+  final RecipeInvitationsGate _invitationsGate;
 
   // BUT-1360: Upper bound on the web cold-start direct Firebase fetch so a
   // stalled/offline `.get()` can never leave the loading skeleton spinning.
@@ -122,6 +127,14 @@ class UnifiedRecipeService
   late final PersonalRecipeModule _personalModule;
   late final SocialRecipeModule _socialModule;
   late final RecipeCacheModule _cacheModule;
+
+  /// The recipes the user is invited to (BUT-2660), never among [_recipes].
+  late final InvitedRecipeModule _invited = InvitedRecipeModule(
+    gate: _invitationsGate,
+    repository: () => _getInvitedRecipes?.call(),
+    tagging: () => _tryResolve(_getTaggingService),
+    onChanged: _notifyStateOnly,
+  );
   bool _modulesInitialized = false;
 
   // Legacy feature interfaces (maintained for backward compatibility)
@@ -147,6 +160,10 @@ class UnifiedRecipeService
   /// O(1) lookup index kept in sync with [_recipes] via [_reindex].
   /// Rebuilt by [notifyListeners] after every mutation.
   final Map<String, Recipe> _recipeById = {};
+
+  /// The recipes kept from ended invitations, by the id the invited recipe
+  /// had. Rebuilt with [_recipeById].
+  final Map<String, Recipe> _keptByOriginalId = {};
 
   bool _isInitialized = false;
   bool _isLoading = false;
@@ -185,6 +202,16 @@ class UnifiedRecipeService
     _recipeById
       ..clear()
       ..addEntries(_recipes.map((r) => MapEntry(r.id, r)));
+    _keptByOriginalId.clear();
+    for (final recipe in _recipes) {
+      final originalId = recipe.core.origin?.invitedFromId;
+      if (originalId == null) continue;
+      final other = _keptByOriginalId[originalId];
+      // Invited, ended and invited again: the latest version is the one kept.
+      if (other == null || recipe.createdAt.isAfter(other.createdAt)) {
+        _keptByOriginalId[originalId] = recipe;
+      }
+    }
   }
 
   /// Default notify path: the [_recipes] list may have changed, so the O(1)
@@ -259,6 +286,8 @@ class UnifiedRecipeService
     FeatureFlagService? Function()? getFeatureFlags,
     RealtimeSyncService? Function()? getRealtimeSync,
     FirebaseAuditRepository? Function()? getAuditRepository,
+    InvitedRecipeRepository? Function()? getInvitedRecipes,
+    RecipeInvitationsGate? invitationsGate,
     NotificationService? Function()? getNotificationService,
     Future<void> Function(String recipeId, List<String> userIds)?
     removeRecipientsFromOwnShares,
@@ -274,6 +303,10 @@ class UnifiedRecipeService
        _getFeatureFlags = getFeatureFlags,
        _getRealtimeSync = getRealtimeSync,
        _getAuditRepository = getAuditRepository,
+       _getInvitedRecipes = getInvitedRecipes,
+       _invitationsGate =
+           invitationsGate ??
+           RecipeInvitationsGate(featureFlags: () => getFeatureFlags?.call()),
        _getNotificationService = getNotificationService,
        _firestoreRepository = firestoreRepository,
        _firestore = firestoreRepository.firestore,
@@ -384,6 +417,7 @@ class UnifiedRecipeService
       getRealtimeSync: () => _getRealtimeSync?.call(),
       getAuditRepository: () => _getAuditRepository?.call(),
       getPhotoCopier: _getPhotoCopier,
+      invitationsGate: _invitationsGate,
       getRecipes: () => _recipes,
     );
     _tryGetOfflineService()?.attachRecipeWriter(
@@ -540,6 +574,12 @@ class UnifiedRecipeService
       _cachedUnmodifiable ??= List.unmodifiable(_recipes);
   List<Recipe> get personalRecipes =>
       _cachedPersonal ??= recipes.where((r) => r.isPersonal).toList();
+
+  /// [recipes] and then the ones the user is invited to (BUT-2660). For
+  /// reading and showing only: an invited recipe is its owner's, so nothing
+  /// that saves, shares, exports or counts the user's own reads this.
+  List<Recipe> get libraryRecipes => _invited.libraryOver(recipes);
+
   List<Recipe> get collaborativeRecipes =>
       _cachedCollaborative ??= recipes.where((r) => r.isCollaborative).toList();
 
@@ -687,6 +727,7 @@ class UnifiedRecipeService
         }
       }
 
+      _watchInvited(currentUserId);
       _isInitialized = true;
       _isLoading = false;
       _initializing = false;
@@ -824,12 +865,35 @@ class UnifiedRecipeService
       _personalCrud.saveRecipeRaw(recipe);
 
   @override
-  Future<bool> updateRecipe(Recipe updatedRecipe) async =>
-      _personalCrud.updateRecipe(updatedRecipe);
+  Future<bool> updateRecipe(Recipe updatedRecipe) async {
+    // Also when the caller built the recipe anew and lost its invitation: it
+    // would be saved as a recipe of the user's own, under the owner's id.
+    if (_isOnlyInvited(updatedRecipe.id)) {
+      _setError(AppLocale.current.errorCanOnlyUpdatePersonalRecipes);
+      return false;
+    }
+    return _personalCrud.updateRecipe(updatedRecipe);
+  }
+
+  bool _isOnlyInvited(String recipeId) =>
+      _recipeById[recipeId] == null && _invited.byId(recipeId) != null;
+
+  /// Saves the user's own tags as [updated] has them: on their copy of a recipe
+  /// they are invited to (BUT-2660), else on the recipe.
+  Future<bool> savePersonalTags(Recipe updated) => updated.invitation == null
+      ? updateRecipe(updated)
+      : _invited.setPersonalTags(updated);
 
   @override
-  Future<bool> deleteRecipe(String recipeId) async =>
-      _personalCrud.deleteRecipe(recipeId);
+  Future<bool> deleteRecipe(String recipeId) async {
+    // An invited recipe is its owner's. Deleting it here would find nothing to
+    // delete but still take the dish out of the user's weeks.
+    if (_isOnlyInvited(recipeId)) {
+      _setError(AppLocale.current.errorCouldNotDeleteRecipe);
+      return false;
+    }
+    return _personalCrud.deleteRecipe(recipeId);
+  }
 
   /// Save a recipe from the social module - handles both personal and collaborative types.
   /// Unlike [updateRecipe], this does not reject collaborative recipes.
@@ -1039,10 +1103,12 @@ class UnifiedRecipeService
     bool isFavorite, {
     Recipe? fallbackRecipe,
   }) async {
-    final recipe = getRecipeById(recipeId) ?? fallbackRecipe;
+    final recipe =
+        getRecipeById(recipeId) ?? _invited.byId(recipeId) ?? fallbackRecipe;
     if (recipe == null) return false;
-    final updated = recipe.copyWith(isFavorite: isFavorite);
-    final result = await updateRecipe(updated);
+    final result = recipe.invitation == null
+        ? await updateRecipe(recipe.copyWith(isFavorite: isFavorite))
+        : await _invited.setFavorite(recipe, isFavorite: isFavorite);
     if (result) {
       AnalyticsService.tryLog(
         AnalyticsEvents.recipeFavorited,
@@ -1098,10 +1164,24 @@ class UnifiedRecipeService
   }
 
   /// Legacy refresh method (delegated to utility helper)
-  Future<void> refresh() async => _utilityOps.refresh();
+  Future<void> refresh() async {
+    _watchInvited(currentUserId);
+    await _utilityOps.refresh();
+  }
+
+  void _watchInvited(String? userId) =>
+      userId == null ? _invited.stop() : _invited.watch(userId);
+
   Recipe? getRecipeById(String id) {
     return _recipeById[id];
   }
+
+  /// The recipe a week or a cook event means by [id]: the user's own, else the
+  /// one they are invited to, else the one they kept when the invitation to
+  /// [id] ended (BUT-2660). For reading and showing only; the recipe found can
+  /// have another id.
+  Recipe? libraryRecipeById(String id) =>
+      _recipeById[id] ?? _invited.byId(id) ?? _keptByOriginalId[id];
 
   /// Resolve a recipe that may belong to a friend. Returns a locally-cached
   /// recipe (the user's own) when present, otherwise reads the owner's doc via
@@ -1213,6 +1293,7 @@ class UnifiedRecipeService
       );
       return;
     }
+    _watchInvited(userId);
     _authHandler.handleAuthStateChange(userId);
   }
 
@@ -1255,6 +1336,8 @@ class UnifiedRecipeService
     // notifyListeners(), so _reindex() won't fire; without this the index would
     // retain the previous user's recipes and getRecipeById would leak them.
     _recipeById.clear();
+    _keptByOriginalId.clear();
+    _invited.stop();
     _invalidateListCaches();
     _isInitialized = false;
     _isLoading = false;
@@ -1274,6 +1357,7 @@ class UnifiedRecipeService
     _generation++;
     if (_areModulesInitialized()) _authHandler.cancelInFlight();
     _authSubscription?.cancel();
+    _invited.stop();
     _queueSentSubscription?.cancel();
     _queueDroppedSubscription?.cancel();
     _taggingFailureController.close();

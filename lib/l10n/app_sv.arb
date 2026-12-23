@@ -20532,6 +20532,15 @@
   "@weeklyMealSheetSwapHeading": {"description": "Dish sheet: heading over the suggested swaps"},
   "weeklyMealSheetSearchAll": "Sök bland alla recept",
   "@weeklyMealSheetSearchAll": {"description": "Dish sheet: opens the full recipe picker to swap the dish"},
+  "weeklyMealSheetOnlyYouCanOpen": "Bara du kan öppna det här receptet. De andra i hushållet ser namnet.",
+  "@weeklyMealSheetOnlyYouCanOpen": {
+    "description": "BUT-2660: in a dish's sheet on a household week, for a recipe the reader is invited to"
+  },
+  "weeklyMealSheetYouAndOwnerCanOpen": "Bara du och {name} kan öppna det här receptet. De andra i hushållet ser namnet.",
+  "@weeklyMealSheetYouAndOwnerCanOpen": {
+    "description": "BUT-2660: as weeklyMealSheetOnlyYouCanOpen, when the person who invited the reader lives in the household",
+    "placeholders": {"name": {"type": "String"}}
+  },
   "weeklyMealSheetMinutes": "{minutes} min",
   "@weeklyMealSheetMinutes": {"description": "Dish sheet: cooking time on a suggestion", "placeholders": {"minutes": {"type": "int"}}},
   "dishShortfallWhy": "Varför inte fler? {parts}.",

@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/personal_tag.dart';
 import 'package:butlery/services/tagging/personal_tag_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
@@ -20,6 +21,11 @@ import '../../infrastructure/mocks/production_mocks.dart';
 import '../../infrastructure/mocks/widget_mocks.dart';
 import '../views/recipe/fake_personal_tag_viewmodel.dart';
 import '../../infrastructure/factories/recipe_factory.dart';
+import '../../test_support/invited_recipes.dart';
+
+/// Forwards nothing, unlike [MockUnifiedRecipeService]: a tag save that goes
+/// through `updateRecipe` is told apart from `savePersonalTags`.
+class _TagSaveService extends Mock implements UnifiedRecipeService {}
 
 void main() {
   late AppLocalizations l10n;
@@ -65,8 +71,9 @@ void main() {
 
   late MockRecipeDetailViewModel detailVm;
 
-  Future<void> open(WidgetTester tester) async {
+  Future<void> open(WidgetTester tester, {Recipe? recipe}) async {
     detailVm = MockRecipeDetailViewModel();
+    if (recipe != null) detailVm.setRecipeDetailState(recipe: recipe);
     await tester.pumpWidget(
       createLocalizedTestApp(
         child: ChangeNotifierProvider<RecipeDetailViewModel>.value(
@@ -109,11 +116,33 @@ void main() {
     expect(find.byType(ButlerySheetHeader), findsNothing);
   });
 
+  testWidgets('a recipe the user is invited to is still one when its tags '
+      'are saved', (tester) async {
+    final service = _TagSaveService();
+    when(() => service.savePersonalTags(any())).thenAnswer((_) async => true);
+    when(() => service.updateRecipe(any())).thenAnswer((_) async => true);
+    GetIt.instance.registerSingleton<UnifiedRecipeService>(service);
+    addTearDown(() => GetIt.instance.unregister<UnifiedRecipeService>());
+
+    await open(tester, recipe: invitedRecipe('r1'));
+    await tester.tap(find.text('Vardag'));
+    await tester.tap(find.text(l10n.commonSave));
+    await tester.pumpAndSettle();
+
+    final saved =
+        verify(() => service.savePersonalTags(captureAny())).captured.single
+            as Recipe;
+    verifyNever(() => service.updateRecipe(any()));
+    expect(saved.invitation?.copyId, 'anna_r1');
+    expect(saved.core.personalTags!.single.name, 'Vardag');
+  });
+
   testWidgets('a refused save says so and keeps the shown recipe (BUT-2654)', (
     tester,
   ) async {
-    final service = MockUnifiedRecipeService();
-    when(() => service.updateRecipe(any())).thenAnswer((_) async => false);
+    final service = _TagSaveService();
+    when(() => service.savePersonalTags(any())).thenAnswer((_) async => false);
+    when(() => service.updateRecipe(any())).thenAnswer((_) async => true);
     GetIt.instance.registerSingleton<UnifiedRecipeService>(service);
     addTearDown(() => GetIt.instance.unregister<UnifiedRecipeService>());
 
@@ -122,7 +151,8 @@ void main() {
     await tester.tap(find.text(l10n.commonSave));
     await tester.pumpAndSettle();
 
-    verify(() => service.updateRecipe(any())).called(1);
+    verify(() => service.savePersonalTags(any())).called(1);
+    verifyNever(() => service.updateRecipe(any()));
     expect(
       find.textContaining(l10n.taggingCouldNotSaveTags),
       findsOneWidget,

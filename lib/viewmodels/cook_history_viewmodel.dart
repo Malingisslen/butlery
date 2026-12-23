@@ -64,17 +64,22 @@ class CookHistoryViewModel extends BaseViewModel {
 
   /// The loaded cooks the current filter keeps, newest first.
   List<CookHistoryEntry> get entries {
-    final byId = {for (final r in _recipes.recipes) r.id: r};
     final cutoff = clock.now().subtract(const Duration(days: 30));
     return [
       for (final e in _events)
         if (_keeps(
-          CookHistoryEntry(event: e, recipe: byId[e.recipeId]),
+          _entryOf(e),
           cutoff,
         ))
-          CookHistoryEntry(event: e, recipe: byId[e.recipeId]),
+          _entryOf(e),
     ];
   }
+
+  /// Also for a recipe the user was invited to when they cooked it.
+  CookHistoryEntry _entryOf(CookEvent event) => CookHistoryEntry(
+    event: event,
+    recipe: _recipes.libraryRecipeById(event.recipeId),
+  );
 
   bool _keeps(CookHistoryEntry entry, DateTime cutoff) {
     switch (_filter) {
@@ -92,7 +97,7 @@ class CookHistoryViewModel extends BaseViewModel {
   /// recipe, so it needs no read.
   List<Recipe> get frequent {
     final cooked = [
-      for (final r in _recipes.recipes)
+      for (final r in _recipes.libraryRecipes)
         if (r.cookCount >= frequentMinCooks) r,
     ]..sort((a, b) => b.cookCount.compareTo(a.cookCount));
     return cooked.take(frequentMax).toList();

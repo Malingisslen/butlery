@@ -31,8 +31,9 @@ Future<void> addRecipeToEmptyShoppingList(
     );
     return;
   }
-  final recipes = [...ServiceLocator.get<UnifiedRecipeService>().recipes]
-    ..sort(compareRecipeTitles);
+  final recipes = [
+    ...ServiceLocator.get<UnifiedRecipeService>().libraryRecipes,
+  ]..sort(compareRecipeTitles);
   final recipe = await showButlerySheet<Recipe>(
     context: context,
     builder: (_) => _RecipePickerSheet(recipes: recipes),

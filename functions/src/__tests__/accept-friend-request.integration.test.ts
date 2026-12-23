@@ -282,6 +282,28 @@ async function run_(): Promise<void> {
       !(await friendDocExists(from, to)) && !(await friendDocExists(to, from)));
   }
 
+  // ── BUT-2661: an account being erased makes no new friend, either way ──
+  for (const side of ["sender", "recipient"]) {
+    const from = `from-erasing-${side}-${RUN}`;
+    const to = `to-erasing-${side}-${RUN}`;
+    await seedRequest(`req-erasing-${side}-${RUN}`, from, to, "pending");
+    const marker = db.collection("erasures_in_progress").doc(side === "sender" ? from : to);
+    await marker.set({ startedAtMs: Date.now() });
+    let message = "";
+    try {
+      await acceptFriendRequestWithDeps(db, to, `req-erasing-${side}-${RUN}`);
+    } catch (err) {
+      message = (err as Error).message;
+    }
+    check(`${side} being erased: refused as no longer pending`,
+      message === "Friend request is no longer pending.", message);
+    check(`${side} being erased: no friend doc created`,
+      !(await friendDocExists(from, to)) && !(await friendDocExists(to, from)));
+    await marker.delete();
+    await acceptFriendRequestWithDeps(db, to, `req-erasing-${side}-${RUN}`);
+    check(`${side} not being erased: accepted`, await friendDocExists(from, to));
+  }
+
   // ── Missing request is rejected ──
   {
     await expectThrows(

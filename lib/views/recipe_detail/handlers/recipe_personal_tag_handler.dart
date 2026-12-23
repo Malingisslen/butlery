@@ -86,22 +86,13 @@ class RecipePersonalTagHandler {
       }
 
       // Update recipe with both fields
-      final updatedCore = recipe.core.copyWith(
+      final updatedRecipe = recipe.copyWith(
         personalTagIds: newTagIds.isEmpty ? null : newTagIds,
         personalTags: newPersonalTags,
       );
 
-      final updatedRecipe = Recipe(
-        core: updatedCore,
-        type: recipe.type,
-        socialData: recipe.socialData,
-        realtimeData: recipe.realtimeData,
-        offlineData: recipe.offlineData,
-        rev: recipe.rev,
-      );
-
       // Save to database
-      if (!await recipeService.updateRecipe(updatedRecipe)) {
+      if (!await recipeService.savePersonalTags(updatedRecipe)) {
         throw StateError('The tags of recipe ${recipe.id} were not saved');
       }
 

@@ -35,6 +35,7 @@ import 'package:butlery/models/social/decision_detail_args.dart';
 import 'package:butlery/services/notifications/local_notification_payload_parser.dart';
 import 'package:butlery/services/notifications/notification_routes.dart';
 import 'package:butlery/services/notifications/thaw_reminder_schedule.dart';
+import 'package:butlery/services/unified/unified_recipe_service.dart';
 
 export 'package:butlery/services/notifications/notification_routes.dart';
 
@@ -55,6 +56,19 @@ typedef RecordNotificationOpenedFn =
 /// without Firebase. Returns null when the recipe is missing or not
 /// accessible to the current user (`read` is user-scoped).
 typedef RecipeFetchFn = Future<Recipe?> Function(String id);
+
+/// The recipe a tap on a notice names: the user's own read from the server, as
+/// ever, or one they are invited to or kept after an invitation, which does not
+/// lie under that id among their own (BUT-2660) and is in memory already.
+Future<Recipe?> fetchTappedRecipe(
+  String id, {
+  required UnifiedRecipeService? library,
+  required RecipeFetchFn read,
+}) async {
+  final isOwn = library?.getRecipeById(id) != null;
+  final notOwn = isOwn ? null : library?.libraryRecipeById(id);
+  return notOwn ?? await read(id);
+}
 
 /// Handles a notification tap by navigating using [navigator] and logging
 /// a `notification_opened` analytics event.

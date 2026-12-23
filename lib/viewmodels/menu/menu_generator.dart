@@ -17,6 +17,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/household_service.dart';
+import 'package:butlery/viewmodels/menu/menu_generator/own_week_library.dart';
 import 'package:butlery/viewmodels/menu/menu_generation_run.dart';
 import 'package:butlery/viewmodels/menu/menu_quality_analyzer.dart';
 import 'package:butlery/services/menu/menu_pick_reasons.dart';
@@ -58,6 +59,11 @@ class MenuGenerator {
   /// the household. Off for a group's vote, whose members may not be able
   /// to open them.
   bool includeHouseholdShared = false;
+
+  /// Whether the pool may hold recipes the person is only invited to
+  /// (BUT-2660): on their own week, never for a household's, a group's or a
+  /// shared menu ([OwnWeekLibrary]). Asked at each pool read. Null means no.
+  bool Function()? forOwnWeek;
 
   /// Hushållet del 6b: the dish wishes the last generation placed.
   DishWishPlacementResult lastDishWishes = DishWishPlacementResult.none;
@@ -146,13 +152,16 @@ class MenuGenerator {
     required UnifiedRecipeService recipeService,
     required OwnProfileReader userService,
   }) async {
-    final generator = MenuGenerator(
-      menuService: menuService,
-      recipeService: recipeService,
-      userService: userService,
-      filterByAllergens: true,
-      filterByDietary: true,
-    )..includeHouseholdShared = true;
+    final generator =
+        MenuGenerator(
+            menuService: menuService,
+            recipeService: recipeService,
+            userService: userService,
+            filterByAllergens: true,
+            filterByDietary: true,
+          )
+          ..includeHouseholdShared = true
+          ..forOwnWeek = () => true;
     await generator.ensureRecipeServiceInitialized();
     return generator.getAvailableRecipesAsync();
   }
@@ -237,7 +246,10 @@ class MenuGenerator {
   }) async {
     if (!_recipeService.isInitialized) return [];
 
-    var recipes = _recipeService.recipes;
+    var recipes = await OwnWeekLibrary.read(
+      _recipeService,
+      forOwnWeek: forOwnWeek?.call() ?? false,
+    );
 
     if (!filterByAllergens && !filterByDietary) {
       lastPoolStats = MenuPoolStats.empty;
@@ -506,7 +518,7 @@ class MenuGenerator {
       currentMenu[section] ?? const [],
       section: section,
       pool: available,
-      library: _recipeService.recipes,
+      library: _recipeService.libraryRecipes,
       wish: keptFollowWish ? await _wishOf(originalPrompt) : WeekWish.none,
       userService: _userService,
       presentMemberIds: presentMemberIds,

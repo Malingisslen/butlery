@@ -15,6 +15,7 @@ import 'package:butlery/core/utils/serialization_utils.dart' as utils;
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe/recipe_invitation.dart';
+import 'package:butlery/models/recipe/recipe_origin.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
@@ -201,6 +202,10 @@ class RecipeCore with JsonSerializableMixin {
   /// backup built from them carries it; the recipe repository writes it beside
   /// the core, and the offline queue's device row keeps it.
   List<String>? removedPhotoUrls;
+
+  /// Where the recipe came from (BUT-2660). Kept out of the core's own maps,
+  /// as [removedPhotoUrls] is; see [RecipeOrigin] for who writes it.
+  RecipeOrigin? origin;
 
   /// True for the owner's own copy of a shared recipe. Replaces the
   /// " (Min kopia)" text that used to be appended to [title].
@@ -453,6 +458,7 @@ class RecipeCore with JsonSerializableMixin {
     this.sourceAuthor,
     this.sourceText,
     this.removedPhotoUrls,
+    this.origin,
     this.isOwnerCopy = false,
     this.ratingPoolKey,
     this.relatedRecipeIds,
@@ -530,6 +536,7 @@ class RecipeCore with JsonSerializableMixin {
     Object? sourceAuthor = _sentinel,
     Object? sourceText = _sentinel,
     Object? removedPhotoUrls = _sentinel,
+    Object? origin = _sentinel,
     bool? isOwnerCopy,
     Object? ratingPoolKey = _sentinel,
     Object? relatedRecipeIds = _sentinel,
@@ -624,6 +631,7 @@ class RecipeCore with JsonSerializableMixin {
       removedPhotoUrls: removedPhotoUrls == _sentinel
           ? this.removedPhotoUrls
           : (removedPhotoUrls as List?)?.cast<String>(),
+      origin: origin == _sentinel ? this.origin : origin as RecipeOrigin?,
       isOwnerCopy: isOwnerCopy ?? this.isOwnerCopy,
       ratingPoolKey: ratingPoolKey == _sentinel
           ? this.ratingPoolKey
@@ -1646,6 +1654,10 @@ class Recipe {
 
   /// Whether this is a menu's dish and not the recipe: it is never saved.
   bool get isMenuDish => rev == menuDishRev;
+
+  /// Whether this only shows somebody's recipe, a menu's dish or one the user
+  /// is invited to (BUT-2660), and so is never saved as a recipe of theirs.
+  bool get isReadOnlyCopy => isMenuDish || invitation != null;
 
   const Recipe({
     required this.core,

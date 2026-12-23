@@ -12,6 +12,7 @@ import 'package:butlery/models/tagging/recipe_personal_tag.dart';
 import 'package:butlery/repositories/firebase/firebase_personal_tag_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_personal_tag_group_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_recipe_repository.dart';
+import 'package:butlery/repositories/interfaces/invited_recipe_repository.dart';
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
 import 'package:butlery/services/storage_service.dart';
 import 'package:butlery/services/tagging/cookbook_cover_cleanup.dart';
@@ -26,6 +27,7 @@ class PersonalTagCrudService extends BaseService {
   final FirebasePersonalTagRepository _tagRepository;
   final FirebasePersonalTagGroupRepository _groupRepository;
   final RecipeRepository Function() _getRecipeRepositoryFn;
+  final InvitedRecipeRepository? Function()? _getInvitedRecipes;
   final CookbookCoverCleanup _coverCleanup;
 
   static const String tagsCacheKey = 'personal_tags';
@@ -50,7 +52,9 @@ class PersonalTagCrudService extends BaseService {
     required FirebasePersonalTagGroupRepository groupRepository,
     required RecipeRepository Function() getRecipeRepository,
     required StorageService? Function() storageService,
+    InvitedRecipeRepository? Function()? getInvitedRecipes,
   }) : _tagRepository = tagRepository,
+       _getInvitedRecipes = getInvitedRecipes,
        _groupRepository = groupRepository,
        _getRecipeRepositoryFn = getRecipeRepository,
        _coverCleanup = CookbookCoverCleanup(storageService: storageService);
@@ -187,6 +191,7 @@ class PersonalTagCrudService extends BaseService {
 
         // Then cascade name to recipes — stale recipe names are recoverable via retag
         if (nameChanged) {
+          await _onInvited((r) => r.renamePersonalTag(tag.id, tag.name));
           final recipeRepo = _getRecipeRepository();
           if (recipeRepo != null) {
             final count = await recipeRepo.renamePersonalTagInRecipes(
@@ -231,6 +236,7 @@ class PersonalTagCrudService extends BaseService {
           // Step 1: pull the tag from ALL recipes first (self-chunked).
           cascadeCount = await recipeRepo.removePersonalTagFromRecipes(tagId);
         }
+        cascadeCount += await _onInvited((r) => r.removePersonalTag(tagId));
 
         // Step 2: only after the cascade lands, delete the tag document.
         final deleteBatch = _tagRepository.newWriteBatch();
@@ -288,6 +294,8 @@ class PersonalTagCrudService extends BaseService {
             final batch = _tagRepository.newWriteBatch();
             var cascaded = 0;
             for (final tagId in chunk) {
+              // Not in the batch, but before it, as in [deleteTag].
+              cascaded += await _onInvited((r) => r.removePersonalTag(tagId));
               if (recipeRepo != null) {
                 cascaded += await recipeRepo
                     .addRemovePersonalTagFromRecipesToBatch(batch, tagId);
@@ -372,6 +380,9 @@ class PersonalTagCrudService extends BaseService {
             toRichEntry,
           );
         }
+        retagged += await _onInvited(
+          (r) => r.replacePersonalTag(fromId, toId, toRichEntry),
+        );
 
         // BUT-1325: the recipes now carry toId, so the source's cookbook
         // (cover, text, order) still describes them; keep it unless the
@@ -730,6 +741,15 @@ class PersonalTagCrudService extends BaseService {
       operationName: 'Set rule enabled',
       requiresAuth: true,
     );
+  }
+
+  /// The same change on the recipes the user is invited to (BUT-2660), where
+  /// their tags are on their own copy.
+  Future<int> _onInvited(
+    Future<int> Function(InvitedRecipeRepository copies) change,
+  ) async {
+    final copies = _getInvitedRecipes?.call();
+    return copies == null ? 0 : change(copies);
   }
 
   RecipeRepository? _getRecipeRepository() {

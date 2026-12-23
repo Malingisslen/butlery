@@ -37,6 +37,7 @@ import '../../../views/design_states/state_hosts.dart'
     show registerHostFallbacks;
 import '../../../views/design_states/state_runner.dart';
 import '../../../views/golden_linux/golden_hosts.dart';
+import '../../../test_support/own_recipes_only.dart';
 
 /// Counts the view's offers, so a repeat the controller would ignore anyway
 /// still shows.
@@ -60,7 +61,9 @@ class _MockPlanService extends Mock implements WeeklyMenuPlanService {
   Stream<LateWeekConflict> get lateConflicts => const Stream.empty();
 }
 
-class _MockRecipeService extends Mock implements UnifiedRecipeService {}
+class _MockRecipeService extends Mock
+    with OwnRecipesOnly
+    implements UnifiedRecipeService {}
 
 class _MockListGenerator extends Mock implements MenuShoppingListGenerator {}
 

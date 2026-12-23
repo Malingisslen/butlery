@@ -51,6 +51,12 @@ abstract class BaseFirebaseRepository<T>
   String get collectionName;
   T fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc);
   Map<String, dynamic> toFirestore(T entity);
+
+  /// The map a new document is written with; [toFirestore] unless the entity
+  /// has fields that only a create may set.
+  @protected
+  Map<String, dynamic> toFirestoreForCreate(T entity) => toFirestore(entity);
+
   String getId(T entity);
 
   Future<bool> validateCreatePermission(String userId, T entity);
@@ -115,7 +121,7 @@ abstract class BaseFirebaseRepository<T>
       }
 
       final ref = getCollectionRef();
-      await ref.doc(docId).set(toFirestore(entity));
+      await ref.doc(docId).set(toFirestoreForCreate(entity));
 
       AppLogger.info('${T.toString()} created: $docId');
       return entity;
@@ -289,7 +295,7 @@ abstract class BaseFirebaseRepository<T>
       for (final chunk in entities.chunked(kFirestoreBatchSafeChunkSize)) {
         final batch = _firestore.batch();
         for (final entity in chunk) {
-          batch.set(ref.doc(getId(entity)), toFirestore(entity));
+          batch.set(ref.doc(getId(entity)), toFirestoreForCreate(entity));
         }
         await batch.commit();
       }

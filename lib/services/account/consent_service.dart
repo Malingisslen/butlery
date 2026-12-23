@@ -94,8 +94,22 @@ class ConsentService extends BaseService implements Listenable {
     listenForConsentInvalidation(_clearLocalCacheOnly);
   }
 
-  /// Get current user's consent (cached per session, invalidated on save)
+  /// Get current user's consent, or null when there is none or it could not be
+  /// read. For checks that refuse on null; [readConsent] tells the two apart.
   Future<UserConsent?> getUserConsent() async {
+    try {
+      return await readConsent();
+    } catch (e) {
+      app_logger.AppLogger.warning('[$_logTag] Consent could not be read: $e');
+      return null;
+    }
+  }
+
+  /// Get current user's consent (cached per session, invalidated on save).
+  /// Null means the user has no consent record. Throws when the read failed,
+  /// and then nothing is cached, so the next call reads again. [refresh] skips
+  /// the session's copy, which can be older than a change on another device.
+  Future<UserConsent?> readConsent({bool refresh = false}) async {
     final userId = _authRepository.currentUserId;
     if (userId == null) {
       app_logger.AppLogger.warning('[$_logTag] No authenticated user');
@@ -103,15 +117,11 @@ class ConsentService extends BaseService implements Listenable {
     }
 
     // Return cached result if available for same user (includes null = no consent doc)
-    if (_cachePopulated && _cachedUserId == userId) {
+    if (!refresh && _cachePopulated && _cachedUserId == userId) {
       return _cachedConsent;
     }
 
-    final consent = await safeExecute<UserConsent?>(
-      () => _consentRepository.getUserConsent(userId),
-      operationName: 'Get user consent',
-      defaultValue: null,
-    );
+    final consent = await _consentRepository.getUserConsent(userId);
 
     _cachedConsent = consent;
     _cachedUserId = userId;
@@ -119,7 +129,65 @@ class ConsentService extends BaseService implements Listenable {
     return consent;
   }
 
-  /// Save or update user consent
+  /// Switches one purpose on and leaves every other choice as the server has
+  /// it, whatever the session's copy says: that copy can be older than a
+  /// withdrawal on another device. False when the consent could not be read or
+  /// saved, and then nothing was changed.
+  Future<bool> grantPurpose(ConsentPurpose purpose) async {
+    final userId = _authRepository.currentUserId;
+    if (userId == null) return false;
+    try {
+      final consent = await _consentRepository.grantPurpose(
+        userId,
+        purpose,
+        firstConsent: UserConsent(
+          userId: userId,
+          purposes: ConsentPurposes.defaults().granting(purpose),
+          grantedAt: clock.now(),
+          consentVersion: _currentConsentVersion,
+          deviceInfo: await _getDeviceInfo(),
+        ),
+      );
+      _cachedConsent = consent;
+      _cachedUserId = userId;
+      _cachePopulated = true;
+      _changeNotifier.notify();
+      return true;
+    } catch (e) {
+      app_logger.AppLogger.error(
+        '[$_logTag] ${purpose.name} could not be saved',
+        e,
+      );
+      return false;
+    }
+  }
+
+  /// Accepts the current consent version and leaves every choice as the server
+  /// has it: the copy the renewal was shown from can be older than a withdrawal
+  /// on another device. False when nothing was changed.
+  Future<bool> acceptCurrentVersion() async {
+    final userId = _authRepository.currentUserId;
+    if (userId == null) return false;
+    try {
+      final consent = await _consentRepository.acceptVersion(
+        userId,
+        consentVersion: _currentConsentVersion,
+        deviceInfo: await _getDeviceInfo(),
+      );
+      if (consent == null) return false;
+      _cachedConsent = consent;
+      _cachedUserId = userId;
+      _cachePopulated = true;
+      _changeNotifier.notify();
+      return true;
+    } catch (e) {
+      app_logger.AppLogger.error('[$_logTag] The renewal was not saved', e);
+      return false;
+    }
+  }
+
+  /// Save or update user consent. Saves nothing when the current consent
+  /// cannot be read, since [purposes] may then be built on a guess.
   Future<bool> saveConsent(ConsentPurposes purposes) async {
     final userId = _authRepository.currentUserId;
     if (userId == null) {
@@ -129,7 +197,7 @@ class ConsentService extends BaseService implements Listenable {
 
     return await safeExecute(
           () async {
-            final existingConsent = await getUserConsent();
+            final existingConsent = await readConsent();
             final now = clock.now();
             final deviceInfo = await _getDeviceInfo();
 
@@ -180,9 +248,16 @@ class ConsentService extends BaseService implements Listenable {
     return consent.purposes[purpose];
   }
 
-  /// Check if user needs to renew consent (version changed)
+  /// Check if user needs to renew consent (version changed). False when the
+  /// consent could not be read: the question waits for the next start.
   Future<bool> needsConsentRenewal() async {
-    final consent = await getUserConsent();
+    final UserConsent? consent;
+    try {
+      consent = await readConsent();
+    } catch (e) {
+      app_logger.AppLogger.warning('[$_logTag] Renewal check skipped: $e');
+      return false;
+    }
     if (consent == null) return true;
 
     return consent.needsRenewal(_currentConsentVersion);
@@ -196,15 +271,23 @@ class ConsentService extends BaseService implements Listenable {
     return consent.hasRequiredConsents;
   }
 
-  /// Revoke all optional consents (keep only required ones)
+  /// Revoke all optional consents (keep only required ones). Works when the
+  /// current consent cannot be read.
   Future<bool> revokeOptionalConsents() async {
     final userId = _authRepository.currentUserId;
     if (userId == null) return false;
 
     return await safeExecute(
           () async {
-            final defaultPurposes = ConsentPurposes.defaults();
-            return await saveConsent(defaultPurposes);
+            final withdrawn = await _consentRepository.withdrawOptionalPurposes(
+              userId,
+              consentVersion: _currentConsentVersion,
+              deviceInfo: await _getDeviceInfo(),
+            );
+            if (!withdrawn) return saveConsent(ConsentPurposes.defaults());
+            _clearLocalCacheOnly();
+            _changeNotifier.notify();
+            return true;
           },
           operationName: 'Revoke optional consents',
           defaultValue: false,
@@ -261,6 +344,10 @@ class ConsentService extends BaseService implements Listenable {
     _clearLocalCacheOnly();
     broadcastConsentInvalidation();
   }
+
+  /// Drops the session's copy, so the next check reads the consent again. For
+  /// when the server refused a call the copy said was allowed.
+  void forgetCachedConsent() => _clearLocalCacheOnly();
 
   /// Clear only this instance's cache without rebroadcasting. Used by the
   /// cross-tab listener to break the would-be invalidation echo loop:

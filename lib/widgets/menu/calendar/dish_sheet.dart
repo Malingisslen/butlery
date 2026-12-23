@@ -47,7 +47,12 @@ class DishSheet extends StatefulWidget {
     required this.loadSuggestions,
     this.allergenLine,
     this.swapBackTitle,
+    this.whoCanOpen,
   });
+
+  /// Says that not everyone in the household can open the recipe; null says
+  /// nothing.
+  final String? whoCanOpen;
 
   /// The allergen verdict for the dish, drawn under the heading; null says
   /// nothing.
@@ -124,6 +129,17 @@ class _DishSheetState extends State<DishSheet> {
                       color: cs.onSurfaceVariant,
                     ),
                   ),
+                  if (widget.whoCanOpen case final line?)
+                    Padding(
+                      key: const ValueKey('dish-sheet-who-can-open'),
+                      padding: const EdgeInsets.only(top: AppDimensions.space4),
+                      child: Text(
+                        line,
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
                   if (widget.allergenLine case final line?)
                     Padding(
                       key: const ValueKey('dish-sheet-allergen'),

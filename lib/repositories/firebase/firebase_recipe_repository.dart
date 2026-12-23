@@ -173,10 +173,19 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
     };
   }
 
+  /// BUT-2660: where a copy came from is written once, when it is made; see
+  /// [RecipeOrigin].
+  @override
+  Map<String, dynamic> toFirestoreForCreate(Recipe entity) => {
+    ...toFirestore(entity),
+    ...?entity.core.origin?.toMap(),
+  };
+
   @override
   String getId(Recipe entity) => entity.id;
   @override
   Future<bool> validateCreatePermission(String userId, Recipe entity) async {
+    if (entity.invitation != null) return false;
     // Users can only create recipes in their own collection
     // Validate ownerId matches the authenticated user
     final ownerId = entity.ownerUid.orDefault(userId);
@@ -217,6 +226,9 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
     String resourceId,
     Recipe entity,
   ) async {
+    // An invited recipe is written on its own copy, never here (BUT-2660).
+    if (entity.invitation != null) return false;
+
     // Owner can always update
     if (entity.ownerUid == userId) return true;
 

@@ -47,6 +47,7 @@ import 'package:butlery/services/feedback/interaction_logger.dart';
 import 'package:butlery/services/import/input_detector.dart';
 import 'package:butlery/services/notifications/notification_deep_link_router.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
+import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/auth/email_verification_refresh.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/theme_service.dart';
@@ -782,7 +783,11 @@ class _ButleryAppState extends State<ButleryApp> with WidgetsBindingObserver {
       analyticsResolver: () => ServiceLocator.tryGet<AnalyticsService>(),
       // Null for a recipe the current user can't read (e.g. another user's
       // recipe referenced by a stale notification).
-      fetchRecipe: (id) => ServiceLocator.get<RecipeRepository>().read(id),
+      fetchRecipe: (id) => fetchTappedRecipe(
+        id,
+        library: ServiceLocator.tryGet<UnifiedRecipeService>(),
+        read: (id) => ServiceLocator.get<RecipeRepository>().read(id),
+      ),
     );
     NotificationService.onNotificationTapped = notificationRouter.handle;
     _reminderBootstrap ??= LocalReminderBootstrap.startFromLocator();

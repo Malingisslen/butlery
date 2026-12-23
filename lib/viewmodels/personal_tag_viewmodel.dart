@@ -16,6 +16,7 @@ import 'package:butlery/models/tagging/recipe_personal_tag.dart';
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/tagging/personal_tag_service.dart';
+import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 
 /// ViewModel for managing personal tags, groups, and automation rules.
@@ -517,8 +518,14 @@ class PersonalTagViewModel extends ChangeNotifier
       }
 
       // #8: Local aggregation - O(recipes × avgTagsPerRecipe)
+      // A tag used only on recipes the user is invited to is in use too, and
+      // must not be offered for deletion among the unused.
+      final invited =
+          (ServiceLocator.tryGet<UnifiedRecipeService>()?.libraryRecipes ??
+                  const <Recipe>[])
+              .where((r) => r.invitation != null);
       final idCounts = <String, int>{};
-      for (final recipe in recipes) {
+      for (final recipe in recipes.followedBy(invited)) {
         final tagIds = recipe.personalTagIds ?? [];
         for (final tagId in tagIds) {
           idCounts[tagId] = (idCounts[tagId] ?? 0) + 1;

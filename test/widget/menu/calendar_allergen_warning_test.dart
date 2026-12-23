@@ -28,6 +28,7 @@ import 'package:butlery/widgets/menu/calendar/calendar_cells.dart';
 import '../../infrastructure/factories/recipe_factory.dart';
 import '../../infrastructure/helpers/widget_test_app.dart';
 import '../../test_support/base_unit_test.dart';
+import '../../test_support/own_recipes_only.dart';
 
 class _MockService extends Mock implements WeeklyMenuPlanService {
   @override
@@ -37,7 +38,9 @@ class _MockService extends Mock implements WeeklyMenuPlanService {
   Stream<LateWeekConflict> get lateConflicts => const Stream.empty();
 }
 
-class _MockRecipes extends Mock implements UnifiedRecipeService {}
+class _MockRecipes extends Mock
+    with OwnRecipesOnly
+    implements UnifiedRecipeService {}
 
 class _MockShopping extends Mock implements MenuShoppingListGenerator {}
 

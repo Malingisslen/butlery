@@ -36929,6 +36929,18 @@ abstract class AppLocalizations {
   /// **'Sök bland alla recept'**
   String get weeklyMealSheetSearchAll;
 
+  /// BUT-2660: in a dish's sheet on a household week, for a recipe the reader is invited to
+  ///
+  /// In sv, this message translates to:
+  /// **'Bara du kan öppna det här receptet. De andra i hushållet ser namnet.'**
+  String get weeklyMealSheetOnlyYouCanOpen;
+
+  /// BUT-2660: as weeklyMealSheetOnlyYouCanOpen, when the person who invited the reader lives in the household
+  ///
+  /// In sv, this message translates to:
+  /// **'Bara du och {name} kan öppna det här receptet. De andra i hushållet ser namnet.'**
+  String weeklyMealSheetYouAndOwnerCanOpen(String name);
+
   /// Dish sheet: cooking time on a suggestion
   ///
   /// In sv, this message translates to:

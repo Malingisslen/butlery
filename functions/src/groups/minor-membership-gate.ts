@@ -29,6 +29,14 @@
 import { Firestore } from "firebase-admin/firestore";
 import { isValidDocId } from "../shared/valid-doc-id";
 
+/**
+ * `memberAddedBy` value for a member whose adder erased their account while
+ * being that member's friend (`eraseSeatedBy`). It counts as a friend, so a
+ * child stays in the group chat. Never a valid inviter: `findInadmissibleMembers`
+ * asks about the signed-in caller.
+ */
+export const ERASED_ADDER = "deleted";
+
 export interface MinorAdmissionInput {
   /**
    * Uids whose membership is being judged. A candidate who is their own inviter
@@ -149,7 +157,10 @@ export async function readAdderFriendships(
   const out: Record<string, boolean> = {};
   const pairs = minorUids
     .map((uid) => ({ uid, adder: adderOf(uid) }))
-    .filter((p): p is { uid: string; adder: string } => isValidDocId(p.adder));
+    .filter((p): p is { uid: string; adder: string } => {
+      if (p.adder === ERASED_ADDER) out[p.uid] = true;
+      return p.adder !== ERASED_ADDER && isValidDocId(p.adder);
+    });
   if (pairs.length === 0) return out;
   const snaps = await db.getAll(
     ...pairs.map((p) => db.doc(`users/${p.uid}/friends/${p.adder}`)),

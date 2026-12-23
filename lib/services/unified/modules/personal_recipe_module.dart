@@ -28,6 +28,8 @@ import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/utils/text/structured_ingredient_deriver.dart';
 import 'package:butlery/models/recipe/recipe_factory.dart';
+import 'package:butlery/models/recipe/recipe_serialization.dart';
+import 'package:butlery/services/feature_flags/recipe_invitations_gate.dart';
 import 'package:butlery/services/recipe/recipe_photo_copier.dart';
 import 'package:butlery/models/recipe/recipe_owner_fields.dart';
 
@@ -86,6 +88,7 @@ class PersonalRecipeModule {
 
   final RecipePhotoCopier? Function() _getPhotoCopier;
   final Iterable<Recipe> Function() _getRecipes;
+  final RecipeInvitationsGate _invitationsGate;
 
   /// BUG-003: Stores the last created recipe for direct retrieval.
   /// On web, cache is stubbed so we need direct access to the created recipe.
@@ -145,7 +148,11 @@ class PersonalRecipeModule {
     Future<void> Function(Recipe local, Recipe remote)? onRevisionConflict,
     RecipePhotoCopier? Function()? getPhotoCopier,
     Iterable<Recipe> Function()? getRecipes,
-  }) : _onRevisionConflict = onRevisionConflict,
+    RecipeInvitationsGate? invitationsGate,
+  }) : _invitationsGate =
+           invitationsGate ??
+           RecipeInvitationsGate(featureFlags: getFeatureFlags),
+       _onRevisionConflict = onRevisionConflict,
        _getPhotoCopier = getPhotoCopier ?? _noPhotoCopier,
        _getRecipes = getRecipes ?? _noRecipes,
        _getOfflineQueue = getOfflineQueue ?? _noOfflineQueue,
@@ -220,6 +227,10 @@ class PersonalRecipeModule {
             draft,
             ownerId: currentUserId,
           );
+          // The one place a copy's "Från" (BUT-2660) is let through or not.
+          if (!_invitationsGate.isOn) {
+            newRecipe.core.origin = newRecipe.core.origin?.withoutPerson;
+          }
           // Readers that sum or scale amounts (the menu's shopping list,
           // portions) treat a recipe without these as unparsed lines.
           newRecipe.core.structuredIngredients ??=
@@ -323,10 +334,10 @@ class PersonalRecipeModule {
     if (currentUserId == null) return RecipeUpdateOutcome.refusedBeforeWrite;
 
     // The user's own recipe, shared or not (BUT-2654), but never a menu's dish
-    // of it.
+    // of it, nor one they are only invited to.
     final mine =
         updatedRecipe.isPersonal || updatedRecipe.ownerUid == currentUserId;
-    if (!mine || updatedRecipe.isMenuDish) {
+    if (!mine || updatedRecipe.isReadOnlyCopy) {
       _setError(AppLocale.current.errorCanOnlyUpdatePersonalRecipes);
       return RecipeUpdateOutcome.refusedBeforeWrite;
     }
@@ -411,8 +422,8 @@ class PersonalRecipeModule {
   /// Save a recipe directly without re-tagging or personal tag rules.
   /// Used by batch retag to avoid double-tagging and rate limiter throttling.
   Future<void> saveRecipeRaw(Recipe recipe) async {
-    if (recipe.isMenuDish) {
-      throw StateError('A menu dish is not saved as the recipe ${recipe.id}');
+    if (recipe.isReadOnlyCopy) {
+      throw StateError('A reading copy is not saved as ${recipe.id}');
     }
     await _saveToCache(recipe);
 
@@ -542,7 +553,7 @@ class PersonalRecipeModule {
       }
     }
     try {
-      final recipeData = recipe.toJson();
+      final recipeData = RecipeSerialization.toCacheJson(recipe);
       await _cacheHelper.saveJson(recipe.id, recipeData);
       AppLogger.debug('Recipe cached: ${recipe.title}');
     } catch (e) {
@@ -637,7 +648,7 @@ class PersonalRecipeModule {
             ),
             lastEditedByUserId: currentUserId,
             lastEditedByDisplayName: _getCurrentUserDisplayName(),
-          );
+          )..core.origin = null;
 
           personalRecipe = await _withIngredientIds(personalRecipe);
 

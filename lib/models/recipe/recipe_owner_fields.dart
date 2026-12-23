@@ -97,6 +97,7 @@ class RecipeOwnerFields {
     });
     return merged.copyWith(
       updatedAt: shared.updatedAt,
+      origin: shared.origin,
       personalTags: kept[_personalTags] == null
           ? shared.personalTags
           : _tags(shared, keptCore.personalTags),
@@ -120,8 +121,17 @@ class RecipeOwnerFields {
   /// has now. Where one of the two is shared and the other is not, the owner's
   /// fields may have moved between them. Two shared versions are not told
   /// apart, so a switch between "Dela" and "Samarbete" is missed (BUT-2651).
+  /// Where the recipe came from is not content: it stays as [current] has it.
   static RecipeCore coreOver(Recipe content, Recipe current) {
-    if (content.type == current.type) return content.core;
+    if (content.type == current.type) {
+      final origin = current.core.origin;
+      return identical(content.core.origin, origin)
+          ? content.core
+          : content.core.copyWith(
+              origin: origin,
+              updatedAt: content.core.updatedAt,
+            );
+    }
     return restoredTo(
       current.type == RecipeType.collaborative
           ? sharedCore(content.core)
@@ -129,6 +139,7 @@ class RecipeOwnerFields {
       of(current.core),
     ).copyWith(
       updatedAt: content.core.updatedAt,
+      origin: current.core.origin,
       sourceText: content.core.sourceText,
       removedPhotoUrls: content.core.removedPhotoUrls,
     );

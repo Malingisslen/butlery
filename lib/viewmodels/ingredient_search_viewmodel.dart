@@ -105,7 +105,7 @@ class IngredientSearchViewModel extends BaseViewModel with DebounceMixin {
   /// Merges personal + collaborative recipes, deduplicating by ID.
   /// On collaborative fetch failure, returns personal-only (next search retries).
   Future<List<Recipe>> _getAllSearchableRecipes() async {
-    final personal = _recipeService.recipes;
+    final personal = _recipeService.libraryRecipes;
     final personalIds = personal.map((r) => r.id).toSet();
 
     if (_cachedCollaborativeRecipes == null) {

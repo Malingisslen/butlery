@@ -50,6 +50,9 @@ const _notStored = {
   'sourceText',
   // Beside the core, until the server has handled them (BUT-2640).
   'removedPhotoUrls',
+  // Beside the core, and left alone by on and off
+  // (recipe_origin_storage_test.dart).
+  'origin',
   // Worked out on each read.
   'dataIntegrityStatus',
 };

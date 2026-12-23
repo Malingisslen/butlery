@@ -1,6 +1,7 @@
 import 'package:clock/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:butlery/models/account/user_consent.dart';
+import 'package:butlery/repositories/firebase/modules/firestore_transaction_boundary.dart';
 import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
@@ -111,7 +112,8 @@ class FirebaseConsentRepository extends BaseFirebaseRepository<UserConsent> {
   }
 
   /// Get user's consent
-  /// Returns null if no consent exists or user is not authenticated.
+  /// Null means there is no consent document. A failed read throws, so a caller
+  /// never mistakes it for "nothing chosen" and writes over the choices.
   /// **Security:** Users can only read their own consent
   Future<UserConsent?> getUserConsent(String userId) async {
     try {
@@ -136,12 +138,165 @@ class FirebaseConsentRepository extends BaseFirebaseRepository<UserConsent> {
       );
       return consent;
     } catch (e) {
-      _rethrowSecurityExceptions(e);
       AppLogger.error(
         'Failed to get user consent for ${userId.maskedUserId}: $e',
       );
-      return null;
+      rethrow;
     }
+  }
+
+  /// Switches [purpose] on in one transaction, so a withdrawal of another
+  /// purpose made on another device at the same time is kept. The accepted
+  /// version is left as it was: a yes to one purpose is not a yes to the other
+  /// changes in a newer version. Without a consent document [firstConsent] is
+  /// written. Returns the consent as it then stands; throws when it could not
+  /// be read or written.
+  Future<UserConsent> grantPurpose(
+    String userId,
+    ConsentPurpose purpose, {
+    required UserConsent firstConsent,
+  }) async {
+    await _validateSelfAccess(userId, 'write');
+    final ref = firestore
+        .collection(_collectionPath)
+        .doc(userId)
+        .collection(_consentSubcollection)
+        .doc(_currentConsentDoc);
+
+    final (
+      consent,
+      changed,
+    ) = await runTransactionWithNativeErrors<(UserConsent, bool)>(firestore, (
+      tx,
+    ) async {
+      final doc = await tx.get(ref);
+      if (!doc.exists) {
+        tx.set(ref, firstConsent.toFirestore());
+        return (firstConsent, true);
+      }
+      final stored = UserConsent.fromFirestore(doc);
+      if (stored.purposes[purpose]) return (stored, false);
+      final granted = stored.copyWith(
+        purposes: stored.purposes.granting(purpose),
+        updatedAt: firstConsent.grantedAt,
+        deviceInfo: firstConsent.deviceInfo,
+      );
+      tx.update(ref, {
+        'purposes.${purpose.name}': true,
+        'updatedAt': Timestamp.fromDate(firstConsent.grantedAt),
+        'deviceInfo': firstConsent.deviceInfo,
+      });
+      return (granted, true);
+    });
+    if (changed) {
+      await _logConsent(
+        userId,
+        consent.consentVersion,
+        consent.purposes,
+        grantedPurpose: purpose,
+        askedVersion: firstConsent.consentVersion,
+      );
+    }
+    return consent;
+  }
+
+  /// Accepts [consentVersion] and leaves every choice as the server has it, in
+  /// a transaction, so a withdrawal made on another device since the question
+  /// was shown is kept. Null when there is no consent document; throws when it
+  /// could not be read or written.
+  Future<UserConsent?> acceptVersion(
+    String userId, {
+    required String consentVersion,
+    required String deviceInfo,
+  }) async {
+    await _validateSelfAccess(userId, 'write');
+    final ref = firestore
+        .collection(_collectionPath)
+        .doc(userId)
+        .collection(_consentSubcollection)
+        .doc(_currentConsentDoc);
+    final now = clock.now();
+
+    final accepted = await runTransactionWithNativeErrors<UserConsent?>(
+      firestore,
+      (tx) async {
+        final doc = await tx.get(ref);
+        if (!doc.exists) return null;
+        tx.update(ref, {
+          'consentVersion': consentVersion,
+          'updatedAt': Timestamp.fromDate(now),
+          'deviceInfo': deviceInfo,
+        });
+        return UserConsent.fromFirestore(doc).copyWith(
+          consentVersion: consentVersion,
+          updatedAt: now,
+          deviceInfo: deviceInfo,
+        );
+      },
+    );
+    if (accepted != null) {
+      await _logConsent(userId, consentVersion, accepted.purposes);
+    }
+    return accepted;
+  }
+
+  /// Switches the optional purposes off without reading the document first:
+  /// taking a consent back must work when the choices cannot be read. False
+  /// when there is no consent document, or the write was denied, which the
+  /// server also answers for a missing one.
+  Future<bool> withdrawOptionalPurposes(
+    String userId, {
+    required String consentVersion,
+    required String deviceInfo,
+  }) async {
+    await _validateSelfAccess(userId, 'write');
+    final purposes = ConsentPurposes.defaults();
+    try {
+      await firestore
+          .collection(_collectionPath)
+          .doc(userId)
+          .collection(_consentSubcollection)
+          .doc(_currentConsentDoc)
+          .update({
+            'purposes': purposes.toMap(),
+            'updatedAt': Timestamp.fromDate(clock.now()),
+            'consentVersion': consentVersion,
+            'deviceInfo': deviceInfo,
+          });
+    } on FirebaseException catch (e) {
+      // The rule wants `grantedAt` on the stored document, so a missing one is
+      // answered with a denial rather than not-found.
+      if (e.code == 'not-found' || e.code == 'permission-denied') return false;
+      rethrow;
+    }
+    await _logConsent(userId, consentVersion, purposes);
+    return true;
+  }
+
+  /// Additional audit log for consent changes (GDPR requirement)
+  Future<void> _logConsent(
+    String userId,
+    String consentVersion,
+    ConsentPurposes purposes, {
+    ConsentPurpose? grantedPurpose,
+    String? askedVersion,
+  }) async {
+    await _localAuditRepository?.logPermissionCheck(
+      userId: userId,
+      operation: 'consent_updated',
+      resourceType: 'user_consent',
+      resourceId: userId,
+      granted: true,
+      metadata: {
+        'consentVersion': consentVersion,
+        'purposes': purposes.toMap(),
+        // A yes to one purpose leaves the accepted version alone, so the row
+        // names the purpose and the version whose text was asked.
+        if (grantedPurpose != null) 'grantedPurpose': grantedPurpose.name,
+        'askedVersion': ?askedVersion,
+        'timestamp': clock.now().toUtc().toIso8601String(),
+      },
+    );
   }
 
   /// Save or update user consent
@@ -167,19 +322,7 @@ class FirebaseConsentRepository extends BaseFirebaseRepository<UserConsent> {
           .doc(_currentConsentDoc)
           .set(consent.toFirestore());
 
-      // Additional audit log for consent changes (GDPR requirement)
-      await _localAuditRepository?.logPermissionCheck(
-        userId: userId,
-        operation: 'consent_updated',
-        resourceType: 'user_consent',
-        resourceId: userId,
-        granted: true,
-        metadata: {
-          'consentVersion': consent.consentVersion,
-          'purposes': consent.purposes.toMap(),
-          'timestamp': clock.now().toUtc().toIso8601String(),
-        },
-      );
+      await _logConsent(userId, consent.consentVersion, consent.purposes);
 
       AppLogger.success(
         '✅ Consent saved for user ${userId.maskedUserId} (version: ${consent.consentVersion})',

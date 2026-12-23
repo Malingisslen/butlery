@@ -72,7 +72,7 @@ final reviewAccountHosts = <String, StateHost>{
         const ConsentPurposes(essentialServices: true, dataProcessing: true),
       );
       final service = MockConsentService();
-      when(service.getUserConsent).thenAnswer(
+      when(() => service.readConsent(refresh: true)).thenAnswer(
         (_) async => UserConsent(
           userId: 'u1',
           purposes: const ConsentPurposes(

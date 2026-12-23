@@ -48,3 +48,4 @@ same drift tripwire as the core digest (`knowledge.digestFiles`).
 - En kontroll av ett klientvärde returnerar det värde som gäller och anroparen grenar på det, aldrig på råvärdet; nekande servertester skickar även fel typ ("yes", 1, null) (BUT-2644, 2026-12-22)
 - Ett sökfält som letar efter varje ord läser "utan X" som "med X": pröva varje fritextfält med ett nekande, en kost och en tid på riktiga recept, och grepa de andra fälten som letar i samma recept (BUT-2628, 2026-12-22)
 - En säkerhetsläsning av fri text har fasta former och frågar om resten; hittar granskaren nya formuleringar två varv i rad, byt regeln i stället för att lägga till ord (BUT-2628, 2026-12-22)
+- En misslyckad läsning av samtycken är aldrig "tomt": skriv bara det syfte svaret gällde, i en transaktion, och bara när frågan just ställdes, annars ger ett gammalt ja i minnet tillbaka ett samtycke som tagits bort på en annan enhet (BUT-2650, 2026-12-23)

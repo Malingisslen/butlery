@@ -150,12 +150,15 @@ const int kWeekReviewDinnerHour = 18;
 /// cooked, at most one per day (K4), dated to the dinner's day and never
 /// later than [now] (K8: Sunday answered on Sunday is today, so "Lagat
 /// idag" after it is refused as a second cook). A recipe of the person's own
-/// ([ownRecipe] finds it) is counted once even when it was cooked twice.
+/// or one they are invited to ([libraryRecipe] finds it) is counted once even
+/// when it was cooked twice. The recipe kept when an invitation ended is found
+/// too, but under another id, and is not counted: the event names the dish's
+/// recipe, and an own recipe's count must match its event.
 List<WeekReviewCook> weekReviewCooks({
   required String weekKey,
   required List<WeekReviewDinner> ticked,
   required DateTime now,
-  required Recipe? Function(String recipeId) ownRecipe,
+  required Recipe? Function(String recipeId) libraryRecipe,
 }) {
   final days = <DayOfWeek>{};
   final bumped = <String>{};
@@ -166,15 +169,17 @@ List<WeekReviewCook> weekReviewCooks({
     final d = dinner.date;
     final at = DateTime(d.year, d.month, d.day, kWeekReviewDinnerHour);
     final cookedAt = at.isAfter(now) ? now : at;
-    final own = ownRecipe(recipeId);
-    final bumps = own != null && bumped.add(recipeId);
+    final found = libraryRecipe(recipeId);
+    final counted = found?.id == recipeId ? found : null;
+    final bumps = counted != null && bumped.add(recipeId);
     cooks.add(
       WeekReviewCook(
         eventId: weekReviewEventId(weekKey, dinner.entry.id),
         recipeId: recipeId,
         cookedAt: cookedAt,
         bumpsRecipe: bumps,
-        previousLastCookedAt: own?.lastCookedAt,
+        previousLastCookedAt: counted?.lastCookedAt,
+        invitedCopyId: counted?.invitation?.copyId,
       ),
     );
   }

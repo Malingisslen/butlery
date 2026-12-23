@@ -15,6 +15,7 @@ import 'package:butlery/core/storage/drift/daos/sync_queue_dao.dart';
 import 'package:butlery/core/storage/drift/app_database.dart';
 import 'package:butlery/core/storage/drift/tables/sync_queue.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/models/recipe/recipe_serialization.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/offline/queued_recipe_writer.dart';
 
@@ -133,7 +134,7 @@ class QueuedRecipeSend {
       item.recipeId,
       userId,
       sentJson: sentJson,
-      serverJson: jsonEncode(remote.toJson()),
+      serverJson: jsonEncode(RecipeSerialization.toCacheJson(remote)),
     );
     await _syncQueueDao.dequeue(item.id);
     if (!replaced) {

@@ -9,7 +9,7 @@
  * Run with: npx ts-node src/__tests__/household-group-handover.test.ts
  */
 
-import { Timestamp } from "firebase-admin/firestore";
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { FakeFirestore } from "./_account-deletion-cascade-fake-firestore";
 import { UID, asDb, check, finishSuite } from "./_account-deletion-cascade-test-seeds";
 import { deleteFamilyData } from "../account/cascade/family";
@@ -413,6 +413,34 @@ async function scenario_minorsSeatedByTheOwner(): Promise<void> {
   check("seats: the erased owner's own seat is gone", !(UID in addedBy));
 }
 
+async function scenario_noSeatsWritesNoSeatList(): Promise<void> {
+  const db = new FakeFirestore();
+  const auth: Record<string, AuthRecord> = {};
+  adult(db, "anna", auth);
+  seed(db, ["anna"]);
+  const seated = await run(db, auth);
+  check("seat list: a seat by the erased owner puts both in the list",
+    // The fake stores the array union as written.
+    seated.ok && FieldValue.arrayUnion(UID, "anna").isEqual(
+      db.get(`chat_groups/${CHAT}`)?.seatedByUserIds as FieldValue),
+    JSON.stringify(db.get(`chat_groups/${CHAT}`)?.seatedByUserIds));
+
+  // The owner added nobody but had left before: only that trace is written.
+  const bare = new FakeFirestore();
+  adult(bare, "anna", auth);
+  seed(bare, ["anna"]);
+  bare.set(`chat_groups/${CHAT}`, {
+    ...bare.get(`chat_groups/${CHAT}`),
+    memberAddedBy: { anna: "anna" }, departedUserIds: [UID],
+  });
+  await run(bare, auth);
+  const chat = bare.get(`chat_groups/${CHAT}`);
+  check("seat list: with no seat by the erased owner their uid is not written there",
+    chat?.seatedByUserIds === undefined &&
+      !(chat?.departedUserIds as string[]).includes(UID),
+    JSON.stringify(chat));
+}
+
 async function scenario_soleMemberIsLeftToFamilyData(): Promise<void> {
   const db = new FakeFirestore();
   seed(db, []);
@@ -515,6 +543,7 @@ async function main(): Promise<void> {
   await scenario_failedHandoverUnlinksToTheCandidate();
   await scenario_failedCleanupFailsTheStep();
   await scenario_minorsSeatedByTheOwner();
+  await scenario_noSeatsWritesNoSeatList();
   await scenario_soleMemberIsLeftToFamilyData();
   await scenario_chatAdminWhenCreatorIsNotInTheChat();
   await scenario_authDownStillUnlinks();

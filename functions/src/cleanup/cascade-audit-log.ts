@@ -28,7 +28,17 @@
  *   }
  */
 
-import { DocumentReference, FieldValue, Firestore, WriteBatch } from "firebase-admin/firestore";
+import {
+  DocumentData,
+  DocumentReference,
+  FieldValue,
+  Firestore,
+} from "firebase-admin/firestore";
+
+/** What the audit row is staged on: the mutation's own batch or transaction. */
+type AuditWriter = {
+  set(ref: DocumentReference, data: DocumentData): unknown;
+};
 
 export interface CascadeAuditEntry {
   /** Subject — the user whose deletion triggered the cascade. */
@@ -58,18 +68,18 @@ export interface CascadeAuditEntry {
 }
 
 /**
- * Stage a cascade-audit entry into an existing write batch. The audit row
+ * Stage a cascade-audit entry into an existing write batch or transaction. The audit row
  * commits with the same batch as the cascade mutation — partial failures
  * roll back the audit too, preserving the invariant "audit row exists iff
  * the cascade write succeeded."
  *
  * @param database Firestore instance (so test seams can inject a stub)
- * @param batch Active WriteBatch — the helper appends one `set` op
+ * @param batch Active WriteBatch or Transaction — the helper appends one `set` op
  * @param entry Audit details
  */
 export function stageCascadeAuditEntry(
   database: Firestore,
-  batch: WriteBatch,
+  batch: AuditWriter,
   entry: CascadeAuditEntry,
 ): void {
   const ref = database.collection("audit_logs").doc();

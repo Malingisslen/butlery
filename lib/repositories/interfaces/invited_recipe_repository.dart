@@ -103,4 +103,16 @@ abstract class InvitedRecipeRepository {
 
   /// Replaces the user's own tags on the copy; as [setFavorite].
   Future<void> setPersonalTags(String copyId, List<RecipePersonalTag> tags);
+
+  /// A rename, delete or merge of the user's own tag, on every copy that has
+  /// it. Each answers with how many copies that was and, as
+  /// `RecipeRepository`'s for own recipes, a rename that fails is logged and
+  /// the other two throw. Reads and writes nothing while the gate is off.
+  Future<int> renamePersonalTag(String tagId, String newName);
+  Future<int> removePersonalTag(String tagId);
+  Future<int> replacePersonalTag(
+    String fromTagId,
+    String toTagId,
+    Map<String, dynamic> toTagRichEntry,
+  );
 }

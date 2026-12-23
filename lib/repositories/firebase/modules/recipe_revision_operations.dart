@@ -132,7 +132,7 @@ class RecipeRevisionOperations {
       final snap = await tx.get(ref);
       final data = snap.data();
       if (!snap.exists || data == null) {
-        tx.set(ref, fields);
+        tx.set(ref, {...fields, ...?recipe.core.origin?.toMap()});
         return 0;
       }
       final server = Recipe.fromMap(snap.id, data);
