@@ -34,6 +34,7 @@ import 'package:butlery/widgets/recipe/recipe_step_timer.dart';
 import 'package:butlery/services/cooking/cooking_step_memory.dart';
 import 'package:butlery/services/cooking/step_timer_service.dart';
 import 'package:butlery/widgets/recipe/recipe_hero_photo_flow.dart';
+import 'package:butlery/widgets/recipe/recipe_hero_header.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_comments.dart';
 import 'package:butlery/core/utils/common_dialog_actions.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_sharing_status.dart';
@@ -543,11 +544,13 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                   // BUT-706: a SliverAppBar, because the hero image collapses
                   // into the bar. One bar on both platforms (B-45).
                   SliverAppBar(
-                    expandedHeight: recipe.imageUrls.isEmpty
-                        ? null
-                        : Breakpoints.isMobile(context)
-                        ? 200.0
-                        : MediaQuery.of(context).size.height * 0.3,
+                    expandedHeight: recipeHeroHeight(
+                      context,
+                      title: recipe.title,
+                      category: recipe.mealType.trim(),
+                      hasCamera:
+                          recipe.imageUrls.isNotEmpty && _canAddPhoto(recipe),
+                    ),
                     floating: false,
                     pinned: true,
                     backgroundColor: cs.surface,
@@ -563,7 +566,6 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                         : Padding(
                             padding: const EdgeInsets.all(AppDimensions.space4),
                             child: RecipeHeroButton(
-                              ringVisible: recipe.imageUrls.isNotEmpty,
                               icon: ButleryIcons.arrowLeft,
                               onPressed: () => Navigator.pop(context),
                               tooltip: widget.backTo == null
@@ -571,73 +573,60 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                                   : context.l10n.commonBackTo(widget.backTo!),
                             ),
                           ),
-                    // Mönster 3 · Mediehero: the title
-                    // stands under the hero, never on top of the food.
-                    title: const SizedBox.shrink(),
-                    flexibleSpace: recipe.imageUrls.isEmpty
-                        ? null
-                        : FlexibleSpaceBar(
-                            background: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                Hero(
-                                  tag: ImageConfig.recipeHeroTag(recipe.id),
-                                  child: BorrowedImageFrame(
-                                    imageUrl: recipe.imageUrls.first,
-                                    sourceUrl: recipe.sourceUrl,
-                                    child: Semantics(
-                                      label: context
-                                          .l10n
-                                          .a11yRecipeImageFullscreen,
-                                      button: true,
-                                      child: GestureDetector(
-                                        onTap: () =>
-                                            RecipeDetailSharedWidgets.showFullscreenImage(
-                                              context,
-                                              recipe.imageUrls,
-                                              0,
-                                            ),
-                                        child: CachedNetworkImage(
-                                          imageUrl: recipe.imageUrls.first,
-                                          cacheKey:
-                                              FirebaseUrlUtils.stableCacheKey(
-                                                recipe.imageUrls.first,
-                                              ),
-                                          fit: BoxFit.cover,
-                                          memCacheWidth:
-                                              (600 *
-                                                      MediaQuery.of(
-                                                        context,
-                                                      ).devicePixelRatio)
-                                                  .round(),
-                                          // A still plate while the photo loads,
-                                          // never a spinner (U05 test plan).
-                                          placeholder: (context, url) =>
-                                              ColoredBox(
-                                                color:
-                                                    cs.surfaceContainerHighest,
-                                              ),
-                                          errorWidget: (context, url, error) =>
-                                              const RecipeImageFailedPlate(),
+                    title: RecipeCollapsedTitle(title: recipe.title),
+                    flexibleSpace: RecipeHeroHeader(
+                      title: recipe.title,
+                      category: recipe.mealType.trim(),
+                      photo: recipe.imageUrls.isEmpty
+                          ? null
+                          : Hero(
+                              tag: ImageConfig.recipeHeroTag(recipe.id),
+                              child: BorrowedImageFrame(
+                                imageUrl: recipe.imageUrls.first,
+                                sourceUrl: recipe.sourceUrl,
+                                child: Semantics(
+                                  label: context.l10n.a11yRecipeImageFullscreen,
+                                  button: true,
+                                  child: GestureDetector(
+                                    onTap: () =>
+                                        RecipeDetailSharedWidgets.showFullscreenImage(
+                                          context,
+                                          recipe.imageUrls,
+                                          0,
                                         ),
+                                    child: CachedNetworkImage(
+                                      imageUrl: recipe.imageUrls.first,
+                                      cacheKey: FirebaseUrlUtils.stableCacheKey(
+                                        recipe.imageUrls.first,
                                       ),
+                                      fit: BoxFit.cover,
+                                      memCacheWidth:
+                                          (600 *
+                                                  MediaQuery.of(
+                                                    context,
+                                                  ).devicePixelRatio)
+                                              .round(),
+                                      // A still plate while the photo loads,
+                                      // never a spinner (U05 test plan).
+                                      placeholder: (context, url) => ColoredBox(
+                                        color: cs.surfaceContainerHighest,
+                                      ),
+                                      errorWidget: (context, url, error) =>
+                                          const RecipeImageFailedPlate(),
                                     ),
                                   ),
                                 ),
-                                if (_canAddPhoto(recipe))
-                                  PositionedDirectional(
-                                    end: AppDimensions.space8,
-                                    bottom: AppDimensions.space8,
-                                    child: RecipeHeroButton(
-                                      icon: ButleryIcons.camera,
-                                      tooltip: context.l10n.recipeAddPhoto,
-                                      onPressed: () =>
-                                          RecipeHeroPhotoFlow.run(context),
-                                    ),
-                                  ),
-                              ],
+                              ),
                             ),
-                          ),
+                      camera:
+                          recipe.imageUrls.isNotEmpty && _canAddPhoto(recipe)
+                          ? RecipeHeroButton(
+                              icon: ButleryIcons.camera,
+                              tooltip: context.l10n.recipeAddPhoto,
+                              onPressed: () => RecipeHeroPhotoFlow.run(context),
+                            )
+                          : null,
+                    ),
                     // UI Redesign: Hero action buttons with cream background.
                     // BUT-2194: 4 dp above and below in the 56 dp bar leaves each
                     // button its full 48 dp tap target.
@@ -675,7 +664,6 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                             identifier: 'btn-favorite-recipe',
                             button: true,
                             child: RecipeHeroButton(
-                              ringVisible: recipe.imageUrls.isNotEmpty,
                               icon: recipe.isFavorite
                                   ? ButleryIcons.favourite
                                   : ButleryIcons.favouriteOutline,
@@ -710,7 +698,6 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                           // The SR name must describe the whole menu, not one
                           // item (WCAG 4.1.2).
                           tooltip: context.l10n.a11yRecipeMoreActions,
-                          ringVisible: recipe.imageUrls.isNotEmpty,
                           icon: ButleryIcons.moreVertical,
                           choices: [
                             // Edit — owner-only (hidden for a friend's recipe)

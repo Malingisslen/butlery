@@ -41,6 +41,18 @@ class AppDimensions {
   static const double radiusCard = 12.0;
   static const double radiusPill = 999.0;
 
+  /// Hem only (HM-15, HM-22, HM-26): the cards and the search field Malin
+  /// approved 2026-12-22 are drawn with their own corners.
+  static const double radiusHemCard = 14.0;
+  static const double radiusHemField = 10.0;
+
+  /// The drawn height of "Börja laga" on the Ikväll card (HM-17); the default
+  /// tap target keeps it 48 dp.
+  static const double hemStartButtonHeight = 36.0;
+
+  /// The drawn height of Hem's search field and the square beside it (HM-22).
+  static const double hemFieldHeight = 44.0;
+
   /// The focus ring: 2 px wide, drawn 3 px outside the control
   /// (tokens.json:155-160, semantic.focusRing width/offset). The colour is
   /// AppModeColors.focusRing: ink on light, paper on dark, never saffron.

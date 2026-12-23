@@ -2,12 +2,11 @@ import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/avatar_circle.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
+import 'package:butlery/widgets/common/list/butlery_list.dart'
+    show ButleryChevron;
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 
 /// Someone whose action is waiting, drawn as a small avatar in the row.
@@ -18,7 +17,7 @@ class RecipeWaitingPerson {
   final String? imageUrl;
 }
 
-/// The one notice row under the recipe's facts. It only counts and points; the
+/// The notice row at the foot of the recipe's head card. It only counts and points; the
 /// sheet it opens lists what waits and carries the actions.
 class RecipeWaitingRow extends StatelessWidget {
   const RecipeWaitingRow({
@@ -44,57 +43,45 @@ class RecipeWaitingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (count <= 0) return const SizedBox.shrink();
-    final brightness = Theme.of(context).brightness;
     final cs = Theme.of(context).colorScheme;
     final l = context.l10n;
     final shown = people.take(maxPeople).toList();
-    return Padding(
+    return Semantics(
       key: rowKey,
-      padding: const EdgeInsets.symmetric(vertical: AppDimensions.space8),
-      child: Semantics(
-        label: l.a11yRecipeWaitingRowOpen,
-        button: true,
-        child: ButleryOutlinedBox(
-          color: cs.surface,
-          borderColor: cs.outlineVariant,
-          radius: AppDimensions.radiusControl,
-          clipBehavior: Clip.antiAlias,
-          child: Material(
-            type: MaterialType.transparency,
-            child: PressFill(
-              surface: PressSurface.raised,
-              child: InkWell(
-                onTap: onTap,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minHeight: AppDimensions.minTouchTarget,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppDimensions.space12,
-                      vertical: AppDimensions.space8,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            l.recipeWaitingRow(count),
-                            style: AppTextStyles.captionBase.copyWith(
-                              color: AppModeColors.textBody(brightness),
-                            ),
-                          ),
+      label: l.a11yRecipeWaitingRowOpen,
+      button: true,
+      child: Material(
+        type: MaterialType.transparency,
+        child: PressFill(
+          surface: PressSurface.raised,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: AppDimensions.minTouchTarget,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppDimensions.space16,
+                  vertical: AppDimensions.space12,
+                ),
+                child: Row(
+                  children: [
+                    if (shown.isNotEmpty) ...[
+                      _overlapped(cs, shown),
+                      const SizedBox(width: AppDimensions.space12),
+                    ],
+                    Expanded(
+                      child: Text(
+                        l.recipeWaitingRow(count),
+                        style: AppTextStyles.bodyBold.copyWith(
+                          color: cs.onSurface,
                         ),
-                        if (shown.isNotEmpty) ...[
-                          _overlapped(cs, shown),
-                          const SizedBox(width: AppDimensions.space8),
-                        ],
-                        ButleryIcon(
-                          ButleryIcons.arrowRight,
-                          color: AppModeColors.textBody(brightness),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: AppDimensions.space8),
+                    ButleryChevron(color: cs.onSurface),
+                  ],
                 ),
               ),
             ),

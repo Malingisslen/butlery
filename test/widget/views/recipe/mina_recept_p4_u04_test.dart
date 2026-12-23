@@ -1,7 +1,7 @@
 /// P4-U04: Mina recept takes in the new components.
 ///
-/// - The selection mode shows the count and "Avbryt" in place of the back
-///   arrow, never an X.
+/// - The selection mode shows the count and "Klar" (HM-32) in place of the
+///   back arrow, never an X.
 /// - A chosen card is surface.selected with a real border, never a tint
 ///   (tokens.json:116-119, opacityLadder :40-53).
 /// - The empty library has exactly one saffron action
@@ -12,7 +12,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_theme.dart';
@@ -97,22 +99,22 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('shows the count and Avbryt, no X, no back', (
+    testWidgets('shows the count and Klar, no X, no back', (
       tester,
     ) async {
       await pumpBar(tester);
 
-      expect(find.widgetWithText(TextButton, 'Avbryt'), findsOneWidget);
+      expect(find.widgetWithText(TextButton, 'Klar'), findsOneWidget);
       expect(find.byIcon(ButleryIcons.x), findsNothing);
       expect(find.byType(BackButton), findsNothing);
       expect(find.byIcon(ButleryIcons.arrowLeft), findsNothing);
     });
 
-    testWidgets('Avbryt leaves the selection', (tester) async {
+    testWidgets('Klar leaves the selection', (tester) async {
       when(() => viewModel.clearSelection()).thenReturn(null);
       await pumpBar(tester);
 
-      await tester.tap(find.widgetWithText(TextButton, 'Avbryt'));
+      await tester.tap(find.widgetWithText(TextButton, 'Klar'));
       verify(() => viewModel.clearSelection()).called(1);
     });
 
@@ -153,7 +155,7 @@ void main() {
       ('light', AppTheme.lightTheme),
       ('dark', AppTheme.darkTheme),
     ]) {
-      testWidgets('Avbryt is text.primary on the bar ($mode)', (tester) async {
+      testWidgets('Klar is text.primary on the bar ($mode)', (tester) async {
         await tester.pumpWidget(
           _app(
             Builder(
@@ -168,7 +170,7 @@ void main() {
         final text = tester.widget<DefaultTextStyle>(
           find
               .ancestor(
-                of: find.text('Avbryt'),
+                of: find.text('Klar'),
                 matching: find.byType(DefaultTextStyle),
               )
               .first,
@@ -323,5 +325,36 @@ void main() {
         expect(find.byKey(HemEmptyState.addRecipeKey), findsOneWidget);
       });
     }
+
+    // FO-26: the archive is one tap from an empty Hem.
+    testWidgets('the Butlery archive row opens the archive import', (
+      tester,
+    ) async {
+      final pushed = <String?>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          locale: const Locale('sv'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(body: HemEmptyState()),
+          onGenerateRoute: (settings) {
+            pushed.add(settings.name);
+            return MaterialPageRoute<void>(
+              builder: (_) => const SizedBox.shrink(),
+              settings: settings,
+            );
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final row = find.text(AppLocalizationsSv().addSheetButlerysRecipes);
+      await tester.ensureVisible(row);
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+
+      expect(pushed, [Routes.importFromArchive]);
+    });
   });
 }

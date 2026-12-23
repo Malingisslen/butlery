@@ -10,7 +10,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 const _typedRadius = <String, int>{
-  'lib/views/recipe_detail/recipe_detail_shared_widgets.dart': 1,
   'lib/widgets/onboarding/onboarding_parts.dart': 2,
 };
 

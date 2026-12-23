@@ -16,7 +16,8 @@ import 'package:butlery/services/recipe/recipe_cooking_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
-import 'package:butlery/views/recipe_detail/recipe_detail_metadata.dart';
+import 'package:butlery/views/recipe_detail/recipe_detail_content.dart';
+import 'package:butlery/widgets/common/input/portion_scaler.dart';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
@@ -73,15 +74,18 @@ void main() {
     );
   }
 
-  Future<void> pumpRow(WidgetTester tester, Recipe r, int shown) async {
+  Future<void> pumpCard(WidgetTester tester, Recipe r, int shown) async {
     final vm = RecipeDetailViewModel(recipe: r);
     addTearDown(vm.dispose);
     await tester.pumpWidget(
       localize(
-        RecipeDetailMetadata(
-          viewModel: vm,
-          currentPortions: shown,
-          isScaled: false,
+        SingleChildScrollView(
+          child: RecipeDetailContent(
+            viewModel: vm,
+            scaledIngredients: r.ingredients,
+            currentPortions: shown,
+            onPortionChanged: (_, _) {},
+          ),
         ),
       ),
     );
@@ -89,7 +93,8 @@ void main() {
   }
 
   testWidgets(
-    'a recipe without portions shows "Portioner saknas", not 1 port',
+    'a recipe without portions shows "Portioner saknas", not 1 port, and no '
+    'scaler',
     (tester) async {
       final unknown = RecipeFactory.build(
         id: 'p-null',
@@ -99,24 +104,33 @@ void main() {
       );
       expect(unknown.portions, isNull);
 
-      await pumpRow(tester, unknown, 1);
+      await pumpCard(tester, unknown, 1);
 
       expect(find.text('Portioner saknas'), findsOneWidget);
-      expect(find.text('1 port'), findsNothing);
-      expect(find.text('1 portion'), findsNothing);
+      expect(find.byType(PortionScaler), findsNothing);
+      expect(find.textContaining('1 port'), findsNothing);
     },
   );
 
-  testWidgets('a recipe with portions still shows its count', (tester) async {
+  testWidgets('a recipe with portions shows the picker with its count', (
+    tester,
+  ) async {
     final known = RecipeFactory.build(
       id: 'p-4',
       portions: 4,
       type: RecipeType.personal,
     );
 
-    await pumpRow(tester, known, 4);
+    await pumpCard(tester, known, 4);
 
-    expect(find.text('4 port'), findsOneWidget);
+    expect(find.text('Anpassa mängd'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(PortionScaler),
+        matching: find.text('4 port.'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Portioner saknas'), findsNothing);
   });
 }

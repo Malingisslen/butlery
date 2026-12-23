@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/common/list/butlery_disclosure_row.dart';
+import 'package:butlery/widgets/recipe/recipe_row_card.dart';
 
 class RecipeFoldSection extends StatefulWidget {
   const RecipeFoldSection({
@@ -26,7 +27,7 @@ class RecipeFoldSection extends StatefulWidget {
   final Widget child;
   final bool initiallyExpanded;
 
-  /// Inset of the row alone; the content under it keeps its own layout.
+  /// Inset of the row's card alone; the content under it keeps its own layout.
   final EdgeInsetsGeometry rowPadding;
   final ValueChanged<bool>? onToggle;
   final String? identifier;
@@ -48,8 +49,8 @@ class _RecipeFoldSectionState extends State<RecipeFoldSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: widget.rowPadding,
+        RecipeRowCard(
+          margin: widget.rowPadding,
           child: ButleryDisclosureRow(
             title: widget.title,
             summary: widget.summary,

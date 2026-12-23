@@ -309,7 +309,6 @@ void main() {
             body: Center(
               child: SizedBox(
                 width: 360,
-                height: grid ? 300 : null,
                 child: MinaReceptRecipeCard(
                   viewModel: viewModel,
                   recipe: assessed(),

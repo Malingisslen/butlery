@@ -123,7 +123,6 @@ void main() {
         RecipeDetailMetadata(
           viewModel: vm,
           currentPortions: 4,
-          isScaled: false,
         ),
       ),
     );
@@ -173,7 +172,6 @@ void main() {
         RecipeDetailMetadata(
           viewModel: vm,
           currentPortions: 4,
-          isScaled: false,
         ),
       ),
     );
@@ -230,7 +228,6 @@ void main() {
               child: RecipeDetailMetadata(
                 viewModel: vm,
                 currentPortions: 4,
-                isScaled: false,
               ),
             ),
           ),
@@ -253,9 +250,6 @@ void main() {
   group('tight facts keep their reach', () {
     final cookLink = find.byKey(
       const ValueKey('test-recipe-detail-mark-cooked'),
-    );
-    final portions = find.byWidgetPredicate(
-      (w) => w is ButleryFactButton && w.semanticLabel == sv.nutritionButton,
     );
 
     Future<void> pumpMetadata(
@@ -290,7 +284,6 @@ void main() {
               child: RecipeDetailMetadata(
                 viewModel: vm,
                 currentPortions: 4,
-                isScaled: false,
               ),
             ),
           ),
@@ -358,24 +351,18 @@ void main() {
     );
 
     testWidgets(
-      'a press just below the portion fact reaches it, one past its reach does not',
-      (
-        tester,
-      ) async {
+      'a press just below the rating fact reaches it, one past its reach does '
+      'not',
+      (tester) async {
         await pumpMetadata(tester, cooked: false);
-        final rect = tester.getRect(
-          find.descendant(
-            of: portions,
-            matching: find.byType(ButleryTapTarget),
-          ),
-        );
+        final rect = tester.getRect(_summary);
         expect(
-          reaches(tester, Offset(rect.center.dx, rect.bottom + 10), portions),
+          reaches(tester, Offset(rect.center.dx, rect.bottom + 10), _summary),
           isFalse,
-          reason: 'beyond the 4 dp half-gap the touch is not the fact\'s',
+          reason: 'beyond the 8 dp reach the touch is not the fact\'s',
         );
         expect(
-          reaches(tester, Offset(rect.center.dx, rect.bottom + 3), portions),
+          reaches(tester, Offset(rect.center.dx, rect.bottom + 6), _summary),
           isTrue,
         );
       },
@@ -519,7 +506,7 @@ void main() {
 
       final ingredient = find.bySemanticsLabel(RegExp('^Bocka av'));
       expect(ingredient, findsOneWidget);
-      expect(announcedLines(tester, ingredient), contains('köttfärs'));
+      expect(announcedLines(tester, ingredient), contains('500 g köttfärs'));
 
       // The swap glyph is gone; its flow is a long-press, so no row of its own.
       expect(find.bySemanticsLabel(RegExp('^Visa substitut')), findsNothing);

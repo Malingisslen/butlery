@@ -1,4 +1,4 @@
-// The recipe card's ⋯ menu: four featured actions plus Välj and Radera, and
+// The recipe card's ⋯ menu (HM-34: a sheet from below): its six actions, and
 // which card style carries a swipe.
 
 import 'package:flutter/material.dart';
@@ -17,6 +17,7 @@ import 'package:butlery/viewmodels/recipe_list_viewmodel.dart';
 import 'package:butlery/views/mina_recept/recipe_card_widget.dart';
 import 'package:butlery/widgets/common/dialogs/recipe_add_to_list_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/slot_picker_dialog.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 
 import '../../../infrastructure/builders/recipe_builder.dart';
 import '../../../infrastructure/di/test_service_locator.dart';
@@ -88,7 +89,6 @@ void main() {
           body: Center(
             child: SizedBox(
               width: 360,
-              height: grid ? 300 : null,
               child: MinaReceptRecipeCard(
                 viewModel: viewModel,
                 recipe: recipe,
@@ -107,22 +107,35 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Finder action(String name) => find.byKey(ValueKey('recipe-action-$name'));
+
   for (final grid in [false, true]) {
     final style = grid ? 'grid' : 'list';
 
-    testWidgets('$style: the menu offers the four featured actions, Välj and '
-        'Radera', (tester) async {
+    testWidgets('$style: the menu is a sheet from below, titled with the '
+        'recipe, with the six actions', (tester) async {
       await openMenu(tester, grid: grid);
 
-      for (final label in [
-        l10n.commonEdit,
-        l10n.recipeMenuWeekMenu,
-        l10n.recipeMenuShoppingList,
-        l10n.commonShare,
-        l10n.selectionEnter,
-        l10n.recipeDeleteAction,
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(
+        tester
+            .widget<ButlerySheetHeader>(find.byType(ButlerySheetHeader))
+            .title,
+        'Köttbullar',
+      );
+      for (final (name, label) in [
+        ('edit', l10n.commonEdit),
+        ('weekMenu', l10n.bulkAddToMenu),
+        ('shoppingList', l10n.recipeCreateShoppingList),
+        ('share', l10n.commonShare),
+        ('select', l10n.selectionEnter),
+        ('delete', l10n.recipeDeleteAction),
       ]) {
-        expect(find.text(label), findsOneWidget, reason: label);
+        expect(
+          find.descendant(of: action(name), matching: find.text(label)),
+          findsOneWidget,
+          reason: name,
+        );
       }
     });
   }
@@ -132,7 +145,7 @@ void main() {
   ) async {
     await openMenu(tester);
 
-    await tester.tap(find.text(l10n.selectionEnter));
+    await tester.tap(action('select'));
     await tester.pumpAndSettle();
 
     verify(() => viewModel.enterSelectionMode('r1')).called(1);
@@ -145,11 +158,12 @@ void main() {
   ) async {
     await openMenu(tester);
 
-    await tester.tap(find.text(l10n.recipeDeleteAction));
+    await tester.tap(action('delete'));
     await tester.pumpAndSettle();
 
     expect(find.text(l10n.commonCancel), findsOneWidget);
     expect(deleted, isEmpty);
+    expect(find.byType(BottomSheet), findsNothing);
   });
 
   testWidgets('the grid card has no swipe', (tester) async {
@@ -173,7 +187,7 @@ void main() {
     when(() => viewModel.selectedRecipes).thenReturn([makeRecipe()]);
     await openMenu(tester);
 
-    await tester.tap(find.text(l10n.recipeMenuWeekMenu));
+    await tester.tap(action('weekMenu'));
     await tester.pumpAndSettle();
 
     expect(find.byType(SlotPickerDialog), findsOneWidget);
@@ -187,7 +201,7 @@ void main() {
     );
     await openMenu(tester);
 
-    await tester.tap(find.text(l10n.recipeMenuShoppingList));
+    await tester.tap(action('shoppingList'));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);

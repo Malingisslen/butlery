@@ -1826,12 +1826,6 @@ abstract class AppLocalizations {
   /// **'Markera som lagat'**
   String get recipeCookedToday;
 
-  /// No description provided for @recipeCookedCount.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{Lagat 1 gång} other{Lagat {count} gånger}}'**
-  String recipeCookedCount(int count);
-
   /// Under the heading of a recipe baked into a dish (BUT-2519): which recipe it came from.
   ///
   /// In sv, this message translates to:
@@ -21863,12 +21857,6 @@ abstract class AppLocalizations {
   /// **'Du har {percent} % av receptets ingredienser'**
   String recipeCardPantryMatchA11y(int percent);
 
-  /// No description provided for @ingredientSearchTitle.
-  ///
-  /// In sv, this message translates to:
-  /// **'Sök med ingredienser'**
-  String get ingredientSearchTitle;
-
   /// No description provided for @ingredientSearchHint.
   ///
   /// In sv, this message translates to:
@@ -26847,6 +26835,24 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Ikväll'**
   String get hemTonight;
+
+  /// Empty Hem: the row to Butlery's archive
+  ///
+  /// In sv, this message translates to:
+  /// **'Färdiga recept att spara'**
+  String get hemEmptyArchiveBody;
+
+  /// Under Dina recept on Hem when shuffled
+  ///
+  /// In sv, this message translates to:
+  /// **'Slumpad ordning'**
+  String get hemSortedRandom;
+
+  /// Under Dina recept on Hem: the chosen sorting
+  ///
+  /// In sv, this message translates to:
+  /// **'Sorterat på {sort}'**
+  String hemSortedBy(String sort);
 
   /// Q6-16 = B (produktbeslut 2026-09-27b): the heading of Hem's library header row under the Ikväll band, with Välj, ingredient search and the grid/list toggle; count = recipes in the library.
   ///
@@ -35039,18 +35045,6 @@ abstract class AppLocalizations {
   /// **'Inköpslista'**
   String get recipeMenuShoppingList;
 
-  /// Grey meta line under the fact pills on a recipe: when it was last cooked.
-  ///
-  /// In sv, this message translates to:
-  /// **'Senast lagad {date}'**
-  String recipeLastCookedMeta(String date);
-
-  /// No description provided for @cookHistoryRecipeSummary.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 gång} other{{count} gånger}} · senast {date}'**
-  String cookHistoryRecipeSummary(int count, String date);
-
   /// No description provided for @cookHistoryEventRated.
   ///
   /// In sv, this message translates to:
@@ -36988,6 +36982,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Ej kontrollerat: {allergens}'**
   String recipeAllergenRowUnchecked(String allergens);
+
+  /// Malin 2026-12-22: the short note under the first allergen line at the head of the recipe page. The line opens the sheet that holds the full allergenDisclaimer.
+  ///
+  /// In sv, this message translates to:
+  /// **'Automatiskt bedömt, läs förpackningen'**
+  String get recipeAllergenRowNote;
 
   /// Spår B 3c: screen-reader action on the allergen row. Opens Om receptet.
   ///
@@ -38962,6 +38962,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Öppna videon på YouTube'**
   String get a11yOpenVideoOnYoutube;
+
+  /// Short cooked count beside the recipe facts
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{Lagat 1 gång} other{Lagat {count} ggr}}'**
+  String recipeCookedTimesShort(int count);
 }
 
 class _AppLocalizationsDelegate

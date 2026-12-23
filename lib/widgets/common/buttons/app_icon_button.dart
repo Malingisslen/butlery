@@ -28,6 +28,9 @@ class AppIconButton extends StatelessWidget {
     this.filled = false,
     this.busy = false,
     this.outlinedOnInk = false,
+    this.onPhoto = false,
+    this.tintedSquare = false,
+    this.quarterTurns = 0,
     super.key,
   });
 
@@ -63,10 +66,24 @@ class AppIconButton extends StatelessWidget {
   /// style, so [color] and [filled] do not apply.
   final bool outlinedOnInk;
 
+  /// A round dark see-through button lying on a photo. Takes its colours from
+  /// the style, as [outlinedOnInk] does.
+  final bool onPhoto;
+
+  /// A light green square, the twin of a filled search field.
+  final bool tintedSquare;
+
+  /// Turns the glyph, for a direction the icon set only draws one way.
+  final int quarterTurns;
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final own = outlinedOnInk
+    final own = tintedSquare
+        ? ComponentThemes.tintedSquareIconButtonStyle(cs)
+        : onPhoto
+        ? ComponentThemes.onPhotoIconButtonStyle(cs)
+        : outlinedOnInk
         ? ComponentThemes.outlinedOnInkIconButtonStyle(cs)
         : filled
         ? IconButton.styleFrom(
@@ -100,7 +117,12 @@ class AppIconButton extends StatelessWidget {
           child: IconButton(
             icon: Semantics(
               label: semanticLabel,
-              child: ButleryIcon(icon, color: color, size: iconSize),
+              child: quarterTurns == 0
+                  ? ButleryIcon(icon, color: color, size: iconSize)
+                  : RotatedBox(
+                      quarterTurns: quarterTurns,
+                      child: ButleryIcon(icon, color: color, size: iconSize),
+                    ),
             ),
             onPressed: busy ? PlateLineButton.ignore : onPressed,
             style: style,

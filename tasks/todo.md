@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-23): Hem efter designsvaren
+
+Se `tasks/hem-utseende-plan.md`.
+
 # Aktiv plan (2026-12-23): BUT-2628 säg varför få rätter passar
 
 Se `tasks/but-2628-why-few-plan.md`.
@@ -353,3 +357,7 @@ lists are left as they are.
 - [x] F15a: avkodad `GOOGLE_SERVICES_JSON_BASE64_EU` innehåller `butlery-prod`.
 - [ ] Push, sedan Malins byte av miljövariablerna i `production` steg för steg.
 - [ ] Bevis på BUT-2430, kort svensk rapport.
+
+# Aktiv plan (2026-12-23): receptsidan R-50 till R-62
+
+Se `tasks/receptsidan-r50-plan.md`.

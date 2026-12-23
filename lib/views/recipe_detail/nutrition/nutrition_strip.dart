@@ -5,11 +5,10 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/nutrition_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/nutrition/nutrition_format.dart';
-import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 
-/// One thin line of kcal, protein, carbohydrates and fat with an arrow to the
-/// full values. Shown only when the user turned the setting on; hidden while
+/// One thin line of kcal, protein, carbohydrates and fat that opens the full
+/// values. Shown only when the user turned the setting on; hidden while
 /// nothing could be counted.
 class NutritionStrip extends StatelessWidget {
   const NutritionStrip({
@@ -22,6 +21,17 @@ class NutritionStrip extends StatelessWidget {
 
   /// Opens the nutrition sheet.
   final VoidCallback onTap;
+
+  /// Whether there is anything to draw: the figures, or the line saying they
+  /// are not reliable.
+  static bool draws(NutritionViewModel viewModel) {
+    final summary = viewModel.summary;
+    if (summary == null ||
+        summary.countableLines == 0 && !summary.tooMuchNotIncluded) {
+      return false;
+    }
+    return !summary.isReliable || viewModel.stripValues != null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -57,23 +67,17 @@ class NutritionStrip extends StatelessWidget {
             constraints: const BoxConstraints(
               minHeight: AppDimensions.minTouchTarget,
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    // Said first, so a narrow screen never cuts it off.
-                    viewModel.stripBasis == NutritionBasis.wholeRecipe
-                        ? '${context.l10n.nutritionBasisWhole} · $line'
-                        : line,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: cs.onSurface,
-                    ),
-                  ),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                // Said first, so a narrow screen never cuts it off.
+                viewModel.stripBasis == NutritionBasis.wholeRecipe
+                    ? '${context.l10n.nutritionBasisWhole} · $line'
+                    : line,
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: cs.onSurfaceVariant,
                 ),
-                const ButleryChevron(),
-              ],
+              ),
             ),
           ),
         ),
@@ -112,12 +116,11 @@ class _UnreliableStrip extends StatelessWidget {
                 Expanded(
                   child: Text(
                     l10n.nutritionStripUnreliable,
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: cs.onSurface,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: cs.onSurfaceVariant,
                     ),
                   ),
                 ),
-                const ButleryChevron(),
               ],
             ),
           ),

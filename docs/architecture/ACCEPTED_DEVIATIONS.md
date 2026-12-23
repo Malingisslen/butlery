@@ -8992,3 +8992,18 @@ SUPERSEDES, in the BUT-2642 entry of 2026-12-22, "Who can read it", "Not done" a
 **Not closed yet.** `firestore.rules` still lets a member read the recipe itself, because the app that is out reads nothing else. That limb goes after the next app version, so BUT-2651 stays open.
 
 **Household readers** of a dish or a shared collection read the recipe whole, as the del 3a and 3b lines say.
+## SUPERSEDES the full disclaimer on the recipe page head (Malin 2026-12-22, R-61 and R-62)
+
+- Retires, in the "Om receptet" sheet entry (Malin 2026-12-20), "the page carries it only under the
+  head rows", and, in the entry after it (2026-12-21), "The page carries the disclaimer once, under
+  whichever head rows show".
+- Source: Malin 2026-12-22 23.21 on the picture `designglidning/svar-recept-topp-klar.png`, rows R-61
+  and R-62 in `docs/loften/receptsidan.md`.
+- Where the head rows can open the sheet (`RecipeAllergenRow.onOpenAssessment`; both recipe page
+  layouts pass `RecipeAboutScope.reveal`), the page shows "Automatiskt bedömt, läs förpackningen" once
+  in place of the full disclaimer: in the red row, else in the "Ej kontrollerat" row, else, with choice
+  rows only, in a line of its own (`RecipeAllergenRow.noteKey`). The row that holds it opens the sheet.
+- The sheet always carries the full disclaimer while allergens are shown on recipe pages, so it is one
+  tap away wherever a head row shows. Without `onOpenAssessment` the full disclaimer stays on the page.
+- "Innehåller …", "Ej kontrollerat: …" and "Blir … om du väljer …" are shown under the same conditions
+  as before. The picture shows a red row only; the note's place without one is a default taken.

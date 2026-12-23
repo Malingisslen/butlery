@@ -153,9 +153,8 @@ void main() {
 
     await _tap(tester, offer);
 
-    expect(find.text('havregrädde'), findsOneWidget);
-    expect(find.text('grädde'), findsNothing);
-    expect(find.text('1 ½ dl'), findsOneWidget);
+    expect(find.textContaining('1 ½ dl havregrädde'), findsOneWidget);
+    expect(find.textContaining(' grädde'), findsNothing);
     expect(offer, findsNothing);
     expect(_service.stored.ingredients[1], '1 ½ dl havregrädde');
     expect(_service.saveCalls, 1);
@@ -167,12 +166,11 @@ void main() {
     for (var i = 0; i < 4; i++) {
       await _tap(tester, find.byIcon(ButleryIcons.plus));
     }
-    expect(find.text('4 dl'), findsOneWidget);
+    expect(find.textContaining('4 dl grädde'), findsOneWidget);
 
     await _tap(tester, offer);
 
-    expect(find.text('havregrädde'), findsOneWidget);
-    expect(find.text('3 dl'), findsOneWidget);
+    expect(find.textContaining('3 dl havregrädde'), findsOneWidget);
     expect(offer, findsNothing);
     expect(_service.stored.ingredients[1], '1 ½ dl havregrädde');
   });
@@ -180,13 +178,12 @@ void main() {
   testWidgets('Ångra shows the old line again', (tester) async {
     await _pump(tester);
     await _tap(tester, offer);
-    expect(find.text('havregrädde'), findsOneWidget);
+    expect(find.textContaining('havregrädde'), findsOneWidget);
 
     await _tap(tester, find.text('Ångra'));
 
-    expect(find.text('grädde'), findsOneWidget);
-    expect(find.text('havregrädde'), findsNothing);
-    expect(find.text('2 dl'), findsOneWidget);
+    expect(find.textContaining('2 dl grädde'), findsOneWidget);
+    expect(find.textContaining('1 ½ dl havregrädde'), findsNothing);
     expect(offer, findsOneWidget);
   });
 }

@@ -19,7 +19,8 @@
 library;
 
 import 'package:butlery/views/recipe_detail/recipe_detail_shared_widgets.dart';
-import 'package:butlery/widgets/recipe/recipe_source_card.dart';
+import 'package:butlery/widgets/recipe/recipe_source_link.dart';
+import 'package:butlery/widgets/common/butlery_tap_target.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,7 +66,7 @@ void main() {
   }
 
   group('source row', () {
-    testWidgets('a real https URL is the source card, named by its site', (
+    testWidgets('a real https URL is the source link, named by its site', (
       tester,
     ) async {
       await pumpSource(
@@ -74,12 +75,18 @@ void main() {
         sourceAuthor: 'Anna Berg',
       );
 
-      expect(find.byType(RecipeSourceCard), findsOneWidget);
-      // The card names the SITE: the path and the www. are gone.
-      expect(find.text('Hämtat från ica.se'), findsOneWidget);
+      expect(find.byType(RecipeSourceLink), findsOneWidget);
+      // The line names the SITE: the path and the www. are gone.
+      expect(find.text('Från ica.se'), findsOneWidget);
       expect(find.textContaining('/recept/'), findsNothing);
-      expect(find.text('Öppna originalet'), findsOneWidget);
-      expect(find.text('Av Anna Berg'), findsOneWidget);
+      // The author is read out, not drawn (R-59).
+      expect(find.textContaining('Anna Berg'), findsNothing);
+      expect(
+        tester
+            .widget<ButleryTapTarget>(find.byKey(RecipeSourceLink.linkKey))
+            .semanticLabel,
+        contains('Anna Berg'),
+      );
     });
 
     testWidgets('a javascript: source is NOT a link', (tester) async {
@@ -88,7 +95,7 @@ void main() {
       await pumpSource(tester, 'javascript:alert(1)');
 
       expect(renderedAsLink(tester), isFalse);
-      expect(find.byType(RecipeSourceCard), findsNothing);
+      expect(find.byType(RecipeSourceLink), findsNothing);
       expect(find.text('javascript:alert(1)'), findsOneWidget);
     });
 
@@ -100,7 +107,7 @@ void main() {
       await pumpSource(tester, 'Butlery recipe collection');
 
       expect(renderedAsLink(tester), isFalse);
-      expect(find.byType(RecipeSourceCard), findsNothing);
+      expect(find.byType(RecipeSourceLink), findsNothing);
       expect(find.text('Butlery recipe collection'), findsOneWidget);
     });
 

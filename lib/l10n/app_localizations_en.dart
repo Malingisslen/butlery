@@ -1156,17 +1156,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeCookedToday => 'Mark as cooked';
 
   @override
-  String recipeCookedCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Cooked $count times',
-      one: 'Cooked once',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String recipePartFrom(String title) {
     return 'from $title';
   }
@@ -14269,9 +14258,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get ingredientSearchTitle => 'Search by ingredients';
-
-  @override
   String get ingredientSearchHint => 'add …';
 
   @override
@@ -17588,6 +17574,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hemTonight => 'Tonight';
+
+  @override
+  String get hemEmptyArchiveBody => 'Ready-made recipes to save';
+
+  @override
+  String get hemSortedRandom => 'Random order';
+
+  @override
+  String hemSortedBy(String sort) {
+    return 'Sorted by $sort';
+  }
 
   @override
   String hemLibraryHeading(int count) {
@@ -23019,22 +23016,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeMenuShoppingList => 'Shopping list';
 
   @override
-  String recipeLastCookedMeta(String date) {
-    return 'Last cooked $date';
-  }
-
-  @override
-  String cookHistoryRecipeSummary(int count, String date) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count times',
-      one: 'Once',
-    );
-    return '$_temp0 · last $date';
-  }
-
-  @override
   String cookHistoryEventRated(String date, String rating) {
     return '$date · rating $rating';
   }
@@ -24499,6 +24480,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get recipeAllergenRowNote =>
+      'Assessed automatically, read the packaging';
+
+  @override
   String get a11yRecipeAllergenRowOpen => 'Show the allergen assessment';
 
   @override
@@ -25915,4 +25900,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get a11yOpenVideoOnYoutube => 'Open the video on YouTube';
+
+  @override
+  String recipeCookedTimesShort(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cooked $count×',
+      one: 'Cooked once',
+    );
+    return '$_temp0';
+  }
 }

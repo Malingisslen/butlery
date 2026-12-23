@@ -12,10 +12,10 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/recipe/recipe_choice_reading.dart';
 import 'package:butlery/widgets/common/butlery_control_focus.dart';
-import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart'
     show ButleryChevron;
 import 'package:butlery/widgets/common/press_fill.dart';
@@ -158,9 +158,15 @@ class _RecipeAboutSectionState extends State<RecipeAboutSection> {
       return const SizedBox.shrink();
     }
     _scope = RecipeAboutScope.maybeOf(context)?.._open = _openSheet;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [const ButleryDivider(), _row(context)],
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppDimensions.space16,
+        vertical: AppDimensions.space4,
+      ),
+      child: ButleryCardSurface(
+        clipBehavior: Clip.antiAlias,
+        child: _row(context),
+      ),
     );
   }
 

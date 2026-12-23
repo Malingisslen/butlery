@@ -1,6 +1,5 @@
-/// BUT-2311 / B-04: a recipe page without a photo is a typographic head on
-/// paper with "Lägg till foto" for whoever can edit it; a recipe with a photo
-/// keeps the ring behind the header icons.
+/// BUT-2311 / R-58: a recipe page without a photo has a dark head with "Lägg till foto" for whoever can edit it; a recipe with a photo
+/// keeps the ring behind the header icons, as does one without.
 library;
 
 import 'dart:async';
@@ -34,6 +33,7 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/recipe/recipe_about_sheet.dart';
 import 'package:butlery/widgets/recipe/recipe_allergen_row.dart';
 import 'package:butlery/widgets/recipe/recipe_add_photo_row.dart';
+import 'package:butlery/widgets/recipe/recipe_hero_header.dart';
 import 'package:butlery/widgets/tagging/allergen_status_badge.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
@@ -185,7 +185,7 @@ void main() {
         .color;
   }
 
-  testWidgets('no photo, own recipe: typographic head and the add-photo row', (
+  testWidgets('no photo, own recipe: the dark head and the add-photo row', (
     tester,
   ) async {
     final recipe = RecipeFactory.build(
@@ -197,21 +197,24 @@ void main() {
     );
     await pump(tester, recipe);
 
-    expect(find.byKey(const ValueKey('recipe-detail-brand-line')), findsOne);
-    expect(find.text('MIDDAG'), findsOneWidget);
-    final title = tester.widget<Text>(find.text('Krämig svamppasta'));
-    expect(title.style!.fontSize, 26);
-    expect(title.style!.fontWeight, FontWeight.w700);
-    expect(find.byType(RecipeAddPhotoRow), findsOneWidget);
-    expect(ringColor(tester), Colors.transparent);
-
-    // The row stands first in the body, above the typographic head, and
-    // spans the content width.
-    final row = tester.getRect(find.byType(RecipeAddPhotoRow));
-    final brand = tester.getRect(
-      find.byKey(const ValueKey('recipe-detail-brand-line')),
+    expect(find.byKey(RecipeHeroHeader.areaKey), findsOneWidget);
+    final head = find.byType(RecipeHeroHeader);
+    expect(
+      find.descendant(of: head, matching: find.text('MIDDAG')),
+      findsOneWidget,
     );
-    expect(row.bottom, lessThanOrEqualTo(brand.top));
+    final title = tester.widget<Text>(
+      find.descendant(of: head, matching: find.text('Krämig svamppasta')),
+    );
+    expect(title.style!.color, AppTheme.lightTheme.colorScheme.onPrimary);
+    expect(find.byType(RecipeAddPhotoRow), findsOneWidget);
+    expect(ringColor(tester), isNot(Colors.transparent));
+
+    // The row stands first in the body, under the head, and spans the content
+    // width.
+    final row = tester.getRect(find.byType(RecipeAddPhotoRow));
+    final area = tester.getRect(find.byKey(RecipeHeroHeader.areaKey));
+    expect(row.top, greaterThanOrEqualTo(area.bottom));
     expect(row.width, greaterThan(300));
     expect(row.height, greaterThanOrEqualTo(48));
     expect(find.text(AppLocalizationsSv().recipeAddPhoto), findsOneWidget);
@@ -266,7 +269,7 @@ void main() {
     );
     await pump(tester, recipe, size: const Size(1100, 900));
 
-    expect(find.byKey(const ValueKey('recipe-detail-brand-line')), findsOne);
+    expect(find.byKey(RecipeHeroHeader.areaKey), findsOneWidget);
     expect(find.byType(RecipeAddPhotoRow), findsOneWidget);
   });
 
@@ -281,7 +284,7 @@ void main() {
     );
     await pump(tester, recipe, readOnly: true);
 
-    expect(find.byKey(const ValueKey('recipe-detail-brand-line')), findsOne);
+    expect(find.byKey(RecipeHeroHeader.areaKey), findsOneWidget);
     expect(find.byType(RecipeAddPhotoRow), findsNothing);
   });
 
@@ -296,11 +299,11 @@ void main() {
     );
     await pump(tester, recipe);
 
-    expect(find.byKey(const ValueKey('recipe-detail-brand-line')), findsOne);
+    expect(find.byKey(RecipeHeroHeader.areaKey), findsOneWidget);
     expect(find.byType(RecipeAddPhotoRow), findsNothing);
   });
 
-  testWidgets('with a photo: no brand line, no chip, visible rings', (
+  testWidgets('with a photo: no dark area, no chip, visible rings', (
     tester,
   ) async {
     final recipe = RecipeFactory.build(
@@ -311,10 +314,7 @@ void main() {
     );
     await pump(tester, recipe);
 
-    expect(
-      find.byKey(const ValueKey('recipe-detail-brand-line')),
-      findsNothing,
-    );
+    expect(find.byKey(RecipeHeroHeader.areaKey), findsNothing);
     expect(find.byType(RecipeAddPhotoRow), findsNothing);
     expect(ringColor(tester), isNot(Colors.transparent));
   });
@@ -451,7 +451,8 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
-      expect(find.text('Otaggad'), findsOneWidget);
+      // The head's title and the collapsed bar's both carry it.
+      expect(find.text('Otaggad'), findsWidgets);
       expect(
         find.descendant(
           of: find.byType(RecipeAllergenRow),

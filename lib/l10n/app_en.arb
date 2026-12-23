@@ -801,14 +801,6 @@
   "recipePortionSingular": "serving",
   "recipePortionsPlural": "servings",
   "recipeCookedToday": "Mark as cooked",
-  "recipeCookedCount": "{count, plural, =1{Cooked once} other{Cooked {count} times}}",
-  "@recipeCookedCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "recipePartFrom": "from {title}",
   "@recipePartFrom": {
     "description": "Under the heading of a recipe baked into a dish (BUT-2519): which recipe it came from.",
@@ -9516,7 +9508,6 @@
       }
     }
   },
-  "ingredientSearchTitle": "Search by ingredients",
   "ingredientSearchHint": "add …",
   "ingredientSearchButton": "Search recipes",
   "ingredientSearchChip": "By ingredients",
@@ -12694,6 +12685,15 @@
   "hemTonight": "Tonight",
   "@hemTonight": {
     "description": "HEM-HERO: Hem. Label of the hero card when today's dinner slot is filled."
+  },
+  "hemEmptyArchiveBody": "Ready-made recipes to save",
+  "@hemEmptyArchiveBody": {"description": "Empty Hem: the row to Butlery's archive"},
+  "hemSortedRandom": "Random order",
+  "@hemSortedRandom": {"description": "Under Dina recept on Hem when shuffled"},
+  "hemSortedBy": "Sorted by {sort}",
+  "@hemSortedBy": {
+    "description": "Under Dina recept on Hem: the chosen sorting",
+    "placeholders": {"sort": {"type": "String"}}
   },
   "hemLibraryHeading": "Your recipes · {count}",
   "@hemLibraryHeading": {
@@ -18942,24 +18942,6 @@
   "@recipeMenuShoppingList": {
     "description": "Short label under the icon of the shopping-list button in the recipe menu."
   },
-  "recipeLastCookedMeta": "Last cooked {date}",
-  "@recipeLastCookedMeta": {
-    "description": "Grey meta line under the fact pills on a recipe: when it was last cooked.",
-    "placeholders": {
-      "date": {"type": "String"}
-    }
-  },
-  "cookHistoryRecipeSummary": "{count, plural, =1{Once} other{{count} times}} · last {date}",
-  "@cookHistoryRecipeSummary": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "date": {
-        "type": "String"
-      }
-    }
-  },
   "cookHistoryEventRated": "{date} · rating {rating}",
   "@cookHistoryEventRated": {
     "placeholders": {
@@ -20575,6 +20557,10 @@
       }
     }
   },
+  "recipeAllergenRowNote": "Assessed automatically, read the packaging",
+  "@recipeAllergenRowNote": {
+    "description": "Malin 2026-12-22: the short note under the first allergen line at the head of the recipe page. The line opens the sheet that holds the full allergenDisclaimer."
+  },
   "a11yRecipeAllergenRowOpen": "Show the allergen assessment",
   "@a11yRecipeAllergenRowOpen": {
     "description": "Spår B 3c: screen-reader action on the allergen row. Opens About the recipe."
@@ -21625,5 +21611,10 @@
   "recipeSourceOpenVideo": "Open the video",
   "@recipeSourceOpenVideo": {"description": "Button on the source card of a recipe read from a YouTube video"},
   "a11yOpenVideoOnYoutube": "Open the video on YouTube",
-  "@a11yOpenVideoOnYoutube": {"description": "What a screen reader says for the YouTube logo, which is a link"}
+  "@a11yOpenVideoOnYoutube": {"description": "What a screen reader says for the YouTube logo, which is a link"},
+  "recipeCookedTimesShort": "{count, plural, =1{Cooked once} other{Cooked {count}×}}",
+  "@recipeCookedTimesShort": {
+    "description": "Short cooked count beside the recipe facts",
+    "placeholders": {"count": {"type": "int"}}
+  }
 }

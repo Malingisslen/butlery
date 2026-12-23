@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/services/search_service.dart';
 import 'package:butlery/viewmodels/recipe_list_viewmodel.dart';
 import 'package:butlery/views/mina_recept/filter_chip_helpers.dart';
 import 'package:butlery/widgets/common/search_filter/quick_filter_chips.dart';
@@ -111,5 +112,24 @@ void main() {
     final lead = tester.getTopLeft(find.byKey(const Key('lead'))).dx;
     final alla = tester.getTopLeft(find.text('Alla')).dx;
     expect(lead, lessThan(alla));
+  });
+
+  group('MinaReceptSortChip (HM-23)', () {
+    testWidgets('shows the chosen sorting, and says it to a screen reader', (
+      tester,
+    ) async {
+      final vm = _VM();
+      when(() => vm.sortCriteria).thenReturn(SortCriteria.lastCooked);
+      when(() => vm.sortAscending).thenReturn(false);
+
+      await tester.pumpWidget(_host(MinaReceptSortChip(viewModel: vm)));
+
+      expect(find.text('Senast lagad'), findsOneWidget);
+      expect(find.text('Sortera'), findsNothing);
+      expect(
+        find.bySemanticsLabel(RegExp(r'^Sortera: Senast lagad')),
+        findsOneWidget,
+      );
+    });
   });
 }

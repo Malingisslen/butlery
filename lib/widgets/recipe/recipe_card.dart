@@ -5,6 +5,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
+import 'package:butlery/theme/app_shadows.dart';
 import 'package:butlery/widgets/common/butlery_control_focus.dart';
 import 'package:butlery/widgets/common/hoverable_card.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
@@ -55,8 +56,13 @@ class RecipeCard extends StatelessWidget {
   /// allergen or diet filter kept the recipe only with a choice (BUT-2483).
   final String? choiceNote;
 
+  /// Hem's card (HM-26 to HM-29): white with a soft shadow, time and rating
+  /// as pills, a lettered plate where the photo is missing.
+  final bool onHome;
+
   const RecipeCard({
     super.key,
+    this.onHome = false,
     required this.recipe,
     this.onTap,
     this.onLongPress,
@@ -77,6 +83,10 @@ class RecipeCard extends StatelessWidget {
 
   static const double _rowMinHeight = 64;
   static const double _thumbnailSize = 48;
+  static const double _homeThumbnailSize = 64;
+  static const double _homePhotoAspectRatio = 10 / 7;
+
+  double get _thumbSize => onHome ? _homeThumbnailSize : _thumbnailSize;
 
   static const double _gridPhotoAspectRatio = 16 / 9;
 
@@ -87,7 +97,11 @@ class RecipeCard extends StatelessWidget {
     final grid = style == RecipeCardStyle.grid;
     final rest = _restDecoration(context, grid: grid);
     final radius = BorderRadius.circular(
-      grid || isSelected ? AppDimensions.radiusCard : 0,
+      onHome
+          ? AppDimensions.radiusHemCard
+          : grid || isSelected
+          ? AppDimensions.radiusCard
+          : 0,
     );
 
     return RepaintBoundary(
@@ -135,10 +149,17 @@ class RecipeCard extends StatelessWidget {
   /// and onSurface is text.primary: ink on light, paper on dark.
   BoxDecoration _restDecoration(BuildContext context, {required bool grid}) {
     final cs = Theme.of(context).colorScheme;
+    if (onHome && !isSelected) {
+      return BoxDecoration(
+        color: context.modeColors.surfaceCard,
+        borderRadius: BorderRadius.circular(AppDimensions.radiusHemCard),
+        boxShadow: AppShadows.card(context),
+      );
+    }
     if (isSelected) {
       return ButleryOutlinedBox.decoration(
         color: cs.surfaceContainerHighest,
-        radius: AppDimensions.radiusCard,
+        radius: onHome ? AppDimensions.radiusHemCard : AppDimensions.radiusCard,
         borderColor: cs.onSurface,
         borderWidth: AppDimensions.borderWidthOutlinedEdge,
       );
@@ -158,7 +179,12 @@ class RecipeCard extends StatelessWidget {
       // row, so nothing here is the slack.
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (_hasPhoto)
+        if (onHome)
+          AspectRatio(
+            aspectRatio: _homePhotoAspectRatio,
+            child: _hasPhoto ? _buildPhoto(context) : _buildHomePlate(),
+          )
+        else if (_hasPhoto)
           AspectRatio(
             aspectRatio: _gridPhotoAspectRatio,
             child: _buildPhoto(context),
@@ -176,7 +202,7 @@ class RecipeCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (!_hasPhoto) ...[
+              if (!_hasPhoto && !onHome) ...[
                 const SizedBox(height: AppDimensions.space4),
                 _buildInitialPlate(),
                 const SizedBox(height: AppDimensions.space8),
@@ -210,18 +236,22 @@ class RecipeCard extends StatelessWidget {
           children: [
             if (showImage) ...[
               SizedBox(
-                width: _thumbnailSize,
-                height: _thumbnailSize,
+                width: _thumbSize,
+                height: _thumbSize,
                 child: Center(
-                  child: _hasPhoto
+                  child: _hasPhoto || onHome
                       ? SizedBox(
-                          width: _thumbnailSize,
-                          height: _thumbnailSize,
+                          width: _thumbSize,
+                          height: _thumbSize,
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(
-                              AppDimensions.radiusControl,
+                              onHome
+                                  ? AppDimensions.radiusCard
+                                  : AppDimensions.radiusControl,
                             ),
-                            child: _buildPhoto(context),
+                            child: _hasPhoto
+                                ? _buildPhoto(context)
+                                : _buildHomePlate(),
                           ),
                         )
                       : _buildInitialPlate(),
@@ -283,6 +313,11 @@ class RecipeCard extends StatelessWidget {
     );
   }
 
+  Widget _buildHomePlate() => RecipeInitialPlate(
+    title: recipe.title,
+    letterSize: _homeThumbnailSize * 0.5,
+  );
+
   Widget _buildInitialPlate() {
     return SizedBox(
       width: _initialPlateSize,
@@ -324,6 +359,7 @@ class RecipeCard extends StatelessWidget {
   /// rating a star and a data marker in text.accent (saffranshierarkin
   /// punkt 4), not a badge.
   Widget _buildMetadataRow(BuildContext context) {
+    if (onHome) return _buildPills(context);
     final brightness = Theme.of(context).brightness;
     final parts = <String>[
       if (showMealType && recipe.mealType.isNotEmpty) recipe.mealType,
@@ -394,6 +430,57 @@ class RecipeCard extends StatelessWidget {
     );
   }
 
+  /// HM-27: time and rating as two small green pills.
+  Widget _buildPills(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final rating = _rating(context);
+    Widget pill(Widget child) => Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppDimensions.space8,
+        vertical: AppDimensions.space4,
+      ),
+      decoration: BoxDecoration(
+        color: isSelected ? cs.surface : cs.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
+      ),
+      child: child,
+    );
+    final style = AppTextStyles.captionText.copyWith(color: cs.onSurface);
+    return Wrap(
+      spacing: AppDimensions.space4,
+      runSpacing: AppDimensions.space4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (showMealType && recipe.mealType.isNotEmpty)
+          pill(Text(recipe.mealType, style: style)),
+        if (recipe.timeMinutes case final minutes? when minutes > 0)
+          pill(
+            Text(TimeFormatUtils.formatCookingTime(minutes), style: style),
+          ),
+        if (rating != null)
+          Semantics(
+            label: rating.semantics,
+            excludeSemantics: true,
+            child: pill(
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ButleryIcon(
+                    ButleryIcons.star,
+                    size: AppDimensions.ratingStarSize,
+                    color: context.modeColors.starGold,
+                  ),
+                  const SizedBox(width: AppDimensions.space4),
+                  Text(rating.value, style: style),
+                ],
+              ),
+            ),
+          ),
+        if (matchPercent != null) _buildMatchBadge(context, matchPercent!),
+      ],
+    );
+  }
+
   /// The card's one rating number: the household's verdict, else the
   /// user's own, else the Butlery-betyget pool once it clears its floor,
   /// else the public aggregate. Null when there is none.
@@ -450,7 +537,9 @@ class RecipeCard extends StatelessWidget {
   /// Whether the recipe has any metadata to display.
   bool get _hasAnyMetadata {
     if (showMealType && recipe.mealType.isNotEmpty) return true;
-    if (recipe.portions != null && recipe.portions! > 0) return true;
+    if (!onHome && recipe.portions != null && recipe.portions! > 0) {
+      return true;
+    }
     if (recipe.timeMinutes != null && recipe.timeMinutes! > 0) return true;
     if (matchPercent != null) return true;
     return _hasAnyRating;
