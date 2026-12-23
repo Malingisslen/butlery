@@ -145,9 +145,11 @@ mixin RecipeBackwardCompatibilityMixin on ChangeNotifier {
   /// Stores text as-is during editing — preprocessing (approximation removal,
   /// range collapsing, etc.) is deferred to the import pipeline only.
   void updateIngredient(int index, String value) {
+    final status = state.portionAmountsStatus;
     state.ingredientsManager.updateAt(index, value);
     // Any edit settles the line: the user has now seen and filled it.
-    if (state.ingredientSectionState.clearLineUnread(index)) notifyListeners();
+    final settled = state.ingredientSectionState.clearLineUnread(index);
+    if (settled || state.portionAmountsStatus != status) notifyListeners();
   }
 
   /// Add new ingredient (respects max limit)
@@ -364,29 +366,6 @@ mixin RecipeBackwardCompatibilityMixin on ChangeNotifier {
   /// Function getter for removing tag
   Function(int) get removeTagFunc =>
       (int index) => removeTag(index);
-
-  /// Apply portion scaling — updates ingredient controllers and portions in state.
-  void scaleIngredientsToPortions(
-    int newPortions,
-    List<String> scaledIngredients,
-  ) {
-    state.setPortions(newPortions);
-
-    final controllers = state.ingredientsManager.controllers;
-    int scaledIndex = 0;
-    for (
-      int i = 0;
-      i < controllers.length && scaledIndex < scaledIngredients.length;
-      i++
-    ) {
-      if (controllers[i].text.trim().isNotEmpty) {
-        state.ingredientsManager.updateAt(i, scaledIngredients[scaledIndex]);
-        scaledIndex++;
-      }
-    }
-
-    notifyListeners();
-  }
 
   /// Show image picker dialog - must be implemented by class
   Future<void> showImagePickerDialog(BuildContext context);

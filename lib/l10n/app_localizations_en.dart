@@ -818,6 +818,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeCookingTime => 'Cooking time';
 
   @override
+  String recipeAmountsAreFor(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count servings',
+      one: '1 serving',
+    );
+    return 'The amounts are for $_temp0.';
+  }
+
+  @override
+  String recipeAmountsRecalculate(int count) {
+    return 'Recalculate to $count';
+  }
+
+  @override
+  String recipeAmountsRecalculated(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count servings',
+      one: '1 serving',
+    );
+    return 'Amounts recalculated to $_temp0.';
+  }
+
+  @override
   String get recipePortions => 'Servings';
 
   @override
