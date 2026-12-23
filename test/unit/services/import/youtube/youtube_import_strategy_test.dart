@@ -68,13 +68,11 @@ class _Llm extends Fake implements LlmEnhancementService {
   ImportResultV2? answer;
   Object? error;
 
-  // Only the page-text call is faked: the spoken one would throw.
   @override
-  Future<ImportResultV2> extractFromPageText(
+  Future<ImportResultV2> extractFromPostText(
     String pageText,
-    String url, {
-    int currentTier = 3,
-  }) async {
+    String url,
+  ) async {
     asked.add((pageText, url));
     if (error case final e?) throw e;
     return answer!;
@@ -241,7 +239,7 @@ void main() {
         );
         expect((await asked()).usedLlm, isFalse);
 
-        llm.answer = _aiFound(_recipe(steps: const []));
+        llm.answer = _aiFound(_recipe(ingredients: const ['300 g pasta']));
         final half = await asked();
         expect(half.usedLlm, isTrue, reason: 'the call was paid for');
         expect(half.thumbnailUrl, isNull);
@@ -251,6 +249,15 @@ void main() {
         await asked();
       },
     );
+
+    test('an AI answer with ingredients and no steps is a recipe', () async {
+      describe(_loose);
+      llm.answer = _aiFound(_recipe(steps: const []));
+      final found = await strategy().importV2(_watch) as ImportSuccess;
+      expect(found.recipe.ingredients, hasLength(2));
+      expect(found.recipe.instructions, isEmpty);
+      expect(found.method, 'description-llm');
+    });
 
     test('a text AI did not read says why', () async {
       videos.answer = const YouTubeVideoText(
@@ -350,6 +357,7 @@ void main() {
       'Krämig pasta',
     );
     expect(YouTubeImportStrategy.titleOf('#pannkakor'), 'pannkakor');
+    expect(YouTubeImportStrategy.titleOf('🍝 Krämig pasta 😋'), 'Krämig pasta');
   });
 
   group('the other answers', () {

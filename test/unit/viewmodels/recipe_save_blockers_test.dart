@@ -25,6 +25,7 @@ List<RecipeSaveBlocker> _blockers({
   List<String> steps = const ['Koka.'],
   String description = '',
   bool consistent = true,
+  bool stepsOptional = false,
 }) => recipeSaveBlockers(
   title: title,
   description: description,
@@ -35,6 +36,7 @@ List<RecipeSaveBlocker> _blockers({
   ingredientCleanCheck: _flagsFan,
   stepCleanCheck: _flagsFan,
   bookkeepingConsistent: () => consistent,
+  stepsOptional: stepsOptional,
 );
 
 void main() {
@@ -60,6 +62,14 @@ void main() {
       ]);
       expect(_blockers(steps: const ['Sätt på fan.']), [
         const RecipeSaveBlocker.stepNotAllowed(0),
+      ]);
+    });
+
+    test('a recipe that came without steps needs none, but a step typed there '
+        'is still checked (BUT-2609)', () {
+      expect(_blockers(steps: const [''], stepsOptional: true), isEmpty);
+      expect(_blockers(steps: ['x' * 501], stepsOptional: true), [
+        const RecipeSaveBlocker.stepTooLong(0),
       ]);
     });
 
@@ -171,6 +181,35 @@ void main() {
         null,
       ),
     };
+
+    test('a recipe opened without steps saves without them, a new one does '
+        'not (BUT-2609)', () {
+      final recipe = RecipeFactory.createPersonal(
+        title: 'Soppa',
+        description: '',
+        ingredients: const ['1 lök', '1 dl grädde'],
+        instructions: const [],
+        mealType: 'Middag',
+      );
+      for (final isTemplate in [true, false]) {
+        final state = RecipeFormState(
+          initialRecipe: recipe,
+          isTemplate: isTemplate,
+        );
+        addTearDown(state.dispose);
+        expect(state.saveBlockers, isEmpty, reason: 'template: $isTemplate');
+        expect(state.createRecipe().instructions, isEmpty);
+      }
+
+      final written = RecipeFormState();
+      addTearDown(written.dispose);
+      expect(written.saveBlockers, contains(RecipeSaveBlocker.instructions));
+
+      final emptied = stateWith();
+      addTearDown(emptied.dispose);
+      emptied.instructionsManager.updateItems(['']);
+      expect(emptied.saveBlockers, contains(RecipeSaveBlocker.instructions));
+    });
 
     test('an imported description is clipped, a saved one is not', () {
       final recipe = RecipeFactory.createPersonal(

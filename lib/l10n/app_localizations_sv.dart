@@ -24354,6 +24354,15 @@ class AppLocalizationsSv extends AppLocalizations {
       'Inget i dina recept matchade önskemålet. Här är andra förslag.';
 
   @override
+  String weeklyMealEmptyWishUnclear(String phrase) {
+    return 'Vi är osäkra på ”$phrase”. Skriv till exempel ”fisk utan räkor” eller ”räkor nej tack”.';
+  }
+
+  @override
+  String get weeklyMealEmptyWishNone =>
+      'Inget i dina recept passar önskemålet.';
+
+  @override
   String get weeklyMealEmptyLunchbox => 'Matlåda från kylen eller frysen';
 
   @override

@@ -32,7 +32,11 @@ Recipe wishRecipe(
           core: base.core.copyWith(
             tagResult: TagResult(
               tags: tags,
-              allergenStatus: {'nötter': ?nuts, 'trädnötter': ?nuts},
+              allergenStatus: {
+                'nötter': ?nuts,
+                'trädnötter': ?nuts,
+                'kräftdjur': TriState.free,
+              },
               dietaryStatus: {'vegetarisk': ?vegetarian},
               coverage: 1.0,
               generatedAt: DateTime(2026),

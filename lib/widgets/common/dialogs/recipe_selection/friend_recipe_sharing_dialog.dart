@@ -1,6 +1,7 @@
 // lib/widgets/common/dialogs/recipe_selection/friend_recipe_sharing_dialog.dart
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/search_unclear_text.dart';
 import 'package:butlery/widgets/common/dialogs/recipe_selection/recipe_share_list_item.dart';
 import 'package:butlery/widgets/common/dialogs/recipe_selection/recipe_share_info_bar.dart';
 import 'package:butlery/widgets/common/dialogs/recipe_selection/recipe_share_dialog_frame.dart';
@@ -123,7 +124,10 @@ class FriendRecipeSharingDialog extends StatelessWidget {
                     );
                   },
                 )
-              : StateWidget.noSearchResults(onAction: viewModel.clearSearch),
+              : StateWidget.noSearchResults(
+                  subtitle: searchUnclearText(context, viewModel.searchQuery),
+                  onAction: viewModel.clearSearch,
+                ),
         ),
       ],
     );

@@ -23,7 +23,8 @@ RecipeRowProblem? recipeRowProblem(
 /// [RecipeSaveBlocker.internal] when nothing the user typed is wrong but
 /// [bookkeepingConsistent] says the form's own state disagrees with itself.
 ///
-/// Empty rows are skipped: the save drops them.
+/// Empty rows are skipped: the save drops them. [stepsOptional] is for a
+/// recipe that came without steps, as a post often does.
 List<RecipeSaveBlocker> recipeSaveBlockers({
   required String title,
   required String description,
@@ -34,6 +35,7 @@ List<RecipeSaveBlocker> recipeSaveBlockers({
   required FormFieldValidator<String> ingredientCleanCheck,
   required FormFieldValidator<String> stepCleanCheck,
   required bool Function() bookkeepingConsistent,
+  bool stepsOptional = false,
 }) {
   final blockers = <RecipeSaveBlocker>[
     if (title.trim().isEmpty)
@@ -63,7 +65,8 @@ List<RecipeSaveBlocker> recipeSaveBlockers({
           ),
           null => null,
         },
-    if (!steps.any((s) => s.trim().isNotEmpty)) RecipeSaveBlocker.instructions,
+    if (!stepsOptional && !steps.any((s) => s.trim().isNotEmpty))
+      RecipeSaveBlocker.instructions,
     for (var i = 0; i < steps.length; i++)
       if (steps[i].trim().isNotEmpty)
         ?switch (recipeRowProblem(

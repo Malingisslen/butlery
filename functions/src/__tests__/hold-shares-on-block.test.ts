@@ -35,6 +35,11 @@ function unblock(db: FakeFirestore, blocker: string, blocked: string): void {
   db.docs.delete(`blocks/${blocker}_${blocked}`);
 }
 
+// The app stores a permission as its `ResourcePermission` index.
+const VIEWER = 0;
+const EDITOR = 1;
+const OWNER = 2;
+
 function seedRecipeShare(
   db: FakeFirestore,
   id: string,
@@ -51,7 +56,7 @@ function seedRecipeShare(
   db.seed(`users/${owner}/recipes/r-${id}`, {
     socialData: {
       ownerId: owner,
-      memberPermissions: { [owner]: "admin", [recipient]: "view" },
+      memberPermissions: { [owner]: OWNER, [recipient]: VIEWER },
       grants: { [recipient]: recipientGrants },
     },
   });
@@ -156,6 +161,7 @@ const cases: UnitCase[] = [
       assertEqual((row(db, "s1").blockHeld as FakeDoc)[B], undefined, "held entry removed");
       assertEqual(perms(db, A, "s1"), [A, B].sort().join(","), "B can read the recipe again");
       const social = recipe(db, A, "s1").socialData as FakeDoc;
+      assertEqual((social.memberPermissions as FakeDoc)[B], VIEWER, "as a viewer, not more");
       assertEqual(((social.grants as FakeDoc)[B] as string[]).join(","), "direct", "grant restored");
       assertEqual(db.has("shared_content/m1/members/user-a"), true, "member row restored");
     },
@@ -372,7 +378,7 @@ const cases: UnitCase[] = [
         ...current,
         socialData: {
           ...social,
-          memberPermissions: { ...(social.memberPermissions as FakeDoc), [B]: "edit" },
+          memberPermissions: { ...(social.memberPermissions as FakeDoc), [B]: EDITOR },
           grants: { [B]: ["group:g2"] },
         },
       });
@@ -381,7 +387,7 @@ const cases: UnitCase[] = [
       await releasePair(db.db, A, B, live);
 
       const after = recipe(db, A, "s1").socialData as FakeDoc;
-      assertEqual((after.memberPermissions as FakeDoc)[B], "edit", "newer permission kept");
+      assertEqual((after.memberPermissions as FakeDoc)[B], EDITOR, "newer permission kept");
       assertEqual(((after.grants as FakeDoc)[B] as string[]).join(","), "group:g2,direct", "grants unioned");
     },
   },

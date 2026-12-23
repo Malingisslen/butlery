@@ -1,0 +1,282 @@
+import 'package:butlery/constants/known_ingredients.dart';
+import 'package:butlery/services/search/denied_food.dart';
+import 'package:butlery/services/search/wish_text.dart';
+
+/// The words and the fixed forms `RefusalReader` reads a no by, all folded.
+class RefusalWords {
+  const RefusalWords._();
+
+  static final Set<String> known = {
+    for (final group in const [
+      KnownIngredients.dairy,
+      KnownIngredients.meat,
+      KnownIngredients.seafood,
+      KnownIngredients.vegetables,
+      KnownIngredients.fruits,
+      KnownIngredients.grains,
+      KnownIngredients.bread,
+      KnownIngredients.condiments,
+      KnownIngredients.spices,
+      KnownIngredients.oils,
+    ])
+      for (final name in group) WishText.fold(WishText.plain(name)),
+    'korv',
+    'jast',
+    'svamp',
+    'kryddor',
+    'glass',
+  };
+
+  static final Set<String> stems = {
+    for (final name in known)
+      if (!name.contains(' ') && name.length > 3) DeniedFood.stem(name),
+  };
+
+  static final List<RefusalForm> forms = [
+    for (final no in const [
+      'utan',
+      'inga',
+      'inget',
+      'ingen',
+      'ingenting',
+      'inte',
+      'ej',
+      'slipp',
+      'skippa',
+      'undvik',
+      'minus',
+      'exkl',
+      'exklusive',
+      'without',
+      'no',
+      'utom',
+      'forutom',
+      'hoppa over',
+      'ta bort',
+      'fri fran',
+      'fritt fran',
+      'fria fran',
+      'nej till',
+      'nej tack till',
+      'nej',
+    ])
+      RefusalForm(no.split(' '), plain: true),
+    for (final no in const [
+      'allergisk mot',
+      'allergiska mot',
+      'allergi mot',
+      'intolerant mot',
+      'overkanslig mot',
+      'overkansliga mot',
+      'kanslig mot',
+      'kansliga mot',
+      'overkanslig for',
+      'overkansliga for',
+      'kanslig for',
+      'kansliga for',
+      'tal inte',
+      'tal ej',
+      'ater inte',
+      'ater ej',
+      'ater aldrig',
+      'gillar inte',
+      'vill inte ha',
+      'kan inte ata',
+      'far inte ata',
+      'hatar',
+      'ogillar',
+      'undviker',
+      'slipper',
+      'skippar',
+      'som saknar',
+    ])
+      RefusalForm(no.split(' '), isAboutSomeone: true),
+  ];
+
+  static final List<List<String>> afterForms = [
+    for (final no in const [
+      'nej tack',
+      'nej',
+      'ska inte vara med',
+      'ska inte vara i',
+      'ska inte inga',
+      'far inte vara med',
+      'far inte vara i',
+      'far inte inga',
+      'ar inte ok',
+      'gar bort',
+    ])
+      no.split(' '),
+  ];
+
+  /// After these "med" still belongs to the no: "inget med räkor".
+  static const holders = {'inget', 'ingenting'};
+
+  static const joiners = {'och', 'eller', 'samt'};
+
+  /// "utan ägg och utan mjölk".
+  static const joinedNo = {'utan', 'inga', 'inget', 'ingen', 'inte', 'ej'};
+
+  static const markers = {
+    'men',
+    'garna',
+    'hellre',
+    'helst',
+    'med',
+  };
+
+  static const additions = {'ocksa', 'aven', 'inte', 'dessutom'};
+
+  static const places = {'i', 'pa', 'med', 'till', 'for', 'fran'};
+
+  /// What may end a refusal without changing it.
+  static const endings = {'tack', 'idag', 'ikvall', 'alls', 'snalla'};
+
+  static const diets = ['vegetari', 'vegan', 'vegansk', 'pescetar', 'vego'];
+
+  /// Words that are no food whatever they look like.
+  static const fillers = {
+    'men',
+    'med',
+    'och',
+    'eller',
+    'samt',
+    'ha',
+    'ata',
+    'av',
+    'en',
+    'ett',
+    'for',
+    'som',
+    'till',
+    'pa',
+    'i',
+    'det',
+    'den',
+    'vi',
+    'jag',
+    'mat',
+    'ren',
+    'bar',
+    'mal',
+    'id',
+    'gas',
+  };
+
+  static const noWords = {
+    'utan',
+    'inte',
+    'itne',
+    'inet',
+    'intte',
+    'inge',
+    'igna',
+    'ingna',
+    'na',
+    'naa',
+    'nope',
+    'ej',
+    'aldrig',
+    'inga',
+    'inget',
+    'ingen',
+    'ingenting',
+    'icke',
+    'ikke',
+    'nej',
+    'nix',
+    'noll',
+    'zero',
+    'no',
+    'not',
+    'dont',
+    'without',
+    'free',
+    'bort',
+    'borta',
+    'bortsett',
+    'borttaget',
+    'fri',
+    'fritt',
+    'fria',
+    'sjuk',
+    'sjuka',
+    'illa',
+    'dalig',
+    'daliga',
+    'daligt',
+    'farligt',
+    'farliga',
+    'utslag',
+    'magont',
+    'ont',
+    'varken',
+    'minus',
+    'utom',
+    'forutom',
+    'exkl',
+    'exklusive',
+    'saknar',
+    'saknas',
+    'sallan',
+    'sluta',
+    'stryk',
+    'stopp',
+    'trott',
+    'radd',
+    'avsta',
+    'avstar',
+    'krakas',
+    'kraks',
+    'mindre',
+    'ut',
+    'nog',
+    'uta',
+    'utn',
+    'undantag',
+    'bannlyst',
+    'undanbedes',
+  };
+
+  static const noStarts = [
+    'undvik',
+    'slipp',
+    'skipp',
+    'hoppa',
+    'hatar',
+    'ogilla',
+    'vagra',
+    'avsky',
+    'reager',
+    'uteslut',
+    'utelamn',
+    'exkluder',
+    'forbju',
+  ];
+
+  /// "laktosproblem", "nöthatare".
+  static const noEnds = [
+    'sjuk',
+    'fobi',
+    'besvar',
+    'problem',
+    'reaktion',
+    'hatar',
+    'hatare',
+    'otalig',
+    'forbud',
+    'utslag',
+    'free',
+  ];
+}
+
+class RefusalForm {
+  const RefusalForm(
+    this.words, {
+    this.plain = false,
+    this.isAboutSomeone = false,
+  });
+  final List<String> words;
+  final bool plain;
+  final bool isAboutSomeone;
+}

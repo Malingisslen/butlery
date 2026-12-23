@@ -22,7 +22,7 @@
  *   npx ts-node src/admin/export-llm-samples.ts --project <id> [--mode extract] [--output path/to/output.json]
  *
  * --mode narrows to a single call type ('extract' | 'enhance' | 'spoken' |
- *        'ingredientLines' | 'ocr' | 'shadow'); omitted exports every mode
+ *        'post' | 'ingredientLines' | 'ocr' | 'shadow'); omitted exports every mode
  *        except 'shadow', so prompt mining never mixes in the shadow
  *        comparison's rows. `--mode shadow` exports those rows alone.
  *

@@ -18,6 +18,7 @@ import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
 import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/pipelines/captioned_post.dart';
+import 'package:butlery/services/import/post_text/post_text_cleaner.dart';
 import 'package:butlery/services/import/post_text/recipe_link_finder.dart';
 import 'package:butlery/services/import/post_text/recipe_place_phrases.dart';
 
@@ -180,13 +181,13 @@ abstract class PostCaptionPipeline extends ImportStrategy
     }
 
     // Tier 3: LLM extraction
-    // Page text and not a transcript: a caption is written, not spoken.
-    final llmResult = await _llmService.extractFromPageText(
+    final llmResult = await _llmService.extractFromPostText(
       aiText,
       input,
     );
 
-    if (llmResult is ImportSuccess && _namesIngredients(llmResult.recipe)) {
+    if (llmResult is ImportSuccess &&
+        CaptionRulesReader.namesIngredients(llmResult.recipe)) {
       // BUT-980: persist the post's URL so the detail view can link back to
       // the original. LLM-extracted recipes don't carry source — has to be
       // wired in here on the success path.
@@ -199,6 +200,7 @@ abstract class PostCaptionPipeline extends ImportStrategy
       );
       return ImportSuccess(
         recipe: llmRecipe.copyWith(
+          title: PostTextCleaner.cleanTitle(llmRecipe.title),
           sourceUrl: input,
           sourceArtefact: artefact,
         ),
@@ -287,11 +289,6 @@ abstract class PostCaptionPipeline extends ImportStrategy
     llmCost: (llmUse['llmCost'] as num?)?.toDouble(),
     aiNotRead: notRead,
   );
-
-  /// A post often shows the steps and lists the ingredients only, so an
-  /// answer without steps is still a recipe here.
-  static bool _namesIngredients(Recipe recipe) =>
-      recipe.ingredients.where((i) => i.trim().isNotEmpty).length >= 2;
 
   Future<Recipe?> _recipeAt(
     String url,

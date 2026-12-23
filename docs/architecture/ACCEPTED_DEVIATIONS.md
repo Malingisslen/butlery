@@ -8869,6 +8869,8 @@ SUPERSEDES, in the BUT-2607 entry above, "members see "free from" even when the 
 A suggestion offered after the week was made needs a trusted FREE for the wish's "utan X", also on a recipe with no `tagResult`. That is stricter than `_passesGlobals`, which lets an unlabelled recipe into the generated week (2026-12-04) and stands. A dish the person names (typed search in an empty day, "byt tisdag till pasta") follows only what the wish was to be without, allergens and single ingredients, not its diet or time.
 "Fyll i resten av veckan" draws only recipes the week's wish lets in (`WeekWish.joins`): with something typed only what the wish was to be without binds, with an empty field its diet and time too. An unlabelled recipe passes "utan X" there as in generation, never a diet.
 
+**2026-12-22 — a typed no is a demand (BUT-2628, default taken, awaiting Malin).** `TypedWish` reads the text of an empty day and of every box that uses `RecipeSearchMatcher`. Diet, time and "utan X" typed in the empty day bind there; the week's diet and time only put the dishes that follow them first. An allergen needs a trusted FREE, so a recipe with an unknown verdict does not show for "utan nötter". One exception in the search boxes: a recipe whose own title holds the typed text ("Bullar utan nötter") is found while its verdict is UNKNOWN, never when it is CONTAINS. A search box without a no word searches as before, so "nötfri" there still looks for the text. The search over shared content looks for the whole typed phrase and is unchanged: "utan nötter" there finds only text that says so. A no is read in fixed forms only (`RefusalReader`: "utan/inga/inte X, Y och Z", "tål inte X", "X nej tack", "nötallergi"). A no in any other form is not guessed at: the empty day and the search boxes find nothing, except in a box a recipe with that very name, and say which words they are unsure of and how to write it. The accepted cost is a needless question now and then ("utan nötter pasta"); a refusal with no no word in it ("räkor ger utslag") is not recognised as one.
+
 ## BUT-2635 — a photo two of the owner's recipes show, and an open report (2026-12-22, default taken, awaiting Malin)
 
 - `deleteUnsharedRecipePhotos` keeps a file that another of the owner's recipes, trash copies or
@@ -8953,3 +8955,9 @@ SUPERSEDES, in the BUT-1797 entry, `_grantAccessOnReshare` and its "Members alre
 **Cost.** `firestore.rules` wants 3 s between two new rows, so several new recipes shared at once take about 3 s each. The old path was refused there too and reported success.
 
 **Not accepted, open as BUT-2651.** The ordinary share turns the owner's own recipe document into a shared one, so its readers can read the owner's rating, own tag names, heirloom note and the corrections BUT-2607 keeps for the owner. That was so from the ordinary dialog before this change, and now also from these two pages. "Samarbete" moves those fields away, but the owner's own view does not read them back meanwhile, so doing the same here would hide them from the owner.
+
+## BUT-2642 — only the person reads their own import mark (2026-12-23)
+
+SUPERSEDES, in the BUT-2642 entry of 2026-12-22, "Who can read it", "Not done" and "default taken, awaiting Malin". `firestore.rules` now allows a read of `shared_content/{id}/engagements/{uid}` to `uid` alone, for recipes, menus and shopping lists. No app code lists the marks of others. Views and dismissals keep their rule; they hold no recipe id.
+
+**What stands.** The create rules for reports, comments and ratings do not check that the writer can read the recipe, whatever the id's source.

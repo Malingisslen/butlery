@@ -1,6 +1,7 @@
 // lib/widgets/common/dialogs/recipe_selection/group_recipe_sharing_dialog.dart
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/search_unclear_text.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:provider/provider.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -125,7 +126,10 @@ class GroupRecipeSharingDialog extends StatelessWidget {
                     );
                   },
                 )
-              : StateWidget.noSearchResults(onAction: viewModel.clearSearch),
+              : StateWidget.noSearchResults(
+                  subtitle: searchUnclearText(context, viewModel.searchQuery),
+                  onAction: viewModel.clearSearch,
+                ),
         ),
       ],
     );

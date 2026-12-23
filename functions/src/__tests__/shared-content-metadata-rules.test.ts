@@ -1,6 +1,7 @@
 /**
  * Firestore rules tests for `shared_content/{id}/views/{uid}` and
- * `shared_content/{id}/engagements/{uid}` (BUT-2268).
+ * `shared_content/{id}/engagements/{uid}` (BUT-2268), who may read an import
+ * mark (BUT-2642), and what a second share by the sharer may write (BUT-2649).
  *
  * The allow cases write exactly what `BaseMetadataRepository.addMetadata`
  * writes: a server `timestamp`, an `expireAt`, and the engagement `action`.
@@ -20,7 +21,7 @@ import {
   assertFails,
   assertSucceeds,
 } from "@firebase/rules-unit-testing";
-import { serverTimestamp } from "firebase/firestore";
+import { arrayUnion, serverTimestamp } from "firebase/firestore";
 
 // MUTATION-PROBE SEAM (same contract as poll-votes-rules.test.ts).
 const PROJECT_ID = process.env.PROBE_PROJECT_ID ?? "butlery-rules-sc-meta";
@@ -30,6 +31,8 @@ const RULES_PATH =
 
 const VIEWER_UID = "scm-viewer-uid";
 const OTHER_UID = "scm-other-uid";
+const SHARER_UID = "scm-sharer-uid";
+const NEW_UID = "scm-new-uid";
 const CONTENT_ID = "scm-content";
 
 const RUN = Date.now().toString(36);
@@ -147,6 +150,161 @@ test("engagements: a row without action is refused", async () => {
   const data = writerPayload("engagements", VIEWER_UID);
   delete data.action;
   await assertFails(write(VIEWER_UID, "engagements", VIEWER_UID, data));
+});
+
+// ====================================================================
+// ENGAGEMENTS READ (BUT-2642): only the person a mark is about reads it
+// ====================================================================
+
+function dbAs(actor: string) {
+  return env.authenticatedContext(actor).firestore();
+}
+
+/** What `addMember` writes. */
+function memberRow(uid: string): Record<string, unknown> {
+  return {
+    userId: uid,
+    displayName: "Anna",
+    addedAt: Date.now(),
+    addedBy: SHARER_UID,
+    role: "viewer",
+    hasViewed: false,
+  };
+}
+
+/** A share with two members; VIEWER has viewed and imported it. */
+async function seedShare(): Promise<void> {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await db.doc(`shared_content/${CONTENT_ID}`).set({
+      contentType: "recipe",
+      sharedByUserId: SHARER_UID,
+      sharedAt: new Date(),
+      sharedToUserIds: [SHARER_UID, VIEWER_UID, OTHER_UID],
+    });
+    for (const uid of [VIEWER_UID, OTHER_UID]) {
+      await db
+        .doc(`shared_content/${CONTENT_ID}/members/${uid}`)
+        .set(memberRow(uid));
+    }
+    await db.doc(rowPath("views", VIEWER_UID)).set({
+      userId: VIEWER_UID,
+      timestamp: new Date(),
+    });
+    await db.doc(rowPath("engagements", VIEWER_UID)).set({
+      userId: VIEWER_UID,
+      action: "import",
+      targetId: "scm-private-copy",
+      timestamp: new Date(),
+    });
+  });
+}
+
+// E1: the ALLOW control for E4 and E5, same document, other reader.
+test("engagements: a member reads their own mark", async () => {
+  await seedShare();
+  await assertSucceeds(
+    dbAs(VIEWER_UID).doc(rowPath("engagements", VIEWER_UID)).get()
+  );
+});
+
+// E2: the app asks before the first import, when no mark exists.
+test("engagements: a member reads their own mark before it exists", async () => {
+  await seedShare();
+  const snap = await assertSucceeds(
+    dbAs(OTHER_UID).doc(rowPath("engagements", OTHER_UID)).get()
+  );
+  if (snap.exists) throw new Error("premise: OTHER has no mark");
+});
+
+// E3
+test("engagements: importing twice is allowed", async () => {
+  await seedShare();
+  const mark = (copy: string) => ({
+    ...writerPayload("engagements", OTHER_UID),
+    targetId: copy,
+  });
+  await assertSucceeds(
+    write(OTHER_UID, "engagements", OTHER_UID, mark("copy-1"))
+  );
+  await assertSucceeds(
+    write(OTHER_UID, "engagements", OTHER_UID, mark("copy-2"))
+  );
+});
+
+// E4
+test("engagements: the sharer cannot read a member's mark", async () => {
+  await seedShare();
+  await assertFails(
+    dbAs(SHARER_UID).doc(rowPath("engagements", VIEWER_UID)).get()
+  );
+});
+
+// E5
+test("engagements: another member cannot read a member's mark", async () => {
+  await seedShare();
+  await assertFails(
+    dbAs(OTHER_UID).doc(rowPath("engagements", VIEWER_UID)).get()
+  );
+});
+
+// E6-E9: `views` is the ALLOW control, same reader and share.
+for (const [who, uid] of [
+  ["the sharer", SHARER_UID],
+  ["a member", VIEWER_UID],
+]) {
+  test(`views: ${who} may list them (control)`, async () => {
+    await seedShare();
+    await assertSucceeds(
+      dbAs(uid).collection(`shared_content/${CONTENT_ID}/views`).get()
+    );
+  });
+
+  test(`engagements: ${who} cannot list the marks`, async () => {
+    await seedShare();
+    await assertFails(
+      dbAs(uid).collection(`shared_content/${CONTENT_ID}/engagements`).get()
+    );
+  });
+}
+
+// ====================================================================
+// SECOND SHARE BY THE SHARER (BUT-2649)
+// ====================================================================
+
+// M1
+test("members: the sharer cannot set an existing member row again", async () => {
+  await seedShare();
+  await assertFails(
+    dbAs(SHARER_UID)
+      .doc(`shared_content/${CONTENT_ID}/members/${VIEWER_UID}`)
+      .set(memberRow(VIEWER_UID))
+  );
+});
+
+// M2: the ALLOW control for M1, a person with no row yet.
+test("members: the sharer adds a new member to an existing share", async () => {
+  await seedShare();
+  await assertSucceeds(
+    dbAs(SHARER_UID)
+      .doc(`shared_content/${CONTENT_ID}/members/${NEW_UID}`)
+      .set(memberRow(NEW_UID))
+  );
+  await assertSucceeds(
+    dbAs(SHARER_UID)
+      .doc(`shared_content/${CONTENT_ID}`)
+      .update({ sharedToUserIds: arrayUnion(NEW_UID) })
+  );
+});
+
+// M3
+test("share: the sharer re-adds an existing recipient and a group", async () => {
+  await seedShare();
+  const share = dbAs(SHARER_UID).doc(`shared_content/${CONTENT_ID}`);
+  await assertSucceeds(
+    share.update({ sharedToUserIds: arrayUnion(VIEWER_UID) })
+  );
+  await assertSucceeds(share.update({ groupIds: arrayUnion("scm-group") }));
 });
 
 async function run(): Promise<void> {

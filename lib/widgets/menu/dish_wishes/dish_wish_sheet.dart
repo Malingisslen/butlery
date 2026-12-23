@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/search_unclear_text.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/household_dish_wish.dart';
@@ -182,7 +183,8 @@ class _DishWishSheetState extends State<DishWishSheet> {
                 ? Padding(
                     padding: AppDimensions.responsiveContentPadding(context),
                     child: Text(
-                      l10n.dishWishSheetNoRecipes,
+                      searchUnclearText(context, _query) ??
+                          l10n.dishWishSheetNoRecipes,
                       style: AppTextStyles.bodyMedium,
                     ),
                   )
