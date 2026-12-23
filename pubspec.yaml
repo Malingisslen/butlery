@@ -29,7 +29,7 @@ dependencies:
   firebase_database: ^13.0.1   # Realtime Database for presence onDisconnect
   firebase_storage: ^14.0.1    # Updated for bug fixes
   firebase_analytics: ^13.0.1  # Updated for tracking improvements
-  play_install_referrer: ^0.5.0  # Android only: which link Play installed the app from, read after consent
+  play_install_referrer: ^0.6.0  # Android only: which link Play installed the app from, read after consent
   firebase_app_check: 0.5.1        # PINNED — security primitive (BUT-793). Bump explicitly, never via `pub upgrade`.
   firebase_messaging: ^17.0.1  # Updated for FCM improvements
   firebase_performance: ^0.12.1  # For performance monitoring
@@ -50,11 +50,11 @@ dependencies:
   flutter_secure_storage: ^11.2.0  # Platform-secure storage for sensitive data
 
   # ==================== NAVIGATION & UI ====================
-  wakelock_plus: ^1.7.0
+  wakelock_plus: ^1.8.2
 
   # ==================== NETWORKING ====================
   http: ^1.6.0
-  connectivity_plus: 7.3.1  # PINNED exactly (BUT-750): 7.1.0+ called an iOS 26 API before that SDK shipped. Lifted in BUT-2315 with device_info_plus. Bump by hand.
+  connectivity_plus: 7.3.2  # PINNED exactly (BUT-750): 7.1.0+ called an iOS 26 API before that SDK shipped. Lifted in BUT-2315 with device_info_plus. Bump by hand.
 
   # ==================== IMAGE HANDLING ====================
   image_picker: ^1.2.2
