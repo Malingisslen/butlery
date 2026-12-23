@@ -605,6 +605,48 @@ void main() {
         expect(recipe?.ingredients, ['Ingredient 1', 'Ingredient 2']);
       });
 
+      test('reads the copy for the people it is shared with, where there is '
+          'one (BUT-2651)', () async {
+        final owner = fakeFirestore.collection('users').doc(testOtherUserId);
+        final recipe = createTestRecipe(testOriginalRecipeId, testOtherUserId);
+        await owner
+            .collection('recipes')
+            .doc(testOriginalRecipeId)
+            .set(recipe.toFirestore());
+        final copy = recipe.toFirestore();
+        (copy['core'] as Map)['title'] = 'Kopian';
+        await owner
+            .collection('member_recipes')
+            .doc(testOriginalRecipeId)
+            .set(copy);
+
+        final read = await repository.getSourceRecipe(
+          shareFrom(testOtherUserId),
+        );
+
+        expect(read?.title, 'Kopian');
+      });
+
+      test('reads the sharer\'s own recipe, never the copy, for the sharer '
+          '(BUT-2651)', () async {
+        final own = fakeFirestore.collection('users').doc(testUserId);
+        final recipe = createTestRecipe(testOriginalRecipeId, testUserId);
+        await own
+            .collection('recipes')
+            .doc(testOriginalRecipeId)
+            .set(recipe.toFirestore());
+        final copy = recipe.toFirestore();
+        (copy['core'] as Map)['title'] = 'Kopian';
+        await own
+            .collection('member_recipes')
+            .doc(testOriginalRecipeId)
+            .set(copy);
+
+        final read = await repository.getSourceRecipe(shareFrom(testUserId));
+
+        expect(read?.title, 'Test Recipe $testOriginalRecipeId');
+      });
+
       test('is the sharer\'s recipe, whatever the document claims '
           '(BUT-2607)', () async {
         await fakeFirestore

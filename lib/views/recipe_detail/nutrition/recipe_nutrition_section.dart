@@ -13,8 +13,8 @@ import 'package:butlery/views/recipe_detail/nutrition/nutrition_strip.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
-/// The recipe detail's nutrition entry points: the optional strip and the
-/// always-present "Näringsvärden" button. Follows the portion scaler through
+/// The recipe detail's nutrition entry point: the optional strip, or the
+/// "Näringsvärden" button when there is no strip. Follows the portion scaler through
 /// [portions].
 class RecipeNutritionSection extends StatefulWidget {
   const RecipeNutritionSection({
@@ -93,35 +93,33 @@ class _RecipeNutritionSectionState extends State<RecipeNutritionSection> {
       builder: (context, _) {
         final showStrip =
             _userService.currentUserProfile?.showNutritionStrip ?? false;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (showStrip)
-              NutritionStrip(
-                viewModel: _vm,
-                onTap: () => showNutritionSheet(context, viewModel: _vm),
-              ),
-            Padding(
-              padding: const EdgeInsets.only(top: AppDimensions.space8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: ButleryTextButton(
-                        label: context.l10n.nutritionButton,
-                        icon: ButleryIcons.chevronRight,
-                        iconAtEnd: true,
-                        tone: ButleryTextButtonTone.link,
-                        onPressed: () =>
-                            showNutritionSheet(context, viewModel: _vm),
-                      ),
-                    ),
+        // R-53: the line when there are figures, else the button, so the
+        // full values are always one tap away.
+        if (showStrip && NutritionStrip.draws(_vm)) {
+          return NutritionStrip(
+            viewModel: _vm,
+            onTap: () => showNutritionSheet(context, viewModel: _vm),
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.only(top: AppDimensions.space8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: ButleryTextButton(
+                    label: context.l10n.nutritionButton,
+                    icon: ButleryIcons.chevronRight,
+                    iconAtEnd: true,
+                    tone: ButleryTextButtonTone.link,
+                    onPressed: () =>
+                        showNutritionSheet(context, viewModel: _vm),
                   ),
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );

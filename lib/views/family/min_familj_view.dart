@@ -15,7 +15,6 @@ import 'package:butlery/views/family/home_household_section.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
-import 'package:butlery/widgets/common/layout/page_rule.dart';
 import 'package:butlery/widgets/common/list/butlery_disclosure_row.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
@@ -103,7 +102,6 @@ class _MinFamiljContentState extends State<_MinFamiljContent> {
                   ),
                 ),
                 const SizedBox(height: AppDimensions.space16),
-                const PageRule.inline(),
                 _peopleSection(context, vm, l10n),
                 const HomeHouseholdSection(),
                 FamilyMealsSection(
@@ -152,21 +150,26 @@ class _MinFamiljContentState extends State<_MinFamiljContent> {
     AppLocalizations l10n,
     List<String> initials,
   ) {
-    return ButleryListSection(
-      rows: [
-        for (var i = 0; i < vm.accounts.length; i++)
-          FamilyAccountRow(
-            member: vm.accounts[i],
-            isAdmin: vm.isAdmin(vm.accounts[i].memberId),
-            isCurrentUser: vm.isCurrentUser(vm.accounts[i].memberId),
-            initials: initials[i],
-          ),
-        for (var i = 0; i < vm.familyMembers.length; i++)
-          FamilyMemberRow(
-            profile: vm.familyMembers[i],
-            onTap: () => _openForm(context, existing: vm.familyMembers[i]),
-            initials: initials[vm.accounts.length + i],
-          ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ButleryListSection(
+          rows: [
+            for (var i = 0; i < vm.accounts.length; i++)
+              FamilyAccountRow(
+                member: vm.accounts[i],
+                isAdmin: vm.isAdmin(vm.accounts[i].memberId),
+                isCurrentUser: vm.isCurrentUser(vm.accounts[i].memberId),
+                initials: initials[i],
+              ),
+            for (var i = 0; i < vm.familyMembers.length; i++)
+              FamilyMemberRow(
+                profile: vm.familyMembers[i],
+                onTap: () => _openForm(context, existing: vm.familyMembers[i]),
+                initials: initials[vm.accounts.length + i],
+              ),
+          ],
+        ),
         Padding(
           padding: const EdgeInsets.only(top: AppDimensions.space16),
           child: ActionButtons.outlinedButton(

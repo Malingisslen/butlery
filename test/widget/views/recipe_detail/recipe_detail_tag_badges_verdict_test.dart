@@ -183,15 +183,15 @@ void main() {
     expect(glutenBadges(tester), isNot(contains(TriState.free)));
   });
 
-  testWidgets('a contained allergen: the red row under the fact row with the '
-      'disclaimer under it, once on the page, and once in the sheet the row '
+  testWidgets('a contained allergen: the red row under the facts with the '
+      'short note in it, and the full disclaimer once, in the sheet the row '
       'opens', (tester) async {
     await pump(tester, coverage: 1.0, gluten: TriState.contains, open: false);
 
     final row = find.byKey(const ValueKey('recipe-allergen-row'));
     expect(row, findsOneWidget);
     expect(find.text(sv.recipeAllergenRowContains('gluten')), findsOneWidget);
-    // Directly under the fact row: below it, above the nutrition section.
+    // Below the facts and the nutrition line, in the head card (R-61).
     final rowRect = tester.getRect(row);
     expect(
       rowRect.top,
@@ -200,23 +200,19 @@ void main() {
       ),
     );
     expect(
-      rowRect.bottom,
-      lessThanOrEqualTo(
-        tester.getRect(find.byType(RecipeNutritionSection)).top,
+      rowRect.top,
+      greaterThanOrEqualTo(
+        tester.getRect(find.byType(RecipeNutritionSection)).bottom,
       ),
     );
-    // The head carries the disclaimer, under the row, and not the
-    // assessment.
+    // The head carries the short note, and neither the full disclaimer nor
+    // the assessment.
     expect(find.byType(TagResultDisplay, skipOffstage: false), findsNothing);
     final disclaimer = find.byType(AllergenDisclaimer, skipOffstage: false);
-    expect(disclaimer, findsOneWidget);
+    expect(disclaimer, findsNothing);
     expect(
-      find.descendant(of: find.byType(RecipeAllergenRow), matching: disclaimer),
+      find.descendant(of: row, matching: find.text(sv.recipeAllergenRowNote)),
       findsOneWidget,
-    );
-    expect(
-      tester.getRect(disclaimer).top,
-      greaterThanOrEqualTo(rowRect.bottom),
     );
 
     await tester.tap(row);
@@ -225,14 +221,10 @@ void main() {
 
     expect(glutenBadges(tester), [TriState.contains]);
     expect(
-      find.descendant(of: find.byType(RecipeAllergenRow), matching: disclaimer),
-      findsOneWidget,
-    );
-    expect(
       find.descendant(of: find.byType(RecipeAboutSheet), matching: disclaimer),
       findsOneWidget,
     );
-    expect(disclaimer, findsNWidgets(2));
+    expect(disclaimer, findsOneWidget);
   });
 
   Finder rowTexts() => find.descendant(
@@ -241,8 +233,8 @@ void main() {
   );
 
   testWidgets('a partly read recipe: the neutral row under the fact row '
-      'names gluten and carries the disclaimer; tapped, the sheet says "Ej '
-      'kontrollerat" and carries the disclaimer once more', (
+      'names gluten and carries the short note; tapped, the sheet says "Ej '
+      'kontrollerat" and carries the full disclaimer', (
     tester,
   ) async {
     await pump(tester, coverage: 0.5, open: false);
@@ -265,9 +257,9 @@ void main() {
       ),
     );
     final disclaimer = find.byType(AllergenDisclaimer, skipOffstage: false);
-    expect(disclaimer, findsOneWidget);
+    expect(disclaimer, findsNothing);
     expect(
-      find.descendant(of: find.byType(RecipeAllergenRow), matching: disclaimer),
+      find.descendant(of: row, matching: find.text(sv.recipeAllergenRowNote)),
       findsOneWidget,
     );
 
@@ -280,7 +272,7 @@ void main() {
       matching: find.byType(AllergenUncheckedMark),
     );
     expect(mark, findsOneWidget);
-    expect(disclaimer, findsNWidgets(2));
+    expect(disclaimer, findsOneWidget);
     expect(
       find.descendant(of: find.byType(RecipeAboutSheet), matching: disclaimer),
       findsOneWidget,

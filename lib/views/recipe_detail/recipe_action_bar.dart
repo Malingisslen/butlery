@@ -5,6 +5,7 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/buttons/butlery_cart_fab.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
+import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 /// "Börja laga" in saffron beside a dark cart button that adds the recipe's
 /// ingredients to the shopping list. The same bar on your own recipe and on
@@ -53,6 +54,9 @@ class RecipeActionBar extends StatelessWidget {
   final int? resumeTotal;
   final VoidCallback? onResume;
 
+  /// R-56: both buttons are this tall.
+  static const double _height = 46;
+
   static const saveCopyKey = ValueKey('test-recipe-detail-footer-save-copy');
   static const allAtHomeKey = ValueKey('test-recipe-detail-all-at-home');
   static const allAtHomeTextKey = ValueKey(
@@ -88,6 +92,8 @@ class RecipeActionBar extends StatelessWidget {
           : HeroButton(
               key: const ValueKey('test-recipe-detail-start-cooking'),
               label: l10n.recipeStartCookingTooltip,
+              icon: ButleryIcons.utensils,
+              minimumSize: const Size(double.infinity, _height),
               onPressed: onStartCooking,
             ),
     );
@@ -95,6 +101,7 @@ class RecipeActionBar extends StatelessWidget {
     final cart = allAtHome
         ? ButleryCartFab(
             key: allAtHomeKey,
+            square: true,
             semanticLabel: l10n.recipeAllAtHome,
             onPressed: null,
           )
@@ -103,6 +110,7 @@ class RecipeActionBar extends StatelessWidget {
             semanticLabel: addToShoppingListLabel,
             onPressed: onAddToShoppingList,
             mark: CartMark.plus,
+            square: true,
           );
 
     return DecoratedBox(

@@ -807,14 +807,6 @@
   "recipePortionSingular": "portion",
   "recipePortionsPlural": "portioner",
   "recipeCookedToday": "Markera som lagat",
-  "recipeCookedCount": "{count, plural, =1{Lagat 1 gång} other{Lagat {count} gånger}}",
-  "@recipeCookedCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "recipePartFrom": "från {title}",
   "@recipePartFrom": {
     "description": "Under the heading of a recipe baked into a dish (BUT-2519): which recipe it came from.",
@@ -6104,10 +6096,6 @@
   "errorNoRecipeToSave": "Inget recept att spara",
   "errorImportConditionsNotMet": "Importvillkor inte uppfyllda",
   "errorImportFailed": "Import misslyckades",
-  "errorImportPartialReSignIn": "Receptet sparades, men delningsstatus uppdaterades inte. Logga in igen och uppdatera för att rensa inkorgsposten.",
-  "@errorImportPartialReSignIn": {
-    "description": "BUT-1086: shown when the user signs out during importSharedRecipe — recipe is saved but the shared-recipe inbox entry could not be flagged as imported."
-  },
   "errorImportTimeout": "Det här tar längre tid än vanligt. Försök igen, eller importera texten manuellt.",
   "errorNoRecipesSelected": "Inga recept valda",
   "errorEnterMenuDescription": "Ange vad du vill ha för meny",
@@ -6118,6 +6106,7 @@
   "errorNoMenuLoaded": "Ingen meny laddad",
   "errorNoEditPermission": "Ingen redigeringsbehörighet",
   "errorNoRecipesAvailable": "Inga recept tillgängliga. Lägg till recept först.",
+  "errorAllRecipesHidden": "Inget av dina recept passar säkert allergier och kost.",
   "errorNoMenuToShare": "Ingen meny att dela",
   "errorCouldNotAddItem": "Kunde inte lägga till varan",
   "errorCouldNotUpdateItem": "Kunde inte uppdatera varan",
@@ -9475,7 +9464,34 @@
   "a11yWeeklyMenuSelectEntry": "Välj för att flytta",
   "pantrySectionExpiring": "Går ut snart",
   "pantryShowRecipes": "Visa recept",
-  "pantryRecipesTitle": "Recept med det du har",
+  "shoppingSuggestionInPantry": "Finns i skafferiet",
+  "@shoppingSuggestionInPantry": {
+    "description": "Reason shown beside a suggested item in the add-item sheet."
+  },
+  "shoppingSuggestionBoughtThisWeek": "Köpt i veckan",
+  "@shoppingSuggestionBoughtThisWeek": {
+    "description": "Reason shown beside a suggested item in the add-item sheet."
+  },
+  "shoppingSuggestionBoughtLastWeek": "Köpt förra veckan",
+  "@shoppingSuggestionBoughtLastWeek": {
+    "description": "Reason shown beside a suggested item in the add-item sheet."
+  },
+  "shoppingSuggestionBoughtEarlier": "Köpt tidigare",
+  "@shoppingSuggestionBoughtEarlier": {
+    "description": "Reason shown beside a suggested item in the add-item sheet."
+  },
+  "pantryRecipesEmptyExpiring": "Inga av dina recept använder det som går ut snart.",
+  "@pantryRecipesEmptyExpiring": {"description": "Recipe rows under \"Visa recept\" in the pantry."},
+  "pantryRecipeUses": "Använder {items}",
+  "@pantryRecipeUses": {"description": "Recipe rows under \"Visa recept\" in the pantry.", "placeholders": {"items": {"type": "String"}}},
+  "pantryRecipeUsesBoth": "Använder båda varorna",
+  "@pantryRecipeUsesBoth": {"description": "Recipe rows under \"Visa recept\" in the pantry."},
+  "pantryRecipeUsesAll": "{count, plural, =1{Använder varan} other{Använder alla {count} varorna}}",
+  "@pantryRecipeUsesAll": {"description": "Recipe rows under \"Visa recept\" in the pantry.", "placeholders": {"count": {"type": "int"}}},
+  "pantryRecipeItemsJoin": "{first} och {second}",
+  "@pantryRecipeItemsJoin": {"description": "Recipe rows under \"Visa recept\" in the pantry.", "placeholders": {"first": {"type": "String"}, "second": {"type": "String"}}},
+  "pantryRecipesShowAll": "{count, plural, =1{Visa receptet} other{Visa alla {count}}}",
+  "@pantryRecipesShowAll": {"description": "Recipe rows under \"Visa recept\" in the pantry.", "placeholders": {"count": {"type": "int"}}},
   "pantryRecipesEmpty": "Inga av dina recept använder något du har hemma ännu.",
   "pantryRecipeHaveAll": "Allt finns hemma",
   "pantryRecipeMissing": "{count, plural, =1{1 vara saknas} other{{count} varor saknas}}",
@@ -9605,7 +9621,6 @@
       }
     }
   },
-  "ingredientSearchTitle": "Sök med ingredienser",
   "ingredientSearchHint": "lägg till …",
   "ingredientSearchButton": "Sök recept",
   "ingredientSearchChip": "Med ingredienser",
@@ -11718,6 +11733,14 @@
       }
     }
   },
+  "menuNoMoreMatchTitle": "Inga fler recept matchar",
+  "@menuNoMoreMatchTitle": {
+    "description": "Zero new matches because the fitting recipes are already in the week."
+  },
+  "menuNoMoreMatchBody": "Det som passar beskrivningen ligger redan i veckan. Ändra eller släpp ett krav så hittar vi fler.",
+  "@menuNoMoreMatchBody": {
+    "description": "Under menuNoMoreMatchTitle."
+  },
   "menuNoMatchConstraints": "Kraven: {constraints}",
   "@menuNoMatchConstraints": {
     "description": "P6-U01: the requirements the prompt was read as, comma separated.",
@@ -12997,6 +13020,15 @@
   "hemTonight": "Ikväll",
   "@hemTonight": {
     "description": "HEM-HERO: Hem. Label of the hero card when today's dinner slot is filled."
+  },
+  "hemEmptyArchiveBody": "Färdiga recept att spara",
+  "@hemEmptyArchiveBody": {"description": "Empty Hem: the row to Butlery's archive"},
+  "hemSortedRandom": "Slumpad ordning",
+  "@hemSortedRandom": {"description": "Under Dina recept on Hem when shuffled"},
+  "hemSortedBy": "Sorterat på {sort}",
+  "@hemSortedBy": {
+    "description": "Under Dina recept on Hem: the chosen sorting",
+    "placeholders": {"sort": {"type": "String"}}
   },
   "hemLibraryHeading": "Dina recept · {count}",
   "@hemLibraryHeading": {
@@ -18924,24 +18956,6 @@
   "@recipeMenuShoppingList": {
     "description": "Short label under the icon of the shopping-list button in the recipe menu."
   },
-  "recipeLastCookedMeta": "Senast lagad {date}",
-  "@recipeLastCookedMeta": {
-    "description": "Grey meta line under the fact pills on a recipe: when it was last cooked.",
-    "placeholders": {
-      "date": {"type": "String"}
-    }
-  },
-  "cookHistoryRecipeSummary": "{count, plural, =1{1 gång} other{{count} gånger}} · senast {date}",
-  "@cookHistoryRecipeSummary": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "date": {
-        "type": "String"
-      }
-    }
-  },
   "cookHistoryEventRated": "{date} · betyg {rating}",
   "@cookHistoryEventRated": {
     "placeholders": {
@@ -20557,6 +20571,10 @@
       }
     }
   },
+  "recipeAllergenRowNote": "Automatiskt bedömt, läs förpackningen",
+  "@recipeAllergenRowNote": {
+    "description": "Malin 2026-12-22: the short note under the first allergen line at the head of the recipe page. The line opens the sheet that holds the full allergenDisclaimer."
+  },
   "a11yRecipeAllergenRowOpen": "Visa allergenbedömningen",
   "@a11yRecipeAllergenRowOpen": {
     "description": "Spår B 3c: screen-reader action on the allergen row. Opens Om receptet."
@@ -20579,6 +20597,20 @@
   "@weeklyMealSheetSearchAll": {"description": "Dish sheet: opens the full recipe picker to swap the dish"},
   "weeklyMealSheetMinutes": "{minutes} min",
   "@weeklyMealSheetMinutes": {"description": "Dish sheet: cooking time on a suggestion", "placeholders": {"minutes": {"type": "int"}}},
+  "dishShortfallWhy": "Varför inte fler? {parts}.",
+  "@dishShortfallWhy": {"description": "Why few dishes are offered; parts is one or more counted reasons", "placeholders": {"parts": {"type": "String"}}},
+  "dishShortfallJoin": "{first} och {last}",
+  "@dishShortfallJoin": {"description": "Joins the last of several reasons", "placeholders": {"first": {"type": "String"}, "last": {"type": "String"}}},
+  "dishShortfallUnsafe": "{count} passar inte säkert allergier och kost",
+  "@dishShortfallUnsafe": {"description": "Reason: recipes not known to fit the tracked allergies and diets", "placeholders": {"count": {"type": "int"}}},
+  "dishShortfallOffWish": "{count} följer inte önskemålet",
+  "@dishShortfallOffWish": {"description": "Reason: recipes the week's wish keeps out", "placeholders": {"count": {"type": "int"}}},
+  "dishShortfallInWeek": "{count} finns redan i veckan",
+  "@dishShortfallInWeek": {"description": "Reason: recipes already in the week", "placeholders": {"count": {"type": "int"}}},
+  "dishShortfallNoMore": "Du har inte fler recept för den här måltiden.",
+  "@dishShortfallNoMore": {"description": "No demand kept anything out: the person has no more recipes for the meal"},
+  "weeklyMealSheetSuggestionsUnreadable": "Förslagen kunde inte läsas.",
+  "@weeklyMealSheetSuggestionsUnreadable": {"description": "Dish sheet: the swap suggestions could not be loaded"},
   "weeklyMealEmptyTitle": "Lägg till i {meal}",
   "@weeklyMealEmptyTitle": {"description": "Empty place sheet title", "placeholders": {"meal": {"type": "String"}}},
   "weeklyMealEmptyWish": "Vad vill du ha? Till exempel något snabbt med fisk",
@@ -21591,5 +21623,10 @@
   "recipeSourceOpenVideo": "Öppna videon",
   "@recipeSourceOpenVideo": {"description": "Button on the source card of a recipe read from a YouTube video"},
   "a11yOpenVideoOnYoutube": "Öppna videon på YouTube",
-  "@a11yOpenVideoOnYoutube": {"description": "What a screen reader says for the YouTube logo, which is a link"}
+  "@a11yOpenVideoOnYoutube": {"description": "What a screen reader says for the YouTube logo, which is a link"},
+  "recipeCookedTimesShort": "{count, plural, =1{Lagat 1 gång} other{Lagat {count} ggr}}",
+  "@recipeCookedTimesShort": {
+    "description": "Short cooked count beside the recipe facts",
+    "placeholders": {"count": {"type": "int"}}
+  }
 }

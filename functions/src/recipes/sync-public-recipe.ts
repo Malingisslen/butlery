@@ -26,6 +26,8 @@ import {
   publicImagePath,
   storageImageStore,
 } from "./public-recipe-images";
+import { memberCopyChanged } from "./member-recipe-copy";
+import { syncMemberCopy } from "./sync-member-recipe";
 import {
   MAX_PUBLIC_RECIPES_PER_USER,
   PUBLIC_RECIPES,
@@ -302,6 +304,16 @@ export interface RecipeWriteSteps {
   /** BUT-2640: deletes the photos the write names as removed. */
   deleteRemovedPhotos: (uid: string, recipeId: string, after: Data | null) => Promise<unknown>;
   syncPublicCopy: (uid: string, recipeId: string) => Promise<void>;
+  /** BUT-2651: the copy the people the recipe is shared with read. */
+  syncMemberCopy: (uid: string, recipeId: string) => Promise<void>;
+}
+
+/** Thrown last, so the trigger's retry brings the members' copy into step. */
+export class MemberCopyFailedError extends Error {
+  constructor() {
+    super("members' recipe copy failed");
+    this.name = "MemberCopyFailedError";
+  }
 }
 
 /** Thrown after the public step so the trigger's retry marks the recipe again. */
@@ -316,7 +328,8 @@ export class HouseholdIndexMarkFailedError extends Error {
  * The trigger's body. The household index step comes before the returns
  * below, so a private recipe reaches its owner's shared index. A failed mark
  * does not stop the public-copy sync; it is thrown afterwards, and every
- * step is safe to run again on redelivery. The removed photos come last and
+ * step is safe to run again on redelivery. The members' copy is the same: it
+ * is brought into step before the public one, whose own error is a retry too. The removed photos come last and
  * are handled also when the sync throws; a failed photo delete is logged and
  * waits for the recipe's next write (`removed-photos`).
  */
@@ -333,11 +346,20 @@ export async function handleRecipeWritten(
   } catch {
     mark = "failed";
   }
+  let memberCopyFailed = false;
+  if (memberCopyChanged(uid, before, after)) {
+    try {
+      await steps.syncMemberCopy(uid, recipeId);
+    } catch {
+      memberCopyFailed = true;
+    }
+  }
   try {
     await syncPublicStep(steps, uid, recipeId, before, after);
   } finally {
     await removedPhotosStep(steps, uid, recipeId, after);
   }
+  if (memberCopyFailed) throw new MemberCopyFailedError();
   if (mark === "failed") throw new HouseholdIndexMarkFailedError();
 }
 
@@ -394,6 +416,7 @@ export const syncPublicRecipe = onDocumentWritten(
           a,
         ),
       syncPublicCopy,
+      syncMemberCopy: (owner, recipe) => syncMemberCopy(getFirestore(), owner, recipe),
     }, uid, recipeId, before, after);
   },
 );

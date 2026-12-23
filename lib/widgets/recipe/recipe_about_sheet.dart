@@ -34,8 +34,7 @@ import 'package:butlery/widgets/tagging/tag_result_display.dart';
 /// long description can push them below the fold.
 ///
 /// The disclaimer: the sheet always carries it under the assessment, from
-/// whichever row it was opened, because the sheet covers the page. The page
-/// itself carries it only under the head rows (`RecipeAllergenRow`).
+/// whichever row it was opened, because the sheet covers the page.
 class RecipeAboutSheet extends StatelessWidget {
   const RecipeAboutSheet({
     required this.recipe,

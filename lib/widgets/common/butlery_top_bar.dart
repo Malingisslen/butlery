@@ -73,8 +73,7 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
   }) : pattern = ButleryTopBarPattern.rot,
        backTo = null,
        onBack = null,
-       implyBack = false,
-       accentRule = false;
+       implyBack = false;
 
   /// Mönster 2 · Undersida.
   ///
@@ -93,7 +92,6 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
     this.backTo,
     this.onBack,
     this.implyBack = true,
-    this.accentRule = true,
     this.secondaryLine,
     this.secondaryLineIsLive = true,
     this.actions = const [],
@@ -146,12 +144,6 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
   /// undersida utan pil, för en vy som själv säger att den inte har någon
   /// väg tillbaka. [onBack] ger alltid en pil.
   final bool implyBack;
-
-  /// Saffransstrecket med den tunna linjen efter, tätt under titeln (Malin
-  /// 2026-10-12). Hör till fältet så att ingen vy ritar det själv; falskt för
-  /// en sida som ritar det lägre ned, som Mitt hushåll under sin ingress.
-  /// Bara undersidan har det.
-  final bool accentRule;
 
   /// Åtgärder till höger. Var och en får minst 48 × 48 dp träffyta och 8 dp
   /// till grannen (tokens.json touchTarget, rad 485–492).
@@ -244,13 +236,6 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
 
   static const double _secondaryGap = AppDimensions.topBarSecondaryGap;
 
-  /// Strecket är 4 dp högt och står 4 dp under fältet, med 8 dp luft under.
-  static const double _ruleHeight = AppDimensions.space4;
-  static const double _ruleGapAbove = AppDimensions.space4;
-  static const double _ruleGapBelow = AppDimensions.space8;
-
-  bool get _hasRule => !_isRoot && accentRule;
-
   bool get _isRoot => pattern == ButleryTopBarPattern.rot;
 
   /// Titelns stil. En [titleStyle] läggs ovanpå mönstrets roll, så att det
@@ -283,7 +268,6 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
         ? _padTop + content + _padBottom
         : _subpagePadVertical + content + _subpagePadVertical;
     if (!_isRoot && height < subpageMinHeight) height = subpageMinHeight;
-    if (_hasRule) height += _ruleGapAbove + _ruleHeight + _ruleGapBelow;
     return Size.fromHeight(height + (bottom?.preferredSize.height ?? 0));
   }
 
@@ -414,15 +398,6 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
             ),
           ),
         ],
-        if (progress != null) ...[
-          const SizedBox(height: AppDimensions.space8),
-          _ProgressRule(
-            key: const ValueKey('butleryTopBar.progress'),
-            value: progress!.clamp(0.0, 1.0),
-            color: foreground,
-            track: cs.outlineVariant,
-          ),
-        ],
       ],
     );
 
@@ -470,7 +445,24 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
         padSide,
         _isRoot ? _padBottom : _subpagePadVertical,
       ),
-      child: row,
+      child: progress == null
+          ? row
+          // Under the whole row, so the meter spans the page and not only
+          // the title's column (V-166).
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                row,
+                const SizedBox(height: AppDimensions.space8),
+                _ProgressRule(
+                  key: const ValueKey('butleryTopBar.progress'),
+                  value: progress!.clamp(0.0, 1.0),
+                  color: foreground,
+                  track: cs.outlineVariant,
+                ),
+              ],
+            ),
     );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -517,11 +509,6 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
                           ),
                         ),
                         ?bottom,
-                        if (_hasRule)
-                          _AccentRuleRow(
-                            key: const ValueKey('butleryTopBar.accentRule'),
-                            margin: padSide,
-                          ),
                       ],
                     ),
                   ),
@@ -608,6 +595,7 @@ class ButlerySelectButton extends StatelessWidget {
     required this.onPressed,
     this.semanticLabel,
     this.foregroundColor,
+    this.underlined = false,
     super.key,
   });
 
@@ -627,13 +615,27 @@ class ButlerySelectButton extends StatelessWidget {
   /// Textfärgen utanför toppfältet. I fältet ger fältet färgen.
   final Color? foregroundColor;
 
+  /// Inköp och Skafferiet drar ett streck under ordet (V-167).
+  final bool underlined;
+
   @override
   Widget build(BuildContext context) {
     return TextButton(
       key: const ValueKey('butlery-select-enter'),
       style: _selectionTextStyle(foregroundColor),
       onPressed: onPressed,
-      child: Text(context.l10n.selectionEnter, semanticsLabel: semanticLabel),
+      // Built under the button, so the underline keeps the button's own style.
+      child: Builder(
+        builder: (context) => Text(
+          context.l10n.selectionEnter,
+          semanticsLabel: semanticLabel,
+          style: underlined
+              ? DefaultTextStyle.of(
+                  context,
+                ).style.copyWith(decoration: TextDecoration.underline)
+              : null,
+        ),
+      ),
     );
   }
 }
@@ -689,51 +691,6 @@ class _Hitbox extends StatelessWidget {
         minHeight: ButleryTopBar.hitbox,
       ),
       child: Center(widthFactor: 1, heightFactor: 1, child: child),
-    );
-  }
-}
-
-/// Saffransstrecket och linjen efter det. Linjen är ink på papper och
-/// kantfärgen i mörkt läge, där ink på mörk yta är för ljus.
-class _AccentRuleRow extends StatelessWidget {
-  const _AccentRuleRow({required this.margin, super.key});
-
-  final double margin;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final dark = cs.brightness == Brightness.dark;
-    return ExcludeSemantics(
-      child: Padding(
-        padding: EdgeInsetsDirectional.fromSTEB(
-          margin,
-          ButleryTopBar._ruleGapAbove,
-          margin,
-          ButleryTopBar._ruleGapBelow,
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: AppDimensions.space24,
-              height: ButleryTopBar._ruleHeight,
-              decoration: BoxDecoration(
-                color: cs.secondary,
-                borderRadius: BorderRadius.circular(
-                  ButleryTopBar._ruleHeight / 2,
-                ),
-              ),
-            ),
-            const SizedBox(width: AppDimensions.space12),
-            Expanded(
-              child: Container(
-                height: AppDimensions.borderWidthStandard,
-                color: dark ? cs.outline : cs.primary,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

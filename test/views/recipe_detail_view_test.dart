@@ -784,26 +784,23 @@ void main() {
             await tester.pump(const Duration(milliseconds: 100));
           }
 
-          // The ingredient row re-parses the scaled line into a quantity cell
-          // ('5 dl') and a name cell ('vispgrädde'). Exact-match the quantity
-          // cell: textContaining('5 dl') would false-pass on an unscaled
-          // 'ca 2,5 dl vispgrädde' rendered verbatim.
+          // The whole line, exact: textContaining('5 dl') would false-pass on
+          // an unscaled 'ca 2,5 dl vispgrädde' rendered verbatim.
           expect(
-            find.text('5 dl'),
+            find.text('5 dl vispgrädde'),
             findsOneWidget,
             reason:
                 '2,5 dl at factor 2 must render as 5 dl — its absence means '
                 'the structured route never ran for the detail view',
           );
           expect(
-            find.text('2 dl'),
+            find.text('2 dl vispgrädde'),
             findsNothing,
             reason:
                 'the v1 string path mangles "ca 2,5 dl" to 2 dl at factor 2 '
                 '— seeing it means the call site dropped the '
                 'structuredIngredients forward and fell back to legacy scaling',
           );
-          expect(find.text('vispgrädde'), findsOneWidget);
         },
       );
     },

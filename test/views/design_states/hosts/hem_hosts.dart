@@ -25,6 +25,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
+import 'package:butlery/services/search_service.dart';
 import 'package:butlery/viewmodels/hem/hem_viewmodel.dart';
 import 'package:butlery/viewmodels/recipe_list_viewmodel.dart';
 import 'package:butlery/widgets/common/state/hem_empty_state.dart';
@@ -75,11 +76,12 @@ Widget _pinnedLibrary({required bool libraryEmpty}) {
   when(() => library.recipes).thenReturn(recipes);
   when(() => library.libraryTotal).thenReturn(recipes.length);
   when(() => library.matchingCount).thenReturn(recipes.length);
+  when(() => library.sortCriteria).thenReturn(SortCriteria.title);
+  when(() => library.sortAscending).thenReturn(true);
   return Column(
     mainAxisSize: MainAxisSize.min,
     children: [
-      if (!libraryEmpty)
-        MinaReceptLibraryHeader(viewModel: library, actions: const []),
+      if (!libraryEmpty) MinaReceptLibraryHeader(viewModel: library),
     ],
   );
 }

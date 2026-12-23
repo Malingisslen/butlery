@@ -160,14 +160,31 @@ void main() {
     expect(find.byKey(startKey), findsOneWidget);
   });
 
-  testWidgets('the cart button is a 48 dp square-sized target', (
+  testWidgets('both buttons are 46 high, the cart a 48 dp target', (
     tester,
   ) async {
     await pump(tester, isOthersRecipe: false, width: 320);
 
     final size = tester.getSize(find.byKey(listKey));
-    expect(size.width, 48);
+    expect(size.width, greaterThanOrEqualTo(48));
     expect(size.height, 48);
+    // R-56: the drawn box is as tall as Börja laga beside it.
+    final box = find.descendant(
+      of: find.byKey(listKey),
+      matching: find.byType(Material),
+    );
+    expect(tester.getSize(box), const Size(56, 46));
+    expect(
+      tester
+          .getSize(
+            find.descendant(
+              of: find.byKey(startKey),
+              matching: find.byType(Material),
+            ),
+          )
+          .height,
+      46,
+    );
     expect(
       tester.getTopLeft(find.byKey(startKey)).dx,
       lessThan(tester.getTopLeft(find.byKey(listKey)).dx),

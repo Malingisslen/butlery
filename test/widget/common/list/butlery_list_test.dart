@@ -11,6 +11,7 @@ import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 import 'package:butlery/widgets/common/list/butlery_list.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 import 'package:butlery/widgets/common/sync/sync_queue_indicator.dart';
 
 import '../../../infrastructure/helpers/widget_test_app.dart';
@@ -39,6 +40,30 @@ Color? _textColor(WidgetTester tester, String text) =>
 
 void main() {
   group('ButleryListSection', () {
+    testWidgets('stands on a card on a page, not in a dialog or with '
+        'card: false', (tester) async {
+      Widget section({bool card = true}) => ButleryListSection(
+        card: card,
+        rows: [ButleryListRow(label: 'Notiser', onTap: () {})],
+      );
+      final surface = find.byType(ButleryCardSurface);
+
+      await _pump(tester, ListView(children: [section()]));
+      expect(surface, findsOneWidget);
+
+      await _pump(tester, ListView(children: [section(card: false)]));
+      expect(surface, findsNothing);
+
+      await _pump(tester, const SizedBox.shrink());
+      showDialog<void>(
+        context: tester.element(find.byType(SizedBox).last),
+        builder: (context) => Dialog(child: section()),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Notiser'), findsOneWidget);
+      expect(surface, findsNothing);
+    });
+
     testWidgets('draws the overline in capitals only when it has a title, '
         'and as a heading of its own', (tester) async {
       final handle = tester.ensureSemantics();

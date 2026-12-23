@@ -16,12 +16,13 @@ import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/word_fit.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
+import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 
 /// The edge a row can carry.
 enum ButleryItemRowEdge { none, selected, error }
 
-class ButleryItemRow extends StatelessWidget {
+class ButleryItemRow extends StatelessWidget with ButleryFullBleedRow {
   const ButleryItemRow({
     required this.title,
     this.subtitle,
@@ -49,6 +50,7 @@ class ButleryItemRow extends StatelessWidget {
     this.semanticLabel,
     this.checked,
     this.stackTrailingAtLargeText = false,
+    this.alignTop = false,
     super.key,
   }) : assert(
          leading == null || leadingIcon == null,
@@ -146,6 +148,10 @@ class ButleryItemRow extends StatelessWidget {
   /// checkbox keeps its place at the end.
   final bool stackTrailingAtLargeText;
 
+  /// Keeps the leading and trailing widgets level with the title on a row of
+  /// several lines.
+  final bool alignTop;
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -234,11 +240,13 @@ class ButleryItemRow extends StatelessWidget {
       ),
       child: Padding(
         padding: EdgeInsets.symmetric(
-          horizontal: padded ? AppDimensions.space16 : 0,
+          horizontal: padded
+              ? AppDimensions.space16
+              : ButleryRowInset.of(context),
           vertical: AppDimensions.space8,
         ),
         child: Row(
-          crossAxisAlignment: stackEnd
+          crossAxisAlignment: stackEnd || alignTop
               ? CrossAxisAlignment.start
               : CrossAxisAlignment.center,
           children: [

@@ -6,11 +6,7 @@
 /// joined it after review: it is the row's own handler, and it used to swallow
 /// every failure.
 ///
-/// No test here opens a real browser. Three fixtures are refused before the
-/// plugin is reached; two swap `UrlLauncherPlatform.instance` — one for a
-/// launcher that answers false, which is how the OS-declines-a-valid-link case
-/// is reached without a platform channel, and one that answers true, the
-/// success control that keeps "always show an error" from surviving. The
+/// No test here opens a real browser. The
 /// message assertions are on WHICH string, so the refuse-the-scheme branch
 /// stays distinguishable from the cannot-parse-it branch.
 ///
@@ -58,6 +54,21 @@ class _RefusingUrlLauncher extends UrlLauncherPlatform
 
   @override
   Future<bool> launchUrl(String url, LaunchOptions options) async => false;
+}
+
+/// Accepts every link and records how it was asked to open it.
+class _RecordingUrlLauncher extends UrlLauncherPlatform
+    with MockPlatformInterfaceMixin {
+  final launches = <(String, PreferredLaunchMode)>[];
+
+  @override
+  LinkDelegate? get linkDelegate => null;
+
+  @override
+  Future<bool> launchUrl(String url, LaunchOptions options) async {
+    launches.add((url, options.mode));
+    return true;
+  }
 }
 
 void main() {
@@ -144,6 +155,33 @@ void main() {
 
       final l10n = await AppLocalizations.delegate.load(const Locale('sv'));
       expect(find.text(l10n.errorInvalidLink), findsOneWidget);
+    });
+
+    testWidgets('a source opens in the in-app browser', (tester) async {
+      // BUT-2603: "Visa källa" keeps the user in the app, like the source link.
+      final original = UrlLauncherPlatform.instance;
+      final launcher = _RecordingUrlLauncher();
+      UrlLauncherPlatform.instance = launcher;
+      addTearDown(() => UrlLauncherPlatform.instance = original);
+      final actions = RecipeDetailActions();
+
+      await pumpTapper(
+        tester,
+        (context) => actions.handleSourceUrlClick(
+          context,
+          'https://ica.se/recept/pannkakor',
+        ),
+      );
+      await tester.tap(find.text('tap'));
+      await tester.pump();
+
+      expect(launcher.launches, [
+        (
+          'https://ica.se/recept/pannkakor',
+          PreferredLaunchMode.inAppBrowserView,
+        ),
+      ]);
+      expect(find.byType(SnackBar), findsNothing);
     });
   });
 

@@ -3,7 +3,7 @@
   "lvVersion": "2026-07-01",
   "generatedFrom": "tools/nutrition_table_build.dart: docs/tagging/data/Butlery_Ingredients_NUTRITION.csv + docs/tagging/data/Butlery_Ingredients_INGREDIENTS.csv + assets/data/livsmedel_naring.json",
   "nutritionCsvSha256": "ab9e6dec490dcebe9fdf7eae8d090c8be929e60809e29d2e177f3a0e1d8d09ab",
-  "ingredientsCsvSha256": "1ed7954c1579394f410026ae28fd723003248b14de3963a5fabb9d4fc1935c97",
+  "ingredientsCsvSha256": "7bde29864d131609715284a8c6f3a3a37512b85486a78d9da99cfb4851fb194e",
   "ingredients": {
     "a-fil": {
       "food": 114,
@@ -10215,6 +10215,7 @@
     "nöttalg": "talg",
     "oatflakes": "havreflingor",
     "oatly": "havredryck",
+    "oatly barista": "havredryck barista",
     "odlade blåbär": "blåbär",
     "oj": "apelsinjuice",
     "oliveolja": "olivolja",
@@ -13488,6 +13489,7 @@
       "nötbuljong",
       "nötköttsbuljong",
       "oatly",
+      "oatly barista",
       "oj",
       "osötad sojamjölk",
       "passionsfruktjuice",

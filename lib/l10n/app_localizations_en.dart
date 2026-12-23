@@ -1156,17 +1156,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeCookedToday => 'Mark as cooked';
 
   @override
-  String recipeCookedCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Cooked $count times',
-      one: 'Cooked once',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String recipePartFrom(String title) {
     return 'from $title';
   }
@@ -9532,10 +9521,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorImportFailed => 'Import failed';
 
   @override
-  String get errorImportPartialReSignIn =>
-      'Recipe saved, but share status couldn\'t be updated. Sign in and refresh to clear the inbox entry.';
-
-  @override
   String get errorImportTimeout =>
       'This is taking longer than usual. Try again, or import the text manually.';
 
@@ -9566,6 +9551,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorNoRecipesAvailable =>
       'No recipes available. Add recipes first.';
+
+  @override
+  String get errorAllRecipesHidden =>
+      'None of your recipes is known to fit the allergies and diets.';
 
   @override
   String get errorNoMenuToShare => 'No menu to share';
@@ -14053,7 +14042,55 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pantryShowRecipes => 'Show recipes';
 
   @override
-  String get pantryRecipesTitle => 'Recipes with what you have';
+  String get shoppingSuggestionInPantry => 'In the pantry';
+
+  @override
+  String get shoppingSuggestionBoughtThisWeek => 'Bought this week';
+
+  @override
+  String get shoppingSuggestionBoughtLastWeek => 'Bought last week';
+
+  @override
+  String get shoppingSuggestionBoughtEarlier => 'Bought before';
+
+  @override
+  String get pantryRecipesEmptyExpiring =>
+      'None of your recipes use what expires soon.';
+
+  @override
+  String pantryRecipeUses(String items) {
+    return 'Uses $items';
+  }
+
+  @override
+  String get pantryRecipeUsesBoth => 'Uses both items';
+
+  @override
+  String pantryRecipeUsesAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Uses all $count items',
+      one: 'Uses the item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pantryRecipeItemsJoin(String first, String second) {
+    return '$first and $second';
+  }
+
+  @override
+  String pantryRecipesShowAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show all $count',
+      one: 'Show the recipe',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get pantryRecipesEmpty =>
@@ -14219,9 +14256,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String recipeCardPantryMatchA11y(int percent) {
     return 'You have $percent% of the recipe\'s ingredients';
   }
-
-  @override
-  String get ingredientSearchTitle => 'Search by ingredients';
 
   @override
   String get ingredientSearchHint => 'add …';
@@ -16140,6 +16174,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get menuNoMoreMatchTitle => 'No more recipes match';
+
+  @override
+  String get menuNoMoreMatchBody =>
+      'What fits the description is already in the week. Change or drop a requirement and we will find more.';
+
+  @override
   String menuNoMatchConstraints(String constraints) {
     return 'Requirements: $constraints';
   }
@@ -17533,6 +17574,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hemTonight => 'Tonight';
+
+  @override
+  String get hemEmptyArchiveBody => 'Ready-made recipes to save';
+
+  @override
+  String get hemSortedRandom => 'Random order';
+
+  @override
+  String hemSortedBy(String sort) {
+    return 'Sorted by $sort';
+  }
 
   @override
   String hemLibraryHeading(int count) {
@@ -22964,22 +23016,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeMenuShoppingList => 'Shopping list';
 
   @override
-  String recipeLastCookedMeta(String date) {
-    return 'Last cooked $date';
-  }
-
-  @override
-  String cookHistoryRecipeSummary(int count, String date) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count times',
-      one: 'Once',
-    );
-    return '$_temp0 · last $date';
-  }
-
-  @override
   String cookHistoryEventRated(String date, String rating) {
     return '$date · rating $rating';
   }
@@ -24444,6 +24480,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get recipeAllergenRowNote =>
+      'Assessed automatically, read the packaging';
+
+  @override
   String get a11yRecipeAllergenRowOpen => 'Show the allergen assessment';
 
   @override
@@ -24472,6 +24512,56 @@ class AppLocalizationsEn extends AppLocalizations {
   String weeklyMealSheetMinutes(int minutes) {
     return '$minutes min';
   }
+
+  @override
+  String dishShortfallWhy(String parts) {
+    return 'Why not more? $parts.';
+  }
+
+  @override
+  String dishShortfallJoin(String first, String last) {
+    return '$first and $last';
+  }
+
+  @override
+  String dishShortfallUnsafe(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count may not fit',
+      one: '1 may not fit',
+    );
+    return '$_temp0 your allergies and diets';
+  }
+
+  @override
+  String dishShortfallOffWish(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count don\'t',
+      one: '1 doesn\'t',
+    );
+    return '$_temp0 follow the wish';
+  }
+
+  @override
+  String dishShortfallInWeek(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count are',
+      one: '1 is',
+    );
+    return '$_temp0 already in the week';
+  }
+
+  @override
+  String get dishShortfallNoMore => 'You have no more recipes for this meal.';
+
+  @override
+  String get weeklyMealSheetSuggestionsUnreadable =>
+      'The suggestions couldn\'t be read.';
 
   @override
   String weeklyMealEmptyTitle(String meal) {
@@ -25810,4 +25900,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get a11yOpenVideoOnYoutube => 'Open the video on YouTube';
+
+  @override
+  String recipeCookedTimesShort(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cooked $count×',
+      one: 'Cooked once',
+    );
+    return '$_temp0';
+  }
 }

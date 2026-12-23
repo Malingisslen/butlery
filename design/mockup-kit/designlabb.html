@@ -400,11 +400,11 @@
 .b-bottomnav .add .i { width: 30px; height: 30px; }
 
 /* ---------- List (ButleryListSection / ButleryListRow) ---------- */
-/* Flat on the page: no card, 1 px divider between rows, none after the last. */
+/* The rows of a section stand on one white card, with an inset 1 px divider between them. */
 .b-section { padding-top: 16px; }
 .b-overline {
   font-size: 10.5px; font-weight: 700; letter-spacing: 1.5px; line-height: 1.45;
-  text-transform: uppercase; color: var(--cs-tertiary); padding-bottom: 4px;
+  text-transform: uppercase; color: var(--cs-on-surface-variant); padding-bottom: 4px;
 }
 .b-row {
   min-height: 48px; padding: 10px 0; display: flex; align-items: center; gap: 12px;
@@ -412,6 +412,12 @@
 }
 .b-row + .b-row { border-top: 1px solid var(--cs-outline-variant); }
 .b-row:hover { background: var(--cs-raised); }
+.b-section > .b-row { position: relative; padding-left: 16px; padding-right: 16px; border-top: 0; background: var(--butlery-surface-card); }
+.b-section > .b-row:hover { background: var(--cs-raised); }
+.b-section > .b-row + .b-row::before { content: ''; position: absolute; top: 0; left: 16px; right: 16px; height: 1px; background: var(--cs-outline-variant); }
+.b-section > .b-row:first-child, .b-section > .b-overline + .b-row { border-radius: 12px 12px 0 0; }
+.b-section > .b-row:last-child { border-radius: 0 0 12px 12px; box-shadow: 0 1px 2px 0 color-mix(in srgb, var(--cs-ink) 14%, transparent); }
+.b-section > .b-row:first-child:last-child, .b-section > .b-overline + .b-row:last-child { border-radius: 12px; }
 .b-row > .i { color: var(--cs-on-surface-variant); }
 .b-row .text { flex: 1; min-width: 0; }
 .b-row .label { font-size: 14px; line-height: 1.4; }
@@ -446,8 +452,8 @@
 
 /* ---------- Checkbox ---------- */
 .b-checkbox {
-  width: 20px; height: 20px; flex: none; border-radius: 6px;
-  border: 1px solid var(--cs-outline); background: var(--cs-raised);
+  width: 20px; height: 20px; flex: none; border-radius: 50%;
+  border: 1px solid var(--cs-outline); background: transparent;
   display: inline-flex; align-items: center; justify-content: center; color: var(--cs-on-ink);
 }
 .b-checkbox.on { background: var(--cs-ink); border-color: var(--cs-ink); }
@@ -502,7 +508,7 @@
 .b-input.focused > .i { color: var(--cs-on-surface); }
 .b-input.error { border: 1.5px solid var(--cs-error); }
 .b-input.disabled { background: var(--cs-raised); border-color: var(--cs-disabled-fill); }
-.b-input.search { padding: 12px 4px 12px 16px; }
+.b-input.search { padding: 12px 4px 12px 16px; background: var(--cs-raised); border-color: transparent; }
 .b-input.search .b-iconbtn { width: 40px; height: 40px; color: var(--cs-on-surface); }
 .b-input.tokens { padding: 0 4px 0 8px; flex-wrap: wrap; column-gap: 8px; row-gap: 0; }
 .b-input.tokens > * { min-height: 48px; display: inline-flex; align-items: center; }
@@ -573,10 +579,10 @@
 .b-tabs { display: flex; border-bottom: 1px solid var(--cs-outline-variant); }
 .b-tabs .tab {
   flex: 1; min-height: 42px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--cs-on-surface-variant);
+  font-size: 12.5px; font-weight: 600; line-height: 1.35; color: var(--cs-on-surface-variant);
 }
 .b-tabs .tab span { padding: 0 5px 6px; border-bottom: 3px solid transparent; border-radius: 0 0 2px 2px; }
-.b-tabs .tab.active { color: var(--cs-on-surface); font-weight: 700; }
+.b-tabs .tab.active { color: var(--cs-on-surface); font-size: 14px; font-weight: 700; }
 .b-tabs .tab.active span { border-bottom-color: var(--cs-saffron); }
 
 /* ---------- Chips ---------- */
@@ -992,30 +998,27 @@
 <div class="screens only-light" id="screens">
 <figure data-views="lib/views/mina_recept_view.dart lib/views/mina_recept lib/views/hem">
 <div class="phone">
-  <div style="padding:24px 24px 0;flex:none">
-    <div class="muted" style="font-size:12px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;line-height:1.4">Torsdag 24 september</div>
-    <div class="t-display-compact" style="margin-top:6px">God kväll, Malin</div>
+  <div class="mr-hello">
+    <div class="mr-date">Torsdag 24 september</div>
+    <div class="t-display-compact" style="margin-top:4px">God kväll, Malin</div>
   </div>
-  <div class="b-heroband" style="margin-top:7px;padding-top:16px;padding-bottom:12px;flex:none">
-      <div style="display:flex;align-items:flex-start;justify-content:space-between"><div class="overline" style="display:flex;align-items:center;gap:7px;font-size:12px;line-height:16px;margin-top:12px;white-space:nowrap"><span style="width:7px;height:7px;border-radius:50%;background:var(--cs-saffron);flex:none"></span>Ikväll · 45 min · 4 port.</div><button class="b-btn on-ink hug" aria-label="Byt rätt" style="width:40px;padding:0;height:40px;margin-right:1px;border-radius:50%"><svg class="i" style="width:20px;height:20px"><use href="#i-swap-horizontal"/></svg></button></div>
-      <div class="title" style="margin:11px 0 5px">Krämig svamppasta med timjan</div>
-      <button class="b-btn hero hug" style="width:118px;padding:9px 0;font-size:15px;font-weight:600;height:48px">Börja laga</button>
+  <div class="mr-house"><span class="mr-ava">SA</span><span class="mr-ava">AL</span><span class="text">Sam lagar ugnsbakad lax med citron</span><svg class="i"><use href="#i-chevron-right"/></svg></div>
+  <div class="mr-tonight photo pasta">
+    <button class="mr-skip">Inte i kväll</button>
+    <button class="mr-swap" aria-label="Byt rätt"><svg class="i"><use href="#i-swap-horizontal"/></svg></button>
+    <div class="mr-over"><span></span>Ikväll · 45 min · 4 port.</div>
+    <div class="mr-dish"><div class="title">Krämig svamppasta med timjan</div><button class="b-btn hero hug">Börja laga</button></div>
   </div>
   <div class="b-scroll"><div style="padding:0">
-    <div class="b-tabs mr-tabs" style="margin:0 24px"><div class="tab active"><span style="display:block;width:100%;text-align:center;padding:18px 5px 9px;font-size:15px">Alla recept</span></div><div class="tab"><span style="display:block;width:100%;text-align:center;padding:18px 5px 9px;font-size:14px">Kokböcker</span></div></div>
-    <div style="display:flex;align-items:center;gap:8px;padding:0 12px 0 24px;margin-top:7px;height:48px">
-      <div class="b-overline" style="flex:1;padding:0;color:var(--cs-on-surface-variant)">Dina recept · 4</div>
-      <span style="font-size:14px;font-weight:600;padding:0 8px">Välj</span>
-      <button class="b-iconbtn" style="color:var(--cs-on-surface)"><svg class="i"><use href="#i-refrigerator"/></svg></button>
-      <button class="b-iconbtn" style="color:var(--cs-on-surface);margin-left:-8px"><svg class="i"><use href="#i-list"/></svg></button>
-    </div>
-    <div class="b-input search" style="margin:7px 12px 0 12px;padding-left:12px;min-height:48px"><svg class="i i-m" style="color:var(--cs-on-surface-variant)"><use href="#i-search"/></svg><span class="hint" style="margin-left:7px">Sök bland recepten ...</span><svg class="i i-m" style="color:var(--cs-on-surface);margin-right:13px"><use href="#i-mic"/></svg></div>
-    <div class="mr-chips" style="margin-top:12px"><span class="b-chip">Filter</span><span class="b-chip"><svg class="i i-s"><use href="#i-arrow-up-down"/></svg>Sortera</span><span class="b-chip selected">Alla</span><span class="b-chip">Favoriter</span></div>
-    <div class="mr-grid" style="margin-top:22px">
-      <div class="mr-card"><div class="top"><span class="tile">K</span><svg class="i more"><use href="#i-more-vertical"/></svg></div><div class="name">Krämig svamppasta med timjan</div><div class="meta">45 min · 4 port · <svg class="i rate-star"><use href="#i-star"/></svg> <span class="rate">4,5</span></div></div>
-      <div class="mr-card"><div class="top"><span class="tile">L</span><svg class="i more"><use href="#i-more-vertical"/></svg></div><div class="name">Linsgryta med kokos</div><div class="meta">35 min · 4 port · <svg class="i rate-star"><use href="#i-star"/></svg> <span class="rate">4,0</span></div></div>
-      <div class="mr-card"><div class="top"><span class="tile">C</span><svg class="i more"><use href="#i-more-vertical"/></svg></div><div class="name">Citronrisotto</div><div class="meta">30 min · 4 port · <svg class="i rate-star"><use href="#i-star"/></svg> <span class="rate">4,5</span></div></div>
-      <div class="mr-card"><div class="top"><span class="tile">R</span><svg class="i more"><use href="#i-more-vertical"/></svg></div><div class="name">Rårakor med lingon</div><div class="meta">25 min · 4 port · <svg class="i rate-star"><use href="#i-star"/></svg> <span class="rate">3,5</span></div></div>
+    <div class="b-tabs mr-tabs mr-hometabs"><div class="tab active"><span>Alla recept</span></div><div class="tab"><span>Kokböcker</span></div></div>
+    <div class="mr-searchrow"><div class="b-input search"><svg class="i i-m"><use href="#i-search"/></svg><span class="hint">Sök bland recepten ...</span><svg class="i i-m mic"><use href="#i-mic"/></svg></div><button class="b-iconbtn mr-view"><svg class="i"><use href="#i-list"/></svg></button></div>
+    <div class="mr-chips"><span class="b-chip" style="width:87px"><svg class="i i-s"><use href="#i-filter"/></svg>Filter</span><span class="b-chip" style="width:82px">Titel<svg class="i i-s"><use href="#i-chevron-down"/></svg></span><span class="b-chip selected" style="width:60px">Alla</span><span class="b-chip" style="width:100px">Favoriter</span></div>
+    <div class="mr-heading"><div><div class="h">Dina recept · 4</div><div class="s">Sorterat på titel</div></div><span class="mr-select">Välj</span></div>
+    <div class="mr-grid">
+      <div class="mr-card"><span class="mr-pic photo pasta"><span class="mr-dots"><svg class="i"><use href="#i-ellipsis"/></svg></span></span><div class="name">Krämig svamppasta med timjan</div><div class="mr-pills"><span class="mr-pill">45 min</span><span class="mr-pill"><svg class="i rate-star"><use href="#i-star"/></svg>4,5</span></div></div>
+      <div class="mr-card"><span class="mr-pic">L<span class="mr-dots"><svg class="i"><use href="#i-ellipsis"/></svg></span></span><div class="name">Linsgryta med kokos</div><div class="mr-pills"><span class="mr-pill">35 min</span><span class="mr-pill"><svg class="i rate-star"><use href="#i-star"/></svg>4,0</span></div></div>
+      <div class="mr-card"><span class="mr-pic photo risotto"><span class="mr-dots"><svg class="i"><use href="#i-ellipsis"/></svg></span></span><div class="name">Citronrisotto</div><div class="mr-pills"><span class="mr-pill">30 min</span><span class="mr-pill"><svg class="i rate-star"><use href="#i-star"/></svg>4,5</span></div></div>
+      <div class="mr-card"><span class="mr-pic">R<span class="mr-dots"><svg class="i"><use href="#i-ellipsis"/></svg></span></span><div class="name">Rårakor med lingon</div><div class="mr-pills"><span class="mr-pill">25 min</span><span class="mr-pill"><svg class="i rate-star"><use href="#i-star"/></svg>3,5</span></div></div>
     </div>
   </div></div>
   
@@ -1024,31 +1027,28 @@
 
 <figure data-views="lib/views/mina_recept_view.dart lib/views/mina_recept lib/views/hem">
 <div class="phone">
-  <div style="padding:24px 24px 0;flex:none">
-    <div class="muted" style="font-size:12px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;line-height:1.4">Torsdag 24 september</div>
-    <div class="t-display-compact" style="margin-top:6px">God kväll, Malin</div>
+  <div class="mr-hello">
+    <div class="mr-date">Torsdag 24 september</div>
+    <div class="t-display-compact" style="margin-top:4px">God kväll, Malin</div>
   </div>
-  <div class="b-heroband photo" style="margin-top:7px;padding-top:16px;padding-bottom:12px;flex:none">
-      <div style="display:flex;align-items:flex-start;justify-content:space-between"><div class="overline" style="display:flex;align-items:center;gap:7px;font-size:12px;line-height:16px;margin-top:12px;white-space:nowrap"><span style="width:7px;height:7px;border-radius:50%;background:var(--cs-saffron);flex:none"></span>Ikväll · 45 min · 4 port.</div><button class="b-btn on-ink hug" aria-label="Byt rätt" style="width:40px;padding:0;height:40px;margin-right:1px;border-radius:50%"><svg class="i" style="width:20px;height:20px"><use href="#i-swap-horizontal"/></svg></button></div>
-      <div class="title" style="margin:11px 0 5px">Krämig svamppasta med timjan</div>
-      <button class="b-btn hero hug" style="width:118px;padding:9px 0;font-size:15px;font-weight:600;height:48px">Börja laga</button>
+  <div class="mr-house"><span class="mr-ava">SA</span><span class="mr-ava">AL</span><span class="text">Sam lagar ugnsbakad lax med citron</span><svg class="i"><use href="#i-chevron-right"/></svg></div>
+  <div class="mr-tonight photo pasta">
+    <button class="mr-skip">Inte i kväll</button>
+    <button class="mr-swap" aria-label="Byt rätt"><svg class="i"><use href="#i-swap-horizontal"/></svg></button>
+    <div class="mr-over"><span></span>Ikväll · 45 min · 4 port.</div>
+    <div class="mr-dish"><div class="title">Krämig svamppasta med timjan</div><button class="b-btn hero hug">Börja laga</button></div>
   </div>
   <div class="b-scroll"><div style="padding:0">
-    <div class="b-tabs mr-tabs" style="margin:0 24px"><div class="tab active"><span style="display:block;width:100%;text-align:center;padding:18px 5px 9px;font-size:15px">Alla recept</span></div><div class="tab"><span style="display:block;width:100%;text-align:center;padding:18px 5px 9px;font-size:14px">Kokböcker</span></div></div>
-    <div style="display:flex;align-items:center;gap:8px;padding:0 12px 0 24px;margin-top:7px;height:48px">
-      <div class="b-overline" style="flex:1;padding:0;color:var(--cs-on-surface-variant)">Dina recept · 4</div>
-      <span style="font-size:14px;font-weight:600;padding:0 8px">Välj</span>
-      <button class="b-iconbtn" style="color:var(--cs-on-surface)"><svg class="i"><use href="#i-refrigerator"/></svg></button>
-      <button class="b-iconbtn" style="color:var(--cs-on-surface);margin-left:-8px"><svg class="i"><use href="#i-grid"/></svg></button>
-    </div>
-    <div class="b-input search" style="margin:7px 12px 0 12px;padding-left:12px;min-height:47px"><svg class="i i-m" style="color:var(--cs-on-surface-variant)"><use href="#i-search"/></svg><span class="hint" style="margin-left:7px">Sök bland recepten ...</span><svg class="i i-m" style="color:var(--cs-on-surface);margin-right:13px"><use href="#i-mic"/></svg></div>
-    <div class="mr-chips" style="margin-top:12px"><span class="b-chip">Filter</span><span class="b-chip"><svg class="i i-s"><use href="#i-arrow-up-down"/></svg>Sortera</span><span class="b-chip selected">Alla</span><span class="b-chip">Favoriter</span></div>
-    <div class="b-band mr-tip" style="margin-top:10px"><svg class="i i-m"><use href="#i-hand"/></svg><span class="text" style="font-weight:600">Tips: svep åt höger för att redigera, åt vänster för att radera</span><svg class="i i-s"><use href="#i-x"/></svg></div>
-    <div class="mr-list" style="margin-top:31px">
-      <div class="mr-row"><span class="tile photo pasta"></span><div class="body"><div class="name">Krämig svamppasta med timjan</div><div class="meta">45 min · 4 port · <svg class="i rate-star"><use href="#i-star"/></svg> <span class="rate">4,5</span></div></div><svg class="i more"><use href="#i-more-vertical"/></svg></div>
-      <div class="mr-row"><span class="tile">L</span><div class="body"><div class="name">Linsgryta med kokos</div><div class="meta">35 min · 4 port · <svg class="i rate-star"><use href="#i-star"/></svg> <span class="rate">4,0</span></div></div><svg class="i more"><use href="#i-more-vertical"/></svg></div>
-      <div class="mr-row"><span class="tile photo risotto"></span><div class="body"><div class="name">Citronrisotto</div><div class="meta">30 min · 4 port · <svg class="i rate-star"><use href="#i-star"/></svg> <span class="rate">4,5</span></div></div><svg class="i more"><use href="#i-more-vertical"/></svg></div>
-      <div class="mr-row"><span class="tile">R</span><div class="body"><div class="name">Rårakor med lingon</div><div class="meta">25 min · 4 port · <svg class="i rate-star"><use href="#i-star"/></svg> <span class="rate">3,5</span></div></div><svg class="i more"><use href="#i-more-vertical"/></svg></div>
+    <div class="b-tabs mr-tabs mr-hometabs"><div class="tab active"><span>Alla recept</span></div><div class="tab"><span>Kokböcker</span></div></div>
+    <div class="mr-searchrow"><div class="b-input search"><svg class="i i-m"><use href="#i-search"/></svg><span class="hint">Sök bland recepten ...</span><svg class="i i-m mic"><use href="#i-mic"/></svg></div><button class="b-iconbtn mr-view"><svg class="i"><use href="#i-grid"/></svg></button></div>
+    <div class="mr-chips"><span class="b-chip" style="width:87px"><svg class="i i-s"><use href="#i-filter"/></svg>Filter</span><span class="b-chip" style="width:82px">Titel<svg class="i i-s"><use href="#i-chevron-down"/></svg></span><span class="b-chip selected" style="width:60px">Alla</span><span class="b-chip" style="width:100px">Favoriter</span></div>
+    <div class="b-band mr-tip"><svg class="i i-m"><use href="#i-hand"/></svg><span class="text">Tips: svep åt höger för att redigera, åt vänster för att radera</span><svg class="i i-s"><use href="#i-x"/></svg></div>
+    <div class="mr-heading"><div><div class="h">Dina recept · 4</div><div class="s">Sorterat på titel</div></div><span class="mr-select">Välj</span></div>
+    <div class="mr-list">
+      <div class="mr-row"><span class="tile photo pasta"></span><div class="body"><div class="name">Krämig svamppasta med timjan</div><div class="mr-pills"><span class="mr-pill">45 min</span><span class="mr-pill"><svg class="i rate-star"><use href="#i-star"/></svg>4,5</span></div></div><svg class="i more"><use href="#i-ellipsis"/></svg></div>
+      <div class="mr-row"><span class="tile">L</span><div class="body"><div class="name">Linsgryta med kokos</div><div class="mr-pills"><span class="mr-pill">35 min</span><span class="mr-pill"><svg class="i rate-star"><use href="#i-star"/></svg>4,0</span></div></div><svg class="i more"><use href="#i-ellipsis"/></svg></div>
+      <div class="mr-row"><span class="tile photo risotto"></span><div class="body"><div class="name">Citronrisotto</div><div class="mr-pills"><span class="mr-pill">30 min</span><span class="mr-pill"><svg class="i rate-star"><use href="#i-star"/></svg>4,5</span></div></div><svg class="i more"><use href="#i-ellipsis"/></svg></div>
+      <div class="mr-row"><span class="tile">R</span><div class="body"><div class="name">Rårakor med lingon</div><div class="mr-pills"><span class="mr-pill">25 min</span><span class="mr-pill"><svg class="i rate-star"><use href="#i-star"/></svg>3,5</span></div></div><svg class="i more"><use href="#i-ellipsis"/></svg></div>
     </div>
   </div></div>
   
@@ -1057,45 +1057,40 @@
 
 <figure data-views="lib/views/recipe_detail_view.dart lib/views/recipe_detail">
 <div class="phone">
-  <div style="display:flex;align-items:center;padding:4px 8px 0 4px;flex:none">
-    <button class="b-iconbtn" style="color:var(--cs-on-surface)"><svg class="i i-m"><use href="#i-chevron-left"/></svg></button><span style="flex:1"></span>
-    <button class="b-iconbtn" style="color:var(--cs-on-surface)"><svg class="i i-m" viewBox="0 0 24 24"><path d="M12 19.6l-7-6.9a4.3 4.3 0 0 1 6.1-6.05L12 7.5l.9-.85A4.3 4.3 0 0 1 19 12.7z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></svg></button>
-    <button class="b-iconbtn" style="color:var(--cs-on-surface)"><svg class="i i-m"><use href="#i-more-vertical"/></svg></button>
+  <div class="rd2-band">
+    <div class="rd2-top"><button class="b-iconbtn"><svg class="i i-m"><use href="#i-chevron-left"/></svg></button><span style="flex:1"></span><button class="b-iconbtn"><svg class="i i-m" viewBox="0 0 24 24"><path d="M12 19.6l-7-6.9a4.3 4.3 0 0 1 6.1-6.05L12 7.5l.9-.85A4.3 4.3 0 0 1 19 12.7z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></svg></button><button class="b-iconbtn"><svg class="i i-m"><use href="#i-more-vertical"/></svg></button></div>
+    <div class="rd2-over">Middag</div>
+    <div class="rd2-title">Medelhavsbiffar med<br>soltorkade tomater</div>
   </div>
   <div class="b-scroll"><div class="b-body" style="padding:0 16px">
     <div class="rd2-photo"><svg class="i"><use href="#i-camera"/></svg>Lägg till foto</div>
-    <div style="margin-top:16px;display:flex;align-items:center;gap:12px;height:4px"><span style="width:22px;height:3px;border-radius:2px;background:var(--cs-saffron)"></span><span style="flex:1;height:1px;background:var(--cs-outline-variant)"></span></div>
-    <div style="margin-top:17px;height:15px"><div class="t-overline accent" style="text-transform:uppercase;line-height:15px">Middag</div></div>
-    <div style="margin-top:8px;height:60px"><div class="t-display-compact" style="line-height:30px">Medelhavsbiffar med soltorkade tomater</div></div>
-    <div class="rd2-pills" style="margin-top:5px"><span class="rd2-pill"><svg class="i"><use href="#i-user"/></svg>4 port</span><span>·</span><span class="rd2-pill"><svg class="i"><use href="#i-star-outline"/></svg>Betygsätt</span></div>
-    <div class="rd2-pills" style="margin-top:8px"><span class="rd2-pill link"><svg class="i"><use href="#i-circle-check"/></svg>Markera som lagat</span></div>
+    <div class="rd2-pills"><span class="rd2-pill"><svg class="i"><use href="#i-star-outline"/></svg>Betygsätt</span><span class="dot">·</span><span class="rd2-pill">Markera som lagat</span></div>
     <div class="rd2-acts"><span class="rd2-nv">Näringsvärden<svg class="i"><use href="#i-chevron-right"/></svg></span></div>
     <div class="sk-tabs rd2-ut"><div class="tab active"><span>Ingredienser</span></div><div class="tab"><span>Instruktioner</span></div></div>
     <div class="rd2-card">
-      <div class="rd2-adj">Anpassa mängd</div>
-      <div class="rd2-por"><span>Portioner:</span><div class="b-stepper" style="gap:0"><button><svg class="i i-m"><use href="#i-minus"/></svg></button><span class="n" style="min-width:54px">4</span><button><svg class="i i-m"><use href="#i-plus"/></svg></button></div></div>
-      <div class="rd2-row"><span class="b-checkbox"></span><b class="q">500 g</b><span class="n">köttfärs</span></div>
-      <div class="rd2-row"><span class="b-checkbox"></span><b class="q">¾ dl</b><span class="n">ströbröd</span></div>
-      <div class="rd2-row"><span class="b-checkbox"></span><b class="q">1 ½ dl</b><span class="n">mjölk</span></div>
-      <div class="rd2-row"><span class="b-checkbox"></span><b class="q">1</b><span class="n">ägg</span></div>
-      <div class="rd2-row"><span class="b-checkbox"></span><b class="q">5</b><span class="n">soltorkade tomater</span></div>
-      <div class="rd2-row"><span class="b-checkbox"></span><b class="q">½ tsk</b><span class="n">salt</span></div>
-      <div class="rd2-row"><span class="b-checkbox"></span><b class="q"></b><span class="n">salt o peppar</span></div>
-      <div class="rd2-row"><span class="b-checkbox"></span><b class="q"></b><span class="n">mozzarella</span></div>
-      <div class="rd2-row"><span class="b-checkbox"></span><b class="q"></b><span class="n">färsk basilika</span></div>
-      <div class="rd2-row"><span class="b-checkbox"></span><b class="q"></b><span class="n">skivad tomat</span></div>
+      <div class="rd2-por"><span>Anpassa mängd</span><div class="rd2-step"><button><svg class="i i-m"><use href="#i-minus"/></svg></button><span class="n">4 port.</span><button><svg class="i i-m"><use href="#i-plus"/></svg></button></div></div>
+      <div class="rd2-row"><span class="b-checkbox"></span><span class="n"><b class="q">500 g</b> köttfärs</span></div>
+      <div class="rd2-row"><span class="b-checkbox"></span><span class="n"><b class="q">¾ dl</b> ströbröd</span></div>
+      <div class="rd2-row"><span class="b-checkbox"></span><span class="n"><b class="q">1 ½ dl</b> mjölk</span></div>
+      <div class="rd2-row"><span class="b-checkbox"></span><span class="n"><b class="q">1</b> ägg</span></div>
+      <div class="rd2-row"><span class="b-checkbox"></span><span class="n"><b class="q">5</b> soltorkade tomater</span></div>
+      <div class="rd2-row"><span class="b-checkbox"></span><span class="n"><b class="q">½ tsk</b> salt</span></div>
+      <div class="rd2-row"><span class="b-checkbox"></span><span class="n">salt o peppar</span></div>
+      <div class="rd2-row"><span class="b-checkbox"></span><span class="n">mozzarella</span></div>
+      <div class="rd2-row"><span class="b-checkbox"></span><span class="n">färsk basilika</span></div>
+      <div class="rd2-row"><span class="b-checkbox"></span><span class="n">skivad tomat</span></div>
       <div class="rd2-sec">Sås</div>
-      <div class="rd2-row"><span class="b-checkbox"></span><b class="q">3 dl</b><span class="n">grädde</span></div>
-      <div class="rd2-row"><span class="b-checkbox"></span><b class="q">1 msk</b><span class="n">mjöl</span></div>
-      <div class="rd2-row"><span class="b-checkbox"></span><b class="q">1 tsk</b><span class="n">timjan</span></div>
-      <div class="rd2-row"><span class="b-checkbox"></span><b class="q">0,5-1 dl</b><span class="n">chilisås</span></div>
-      <div class="rd2-row"><span class="b-checkbox"></span><b class="q"></b><span class="n">salt</span></div>
+      <div class="rd2-row"><span class="b-checkbox"></span><span class="n"><b class="q">3 dl</b> grädde</span></div>
+      <div class="rd2-row"><span class="b-checkbox"></span><span class="n"><b class="q">1 msk</b> mjöl</span></div>
+      <div class="rd2-row"><span class="b-checkbox"></span><span class="n"><b class="q">1 tsk</b> timjan</span></div>
+      <div class="rd2-row"><span class="b-checkbox"></span><span class="n"><b class="q">0,5-1 dl</b> chilisås</span></div>
+      <div class="rd2-row"><span class="b-checkbox"></span><span class="n">salt</span></div>
     </div>
     <div class="rd2-fold"><span>Om receptet</span><svg class="i"><use href="#i-chevron-right"/></svg></div>
     <div class="rd2-fold two"><div><div>Lagade detta</div><small>Ingen har lagat detta än</small></div><svg class="i"><use href="#i-chevron-down"/></svg></div>
-    <div class="rd2-fold"><span>Kommentarer</span><svg class="i"><use href="#i-chevron-down"/></svg></div>
+    <div class="rd2-fold last"><span>Kommentarer</span><svg class="i"><use href="#i-chevron-down"/></svg></div>
   </div></div>
-  <div class="rd2-foot"><span class="go">Börja laga</span><span class="cart" role="button" aria-label="Lägg i inköpslistan"><svg class="i" viewBox="22 22 116 116" style="width:26px;height:26px;flex:none"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="stroke-width:7"><path d="M30 41H43L62 104H118L134 60H50"/><circle cx="63" cy="123" r="9"/><circle cx="112" cy="123" r="9"/></g></svg><span class="badge"><svg class="i"><use href="#i-plus"/></svg></span></span></div>
+  <div class="rd2-foot"><span class="go"><svg class="i"><use href="#i-utensils"/></svg>Börja laga</span><span class="cart" role="button" aria-label="Lägg i inköpslistan"><svg class="i" viewBox="22 22 116 116"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="stroke-width:7"><path d="M30 41H43L62 104H118L134 60H50"/><circle cx="63" cy="123" r="9"/><circle cx="112" cy="123" r="9"/><path d="M92 69v26M79 82h26"/></g></svg></span></div>
   <nav class="b-bottomnav">
     <div class="tab active"><svg class="i"><use href="#i-nav-home"/></svg><div class="label-wrap">Hem<span class="marker"></span></div></div>
     <div class="tab"><svg class="i"><use href="#i-nav-week"/></svg><div class="label-wrap">Meny<span class="marker"></span></div></div>
@@ -1109,8 +1104,7 @@
 <figure data-views="lib/views/edit_recipe_view.dart lib/views/skriv_sjalv_recept_view.dart">
 <div class="phone">
   <div class="re-bar"><button class="b-iconbtn" style="color:var(--cs-on-surface)"><svg class="i"><use href="#i-x"/></svg></button><div class="title" style="margin-left:0">Redigera recept</div></div>
-  <div style="display:flex;align-items:center;gap:12px;margin:8px 24px 0;flex:none"><span style="width:24px;height:4px;border-radius:2px;background:var(--cs-saffron)"></span><span style="flex:1;height:2px;background:var(--cs-outline)"></span></div>
-  <div class="b-scroll"><div class="b-body" style="padding:12px 16px 24px">
+  <div class="b-scroll"><div class="b-body" style="padding:8px 16px 24px">
     <div class="b-band" style="margin:0 -12px;min-height:48px;border-radius:12px;background:var(--cs-raised);font-size:15px;font-weight:400;padding-left:12px"><svg class="i i-m"><use href="#i-pencil"/></svg><span class="text">Redigeringsläge</span></div>
     <div class="b-field re-field" style="margin-top:20px"><span class="label">Titel</span><div class="b-input"><span class="val">Linsgryta med kokos och koriander</span></div></div>
     <div style="margin-top:46px;width:96px;height:96px;border:1px solid var(--cs-outline-variant);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--cs-on-surface-variant)"><svg class="i"><use href="#i-plus"/></svg></div>
@@ -1184,9 +1178,11 @@
     <div class="actions" style="position:relative;margin-right:0px"><button class="b-iconbtn" style="color:var(--cs-on-surface)"><svg class="i"><use href="#i-triangle-alert"/></svg></button><span class="b-count" style="position:absolute;top:8px;right:9px;padding:0 5px;line-height:1.3">1</span></div>
   </div>
   <div class="b-scroll"><div class="b-body mer-rows" style="padding-top:8px">
-    <div class="b-row" style="padding:12px 0"><span class="b-avatar" style="width:56px;height:56px;border-radius:50%;background:var(--cs-ink);color:var(--cs-on-ink);font-size:20px">DP</span>
+    <section class="b-section" style="padding-top:0">
+    <div class="b-row" style="padding:12px 16px"><span class="b-avatar" style="width:56px;height:56px;border-radius:50%;background:var(--cs-ink);color:var(--cs-on-ink);font-size:20px">DP</span>
       <div class="text"><div class="t-card-title" style="font-size:15px;font-weight:600;line-height:1.3">Din profil</div><div class="subtitle">Profil och synlighet</div></div>
       <svg class="i chevron"><use href="#i-chevron-right"/></svg></div>
+    </section>
     <div class="b-band" style="margin-top:8px"><svg class="i"><use href="#i-refresh-cw"/></svg><span class="text">2 ändringar väntar på synk</span><span class="b-count">1</span><svg class="i chevron"><use href="#i-chevron-right"/></svg></div>
     <div class="b-input search" style="margin-top:8px;padding-left:12px;min-height:48px"><svg class="i i-m" style="color:var(--cs-on-surface-variant)"><use href="#i-search"/></svg><span class="hint" style="margin-left:7px">Sök i Mer och inställningar</span></div>
     <section class="b-section"><div class="b-overline">Tillsammans</div>
@@ -1218,12 +1214,12 @@
 <figure data-views="lib/views/unified_shopping_view.dart lib/views/unified_shopping">
 <div class="phone">
   <div class="ik-head">
-    <div class="r"><span class="t">Veckans inköp</span><svg class="i dd"><use href="#i-chevron-down"/></svg><span class="sp"></span><span class="sel">Välj</span><svg class="i"><use href="#i-more-vertical"/></svg></div>
+    <div class="r"><span class="t">Veckans inköp</span><svg class="i dd"><use href="#i-chevron-down"/></svg><span class="sp"></span><span class="sel" style="text-decoration:underline">Välj</span><svg class="i"><use href="#i-more-vertical"/></svg></div>
     <div class="s">1 av 5 klara</div>
     <div class="bar"><span></span></div>
   </div>
   <div class="ik-tabs"><div class="tab active"><span>Inköpslistor</span></div><div class="tab"><span>Skafferiet</span></div></div>
-  <div class="ik-store"><span class="b-chip" style="background:transparent;box-shadow:inset 0 0 0 1px var(--cs-outline)"><svg class="i i-s"><use href="#i-pin"/></svg>Välj butik</span></div>
+  <div class="ik-store"><span class="link">Välj butik</span></div>
   <div class="b-scroll">
     <div class="ik-sec"><span class="name">Torrvaror</span><span class="cnt">0 av 1</span><svg class="i"><use href="#i-chevron-up"/></svg></div>
     <div class="ik-item"><span class="b-checkbox"></span><span class="nm">Röda linser <small>3 dl</small></span></div>
@@ -1233,7 +1229,7 @@
     <div class="ik-item"><span class="b-checkbox"></span><span class="nm">Gul lök <small>2 st</small></span></div>
     <div class="ik-sec"><span class="name">Mejeri</span><span class="cnt">0 av 1</span><svg class="i"><use href="#i-chevron-up"/></svg></div>
     <div class="ik-item"><span class="b-checkbox"></span><span class="nm">Havremjölk <small>1 l</small></span></div>
-    <div class="ik-bought">Köpt (1)</div>
+    <div class="ik-sec ik-bought"><span class="name">Köpt (1)</span><svg class="i"><use href="#i-chevron-down"/></svg></div>
     <div class="ik-item"><span class="b-checkbox on"><svg class="i"><use href="#i-check"/></svg></span><span class="nm"><s>Pasta</s></span></div>
   </div>
   <button class="b-btn hero ik-add"><svg class="i i-m"><use href="#i-plus"/></svg>Lägg till vara</button>
@@ -1243,8 +1239,8 @@
 <figure data-views="lib/views/pantry/pantry_view.dart">
 <div class="phone">
   <div class="b-topbar-root" style="padding-top:17px;margin-bottom:-2px">
-    <div style="flex:1"><div class="title">Inköp</div></div>
-    <div class="actions" style="align-items:center;margin-right:0"><span style="font-size:14px;font-weight:600;padding:0 12px;height:48px;display:inline-flex;align-items:center;position:relative;top:-1px">Välj</span></div>
+    <div style="flex:1"><div class="title">Skafferiet</div><div class="sub">2 varor</div></div>
+    <div class="actions" style="align-items:center;margin-right:0"><span style="font-size:14px;font-weight:600;padding:0 12px;height:48px;display:inline-flex;align-items:center;position:relative;top:-1px;text-decoration:underline">Välj</span></div>
   </div>
   <div class="sk-tabs"><div class="tab"><span>Inköpslistor</span></div><div class="tab active"><span>Skafferiet</span></div></div>
   <div class="b-scroll">
@@ -1252,7 +1248,7 @@
       <div style="display:flex;align-items:center;height:50px;margin-top:2px;letter-spacing:.1px;font-size:16px;font-weight:600"><svg class="i" style="width:20px;height:20px;margin-right:12px"><use href="#i-clock"/></svg><span style="flex:1">Går ut snart</span><svg class="i" style="width:16px;height:16px"><use href="#i-chevron-up"/></svg></div>
       <div style="display:flex;align-items:center;justify-content:space-between;height:48px"><span style="font-size:16px">Havremjölk 1 l</span><span style="font-size:14px;letter-spacing:.1px;margin-right:5px;color:var(--butlery-text-secondary)">Utgår 30 september</span></div>
       <div style="display:flex;align-items:center;justify-content:space-between;height:48px"><span style="font-size:16px">Röda linser 500 g</span><span style="font-size:14px;letter-spacing:.1px;margin-right:5px;color:var(--butlery-text-secondary)">Utgår 29 september</span></div>
-      <div style="height:40px;margin-top:12px;border:1.5px solid var(--butlery-text-primary);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600">Visa recept</div>
+      <div class="b-btn outlined" style="height:40px;margin-top:12px">Visa recept</div>
     </div>
   </div>
   <span class="sk-fab"><svg class="i"><use href="#i-plus"/></svg></span>
@@ -1301,8 +1297,7 @@
 <figure data-views="lib/views/sync/sync_queue_view.dart">
 <div class="phone">
   <div style="display:flex;align-items:center;padding:17px 16px 0;font-size:15px;font-weight:600"><span style="flex:1">Väntar på synk</span><span class="muted tabular" style="font-size:12px;font-weight:700;margin-right:20px">2</span></div>
-  <div style="display:flex;gap:0;padding:22px 16px 0;align-items:center"><span style="width:24px;height:4px;border-radius:2px;background:var(--cs-saffron)"></span><span style="flex:1;height:2px;margin-left:12px;background:var(--cs-outline)"></span></div>
-  <div class="b-scroll"><div class="b-body" style="padding-top:17px">
+  <div class="b-scroll"><div class="b-body" style="padding-top:27px">
     <div class="b-overline" style="color:var(--cs-error);padding-bottom:1px;margin-top:8px">Väntar på dig · 1</div>
     <div class="muted" style="font-size:12.6px;line-height:18px;margin-bottom:8px">Dessa försöker inte igen av sig själva. Orsaken står i ord, och varje post har en handling.</div>
     <div style="border:1.5px solid var(--cs-error);border-radius:4px;padding:13px 13px 17px">
@@ -1315,7 +1310,9 @@
       </div>
     </div>
     <div class="b-overline" style="margin-top:29px">I kö · 1</div>
-    <div class="b-row" style="padding:12px 0 14px;min-height:0"><div class="text"><div style="font-size:14.5px">Linsgryta med kokos · ändrat</div></div><span class="muted tabular" style="font-size:12.5px">12 min</span></div>
+    <section class="b-section" style="padding-top:0">
+    <div class="b-row" style="padding:12px 16px 14px;min-height:0"><div class="text"><div style="font-size:14.5px">Linsgryta med kokos · ändrat</div></div><span class="muted tabular" style="font-size:12.5px">12 min</span></div>
+    </section>
     <div class="muted" style="font-size:12.7px;line-height:17px;margin-top:4px">Ordningen är först in, först ut per objekt, men parallellt mellan objekt.</div>
   </div></div>
   <div style="flex:none;border-top:1px solid var(--cs-outline-variant);padding:16px 16px 20px">
@@ -1367,17 +1364,12 @@
 
 <figure data-views="lib/views/recipe_detail_view.dart lib/views/recipe_detail">
 <div class="phone">
-  <div style="display:flex;align-items:center;padding:4px 8px 0 4px;flex:none">
-    <button class="b-iconbtn" style="color:var(--cs-on-surface)"><svg class="i i-m"><use href="#i-chevron-left"/></svg></button><span style="flex:1"></span>
-    <button class="b-iconbtn" style="color:var(--cs-on-surface)"><svg class="i i-m" viewBox="0 0 24 24"><path d="M12 19.6l-7-6.9a4.3 4.3 0 0 1 6.1-6.05L12 7.5l.9-.85A4.3 4.3 0 0 1 19 12.7z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></svg></button>
-    <button class="b-iconbtn" style="color:var(--cs-on-surface)"><svg class="i i-m"><use href="#i-users"/></svg></button>
-    <button class="b-iconbtn" style="color:var(--cs-on-surface)"><svg class="i i-m"><use href="#i-external-link"/></svg></button>
-    <button class="b-iconbtn" style="color:var(--cs-on-surface)"><svg class="i i-m"><use href="#i-more-vertical"/></svg></button>
+  <div class="rd2-band">
+    <div class="rd2-top"><button class="b-iconbtn"><svg class="i i-m"><use href="#i-chevron-left"/></svg></button><span style="flex:1"></span><button class="b-iconbtn"><svg class="i i-m" viewBox="0 0 24 24"><path d="M12 19.6l-7-6.9a4.3 4.3 0 0 1 6.1-6.05L12 7.5l.9-.85A4.3 4.3 0 0 1 19 12.7z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></svg></button><button class="b-iconbtn"><svg class="i i-m"><use href="#i-users"/></svg></button><button class="b-iconbtn"><svg class="i i-m"><use href="#i-external-link"/></svg></button><button class="b-iconbtn"><svg class="i i-m"><use href="#i-more-vertical"/></svg></button></div>
+    <div class="rd2-over">Middag</div>
+    <div class="rd2-title">Medelhavsbiffar med<br>soltorkade tomater</div>
   </div>
   <div class="b-scroll"><div class="b-body" style="padding:0 16px 24px">
-    <div style="height:4px;margin-top:20px;"><div style="display:flex;align-items:center;gap:12px;height:100%"><span style="width:22px;height:4px;border-radius:2px;background:var(--cs-saffron)"></span><span style="flex:1;height:1px;background:var(--cs-outline-variant)"></span></div></div>
-    <div style="height:15px;margin-top:17px;"><div class="t-overline accent" style="text-transform:uppercase;line-height:15px">Middag</div></div>
-    <div style="height:60px;margin-top:7px;"><div class="t-display-compact" style="line-height:30px">Medelhavsbiffar med soltorkade tomater</div></div>
     <div style="margin-top:16px;"><div style="border-radius:0;border-top:1px solid var(--cs-outline-variant);border-bottom:1px solid var(--cs-outline-variant);"><div style="display:grid;grid-template-columns:repeat(3,1fr);border-radius:12px;padding:12px 0;"><span style="display:flex;flex-direction:column;align-items:center;gap:2px;"><b style="font-size:18px;display:inline-flex;align-items:center;gap:4px">4</b><span style="font-size:11.5px;font-weight:600;color:var(--cs-on-surface-variant)">portioner</span></span><span style="display:flex;flex-direction:column;align-items:center;gap:2px;border-left:1px solid var(--cs-outline-variant);"><b style="font-size:18px;display:inline-flex;align-items:center;gap:4px">–</b><span style="font-size:11.5px;font-weight:600;color:var(--cs-on-surface-variant)">betyg</span></span><span style="display:flex;flex-direction:column;align-items:center;gap:2px;border-left:1px solid var(--cs-outline-variant);"><b style="font-size:18px;display:inline-flex;align-items:center;gap:4px">0</b><span style="font-size:11.5px;font-weight:600;color:var(--cs-on-surface-variant)">gånger lagat</span></span></div><div style="display:flex;height:42px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--cs-outline-variant);overflow:hidden;border-radius:0;box-shadow:none;border-top:1px solid var(--cs-outline-variant);"><span style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;font-size:12.5px;font-weight:600;"><svg class="i" style="width:17px;height:17px;flex:none;"><use href="#i-circle-check"/></svg>Lagat</span><span style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;font-size:12.5px;font-weight:600;border-left:1px solid var(--cs-outline-variant);"><svg class="i" style="width:17px;height:17px;flex:none;"><use href="#i-users"/></svg>Hushåll</span><span style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;font-size:12.5px;font-weight:600;border-left:1px solid var(--cs-outline-variant);"><svg class="i" style="width:17px;height:17px;flex:none;"><use href="#i-bar-chart"/></svg>Näring</span><span style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;font-size:12.5px;font-weight:600;border-left:1px solid var(--cs-outline-variant);"><svg class="i" style="width:17px;height:17px;flex:none;"><use href="#i-camera"/></svg>Foto</span></div></div></div>
 
     <div class="b-tabs mr-tabs" style="margin:12px 0 0"><div class="tab"><span style="display:block;width:100%;text-align:center;padding:18px 5px 9px;font-size:14px">Ingredienser</span></div><div class="tab active"><span style="display:block;width:100%;text-align:center;padding:18px 5px 9px;font-size:15px">Instruktioner</span></div></div>
@@ -1389,7 +1381,7 @@
     <div style="margin-top:8px;"><div style="padding:12px 14px;border-radius:12px;background:var(--cs-raised);box-shadow:inset 0 0 0 1px var(--cs-outline-variant)"><div style="display:flex;align-items:center;margin-bottom:4px"><span class="b-overline" style="flex:1;color:var(--cs-on-surface-variant)">Steg 6</span><span style="flex:none;width:22px;height:22px;box-sizing:border-box;border:1.5px solid var(--cs-outline);border-radius:999px"></span></div><div style="flex:1;font-size:15.5px;font-weight:500;line-height:23px;">Efter ca <b style="white-space:nowrap"><svg class="i i-s" style="width:15px;height:15px;vertical-align:-2px;margin-right:3px"><use href="#i-clock"/></svg>10 min</b> lägg på mozzarella, tomat och basilikablad.</div></div></div>
     <div style="margin-top:32px;"><section class="b-section" style=""><div class=b-overline>Om receptet</div><div class="b-row" style="min-height:49px"><svg class="i i-s" style="width:20px;height:20px"><use href="#i-shield-check"/></svg><span class="text"><span class="label" style="">Allergener</span><span class="subtitle" style="display:block"><span style="color:var(--cs-tertiary);font-weight:600">Skaldjursfri, graviditetssäker</span> · <span style="color:var(--butlery-text-accent)">Viss ingrediensdata är ej verifierad</span></span></span><svg class="i i-s chevron"><use href="#i-chevron-right"/></svg></div><div class="b-row" style="min-height:49px"><svg class="i i-s" style="width:20px;height:20px"><use href="#i-tag"/></svg><span class="text"><span class="label" style="">Taggar</span></span><span class="value">Nötkött, Ägg, Budgetvänlig …</span><svg class="i i-s chevron"><use href="#i-chevron-right"/></svg></div></section></div>    <div style="margin-top:16px;"><section class="b-section" style=""><div class=b-overline>Tillsammans</div><div class="b-row" style="min-height:49px"><svg class="i i-s" style="width:20px;height:20px"><use href="#i-camera"/></svg><span class="text"><span class="label" style="">Lagade detta</span></span><span class="value">Ingen än</span><svg class="i i-s chevron"><use href="#i-chevron-right"/></svg></div><div class="b-row" style="min-height:49px"><svg class="i i-s" style="width:20px;height:20px"><use href="#i-message-square"/></svg><span class="text"><span class="label" style="">Kommentarer</span></span><span class="value">0</span><svg class="i i-s chevron"><use href="#i-chevron-right"/></svg></div></section></div>
   </div></div>
-  <div style="display:grid;grid-template-columns:1fr auto;gap:8px;padding:8px 12px;border-top:1px solid var(--cs-outline-variant);flex:none"><span style="display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;border-radius:8px;font-size:15px;font-weight:700;white-space:nowrap;background:var(--cs-saffron);color:var(--cs-ink)"><svg class="i" style="width:20px;height:20px;flex:none"><use href="#i-utensils"/></svg>Börja laga</span><span role="button" aria-label="Lägg i inköpslistan" title="Lägg i inköpslistan" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;border-radius:8px;font-size:15px;font-weight:700;white-space:nowrap;width:52px;background:var(--cs-ink);color:var(--cs-on-ink)"><svg class="i" viewBox="22 22 116 116" style="width:26px;height:26px;flex:none"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="stroke-width:7"><path d="M30 41H43L62 104H118L134 60H50"/><circle cx="63" cy="123" r="9"/><circle cx="112" cy="123" r="9"/><path d="M92 69v26M79 82h26"/></g></svg></span></div>
+  <div class="rd2-foot"><span class="go"><svg class="i"><use href="#i-utensils"/></svg>Börja laga</span><span class="cart" role="button" aria-label="Lägg i inköpslistan"><svg class="i" viewBox="22 22 116 116"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="stroke-width:7"><path d="M30 41H43L62 104H118L134 60H50"/><circle cx="63" cy="123" r="9"/><circle cx="112" cy="123" r="9"/><path d="M92 69v26M79 82h26"/></g></svg></span></div>
   <nav class="b-bottomnav">
     <div class="tab active"><svg class="i"><use href="#i-nav-home"/></svg><div class="label-wrap">Hem<span class="marker"></span></div></div>
     <div class="tab"><svg class="i"><use href="#i-nav-week"/></svg><div class="label-wrap">Meny<span class="marker"></span></div></div>

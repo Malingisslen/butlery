@@ -164,7 +164,7 @@ void main() {
         _sv.moreSectionAppAccount,
       ]) {
         final text = tester.widget<Text>(find.text(heading.toUpperCase()));
-        expect(text.style!.color, cs.tertiary, reason: heading);
+        expect(text.style!.color, cs.onSurfaceVariant, reason: heading);
       }
       var lastY = -1.0;
       for (final entry in _rows.entries) {

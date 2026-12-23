@@ -801,14 +801,6 @@
   "recipePortionSingular": "serving",
   "recipePortionsPlural": "servings",
   "recipeCookedToday": "Mark as cooked",
-  "recipeCookedCount": "{count, plural, =1{Cooked once} other{Cooked {count} times}}",
-  "@recipeCookedCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "recipePartFrom": "from {title}",
   "@recipePartFrom": {
     "description": "Under the heading of a recipe baked into a dish (BUT-2519): which recipe it came from.",
@@ -6073,10 +6065,6 @@
   "errorNoRecipeToSave": "No recipe to save",
   "errorImportConditionsNotMet": "Import conditions not met",
   "errorImportFailed": "Import failed",
-  "errorImportPartialReSignIn": "Recipe saved, but share status couldn't be updated. Sign in and refresh to clear the inbox entry.",
-  "@errorImportPartialReSignIn": {
-    "description": "BUT-1086: shown when the user signs out during importSharedRecipe — recipe is saved but the shared-recipe inbox entry could not be flagged as imported."
-  },
   "errorImportTimeout": "This is taking longer than usual. Try again, or import the text manually.",
   "errorNoRecipesSelected": "No recipes selected",
   "errorEnterMenuDescription": "Enter what kind of menu you want",
@@ -6087,6 +6075,7 @@
   "errorNoMenuLoaded": "No menu loaded",
   "errorNoEditPermission": "No edit permission",
   "errorNoRecipesAvailable": "No recipes available. Add recipes first.",
+  "errorAllRecipesHidden": "None of your recipes is known to fit the allergies and diets.",
   "errorNoMenuToShare": "No menu to share",
   "errorCouldNotAddItem": "Could not add item",
   "errorCouldNotUpdateItem": "Could not update item",
@@ -9394,7 +9383,34 @@
   "a11yWeeklyMenuSelectEntry": "Select to move",
   "pantrySectionExpiring": "Expiring soon",
   "pantryShowRecipes": "Show recipes",
-  "pantryRecipesTitle": "Recipes with what you have",
+  "shoppingSuggestionInPantry": "In the pantry",
+  "@shoppingSuggestionInPantry": {
+    "description": "Reason shown beside a suggested item in the add-item sheet."
+  },
+  "shoppingSuggestionBoughtThisWeek": "Bought this week",
+  "@shoppingSuggestionBoughtThisWeek": {
+    "description": "Reason shown beside a suggested item in the add-item sheet."
+  },
+  "shoppingSuggestionBoughtLastWeek": "Bought last week",
+  "@shoppingSuggestionBoughtLastWeek": {
+    "description": "Reason shown beside a suggested item in the add-item sheet."
+  },
+  "shoppingSuggestionBoughtEarlier": "Bought before",
+  "@shoppingSuggestionBoughtEarlier": {
+    "description": "Reason shown beside a suggested item in the add-item sheet."
+  },
+  "pantryRecipesEmptyExpiring": "None of your recipes use what expires soon.",
+  "@pantryRecipesEmptyExpiring": {"description": "Recipe rows under \"Visa recept\" in the pantry."},
+  "pantryRecipeUses": "Uses {items}",
+  "@pantryRecipeUses": {"description": "Recipe rows under \"Visa recept\" in the pantry.", "placeholders": {"items": {"type": "String"}}},
+  "pantryRecipeUsesBoth": "Uses both items",
+  "@pantryRecipeUsesBoth": {"description": "Recipe rows under \"Visa recept\" in the pantry."},
+  "pantryRecipeUsesAll": "{count, plural, =1{Uses the item} other{Uses all {count} items}}",
+  "@pantryRecipeUsesAll": {"description": "Recipe rows under \"Visa recept\" in the pantry.", "placeholders": {"count": {"type": "int"}}},
+  "pantryRecipeItemsJoin": "{first} and {second}",
+  "@pantryRecipeItemsJoin": {"description": "Recipe rows under \"Visa recept\" in the pantry.", "placeholders": {"first": {"type": "String"}, "second": {"type": "String"}}},
+  "pantryRecipesShowAll": "{count, plural, =1{Show the recipe} other{Show all {count}}}",
+  "@pantryRecipesShowAll": {"description": "Recipe rows under \"Visa recept\" in the pantry.", "placeholders": {"count": {"type": "int"}}},
   "pantryRecipesEmpty": "None of your recipes use anything you have at home yet.",
   "pantryRecipeHaveAll": "Everything is at home",
   "pantryRecipeMissing": "{count, plural, =1{1 item missing} other{{count} items missing}}",
@@ -9492,7 +9508,6 @@
       }
     }
   },
-  "ingredientSearchTitle": "Search by ingredients",
   "ingredientSearchHint": "add …",
   "ingredientSearchButton": "Search recipes",
   "ingredientSearchChip": "By ingredients",
@@ -11568,6 +11583,14 @@
   "reportDescriptionRequiredHelper": "Required when you choose Other.",
   "menuNoMatchTitle": "No recipes match",
   "menuNoMatchBody": "{count, plural, =1{The description gives no match for your only recipe.} other{The description gives no matches among your {count} recipes.}} Change or drop a requirement and we will find suggestions.",
+  "menuNoMoreMatchTitle": "No more recipes match",
+  "@menuNoMoreMatchTitle": {
+    "description": "Zero new matches because the fitting recipes are already in the week."
+  },
+  "menuNoMoreMatchBody": "What fits the description is already in the week. Change or drop a requirement and we will find more.",
+  "@menuNoMoreMatchBody": {
+    "description": "Under menuNoMoreMatchTitle."
+  },
   "menuNoMatchConstraints": "Requirements: {constraints}",
   "menuNoMatchEditPrompt": "Change the description",
   "menuNoMatchPlanYourself": "Plan the days yourself",
@@ -12662,6 +12685,15 @@
   "hemTonight": "Tonight",
   "@hemTonight": {
     "description": "HEM-HERO: Hem. Label of the hero card when today's dinner slot is filled."
+  },
+  "hemEmptyArchiveBody": "Ready-made recipes to save",
+  "@hemEmptyArchiveBody": {"description": "Empty Hem: the row to Butlery's archive"},
+  "hemSortedRandom": "Random order",
+  "@hemSortedRandom": {"description": "Under Dina recept on Hem when shuffled"},
+  "hemSortedBy": "Sorted by {sort}",
+  "@hemSortedBy": {
+    "description": "Under Dina recept on Hem: the chosen sorting",
+    "placeholders": {"sort": {"type": "String"}}
   },
   "hemLibraryHeading": "Your recipes · {count}",
   "@hemLibraryHeading": {
@@ -18910,24 +18942,6 @@
   "@recipeMenuShoppingList": {
     "description": "Short label under the icon of the shopping-list button in the recipe menu."
   },
-  "recipeLastCookedMeta": "Last cooked {date}",
-  "@recipeLastCookedMeta": {
-    "description": "Grey meta line under the fact pills on a recipe: when it was last cooked.",
-    "placeholders": {
-      "date": {"type": "String"}
-    }
-  },
-  "cookHistoryRecipeSummary": "{count, plural, =1{Once} other{{count} times}} · last {date}",
-  "@cookHistoryRecipeSummary": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "date": {
-        "type": "String"
-      }
-    }
-  },
   "cookHistoryEventRated": "{date} · rating {rating}",
   "@cookHistoryEventRated": {
     "placeholders": {
@@ -20543,6 +20557,10 @@
       }
     }
   },
+  "recipeAllergenRowNote": "Assessed automatically, read the packaging",
+  "@recipeAllergenRowNote": {
+    "description": "Malin 2026-12-22: the short note under the first allergen line at the head of the recipe page. The line opens the sheet that holds the full allergenDisclaimer."
+  },
   "a11yRecipeAllergenRowOpen": "Show the allergen assessment",
   "@a11yRecipeAllergenRowOpen": {
     "description": "Spår B 3c: screen-reader action on the allergen row. Opens About the recipe."
@@ -20565,6 +20583,20 @@
   "@weeklyMealSheetSearchAll": {"description": "Dish sheet: opens the full recipe picker to swap the dish"},
   "weeklyMealSheetMinutes": "{minutes} min",
   "@weeklyMealSheetMinutes": {"description": "Dish sheet: cooking time on a suggestion", "placeholders": {"minutes": {"type": "int"}}},
+  "dishShortfallWhy": "Why not more? {parts}.",
+  "@dishShortfallWhy": {"description": "Why few dishes are offered; parts is one or more counted reasons", "placeholders": {"parts": {"type": "String"}}},
+  "dishShortfallJoin": "{first} and {last}",
+  "@dishShortfallJoin": {"description": "Joins the last of several reasons", "placeholders": {"first": {"type": "String"}, "last": {"type": "String"}}},
+  "dishShortfallUnsafe": "{count, plural, =1{1 may not fit} other{{count} may not fit}} your allergies and diets",
+  "@dishShortfallUnsafe": {"description": "Reason: recipes not known to fit the tracked allergies and diets", "placeholders": {"count": {"type": "int"}}},
+  "dishShortfallOffWish": "{count, plural, =1{1 doesn't} other{{count} don't}} follow the wish",
+  "@dishShortfallOffWish": {"description": "Reason: recipes the week's wish keeps out", "placeholders": {"count": {"type": "int"}}},
+  "dishShortfallInWeek": "{count, plural, =1{1 is} other{{count} are}} already in the week",
+  "@dishShortfallInWeek": {"description": "Reason: recipes already in the week", "placeholders": {"count": {"type": "int"}}},
+  "dishShortfallNoMore": "You have no more recipes for this meal.",
+  "@dishShortfallNoMore": {"description": "No demand kept anything out: the person has no more recipes for the meal"},
+  "weeklyMealSheetSuggestionsUnreadable": "The suggestions couldn't be read.",
+  "@weeklyMealSheetSuggestionsUnreadable": {"description": "Dish sheet: the swap suggestions could not be loaded"},
   "weeklyMealEmptyTitle": "Add to {meal}",
   "@weeklyMealEmptyTitle": {"description": "Empty place sheet title", "placeholders": {"meal": {"type": "String"}}},
   "weeklyMealEmptyWish": "What do you fancy? For example something quick with fish",
@@ -21579,5 +21611,10 @@
   "recipeSourceOpenVideo": "Open the video",
   "@recipeSourceOpenVideo": {"description": "Button on the source card of a recipe read from a YouTube video"},
   "a11yOpenVideoOnYoutube": "Open the video on YouTube",
-  "@a11yOpenVideoOnYoutube": {"description": "What a screen reader says for the YouTube logo, which is a link"}
+  "@a11yOpenVideoOnYoutube": {"description": "What a screen reader says for the YouTube logo, which is a link"},
+  "recipeCookedTimesShort": "{count, plural, =1{Cooked once} other{Cooked {count}×}}",
+  "@recipeCookedTimesShort": {
+    "description": "Short cooked count beside the recipe facts",
+    "placeholders": {"count": {"type": "int"}}
+  }
 }

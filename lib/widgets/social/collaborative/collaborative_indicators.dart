@@ -49,18 +49,14 @@ class CollaborativeIndicators {
   static Widget smartCollaborativeBanner({
     required BuildContext context,
     required String contentId,
-    String contentType = 'recipe',
     Recipe? recipe,
-    Map<String, List<Recipe>>? menuData,
     String? title,
     String? subtitle,
   }) {
     return CollaborativeStatusWidgets.smartBanner(
       context: context,
       contentId: contentId,
-      contentType: contentType,
       recipe: recipe,
-      menuData: menuData,
       title: title,
       subtitle: subtitle,
     );
@@ -69,19 +65,13 @@ class CollaborativeIndicators {
   /// Force refresh for specific content via ViewModel
   static void refreshCollaborativeStatus(
     BuildContext context,
-    String contentId, {
-    String contentType = 'recipe',
-  }) {
-    CollaborativeStatusWidgets.refreshStatus(
-      context,
-      contentId,
-      contentType: contentType,
-    );
+    String contentId,
+  ) {
+    CollaborativeStatusWidgets.refreshStatus(context, contentId);
   }
 
   /// Fetch real participants for collaborative content
-  /// This method fetches actual participants from SharedRecipe/SharedMenu
-  /// based on contentId and contentType
+  /// [contentType] is 'recipe' or 'shopping_list'.
   static Widget collaborativeParticipants({
     required BuildContext context,
     required String contentId,

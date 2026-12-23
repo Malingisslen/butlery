@@ -1,8 +1,9 @@
 /// Spår B 3c: under the fact row a red row names the viewer's contained
-/// allergens, with the disclaimer under it. That row and the "Om receptet"
+/// allergens, with a short note in it. That row and the "Om receptet"
 /// row under the lists open the same sheet, which holds the full assessment,
-/// the description and the tags (Malin 2026-12-20). The page carries the
-/// disclaimer only under the head rows; the sheet always carries it, once.
+/// the description and the tags (Malin 2026-12-20). The full disclaimer is in
+/// the sheet, always and once; the page has the short note only (Malin
+/// 2026-12-22).
 library;
 
 import 'package:flutter/material.dart';
@@ -25,7 +26,7 @@ void main() {
     );
 
     testWidgets('is a row that opens a sheet: nothing of the sheet on the '
-        'page; the disclaimer at the head', (tester) async {
+        'page; the short note at the head', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpAbout(tester, tagged);
 
@@ -36,8 +37,8 @@ void main() {
         find.byType(TagResultDisplay, skipOffstage: false),
         findsNothing,
       );
-      expect(disclaimer, findsOneWidget);
-      expect(disclaimerAtHead, findsOneWidget);
+      expect(disclaimer, findsNothing);
+      expect(noteAtHead, findsOneWidget);
       await tester.ensureVisible(aboutRow);
       final node = tester.getSemantics(
         find.bySemanticsLabel(RegExp(RegExp.escape(sv.a11yRecipeAboutOpen))),
@@ -77,10 +78,7 @@ void main() {
         ]),
       );
       expect(disclaimerInAbout, findsOneWidget);
-      expect(disclaimerOnPage, findsOneWidget);
-      expect(disclaimerAtHead, findsOneWidget);
-      // The sheet's barrier hides the page from a screen reader, so the
-      // disclaimer is read once.
+      expect(disclaimerOnPage, findsNothing);
       expect(
         find.semantics.byLabel(RegExp(RegExp.escape(sv.allergenDisclaimer))),
         findsOne,
@@ -89,10 +87,10 @@ void main() {
       await closeSheet(tester);
       expect(sheet, findsNothing);
       expect(find.byType(TagResultDisplay, skipOffstage: false), findsNothing);
-      expect(disclaimer, findsOneWidget);
-      // The head's disclaimer is in the semantics tree again.
+      expect(disclaimer, findsNothing);
+      // The head's note is in the semantics tree again.
       expect(
-        find.semantics.byLabel(RegExp(RegExp.escape(sv.allergenDisclaimer))),
+        find.semantics.byLabel(RegExp(RegExp.escape(sv.recipeAllergenRowNote))),
         findsOne,
       );
       handle.dispose();
@@ -152,19 +150,18 @@ void main() {
     });
 
     testWidgets('an untagged recipe: the sheet says it is unchecked and '
-        'carries the disclaimer; the page carries it once, under the neutral '
+        'carries the disclaimer; the page has the short note in the neutral '
         'line', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpAbout(tester, aboutRecipe());
-      expect(disclaimer, findsOneWidget);
-      expect(disclaimerAtHead, findsOneWidget);
+      expect(disclaimer, findsNothing);
+      expect(noteAtHead, findsOneWidget);
 
       await openAbout(tester);
       expect(inAbout(find.byType(AllergenUncheckedMark)), findsOneWidget);
       expect(inAbout(find.text(sv.allergenUncheckedDetail)), findsOneWidget);
       expect(disclaimerInAbout, findsOneWidget);
-      expect(disclaimerOnPage, findsOneWidget);
-      // The sheet's barrier hides the page, so the disclaimer is read once.
+      expect(disclaimerOnPage, findsNothing);
       expect(
         find.semantics.byLabel(RegExp(RegExp.escape(sv.allergenDisclaimer))),
         findsOne,
@@ -172,8 +169,8 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('an untagged recipe with a manual "contains": the disclaimer '
-        'once on the page, under the line, and once in the sheet', (
+    testWidgets('an untagged recipe with a manual "contains": the short note '
+        'once on the page, and the disclaimer once in the sheet', (
       tester,
     ) async {
       await pumpAbout(
@@ -187,8 +184,8 @@ void main() {
       await openFromHead(tester);
 
       expect(inAbout(find.byType(AllergenUncheckedMark)), findsOneWidget);
-      expect(disclaimerOnPage, findsOneWidget);
-      expect(disclaimerAtHead, findsOneWidget);
+      expect(disclaimerOnPage, findsNothing);
+      expect(noteAtHead, findsOneWidget);
       expect(disclaimerInAbout, findsOneWidget);
     });
 
@@ -404,7 +401,8 @@ void main() {
     await openFromHead(tester);
 
     expect(tester.takeException(), isNull);
-    expect(disclaimerOnPage, findsOneWidget);
+    expect(disclaimerOnPage, findsNothing);
+    expect(noteAtHead, findsOneWidget);
     expect(disclaimerInAbout, findsOneWidget);
     // The row grows with its text instead of cutting it.
     final row = tester.getSize(find.byKey(containsRowKey));

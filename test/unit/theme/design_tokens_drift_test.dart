@@ -99,10 +99,6 @@ void main() {
     'radiusControl': (AppDimensions.radiusControl, radius['control']),
     'radiusCard': (AppDimensions.radiusCard, radius['card']),
     'radiusPill': (AppDimensions.radiusPill, radius['pill']),
-    'checkboxRadius': (
-      AppDimensions.checkboxRadius,
-      (controls['checkbox'] as Map)['radius'],
-    ),
     'focusRingWidth': (
       AppDimensions.focusRingWidth,
       _px(ring['width'] as Object),
@@ -356,6 +352,12 @@ const _allowedList = <String>[
   'controlVisualHeight',
   'fieldVisualPaddingY',
   'underlineTabHeight',
+  // Hem only, from the pictures Malin approved 2026-12-22 (HM-15, HM-17,
+  // HM-22); tokens.json has no step for them.
+  'radiusHemCard',
+  'radiusHemField',
+  'hemStartButtonHeight',
+  'hemFieldHeight',
   'fieldTapPad',
   'feedbackFabBottomOffset',
   'feedbackFabSnackBarClearance',
@@ -374,7 +376,6 @@ const _allowedList = <String>[
   'dayColumnBaseWidth',
   'diffFieldNameWidth',
   'presenceNameColumnWidth',
-  'ruleAccentRadius',
   'markerCountGap',
 ];
 final _allowed = _allowedList.toSet();

@@ -2,8 +2,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
-import 'package:butlery/widgets/common/layout/page_rule.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
@@ -95,7 +95,6 @@ class _PublicProfileContent extends StatelessWidget {
       // is the page's own heading. A page reached from a link or a search
       // result has no tab to stand under, so the tab bar is left out.
       title: '',
-      ruleUnderBar: false,
       showTabBar: false,
       actions: [
         if (profile != null && !isOwnProfile) _MoreActions(profile: profile),
@@ -183,7 +182,6 @@ class _PublicProfileContent extends StatelessWidget {
                       .read<UnifiedFriendsService>()
                       .isInitialized,
                 ),
-                const AccentRule.inline(),
                 _PublicRecipesSection(
                   recipes: vm.publicRecipes,
                   hasRecipes: vm.hasPublicRecipes,
@@ -322,7 +320,7 @@ class _PublicRecipesSection extends StatelessWidget {
   }
 }
 
-class _PublicRecipeRow extends StatelessWidget {
+class _PublicRecipeRow extends StatelessWidget with ButleryFullBleedRow {
   final Recipe recipe;
 
   const _PublicRecipeRow({super.key, required this.recipe});

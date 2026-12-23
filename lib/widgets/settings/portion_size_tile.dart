@@ -6,6 +6,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
@@ -64,7 +65,7 @@ Future<PortionSize?> pickPortionSize(
 
 /// The settings row: the chosen size, opening the sheet. Follows a change
 /// made in the nutrition table through the profile.
-class PortionSizeTile extends StatefulWidget {
+class PortionSizeTile extends StatefulWidget with ButleryFullBleedRow {
   const PortionSizeTile({super.key});
 
   @override

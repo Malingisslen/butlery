@@ -55,54 +55,49 @@ class PersonalTagRow extends StatelessWidget {
         onLongPress: inSelectionMode
             ? null
             : () => selection.enterSelection(tag.id),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: cs.outlineVariant)),
-          ),
-          child: PressFill(
-            surface: PressSurface.base,
-            child: InkWell(
-              onTap: inSelectionMode
-                  ? () => selection.toggle(tag.id)
-                  : () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (context) => TagDetailView(tagId: tag.id),
-                      ),
+        child: PressFill(
+          surface: PressSurface.base,
+          child: InkWell(
+            onTap: inSelectionMode
+                ? () => selection.toggle(tag.id)
+                : () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) => TagDetailView(tagId: tag.id),
                     ),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minHeight: AppDimensions.minTouchTarget,
-                ),
-                child: Row(
-                  children: [
-                    if (inSelectionMode) ...[
-                      ButleryIcon(
-                        isSelected
-                            ? ButleryIcons.circleCheck
-                            : ButleryIcons.circle,
-                      ),
-                      const SizedBox(width: AppDimensions.space12),
-                    ],
-                    _nameAndSummary(cs, summary),
-                    if (usageCount != null) ...[
-                      const SizedBox(width: AppDimensions.space8),
-                      Semantics(
-                        label: context.l10n.personalTagRecipeCount(usageCount),
-                        excludeSemantics: true,
-                        child: Text(
-                          '$usageCount',
-                          style: AppTextStyles.captionText.copyWith(
-                            color: cs.onSurfaceVariant,
-                          ),
+                  ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: AppDimensions.minTouchTarget,
+              ),
+              child: Row(
+                children: [
+                  if (inSelectionMode) ...[
+                    ButleryIcon(
+                      isSelected
+                          ? ButleryIcons.circleCheck
+                          : ButleryIcons.circle,
+                    ),
+                    const SizedBox(width: AppDimensions.space12),
+                  ],
+                  _nameAndSummary(cs, summary),
+                  if (usageCount != null) ...[
+                    const SizedBox(width: AppDimensions.space8),
+                    Semantics(
+                      label: context.l10n.personalTagRecipeCount(usageCount),
+                      excludeSemantics: true,
+                      child: Text(
+                        '$usageCount',
+                        style: AppTextStyles.captionText.copyWith(
+                          color: cs.onSurfaceVariant,
                         ),
                       ),
-                    ],
-                    if (!inSelectionMode) ...[
-                      const SizedBox(width: AppDimensions.space8),
-                      const ButleryChevron(),
-                    ],
+                    ),
                   ],
-                ),
+                  if (!inSelectionMode) ...[
+                    const SizedBox(width: AppDimensions.space8),
+                    const ButleryChevron(),
+                  ],
+                ],
               ),
             ),
           ),

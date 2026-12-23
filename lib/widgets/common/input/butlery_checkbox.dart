@@ -5,7 +5,6 @@ library;
 
 import 'package:flutter/material.dart';
 
-import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/common/butlery_control_focus.dart';
 import 'package:butlery/widgets/common/list/hairline_tile.dart';
 
@@ -31,7 +30,7 @@ class ButleryCheckbox extends StatelessWidget {
     // anywhere the finger would.
     return MergeSemantics(
       child: ButleryControlFocus(
-        borderRadius: BorderRadius.circular(AppDimensions.checkboxRadius),
+        borderRadius: BorderRadius.circular(ButleryControlFocus.minSize / 2),
         // The padding around the box is the touch target, so a tap beside the
         // drawn box still toggles it.
         child: SizedBox.square(
@@ -52,15 +51,10 @@ class ButleryCheckbox extends StatelessWidget {
 
 /// The token-sized box, scaled up from Material's 18 dp one.
 class _TokenBox extends StatelessWidget {
-  const _TokenBox({
-    required this.value,
-    required this.onChanged,
-    this.round = false,
-  });
+  const _TokenBox({required this.value, required this.onChanged});
 
   final bool value;
   final ValueChanged<bool>? onChanged;
-  final bool round;
 
   // Material has no size setting for its checkbox and draws it at this size,
   // so the token's box is scaled up from it.
@@ -78,7 +72,7 @@ class _TokenBox extends StatelessWidget {
         child: SizedBox.square(
           dimension: _materialBox,
           child: Theme(
-            data: theme.copyWith(checkboxTheme: _preScaled(theme, round)),
+            data: theme.copyWith(checkboxTheme: _preScaled(theme)),
             child: Checkbox(
               value: value,
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -92,46 +86,28 @@ class _TokenBox extends StatelessWidget {
     );
   }
 
-  // The theme holds the edge and corner at the token's size; the scale
-  // below would enlarge both, so they are drawn smaller to land on the token.
-  static CheckboxThemeData _preScaled(ThemeData theme, bool round) {
+  // The theme holds the edge at the token's width; the scale below would
+  // enlarge it, so it is drawn thinner to land on the token.
+  static CheckboxThemeData _preScaled(ThemeData theme) {
     final base = theme.checkboxTheme;
     final side = base.side;
-    final shape = base.shape;
-    return base.copyWith(
-      side: side?.copyWith(width: side.width / _scale),
-      shape: round
-          ? const CircleBorder()
-          : shape is RoundedRectangleBorder
-          ? RoundedRectangleBorder(
-              borderRadius:
-                  shape.borderRadius.resolve(TextDirection.ltr) * (1 / _scale),
-            )
-          : shape,
-    );
+    return base.copyWith(side: side?.copyWith(width: side.width / _scale));
   }
 }
 
 /// The box alone, for a row that owns the tap, the focus and the screen-reader
 /// stop (a pick-many row built by hand): it draws the state and takes nothing.
 class ButleryCheckboxMark extends StatelessWidget {
-  const ButleryCheckboxMark({
-    required this.checked,
-    this.round = false,
-    super.key,
-  });
+  const ButleryCheckboxMark({required this.checked, super.key});
 
   final bool checked;
-
-  /// A circle instead of the rounded square: the recipe page's ticks.
-  final bool round;
 
   @override
   Widget build(BuildContext context) {
     return ExcludeSemantics(
       child: ExcludeFocus(
         child: IgnorePointer(
-          child: _TokenBox(value: checked, onChanged: (_) {}, round: round),
+          child: _TokenBox(value: checked, onChanged: (_) {}),
         ),
       ),
     );

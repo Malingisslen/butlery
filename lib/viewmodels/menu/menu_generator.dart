@@ -26,6 +26,7 @@ import 'package:butlery/viewmodels/menu/menu_generator/menu_pool_prefs.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/menu_scoring_reads.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/prompt_keyword_filter.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/recent_plan_reader.dart';
+import 'package:butlery/viewmodels/menu/menu_generator/section_recheck.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/shared_household_pool.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/swap_candidates.dart';
 
@@ -177,7 +178,10 @@ class MenuGenerator {
   /// P6-U01: how many recipes the last [generateMenuFromPrompt] could choose
   /// from (the allergen-safe pool), so a result with no matches can say
   /// "bland dina 84 recept".
-  int lastPoolSize = 0;
+  int get lastPoolSize => lastPool.length;
+
+  /// The recipes behind [lastPoolSize].
+  List<Recipe> lastPool = const [];
 
   /// True when the last generation, re-shuffle or swap could not read the
   /// earlier weeks, so it ran without the repeat down-weighting. A new
@@ -203,6 +207,10 @@ class MenuGenerator {
   /// How many soft wishes of the last generation found nothing and were
   /// filled from the whole pool (BUT-2523).
   int lastUnmetSoftWishCount = 0;
+
+  /// The dishes the last generation or re-roll took for saved weekly rules,
+  /// which the wish did not ask for.
+  Set<String> get lastRuleDishIds => _menuService.lastRuleDishIds ?? const {};
 
   /// What the last generation or re-roll knew, so a dish can be explained
   /// without another read. Null before any generation.
@@ -240,7 +248,7 @@ class MenuGenerator {
       _userService,
       presentMemberIds,
     );
-    final beforeCount = recipes.length;
+    final before = recipes;
     final unknownSoft = <String>{};
     if (filterByAllergens) {
       final safe = MenuPoolPrefs.filterByPrefs(
@@ -267,8 +275,14 @@ class MenuGenerator {
       recipes = MenuPoolPrefs.filterByPrefs(recipes, prefs, allergens: false);
     }
     if (isCancelled?.call() ?? false) return recipes;
+    final left = {for (final r in recipes) r.id};
+    final hidden = [
+      for (final r in before)
+        if (!left.contains(r.id)) r,
+    ];
     lastPoolStats = MenuPoolStats(
-      hiddenByAllergenFilter: beforeCount - recipes.length,
+      hiddenByAllergenFilter: hidden.length,
+      hiddenRecipes: hidden,
       unknownSoftRecipeIds: unknownSoft,
       prefSource: prefSource,
     );
@@ -345,9 +359,11 @@ class MenuGenerator {
       admitByChoice: admitByChoice && scope != null,
     );
     _stopIfCancelled(isCancelled);
-    lastPoolSize = available.length;
+    lastPool = available;
     if (available.isEmpty) {
-      throw const MenuNoRecipesException();
+      throw MenuNoRecipesException(
+        allHidden: lastPoolStats?.hiddenRecipes.isNotEmpty ?? false,
+      );
     }
 
     final pool = PromptKeywordFilter.apply(prompt, available);
@@ -408,18 +424,27 @@ class MenuGenerator {
     if (isCancelled?.call() ?? false) throw const MenuGenerationCancelled();
   }
 
+  /// The dishes of the section that may stay after a [regenerateMenuSection]
+  /// that found nothing to put in their place.
+  List<Recipe> lastRerollKept = const [];
+
   /// Regenerate specific menu section using the original prompt if available.
+  /// Null when nothing matched ([lastRerollKept]).
   ///
   /// The saved weekly rules (BUT-2490) steer it only when it re-runs the
   /// user's own prompt and [applyRecurringRules] is true: a live menu is
   /// shared, and the count-only fallback prompt already counts the rules'
   /// dishes, so adding them again would grow the section.
+  ///
+  /// [keptFollowWish] false judges [lastRerollKept] by the allergy filter
+  /// alone: a live menu's dishes were never picked for this user's own wish.
   Future<List<Recipe>?> regenerateMenuSection(
     String section,
     Map<String, List<Recipe>> currentMenu, {
     String? originalPrompt,
     bool Function()? isCancelled,
     bool applyRecurringRules = true,
+    bool keptFollowWish = true,
     MenuWeekScope? scope,
   }) async {
     _stopIfCancelled(isCancelled);
@@ -467,16 +492,35 @@ class MenuGenerator {
             recentlyUsedRecipeIds: recentIds,
             scoringContext: scoringContext,
           );
-    drawnRecipeIds.addAll(
-      (newRecipes[section] ?? const <Recipe>[]).map((r) => r.id),
-    );
-
-    if (newRecipes.containsKey(section)) {
-      return newRecipes[section];
+    final drawn = [
+      for (final MapEntry(:key, :value) in newRecipes.entries)
+        if (key.toLowerCase() == section.toLowerCase()) ...value,
+    ];
+    if (drawn.isNotEmpty) {
+      drawnRecipeIds.addAll(drawn.map((r) => r.id));
+      return drawn;
     }
 
+    lastPool = available;
+    lastRerollKept = await SectionRecheck.stillAllowed(
+      currentMenu[section] ?? const [],
+      section: section,
+      pool: available,
+      library: _recipeService.recipes,
+      wish: keptFollowWish ? await _wishOf(originalPrompt) : WeekWish.none,
+      userService: _userService,
+      presentMemberIds: presentMemberIds,
+      allergens: filterByAllergens,
+      diets: filterByDietary,
+    );
+    _stopIfCancelled(isCancelled);
     return null;
   }
+
+  Future<WeekWish> _wishOf(String? prompt) async =>
+      prompt == null || prompt.trim().isEmpty
+      ? WeekWish.none
+      : await WeekWishes.read([prompt], _menuService.loadLexicon);
 
   /// Swap a single recipe with the best-scoring alternative.
   ///
@@ -501,9 +545,7 @@ class MenuGenerator {
     };
 
     // A swap keeps the wish the menu was made from (BUT-2628).
-    final wish = prompt.trim().isEmpty
-        ? WeekWish.none
-        : await WeekWishes.read([prompt], _menuService.loadLexicon);
+    final wish = await _wishOf(prompt);
     final meal = mapMealTypeToSlot(category);
     final allEligible =
         SwapCandidates.filterEligible(

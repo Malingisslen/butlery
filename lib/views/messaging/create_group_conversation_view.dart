@@ -367,7 +367,7 @@ class _SelectedFriendChip extends StatelessWidget {
   }
 }
 
-/// The square tick at the end of a friend row; the row says the state.
+/// The round tick at the end of a friend row; the row says the state.
 class _CheckBox extends StatelessWidget {
   const _CheckBox({required this.checked});
 
@@ -381,7 +381,7 @@ class _CheckBox extends StatelessWidget {
       height: 24,
       color: checked ? cs.primary : null,
       borderColor: checked ? cs.primary : cs.outline,
-      radius: AppDimensions.checkboxRadius,
+      radius: AppDimensions.radiusPill,
       child: checked
           ? ButleryIcon(
               ButleryIcons.check,

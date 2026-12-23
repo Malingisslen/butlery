@@ -105,6 +105,7 @@ export {
 export {
   MAX_RECIPE_MEMBER_SWEEP_ROWS,
   scrubRecipeMemberPermissions,
+  scrubMemberRecipeCopies,
   COMMENT_REACTION_KEYS,
   MAX_COMMENT_REACTION_SWEEP_ROWS,
   scrubCommentReactions,

@@ -1124,17 +1124,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeCookedToday => 'Markera som lagat';
 
   @override
-  String recipeCookedCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Lagat $count gånger',
-      one: 'Lagat 1 gång',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String recipePartFrom(String title) {
     return 'från $title';
   }
@@ -9484,10 +9473,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get errorImportFailed => 'Import misslyckades';
 
   @override
-  String get errorImportPartialReSignIn =>
-      'Receptet sparades, men delningsstatus uppdaterades inte. Logga in igen och uppdatera för att rensa inkorgsposten.';
-
-  @override
   String get errorImportTimeout =>
       'Det här tar längre tid än vanligt. Försök igen, eller importera texten manuellt.';
 
@@ -9519,6 +9504,10 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get errorNoRecipesAvailable =>
       'Inga recept tillgängliga. Lägg till recept först.';
+
+  @override
+  String get errorAllRecipesHidden =>
+      'Inget av dina recept passar säkert allergier och kost.';
 
   @override
   String get errorNoMenuToShare => 'Ingen meny att dela';
@@ -13938,7 +13927,55 @@ class AppLocalizationsSv extends AppLocalizations {
   String get pantryShowRecipes => 'Visa recept';
 
   @override
-  String get pantryRecipesTitle => 'Recept med det du har';
+  String get shoppingSuggestionInPantry => 'Finns i skafferiet';
+
+  @override
+  String get shoppingSuggestionBoughtThisWeek => 'Köpt i veckan';
+
+  @override
+  String get shoppingSuggestionBoughtLastWeek => 'Köpt förra veckan';
+
+  @override
+  String get shoppingSuggestionBoughtEarlier => 'Köpt tidigare';
+
+  @override
+  String get pantryRecipesEmptyExpiring =>
+      'Inga av dina recept använder det som går ut snart.';
+
+  @override
+  String pantryRecipeUses(String items) {
+    return 'Använder $items';
+  }
+
+  @override
+  String get pantryRecipeUsesBoth => 'Använder båda varorna';
+
+  @override
+  String pantryRecipeUsesAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Använder alla $count varorna',
+      one: 'Använder varan',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pantryRecipeItemsJoin(String first, String second) {
+    return '$first och $second';
+  }
+
+  @override
+  String pantryRecipesShowAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Visa alla $count',
+      one: 'Visa receptet',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get pantryRecipesEmpty =>
@@ -14102,9 +14139,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String recipeCardPantryMatchA11y(int percent) {
     return 'Du har $percent % av receptets ingredienser';
   }
-
-  @override
-  String get ingredientSearchTitle => 'Sök med ingredienser';
 
   @override
   String get ingredientSearchHint => 'lägg till …';
@@ -16006,6 +16040,13 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get menuNoMoreMatchTitle => 'Inga fler recept matchar';
+
+  @override
+  String get menuNoMoreMatchBody =>
+      'Det som passar beskrivningen ligger redan i veckan. Ändra eller släpp ett krav så hittar vi fler.';
+
+  @override
   String menuNoMatchConstraints(String constraints) {
     return 'Kraven: $constraints';
   }
@@ -17398,6 +17439,17 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get hemTonight => 'Ikväll';
+
+  @override
+  String get hemEmptyArchiveBody => 'Färdiga recept att spara';
+
+  @override
+  String get hemSortedRandom => 'Slumpad ordning';
+
+  @override
+  String hemSortedBy(String sort) {
+    return 'Sorterat på $sort';
+  }
 
   @override
   String hemLibraryHeading(int count) {
@@ -22760,22 +22812,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeMenuShoppingList => 'Inköpslista';
 
   @override
-  String recipeLastCookedMeta(String date) {
-    return 'Senast lagad $date';
-  }
-
-  @override
-  String cookHistoryRecipeSummary(int count, String date) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count gånger',
-      one: '1 gång',
-    );
-    return '$_temp0 · senast $date';
-  }
-
-  @override
   String cookHistoryEventRated(String date, String rating) {
     return '$date · betyg $rating';
   }
@@ -24238,6 +24274,9 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get recipeAllergenRowNote => 'Automatiskt bedömt, läs förpackningen';
+
+  @override
   String get a11yRecipeAllergenRowOpen => 'Visa allergenbedömningen';
 
   @override
@@ -24266,6 +24305,39 @@ class AppLocalizationsSv extends AppLocalizations {
   String weeklyMealSheetMinutes(int minutes) {
     return '$minutes min';
   }
+
+  @override
+  String dishShortfallWhy(String parts) {
+    return 'Varför inte fler? $parts.';
+  }
+
+  @override
+  String dishShortfallJoin(String first, String last) {
+    return '$first och $last';
+  }
+
+  @override
+  String dishShortfallUnsafe(int count) {
+    return '$count passar inte säkert allergier och kost';
+  }
+
+  @override
+  String dishShortfallOffWish(int count) {
+    return '$count följer inte önskemålet';
+  }
+
+  @override
+  String dishShortfallInWeek(int count) {
+    return '$count finns redan i veckan';
+  }
+
+  @override
+  String get dishShortfallNoMore =>
+      'Du har inte fler recept för den här måltiden.';
+
+  @override
+  String get weeklyMealSheetSuggestionsUnreadable =>
+      'Förslagen kunde inte läsas.';
 
   @override
   String weeklyMealEmptyTitle(String meal) {
@@ -25589,4 +25661,15 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get a11yOpenVideoOnYoutube => 'Öppna videon på YouTube';
+
+  @override
+  String recipeCookedTimesShort(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Lagat $count ggr',
+      one: 'Lagat 1 gång',
+    );
+    return '$_temp0';
+  }
 }

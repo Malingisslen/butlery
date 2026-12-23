@@ -3,8 +3,8 @@
 // "Lägg till vara" as a sheet from below (Malin 2026-12-08): the same fields
 // as the dialog it replaced, with amount and unit on one row, the category
 // filled in from the name and marked as a suggestion, and the note behind a
-// link. Items are suggested from the pantry and the ingredient registry while
-// the name is typed (V-141).
+// link. While the name is typed, items are suggested with the reason why
+// (V-141, V-164).
 
 import 'dart:async';
 
@@ -20,9 +20,9 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
-import 'package:butlery/widgets/common/chips/butlery_action_chip.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
+import 'package:butlery/widgets/shopping/shopping_suggestion_list.dart';
 
 class ShoppingAddItemSheet extends StatefulWidget {
   const ShoppingAddItemSheet({
@@ -55,7 +55,10 @@ class _ShoppingAddItemSheetState extends State<ShoppingAddItemSheet> {
   bool _settingCategory = false;
   bool _noteOpen = false;
   ShoppingItemSuggester _suggester = ShoppingItemSuggester.empty;
-  List<String> _names = const [];
+  List<ShoppingSuggestion> _suggestions = const [];
+
+  /// The text [_suggestions] answer, for the bold letters.
+  String _query = '';
 
   @override
   void initState() {
@@ -75,9 +78,16 @@ class _ShoppingAddItemSheetState extends State<ShoppingAddItemSheet> {
 
   void _refreshNames() {
     if (!mounted) return;
-    final names = _suggester.suggest(_nameController.text);
-    if (listEquals(names, _names)) return;
-    setState(() => _names = names);
+    final query = _nameController.text;
+    final suggestions = _suggester.suggest(query);
+    if (listEquals(suggestions, _suggestions) &&
+        (suggestions.isEmpty || query == _query)) {
+      return;
+    }
+    setState(() {
+      _suggestions = suggestions;
+      _query = query;
+    });
   }
 
   void _pickName(String name) {
@@ -159,21 +169,12 @@ class _ShoppingAddItemSheetState extends State<ShoppingAddItemSheet> {
                   autofocus: true,
                   validator: ValidationUtils.validateShoppingItemName,
                 ),
-                if (_names.isNotEmpty)
-                  Padding(
+                if (_suggestions.isNotEmpty)
+                  ShoppingSuggestionList(
                     key: const ValueKey('shopping-add-suggestions'),
-                    padding: const EdgeInsets.only(top: AppDimensions.space8),
-                    child: Wrap(
-                      spacing: AppDimensions.space8,
-                      runSpacing: AppDimensions.space4,
-                      children: [
-                        for (final name in _names)
-                          ButleryActionChip(
-                            label: name,
-                            onPressed: () => _pickName(name),
-                          ),
-                      ],
-                    ),
+                    suggestions: _suggestions,
+                    typed: _query,
+                    onPick: _pickName,
                   ),
                 const SizedBox(height: AppDimensions.space8),
                 Row(

@@ -14,6 +14,8 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/seasonal/seasonal_month.dart';
 import 'package:butlery/services/seasonal/seasonal_hero_service.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/theme/app_mode_colors.dart';
+import 'package:butlery/theme/app_shadows.dart';
 import 'package:butlery/viewmodels/recipe/recipe_query_viewmodel.dart';
 import 'package:butlery/widgets/common/layout/detail_pane.dart';
 import 'package:butlery/widgets/common/navigation/underline_tabs.dart';
@@ -96,6 +98,7 @@ class _MinaReceptDiscoveryShelvesState
               padding: AppDimensions.responsiveContentPadding(context),
               child: UnderlineTabs<_ShelfTab>(
                 key: MinaReceptDiscoveryShelves.tabsKey,
+                textTabs: true,
                 values: tabs,
                 labelOf: (tab) => _label(context, tab),
                 selected: selected,
@@ -104,9 +107,21 @@ class _MinaReceptDiscoveryShelvesState
             ),
             if (selected == _ShelfTab.seasonal && month != null)
               SeasonalHeroHeader(month: month, matchCount: seasonal.length),
-            RecipeShelf(
-              recipes: lists[selected]!,
-              onRecipeTap: (recipe) => _navigateToRecipe(context, recipe),
+            Padding(
+              padding: const EdgeInsets.only(top: AppDimensions.space8),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: context.modeColors.surfaceCard,
+                  borderRadius: BorderRadius.circular(
+                    AppDimensions.radiusHemCard,
+                  ),
+                  boxShadow: AppShadows.card(context),
+                ),
+                child: RecipeShelf(
+                  recipes: lists[selected]!,
+                  onRecipeTap: (recipe) => _navigateToRecipe(context, recipe),
+                ),
+              ),
             ),
           ],
         );

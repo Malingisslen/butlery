@@ -256,10 +256,12 @@ class PreferencesExportManager {
           'import and AI usage counters, including what your AI use has cost '
           'today and this month, and a one-time migration flag), counters '
           '(unread badge totals derived from content that already appears '
-          'elsewhere in this export), and report_throttle (when you last '
+          'elsewhere in this export), report_throttle (when you last '
           'reported a piece of content — the reports themselves are in the '
-          'reports section of this export). All of them are erased when you '
-          'delete your account.',
+          'reports section of this export), and member_recipes (the copy of '
+          'your shared recipes that the people you share with read — the '
+          'recipes themselves are in this export). All of them are erased '
+          'when you delete your account.',
     };
   }
 

@@ -2,8 +2,9 @@
 /// (a degraded tagger, outdated tags, unverified ingredient data) is said in
 /// the "Om receptet" sheet. The head of the page carries the red
 /// "Innehåller" line (Malin 2026-12-11), the neutral "Ej kontrollerat" line
-/// when a tracked allergen's verdict is not known, and the disclaimer under
-/// them; the sheet always carries the disclaimer (Malin 2026-12-20).
+/// when a tracked allergen's verdict is not known, and a short note in the
+/// first of them (Malin 2026-12-22); the sheet always carries the full
+/// disclaimer (Malin 2026-12-20).
 library;
 
 import 'package:flutter/material.dart';
@@ -64,13 +65,13 @@ void main() {
 
       expect(find.text(uncheckedText('gluten, mjölk')), findsOne);
       expect(find.text(sv.taggingDegradedWarning), findsNothing);
-      expect(disclaimerOnPage, findsOne);
+      expect(disclaimerOnPage, findsNothing);
 
       await openFromUnchecked(tester);
       expect(inAbout(find.text(sv.taggingDegradedWarning)), findsOne);
       expect(inAbout(find.byType(AllergenUncheckedMark)), findsOne);
       expect(disclaimerInAbout, findsOne);
-      expect(disclaimerOnPage, findsOne);
+      expect(disclaimerOnPage, findsNothing);
     });
 
     testWidgets('a degraded tagger with a contained allergen: the red line at '
@@ -93,8 +94,8 @@ void main() {
 
       expect(inAbout(find.byType(TagResultDisplay)), findsOne);
       expect(inAbout(find.text(sv.taggingDegradedWarning)), findsOne);
-      expect(disclaimerOnPage, findsOne);
-      expect(disclaimerAtHead, findsOne);
+      expect(disclaimerOnPage, findsNothing);
+      expect(noteAtHead, findsOne);
       expect(disclaimerInAbout, findsOne);
     });
 

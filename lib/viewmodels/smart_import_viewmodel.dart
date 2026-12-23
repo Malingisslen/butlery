@@ -7,6 +7,8 @@
 /// - Result handling for all ImportResultV2 types
 library;
 
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 
 import 'package:butlery/services/auth/local_user_data_registry.dart';
@@ -416,7 +418,7 @@ class SmartImportViewModel extends BaseViewModel
       if (_detection?.isUrl != true &&
           ImportManager.recipeBlocks(input).length > 1) {
         _setPhase(ImportPhase.analyzing);
-        final batch = await _importManager.autoParseMulti(input);
+        final batch = await _inTime(_importManager.autoParseMulti(input));
         if (cancelled()) return _cancelledResult();
         await _clearPendingImportUrl();
         if (cancelled()) return _cancelledResult();
@@ -429,21 +431,31 @@ class SmartImportViewModel extends BaseViewModel
       final earlier = _aiReading;
       final result = earlier != null && earlier.text == input
           ? earlier.result
-          : await _importManager.autoImport(
-              input,
-              onProgress: (step) {
-                if (!cancelled()) _progressTracker.onProgress(step);
-              },
-              aiWhenNoIngredients: pasted,
+          : await _inTime(
+              _importManager
+                  .autoImport(
+                    input,
+                    onProgress: (step) {
+                      if (!cancelled()) _progressTracker.onProgress(step);
+                    },
+                    aiWhenNoIngredients: pasted,
+                  )
+                  .then((read) {
+                    // Kept here so a paid answer survives the time limit.
+                    if (pasted && read.metadata?['usedLlm'] == true) {
+                      _aiReading = (text: input, result: read);
+                    }
+                    return read;
+                  }),
             );
-      if (pasted && result.metadata?['usedLlm'] == true) {
-        _aiReading = (text: input, result: result);
-      }
 
       if (cancelled()) return _cancelledResult();
       await _clearPendingImportUrl();
       if (cancelled()) return _cancelledResult();
       return await _handleImportResult(result);
+    } on _ImportTimedOut {
+      if (cancelled()) return _cancelledResult();
+      return _giveUpWaiting();
     } catch (e) {
       if (cancelled()) return _cancelledResult();
       if (_isNetworkError('$e')) {
@@ -469,6 +481,42 @@ class SmartImportViewModel extends BaseViewModel
   }
 
   SmartImportResult _cancelledResult() => const ImportFailed('');
+
+  /// Longer than any single step: the AI call may take 60 s, a video fetch 30 s.
+  static const Duration importTimeLimit = Duration(seconds: 150);
+
+  /// Running limits, held so that [dispose] can stop them.
+  final _limits = <Timer>{};
+
+  Future<T> _inTime<T>(Future<T> work) {
+    final done = Completer<T>();
+    final limit = Timer(importTimeLimit, () {
+      if (!done.isCompleted) done.completeError(const _ImportTimedOut());
+    });
+    _limits.add(limit);
+    work
+        .then(
+          (value) {
+            if (!done.isCompleted) done.complete(value);
+          },
+          onError: (Object e, StackTrace stack) {
+            if (!done.isCompleted) done.completeError(e, stack);
+          },
+        )
+        .whenComplete(() {
+          limit.cancel();
+          _limits.remove(limit);
+        });
+    return done.future;
+  }
+
+  /// Like [cancelImport], whatever arrives later is thrown away.
+  ImportFailed _giveUpWaiting() {
+    _importRun++;
+    _progressTracker.stop();
+    AppLogger.warning('Smart import gave up after $importTimeLimit');
+    return _fail(AppLocale.current.errorImportTimeout);
+  }
 
   /// The user wants AI to read the text: records a consent that was missing
   /// and imports again. Nothing is sent when the consent could not be saved.
@@ -709,24 +757,36 @@ class SmartImportViewModel extends BaseViewModel
     clearError();
     _lastResult = null;
 
+    final run = ++_importRun;
+    bool cancelled() => run != _importRun;
+
     _progressTracker.start();
     try {
       _setPhase(ImportPhase.fetching);
       _lastStepBeforeError = 1;
 
       // Execute import with skipLlm option and real phase callbacks
-      final result = await _importManager.autoImport(
-        _input.trim(),
-        options: {'skipLlm': true},
-        onProgress: _progressTracker.onProgress,
+      final result = await _inTime(
+        _importManager.autoImport(
+          _input.trim(),
+          options: {'skipLlm': true},
+          onProgress: (step) {
+            if (!cancelled()) _progressTracker.onProgress(step);
+          },
+        ),
       );
 
+      if (cancelled()) return _cancelledResult();
       return await _handleImportResult(result);
+    } on _ImportTimedOut {
+      if (cancelled()) return _cancelledResult();
+      return _giveUpWaiting();
     } catch (e) {
+      if (cancelled()) return _cancelledResult();
       AppLogger.error('Import without AI failed', e);
       return _fail(AppLocale.current.importErrorNotImported);
     } finally {
-      _progressTracker.stop();
+      if (!cancelled()) _progressTracker.stop();
     }
   }
 
@@ -853,6 +913,10 @@ class SmartImportViewModel extends BaseViewModel
 
   @override
   void dispose() {
+    for (final limit in _limits) {
+      limit.cancel();
+    }
+    _limits.clear();
     _progressTracker.dispose();
     _connectivity?.removeListener(_onConnectivityChanged);
     _input = '';
@@ -863,4 +927,8 @@ class SmartImportViewModel extends BaseViewModel
     _lastPromptedUrl = null;
     super.dispose();
   }
+}
+
+class _ImportTimedOut implements Exception {
+  const _ImportTimedOut();
 }

@@ -2,6 +2,7 @@ import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe/meal_types.dart';
 import 'package:clock/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:butlery/models/recipe/recipe_owner_fields.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/utils/serialization_utils.dart';
@@ -61,24 +62,23 @@ class RecipeSerialization {
   }
 
   /// A dish as a menu stores it (BUT-2214): the recipe's core, flat, without
-  /// the owner's personal tags or profile choice. A menu is read by other
-  /// people, so the social and realtime blocks, which carry display names,
-  /// stay out.
-  /// A baked-in part keeps its heading and status but not the link to the
-  /// owner's own recipe or its row copy (BUT-2519).
-  static Map<String, dynamic> toMenuDish(Recipe recipe) {
-    final dish = recipe.core.toFirestore()
-      ..remove('personalTagIds')
-      ..remove('personalTags')
-      ..remove('showOnProfile')
-      ..remove('showOnProfileChangedAt');
-    final parts = recipe.core.embeddedParts;
-    if (parts != null) {
-      dish['embeddedParts'] = [
-        for (final p in parts) p.withoutSourceLink().toMap(),
-      ];
-    }
-    return dish;
+  /// what is the owner's alone ([RecipeOwnerFields.dishOf]). A menu is read by
+  /// other people, so the social and realtime blocks, which carry display
+  /// names, stay out.
+  static Map<String, dynamic> toMenuDish(Recipe recipe) =>
+      RecipeOwnerFields.dishOf(recipe.core);
+
+  /// A stored dish, marked as one ([Recipe.isMenuDish]). A menu written before
+  /// BUT-2214 holds whole recipes.
+  static Recipe fromMenuDish(String id, Map<String, dynamic> data) {
+    final read = fromMap(id, data);
+    return Recipe(
+      core: read.core,
+      type: read.type,
+      socialData: read.socialData,
+      realtimeData: read.realtimeData,
+      rev: Recipe.menuDishRev,
+    );
   }
 
   /// The key the device's own copy of a recipe keeps the page text under

@@ -1,3 +1,4 @@
+// ignore_for_file: subtype_of_sealed_class
 /// Unit tests for UnifiedMenuService.
 ///
 /// Behaviours covered:
@@ -36,6 +37,9 @@
 ///   (unauthenticated short-circuit), which never reaches the repo.
 library;
 
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:butlery/services/social/blocking/blocked_user_filter.dart'
     show ShareRecipientFilter;
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
@@ -69,6 +73,52 @@ import '../../../test_support/base_unit_test.dart';
 class _TestFirestoreRepository extends FakeFirestoreRepository {
   _TestFirestoreRepository(FakeFirebaseFirestore firestore)
     : super(firestore: firestore);
+}
+
+/// A Firestore whose menu read answers when the test says so.
+class _GatedFirestoreRepository extends Fake implements FirestoreRepository {
+  _GatedFirestoreRepository(Future<QuerySnapshot<Map<String, dynamic>>> read)
+    : firestore = _GatedFirestore(read);
+
+  @override
+  final FirebaseFirestore firestore;
+}
+
+class _GatedFirestore extends Fake implements FirebaseFirestore {
+  _GatedFirestore(this._read);
+
+  final Future<QuerySnapshot<Map<String, dynamic>>> _read;
+
+  @override
+  CollectionReference<Map<String, dynamic>> collection(String path) =>
+      _GatedQuery(_read);
+}
+
+class _GatedQuery extends Fake
+    implements CollectionReference<Map<String, dynamic>> {
+  _GatedQuery(this._read);
+
+  final Future<QuerySnapshot<Map<String, dynamic>>> _read;
+
+  @override
+  Query<Map<String, dynamic>> where(
+    Object field, {
+    Object? isEqualTo,
+    Object? isNotEqualTo,
+    Object? isLessThan,
+    Object? isLessThanOrEqualTo,
+    Object? isGreaterThan,
+    Object? isGreaterThanOrEqualTo,
+    Object? arrayContains,
+    Iterable<Object?>? arrayContainsAny,
+    Iterable<Object?>? whereIn,
+    Iterable<Object?>? whereNotIn,
+    bool? isNull,
+  }) => this;
+
+  @override
+  Future<QuerySnapshot<Map<String, dynamic>>> get([GetOptions? options]) =>
+      _read;
 }
 
 /// Minimal mock of the Firebase Core platform-host API so we can call
@@ -827,6 +877,29 @@ void main() {
 
         await service.initialize();
         expect(service.menus.map((m) => m.menuTitle), ['Förra kontots meny']);
+      });
+
+      /// Proves: a refresh that fails after the account signed out leaves no
+      /// error on, and sends no signal to, the next account (BUT-2510).
+      test('a refresh in flight at sign-out is dropped', () async {
+        final read = Completer<QuerySnapshot<Map<String, dynamic>>>();
+        final gated = _menuService(_GatedFirestoreRepository(read.future));
+        addTearDown(gated.dispose);
+
+        final stale = gated.refresh();
+        await Future<void>.value();
+        gated.resetForLogout();
+        final states = <MenuServiceState>[];
+        final sub = gated.stateStream.listen(states.add);
+        addTearDown(sub.cancel);
+        await Future<void>.delayed(Duration.zero);
+        states.clear();
+        read.completeError(StateError('offline'));
+        await stale;
+        await Future<void>.delayed(Duration.zero);
+
+        expect(gated.error, isNull);
+        expect(states, isEmpty);
       });
     });
 

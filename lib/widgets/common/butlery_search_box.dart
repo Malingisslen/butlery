@@ -1,6 +1,3 @@
-/// The search field: paper with a 1 px border.control edge, radius 8, no
-/// shadow, and the focus ring outside it
-
 import 'package:flutter/material.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_text_styles.dart';
@@ -37,6 +34,7 @@ class ButlerySearchBox extends StatefulWidget {
     this.trailing,
     this.focusNode,
     this.tokens,
+    this.compact = false,
     super.key,
   });
 
@@ -54,7 +52,12 @@ class ButlerySearchBox extends StatefulWidget {
       suffixIcon = null,
       trailing = null,
       focusNode = null,
-      tokens = null;
+      tokens = null,
+      compact = false;
+
+  /// Hem's field (HM-22): drawn 44 high with 10 corners, the touch target
+  /// still 48.
+  final bool compact;
 
   /// Controller for the text field.
   final TextEditingController? controller;
@@ -192,20 +195,20 @@ class _ButlerySearchBoxState extends State<ButlerySearchBox> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(AppDimensions.radiusControl);
-    // The edge keeps its colour and width at focus; the ring outside the
-    // box shows focus. Fill, disabled edge and hover
-    // come from the app's input theme.
+    final radius = BorderRadius.circular(
+      widget.compact
+          ? AppDimensions.radiusHemField
+          : AppDimensions.radiusControl,
+    );
+    // Filled and without an edge while usable (Malin 2026-12-22); the ring
+    // outside the box shows focus, and only a disabled field has an edge.
     final edge = OutlineInputBorder(
       borderRadius: radius,
-      borderSide: BorderSide(
-        color: cs.outline,
-        width: AppDimensions.borderWidthStandard,
-      ),
+      borderSide: BorderSide.none,
     );
     final tokens = widget.tokens;
     if (tokens != null) return _buildTokenised(cs, radius, tokens);
-    return ButleryFocusRing(
+    final field = ButleryFocusRing(
       focused: _isFocused,
       borderRadius: radius,
       child: TextField(
@@ -241,9 +244,18 @@ class _ButlerySearchBoxState extends State<ButlerySearchBox> {
                 size: AppDimensions.iconSizeM,
               ),
           suffixIcon: widget.suffixIcon ?? _buildSuffix(cs),
+          filled: !widget.compact,
+          fillColor: cs.surfaceContainerHighest,
           border: edge,
           enabledBorder: edge,
           focusedBorder: edge,
+          disabledBorder: OutlineInputBorder(
+            borderRadius: radius,
+            borderSide: BorderSide(
+              color: AppModeColors.surfaceDisabled(cs.brightness),
+              width: AppDimensions.borderWidthStandard,
+            ),
+          ),
           constraints: const BoxConstraints(
             minHeight: AppDimensions.minTouchTarget,
           ),
@@ -256,6 +268,24 @@ class _ButlerySearchBoxState extends State<ButlerySearchBox> {
         onSubmitted: widget.onSubmitted,
         textInputAction: TextInputAction.search,
       ),
+    );
+    if (!widget.compact) return field;
+    const inset =
+        (AppDimensions.minTouchTarget - AppDimensions.hemFieldHeight) / 2;
+    return Stack(
+      children: [
+        Positioned.fill(
+          top: inset,
+          bottom: inset,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: cs.surfaceContainerHighest,
+              borderRadius: radius,
+            ),
+          ),
+        ),
+        field,
+      ],
     );
   }
 
@@ -285,10 +315,11 @@ class _ButlerySearchBoxState extends State<ButlerySearchBox> {
             start: AppDimensions.space8,
           ),
           decoration: BoxDecoration(
-            color: widget.enabled ? cs.surface : cs.surfaceContainerHighest,
+            color: cs.surfaceContainerHighest,
             border: Border.all(
+              // Transparent keeps the box the same size in both states.
               color: widget.enabled
-                  ? cs.outline
+                  ? Colors.transparent
                   : AppModeColors.surfaceDisabled(cs.brightness),
               width: AppDimensions.borderWidthStandard,
             ),

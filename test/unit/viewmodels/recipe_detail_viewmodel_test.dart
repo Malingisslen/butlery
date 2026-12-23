@@ -571,6 +571,150 @@ void main() {
       });
     });
 
+    group('the owner\'s own shared recipe (BUT-2654)', () {
+      Recipe sharedBy(String ownerId) => Recipe(
+        core: testRecipe.core,
+        type: RecipeType.collaborative,
+        socialData: RecipeSocialData(ownerId: ownerId),
+      );
+
+      RecipeDetailViewModel open(Recipe recipe) {
+        final vm = RecipeDetailViewModel(
+          recipe: recipe,
+          recipeService: mockRecipeService,
+          analyticsService: mockAnalyticsService,
+          cookingService: mockCookingService,
+          logView: false,
+        );
+        addTearDown(vm.dispose);
+        return vm;
+      }
+
+      Future<bool> rate(RecipeDetailViewModel vm, double stars) async {
+        try {
+          return await vm.rateRecipe(stars);
+        } catch (_) {
+          return false;
+        }
+      }
+
+      test(
+        'a star is saved as the own rating',
+        () async {
+          when(
+            () => mockRecipeService.updateRecipe(any()),
+          ).thenAnswer((_) async => true);
+          final vm = open(sharedBy(testUserId));
+
+          expect(await rate(vm, 2), isTrue);
+
+          final saved =
+              verify(
+                    () => mockRecipeService.updateRecipe(captureAny()),
+                  ).captured.single
+                  as Recipe;
+          expect(saved.rating, 2);
+          // The social system refuses an owner's rating of their own recipe.
+          expect(mockRecipeService.mockSocial.ratings, isEmpty);
+          expect(vm.recipe.rating, 2);
+        },
+      );
+
+      test('a refused save reverts the star and rates nothing', () async {
+        when(
+          () => mockRecipeService.updateRecipe(any()),
+        ).thenAnswer((_) async => false);
+        final vm = open(sharedBy(testUserId));
+
+        expect(await rate(vm, 2), isFalse);
+
+        verify(() => mockRecipeService.updateRecipe(any())).called(1);
+        expect(mockRecipeService.mockSocial.ratings, isEmpty);
+        expect(vm.recipe.rating, 4.5);
+      });
+
+      test('someone else\'s shared recipe is never saved', () async {
+        final vm = open(sharedBy('someone-else'));
+
+        expect(await rate(vm, 2), isTrue);
+
+        verifyNever(() => mockRecipeService.updateRecipe(any()));
+        expect(mockRecipeService.mockSocial.ratings, hasLength(1));
+      });
+
+      Recipe dishBy(String ownerId) => Recipe(
+        core: testRecipe.core.copyWith(createdBy: ownerId, rating: null),
+        type: RecipeType.personal,
+        rev: Recipe.menuDishRev,
+      );
+
+      void stubRead(Recipe? answer) => when(
+        () => mockRecipeService.fetchFriendRecipe(
+          ownerId: any(named: 'ownerId'),
+          recipeId: any(named: 'recipeId'),
+        ),
+      ).thenAnswer((_) async => answer);
+
+      test('an own dish opens as the loaded recipe', () {
+        final vm = open(dishBy(testUserId));
+
+        expect(vm.recipe, same(testRecipe));
+      });
+
+      test('an own dish of a recipe not loaded is read by id', () async {
+        mockRecipeService.setRecipeState(
+          recipes: const [],
+          currentUserId: testUserId,
+          isInitialized: true,
+        );
+        stubRead(testRecipe);
+
+        final vm = open(dishBy(testUserId));
+        await pumpEventQueue();
+
+        expect(vm.recipe, same(testRecipe));
+        verify(
+          () => mockRecipeService.fetchFriendRecipe(
+            ownerId: testUserId,
+            recipeId: testRecipeId,
+          ),
+        ).called(1);
+      });
+
+      test('an own dish whose recipe is gone stays a dish', () async {
+        mockRecipeService.setRecipeState(
+          recipes: const [],
+          currentUserId: testUserId,
+          isInitialized: true,
+        );
+        stubRead(null);
+
+        final vm = open(dishBy(testUserId));
+        await pumpEventQueue();
+
+        expect(vm.recipe.isMenuDish, isTrue);
+        verify(
+          () => mockRecipeService.fetchFriendRecipe(
+            ownerId: testUserId,
+            recipeId: testRecipeId,
+          ),
+        ).called(1);
+      });
+
+      test('someone else\'s dish is not looked up', () async {
+        final vm = open(dishBy('someone-else'));
+        await pumpEventQueue();
+
+        expect(vm.recipe.isMenuDish, isTrue);
+        verifyNever(
+          () => mockRecipeService.fetchFriendRecipe(
+            ownerId: any(named: 'ownerId'),
+            recipeId: any(named: 'recipeId'),
+          ),
+        );
+      });
+    });
+
     group('BUT-1304: updateRecipeTagOverrides (MVVM tag persist)', () {
       const overrides = TagOverrides(
         addedTags: {'vegetariskt'},

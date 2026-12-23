@@ -169,7 +169,6 @@ class GroupsTab {
             Expanded(
               child: SectionHeading(
                 context.l10n.groupMyGroupsCount(groups.length),
-                tone: SectionHeadingTone.emphasis,
               ),
             ),
             if (onCreateGroup != null)

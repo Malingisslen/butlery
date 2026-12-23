@@ -39,6 +39,7 @@ import 'household_week_harness.dart';
 class _MockHouseholdService extends Mock implements HouseholdService {}
 
 void main() {
+  late MockUserService userService;
   late MockUnifiedRecipeService poolRecipes;
 
   setUpAll(() async {
@@ -53,7 +54,7 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    final userService = MockUserService();
+    userService = MockUserService();
     stubOwnPreferences(
       userService,
       const UserAllergenPreferences(
@@ -107,6 +108,7 @@ void main() {
     addTearDown(service.writes.close);
     final plan = hhWeek([
       hhDish('a', DayOfWeek.mon, 'Pannkakor').withCook(cookId),
+      hhDish('b', DayOfWeek.tue, 'Linsgryta'),
     ]);
     final recipes = MockRecipes();
     when(() => recipes.stateStream).thenAnswer((_) => const Stream.empty());
@@ -195,6 +197,71 @@ void main() {
       expect(swap('safe'), findsOneWidget, reason: 'the pool read worked');
       expect(swap('cashew'), findsNothing);
       expect(find.text(cashewTitle), findsNothing);
+      expect(
+        find.text('Varför inte fler? 1 följer inte önskemålet.'),
+        findsOneWidget,
+      );
+      await hhLeave(tester);
+    });
+  });
+
+  testWidgets('few dishes: what allergies kept out and what is in the week '
+      'are counted', (tester) async {
+    stubOwnPreferences(
+      userService,
+      const UserAllergenPreferences(
+        trackedAllergens: {'nötter'},
+        trackedDietary: {},
+        includeUnknownInMenu: true,
+      ),
+    );
+    await withClock(Clock.fixed(hhNow), () async {
+      await openSheetCookedBy(
+        tester,
+        'erik',
+        pool: [
+          cashewWok(),
+          recipe('untagged', 20),
+          safeVeg('r-a'),
+          safeVeg('r-b'),
+          safeVeg(),
+        ],
+      );
+
+      expect(swap('safe'), findsOneWidget, reason: 'the pool read worked');
+      expect(
+        find.text(
+          'Varför inte fler? 2 passar inte säkert allergier och kost '
+          'och 1 finns redan i veckan.',
+        ),
+        findsOneWidget,
+      );
+      await hhLeave(tester);
+    });
+  });
+
+  testWidgets('three dishes offered: nothing is said about the hidden ones', (
+    tester,
+  ) async {
+    stubOwnPreferences(
+      userService,
+      const UserAllergenPreferences(
+        trackedAllergens: {'nötter'},
+        trackedDietary: {},
+        includeUnknownInMenu: true,
+      ),
+    );
+    await withClock(Clock.fixed(hhNow), () async {
+      await openSheetCookedBy(
+        tester,
+        'erik',
+        pool: [cashewWok(), safeVeg('s1'), safeVeg('s2'), safeVeg('s3')],
+      );
+
+      for (final id in ['s1', 's2', 's3']) {
+        expect(swap(id), findsOneWidget);
+      }
+      expect(find.byKey(const ValueKey('dish-sheet-why-few')), findsNothing);
       await hhLeave(tester);
     });
   });

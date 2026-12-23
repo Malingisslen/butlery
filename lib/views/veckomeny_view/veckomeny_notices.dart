@@ -18,6 +18,7 @@ import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/widgets/common/feedback/partial_outcome.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
+import 'package:butlery/widgets/menu/dish_shortfall_text.dart';
 import 'package:butlery/widgets/menu/menu_view_helpers.dart';
 import 'package:butlery/widgets/realtime/conflict_snackbar.dart';
 
@@ -33,7 +34,10 @@ class VeckomenyPartialResult extends StatelessWidget {
     final l = context.l10n;
     return PartialOutcome(
       title: l.menuPartialTitle(outcome.found, outcome.requested),
-      message: l.menuPartialBody,
+      message: switch (outcome.why) {
+        final why? => dishShortfallText(l, why),
+        null => l.menuPartialBody,
+      },
       items: [
         for (final meal in outcome.missing)
           PartialOutcomeItem(
@@ -82,14 +86,27 @@ class VeckomenyNoMatch extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final cs = Theme.of(context).colorScheme;
+    final allInWeek = (outcome.why?.inWeek ?? 0) > 0;
     return StateWidget(
       type: StateType.empty,
       emptyVariant: EmptyStateVariant.noSearchResults,
-      title: l.menuNoMatchTitle,
-      subtitle: l.menuNoMatchBody(outcome.poolSize),
+      title: allInWeek ? l.menuNoMoreMatchTitle : l.menuNoMatchTitle,
+      subtitle: allInWeek
+          ? l.menuNoMoreMatchBody
+          : l.menuNoMatchBody(outcome.poolSize),
       customAction: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (outcome.why case final why?) ...[
+            Text(
+              dishShortfallText(l, why),
+              textAlign: TextAlign.center,
+              style: AppTextStyles.captionBase.copyWith(
+                color: cs.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: AppDimensions.space8),
+          ],
           if (outcome.constraints.isNotEmpty) ...[
             Text(
               l.menuNoMatchConstraints(outcome.constraints.join(', ')),

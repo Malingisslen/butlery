@@ -6,6 +6,8 @@
 /// line, not a card: the list sits on the page's own paper.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/constants/routes.dart';
@@ -80,6 +82,17 @@ class MenuListSection extends StatelessWidget {
   final List<Recipe> recipes;
   final MenuVotingViewModel? votingViewModel;
 
+  Future<void> _regenerate(BuildContext context) async {
+    final dropped = await viewModel.regenerateSection(category);
+    if (dropped == null || !context.mounted) return;
+    SnackBarUtils.showInfo(
+      context,
+      dropped > 0
+          ? context.l10n.weekMenuDraftDropped(dropped)
+          : context.l10n.menuPartialBody,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -101,9 +114,7 @@ class MenuListSection extends StatelessWidget {
               child: PressFill(
                 surface: PressSurface.base,
                 child: InkWell(
-                  onTap: canEdit
-                      ? () => viewModel.regenerateSection(category)
-                      : null,
+                  onTap: canEdit ? () => unawaited(_regenerate(context)) : null,
                   borderRadius: BorderRadius.circular(
                     AppDimensions.radiusControl,
                   ),

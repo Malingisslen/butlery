@@ -11,20 +11,25 @@ import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/input/butlery_switch.dart';
+import 'package:butlery/widgets/common/list/butlery_chevron.dart';
+import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/widgets/common/layout/word_fit.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/sync/sync_queue_indicator.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
 
-/// A section: an optional overline and its rows, a divider between rows but
-/// not after the last.
+export 'package:butlery/widgets/common/list/butlery_chevron.dart';
+
+/// A section: an optional overline on the page and its rows in a white card, a
+/// divider between rows but not after the last (Malin 2026-12-22). In a sheet
+/// or dialog the rows stand without the card.
 class ButleryListSection extends StatelessWidget {
   const ButleryListSection({
     this.title,
     required this.rows,
     this.count,
+    this.card = true,
     super.key,
   }) : _plainTitle = false;
 
@@ -35,14 +40,18 @@ class ButleryListSection extends StatelessWidget {
     required String this.count,
     required this.rows,
     super.key,
-  }) : _plainTitle = true;
+  }) : _plainTitle = true,
+       card = true;
+
+  /// False where the section already sits inside a card.
+  final bool card;
 
   /// Written at the end of a [ButleryListSection.counted] heading.
   final String? count;
 
   final bool _plainTitle;
 
-  /// The overline. Without one the section is a plain group of rows, as
+  /// The overline. Without one the section is a card of its own, as
   /// for Logga ut and Radera kontot, which stand apart from what is above.
   final String? title;
 
@@ -52,6 +61,9 @@ class ButleryListSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final heading = title;
+    // The card is a decision about pages; how sheets and dialogs look is not
+    // decided with it.
+    final onPage = card && ModalRoute.of(context) is! PopupRoute;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -87,14 +99,9 @@ class ButleryListSection extends StatelessWidget {
                       ),
                   ],
                 )
-              : SectionHeading(heading, tone: SectionHeadingTone.emphasis),
+              : SectionHeading(heading),
         ),
-        for (var i = 0; i < rows.length; i++) ...[
-          rows[i],
-          // border.subtle between rows (colorScheme.outlineVariant).
-          if (i < rows.length - 1)
-            Divider(height: 1, thickness: 1, color: cs.outlineVariant),
-        ],
+        if (rows.isNotEmpty) ButleryRowGroup(rows: rows, onCard: onPage),
       ],
     );
   }
@@ -104,7 +111,7 @@ enum _RowKind { nav, toggle, danger, info }
 
 /// One row. The whole row is one control named by its text; [value] and
 /// [count] sit at the end, before the chevron.
-class ButleryListRow extends StatelessWidget {
+class ButleryListRow extends StatelessWidget with ButleryFullBleedRow {
   /// A row that leads somewhere: a page, a sheet or a dialog.
   const ButleryListRow({
     required this.label,
@@ -282,6 +289,7 @@ class ButleryListRow extends StatelessWidget {
     final toggle = _kind == _RowKind.toggle;
     final info = _kind == _RowKind.info;
     final mutedText = cs.onSurfaceVariant;
+    final inset = ButleryRowInset.of(context);
     final labelColor = !enabled
         ? AppModeColors.textDisabled(cs.brightness)
         : danger
@@ -365,7 +373,8 @@ class ButleryListRow extends StatelessWidget {
           minHeight: AppDimensions.minTouchTarget,
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(
+          padding: EdgeInsets.symmetric(
+            horizontal: inset,
             vertical: AppDimensions.space8,
           ),
           child: Row(
@@ -435,7 +444,8 @@ class ButleryListRow extends StatelessWidget {
     }
 
     final content = LayoutBuilder(
-      builder: (context, constraints) => rowContent(constraints.maxWidth),
+      builder: (context, constraints) =>
+          rowContent(constraints.maxWidth - inset * 2),
     );
 
     if (info) {
@@ -472,26 +482,6 @@ class ButleryListRow extends StatelessWidget {
             child: InkWell(onTap: effectiveOnTap, child: content),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// The chevron at the end of a row that leads somewhere, drawn not read: the
-/// row is the control.
-class ButleryChevron extends StatelessWidget {
-  const ButleryChevron({this.color, super.key});
-
-  /// Secondary ink when null; a row on a coloured surface names its own.
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: ButleryIcon(
-        ButleryIcons.chevronRight,
-        size: AppDimensions.iconSizeXs,
-        color: color ?? Theme.of(context).colorScheme.onSurfaceVariant,
       ),
     );
   }

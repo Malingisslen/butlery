@@ -2,7 +2,7 @@
 ///
 /// TR::FLOW::04::avslutat::klart (REQUIRED
 /// ): "Klart" in cooking mode returns to the recipe
-/// and "Lagat N gånger" counts up. The detail view handles the finished exit
+/// and "Lagat N ggr" counts up. The detail view handles the finished exit
 /// (lib/views/recipe_detail_view.dart:326-350) by counting the recipe as
 /// cooked, and the chip shows the new count
 /// (lib/views/recipe_detail/recipe_detail_metadata.dart).
@@ -205,7 +205,7 @@ void main() {
       ).called(1);
     });
 
-    testWidgets('the chip counts up as Lagat N gånger', (tester) async {
+    testWidgets('the chip counts up as Lagat N ggr', (tester) async {
       await pumpDetail(tester);
       expect(find.text('Markera som lagat'), findsOneWidget);
 
@@ -214,7 +214,7 @@ void main() {
       expect(find.text('Lagat 1 gång'), findsOneWidget);
     });
 
-    testWidgets('a recipe cooked twice before counts up to Lagat 3 gånger', (
+    testWidgets('a recipe cooked twice before counts up to Lagat 3 ggr', (
       tester,
     ) async {
       recipe = recipe.copyWith(cookCount: 2);
@@ -223,11 +223,11 @@ void main() {
           ..setRecipeState(recipes: [recipe], isInitialized: true),
       );
       await pumpDetail(tester);
-      expect(find.text('Lagat 2 gånger'), findsOneWidget);
+      expect(find.text('Lagat 2 ggr'), findsOneWidget);
 
       await cookAndLeaveWith(tester, 'stub Klart');
 
-      expect(find.text('Lagat 3 gånger'), findsOneWidget);
+      expect(find.text('Lagat 3 ggr'), findsOneWidget);
     });
 
     testWidgets('leaving cooking mode without Klart counts nothing', (

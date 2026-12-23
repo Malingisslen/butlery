@@ -198,6 +198,11 @@ void main() {
         expect(tabs.unselectedLabelColor, theme.colorScheme.onSurfaceVariant);
         expect(tabs.labelStyle!.fontWeight, FontWeight.w700);
         expect(tabs.unselectedLabelStyle!.fontWeight, FontWeight.w600);
+        // The unselected word is set smaller (utseende.md U-10).
+        expect(
+          tabs.unselectedLabelStyle!.fontSize,
+          lessThan(tabs.labelStyle!.fontSize!),
+        );
       }
     });
 

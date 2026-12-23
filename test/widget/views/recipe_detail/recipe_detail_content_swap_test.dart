@@ -319,11 +319,11 @@ void main() {
       await _pump(tester, recipe: own(), allergens: const {});
       expect(find.byIcon(ButleryIcons.swapHorizontal), findsNothing);
 
-      await tester.tap(find.text('köttfärs'));
+      await tester.tap(find.textContaining('köttfärs'));
       await tester.pumpAndSettle();
       expect(sheet, findsNothing);
 
-      await tester.longPress(find.text('köttfärs'));
+      await tester.longPress(find.textContaining('köttfärs'));
       await tester.pumpAndSettle();
       expect(sheet, findsOneWidget);
     });

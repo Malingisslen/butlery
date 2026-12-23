@@ -97,6 +97,20 @@ void main() {
     verifyZeroInteractions(sync);
   });
 
+  test('a version kept from while the recipe was shared leaves the rating '
+      'the recipe has now', () async {
+    final now = _recipe('Nu', rev: 7);
+    live['r1'] = Recipe(core: now.core.copyWith(rating: 4.0), type: now.type);
+    final lost = _recipe('Min ändring', type: RecipeType.collaborative);
+
+    await service.restore(
+      _kept(Recipe(core: lost.core.copyWith(rating: null), type: lost.type)),
+    );
+
+    expect(written.single.title, 'Min ändring');
+    expect(written.single.core.rating, 4);
+  });
+
   test('Ångra puts back what was replaced, on the revision it has after the '
       'restore', () async {
     live['r1'] = _recipe('Från min andra enhet', rev: 7, socialData: shared);

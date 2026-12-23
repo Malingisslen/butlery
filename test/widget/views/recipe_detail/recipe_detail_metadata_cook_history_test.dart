@@ -1,13 +1,11 @@
-/// The recipe's own cook summary opens the full history, and only shows
-/// when the recipe has been cooked and is the user's own (not a public copy).
+/// The times-cooked fact shows only on the user's own recipe (not a public
+/// copy).
 library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/intl.dart';
 
-import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations.dart';
@@ -49,7 +47,7 @@ void main() {
     lastCookedAt: last,
   ).copyWith(cookCount: cooks);
 
-  Future<List<String?>> pump(
+  Future<void> pump(
     WidgetTester tester,
     Recipe r, {
     bool publicCopy = false,
@@ -59,7 +57,6 @@ void main() {
     TestServiceLocator.registerMock<UnifiedRecipeService>(service);
     final vm = RecipeDetailViewModel(recipe: r);
     addTearDown(vm.dispose);
-    final pushed = <String?>[];
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('sv', 'SE'),
@@ -71,51 +68,25 @@ void main() {
           GlobalCupertinoLocalizations.delegate,
         ],
         theme: AppTheme.lightTheme,
-        onGenerateRoute: (settings) {
-          pushed.add(settings.name);
-          return MaterialPageRoute<void>(
-            settings: settings,
-            builder: (_) => const Scaffold(body: Text('history page')),
-          );
-        },
         home: Scaffold(
           body: RecipeDetailMetadata(
             viewModel: vm,
             currentPortions: 4,
-            isScaled: false,
             publicCopy: publicCopy,
           ),
         ),
       ),
     );
     await tester.pump();
-    return pushed;
   }
 
-  String summary(WidgetTester tester) {
-    final l10n = AppLocalizations.of(
-      tester.element(find.byType(RecipeDetailMetadata)),
-    );
-    return l10n.recipeLastCookedMeta(
-      DateFormat.MMMd(l10n.localeName).format(lastCooked).replaceAll('.', ''),
-    );
-  }
-
-  testWidgets('a cooked recipe shows its summary and a tap opens history', (
+  testWidgets('a cooked recipe shows the count and no last-cooked line', (
     tester,
   ) async {
-    final pushed = await pump(tester, recipe(cooks: 2, last: lastCooked));
+    await pump(tester, recipe(cooks: 2, last: lastCooked));
 
-    final text = summary(tester);
-    expect(find.textContaining(text), findsOneWidget);
-    // Malin 2026-12-20: the short form, day and 3-letter month.
-    expect(find.text('Senast lagad 20 nov'), findsOneWidget);
-    expect(find.textContaining('november'), findsNothing);
-
-    await tester.tap(find.textContaining(text));
-    await tester.pumpAndSettle();
-
-    expect(pushed, contains(Routes.cookHistory));
+    expect(find.text('Lagat 2 ggr'), findsOneWidget);
+    expect(find.textContaining('Senast lagad'), findsNothing);
   });
 
   testWidgets('the cooked link keeps its key and a11y identifier', (
@@ -140,19 +111,28 @@ void main() {
     }
   });
 
-  testWidgets('a recipe never cooked shows no summary link', (tester) async {
+  testWidgets('a recipe never cooked offers to mark it, with no count', (
+    tester,
+  ) async {
     await pump(tester, recipe(cooks: 0, last: lastCooked));
 
-    expect(find.textContaining(summary(tester)), findsNothing);
+    expect(find.text('Markera som lagat'), findsOneWidget);
+    expect(find.textContaining('ggr'), findsNothing);
   });
 
-  testWidgets('a public copy shows no summary link', (tester) async {
+  testWidgets('a public copy shows neither the count nor the control', (
+    tester,
+  ) async {
     await pump(
       tester,
       recipe(cooks: 2, last: lastCooked),
       publicCopy: true,
     );
 
-    expect(find.textContaining(summary(tester)), findsNothing);
+    expect(find.textContaining('ggr'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('test-recipe-detail-mark-cooked')),
+      findsNothing,
+    );
   });
 }

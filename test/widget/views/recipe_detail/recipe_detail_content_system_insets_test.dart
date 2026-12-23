@@ -83,7 +83,7 @@ Future<double> _gapBelowHeaders(
   await tester.pump();
 
   final ingredientGap =
-      tester.getTopLeft(find.text('2 dl')).dy -
+      tester.getTopLeft(find.text('2 dl mjölk')).dy -
       tester.getBottomLeft(find.text('Ingredienser')).dy;
   final instructionGap =
       tester.getTopLeft(find.text('Blanda.')).dy -
