@@ -234,6 +234,8 @@ export { acceptListInvitation } from "./social/accept-list-invitation";
 export { sendRecipeInvitations } from "./social/send-recipe-invitations";
 export { acceptRecipeInvitation } from "./social/accept-recipe-invitation";
 export { endRecipeInvitation } from "./social/end-recipe-invitation";
+// A suggested change to such a recipe: who is told, and when its photos go.
+export { onRecipeSuggestionWritten } from "./recipes/on-recipe-suggestion-written";
 export { onFriendRemoved } from "./social/on-friend-removed";
 // BUT-2264: exact-address friend search without publishing the address.
 export { findUserByEmail } from "./social/find-user-by-email";

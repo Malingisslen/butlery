@@ -9081,3 +9081,63 @@ möjligt". The recipe search boxes used to need every typed word to stand in the
 owner and what the requester added, not the recipe's content (card "Vad ska dataexporten visa om ett
 recept någon bjudit in dig till?", answer "Titel, ägare och egna tillägg", cmsg_01F5P6nMEdkertEC5ocVYr7SMiie1vwpYHEjAt47N5JGak). The uids in the
 owner's own list of invited people were not part of the question and stay a default taken.
+
+## BUT-2660 — a group invitation goes through the social group (2026-12-23)
+
+SUPERSEDES "`friend_categories` duger inte" in the approved plan of the server half, and the reach of a group invitation
+in the section "recipe invitations, the server half" above. The groups the app shows are `friend_categories`, and most
+have no chat. `ensureCategoryChat` is no way round it: it opens a chat everyone sees, and its refusal names a teenager.
+
+- **What is sent.** `sendRecipeInvitations` takes `groups: [{ownerId, groupId}]`, each group id once. The owner is read
+  from the document's path. The sender must be on the list, else the same refusal as for a group that does not exist. A
+  `chat_groups` id is no longer taken. The row carries `viaGroupId`, `viaGroupOwnerId` and `viaGroupName`.
+- **What counts as being in the group.** The list is the group owner's to write, so for someone who is not the sender's
+  friend it proves nothing, and neither does a seat in the group's chat, which follows the list. What counts is a
+  `groupInvitation` with status `accepted`, that `groupId`, that `toUserId` and the present owner as `fromUserId`: only
+  the invited person can turn a row `accepted`. A friend of the sender needs none. All of it is read again at the yes.
+- **When the proof ends.** Leaving, being removed and the group being deleted set the row to `expired`
+  (`spendGroupInvitations`, called by `onHouseholdGroupWritten` for every group). Put back on the list by the owner
+  alone, the person is not reached until they accept again. `firestore.rules` lets the person themselves, and nobody
+  else, turn such a row back to `accepted`, which is a yes of their own. In the seconds before the trigger has run the old yes still
+  counts for sending, and it is asked again at the yes.
+- **Handover.** The delete a handover makes is not leaving, except for the old owner. The proof names the old owner,
+  though, so under the new one members who are not the sender's friends are skipped until the new owner invites them,
+  and an invitation still waiting through the old owner's group is refused. It fails closed; recorded on R-70.
+- **The group's owner** has no invitation to their own group. A member who is not their friend (they have stopped being
+  friends since) reaches them on the member's own accepted invitation, which the present owner sent (`proofHolder`).
+  Malin 2026-12-23: everyone in a group gets the invitation, non-friends included. Blocks and the minor's rules apply.
+- **A minor who sends** reaches only those the minor is friends with, grown-ups included (Malin 2026-12-23, card
+  cmsg_01F5P6nMEdkertEC5ocVYr7S2v116xYn61XbDBLqhtT4GB). The answer is still only a number.
+- **What a seat rests on.** `viaGroupId` is set on a seat only where the group alone would have let the person in. A
+  minor's seat, a seat from a minor and the seat of a friend with no accepted invitation to the group rest on the
+  friendship and end with it.
+- **Erasure and Art. 15.** The group's owner may be neither the sender nor the invited person, so
+  `recipe_invitations_owned` also clears `viaGroupOwnerId`, with a probe leg. The invited person's export of received
+  requests carries it as stored; they can read the group and its owner in the app. Register row 38.
+- **Reads.** Five per member as before, one per group, one for the sender's account, and one per accepted invitation of
+  the members who are not friends. A group write that nobody left by reads nothing.
+
+Default taken, except the minor's rule and the group owner's, which are Malin's.
+
+## BUT-2660 — suggestions to a recipe: notices and photos (2026-12-23)
+
+`onRecipeSuggestionWritten` follows every write to `recipe_suggestions/{id}`.
+
+- **Who is told.** The owner of a new or replaced suggestion, the suggester that it was used or dismissed. The words are
+  fixed on the server and the recipe's title is the owner's, from the reading copy, never the suggester's. Only while the
+  suggester holds a live reading copy: a member of a shared recipe (`memberPermissions`) gets none, as before. An
+  invitation that ends dismisses its suggestions in the transaction that takes the copy, so only its own notice is sent.
+  No notice across a block or during either person's erasure. The BUT-2644 cap of 20 a day per pair applies.
+- **How long a suggested photo lives.** As long as a version of a suggestion shows it: it goes when a newer version
+  leaves it out and when the row is deleted. Using or dismissing a suggestion does not delete it, because the app lists a
+  decided suggestion to the person who made it until its seven days are over.
+- **Which files.** Only `suggestion_*` among the suggester's own recipe photos in the app's bucket, and never one that
+  another of their suggestions, recipes or trash copies shows. The links are client-written.
+- **What stays behind.** Nothing is deleted while a report on the suggestion is open, and no later event asks again if
+  the row goes in that time. Such a photo, and one kept because the suggester has 50 rows or more to check, stays until
+  the suggester's account is erased.
+- **Reports.** `report-evidence.ts` copies the text of a reported suggestion (`contentType: recipe_suggestion`,
+  `contentOwnerId` the suggester, readable by the recipe's owner). `firestore.rules` does not admit the type yet, so no
+  client can file one until the screen for it is built.
+
+Default taken.

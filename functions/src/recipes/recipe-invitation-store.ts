@@ -43,7 +43,7 @@ export function shownName(value: unknown): string {
 
 export interface Seat {
   since: Timestamp;
-  /** The `chat_groups` id the person came in through, null for a friend's seat. */
+  /** The social group the seat rests on, null when it rests on the friendship. */
   viaGroupId: string | null;
 }
 

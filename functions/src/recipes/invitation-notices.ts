@@ -1,7 +1,7 @@
 /**
- * What an invited person is told, with the text fixed here: an invitation can
- * come from someone who is not a friend, so no text of the sender's goes out
- * as a notice.
+ * What an invited person and the recipe's owner are told, with the text fixed
+ * here: they need not be friends, so no text of the sender's goes out as a
+ * notice.
  */
 
 import { createHash } from "crypto";
@@ -22,7 +22,26 @@ export type InvitationNoticeKind =
   /** It ended for a reason that is not said; they keep a copy. */
   | "ended"
   /** It ended and there is nothing to keep. */
-  | "gone";
+  | "gone"
+  /** To the owner: an invited person suggests a change. */
+  | "suggested"
+  /** To the owner: they put a newer version in its place. */
+  | "suggestion_replaced"
+  /** To the invited person: the owner took the suggestion in. */
+  | "suggestion_used"
+  /** To the invited person: the owner turned it down. */
+  | "suggestion_dismissed";
+
+const TYPE_OF: Record<InvitationNoticeKind, string> = {
+  invited: "recipe_invitation",
+  withdrawn: "recipe_invitation_ended",
+  ended: "recipe_invitation_ended",
+  gone: "recipe_invitation_ended",
+  suggested: "recipe_suggestion",
+  suggestion_replaced: "recipe_suggestion",
+  suggestion_used: "recipe_suggestion_decided",
+  suggestion_dismissed: "recipe_suggestion_decided",
+};
 
 interface Words {
   title: string;
@@ -67,6 +86,10 @@ const TEXTS: Record<
       title: "Receptet finns inte längre",
       body: `${recipe} går inte längre att öppna.`,
     }),
+    suggested: (name, recipe) => ({ title: `${name} föreslår en ändring`, body: recipe }),
+    suggestion_replaced: (name, recipe) => ({ title: `${name} har uppdaterat sitt förslag`, body: recipe }),
+    suggestion_used: (name, recipe) => ({ title: `${name} har använt ditt förslag`, body: recipe }),
+    suggestion_dismissed: (name, recipe) => ({ title: `${name} har avvisat ditt förslag`, body: recipe }),
   },
   en: {
     invited: (name, recipe) => ({
@@ -85,18 +108,22 @@ const TEXTS: Record<
       title: "The recipe is gone",
       body: `${recipe} can no longer be opened.`,
     }),
+    suggested: (name, recipe) => ({ title: `${name} suggests a change`, body: recipe }),
+    suggestion_replaced: (name, recipe) => ({ title: `${name} has updated their suggestion`, body: recipe }),
+    suggestion_used: (name, recipe) => ({ title: `${name} has used your suggestion`, body: recipe }),
+    suggestion_dismissed: (name, recipe) => ({ title: `${name} has dismissed your suggestion`, body: recipe }),
   },
 };
 
 export function noticeText(
   kind: InvitationNoticeKind,
   locale: NotificationLocale,
-  ownerName: string,
+  senderName: string,
   recipeTitle: string,
 ): Words {
   const unnamed = UNNAMED[locale];
   return TEXTS[locale][kind](
-    ownerName === shownName(null) ? unnamed.person : cut(ownerName, MAX_NAME),
+    senderName === shownName(null) ? unnamed.person : cut(senderName, MAX_NAME),
     // An ending tried again after the recipe and its copies are gone has no title.
     recipeTitle === "" ? unnamed.recipe : cut(recipeTitle, MAX_TITLE),
   );
@@ -107,7 +134,7 @@ export interface NoticeInput {
   userId: string;
   /** Null once the owner's account is being erased. */
   senderId: string | null;
-  ownerName: string;
+  senderName: string;
   recipeTitle: string;
   /** The recipe to open, or "" when there is none. */
   targetId: string;
@@ -117,7 +144,7 @@ export interface NoticeInput {
 }
 
 export function buildInvitationNotice(input: NoticeInput): InboxRow {
-  const words = noticeText(input.kind, input.locale, input.ownerName, input.recipeTitle);
+  const words = noticeText(input.kind, input.locale, input.senderName, input.recipeTitle);
   const id = createHash("sha256")
     .update(`${input.eventKey}\n${input.userId}\n${input.kind}`)
     .digest("hex")
@@ -131,7 +158,7 @@ export function buildInvitationNotice(input: NoticeInput): InboxRow {
     body: words.body,
     route: input.targetId === "" ? "/home" : "/recipe",
     targetId: input.targetId,
-    notificationType: input.kind === "invited" ? "recipe_invitation" : "recipe_invitation_ended",
+    notificationType: TYPE_OF[input.kind],
   };
 }
 
@@ -168,8 +195,8 @@ export const pushInvitationNotice: NoticePush = async (row) => {
   }
 };
 
-/** The owner's public name, "?" when there is none. */
-export async function ownerDisplayName(db: Firestore, ownerId: string): Promise<string> {
-  const snap = await db.collection("public_profiles").doc(ownerId).get();
+/** A person's public name, "?" when there is none. */
+export async function ownerDisplayName(db: Firestore, userId: string): Promise<string> {
+  const snap = await db.collection("public_profiles").doc(userId).get();
   return shownName(snap.get("displayName"));
 }

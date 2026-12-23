@@ -117,17 +117,24 @@ class FirebaseInvitedRecipeRepository extends BaseFirebaseRepository<Recipe>
   @override
   Future<SendRecipeInvitationsResult> send({
     required String recipeId,
-    required List<String> userIds,
+    List<String> userIds = const [],
+    List<RecipeInviteGroup> groups = const [],
     String? message,
   }) async {
     _requireOn();
     final answer = await _call('sendRecipeInvitations', {
       'recipeId': recipeId,
       'userIds': userIds,
+      if (groups.isNotEmpty)
+        'groups': [
+          for (final group in groups)
+            {'ownerId': group.ownerId, 'groupId': group.groupId},
+        ],
       'message': ?message,
     });
     final sent = (answer['sent'] as List?) ?? const [];
     final skipped = (answer['skipped'] as List?) ?? const [];
+    final counts = (answer['groups'] as List?) ?? const [];
     return SendRecipeInvitationsResult(
       sent: {
         for (final entry in sent.cast<Map>())
@@ -140,6 +147,13 @@ class FirebaseInvitedRecipeRepository extends BaseFirebaseRepository<Recipe>
             _skipReasonOf(entry['reason']),
           ),
       ],
+      groups: {
+        for (final entry in counts.cast<Map>())
+          entry['groupId'] as String: RecipeInviteGroupCount(
+            sent: (entry['sent'] as num).toInt(),
+            full: (entry['full'] as num).toInt(),
+          ),
+      },
     );
   }
 

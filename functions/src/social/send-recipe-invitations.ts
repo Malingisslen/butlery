@@ -1,6 +1,7 @@
 /**
  * Invites people to a recipe of the caller's own: friends picked by name, and
- * everyone in a group the caller is in.
+ * everyone in a social group the caller is in (`friend_categories`, the groups
+ * the app shows; a group chat is not one).
  *
  * The invitation is a `social_requests` row of type `recipeInvitation`, which
  * clients cannot create. Nothing on the recipe changes. Access starts when the
@@ -13,6 +14,8 @@
  * that lets a sender read a row: comparing the rows with the member list would
  * show who was left out, and so who is a minor, has blocked the caller or has
  * said no.
+ *
+ * A minor's group invitation reaches only those the minor is friends with.
  *
  * Region: inherits europe-west1 via `setGlobalOptions` in index.ts.
  */
@@ -47,14 +50,19 @@ import {
   seatedIds,
 } from "../recipes/recipe-invitation-store";
 import { assertAccountMatured, assertAgeCompliant } from "../shared/caller-eligibility";
+import { GroupRef, groupDocRef } from "../family/group-household";
 import { Collections } from "../shared/collections";
 import { isValidDocId } from "../shared/valid-doc-id";
 import {
   ELIGIBILITY_READS,
   Eligibility,
+  PEOPLE_PER_QUERY,
+  acceptedGroupInvitations,
   eligibility,
   eligibilityRefs,
   groupMembers,
+  isMinorAccount,
+  proofHolder,
 } from "./recipe-invitation-eligibility";
 import { recipeInvitationsOn } from "./recipe-invitation-switch";
 
@@ -74,7 +82,8 @@ export type RecipeSkipReason =
 export interface SendRecipeInvitationsRequest {
   recipeId: string;
   userIds?: string[];
-  groupIds?: string[];
+  /** Social groups, each named by the account it lies under. */
+  groups?: GroupRef[];
   message?: string | null;
 }
 
@@ -89,7 +98,7 @@ export interface SendRecipeInvitationsResponse {
 export interface SendInput {
   recipeId: string;
   userIds: string[];
-  groupIds: string[];
+  groups: GroupRef[];
   message: string | null;
 }
 
@@ -101,14 +110,27 @@ function idList(value: unknown, max: number, name: string): string[] {
   return ids as string[];
 }
 
+/**
+ * One entry per group id: the owner's own document counts a group's people by
+ * its id alone, and `endRecipeInvitation` takes them back by it.
+ */
+function groupList(value: unknown): GroupRef[] {
+  const groups = Array.isArray(value) ? value : value == null ? [] : null;
+  const ok = groups !== null && groups.length <= MAX_GROUPS_PER_CALL &&
+    groups.every((g) => isValidDocId(g?.ownerId) && isValidDocId(g?.groupId)) &&
+    new Set(groups.map((g) => g.groupId)).size === groups.length;
+  if (!ok) throw new HttpsError("invalid-argument", "groups is malformed.");
+  return groups.map(({ ownerId, groupId }) => ({ ownerId, groupId }));
+}
+
 export function parseSendInput(data: SendRecipeInvitationsRequest | undefined): SendInput {
   const recipeId = data?.recipeId;
   if (!isValidDocId(recipeId)) {
     throw new HttpsError("invalid-argument", "recipeId is required.");
   }
   const userIds = idList(data?.userIds, MAX_INVITED_PER_RECIPE, "userIds");
-  const groupIds = idList(data?.groupIds, MAX_GROUPS_PER_CALL, "groupIds");
-  if (userIds.length + groupIds.length === 0) {
+  const groups = groupList(data?.groups);
+  if (userIds.length + groups.length === 0) {
     throw new HttpsError("invalid-argument", "Nobody to invite.");
   }
   const raw: unknown = data?.message ?? null;
@@ -119,7 +141,7 @@ export function parseSendInput(data: SendRecipeInvitationsRequest | undefined): 
   if (message.length > MAX_MESSAGE_LENGTH) {
     throw new HttpsError("invalid-argument", "message is too long.");
   }
-  return { recipeId, userIds, groupIds, message: message === "" ? null : message };
+  return { recipeId, userIds, groups, message: message === "" ? null : message };
 }
 
 export const sendRecipeInvitations = onCall<SendRecipeInvitationsRequest>(
@@ -137,10 +159,16 @@ export const sendRecipeInvitations = onCall<SendRecipeInvitationsRequest>(
   },
 );
 
-/** Someone to invite; `groupId` null when picked by name. */
+interface SocialGroup {
+  ref: GroupRef;
+  name: string | null;
+  members: string[];
+}
+
+/** Someone to invite; `group` null when picked by name. */
 interface Candidate {
   userId: string;
-  groupId: string | null;
+  group: SocialGroup | null;
   friends: boolean;
 }
 
@@ -155,11 +183,11 @@ export async function sendRecipeInvitationsWithDeps(
     throw new HttpsError("failed-precondition", "recipe-invitations-off");
   }
   const { recipeId } = input;
-  const groups = await readGroups(db, callerUid, input.groupIds);
+  const groups = await readGroups(db, callerUid, input.groups);
   const response: SendRecipeInvitationsResponse = {
     sent: [],
     skipped: [],
-    groups: input.groupIds.map((groupId) => ({ groupId, sent: 0, full: 0 })),
+    groups: groups.map(({ ref }) => ({ groupId: ref.groupId, sent: 0, full: 0 })),
   };
 
   const named = input.userIds.filter((userId) => {
@@ -167,37 +195,31 @@ export async function sendRecipeInvitationsWithDeps(
     response.skipped.push({ userId, reason: "self" });
     return false;
   });
-  // The first group wins over the next.
-  const groupOf = new Map<string, string>();
-  for (const [groupId, group] of groups) {
-    for (const userId of groupMembers(group)) {
-      if (userId === callerUid || groupOf.has(userId)) continue;
-      if (isValidDocId(userId)) groupOf.set(userId, groupId);
-    }
-  }
-  const standing = await readEligibility(
-    db, callerUid, [...new Set([...named, ...groupOf.keys()])],
-  );
+  const inGroups = new Set(groups.flatMap((g) => g.members).filter((id) => id !== callerUid));
+  const standing = await readEligibility(db, callerUid, [...new Set([...named, ...inGroups])]);
+  const reached = await readReached(db, callerUid, groups, standing);
   const candidates: Candidate[] = [];
   for (const userId of named) {
     const s = standing.get(userId);
-    if (s?.asFriend) candidates.push({ userId, groupId: null, friends: true });
+    if (s?.asFriend) candidates.push({ userId, group: null, friends: true });
     else response.skipped.push({ userId, reason: "unavailable" });
   }
-  for (const [userId, groupId] of groupOf) {
+  for (const userId of inGroups) {
     const s = standing.get(userId);
     // Only a name that was accepted leaves the group's number. One that was
     // refused must not move it, or the difference would say why.
     if (s?.asFriend && named.includes(userId)) continue;
-    if (s?.viaGroup) candidates.push({ userId, groupId, friends: s.friends });
+    // The first group wins over the next.
+    const group = groups.find((g) => reached.get(g)?.has(userId));
+    if (group) candidates.push({ userId, group, friends: s?.friends === true });
   }
 
   const senderName = await ownerDisplayName(db, callerUid);
-  const written = await writeInvitations(db, callerUid, senderName, input, candidates, groups);
+  const written = await writeInvitations(db, callerUid, senderName, input, candidates);
 
   for (const { candidate, outcome } of written.outcomes) {
-    const { userId, groupId } = candidate;
-    const group = response.groups.find((g) => g.groupId === groupId);
+    const { userId } = candidate;
+    const group = response.groups.find((g) => g.groupId === candidate.group?.ref.groupId);
     if (group) {
       if (outcome === "sent") group.sent++;
       if (outcome === "full") group.full++;
@@ -223,16 +245,52 @@ export async function sendRecipeInvitationsWithDeps(
 async function readGroups(
   db: Firestore,
   callerUid: string,
-  groupIds: string[],
-): Promise<Map<string, DocumentSnapshot>> {
-  if (groupIds.length === 0) return new Map();
-  const snaps = await db.getAll(
-    ...groupIds.map((id) => db.collection(Collections.chatGroups).doc(id)),
-  );
-  if (!snaps.every((s) => groupMembers(s).includes(callerUid))) {
+  refs: GroupRef[],
+): Promise<SocialGroup[]> {
+  if (refs.length === 0) return [];
+  const snaps = await db.getAll(...refs.map((ref) => groupDocRef(db, ref)));
+  const groups = snaps.map((snap, i) => ({
+    ref: refs[i], name: groupName(snap), members: groupMembers(snap),
+  }));
+  if (!groups.every((g) => g.members.includes(callerUid))) {
     throw new HttpsError("permission-denied", "Not allowed.");
   }
-  return new Map(snaps.map((s) => [s.id, s]));
+  return groups;
+}
+
+/**
+ * Whom each group reaches: the caller's friends in it, those who accepted a
+ * place in it, and its owner when the caller did.
+ */
+async function readReached(
+  db: Firestore,
+  callerUid: string,
+  groups: SocialGroup[],
+  standing: Map<string, Eligibility>,
+): Promise<Map<SocialGroup, Set<string>>> {
+  if (groups.length === 0) return new Map();
+  const reached = new Map(groups.map((group) =>
+    [group, new Set(group.members.filter((id) => standing.get(id)?.asFriend))]));
+  if (isMinorAccount(await db.collection(Collections.users).doc(callerUid).get())) return reached;
+  await Promise.all(groups.map(async (group) => {
+    const strangers = group.members.filter((id) => {
+      const s = standing.get(id);
+      return s !== undefined && !s.friends && s.onGroupAlone;
+    });
+    const memberBehind = new Map(
+      strangers.map((id) => [proofHolder(group.ref, callerUid, id), id]));
+    const holders = [...memberBehind.keys()];
+    for (let i = 0; i < holders.length; i += PEOPLE_PER_QUERY) {
+      const accepted = await acceptedGroupInvitations(
+        db, group.ref, holders.slice(i, i + PEOPLE_PER_QUERY),
+      ).get();
+      for (const row of accepted.docs) {
+        const member = memberBehind.get(row.get("toUserId"));
+        if (member) reached.get(group)?.add(member);
+      }
+    }
+  }));
+  return reached;
 }
 
 async function readEligibility(
@@ -264,7 +322,6 @@ async function writeInvitations(
   senderName: string,
   input: SendInput,
   candidates: Candidate[],
-  groups: Map<string, DocumentSnapshot>,
 ): Promise<{
   outcomes: { candidate: Candidate; outcome: WriteOutcome }[];
   title: string;
@@ -296,7 +353,7 @@ async function writeInvitations(
     const card = invitationCard(core);
     const perGroup = new Map<string, number>();
     const outcomes = candidates.map((candidate, i) => {
-      const { userId, groupId } = candidate;
+      const { userId, group } = candidate;
       const row = rows[i].data();
       const isOpen = isOpenInvitation(row, nowMs);
       const outcome = ((): WriteOutcome => {
@@ -304,7 +361,7 @@ async function writeInvitations(
         if (declinedRecently(row, nowMs)) return "unavailable";
         // Someone waiting through a group and now picked by name is invited
         // by name instead: "already invited" would say who the group reached.
-        if (isOpen && !(groupId === null && typeof row?.viaGroupId === "string")) {
+        if (isOpen && !(group === null && typeof row?.viaGroupId === "string")) {
           return "already_invited";
         }
         if (!isOpen && taken >= MAX_INVITED_PER_RECIPE) return "full";
@@ -312,10 +369,13 @@ async function writeInvitations(
       })();
       if (outcome === "sent") {
         if (!isOpen) taken++;
-        if (groupId !== null) perGroup.set(groupId, (perGroup.get(groupId) ?? 0) + 1);
+        if (group !== null) {
+          const { groupId } = group.ref;
+          perGroup.set(groupId, (perGroup.get(groupId) ?? 0) + 1);
+        }
         tx.set(rows[i].ref, {
           type: RECIPE_INVITATION,
-          ...(groupId === null ? { fromUserId: callerUid } : {}),
+          ...(group === null ? { fromUserId: callerUid } : {}),
           recipeOwnerId: callerUid,
           toUserId: userId,
           status: "pending",
@@ -326,8 +386,9 @@ async function writeInvitations(
           message: candidate.friends ? input.message : null,
           recipeId,
           ...card,
-          viaGroupId: groupId,
-          viaGroupName: groupId === null ? null : groupName(groups.get(groupId)),
+          viaGroupId: group?.ref.groupId ?? null,
+          viaGroupOwnerId: group?.ref.ownerId ?? null,
+          viaGroupName: group?.name ?? null,
           fromUserName: senderName,
         });
       }
@@ -375,8 +436,8 @@ function writeGroupCounts(
   }
 }
 
-function groupName(group: DocumentSnapshot | undefined): string | null {
-  const name: unknown = group?.get("name");
+function groupName(group: DocumentSnapshot): string | null {
+  const name: unknown = group.get("name");
   return typeof name === "string" ? Array.from(name).slice(0, 100).join("") : null;
 }
 
@@ -424,7 +485,7 @@ async function tellInvited(
         kind: "invited",
         userId,
         senderId: callerUid,
-        ownerName: senderName,
+        senderName,
         recipeTitle: title,
         targetId: "",
         locale: await noticeLocale(userId),

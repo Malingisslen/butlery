@@ -130,6 +130,15 @@ check("an invitation is told as in the sketch",
 check("and so is taking it back", words("withdrawn", "sv", "Malin", "Lasagne") ===
   "Malin har dragit tillbaka inbjudan | Lasagne är nu din egen kopia. Den följer inte längre Malins ändringar.");
 check("a name that ends in s gets no other", words("withdrawn", "sv", "Hans", "Lasagne").includes(" Hans ändringar"));
+for (const [kind, title] of [
+  ["suggested", "Anna föreslår en ändring"],
+  ["suggestion_replaced", "Anna har uppdaterat sitt förslag"],
+  ["suggestion_used", "Anna har använt ditt förslag"],
+  ["suggestion_dismissed", "Anna har avvisat ditt förslag"],
+] as const) {
+  check(`${kind} is told in fixed words with the recipe's name`,
+    words(kind, "sv", "Anna", "Lasagne") === `${title} | Lasagne`);
+}
 check("a missing name and a missing title are words, not signs",
   words("invited", "sv", "?", "") === "Någon bjuder in dig till ett recept | Receptet");
 

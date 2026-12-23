@@ -22,7 +22,13 @@ import { endSeatsOfDeletedRecipe, syncInvitedCopies, syncInvitedStep } from "../
 import { handleRecipeWritten } from "../recipes/sync-public-recipe";
 import { acceptRecipeInvitationWithDeps } from "../social/accept-recipe-invitation";
 import { endRecipeInvitationWithDeps } from "../social/end-recipe-invitation";
-import { SendInput, sendRecipeInvitationsWithDeps } from "../social/send-recipe-invitations";
+import { SendInput, parseSendInput, sendRecipeInvitationsWithDeps } from "../social/send-recipe-invitations";
+import { acceptGroupInvitationWithDeps } from "../social/accept-group-invitation";
+import { sendGroupInvitationsWithDeps } from "../social/send-group-invitations";
+import { spendGroupInvitations } from "../social/spend-group-invitations";
+import { ensureCategoryChatWithDeps } from "../groups/ensure-category-chat";
+import { handOverGroupWithDeps } from "../groups/hand-over-group";
+import { onHouseholdGroupWritten } from "../family/on-household-group-written";
 import { cleanupUserSocialData } from "../cleanup/on-user-deleted";
 import {
   eraseCopiedFrom,
@@ -123,6 +129,30 @@ async function block(blocker: string, blocked: string): Promise<void> {
   await db.doc(`blocks/${blocker}_${blocked}`).set({ blockerId: blocker, blockedId: blocked });
 }
 
+/**
+ * A social group as its owner's phone can write it: anyone may stand on the
+ * list. [accepted] have answered the owner's invitation to it.
+ */
+async function socialGroup(
+  owner: string, id: string, members: string[], accepted: string[] = [], name = "Familjen",
+): Promise<{ ownerId: string; groupId: string }> {
+  await Promise.all([
+    db.doc(`users/${owner}/friend_categories/${id}`).set({
+      ownerId: owner, name, emoji: "", friendUserIds: [owner, ...members],
+    }),
+    ...accepted.map((uid) => groupInvitation(owner, id, uid)),
+  ]);
+  return { ownerId: owner, groupId: id };
+}
+async function groupInvitation(from: string, groupId: string, to: string, extra: Data = {}): Promise<string> {
+  const ref = db.collection("social_requests").doc();
+  await ref.set({
+    type: "groupInvitation", groupId, fromUserId: from, toUserId: to, status: "accepted",
+    respondedAt: Timestamp.fromMillis(Date.now() - 60_000), ...extra,
+  });
+  return ref.path;
+}
+
 const RECIPE: Data = {
   core: {
     id: "r1",
@@ -186,7 +216,7 @@ async function scene(tag: string): Promise<Scene> {
 }
 
 const ask = (input: Partial<SendInput>): SendInput => ({
-  recipeId: "r1", userIds: [], groupIds: [], message: null, ...input,
+  recipeId: "r1", userIds: [], groups: [], message: null, ...input,
 });
 const noPush = async () => undefined;
 const send = (owner: string, input: Partial<SendInput>) =>
@@ -271,13 +301,11 @@ async function groups(): Promise<void> {
     befriend(s.owner, friendTeen),
   ]);
   const group = `group${RUN}`;
-  await db.doc(`chat_groups/${group}`).set({
-    name: "Familjen", memberIds: [s.owner, s.friend, adult, teen, friendTeen, noAccount, blocker],
-  });
-  const other = `other${RUN}`;
-  await db.doc(`chat_groups/${other}`).set({ name: "Andra", memberIds: [adult] });
+  const everyone = [s.friend, adult, teen, friendTeen, noAccount, blocker];
+  const ref = await socialGroup(s.owner, group, everyone, everyone);
+  const other = await socialGroup(adult, `other${RUN}`, [teen]);
 
-  const res = await send(s.owner, { groupIds: [group], message: "Hej" });
+  const res = await send(s.owner, { groups: [ref], message: "Hej" });
   check("a group answer is a number, never a name",
     JSON.stringify(res) === JSON.stringify({
       sent: [], skipped: [], groups: [{ groupId: group, sent: 3, full: 0 }],
@@ -285,7 +313,8 @@ async function groups(): Promise<void> {
   const rowOf = (uid: string) => get(`social_requests/${invitationId(s.owner, "r1", uid)}`);
   const strangerRow = await rowOf(adult);
   check("a stranger gets the invitation without the message",
-    strangerRow?.message === null && strangerRow.viaGroupName === "Familjen", strangerRow);
+    strangerRow?.message === null && strangerRow.viaGroupName === "Familjen" &&
+      strangerRow.viaGroupId === group && strangerRow.viaGroupOwnerId === s.owner, strangerRow);
   check("and its sender cannot find the row by their own uid",
     strangerRow !== undefined && !("fromUserId" in strangerRow) && strangerRow.recipeOwnerId === s.owner);
   check("a friend in the group gets the message", (await rowOf(s.friend))?.message === "Hej");
@@ -296,7 +325,9 @@ async function groups(): Promise<void> {
     (members?.groupInvites as Record<string, Data>)[group]?.count === 3 &&
       JSON.stringify(members?.memberIds) === "[]", members);
   await refused("a group one is not in is refused",
-    () => send(s.owner, { groupIds: [other] }), "permission-denied");
+    () => send(s.owner, { groups: [other] }), "permission-denied");
+  await refused("and so is one that does not exist",
+    () => send(s.owner, { groups: [{ ownerId: s.owner, groupId: "none" }] }), "permission-denied");
 
   const byName = await send(s.owner, { userIds: [s.friend] });
   check("picking a waiting group member by name does not say they were waiting",
@@ -318,9 +349,9 @@ async function groups(): Promise<void> {
 
   const late = await scene("late");
   const lateGroup = `lategroup${RUN}`;
-  await db.doc(`chat_groups/${lateGroup}`).set({ name: "G", memberIds: [late.owner, adult, late.friend] });
-  await send(late.owner, { groupIds: [lateGroup] });
-  await db.doc(`chat_groups/${lateGroup}`).update({ memberIds: [late.owner, late.friend] });
+  const lateRef = await socialGroup(late.owner, lateGroup, [adult, late.friend], [adult]);
+  await send(late.owner, { groups: [lateRef] });
+  await socialGroup(late.owner, lateGroup, [late.friend]);
   await refused("someone who left the group before saying yes is refused",
     () => accept(adult, late.owner), "failed-precondition");
   await endRecipeInvitationWithDeps(db, late.owner, { recipeId: "r1", groupId: lateGroup }, w.deps);
@@ -346,14 +377,14 @@ async function probing(): Promise<void> {
       const target = `target${i}${byName}${RUN}`;
       await make(target, s.owner);
       const groupId = `probegroup${i}${byName}${RUN}`;
-      await db.doc(`chat_groups/${groupId}`).set({ name: "G", memberIds: [s.owner, s.friend, target] });
-      const res = await send(s.owner, { groupIds: [groupId], userIds: byName ? [target] : [] });
+      const ref = await socialGroup(s.owner, groupId, [s.friend, target], [target]);
+      const res = await send(s.owner, { groups: [ref], userIds: byName ? [target] : [] });
       answers.push(res.groups[0].sent);
       if (byName) seen.push(res.skipped.map((x) => x.reason));
       const before = await get(`social_requests/${invitationId(s.owner, "r1", target)}`);
       await endRecipeInvitationWithDeps(db, s.owner, { recipeId: "r1", userId: target }, world().deps);
       const after = await get(`social_requests/${invitationId(s.owner, "r1", target)}`);
-      const again = await send(s.owner, { groupIds: [groupId] });
+      const again = await send(s.owner, { groups: [ref] });
       check(`taking back one ${name} from a waiting group changes nothing`,
         (before === undefined) === (after === undefined) && again.groups[0].sent === 0, again);
     }
@@ -361,6 +392,309 @@ async function probing(): Promise<void> {
   }
   check("and the name is refused with one word for all three",
     seen.every((r) => JSON.stringify(r) === '["unavailable"]'), seen);
+}
+
+const rowFor = (owner: string, uid: string) => get(`social_requests/${invitationId(owner, "r1", uid)}`);
+const copyFor = (owner: string, uid: string) => get(`users/${uid}/invited_recipes/${owner}_r1`);
+
+/** The list is its owner's to write; only an accepted invitation shows a yes. */
+async function groupProof(): Promise<void> {
+  const host = `host${RUN}`;
+  const proofs: [string, boolean, (host: string, group: string, uid: string) => Promise<unknown>][] = [
+    ["an accepted invitation from the owner", true, (h, g, u) => groupInvitation(h, g, u)],
+    ["being put on the list by the owner", false, async () => undefined],
+    ["an unanswered invitation", false, (h, g, u) => groupInvitation(h, g, u, { status: "pending" })],
+    ["a spent invitation", false, (h, g, u) => groupInvitation(h, g, u, { status: "expired" })],
+    ["an accepted invitation to another group", false, (h, _g, u) => groupInvitation(h, "elsewhere", u)],
+    ["an accepted invitation from an earlier owner", false, (_h, g, u) => groupInvitation("earlier", g, u)],
+    ["an accepted friend request naming the group", false, (h, g, u) => groupInvitation(h, g, u, { type: "friend" })],
+    ["a seat in the group's chat", false, (h, g, u) => db.doc(`chat_groups/${g}`).set({
+      memberIds: [h, u], sourceCategoryId: g, sourceCategoryOwnerId: h,
+    })],
+  ];
+  for (const [i, [name, counts, prove]] of proofs.entries()) {
+    // Once with the group's owner inviting, once with another member.
+    for (const asMember of [false, true]) {
+      const s = await scene(`proof${i}${asMember}`);
+      const groupOwner = asMember ? `${host}${i}` : s.owner;
+      const stranger = `stranger${i}${asMember}${RUN}`;
+      await db.doc(`users/${stranger}`).set({ isMinor: false });
+      const id = `proof${i}${asMember}${RUN}`;
+      const ref = await socialGroup(groupOwner, id, [s.owner, s.friend, stranger]);
+      await prove(groupOwner, id, stranger);
+      const who = asMember ? "a member's" : "the owner's";
+      const res = await send(s.owner, { groups: [ref] });
+      check(`${name} ${counts ? "counts" : "does not count"} for ${who} invitation, and a friend needs none`,
+        !!(await rowFor(s.owner, stranger)) === counts && !!(await rowFor(s.owner, s.friend)) &&
+          res.groups[0].sent === (counts ? 2 : 1) && !JSON.stringify(res).includes(stranger), res);
+    }
+  }
+
+  // The real chat: everyone on the owner's list is seated, asked or not.
+  const chat = await scene("chat");
+  const seatedOnly = `seatedonly${RUN}`;
+  await db.doc(`users/${seatedOnly}`).set({ isMinor: false });
+  const chatRef = await socialGroup(chat.owner, `chat${RUN}`, [chat.friend, seatedOnly]);
+  const opened = await ensureCategoryChatWithDeps(db, chat.owner, chat.owner, chatRef.groupId);
+  const inChat = (await get(`chat_groups/${opened.groupId}`))?.memberIds as string[];
+  await send(chat.owner, { groups: [chatRef] });
+  check("a seat the group's chat gave out proves nothing",
+    inChat.includes(seatedOnly) && !(await rowFor(chat.owner, seatedOnly)), inChat);
+
+  // The rows the real functions write, and a friendship that ended since.
+  const real = await scene("real");
+  const joined = `joined${RUN}`;
+  await db.doc(`users/${joined}`).set({ isMinor: false });
+  await befriend(real.owner, joined);
+  const realRef = await socialGroup(real.owner, `real${RUN}`, []);
+  const invited = await sendGroupInvitationsWithDeps(db, real.owner, realRef.groupId, [joined], null);
+  await acceptGroupInvitationWithDeps(db, joined, invited.sent[0].invitationId);
+  await unfriend(real.owner, joined);
+  await send(real.owner, { groups: [realRef] });
+  check("someone who joined the group through the app is reached", !!(await rowFor(real.owner, joined)));
+
+  // Listed in two groups, with a yes to the second only.
+  const two = await scene("two");
+  const second = `insecond${RUN}`;
+  await db.doc(`users/${second}`).set({ isMinor: false });
+  const refs = [
+    await socialGroup(two.owner, `two1${RUN}`, [second]),
+    await socialGroup(two.owner, `two2${RUN}`, [second], [second]),
+  ];
+  const res = await send(two.owner, { groups: refs });
+  check("someone in two groups comes through the one they said yes to",
+    JSON.stringify(res.groups.map((g) => g.sent)) === "[0,1]", res);
+
+  const big = await scene("big");
+  const crowd = Array.from({ length: 201 }, (_, i) => `m${i}`);
+  await refused("a list longer than the app can make is no group",
+    async () => send(big.owner, { groups: [await socialGroup(big.owner, `big${RUN}`, crowd)] }), "permission-denied");
+
+  // Checked again at the yes.
+  for (const [i, [name, ok, change]] of ([
+    ["nothing changed", true, async () => undefined],
+    ["the invitation to the group was spent", false, async (_x, _r, path) => db.doc(path).update({ status: "expired" })],
+    ["the person left the group", false, async (x, r) => socialGroup(x.owner, r.groupId, [x.friend])],
+    ["the group is gone", false, async (x, r) => db.doc(`users/${x.owner}/friend_categories/${r.groupId}`).delete()],
+    ["the owner blocked them", false, async (x, _r, _p, uid) => block(x.owner, uid)],
+    ["they became a minor's record", false, async (_x, _r, _p, uid) => db.doc(`users/${uid}`).set({ isMinor: true })],
+    ["the owner is a minor", false, async (x) => db.doc(`users/${x.owner}`).set({ isMinor: true })],
+  ] as [string, boolean, (x: Scene, r: { ownerId: string; groupId: string }, path: string, uid: string) => Promise<unknown>][]).entries()) {
+    const x = await scene(`yes${i}`);
+    const uid = `yes${i}${RUN}`;
+    await db.doc(`users/${uid}`).set({ isMinor: false });
+    const groupRef = await socialGroup(x.owner, `yes${i}${RUN}`, [x.friend, uid]);
+    const path = await groupInvitation(x.owner, groupRef.groupId, uid);
+    await send(x.owner, { groups: [groupRef] });
+    await change(x, groupRef, path, uid);
+    if (ok) await accept(uid, x.owner);
+    else await refused(`a yes is refused when ${name}`, () => accept(uid, x.owner), "failed-precondition");
+    check(`${name}: ${ok ? "a copy" : "no copy"}`, !!(await copyFor(x.owner, uid)) === ok);
+  }
+
+  // A friend the owner only put on the list: the seat rests on the friendship.
+  const f = await scene("listed");
+  await send(f.owner, { groups: [await socialGroup(f.owner, `listed${RUN}`, [f.friend])] });
+  await accept(f.friend, f.owner);
+  await unfriend(f.owner, f.friend);
+  await endInvitationsBetween(db, f.owner, f.friend, "unfriended", world().deps);
+  check("a friend who never said yes to the group loses the seat with the friendship", !(await get(f.copy)));
+}
+
+/** The group's owner has no invitation to their own group: the sender's own yes speaks for them. */
+async function groupOwner(): Promise<void> {
+  type Case = { host: string; ref: { ownerId: string; groupId: string }; s: Scene; path: string };
+  const cases: [string, boolean, Data, (c: Case) => Promise<unknown>][] = [
+    ["the sender accepted the owner's invitation", true, {}, async () => undefined],
+    ["the sender's invitation is unanswered", false, { status: "pending" }, async () => undefined],
+    ["the sender's yes was spent", false, { status: "expired" }, async () => undefined],
+    ["the sender said yes to an earlier owner", false, { fromUserId: "earlier" }, async () => undefined],
+    ["the sender said yes to another group", false, { groupId: "elsewhere" }, async () => undefined],
+    ["the owner is a minor", false, {}, (c) => db.doc(`users/${c.host}`).set({ isMinor: true })],
+    ["the sender is a minor", false, {}, (c) => db.doc(`users/${c.s.owner}`).set({ isMinor: true })],
+    ["the owner blocked the sender", false, {}, (c) => block(c.host, c.s.owner)],
+    ["the sender blocked the owner", false, {}, (c) => block(c.s.owner, c.host)],
+  ];
+  for (const [i, [name, ok, extra, change]] of cases.entries()) {
+    // Once with the change made before the invitation, once before the answer.
+    for (const atYes of [false, true]) {
+      const tag = `gowner${i}${atYes}`;
+      const s = await scene(tag);
+      const host = `host${tag}${RUN}`;
+      await db.doc(`users/${host}`).set({ isMinor: false });
+      const ref = await socialGroup(host, `${tag}${RUN}`, [s.owner, s.friend]);
+      const path = await groupInvitation(host, ref.groupId, s.owner, atYes ? {} : extra);
+      const c = { host, ref, s, path };
+      if (!atYes) await change(c);
+      const res = await send(s.owner, { groups: [ref] });
+      const reached = !!(await rowFor(s.owner, host));
+      if (!atYes) {
+        check(`the group's owner is ${ok ? "" : "not "}reached: ${name}`,
+          reached === ok && res.groups[0].sent === (ok ? 2 : 1) && !JSON.stringify(res).includes(host), res);
+        continue;
+      }
+      await db.doc(path).set(extra, { merge: true });
+      await change(c);
+      if (ok) await accept(host, s.owner);
+      else await refused(`the group owner's yes is refused: ${name}`, () => accept(host, s.owner), "failed-precondition");
+      check(`${name}: ${ok ? "a copy" : "no copy"} for the group's owner`,
+        reached && !!(await copyFor(s.owner, host)) === ok);
+      if (ok) {
+        const seats = (await get(s.members))?.seats as Record<string, Data>;
+        check("and the seat rests on the group", seats[host].viaGroupId === ref.groupId, seats);
+      }
+    }
+  }
+
+  // The sender's yes speaks for the owner alone.
+  const s = await scene("gownerother");
+  const [host, stranger] = [`hostother${RUN}`, `strangerother${RUN}`];
+  await Promise.all([host, stranger].map((uid) => db.doc(`users/${uid}`).set({ isMinor: false })));
+  const ref = await socialGroup(host, `gownerother${RUN}`, [s.owner, stranger], [s.owner]);
+  await send(s.owner, { groups: [ref] });
+  check("it reaches no other member who has not said yes",
+    !!(await rowFor(s.owner, host)) && !(await rowFor(s.owner, stranger)));
+}
+
+/** A teenager's group invitation reaches the teenager's friends and nobody else. */
+async function teenSender(): Promise<void> {
+  const s = await scene("teensends");
+  const [adult, teenFriend, teen] = ["tadult", "tteenfriend", "tteen"].map((n) => `${n}${RUN}`);
+  await Promise.all([
+    db.doc(`users/${s.owner}`).set({ isMinor: true }),
+    db.doc(`users/${adult}`).set({ isMinor: false }),
+    db.doc(`users/${teenFriend}`).set({ isMinor: true }),
+    db.doc(`users/${teen}`).set({ isMinor: true }),
+    befriend(s.owner, teenFriend),
+  ]);
+  const all = [s.friend, adult, teenFriend, teen];
+  const ref = await socialGroup(s.owner, `teensends${RUN}`, all, all);
+  const res = await send(s.owner, { groups: [ref] });
+  check("a teenager's group invitation is a number and skips non-friends, grown-ups included",
+    JSON.stringify(res) === JSON.stringify({
+      sent: [], skipped: [], groups: [{ groupId: ref.groupId, sent: 2, full: 0 }],
+    }) && !(await rowFor(s.owner, adult)) && !(await rowFor(s.owner, teen)) &&
+      !!(await rowFor(s.owner, teenFriend)), res);
+  await accept(s.friend, s.owner);
+  await unfriend(s.owner, s.friend);
+  await endInvitationsBetween(db, s.owner, s.friend, "unfriended", world().deps);
+  check("and a seat it gives does not outlive the friendship", !(await get(s.copy)));
+
+  await db.doc(`users/${s.owner}`).set({ isMinor: false });
+  await send(s.owner, { groups: [ref] });
+  check("the same group reaches the grown-up when the sender is one, never the teenager",
+    !!(await rowFor(s.owner, adult)) && !(await rowFor(s.owner, teen)));
+}
+
+/** Leaving spends the yes: put back by the owner alone, nobody has agreed to anything. */
+async function spending(): Promise<void> {
+  const made = Date.now() - 120_000;
+  const start = async (tag: string) => {
+    const s = await scene(tag);
+    const uid = `left${tag}${RUN}`;
+    await db.doc(`users/${uid}`).set({ isMinor: false });
+    const ref = await socialGroup(s.owner, `spend${tag}${RUN}`, [s.friend, uid]);
+    const path = await groupInvitation(s.owner, ref.groupId, uid);
+    const other = await groupInvitation(s.owner, ref.groupId, s.friend);
+    const statusOf = async (p: string) => (await get(p))?.status;
+    return { s, uid, ref, path, other, statusOf, list: { friendUserIds: [s.owner, s.friend, uid] } };
+  };
+  const write = (before?: Data, after?: Data, at = Date.now()) =>
+    ({ before, after, createdAtMs: made, writtenAtMs: at });
+
+  const a = await start("leave2");
+  check("a write nobody left by spends nothing",
+    (await spendGroupInvitations(db, a.ref, write(a.list, { ...a.list, name: "Nytt" }))) === 0);
+  const without = { friendUserIds: [a.s.owner, a.s.friend] };
+  await spendGroupInvitations(db, a.ref, write(a.list, without));
+  check("leaving spends that person's yes and nobody else's",
+    (await a.statusOf(a.path)) === "expired" && (await a.statusOf(a.other)) === "accepted");
+  await send(a.s.owner, { groups: [a.ref] });
+  check("put back on the list by the owner, they are not reached", !(await rowFor(a.s.owner, a.uid)));
+  const anew = await groupInvitation(a.s.owner, a.ref.groupId, a.uid, { respondedAt: Timestamp.now() });
+  await spendGroupInvitations(db, a.ref, write(a.list, without, Date.now() - 30_000));
+  check("a late run leaves a yes given since", (await a.statusOf(anew)) === "accepted");
+  await send(a.s.owner, { groups: [a.ref] });
+  check("and with it they are", !!(await rowFor(a.s.owner, a.uid)));
+
+  const d = await start("deleted");
+  await spendGroupInvitations(db, d.ref, write(d.list));
+  check("deleting the group spends them all",
+    (await d.statusOf(d.path)) === "expired" && (await d.statusOf(d.other)) === "expired");
+
+  const t = await start("trigger");
+  await db.doc(`users/${t.s.owner}/friend_categories/${t.ref.groupId}`).update(without);
+  const snap = (data?: Data) => ({ data: () => data, createTime: Timestamp.fromMillis(made) });
+  const run = (owner: string, groupId: string, before: Data, after?: Data) =>
+    (onHouseholdGroupWritten.run as (e: unknown) => Promise<void>)({
+      params: { ownerId: owner, groupId }, time: new Date().toISOString(),
+      data: { before: snap(before), after: snap(after) },
+    });
+  await run(t.s.owner, t.ref.groupId, t.list, without);
+  check("the trigger does it for a group that is no household", (await t.statusOf(t.path)) === "expired");
+
+  // Two accounts may hold a group of the same id.
+  const x = await start("sameid");
+  await spendGroupInvitations(
+    db, { ownerId: `else${RUN}`, groupId: x.ref.groupId }, write({ friendUserIds: [x.uid] }));
+  check("leaving another group of the same id spends nothing here", (await x.statusOf(x.path)) === "accepted");
+
+  // Handed over, left there, handed back.
+  const h = await start("handover");
+  const deps = { isAgeCompliant: async () => true };
+  const { groupId } = h.ref;
+  const doc = (owner: string) => `users/${owner}/friend_categories/${groupId}`;
+  const over = async (from: string, to: string) => {
+    const before = await get(doc(from)) as Data;
+    await handOverGroupWithDeps(db, from, { groupId, newOwnerId: to }, deps, { writeSystemMessage: false });
+    await run(from, groupId, before);
+  };
+  await send(h.s.owner, { groups: [h.ref] });
+  await over(h.s.owner, h.s.friend);
+  check("a handover spends nobody's yes", (await h.statusOf(h.path)) === "accepted");
+  await refused("but an invitation waiting through the old owner's group is refused",
+    () => accept(h.uid, h.s.owner), "failed-precondition");
+  await db.doc(`users/${h.s.friend}/recipes/r1`).set(RECIPE);
+  await send(h.s.friend, { groups: [{ ownerId: h.s.friend, groupId }] });
+  check("and the new owner reaches no stranger by it", !(await rowFor(h.s.friend, h.uid)));
+  await groupInvitation(h.s.friend, groupId, h.uid);
+  await send(h.s.friend, { groups: [{ ownerId: h.s.friend, groupId }] });
+  check("until they answer an invitation of the new owner's", !!(await rowFor(h.s.friend, h.uid)));
+
+  const there = await get(doc(h.s.friend)) as Data;
+  const left = { ...there, friendUserIds: [h.s.friend, `spare${RUN}`] };
+  await db.doc(doc(h.s.friend)).set(left);
+  await run(h.s.friend, groupId, there, left);
+  check("leaving under the new owner spends the yes to the old one too", (await h.statusOf(h.path)) === "expired");
+
+  // The mark of the handover stays, and a later delete is still a delete.
+  const last = await groupInvitation(h.s.friend, groupId, h.uid);
+  await spendGroupInvitations(db, { ownerId: h.s.friend, groupId }, {
+    before: { friendUserIds: [h.uid] }, after: undefined,
+    createdAtMs: Date.now() + 1000, writtenAtMs: Date.now() + 2000,
+  });
+  check("the new owner deleting the group spends them", (await h.statusOf(last)) === "expired");
+}
+
+function parsing(): void {
+  const ok = { ownerId: "o", groupId: "g" };
+  check("a group is an owner and an id, and nothing else is kept",
+    JSON.stringify(parseSendInput({ recipeId: "r", groups: [{ ...ok, x: 1 } as typeof ok] }).groups) ===
+      JSON.stringify([ok]));
+  const bad: [string, unknown][] = [
+    ["a bare id", ["g"]], ["null", [null]], ["no owner", [{ groupId: "g" }]], ["a path", [{ ownerId: "a/b", groupId: "g" }]],
+    ["the same id twice", [ok, { ownerId: "p", groupId: "g" }]], ["not a list", ok],
+    ["eleven", Array.from({ length: 11 }, (_, i) => ({ ownerId: "o", groupId: `g${i}` }))],
+  ];
+  for (const [name, groups] of [...bad, ["none", []] as [string, unknown]]) {
+    let code: unknown = null;
+    try {
+      parseSendInput({ recipeId: "r", groups } as never);
+    } catch (err) {
+      code = (err as { code?: string }).code;
+    }
+    check(`groups as ${name} is refused`, code === "invalid-argument", code);
+  }
 }
 
 async function accepting(): Promise<void> {
@@ -663,6 +997,22 @@ async function erasing(): Promise<void> {
       !JSON.stringify(told[0]).includes("Anna"), told);
   check("and nothing of the owner is left", (await probeRecipeInvitations(db, o.owner)) === 0);
 
+  // Someone else's invitation, through a group the erased person owned.
+  const g = await scene("groupowner");
+  const [groupOwner, reached] = [`gowner${RUN}`, `greached${RUN}`];
+  await db.doc(`users/${reached}`).set({ isMinor: false });
+  await send(g.owner, {
+    groups: [await socialGroup(groupOwner, `gown${RUN}`, [g.owner, g.friend, reached], [reached])],
+  });
+  const before = await rowFor(g.owner, reached);
+  check("the probe sees the owner of a group on others' invitations",
+    before?.viaGroupOwnerId === groupOwner && (await probeRecipeInvitations(db, groupOwner)) === 2);
+  check("erasing the group's owner succeeds", await eraseOwnedRecipeInvitations(db, groupOwner, w.deps, 1));
+  const sorted = (row: Data) => JSON.stringify(Object.entries(row).sort());
+  check("and takes only their uid off them",
+    (await probeRecipeInvitations(db, groupOwner)) === 0 &&
+      sorted(await rowFor(g.owner, reached) as Data) === sorted({ ...before, viaGroupOwnerId: null }));
+
   const f = await seated("eraseguest");
   check("the probe sees a seat", (await probeRecipeInvitations(db, f.friend)) > 0);
   check("erasing the invited person succeeds", await eraseRecipeInviteSeats(db, f.friend, w.deps));
@@ -809,7 +1159,7 @@ const SWITCHED_ON = { recipeInvitationsEnabled: true };
 async function main(): Promise<void> {
   await db.doc("system/config").set(SWITCHED_ON);
   for (const part of [
-    sending, groups, accepting, following, ending, deleting, erasing,
+    parsing, sending, groups, groupProof, groupOwner, teenSender, spending, accepting, following, ending, deleting, erasing,
     erasingWithAFailure, erasingCopiedFrom, switchedOff,
   ]) {
     console.log(`\n${part.name}`);

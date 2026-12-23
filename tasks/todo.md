@@ -1,8 +1,12 @@
+# Aktiv plan (2026-12-23): inbjudan till recept, app-planens del 2 (grupper på servern)
+
+Se `tasks/recipe-invitations-app-plan.md`, avsnitt A2 och C del 2.
+
 # Aktiv plan (2026-12-23): designsvaren Socialt, inloggning, familjens betyg
 
 Se `tasks/design-social-login-plan.md`.
 
-# Aktiv plan (2026-12-23): inbjudan till recept, del 1 servern
+# Aktiv plan (2026-12-23): inbjudan till recept, del 1–3 servern
 
 Se `tasks/recipe-invitations-server-plan.md`.
 

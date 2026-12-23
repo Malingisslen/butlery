@@ -15,7 +15,7 @@ import {
 } from "../../recipes/end-invited-seat";
 import { Collections } from "../../shared/collections";
 import { hashUid } from "../../shared/hash-uid";
-import { batchDeleteAll, logLegFailure, runLegs, scrubRows } from "./core";
+import { batchDeleteAll, logLegFailure, runLegs, scrubRows, updateWith } from "./core";
 
 /**
  * Recipe invitations in an erasure. The two seat steps run BEFORE the user's
@@ -115,7 +115,8 @@ export async function eraseRecipeInviteSeats(
 /**
  * The erased user as an OWNER: everyone they invited loses the copy and is
  * told that the recipe is gone, with no name on the notice. The copies are
- * also looked for on their own, in case one has no member document.
+ * also looked for on their own, in case one has no member document. Invitations
+ * other people sent through a group the user owned stay, without their uid.
  *
  * A recipe with a seat that could not be ended keeps its member document, so
  * the next run (`onUserDeleted`) finds the seat again. Its copy goes at once:
@@ -152,6 +153,9 @@ export async function eraseOwnedRecipeInvitations(
         pageSize,
         (rows) => batchDeleteAll(db, rows),
       ),
+    () =>
+      eachPage(throughOwnedGroup(db, uid), pageSize, (rows) =>
+        scrubRows(db, rows, updateWith({ viaGroupOwnerId: null }), "social_requests.viaGroupOwnerId")),
   ]);
 }
 
@@ -179,6 +183,10 @@ export async function eraseCopiedFrom(
   ]);
 }
 
+function throughOwnedGroup(db: Firestore, uid: string): Query {
+  return db.collection(Collections.socialRequests).where("viaGroupOwnerId", "==", uid);
+}
+
 function copiedRecipes(db: Firestore, uid: string): Query {
   return db.collectionGroup(Collections.recipes).where("copiedFromUserId", "==", uid);
 }
@@ -201,6 +209,7 @@ export async function probeRecipeInvitations(db: Firestore, uid: string): Promis
       "social_requests.recipeOwnerId",
       db.collection(Collections.socialRequests).where("recipeOwnerId", "==", uid),
     ],
+    ["social_requests.viaGroupOwnerId", throughOwnedGroup(db, uid)],
     ["recipes.copiedFromUserId", copiedRecipes(db, uid)],
     ["trash.payload.copiedFromUserId", copiedTrash(db, uid)],
   ];

@@ -360,7 +360,7 @@ async function finishSeat(ending: Ending): Promise<Outcome> {
       kind,
       userId,
       senderId: ownerErased ? null : ownerId,
-      ownerName: ending.ownerName,
+      senderName: ending.ownerName,
       recipeTitle: typeof core?.title === "string" ? core.title : "",
       targetId: kept ? newRecipeId : "",
       locale: ending.locale,
