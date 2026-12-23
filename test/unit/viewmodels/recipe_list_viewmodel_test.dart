@@ -1112,6 +1112,30 @@ void main() {
         expect(modified, equals(2));
       });
 
+      test('bulkApplyPersonalTag does not count a refused save', () async {
+        mockRecipeService.setRecipeState(
+          recipes: [
+            RecipeFactory.build(id: 'r1', personalTagIds: []),
+            RecipeFactory.build(id: 'r2', personalTagIds: []),
+          ],
+        );
+        mockRecipeService.notifyListeners();
+        when(() => mockRecipeService.updateRecipe(any())).thenAnswer(
+          (i) async => (i.positionalArguments.first as Recipe).id == 'r1',
+        );
+
+        viewModel.enterSelectionMode('r1');
+        viewModel.toggleSelection('r2');
+
+        expect(
+          await viewModel.bulkApplyPersonalTag(
+            tagId: 'travel',
+            tagName: 'Travel',
+          ),
+          1,
+        );
+      });
+
       test('bulkApplyPersonalTag returns 0 when every selected recipe already '
           'has the tag', () async {
         final recipes = [

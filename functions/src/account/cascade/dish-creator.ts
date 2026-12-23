@@ -3,8 +3,8 @@ import { logger } from "firebase-functions/logger";
 import { hashUid } from "../../shared/hash-uid";
 
 /**
- * Keys a menu dish does not keep: the blocks that name people and the owner's
- * personal tags. Mirrors `RecipeSerialization.toMenuDish` in the app.
+ * Keys a menu dish does not keep: the blocks that name people and what is the
+ * owner's alone. Mirrors `RecipeOwnerFields.notInDish` in the app.
  */
 const NON_DISH_KEYS = new Set([
   "socialData",
@@ -13,6 +13,18 @@ const NON_DISH_KEYS = new Set([
   "type",
   "personalTagIds",
   "personalTags",
+  "personalTagVersion",
+  "rating",
+  "familyAverage",
+  "familyRatingCount",
+  "sourceArtefact",
+  "heirloom",
+  "relatedRecipeIds",
+  "showOnProfile",
+  "showOnProfileChangedAt",
+  "isFavorite",
+  "cookCount",
+  "lastCookedAt",
 ]);
 
 /** A map as Firestore hands it over, not a Timestamp or other SDK value. */

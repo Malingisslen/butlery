@@ -60,6 +60,7 @@ import 'package:clock/clock.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'dart:async';
 import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
@@ -145,6 +146,7 @@ class RecipeDetailViewModel extends BaseViewModel {
       (_) => _onRecipeServiceUpdate(),
     );
     CorrectionTrust.changes.addListener(notifyListeners);
+    if (recipe.isMenuDish) unawaited(_openOwnRecipeOf(recipe));
 
     if (logView) {
       _analyticsService.recipe.logRecipeViewed(
@@ -152,6 +154,30 @@ class RecipeDetailViewModel extends BaseViewModel {
         recipeType: recipe.type.name,
         source: 'detail',
       );
+    }
+  }
+
+  /// BUT-2654: a menu's dish lacks the owner's rating, tags and note, so the
+  /// owner's page shows the recipe itself. A dish whose recipe is gone stays a
+  /// dish, which is never saved.
+  Future<void> _openOwnRecipeOf(Recipe dish) async {
+    final uid = _recipeService.currentUserId;
+    if (uid == null || dish.ownerUid != uid) return;
+    final loaded = _recipeService.getRecipeById(dish.id);
+    if (loaded != null) {
+      _recipe = loaded;
+      return;
+    }
+    try {
+      final read = await _recipeService.fetchFriendRecipe(
+        ownerId: uid,
+        recipeId: dish.id,
+      );
+      if (read == null || isDisposed || !_recipe.isMenuDish) return;
+      _recipe = read;
+      notifyListeners();
+    } catch (e) {
+      AppLogger.warning('Own recipe of a menu dish not read: ${e.runtimeType}');
     }
   }
 
@@ -491,12 +517,16 @@ class RecipeDetailViewModel extends BaseViewModel {
 
   /// Rates this recipe with a 1-5 star value.
   /// For personal recipes: persists via updateRecipe.
-  /// For shared/collaborative: uses social rating system.
+  /// For shared/collaborative: uses social rating system. The owner's star on
+  /// their own shared recipe is their own rating (BUT-2654): the social system
+  /// refuses it.
   Future<bool> rateRecipe(double rating) async {
     return await executeAsync(() async {
       final previousRating = _recipe.rating;
 
-      if (_recipe.isPersonal) {
+      final owner = _recipe.ownerUid;
+      final own = owner != null && owner == _recipeService.currentUserId;
+      if (_recipe.isPersonal || own) {
         // Optimistic update
         _recipe = _recipe.copyWith(rating: rating);
         notifyListeners();

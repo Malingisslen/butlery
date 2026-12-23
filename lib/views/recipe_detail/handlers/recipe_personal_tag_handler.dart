@@ -101,7 +101,9 @@ class RecipePersonalTagHandler {
       );
 
       // Save to database
-      await recipeService.updateRecipe(updatedRecipe);
+      if (!await recipeService.updateRecipe(updatedRecipe)) {
+        throw StateError('The tags of recipe ${recipe.id} were not saved');
+      }
 
       // Update view model
       viewModel.updateRecipe(updatedRecipe);

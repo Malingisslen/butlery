@@ -18,6 +18,7 @@ import 'package:butlery/models/realtime/overwritten_version.dart';
 import 'package:butlery/models/realtime/realtime_menu.dart';
 import 'package:butlery/models/realtime/realtime_recipe.dart';
 import 'package:butlery/models/realtime/realtime_resource.dart';
+import 'package:butlery/models/recipe/recipe_owner_fields.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/overwritten_version_repository.dart';
 import 'package:butlery/services/realtime/queued_recipe_conflicts.dart';
@@ -152,7 +153,7 @@ class OverwrittenVersionService {
     if (write == null) throw StateError('No recipe writer is attached');
     await write(
       Recipe(
-        core: content.core,
+        core: RecipeOwnerFields.coreOver(content, current),
         type: current.type,
         socialData: current.socialData,
         realtimeData: content.realtimeData,

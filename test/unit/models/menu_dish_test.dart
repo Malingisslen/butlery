@@ -1,7 +1,14 @@
 /// BUT-2214: a dish stored in a menu other people read keeps the recipe's
-/// core and nothing that names a person or carries the owner's private tags.
+/// core and nothing that names a person or is the owner's alone (BUT-2654).
 library;
 
+import 'dart:io';
+
+import 'package:butlery/models/realtime/menu_ballot.dart';
+import 'package:butlery/models/recipe/heirloom_metadata.dart';
+import 'package:butlery/models/recipe/recipe_owner_fields.dart';
+import 'package:butlery/models/recipe/source_artefact.dart';
+import 'package:butlery/models/tagging/tag_overrides.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/models/realtime/realtime_menu_data.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -86,10 +93,7 @@ void main() {
       expect(dish.containsKey(key), isFalse, reason: key);
     }
     final core = recipe.core.toFirestore()
-      ..remove('personalTagIds')
-      ..remove('personalTags')
-      ..remove('showOnProfile')
-      ..remove('showOnProfileChangedAt');
+      ..removeWhere((key, _) => RecipeOwnerFields.notInDish.contains(key));
     expect(dish, core);
     expect(dish['tagResult'], isNotNull);
     expect(dish['createdBy'], 'owner-uid');
@@ -108,6 +112,103 @@ void main() {
 
     expect(dish.containsKey('showOnProfile'), isFalse);
     expect(dish.containsKey('showOnProfileChangedAt'), isFalse);
+  });
+
+  test('a menu dish carries nothing that is the owner\'s alone', () {
+    final recipe = _sharedRecipe('d1').copyWith(
+      rating: 5.0,
+      familyAverage: 4.0,
+      familyRatingCount: 2,
+      sourceArtefact: SourceArtefact(
+        type: SourceArtefactType.url,
+        payload: 'https://example.com',
+        fetchedAt: _at,
+      ),
+      heirloom: HeirloomMetadata(
+        sourceImageUrl: 'https://example.com/card.jpg',
+        addedAt: _at,
+        addedByUserId: 'owner-uid',
+      ),
+      personalTagVersion: 2,
+      relatedRecipeIds: ['other'],
+      showOnProfile: true,
+      showOnProfileChangedAt: _at,
+      isFavorite: true,
+      cookCount: 3,
+      lastCookedAt: _at,
+      tagOverrides: const TagOverrides(
+        allergenOverrides: {'gluten': TriState.free},
+        dietaryOverrides: {'vegansk': TriState.free},
+      ),
+      updatedAt: _at,
+    );
+    final core = recipe.core.toFirestore();
+    for (final key in RecipeOwnerFields.notInDish) {
+      expect(core[key], isNotNull, reason: 'premise: $key');
+    }
+    expect((core['tagOverrides'] as Map).toString(), contains('vegansk'));
+
+    final dish = recipe.toMenuDish();
+
+    for (final key in RecipeOwnerFields.notInDish) {
+      expect(dish.containsKey(key), isFalse, reason: key);
+    }
+    expect(dish['tagOverrides'].toString(), isNot(contains('vegansk')));
+    expect(dish['tagOverrides'].toString(), contains('gluten'));
+    expect(dish['updatedAt'], core['updatedAt']);
+  });
+
+  test('a dish read from a menu is marked, a recipe document is not', () {
+    final recipe = _sharedRecipe('d1');
+    final live = RealtimeMenuData.fromFirestore(
+      RealtimeMenuData.fromMenuCategories(
+        menuTitle: 'Veckans meny',
+        createdForDate: _at,
+        menuSnapshot: {
+          'middag': [recipe],
+        },
+      ).serializeContent(),
+    ).getRecipesForCategory('middag').single;
+    final shared = SharedMenu.fromMap(
+      'm1',
+      SharedMenu.create(
+        sharedByUserId: 'owner-uid',
+        sharedByDisplayName: 'Olle',
+        sharedToUserIds: const ['friend-uid'],
+        menuTitle: 'Veckans meny',
+        menuSnapshot: {
+          'middag': [recipe],
+        },
+      ).toFirestore(),
+    ).menuSnapshot['middag']!.single;
+    final voted = VoteOption.fromRecipe(recipe).toRecipe();
+
+    final fromJson = RealtimeMenuData.fromJson({
+      'menuSnapshot': {
+        'middag': [recipe.toMenuDish()],
+      },
+    }).getRecipesForCategory('middag').single;
+
+    expect(live.isMenuDish, isTrue);
+    expect(fromJson.isMenuDish, isTrue);
+    expect(shared.isMenuDish, isTrue);
+    expect(voted.isMenuDish, isTrue);
+    expect(Recipe.fromMap('d1', recipe.toFirestore()).isMenuDish, isFalse);
+  });
+
+  test('the account cascade drops the same keys from a dish', () {
+    final source = File(
+      'functions/src/account/cascade/dish-creator.ts',
+    ).readAsStringSync();
+    final block = RegExp(
+      r'const NON_DISH_KEYS = new Set\(\[(.*?)\]\)',
+      dotAll: true,
+    ).firstMatch(source)!.group(1)!;
+    final keys = RegExp(
+      '"([A-Za-z]+)"',
+    ).allMatches(block).map((m) => m.group(1)!).toSet();
+
+    expect(keys, containsAll(RecipeOwnerFields.notInDish));
   });
 
   test('a live menu stores menu dishes and reads them back', () {

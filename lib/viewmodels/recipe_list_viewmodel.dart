@@ -883,8 +883,11 @@ class RecipeListViewModel extends BaseViewModel {
         rev: recipe.rev,
       );
       try {
-        await _recipeService.updateRecipe(updated);
-        modified++;
+        if (await _recipeService.updateRecipe(updated)) {
+          modified++;
+        } else {
+          snapshot.remove(recipe.id);
+        }
       } catch (_) {
         snapshot.remove(recipe.id);
       }
