@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:butlery/viewmodels/collaborative_status_viewmodel.dart';
-import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/social_recipe_service.dart';
@@ -227,67 +226,6 @@ void main() {
     });
   });
 
-  group('Menu Status', () {
-    test('should detect collaborative menu from recipe metadata', () {
-      final data = {
-        'Monday': [RecipeFactory.build(title: '(Delad) Pasta')],
-        'Tuesday': [RecipeFactory.build(title: 'Normal')],
-      };
-      expect(
-        viewModel.getMenuCollaborativeStatus('m1', data).isCollaborative,
-        isTrue,
-      );
-    });
-
-    test('should detect collaborative menu from tag metadata', () {
-      final data = {
-        'Monday': [
-          RecipeFactory.build(personalTagIds: ['importerat', 'lunch']),
-        ],
-      };
-      expect(
-        viewModel.getMenuCollaborativeStatus('m1', data).isCollaborative,
-        isTrue,
-      );
-    });
-
-    test('should handle empty and null menu', () {
-      expect(
-        viewModel
-            .getMenuCollaborativeStatus('m1', <String, List<Recipe>>{})
-            .isCollaborative,
-        isFalse,
-      );
-      expect(
-        viewModel.getMenuCollaborativeStatus('m2', null).isCollaborative,
-        isFalse,
-      );
-    });
-
-    test('should perform async menu check', () async {
-      when(
-        () => mockSocial.isMenuSharedByUser(any(), any()),
-      ).thenAnswer((_) async => true);
-      when(
-        () => mockSocial.getMenuParticipants(any()),
-      ).thenAnswer((_) async => []);
-
-      viewModel.getMenuCollaborativeStatus('menu_1', null);
-      await Future.delayed(const Duration(milliseconds: 100));
-
-      verify(
-        () => mockSocial.isMenuSharedByUser('menu_1', 'test_user_id'),
-      ).called(1);
-    });
-
-    test('should support legacy menu boolean API', () {
-      final data = {
-        'Monday': [RecipeFactory.build(title: '(Shared) Recipe')],
-      };
-      expect(viewModel.getMenuCollaborativeStatusLegacy('m1', data), isTrue);
-    });
-  });
-
   group('Shopping List Status', () {
     test('should return non-collaborative for uncached list', () {
       expect(
@@ -360,28 +298,16 @@ void main() {
       );
     });
 
-    test('should support legacy invalidate methods', () async {
+    test('should support the legacy invalidate method', () async {
       stubRecipeShared();
-      when(
-        () => mockSocial.isMenuSharedByUser(any(), any()),
-      ).thenAnswer((_) async => true);
-      when(
-        () => mockSocial.getMenuParticipants(any()),
-      ).thenAnswer((_) async => []);
 
       viewModel.getRecipeCollaborativeStatus('recipe_1', null);
-      viewModel.getMenuCollaborativeStatus('menu_1', null);
-      await Future.delayed(const Duration(milliseconds: 200));
+      await Future.delayed(const Duration(milliseconds: 100));
 
       viewModel.invalidateRecipeStatus('recipe_1');
-      viewModel.invalidateMenuStatus('menu_1');
 
       expect(
         viewModel.getCachedStatus('recipe_1', CollaborativeContentType.recipe),
-        isNull,
-      );
-      expect(
-        viewModel.getCachedStatus('menu_1', CollaborativeContentType.menu),
         isNull,
       );
     });
@@ -420,12 +346,6 @@ void main() {
     test('should batch check multiple content types', () async {
       stubRecipeShared();
       when(
-        () => mockSocial.isMenuSharedByUser(any(), any()),
-      ).thenAnswer((_) async => false);
-      when(
-        () => mockSocial.getMenuParticipants(any()),
-      ).thenAnswer((_) async => []);
-      when(
         () => mockSocial.isShoppingListSharedByUser(any(), any()),
       ).thenAnswer((_) async => true);
       when(
@@ -434,7 +354,6 @@ void main() {
 
       await viewModel.batchCheckContent(
         recipeIds: ['recipe_1', 'recipe_2'],
-        menuIds: ['menu_1'],
         shoppingListIds: ['list_1', 'list_2'],
       );
 
@@ -444,7 +363,6 @@ void main() {
       verify(
         () => mockSocial.getOwnRecipeParticipants('recipe_2', any()),
       ).called(1);
-      verify(() => mockSocial.isMenuSharedByUser('menu_1', any())).called(1);
       verify(
         () => mockSocial.isShoppingListSharedByUser('list_1', any()),
       ).called(1);
@@ -488,24 +406,16 @@ void main() {
   group('Debug Info', () {
     test('should provide comprehensive debug info', () async {
       stubRecipeShared();
-      when(
-        () => mockSocial.isMenuSharedByUser(any(), any()),
-      ).thenAnswer((_) async => true);
-      when(
-        () => mockSocial.getMenuParticipants(any()),
-      ).thenAnswer((_) async => []);
 
       viewModel.getRecipeCollaborativeStatus('recipe_1', null);
       viewModel.getRecipeCollaborativeStatus('recipe_2', null);
-      viewModel.getMenuCollaborativeStatus('menu_1', null);
       await Future.delayed(const Duration(milliseconds: 100));
 
       final info = viewModel.debugInfo;
-      expect(info['totalCacheSize'], equals(3));
+      expect(info['totalCacheSize'], equals(2));
       expect(info['activeChecks'], equals(0));
       expect(info['currentUserId'], equals('test_user_id'));
       expect(info['cacheByType']['recipe'], equals(2));
-      expect(info['cacheByType']['menu'], equals(1));
       expect(info['cacheByType']['shoppingList'], equals(0));
       expect(info['cacheTtlMinutes'], equals(5));
     });

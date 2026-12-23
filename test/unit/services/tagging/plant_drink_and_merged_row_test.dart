@@ -67,6 +67,14 @@ void main() {
   Future<TriState> status(List<String> rows, String allergen) async =>
       (await tagged(rows)).allergenStatus[allergen] ?? TriState.unknown;
 
+  // The name lookup only: lookupFromRaw still cuts the row to "oatly" while
+  // the generated KnownIngredients lacks "oatly barista".
+  test('"oatly barista" is a name of the registry barista oat drink', () async {
+    final result = await lookup.lookupIngredients(['oatly barista']);
+
+    expect(result.matched.map((m) => m.id), ['oat-milk-barista']);
+  });
+
   group('a plant drink says what it is made of, and is not milk', () {
     for (final (row, allergen) in [
       ('⅓ cup unsweetened almond milk', 'trädnötter'),

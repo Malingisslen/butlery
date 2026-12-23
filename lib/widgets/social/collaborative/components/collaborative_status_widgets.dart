@@ -151,36 +151,22 @@ class CollaborativeStatusWidgets {
   static Widget smartBanner({
     required BuildContext context,
     required String contentId,
-    String contentType = 'recipe',
     Recipe? recipe,
-    Map<String, List<Recipe>>? menuData,
     String? title,
     String? subtitle,
   }) {
     return Consumer<CollaborativeStatusViewModel>(
       builder: (context, viewModel, child) {
-        // Get status object and use .isCollaborative
-        final status = contentType == 'recipe'
-            ? viewModel.getRecipeCollaborativeStatus(contentId, recipe)
-            : viewModel.getMenuCollaborativeStatus(
-                contentId,
-                menuData?.map(
-                  (key, recipes) => MapEntry(
-                    key,
-                    recipes,
-                  ),
-                ),
-              );
-
-        final isCollaborative = status.isCollaborative;
-
-        if (!isCollaborative) return const SizedBox.shrink();
+        final status = viewModel.getRecipeCollaborativeStatus(
+          contentId,
+          recipe,
+        );
+        if (!status.isCollaborative) return const SizedBox.shrink();
 
         return banner(
           title: title ?? context.l10n.collaborativeEditingTogether,
           subtitle: subtitle ?? context.l10n.collaborativeSyncAutomatic,
           contentId: contentId,
-          contentType: contentType,
           context: context,
         );
       },
@@ -188,18 +174,10 @@ class CollaborativeStatusWidgets {
   }
 
   /// Force refresh for specific content via ViewModel
-  static void refreshStatus(
-    BuildContext context,
-    String contentId, {
-    String contentType = 'recipe',
-  }) {
+  static void refreshStatus(BuildContext context, String contentId) {
     try {
       final viewModel = context.read<CollaborativeStatusViewModel>();
-      if (contentType == 'recipe') {
-        viewModel.invalidateRecipeStatus(contentId);
-      } else {
-        viewModel.invalidateMenuStatus(contentId);
-      }
+      viewModel.invalidateRecipeStatus(contentId);
     } catch (_) {
       // Silently ignore - status refresh is non-critical
     }

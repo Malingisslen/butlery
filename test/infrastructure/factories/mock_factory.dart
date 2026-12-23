@@ -28,8 +28,6 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/messaging/conversation.dart';
 import 'package:butlery/models/messaging/message.dart';
 import 'package:butlery/viewmodels/realtime/participant_tracker.dart';
-import 'package:butlery/models/shared_recipe.dart';
-import 'package:butlery/models/shared_menu.dart';
 import 'package:butlery/models/friend_request.dart';
 import 'package:butlery/models/friend_category.dart';
 import 'package:butlery/models/group_invitation.dart';
@@ -419,21 +417,8 @@ class MockFactory {
       production.MockRealtimeSyncService();
 
   /// Create mock social recipe service
-  static production.MockSocialRecipeService createSocialRecipeService({
-    List<SharedRecipe>? sharedRecipes,
-    List<SharedMenu>? sharedMenus,
-    bool isLoading = false,
-    String? error,
-  }) {
-    final mock = production.MockSocialRecipeService();
-    mock.setSocialState(
-      sharedRecipes: sharedRecipes,
-      sharedMenus: sharedMenus,
-      isLoading: isLoading,
-      error: error,
-    );
-    return mock;
-  }
+  static production.MockSocialRecipeService createSocialRecipeService() =>
+      production.MockSocialRecipeService();
 
   /// Create mock optimistic update manager
   static production.MockOptimisticUpdateManager createOptimisticUpdateManager({

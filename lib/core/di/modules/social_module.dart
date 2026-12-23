@@ -258,10 +258,8 @@ class SocialModule implements DIModule {
     container.registerLazySingleton<SocialRecipeService>(
       () => SocialRecipeService(
         userService: container<UserService>(),
-        recipeService: container<UnifiedRecipeService>(),
         permissionService: app<PermissionService>(),
         sharedRecipeRepository: app<FirebaseSharedRecipeRepository>(),
-        sharedMenuRepository: app<FirebaseSharedMenuRepository>(),
         getShoppingService: () => app.isRegistered<UnifiedShoppingService>()
             ? app<UnifiedShoppingService>()
             : null,

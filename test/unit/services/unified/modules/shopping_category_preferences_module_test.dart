@@ -1,6 +1,8 @@
 /// Store → list → default precedence and the store bookkeeping around it.
 library;
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/category_preferences.dart';
@@ -14,8 +16,14 @@ class _FakeRepo implements CategoryPreferencesRepository {
   CategoryPreferences? saved;
   final Map<String, ListCategoryOrder> listOrders = {};
 
+  /// When set, reads answer only after the gate opens.
+  Completer<void>? gate;
+
   @override
-  Future<CategoryPreferences?> getPreferences() async => saved;
+  Future<CategoryPreferences?> getPreferences() async {
+    await gate?.future;
+    return saved;
+  }
 
   @override
   Future<void> savePreferences(CategoryPreferences preferences) async {
@@ -23,8 +31,11 @@ class _FakeRepo implements CategoryPreferencesRepository {
   }
 
   @override
-  Future<ListCategoryOrder?> getListCategoryOrder(String listId) async =>
-      listOrders[listId];
+  Future<ListCategoryOrder?> getListCategoryOrder(String listId) async {
+    final stored = listOrders[listId];
+    await gate?.future;
+    return stored;
+  }
 
   @override
   Future<void> saveListCategoryOrder(ListCategoryOrder order) async {
@@ -141,5 +152,35 @@ void main() {
 
   test('a store name is trimmed', () async {
     expect((await module.addStore('  ICA  '))!.name, 'ICA');
+  });
+
+  group('a read that outlives a reset (BUT-2510)', () {
+    test('load does not bring the previous account\'s settings back', () async {
+      repo.gate = Completer<void>();
+      final stale = module.load();
+
+      module.reset();
+      repo.gate!.complete();
+      await stale;
+
+      expect(module.isLoaded, isFalse);
+    });
+
+    test('a list order read does not put the previous order back', () async {
+      await repo.saveListCategoryOrder(
+        ListCategoryOrder(listId: 'list1', categoryOrder: const ['dairy']),
+      );
+      repo.gate = Completer<void>();
+      final stale = module.loadListCategoryOrder('list1');
+
+      module.reset();
+      repo.gate!.complete();
+
+      expect(await stale, ShoppingCategory.defaultStoreOrder);
+      expect(
+        module.getEffectiveCategoryOrder('list1'),
+        ShoppingCategory.defaultStoreOrder,
+      );
+    });
   });
 }

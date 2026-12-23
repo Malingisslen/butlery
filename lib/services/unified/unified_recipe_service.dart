@@ -1163,12 +1163,11 @@ class UnifiedRecipeService
   }
 
   /// Insert recipe at a specific position for ordered restore after undo.
+  /// Sync may have put the row back during the undo window. That copy is newer
+  /// than the one held for the undo, so it stays and nothing is added.
   void optimisticRestoreAt(Recipe recipe, int index) {
-    if (index >= 0 && index <= _recipes.length) {
-      _recipes.insert(index, recipe);
-    } else {
-      _recipes.add(recipe);
-    }
+    if (_recipes.any((r) => r.id == recipe.id)) return;
+    _recipes.insert(index.clamp(0, _recipes.length), recipe);
     notifyListeners();
   }
 

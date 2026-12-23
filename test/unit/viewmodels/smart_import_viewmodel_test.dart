@@ -34,11 +34,13 @@ library;
 
 import 'dart:async';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/import/input_detector.dart';
@@ -398,6 +400,146 @@ void main() {
       viewModel.updateInput('https://example.com/r');
       viewModel.cancelImport();
       expect(viewModel.phase, ImportPhase.idle);
+    });
+  });
+
+  group('overall time limit (BUT-2603)', () {
+    test('gives up, says so and drops the late answer', () {
+      fakeAsync((async) {
+        viewModel.updateInput('https://example.com/r');
+        final hang = Completer<ImportManagerResult>();
+        void Function(String)? progress;
+        when(
+          () => mockImportManager.autoImport(
+            any(),
+            onProgress: any(named: 'onProgress'),
+          ),
+        ).thenAnswer((call) {
+          progress = call.namedArguments[#onProgress] as void Function(String)?;
+          return hang.future;
+        });
+
+        SmartImportResult? result;
+        viewModel.startImport().then((r) => result = r);
+
+        async.elapse(
+          SmartImportViewModel.importTimeLimit - const Duration(seconds: 1),
+        );
+        expect(viewModel.isImporting, isTrue);
+
+        async.elapse(const Duration(seconds: 2));
+        expect(viewModel.phase, ImportPhase.error);
+        expect(viewModel.error, AppLocale.current.errorImportTimeout);
+        expect(result, isA<ImportFailed>());
+        expect(viewModel.input, 'https://example.com/r');
+        expect(async.periodicTimerCount, 0);
+
+        progress!('analyzing');
+        hang.complete(
+          ImportManagerResult.success(RecipeFactory.build(), strategy: 'url'),
+        );
+        async.flushMicrotasks();
+        expect(viewModel.phase, ImportPhase.error);
+        expect(viewModel.importedRecipe, isNull);
+      });
+    });
+
+    test('the retry without AI and several pasted recipes give up too', () {
+      fakeAsync((async) {
+        when(
+          () => mockImportManager.autoImport(
+            any(),
+            options: any(named: 'options'),
+            onProgress: any(named: 'onProgress'),
+          ),
+        ).thenAnswer((_) => Completer<ImportManagerResult>().future);
+
+        viewModel.updateInput('https://example.com/r');
+        viewModel.retryWithoutLlm();
+        async.elapse(SmartImportViewModel.importTimeLimit);
+        expect(viewModel.error, AppLocale.current.errorImportTimeout);
+
+        when(
+          () => mockImportManager.autoParseMulti(any()),
+        ).thenAnswer((_) => Completer<BatchImportResult>().future);
+        viewModel.updateInput(
+          'Pannkakor\nIngredienser:\n3 ägg\n2 dl mjöl\n'
+          'Gör så här:\nStek dem.\n\n'
+          'Våfflor\nIngredienser:\n2 ägg\n3 dl mjöl\n'
+          'Gör så här:\nGrädda dem.',
+        );
+        viewModel.startImport();
+        async.elapse(SmartImportViewModel.importTimeLimit);
+        expect(viewModel.error, AppLocale.current.errorImportTimeout);
+        verify(() => mockImportManager.autoParseMulti(any())).called(1);
+      });
+    });
+    test(
+      'a paid answer that arrives after the limit is not paid for twice',
+      () {
+        fakeAsync((async) {
+          final late = Completer<ImportManagerResult>();
+          when(
+            () => mockImportManager.autoImport(
+              any(),
+              onProgress: any(named: 'onProgress'),
+              aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+            ),
+          ).thenAnswer((_) => late.future);
+          viewModel.updateInput('Räksallad med dill');
+
+          viewModel.startImport();
+          async.elapse(SmartImportViewModel.importTimeLimit);
+          late.complete(
+            ImportManagerResult.success(
+              RecipeFactory.build(title: 'Räksallad'),
+              strategy: 'text',
+              metadata: {'usedLlm': true},
+            ),
+          );
+          async.flushMicrotasks();
+
+          SmartImportResult? again;
+          viewModel.startImport().then((r) => again = r);
+          async.flushMicrotasks();
+
+          expect(again, isA<ImportSucceeded>());
+          verify(
+            () => mockImportManager.autoImport(
+              any(),
+              onProgress: any(named: 'onProgress'),
+              aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+            ),
+          ).called(1);
+        });
+      },
+    );
+
+    test('Avbryt during the retry without AI drops the late answer', () async {
+      final hang = Completer<ImportManagerResult>();
+      void Function(String)? progress;
+      when(
+        () => mockImportManager.autoImport(
+          any(),
+          options: any(named: 'options'),
+          onProgress: any(named: 'onProgress'),
+        ),
+      ).thenAnswer((call) {
+        progress = call.namedArguments[#onProgress] as void Function(String)?;
+        return hang.future;
+      });
+      viewModel.updateInput('https://example.com/r');
+
+      final running = viewModel.retryWithoutLlm();
+      viewModel.cancelImport();
+      progress!('analyzing');
+      hang.complete(
+        ImportManagerResult.success(RecipeFactory.build(), strategy: 'url'),
+      );
+
+      expect(await running, isA<ImportFailed>());
+      expect(viewModel.phase, ImportPhase.idle);
+      expect(viewModel.importedRecipe, isNull);
     });
   });
 
