@@ -801,14 +801,6 @@
   "recipePortionSingular": "serving",
   "recipePortionsPlural": "servings",
   "recipeCookedToday": "Mark as cooked",
-  "recipeCookedCount": "{count, plural, =1{Cooked once} other{Cooked {count} times}}",
-  "@recipeCookedCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "recipePartFrom": "from {title}",
   "@recipePartFrom": {
     "description": "Under the heading of a recipe baked into a dish (BUT-2519): which recipe it came from.",
@@ -18953,24 +18945,6 @@
   "recipeMenuShoppingList": "Shopping list",
   "@recipeMenuShoppingList": {
     "description": "Short label under the icon of the shopping-list button in the recipe menu."
-  },
-  "recipeLastCookedMeta": "Last cooked {date}",
-  "@recipeLastCookedMeta": {
-    "description": "Grey meta line under the fact pills on a recipe: when it was last cooked.",
-    "placeholders": {
-      "date": {"type": "String"}
-    }
-  },
-  "cookHistoryRecipeSummary": "{count, plural, =1{Once} other{{count} times}} · last {date}",
-  "@cookHistoryRecipeSummary": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "date": {
-        "type": "String"
-      }
-    }
   },
   "cookHistoryEventRated": "{date} · rating {rating}",
   "@cookHistoryEventRated": {

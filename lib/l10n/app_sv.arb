@@ -807,14 +807,6 @@
   "recipePortionSingular": "portion",
   "recipePortionsPlural": "portioner",
   "recipeCookedToday": "Markera som lagat",
-  "recipeCookedCount": "{count, plural, =1{Lagat 1 gång} other{Lagat {count} gånger}}",
-  "@recipeCookedCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "recipePartFrom": "från {title}",
   "@recipePartFrom": {
     "description": "Under the heading of a recipe baked into a dish (BUT-2519): which recipe it came from.",
@@ -18967,24 +18959,6 @@
   "recipeMenuShoppingList": "Inköpslista",
   "@recipeMenuShoppingList": {
     "description": "Short label under the icon of the shopping-list button in the recipe menu."
-  },
-  "recipeLastCookedMeta": "Senast lagad {date}",
-  "@recipeLastCookedMeta": {
-    "description": "Grey meta line under the fact pills on a recipe: when it was last cooked.",
-    "placeholders": {
-      "date": {"type": "String"}
-    }
-  },
-  "cookHistoryRecipeSummary": "{count, plural, =1{1 gång} other{{count} gånger}} · senast {date}",
-  "@cookHistoryRecipeSummary": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "date": {
-        "type": "String"
-      }
-    }
   },
   "cookHistoryEventRated": "{date} · betyg {rating}",
   "@cookHistoryEventRated": {
