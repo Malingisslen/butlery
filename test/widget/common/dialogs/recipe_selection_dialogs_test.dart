@@ -103,6 +103,9 @@ class _EmptyRecipeList extends Fake
 
   @override
   List<Recipe> get recipes => const [];
+
+  @override
+  List<Recipe> get allMatching => recipes;
 }
 
 class _FixedRecipeList extends Fake
@@ -118,7 +121,10 @@ class _FixedRecipeList extends Fake
   bool get hasError => false;
 
   @override
-  List<Recipe> get recipes => _recipes;
+  List<Recipe> get recipes => _recipes.take(50).toList();
+
+  @override
+  List<Recipe> get allMatching => _recipes;
 }
 
 void main() {
@@ -664,6 +670,46 @@ void main() {
 
         expect(find.byType(ButleryAddSheet), findsOneWidget);
         expect(find.byType(MenuRecipeSelectionDialog), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'MenuRecipeSelectionDialog: adds a recipe past the first page of the '
+      'library',
+      (tester) async {
+        TestServiceLocator.registerMock<RecipeListViewModel>(
+          _FixedRecipeList([
+            for (var i = 0; i < 60; i++)
+              _recipe(id: 'r$i', title: 'Ärtsoppa', description: ''),
+            _recipe(id: 'last', title: 'Rabarberpaj', description: ''),
+          ]),
+        );
+        List<Recipe>? added;
+        await tester.pumpWidget(
+          _wrap(
+            Builder(
+              builder: (context) => TextButton(
+                onPressed: () async => added = await showDialog<List<Recipe>>(
+                  context: context,
+                  builder: (_) =>
+                      const MenuRecipeSelectionDialog(categoryName: 'Lunch'),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(find.byType(TextField), 'rabarberpaj');
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Rabarberpaj'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Lägg till (1)'));
+        await tester.pumpAndSettle();
+
+        expect(added?.map((r) => r.id), ['last']);
       },
     );
 

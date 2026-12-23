@@ -37,6 +37,7 @@ const COMPONENT_MAP = {
   'b-own-weeks': ['OwnWeeksSection', 'lib/widgets/common/menu_persistence/own_weeks_section.dart'],
   'b-saved-menus-head': ['SavedMenusSheetHeader', 'lib/widgets/common/menu_persistence/saved_menus_sheet_header.dart'],
   'b-dim-while-selecting': ['DimWhileSelecting', 'lib/widgets/common/layout/dim_while_selecting.dart'],
+  'b-search-note': ['SearchNoteRow', 'lib/widgets/common/search_note_row.dart'],
 };
 // END GENERATED COMPONENT_MAP
 function moduleOf(sel) {

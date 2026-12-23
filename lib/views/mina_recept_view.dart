@@ -29,6 +29,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:butlery/widgets/common/search_note_row.dart';
 import 'package:butlery/widgets/common/search_unclear_text.dart';
 import 'package:butlery/core/responsive/breakpoints.dart';
 import 'package:butlery/core/keyboard/app_actions.dart'
@@ -808,6 +809,7 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
                 seasonalHeroService: _seasonalHeroService,
               ),
             ),
+          SliverToBoxAdapter(child: SearchNoteRow(viewModel.searchQuery)),
           _libraryHeading(viewModel),
           if (viewModel.isGridView)
             _buildRecipeGrid(

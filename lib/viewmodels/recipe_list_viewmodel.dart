@@ -80,7 +80,8 @@ class RecipeListViewModel extends BaseViewModel {
     return _cachedFilteredRecipes?.length ?? 0;
   }
 
-  List<Recipe> get _allMatching {
+  /// Every one of them, for a picker that searches the whole library.
+  List<Recipe> get allMatching {
     _getFilteredAndSortedRecipes();
     return _cachedFilteredRecipes ?? const [];
   }
@@ -799,8 +800,7 @@ class RecipeListViewModel extends BaseViewModel {
   void enterSelectionMode(String firstId) =>
       _selectionManager.enterSelectionMode(firstId);
   void toggleSelection(String id) => _selectionManager.toggleSelection(id);
-  void selectAll() =>
-      _selectionManager.selectAll(_allMatching.map((r) => r.id));
+  void selectAll() => _selectionManager.selectAll(allMatching.map((r) => r.id));
   void clearSelection() => _selectionManager.clearSelection();
 
   /// "Välj" in the top bar (B-46): selection mode with nothing selected.
@@ -812,8 +812,8 @@ class RecipeListViewModel extends BaseViewModel {
 
   /// Whether every recipe in the list is ticked, for the toggle's label.
   bool get allSelected =>
-      _allMatching.isNotEmpty &&
-      _allMatching.every((r) => _selectionManager.selectedIds.contains(r.id));
+      allMatching.isNotEmpty &&
+      allMatching.every((r) => _selectionManager.selectedIds.contains(r.id));
 
   // Delete delegation
   void deleteRecipe(String recipeId) => _deleteManager.deleteRecipe(recipeId);

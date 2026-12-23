@@ -99,6 +99,9 @@ void main() {
 
     expect(ranked.map((r) => r.id), ['fish']);
     expect(rankByWords([pasta, fish], words('något med')), isEmpty);
+    expect(rankByWords([pasta, fish], ['krokofant']), isEmpty);
+    expect(rankByWords([pasta, fish], ['passta']), [pasta]);
+    expect(rankByWords([pasta, fish], ['passta', 'krokofant']), isEmpty);
   });
 
   test('the recipe matching most wish words comes first', () {
