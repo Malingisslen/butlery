@@ -71,7 +71,6 @@ test/unit/services/messaging/messaging_service_close_poll_test.dart
 test/unit/services/messaging_service_test.dart
 test/unit/services/notifications/modules/fcm_token_manager_test.dart
 test/unit/services/notifications/modules/notification_analytics_manager_test.dart
-test/unit/services/notifications/modules/notification_batch_manager_test.dart
 test/unit/services/notifications/modules/notification_content_manager_test.dart
 test/unit/services/notifications/modules/notification_offline_manager_test.dart
 test/unit/services/notifications/modules/notification_preference_manager_test.dart

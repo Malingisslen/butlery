@@ -79,7 +79,7 @@ class NavigationThemes {
       labelStyle: AppTextStyles.tabText.copyWith(
         fontWeight: FontWeight.w700,
       ),
-      unselectedLabelStyle: AppTextStyles.tabText,
+      unselectedLabelStyle: AppTextStyles.labelMedium,
       indicator: UnderlineTabIndicator(
         borderSide: BorderSide(color: plateLine, width: tabPlateLineHeight),
         borderRadius: const BorderRadius.all(

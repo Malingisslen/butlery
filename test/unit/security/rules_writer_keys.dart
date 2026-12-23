@@ -113,15 +113,6 @@ const allowlists = <Allowlist>[
         'lib/models/recipe_suggestion.dart RecipeSuggestion.toFirestore, '
         'stored by FirebaseRecipeSuggestionRepository.suggest (P5-U27b)',
   ),
-  Allowlist(
-    label: 'notification_history',
-    mustContain: 'notificationId',
-    anchor: 'match /notification_history/{notificationId}',
-    writer:
-        'lib/repositories/firebase/firebase_notification_history_repository.dart '
-        'recordNotification (create), plus the markNotificationDelivered and '
-        'markNotificationOpened updates',
-  ),
   // Anchored on the FUNCTION, not the `match /poll_votes/{voterId}` block: the
   // block declares `pollMessage()`, `inPollConversation()` and `pollIsOpen()`
   // above `isValidVote()`, and a forward-scanning extractor anchored on the
@@ -418,19 +409,6 @@ Map<String, Set<String>> writtenKeys() => {
     at: DateTime.utc(2026),
   ).toFirestore().keys.toSet(),
   // Hand-built maps — no model to derive from. See the writer in allowlists.
-  'notification_history': {
-    'userId',
-    'notificationId',
-    'category',
-    'type',
-    'data',
-    'sentAt',
-    'delivered',
-    'opened',
-    'deliveredAt',
-    'openedAt',
-    'expireAt',
-  },
   // `votePoll` writes the row with a bare `set` — no merge — so the keys the
   // rule sees are exactly these three and nothing widens them elsewhere. The
   // other branch of the method DELETES the row when the last option is

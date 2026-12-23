@@ -58,6 +58,7 @@ typedef _MenuScreen = ({
   String prompt,
   String? error,
   Map<String, int> requested,
+  Set<String> ruleDishIds,
   MenuNoMatchOutcome? noMatch,
   DishShortfall? whyFew,
   MenuPoolStats? poolStats,
@@ -155,6 +156,7 @@ class MenuViewModel extends BaseViewModel {
   /// type (lower-cased). Empty for a menu that was not generated here (a
   /// loaded or shared menu), which then never reads as partial.
   Map<String, int> _requestedByMealType = const {};
+  Set<String> _ruleDishIds = const {};
 
   /// P6-U01: set when the last generation matched nothing.
   MenuNoMatchOutcome? _noMatch;
@@ -285,14 +287,16 @@ class MenuViewModel extends BaseViewModel {
   int get totalRecipeCount => _stateManager.totalRecipeCount;
 
   /// P5-U25: the generated menu has fewer dishes than the prompt asked for
-  /// (1 ≤ n < requested), or null. Read from the menu
+  /// (n < requested), or null. A saved weekly rule's dish is not one of the n
+  /// (BUT-2553). Read from the menu
   /// as it is now, so a re-rolled section that filled the gap clears it.
   MenuPartialOutcome? get partialOutcome {
     if (_requestedByMealType.isEmpty || !hasMenu) return null;
     final foundByType = <String, int>{};
     for (final entry in menu.entries) {
       final key = entry.key.toLowerCase();
-      foundByType[key] = (foundByType[key] ?? 0) + entry.value.length;
+      final asked = entry.value.where((r) => !_ruleDishIds.contains(r.id));
+      foundByType[key] = (foundByType[key] ?? 0) + asked.length;
     }
     var requested = 0;
     var found = 0;
@@ -311,7 +315,7 @@ class MenuViewModel extends BaseViewModel {
         );
       }
     }
-    if (found < 1 || found >= requested) return null;
+    if (found >= requested) return null;
     return MenuPartialOutcome(
       found: found,
       requested: requested,
@@ -620,6 +624,7 @@ class MenuViewModel extends BaseViewModel {
       _scope = scope;
       _pantryFocusPrompt = pantryFocus ? prompt.trim() : null;
       _requestedByMealType = const {};
+      _ruleDishIds = const {};
       _noMatch = null;
       _whyFew = null;
 
@@ -638,18 +643,10 @@ class MenuViewModel extends BaseViewModel {
           admitByChoice: admitByChoice,
         ),
       );
-      if (generatedMenu.isEmpty) {
+      if (generatedMenu.values.every((dishes) => dishes.isEmpty)) {
         // P6-U01: nothing matched. Its own outcome, never an error, and the
         // earlier suggestion gives way to it like any new generation.
-        final constraints = await run.guard(
-          _constraintLabelsFor(prompt.trim()),
-        );
-        _noMatch = MenuNoMatchOutcome(
-          poolSize: _generator.lastPoolSize,
-          constraints: List.unmodifiable(constraints.labels),
-          missed: List.unmodifiable(constraints.missed),
-          why: await run.guard(_whyFewFor(prompt.trim(), const {})),
-        );
+        _noMatch = await run.guard(_noMatchFor(prompt.trim()));
         _choiceAdmitted = null;
         _stateManager.setMenu(const {});
         _stateManager.clearErrorAfterSuccess();
@@ -663,11 +660,13 @@ class MenuViewModel extends BaseViewModel {
       _requestedByMealType = await run.guard(
         _requestedCountsFor(prompt.trim()),
       );
+      _ruleDishIds = _generator.lastRuleDishIds;
       final offered = {
         for (final dishes in generatedMenu.values)
           for (final r in dishes) r.id,
       };
-      if (offered.length < _requestedByMealType.values.sum) {
+      if (offered.difference(_ruleDishIds).length <
+          _requestedByMealType.values.sum) {
         _whyFew = await run.guard(_whyFewFor(prompt.trim(), offered));
       }
       _choiceAdmitted = _generator.lastChoiceAdmitted;
@@ -740,6 +739,7 @@ class MenuViewModel extends BaseViewModel {
     final before = _runs.cancel();
     if (before == null) return;
     _requestedByMealType = before.requested;
+    _ruleDishIds = before.ruleDishIds;
     _noMatch = before.noMatch;
     _whyFew = before.whyFew;
     _scope = before.scope;
@@ -768,6 +768,7 @@ class MenuViewModel extends BaseViewModel {
     prompt: lastPrompt,
     error: error,
     requested: _requestedByMealType,
+    ruleDishIds: _ruleDishIds,
     noMatch: _noMatch,
     whyFew: _whyFew,
     poolStats: _generator.lastPoolStats,
@@ -799,6 +800,7 @@ class MenuViewModel extends BaseViewModel {
     _leaveLiveMenu();
     final restored = await _drafts.restore();
     if (_isDisposed || restored == null) return null;
+    _ruleDishIds = const {};
     _requestedByMealType = restored.menu.isEmpty
         ? const {}
         : restored.requestedByMealType;
@@ -844,9 +846,22 @@ class MenuViewModel extends BaseViewModel {
           requestedByMealType: _requestedByMealType,
         );
 
+  Future<MenuNoMatchOutcome> _noMatchFor(String prompt) async {
+    final constraints = await _constraintLabelsFor(prompt);
+    return MenuNoMatchOutcome(
+      poolSize: _generator.lastPoolSize,
+      constraints: List.unmodifiable(constraints.labels),
+      missed: List.unmodifiable(constraints.missed),
+      why: await _whyFewFor(prompt, const {}),
+    );
+  }
+
   /// Re-rolls one section using the original prompt constraints.
-  Future<void> regenerateSection(String section) async {
-    if (!hasMenu || !canEditMenu) return;
+  ///
+  /// When nothing matched, the dishes that still pass the allergy filter stay
+  /// and the answer is how many were taken off (BUT-2553). Null otherwise.
+  Future<int?> regenerateSection(String section) async {
+    if (!hasMenu || !canEditMenu) return null;
 
     final run = _runs.start(_screenNow());
     _stateManager.setGenerating(true);
@@ -861,6 +876,7 @@ class MenuViewModel extends BaseViewModel {
               : null,
           isCancelled: run.isCancelled,
           applyRecurringRules: !isLiveMenu,
+          keptFollowWish: !isLiveMenu,
           scope: _scope,
         ),
       );
@@ -869,20 +885,45 @@ class MenuViewModel extends BaseViewModel {
         if (isLiveMenu) {
           await _live!.writeSection(section, newRecipes);
         } else {
+          _ruleDishIds = {..._ruleDishIds, ..._generator.lastRuleDishIds};
           _stateManager.updateMenuSection(section, newRecipes);
         }
         // Counted against the dishes the section had before.
         _whyFew = null;
         _stateManager.clearErrorAfterSuccess();
         unawaited(_recordDraftEdit());
+        return null;
       }
+      final kept = _generator.lastRerollKept;
+      final dropped = (menu[section]?.length ?? 0) - kept.length;
+      if (dropped > 0) {
+        _whyFew = null;
+        if (isLiveMenu) {
+          await _live!.writeSection(section, kept);
+        } else {
+          final emptied = kept.isEmpty && menu.length == 1;
+          final noMatch = emptied
+              ? await run.guard(_noMatchFor(lastPrompt))
+              : null;
+          _stateManager.keepInSection(section, kept);
+          _noMatch = noMatch;
+          if (emptied) {
+            _drafts.stopTracking();
+          } else {
+            unawaited(_recordDraftEdit());
+          }
+        }
+      }
+      _stateManager.clearErrorAfterSuccess();
+      return dropped;
     } on MenuGenerationCancelled {
-      return;
+      return null;
     } catch (e) {
       _stateManager.handleOperationError(
         AppLocale.current.errorCouldNotUpdate(section),
         e,
       );
+      return null;
     } finally {
       if (_runs.finish(run) && !_isDisposed) {
         _stateManager.setGenerating(false);

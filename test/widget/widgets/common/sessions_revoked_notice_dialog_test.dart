@@ -17,7 +17,7 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/user_repository.dart';
-import 'package:butlery/services/auth/sessions_revoked_notice.dart';
+import 'package:butlery/services/persistence/account_pref_keys.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/common/sessions_revoked_notice_dialog.dart';
 
@@ -114,7 +114,10 @@ void main() {
     await showSessionsRevokedNoticeIfDue(context);
     expect(find.byType(AlertDialog), findsNothing);
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getInt(SessionsRevokedNotice.checkedSignInKey), isNull);
+    expect(
+      prefs.getInt('${AccountPrefKeys.sessionsRevokedCheckedSignIn}_anna'),
+      isNull,
+    );
 
     when(
       () => users.fetchSessionsRevokedAt('anna'),

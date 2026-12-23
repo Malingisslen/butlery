@@ -11,7 +11,7 @@ const COMPONENT_MAP = {
   'b-iconbtn': ['AppIconButton', 'lib/widgets/common/buttons/app_icon_button.dart'],
   'b-chip': ['ButleryFilterChip / ButleryActionChip / ChipPressShell', 'lib/widgets/common/chips/'],
   'b-row': ['ButleryListRow', 'lib/widgets/common/list/butlery_list.dart'],
-  'b-section': ['ButleryListSection', 'lib/widgets/common/list/butlery_list.dart'],
+  'b-section': ['ButleryListSection / ButleryRowGroup / ButleryFullBleed', 'lib/widgets/common/list/butlery_list.dart'],
   'b-card': ['StyledCard', 'lib/widgets/common/cards/styled_card.dart'],
   'b-empty': ['EmptyNoticeCard', 'lib/widgets/common/cards/empty_notice_card.dart'],
   'b-input': ['StyledInput', 'lib/widgets/common/input/styled_input.dart'],

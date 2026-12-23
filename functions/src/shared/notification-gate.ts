@@ -51,6 +51,8 @@ export interface GateOpts {
    * omit it.
    */
   payload?: ScheduledNotificationPayload;
+  /** Who asked for the push, stored with a delayed one. */
+  senderId?: string;
   now?: Date;
   /** Test seams. */
   rcDeps?: RcFlagsDeps;
@@ -69,6 +71,7 @@ export async function evaluateSendGate(opts: GateOpts): Promise<GateDecision> {
     userId,
     notificationType,
     payload,
+    senderId,
     now = new Date(),
     rcDeps,
     quietHoursLoader,
@@ -127,7 +130,13 @@ export async function evaluateSendGate(opts: GateOpts): Promise<GateDecision> {
     return { action: "dropped", reason: "no_payload_for_delay" };
   }
 
-  await enqueue({ userId, notificationType, deliverAt, payload });
+  await enqueue({
+    userId,
+    notificationType,
+    deliverAt,
+    payload,
+    ...(senderId ? { senderId } : {}),
+  });
   logAnalyticsEvent("quiet_hours_suppressed", {
     userId,
     notificationType,

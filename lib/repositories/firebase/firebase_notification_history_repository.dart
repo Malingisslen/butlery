@@ -1,8 +1,6 @@
-import 'package:clock/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:butlery/models/notification_history_entry.dart';
 import 'package:butlery/repositories/interfaces/notification_history_repository.dart';
-import 'package:butlery/services/notifications/notification_types.dart';
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/log_sanitizer.dart';
@@ -10,8 +8,8 @@ import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
 import 'package:butlery/repositories/firebase/firestore_batch_utils.dart';
 
-/// Firebase implementation for notification dedup and delivery tracking.
-/// Uses `notification_history` collection.
+/// The signed-in person's rows in `notification_history`. Only the server
+/// creates them (BUT-2644).
 class FirebaseNotificationHistoryRepository
     extends BaseFirebaseRepository<Map<String, dynamic>>
     implements NotificationHistoryRepository {
@@ -41,7 +39,7 @@ class FirebaseNotificationHistoryRepository
   Future<bool> validateCreatePermission(
     String userId,
     Map<String, dynamic> entity,
-  ) async => entity['userId'] == userId;
+  ) async => false;
 
   @override
   Future<bool> validateReadPermission(
@@ -77,45 +75,6 @@ class FirebaseNotificationHistoryRepository
     );
 
     return granted;
-  }
-
-  String get _userId => requireCurrentUserId();
-
-  @override
-  Future<void> recordNotification({
-    required String notificationId,
-    required NotificationCategory category,
-    required NotificationType type,
-    required Map<String, dynamic> data,
-  }) async {
-    try {
-      await collection.doc(notificationId).set({
-        'userId': _userId,
-        'notificationId': notificationId,
-        'category': category.name,
-        'type': type.name,
-        'data': data,
-        'sentAt': timestampProvider.serverTimestamp(),
-        'expireAt': Timestamp.fromDate(
-          clock.now().add(const Duration(days: 90)),
-        ),
-        'delivered': false,
-        'opened': false,
-      });
-    } catch (e) {
-      AppLogger.error('Failed to record notification history', e);
-    }
-  }
-
-  @override
-  Future<bool> wasNotificationSent(String notificationId) async {
-    try {
-      final doc = await collection.doc(notificationId).get();
-      return doc.exists && doc.data() != null;
-    } catch (e) {
-      AppLogger.error('Failed to check notification history', e);
-      return false;
-    }
   }
 
   @override

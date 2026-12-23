@@ -202,11 +202,16 @@ void main() {
       );
     });
 
-    test('undersidan har saffransstrecket och linjen som standard', () {
-      final page = _source('lib/widgets/common/layout/butlery_page.dart');
-      expect(page.contains('this.ruleUnderBar = true'), isTrue);
-      final bar = _source('lib/widgets/common/butlery_top_bar.dart');
-      expect(bar.contains('this.accentRule = true'), isTrue);
+    // Malin 2026-12-22, "Bara rubriken", supersedes 2026-10-12.
+    test('undersidan ritar inget streck under rubriken', () {
+      final found = [
+        for (final file in _libFiles())
+          if (RegExp(
+            r'accentRule|AccentRule|ruleUnderBar|PageRule',
+          ).hasMatch(file.readAsStringSync()))
+            file.path,
+      ];
+      expect(found, isEmpty);
     });
 
     test('ingen vy ger undersidans fält en egen bakgrundsfärg', () {
@@ -230,9 +235,10 @@ void main() {
                 as Map<String, dynamic>)['controls']['checkbox']
             as Map<String, dynamic>;
 
-    test('tokens låser 20 px, radie 6, kant 1 och träffyta 48', () {
+    // Round since Malin 2026-12-22, which supersedes radius 6.
+    test('tokens låser 20 px, rund, kant 1 och träffyta 48', () {
       expect(checkbox['size'], 20);
-      expect(checkbox['radius'], 6);
+      expect(checkbox['shape'], 'circle');
       expect(checkbox['border'], 1.0);
       expect(checkbox['hitbox'], 48);
     });

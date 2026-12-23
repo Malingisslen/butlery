@@ -13,15 +13,9 @@ import 'package:butlery/widgets/common/layout/word_fit.dart';
 
 /// What the heading's colour says about the section under it.
 enum SectionHeadingTone {
-  /// text.secondary, as most drawn screens set it.
+  /// text.secondary: every heading that only names its section (Malin
+  /// 2026-12-22).
   standard,
-
-  /// text.primary: the user's own section beside other people's, as "Min
-  /// del" in a shared shopping list.
-  strong,
-
-  /// text.success, the green overline of the Mer pages (B-52).
-  emphasis,
 
   /// text.danger: the cards under it need the user, as "Väntar på dig".
   attention,
@@ -48,8 +42,6 @@ class SectionHeading extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final color = switch (tone) {
       SectionHeadingTone.standard => cs.onSurfaceVariant,
-      SectionHeadingTone.strong => cs.onSurface,
-      SectionHeadingTone.emphasis => cs.tertiary,
       SectionHeadingTone.attention => cs.error,
       SectionHeadingTone.warning => AppModeColors.textWarning(cs.brightness),
     };

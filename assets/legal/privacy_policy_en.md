@@ -1,7 +1,7 @@
 # Privacy Policy for Butlery
 
-**Last updated:** December 22, 2026
-**Version:** 1.66
+**Last updated:** December 23, 2026
+**Version:** 1.67
 
 ---
 
@@ -156,6 +156,8 @@ We use your personal data for the following purposes:
 - Notify you about comments
 - Inform about shares
 - Remind about activity
+
+**Your notification list:** When someone who is your friend, or who has sent you a request, does something you are notified about, we store the notification in your notification list, even if you have turned push off. We store the sender's name and user id, the text of the notification and which content it is about. Chat messages are not stored there. The notification is deleted after about 90 days. It is deleted earlier if you remove it, if you block the sender or if either of you deletes their account.
 
 **AI-assisted features (if you have consented):**
 - Extract and structure recipes from photos and web links, and from text you paste or share to the app when the app itself finds no ingredients in it
@@ -342,6 +344,7 @@ If you sign in with Google or Apple, sign-in goes through Firebase Authenticatio
 | Meal boxes in the fridge and freezer | Until you remove them or delete the account; an empty box after 30 days | Performance of contract |
 | The household's shopping list (items, the dish they come from, who added, changed and bought them, with names) | A bought item: deleted by the weekly clean-up once the purchase is more than 30 days old. Others: until someone in the household removes them, the household is deleted or has not been used for two years. Your user id and name are removed when you delete your account | Performance of contract |
 | The household's pantry and meal boxes (who last changed them, without names) | Until someone in the household removes them, the household is deleted or has not been used for two years; an empty meal box after 30 days. Your user id is removed when you delete your account | Performance of contract |
+| Notifications in your notification list (the sender's name and user id, the text of the notification) | About 90 days, or until you remove the notification, block the sender or either of you deletes their account | Performance of contract |
 | Recipes you show on your profile (what others see, with separate photo copies) | Until you stop showing the recipe, delete it or delete your account | Performance of contract |
 | Short links when you share or invite with a link (your user id, the link address and when it was created) | 14 days after the link was created, or until you delete the account | Performance of contract |
 | Recipes you have deleted, with photos (the trash) | 30 days after the deletion, or until you delete them for good, empty the trash or delete the account | Performance of contract |

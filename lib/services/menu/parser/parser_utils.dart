@@ -39,6 +39,52 @@ String? lexiconLookup(String token, Map<String, String> map) {
 
 final _wordRe = RegExp(r'^[a-zåäö]+');
 
+/// [digits] as a number, or null when it is longer than any count or time a
+/// wish can mean. Null is reported as not understood, never read as something
+/// else, and int.parse would throw on it.
+int? readWishNumber(String digits) =>
+    digits.length > 4 ? null : int.tryParse(digits);
+
+final _digitOnlyRe = RegExp(r'^\d+$');
+
+/// Whether [token] is a number the parser can read; an unreadable one is worth
+/// telling the user about.
+bool isReadableNumber(String token) =>
+    _digitOnlyRe.hasMatch(token) && readWishNumber(token) != null;
+
+/// Words that make what they stand beside a wish rather than a demand.
+const preferenceWords = {'helst', 'gärna', 'garna'};
+
+/// Words that say "this many or more": a demand, not a wish.
+const floorWords = {'minst', 'åtminstone', 'atminstone'};
+
+final preferenceRe = RegExp(
+  '(?<![a-zåäö])(?:${preferenceWords.join('|')})(?![a-zåäö])',
+);
+
+final _leadingPreferenceRe = RegExp(
+  '^(?:(?:${[...preferenceWords, ...floorWords].join('|')})'
+  r'(?![a-zåäö])\s*)+',
+);
+
+/// [text] without the preference and floor words it starts with. They hide the
+/// count after them: "minst 2 vegetariska" is two dishes.
+({bool any, bool soft, String rest}) takeLeadingPreference(String text) {
+  final trimmed = text.trim();
+  final m = _leadingPreferenceRe.firstMatch(trimmed);
+  if (m == null) return (any: false, soft: false, rest: trimmed);
+  return (
+    any: true,
+    soft: preferenceRe.hasMatch(m.group(0)!),
+    rest: trimmed.substring(m.end).trim(),
+  );
+}
+
+/// Whether [before], the text in front of a dish, ends with "gärna" or
+/// "helst".
+bool endsWithPreference(String before) =>
+    preferenceWords.contains(before.trimRight().split(' ').last);
+
 /// What people call the whole week's plan: "en vegetarisk veckomeny".
 const weekMenuWords = {
   'veckomeny',
@@ -75,10 +121,8 @@ const wishStopWords = {
   'vecka',
   'veckan',
   ...weekMenuWords,
-  'helst',
-  'gärna',
-  'garna',
-  'minst',
+  ...preferenceWords,
+  ...floorWords,
   'dagar',
   'dag',
   // Spoken-register correction markers: an unresolved stray marker (no

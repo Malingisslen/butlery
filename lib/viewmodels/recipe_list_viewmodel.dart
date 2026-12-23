@@ -12,8 +12,8 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/recipe_personal_tag.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/search_service.dart';
+import 'package:butlery/services/persistence/account_pref_keys.dart';
 import 'package:butlery/services/persistence_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
@@ -45,7 +45,6 @@ class RecipeListViewModel extends BaseViewModel {
   final TagEditingService _tagEditingService;
 
   // Search history
-  static const _searchHistoryKey = 'butlery_search_history';
   static const _maxHistoryEntries = 10;
   List<String> _searchHistory = [];
   List<String> get searchHistory => List.unmodifiable(_searchHistory);
@@ -453,10 +452,9 @@ class RecipeListViewModel extends BaseViewModel {
     }
   }
 
-  /// Load search history from SharedPreferences.
   Future<void> loadSearchHistory() async {
-    final prefs = await SharedPreferences.getInstance();
-    _searchHistory = prefs.getStringList(_searchHistoryKey) ?? [];
+    final persistence = ServiceLocator.tryGet<PersistenceService>();
+    _searchHistory = [...?await persistence?.getSearchHistory()];
     notifyListeners();
   }
 
@@ -466,16 +464,18 @@ class RecipeListViewModel extends BaseViewModel {
     if (_searchHistory.length > _maxHistoryEntries) {
       _searchHistory = _searchHistory.sublist(0, _maxHistoryEntries);
     }
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(_searchHistoryKey, _searchHistory);
+    await ServiceLocator.tryGet<PersistenceService>()?.setSearchHistory(
+      _searchHistory,
+    );
   }
 
   /// Remove a single entry from search history.
   Future<void> removeFromSearchHistory(String query) async {
     _searchHistory.remove(query);
     notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(_searchHistoryKey, _searchHistory);
+    await ServiceLocator.tryGet<PersistenceService>()?.setSearchHistory(
+      _searchHistory,
+    );
   }
 
   /// Updates sorting criteria with intelligent toggle functionality and performance optimization.
@@ -1259,9 +1259,6 @@ class RecipeListViewModel extends BaseViewModel {
 
   // Onboarding banner state — two mutually-exclusive one-time banners (skipped
   // vs welcome); precedence + gating live in decideOnboardingBanner (BUT-1369).
-  static const _bannerDismissedKey = 'butlery_onboarding_banner_dismissed';
-  static const _welcomeBannerDismissedKey =
-      'butlery_onboarding_welcome_dismissed';
   bool _showOnboardingBanner = false;
   bool _showWelcomeBanner = false;
 
@@ -1275,18 +1272,18 @@ class RecipeListViewModel extends BaseViewModel {
   void dismissOnboardingBanner() {
     _showOnboardingBanner = false;
     notifyListeners();
-    _persistBannerDismissed(_bannerDismissedKey);
+    _persistBannerDismissed(AccountPrefKeys.onboardingBannerDismissed);
   }
 
   void dismissWelcomeBanner() {
     _showWelcomeBanner = false;
     notifyListeners();
-    _persistBannerDismissed(_welcomeBannerDismissedKey);
+    _persistBannerDismissed(AccountPrefKeys.onboardingWelcomeDismissed);
   }
 
   void _persistBannerDismissed(String key) {
     try {
-      ServiceLocator.get<PersistenceService>().setBool(key, true);
+      ServiceLocator.get<PersistenceService>().setAccountBool(key, true);
     } catch (_) {}
   }
 
@@ -1299,9 +1296,15 @@ class RecipeListViewModel extends BaseViewModel {
       if (profile == null) return;
       final kind = decideOnboardingBanner(
         skippedBannerDismissed:
-            await persistence.getBool(_bannerDismissedKey) ?? false,
+            await persistence.getAccountBool(
+              AccountPrefKeys.onboardingBannerDismissed,
+            ) ??
+            false,
         welcomeBannerDismissed:
-            await persistence.getBool(_welcomeBannerDismissedKey) ?? false,
+            await persistence.getAccountBool(
+              AccountPrefKeys.onboardingWelcomeDismissed,
+            ) ??
+            false,
         hasCompletedOnboarding: profile.hasCompletedOnboarding,
         onboardingSkippedAt: profile.onboardingSkippedAt,
       );

@@ -13,7 +13,7 @@ const _ceiling = 4;
 
 const _owners = {
   'lib/widgets/common/icons/butlery_icons.dart',
-  'lib/widgets/common/list/butlery_list.dart',
+  'lib/widgets/common/list/butlery_chevron.dart',
 };
 
 void main() {

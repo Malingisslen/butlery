@@ -6919,11 +6919,6 @@
       }
     }
   },
-  "notificationTitleDailySummary": "Daily summary",
-  "notificationBodyNoActivityToday": "No new activity today",
-  "notificationBodyNoActivityToReport": "No activity to report",
-  "notificationBodyProblemLoadingActivities": "Problem loading activities",
-  "notificationBodyCouldNotCreateSummary": "Could not create summary",
   "notificationActionViewRecipes": "View recipes",
   "notificationActionViewFriends": "View friends",
   "notificationActionOpenApp": "Open app",
@@ -6970,38 +6965,6 @@
     "placeholders": {
       "name": {
         "type": "String"
-      }
-    }
-  },
-  "notificationDigestRecipes": "{count, plural, =1{1 recipe} other{{count} recipes}}",
-  "@notificationDigestRecipes": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "notificationDigestFriendActivities": "{count, plural, =1{1 friend activity} other{{count} friend activities}}",
-  "@notificationDigestFriendActivities": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "notificationDigestShoppingLists": "{count, plural, =1{1 shopping list} other{{count} shopping lists}}",
-  "@notificationDigestShoppingLists": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "notificationDigestCollaborations": "{count, plural, =1{1 collaboration} other{{count} collaborations}}",
-  "@notificationDigestCollaborations": {
-    "placeholders": {
-      "count": {
-        "type": "int"
       }
     }
   },
@@ -7093,17 +7056,6 @@
     "placeholders": {
       "count": {
         "type": "int"
-      }
-    }
-  },
-  "notificationDigestBody": "You have {totalCount, plural, =1{1 new activity} other{{totalCount} new activities}}: {summary}",
-  "@notificationDigestBody": {
-    "placeholders": {
-      "totalCount": {
-        "type": "int"
-      },
-      "summary": {
-        "type": "String"
       }
     }
   },
@@ -13908,7 +13860,7 @@
   "@notifCategoriesSection": {
     "description": "Section overline above the notification category toggles"
   },
-  "notifCategoriesFootnote": "Muted categories still show in the notification inbox – they are only not sent as push.",
+  "notifCategoriesFootnote": "Muted categories still show in the notification inbox – they are only not sent as push. Messages are in the chat.",
   "@notifCategoriesFootnote": {
     "description": "Note under the notification category toggles"
   },

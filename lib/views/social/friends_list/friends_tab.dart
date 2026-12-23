@@ -5,7 +5,6 @@ import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/viewmodels/friends_viewmodel.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/widgets/common/butlery_search_box.dart';
-import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/layout/butlery_page_body.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
@@ -77,23 +76,20 @@ class _FriendsTabBodyState extends State<FriendsTabBody> {
     final sentCount = _vm.sentRequests.length;
     final friends = _vm.friends;
     return [
-      if (incoming.isNotEmpty) ...[
-        const SizedBox(height: AppDimensions.space16),
-        SectionHeading(
-          l10n.socialRequestsSectionCount(incoming.length),
-          tone: SectionHeadingTone.emphasis,
+      if (incoming.isNotEmpty)
+        ButleryListSection(
+          title: l10n.socialRequestsSectionCount(incoming.length),
+          rows: [
+            for (final request in incoming)
+              FriendRequestCard.buildIncomingCard(
+                context,
+                request,
+                _vm,
+                false,
+                (_) {},
+              ),
+          ],
         ),
-        for (final request in incoming) ...[
-          FriendRequestCard.buildIncomingCard(
-            context,
-            request,
-            _vm,
-            false,
-            (_) {},
-          ),
-          const ButleryDivider(),
-        ],
-      ],
       ButleryListSection(
         rows: [
           if (sentCount > 0)
@@ -140,7 +136,6 @@ class _FriendsTabBodyState extends State<FriendsTabBody> {
       const SizedBox(height: AppDimensions.space16),
       SectionHeading(
         l10n.socialFindNewPeople,
-        tone: SectionHeadingTone.emphasis,
       ),
       const SizedBox(height: AppDimensions.space8),
       if (_vm.isSearching)

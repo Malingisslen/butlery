@@ -716,8 +716,8 @@ void main() {
           await tester.pumpAndSettle();
 
           // Before tapping: the cell shows an EMPTY checkbox.
-          expect(find.byIcon(ButleryIcons.square), findsOneWidget);
-          expect(find.byIcon(ButleryIcons.checkSquare), findsNothing);
+          expect(find.byIcon(ButleryIcons.circle), findsOneWidget);
+          expect(find.byIcon(ButleryIcons.circleCheck), findsNothing);
 
           // Tap the assigned cell (its title surfaces the recipe).
           await tester.tap(find.text('Pasta'));
@@ -726,8 +726,8 @@ void main() {
           // The entry is now selected: filled checkbox, VM agrees, count is 1.
           expect(vm.isSelected('mon-m'), isTrue);
           expect(vm.selectedCount, 1);
-          expect(find.byIcon(ButleryIcons.checkSquare), findsOneWidget);
-          expect(find.byIcon(ButleryIcons.square), findsNothing);
+          expect(find.byIcon(ButleryIcons.circleCheck), findsOneWidget);
+          expect(find.byIcon(ButleryIcons.circle), findsNothing);
           expect(pushed, isNull);
           expect(find.text('RECIPE PAGE'), findsNothing);
         },

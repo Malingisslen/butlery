@@ -1,5 +1,7 @@
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/list/butlery_list.dart';
+import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
@@ -13,7 +15,6 @@ import 'package:butlery/models/notification_history_entry.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
-import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_disc.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
 import 'package:butlery/viewmodels/notifications_viewmodel.dart';
@@ -24,7 +25,6 @@ import 'package:butlery/widgets/common/layout/tinted_note.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
-import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 
 /// In-app notification inbox showing notification history.
 class NotificationsView extends StatelessWidget {
@@ -149,7 +149,7 @@ class _NotificationsContentState extends State<_NotificationsContent> {
 
   /// Entries are newest first, so a heading goes where the day class changes:
   /// today, then everything earlier.
-  List<Object> _groupByDay(
+  List<(String, List<NotificationHistoryEntry>)> _groupByDay(
     BuildContext context,
     List<NotificationHistoryEntry> entries,
   ) {
@@ -162,17 +162,17 @@ class _NotificationsContentState extends State<_NotificationsContent> {
           local.day == now.day;
     }
 
-    final items = <Object>[];
+    final days = <(String, List<NotificationHistoryEntry>)>[];
     bool? lastToday;
     for (final e in entries) {
       final today = isToday(e.sentAt);
       if (today != lastToday) {
-        items.add(today ? l10n.dateToday : l10n.notificationsEarlier);
+        days.add((today ? l10n.dateToday : l10n.notificationsEarlier, []));
         lastToday = today;
       }
-      items.add(e);
+      days.last.$2.add(e);
     }
-    return items;
+    return days;
   }
 
   /// One row; a swipe to the left takes it away with Ångra, as the bulk
@@ -237,7 +237,7 @@ class _NotificationsContentState extends State<_NotificationsContent> {
       return StateWidget.noNotifications();
     }
 
-    final items = _groupByDay(context, vm.entries);
+    final days = _groupByDay(context, vm.entries);
     return RefreshIndicator(
       onRefresh: vm.refresh,
       child: NotificationListener<ScrollNotification>(
@@ -250,13 +250,13 @@ class _NotificationsContentState extends State<_NotificationsContent> {
         },
         child: ListView.builder(
           padding: const EdgeInsets.only(bottom: AppDimensions.space24),
-          // The band first, then the day headings and one row per entry, and
-          // the next page's plate line while it loads.
-          itemCount: 1 + items.length + (vm.isLoadingMore ? 1 : 0),
+          // The band first, then one card per day, and the next page's plate
+          // line while it loads.
+          itemCount: 1 + days.length + (vm.isLoadingMore ? 1 : 0),
           itemBuilder: (context, index) {
             if (index == 0) return _MarkAllReadBand(vm: vm);
             final itemIndex = index - 1;
-            if (itemIndex >= items.length) {
+            if (itemIndex >= days.length) {
               // Loading the next page: the plate line with what is fetched.
               return Padding(
                 padding: const EdgeInsets.all(AppDimensions.space16),
@@ -267,16 +267,19 @@ class _NotificationsContentState extends State<_NotificationsContent> {
                 ),
               );
             }
-            final item = items[itemIndex];
-            if (item is String) return _DayHeading(item);
-            final entry = item as NotificationHistoryEntry;
-            return Column(
-              key: ValueKey(entry.id),
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _buildSwipeRow(context, vm, entry),
-                const ButleryDivider(spacing: 1),
-              ],
+            final (title, entries) = days[itemIndex];
+            return Padding(
+              padding: ButleryPageBody.margin(context),
+              child: ButleryListSection(
+                title: title,
+                rows: [
+                  for (final entry in entries)
+                    ButleryFullBleed(
+                      key: ValueKey(entry.id),
+                      child: _buildSwipeRow(context, vm, entry),
+                    ),
+                ],
+              ),
             );
           },
         ),
@@ -334,24 +337,6 @@ class _MarkAllReadBand extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// "I dag" / "Tidigare" above the rows of that day.
-class _DayHeading extends StatelessWidget {
-  const _DayHeading(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: ButleryPageBody.margin(
-        context,
-        top: AppDimensions.space16,
-      ).copyWith(bottom: AppDimensions.space4),
-      child: SectionHeading(text, tone: SectionHeadingTone.emphasis),
     );
   }
 }

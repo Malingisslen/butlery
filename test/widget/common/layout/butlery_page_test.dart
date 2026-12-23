@@ -162,47 +162,17 @@ void main() {
       expect(find.byType(ButleryBottomNavigation), findsNothing);
     });
 
-    testWidgets(
-      'an undersida draws the rule under the bar unless told not to',
-      (
-        tester,
-      ) async {
-        await pushPage(
-          tester,
-          const ButleryPage.undersida(
-            title: 'Ljus',
-            body: SizedBox(),
-          ),
-        );
-        expect(
-          find.byKey(const ValueKey('butleryTopBar.accentRule')),
-          findsOneWidget,
-        );
-
-        await pushPage(
-          tester,
-          const ButleryPage.undersida(
-            title: 'Ljus',
-            ruleUnderBar: false,
-            body: SizedBox(),
-          ),
-        );
+    testWidgets('neither pattern draws a line under its bar', (tester) async {
+      for (final page in const [
+        ButleryPage.undersida(title: 'Ljus', body: SizedBox()),
+        ButleryPage.rot(title: 'Rot', body: SizedBox()),
+      ]) {
+        await pushPage(tester, page);
         expect(
           find.byKey(const ValueKey('butleryTopBar.accentRule')),
           findsNothing,
         );
-      },
-    );
-
-    testWidgets('a root page draws no rule under its bar', (tester) async {
-      await pushPage(
-        tester,
-        const ButleryPage.rot(title: 'Rot', body: SizedBox()),
-      );
-      expect(
-        find.byKey(const ValueKey('butleryTopBar.accentRule')),
-        findsNothing,
-      );
+      }
     });
 
     testWidgets('undersida without backTo keeps the plain Back name', (

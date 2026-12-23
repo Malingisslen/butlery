@@ -4,6 +4,7 @@
 // always one tap away on the recipe whatever this is set to.
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
@@ -13,7 +14,7 @@ import 'package:butlery/widgets/common/list/butlery_list.dart';
 /// Settings toggle: the nutrition strip on recipes (default off).
 ///
 /// Public so widget tests can render it.
-class NutritionStripTile extends StatefulWidget {
+class NutritionStripTile extends StatefulWidget with ButleryFullBleedRow {
   const NutritionStripTile({super.key});
 
   @override

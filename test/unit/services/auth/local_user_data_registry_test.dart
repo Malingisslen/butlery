@@ -11,6 +11,8 @@ import 'package:butlery/services/menu/lunchbox_days_store.dart';
 import 'package:butlery/services/menu/week_wish_store.dart';
 import 'package:butlery/services/offline/deleted_source_texts_store.dart';
 import 'package:butlery/services/offline/recipe_comment_seen_store.dart';
+import 'package:butlery/services/notifications/push_token_ownership.dart';
+import 'package:butlery/services/persistence/account_pref_keys.dart';
 import 'package:butlery/services/notifications/reminder_settings_store.dart';
 import 'package:butlery/services/menu/seen_changes_store.dart';
 import 'package:butlery/services/menu/week_review/week_review_store.dart';
@@ -57,6 +59,79 @@ void main() {
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getKeys(), {'unrelated_setting'});
+  });
+
+  group('values kept per account', () {
+    // Written out, not read from the list under test: a key that falls off
+    // that list must leave something behind here.
+    const health = [
+      'butlery_recipe_allergen_filters',
+      'butlery_recipe_dietary_filters',
+    ];
+    const bases = [
+      ...health,
+      'butlery_search_history',
+      'butlery_recipe_time_filters',
+      'butlery_recipe_mealtype_filters',
+      'butlery_recipe_rating_filters',
+      'butlery_recipe_personaltag_filters',
+      'butlery_recipe_excluded_personaltag_filters',
+      'butlery_recipe_favorites_only',
+      'butlery_recipe_list_scroll_offset',
+      'menu_shopping_last_options',
+      'butlery_onboarding_banner_dismissed',
+      'butlery_onboarding_welcome_dismissed',
+      'sessions_revoked_checked_signin_ms_v1',
+    ];
+    const revokedNoticeSeen = 'sessions_revoked_seen_ms_v1_alice';
+
+    Set<String> keysFor(Iterable<String> bases) => {
+      for (final base in bases) ...[base, '${base}_alice', '${base}_bob'],
+    };
+
+    setUp(
+      () => SharedPreferences.setMockInitialValues({
+        for (final key in keysFor(bases)) key: 'x',
+        PushTokenOwnership.ownerKey: 'alice',
+        revokedNoticeSeen: 1,
+      }),
+    );
+
+    test('the list of keys to clear is the one written out here', () {
+      expect(AccountPrefKeys.clearedOnExplicitSignOut.toSet(), bases.toSet());
+    });
+
+    test('an explicit sign-out removes every account\'s and the old un-keyed '
+        'ones, but not whose push token the phone holds or that a notice was '
+        'read', () async {
+      await LocalUserDataRegistry.clearDrafts(
+        userId: 'alice',
+        reason: DeviceCleanupReason.explicitSignOut,
+      );
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getKeys(), {
+        PushTokenOwnership.ownerKey,
+        revokedNoticeSeen,
+      });
+    });
+
+    test(
+      'an automatic sign-out removes only the allergen and diet filters',
+      () async {
+        await LocalUserDataRegistry.clearDrafts(
+          userId: 'alice',
+          reason: DeviceCleanupReason.automaticSignOut,
+        );
+
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getKeys(), {
+          ...keysFor(bases).difference(keysFor(health)),
+          PushTokenOwnership.ownerKey,
+          revokedNoticeSeen,
+        });
+      },
+    );
   });
 
   test('the deleted-texts list goes on an explicit sign-out, not an automatic '

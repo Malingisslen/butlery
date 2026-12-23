@@ -265,22 +265,22 @@ void main() {
           )
           .color!;
 
-      testWidgets('the edge is 1 px border.control, the same at focus', (
+      // Malin 2026-12-22: filled, no edge while the field can be used.
+      testWidgets('surface.raised fill and no edge, the same at focus', (
         tester,
       ) async {
         await pump(tester, const ButlerySearchBox());
         final d = decoration(tester);
         for (final border in [d.enabledBorder, d.focusedBorder]) {
           final b = border! as OutlineInputBorder;
-          expect(b.borderSide.color, cs.outline);
-          expect(b.borderSide.width, AppDimensions.borderWidthStandard);
+          expect(b.borderSide, BorderSide.none);
           expect(
             b.borderRadius,
             BorderRadius.circular(AppDimensions.radiusControl),
           );
         }
-        expect(d.filled, isNull);
-        expect(d.fillColor, isNull);
+        expect(d.filled, isTrue);
+        expect(d.fillColor, cs.surfaceContainerHighest);
       });
 
       testWidgets('the search glyph darkens at focus', (tester) async {

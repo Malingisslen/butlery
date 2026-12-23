@@ -2,6 +2,7 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:butlery/services/persistence_service.dart';
 import 'package:butlery/viewmodels/recipe_list_viewmodel.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/search_service.dart';
@@ -2178,6 +2179,28 @@ void main() {
           expect(notificationCount, equals(6));
         });
       });
+    });
+
+    test('search history is the account\'s that searched', () async {
+      SharedPreferences.setMockInitialValues({});
+      var uid = 'a';
+      TestServiceLocator.registerMock<PersistenceService>(
+        PersistenceService(currentUserId: () => uid),
+      );
+      // Primed here so the save inside the fake zone does not wait on it.
+      await SharedPreferences.getInstance();
+      fakeAsync((async) {
+        viewModel.updateSearch('pannkakor');
+        async.elapse(const Duration(milliseconds: 300));
+      });
+
+      uid = 'b';
+      await viewModel.loadSearchHistory();
+      expect(viewModel.searchHistory, isEmpty);
+
+      uid = 'a';
+      await viewModel.loadSearchHistory();
+      expect(viewModel.searchHistory, ['pannkakor']);
     });
   });
 }

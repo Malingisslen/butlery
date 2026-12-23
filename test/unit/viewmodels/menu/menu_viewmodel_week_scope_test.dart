@@ -47,6 +47,9 @@ class _ScopedMenuService extends Mock implements MenuService {
   String mealAskedFor = 'middag';
 
   @override
+  Set<String>? lastRuleDishIds = const {};
+
+  @override
   Future<Map<String, List<Recipe>>> generateMenuFromPrompt(
     String input,
     List<Recipe> allRecipes, {
@@ -242,6 +245,20 @@ void main() {
       final why = vm.partialOutcome!.why!;
       expect((why.unsafe, why.offWish, why.inWeek), (2, 1, 1));
     });
+
+    test(
+      'a fixed day\'s dish does not hide that the wish came up short',
+      () async {
+        final pancakes = _dinner('pancakes');
+        library([soup, stew, pancakes]);
+        menuService.lastRuleDishIds = {'pancakes'};
+
+        await generate(_fill, [soup, stew, pancakes]);
+
+        expect(vm.partialOutcome!.found, 2);
+        expect(vm.partialOutcome!.why, isNotNull);
+      },
+    );
 
     test('stays silent while another dish would have fitted', () async {
       await generate(_fill, [soup]);

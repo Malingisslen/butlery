@@ -515,7 +515,12 @@ class CodeLexiconProvider implements LexiconProvider {
     'en av': 'varav',
     'två av': 'varav',
     'tre av': 'varav',
-    'minst': 'soft',
+    // Not subdivisions to the clause reader, which asks parser_utils what they
+    // mean; here they end a list of things left out ("utan nötter, helst
+    // pasta").
+    'minst': 'floor',
+    'åtminstone': 'floor',
+    'atminstone': 'floor',
     'helst': 'soft',
     'gärna': 'soft',
     'garna': 'soft',

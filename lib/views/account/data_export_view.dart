@@ -21,7 +21,7 @@ import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
-import 'package:butlery/widgets/common/cards/styled_card.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 
 /// GDPR Article 20 - Right to Data Portability UI
@@ -112,7 +112,7 @@ class DataExportView extends StatelessWidget {
   Widget _buildLoadingState(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
 
-    return StyledCard(
+    return ButleryCardSurface(
       padding: const EdgeInsets.all(AppDimensions.space24),
       // The export button above carries the plate line and the busy
       // label; this card only says how long it may take.
@@ -189,7 +189,7 @@ class DataExportView extends StatelessWidget {
       ],
     };
 
-    return StyledCard(
+    return ButleryCardSurface(
       key: ValueKey('dataExport.error.${failure.name}'),
       padding: const EdgeInsets.all(AppDimensions.space16),
       child: Column(
@@ -244,7 +244,7 @@ class DataExportView extends StatelessWidget {
     final warning = AppModeColors.textWarning(Theme.of(context).brightness);
     return Padding(
       padding: const EdgeInsets.only(top: AppDimensions.space16),
-      child: StyledCard(
+      child: ButleryCardSurface(
         padding: const EdgeInsets.all(AppDimensions.space16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -2,6 +2,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/trash_item.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -17,7 +18,7 @@ import 'package:butlery/widgets/common/recipe_thumbnail.dart';
 /// One trashed recipe as a list row: its picture, its title and the days it
 /// has left, with a restore button at the end. The row's text already says
 /// the days; the warning mark only adds urgency.
-class TrashRow extends StatelessWidget {
+class TrashRow extends StatelessWidget with ButleryFullBleedRow {
   const TrashRow({
     required this.item,
     required this.onTap,

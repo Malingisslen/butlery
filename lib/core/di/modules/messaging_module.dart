@@ -48,6 +48,7 @@ import 'package:firebase_database/firebase_database.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
 import 'package:butlery/services/notifications/notification_permission_service.dart';
 import 'package:butlery/services/notifications/fcm_service.dart';
+import 'package:butlery/services/notifications/push_token_ownership.dart';
 import 'package:butlery/services/account/consent_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/permission_service.dart';
@@ -101,6 +102,7 @@ class MessagingModule implements DIModule {
     NotificationService,
     NotificationPermissionService,
     FCMService,
+    PushTokenOwnership,
   ];
 
   @override
@@ -159,10 +161,10 @@ class MessagingModule implements DIModule {
         notificationsRepository: appScope<NotificationsRepository>(),
         authRepository: appScope<AuthRepository>(),
         historyRepository: appScope<NotificationHistoryRepository>(),
-        batchRepository: appScope<NotificationBatchRepository>(),
         deviceRepository: appScope<DeviceRepository>(),
         analyticsRepository: appScope<NotificationAnalyticsRepository>(),
         fcmService: appScope<FCMService>(),
+        tokenOwnership: appScope<PushTokenOwnership>(),
         getConsentService: () => container.isRegistered<ConsentService>()
             ? container<ConsentService>()
             : null,
@@ -243,11 +245,17 @@ class MessagingModule implements DIModule {
         () => NotificationPermissionService(),
       );
 
+      // App-scoped: it settles what one account left when the next signs in.
+      container.registerLazySingleton<PushTokenOwnership>(
+        () => PushTokenOwnership(),
+      );
+
       // BUT-782: FCMService is app-scoped (Firebase Messaging singleton +
       // notification channels are app-level). User-scoped callbacks +
       // ConsentService are passed via initialize() from NotificationService.
       container.registerLazySingleton<FCMService>(
         () => FCMService(
+          tokenOwnership: container<PushTokenOwnership>(),
           getUserService: () => container.isRegistered<UserService>()
               ? container<UserService>()
               : null,

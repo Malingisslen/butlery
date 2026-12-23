@@ -469,7 +469,6 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
                           children: [
                             ButleryCheckboxMark(
                               checked: isChecked,
-                              round: true,
                             ),
                             const SizedBox(width: AppDimensions.space12),
                             if (stacked)

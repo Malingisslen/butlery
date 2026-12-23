@@ -60,7 +60,14 @@ class MenuShoppingListGenerator extends BaseService {
   MenuShoppingListGenerator({
     required MenuShoppingLinks links,
     SharedPreferences? preferences,
-  }) : this._(links, MenuShoppingOptionsMemory(preferences), preferences);
+  }) : this._(
+         links,
+         MenuShoppingOptionsMemory(
+           preferences,
+           () => links.auth().currentUserId,
+         ),
+         preferences,
+       );
 
   MenuShoppingListGenerator._(
     MenuShoppingLinks links,

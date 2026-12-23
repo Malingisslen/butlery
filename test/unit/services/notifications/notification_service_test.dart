@@ -1,7 +1,7 @@
 /// Unit tests for NotificationService coordinator
 ///
-/// Tests the facade that delegates to 6 specialized managers:
-/// content, preferences, offline, batch, FCM token, analytics.
+/// Tests the facade that delegates to its specialized managers:
+/// content, preferences, offline, FCM token, analytics.
 library;
 
 import 'dart:async';
@@ -17,10 +17,10 @@ import 'package:butlery/services/notifications/modules/fcm_token_manager.dart';
 import 'package:butlery/services/notifications/fcm_service.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
 import 'package:butlery/services/notifications/notification_types.dart';
+import 'package:butlery/services/notifications/push_token_ownership.dart';
 import 'package:butlery/repositories/interfaces/notifications_repository.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/notification_history_repository.dart';
-import 'package:butlery/repositories/interfaces/notification_batch_repository.dart';
 import 'package:butlery/repositories/interfaces/device_repository.dart';
 import 'package:butlery/repositories/interfaces/notification_analytics_repository.dart';
 
@@ -38,9 +38,9 @@ class _MockAuthRepo extends Mock implements AuthRepository {
 
 class _MockFcm extends Mock implements FCMService {}
 
-class _MockHistoryRepo extends Mock implements NotificationHistoryRepository {}
+class _MockOwnership extends Mock implements PushTokenOwnership {}
 
-class _MockBatchRepo extends Mock implements NotificationBatchRepository {}
+class _MockHistoryRepo extends Mock implements NotificationHistoryRepository {}
 
 class _MockDeviceRepo extends Mock implements DeviceRepository {}
 
@@ -88,8 +88,8 @@ void main() {
     late MockNotificationsRepository mockNotificationsRepo;
     late _MockAuthRepo mockAuthRepo;
     late _MockHistoryRepo mockHistoryRepo;
-    late _MockBatchRepo mockBatchRepo;
     late _MockDeviceRepo mockDeviceRepo;
+    late _MockOwnership ownership;
 
     setUpAll(() async {
       await BaseUnitTest.setupUnit();
@@ -101,14 +101,16 @@ void main() {
       registerFallbackValue(NotificationCategory.social);
       registerFallbackValue(NotificationType.immediate);
       registerFallbackValue(DateTime.now());
+      registerFallbackValue(<Map<String, dynamic>>[]);
     });
 
     setUp(() {
       mockNotificationsRepo = MockNotificationsRepository();
       mockAuthRepo = _MockAuthRepo();
       mockHistoryRepo = _MockHistoryRepo();
-      mockBatchRepo = _MockBatchRepo();
       mockDeviceRepo = _MockDeviceRepo();
+      ownership = _MockOwnership();
+      when(() => ownership.settleFor(any())).thenAnswer((_) async => true);
 
       // Stub notifications repository
       when(
@@ -119,17 +121,6 @@ void main() {
       ).thenAnswer((_) async {});
 
       // Stub history repository
-      when(
-        () => mockHistoryRepo.wasNotificationSent(any()),
-      ).thenAnswer((_) async => false);
-      when(
-        () => mockHistoryRepo.recordNotification(
-          notificationId: any(named: 'notificationId'),
-          category: any(named: 'category'),
-          type: any(named: 'type'),
-          data: any(named: 'data'),
-        ),
-      ).thenAnswer((_) async {});
       when(
         () => mockHistoryRepo.markNotificationDelivered(any()),
       ).thenAnswer((_) async {});
@@ -153,10 +144,10 @@ void main() {
         notificationsRepository: mockNotificationsRepo,
         authRepository: mockAuthRepo,
         historyRepository: mockHistoryRepo,
-        batchRepository: mockBatchRepo,
         deviceRepository: mockDeviceRepo,
         analyticsRepository: _MockAnalyticsRepo(),
         fcmService: _MockFcm(),
+        tokenOwnership: ownership,
         getConsentService: () => null,
       );
     });
@@ -214,67 +205,155 @@ void main() {
         );
       });
 
+      /// The server answers each call with the id of the row it wrote in the
+      /// recipient's list, or without one.
+      ({
+        NotificationService service,
+        List<Map<String, dynamic>> calls,
+        List<Map<String, dynamic>> recorded,
+      })
+      buildSending({
+        String? Function(String target)? rowId,
+        Set<String> refused = const {},
+      }) {
+        final callable = _MockCallable();
+        final functions = _MockFunctions();
+        when(
+          () => functions.httpsCallable('sendNotification'),
+        ).thenReturn(callable);
+        final calls = <Map<String, dynamic>>[];
+        when(() => callable.call<Map<String, dynamic>>(any())).thenAnswer((
+          call,
+        ) async {
+          final request = Map<String, dynamic>.from(
+            call.positionalArguments.single as Map,
+          );
+          calls.add(request);
+          final target = request['targetUserId'] as String;
+          if (refused.contains(target)) {
+            throw FirebaseFunctionsException(
+              code: 'permission-denied',
+              message: 'refused',
+            );
+          }
+          final result = _MockResult();
+          final id = rowId?.call(target);
+          when(
+            () => result.data,
+          ).thenReturn({'successCount': 1, 'notificationId': ?id});
+          return result;
+        });
+        final recorded = <Map<String, dynamic>>[];
+        final analytics = _MockAnalyticsRepo();
+        when(() => analytics.addDeliveryEvents(any())).thenAnswer((call) async {
+          recorded.addAll(
+            call.positionalArguments.single as List<Map<String, dynamic>>,
+          );
+        });
+        final fcm = _MockFcm();
+        when(fcm.unbindUser).thenAnswer((_) async {});
+        final sending = NotificationService(
+          notificationsRepository: mockNotificationsRepo,
+          authRepository: mockAuthRepo,
+          historyRepository: mockHistoryRepo,
+          deviceRepository: mockDeviceRepo,
+          analyticsRepository: analytics,
+          fcmService: fcm,
+          tokenOwnership: ownership,
+          getConsentService: () => null,
+          functions: functions,
+        );
+        return (service: sending, calls: calls, recorded: recorded);
+      }
+
+      final strategy = NotificationStrategy(
+        notificationType: 'test',
+        destination: NotificationDestination(NotificationRoutes.home),
+        type: NotificationType.immediate,
+        priority: NotificationPriority.medium,
+        category: NotificationCategory.messaging,
+      );
+
+      // Analytics events are buffered; a sign-out writes them.
+      Future<void> send(
+        NotificationService sending,
+        List<String> targets,
+      ) async {
+        await sending.sendImmediateNotification(
+          targetUserIds: targets,
+          strategy: strategy,
+          variables: {'title': 'Test', 'body': 'Hej'},
+        );
+        await sending.resetForLogout();
+      }
+
+      test('analytics uses the row id the server answered with', () async {
+        final sut = buildSending(rowId: (target) => 'row-of-$target');
+
+        await send(sut.service, ['friend-1', 'friend-2']);
+
+        expect(sut.recorded.map((e) => e['notificationId']), [
+          'row-of-friend-1',
+          'row-of-friend-2',
+        ]);
+        // The app no longer picks an id of its own for the push.
+        expect(
+          sut.calls.map(
+            (c) => (c['data'] as Map).containsKey('notificationId'),
+          ),
+          [false, false],
+        );
+      });
+
+      test('no row written means no analytics event', () async {
+        final sut = buildSending(
+          rowId: (target) => target == 'friend-1' ? null : 'row-of-$target',
+        );
+
+        await send(sut.service, ['friend-1', 'friend-2']);
+
+        expect(sut.calls, hasLength(2));
+        expect(sut.recorded.map((e) => e['targetUserId']), ['friend-2']);
+      });
+
       test(
         'one refused recipient does not stop the push to the rest',
         () async {
-          final callable = _MockCallable();
-          final functions = _MockFunctions();
-          when(
-            () => functions.httpsCallable('sendNotification'),
-          ).thenReturn(callable);
-          final result = _MockResult();
-          when(() => result.data).thenReturn({'successCount': 1});
-          final sentTo = <String>[];
-          when(() => callable.call<Map<String, dynamic>>(any())).thenAnswer((
-            call,
-          ) async {
-            final target =
-                (call.positionalArguments.single as Map)['targetUserId']
-                    as String;
-            if (target == 'not-a-friend') {
-              throw FirebaseFunctionsException(
-                code: 'permission-denied',
-                message: 'refused',
-              );
-            }
-            sentTo.add(target);
-            return result;
-          });
-          final analytics = _MockAnalyticsRepo();
-          final groupService = NotificationService(
-            notificationsRepository: mockNotificationsRepo,
-            authRepository: mockAuthRepo,
-            historyRepository: mockHistoryRepo,
-            batchRepository: mockBatchRepo,
-            deviceRepository: mockDeviceRepo,
-            analyticsRepository: analytics,
-            fcmService: _MockFcm(),
-            getConsentService: () => null,
-            functions: functions,
+          final sut = buildSending(
+            rowId: (target) => 'row-of-$target',
+            refused: {'not-a-friend'},
           );
 
-          await groupService.sendImmediateNotification(
-            targetUserIds: ['friend-1', 'not-a-friend', 'friend-2'],
-            strategy: NotificationStrategy(
-              notificationType: 'test',
-              destination: NotificationDestination(NotificationRoutes.home),
-              // Not held back by quiet hours, which read the real clock.
-              type: NotificationType.immediate,
-              priority: NotificationPriority.medium,
-              category: NotificationCategory.messaging,
-            ),
-            variables: {'title': 'Test', 'body': 'Hej'},
+          await send(sut.service, ['friend-1', 'not-a-friend', 'friend-2']);
+
+          expect(sut.calls.map((c) => c['targetUserId']), [
+            'friend-1',
+            'not-a-friend',
+            'friend-2',
+          ]);
+          expect(sut.recorded.map((e) => e['targetUserId']), [
+            'friend-1',
+            'friend-2',
+          ]);
+        },
+      );
+
+      test(
+        'a batchable notification calls the server once per recipient',
+        () async {
+          final sut = buildSending();
+
+          await sut.service.sendBatchableNotification(
+            targetUserIds: ['friend-1', 'friend-2', 'friend-3'],
+            strategy: NotificationStrategy.recipeComment,
+            variables: {'userName': 'Anna', 'recipeTitle': 'Soppa'},
           );
 
-          expect(sentTo, ['friend-1', 'friend-2']);
-          verify(
-            () => mockHistoryRepo.recordNotification(
-              notificationId: any(named: 'notificationId'),
-              category: any(named: 'category'),
-              type: any(named: 'type'),
-              data: any(named: 'data'),
-            ),
-          ).called(2);
+          expect(sut.calls.map((c) => c['targetUserId']), [
+            'friend-1',
+            'friend-2',
+            'friend-3',
+          ]);
         },
       );
 
@@ -298,56 +377,12 @@ void main() {
       });
     });
 
-    group('Batchable Notifications', () {
-      test('should queue batchable notification', () async {
-        final strategy = NotificationStrategy(
-          notificationType: 'test',
-          destination: NotificationDestination(NotificationRoutes.home),
-          type: NotificationType.batchable,
-          priority: NotificationPriority.low,
-          category: NotificationCategory.social,
-        );
-
-        await expectLater(
-          service.sendBatchableNotification(
-            targetUserIds: ['user-1'],
-            strategy: strategy,
-            variables: {'count': '5'},
-          ),
-          completes,
-        );
-      });
-    });
-
     group('Silent Notifications', () {
       test('should send silent notification', () async {
         await expectLater(
           service.sendSilentNotification(
             targetUserIds: ['user-1'],
             data: {'type': 'sync', 'recipeId': 'r1'},
-          ),
-          completes,
-        );
-      });
-    });
-
-    group('Digest Notifications', () {
-      test('should send digest notification', () async {
-        final strategy = NotificationStrategy(
-          notificationType: 'test',
-          destination: NotificationDestination(NotificationRoutes.home),
-          type: NotificationType.digest,
-          priority: NotificationPriority.low,
-          category: NotificationCategory.social,
-        );
-
-        await expectLater(
-          service.sendDigestNotification(
-            targetUserId: 'user-1',
-            strategy: strategy,
-            activityList: [
-              {'type': 'like', 'count': '3'},
-            ],
           ),
           completes,
         );
@@ -369,11 +404,6 @@ void main() {
 
       test('should get offline queue stats', () {
         final stats = service.getOfflineQueueStats();
-        expect(stats, isA<Map<String, dynamic>>());
-      });
-
-      test('should get batch stats', () {
-        final stats = service.getBatchStats();
         expect(stats, isA<Map<String, dynamic>>());
       });
 
@@ -407,10 +437,10 @@ void main() {
             notificationsRepository: mockNotificationsRepo,
             authRepository: mockAuthRepo,
             historyRepository: mockHistoryRepo,
-            batchRepository: mockBatchRepo,
             deviceRepository: mockDeviceRepo,
             analyticsRepository: _MockAnalyticsRepo(),
             fcmService: fcm,
+            tokenOwnership: ownership,
             getConsentService: () => consent,
             createTokenManager: (_) => tokenManager,
           );
@@ -438,6 +468,44 @@ void main() {
             consentService: any(named: 'consentService'),
           ),
         ).thenAnswer((_) async {});
+        when(() => fcm.unbindUser()).thenAnswer((_) async {});
+        when(() => tokenManager.cleanup()).thenAnswer((_) async {});
+      });
+
+      test('the previous account\'s token is settled before FCM starts, also '
+          'without push consent', () async {
+        final service = buildWith(_FakeConsent(false));
+
+        await service.initialize();
+
+        verifyInOrder([
+          () => ownership.settleFor('test-user-123'),
+          () => fcm.initialize(
+            onMessageReceived: any(named: 'onMessageReceived'),
+            onMessageOpenedApp: any(named: 'onMessageOpenedApp'),
+            consentService: any(named: 'consentService'),
+          ),
+        ]);
+      });
+
+      test('sign-out unbinds FCM even when nothing was ever started', () async {
+        final service = buildWith(_FakeConsent(false));
+
+        await service.resetForLogout();
+
+        verify(() => fcm.unbindUser()).called(1);
+      });
+
+      test('sign-out unbinds FCM before the token is given up', () async {
+        final service = buildWith(_FakeConsent(true));
+        await service.initialize();
+
+        await service.resetForLogout();
+
+        verifyInOrder([
+          () => fcm.unbindUser(),
+          () => tokenManager.cleanup(),
+        ]);
       });
 
       test('without push consent the token manager never starts', () async {
@@ -493,10 +561,10 @@ void main() {
           notificationsRepository: mockNotificationsRepo,
           authRepository: mockAuthRepo,
           historyRepository: mockHistoryRepo,
-          batchRepository: mockBatchRepo,
           deviceRepository: mockDeviceRepo,
           analyticsRepository: _MockAnalyticsRepo(),
           fcmService: fcm,
+          tokenOwnership: ownership,
           getConsentService: () => consent,
           createTokenManager: (_) {
             final manager = _MockTokenManager();

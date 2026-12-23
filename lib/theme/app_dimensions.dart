@@ -34,17 +34,12 @@ class AppDimensions {
   /// control 8 — buttons, fields, trays
   /// card 12 — cards and sheets
   /// pill 999 — chips, avatars, status pills
-  /// Source: tokens.json space.radius and $radiusNote. The scale is
-  /// exhaustive: "0 · 2 · 8 · 12 · 999 plus kryssrutans 6" (specFrameRadius).
+  /// Source: tokens.json space.radius and $radiusNote.
   static const double radiusSharp = 0.0;
   static const double radiusKnob = 2.0;
   static const double radiusControl = 8.0;
   static const double radiusCard = 12.0;
   static const double radiusPill = 999.0;
-
-  /// The checkbox's locked radius. Not a step in the radius scale but
-  /// control geometry: tokens.json controls.checkbox.radius = 6 (B-37).
-  static const double checkboxRadius = 6.0;
 
   /// The focus ring: 2 px wide, drawn 3 px outside the control
   /// (tokens.json:155-160, semantic.focusRing width/offset). The colour is
@@ -770,9 +765,6 @@ class AppDimensions {
 
   /// Width of the name column in the presence overview.
   static const double presenceNameColumnWidth = 92.0;
-
-  /// Corner radius of the short accent bar in a page rule.
-  static const double ruleAccentRadius = 2.0;
 
   /// Gap between a calendar marker's icon and its count.
   static const double markerCountGap = 2.0;

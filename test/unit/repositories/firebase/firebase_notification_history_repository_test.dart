@@ -1,22 +1,12 @@
 /// Intent-Test Sprint Batch 12 — FirebaseNotificationHistoryRepository.
 ///
-/// Notification history doubles as the in-app inbox and the FCM dedup
-/// table. Bugs here have **privacy-blast-radius**: a missing `userId`
+/// Notification history is the in-app inbox; the server writes its rows. Bugs here have **privacy-blast-radius**: a missing `userId`
 /// filter lets one user see another user's notifications, an unprotected
 /// `markAllAsOpenedForUser` lets anyone clear strangers' inboxes, and a
 /// non-cascading `deleteAllByUser` is a GDPR Art.17 violation. These
 /// tests pin exactly those invariants.
 ///
 /// Behaviours covered:
-/// - recordNotification persists ALL required fields (userId, expireAt,
-///   delivered=false, opened=false, type, category, data) so dedup +
-///   inbox queries actually work.
-/// - recordNotification stamps `userId` from the **authed** user, not
-///   from any payload field — so a sender can never forge ownership.
-/// - recordNotification is idempotent under same notificationId (the
-///   dedup contract — duplicate FCM delivery must not double-write).
-/// - wasNotificationSent is true after record, false for unknown ids,
-///   and swallows errors as `false` (does not throw upward).
 /// - markNotificationDelivered/Opened mutate the right doc, leave
 ///   every other field intact, and do NOT crash on a missing doc.
 /// - getHistory filters by userId — Alice's call returns only Alice's
@@ -34,7 +24,7 @@
 /// - deleteAllByUser deletes EVERY matching doc and only those —
 ///   no orphans, no collateral. GDPR Art.17 right-to-erasure.
 /// - deleteAllByUser returns 0 (not throws) when nothing to delete.
-/// - Unauthenticated record/mark/delete operations raise typed
+/// - Unauthenticated mark/delete operations raise typed
 ///   AuthenticationException at the boundary, not silent NPE.
 library;
 
@@ -45,10 +35,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/core/utils/timestamp_provider.dart';
 import 'package:butlery/repositories/firebase/firebase_notification_history_repository.dart';
-import 'package:butlery/services/notifications/notification_types.dart';
 
 import '../../../infrastructure/mocks/production_mocks.dart';
-import '../../../test_support/failing_firestore.dart';
 
 const _alice = 'user-alice';
 const _bob = 'user-bob';
@@ -111,145 +99,6 @@ Future<void> _seed(
 }
 
 void main() {
-  group('recordNotification — persistence & ownership invariants', () {
-    /// Proves that record writes every field the dedup + inbox flows
-    /// rely on, with userId derived from auth (not payload).
-    test('persists userId from auth, plus the canonical field set', () async {
-      final firestore = FakeFirebaseFirestore();
-      final repo = _repo(firestore, authedUserId: _alice);
-
-      await repo.recordNotification(
-        notificationId: 'n1',
-        category: NotificationCategory.friends,
-        type: NotificationType.immediate,
-        data: const {'title': 'Hi', 'body': 'Body'},
-      );
-
-      final stored = await _doc(firestore, 'n1');
-      expect(stored, isNotNull);
-      expect(
-        stored!['userId'],
-        _alice,
-        reason: 'userId must come from authed user, not payload',
-      );
-      expect(stored['notificationId'], 'n1');
-      expect(stored['category'], 'friends');
-      expect(stored['type'], 'immediate');
-      expect(stored['data'], const {'title': 'Hi', 'body': 'Body'});
-      // Inbox + cleanup workflows depend on these flags + expireAt.
-      expect(stored['delivered'], isFalse);
-      expect(stored['opened'], isFalse);
-      expect(stored['sentAt'], isA<Timestamp>());
-      expect(stored['expireAt'], isA<Timestamp>());
-    });
-
-    /// Proves that even if a payload tries to inject a `userId` field
-    /// (forging ownership), the auth-derived userId wins. A bug here
-    /// is "user A creates a notification owned by user B."
-    test('payload cannot forge userId — auth wins', () async {
-      final firestore = FakeFirebaseFirestore();
-      final repo = _repo(firestore, authedUserId: _alice);
-
-      // Sneaky data payload claiming to be from Bob.
-      await repo.recordNotification(
-        notificationId: 'n-forge',
-        category: NotificationCategory.recipes,
-        type: NotificationType.immediate,
-        data: const {'userId': _bob, 'spoofed': true},
-      );
-
-      final stored = await _doc(firestore, 'n-forge');
-      expect(
-        stored!['userId'],
-        _alice,
-        reason: 'top-level userId must be the authed uid, not payload',
-      );
-      // The data map is preserved verbatim (separate field), which is
-      // fine — the security boundary is the top-level userId column.
-      expect(stored['data'], const {'userId': _bob, 'spoofed': true});
-    });
-
-    /// Proves dedup: re-recording the same notificationId overwrites
-    /// rather than appending a second doc. FCM duplicate-delivery is
-    /// common; if this regressed to `add()`, the inbox would fill with
-    /// dupes and the dedup check (`wasNotificationSent`) would be racey.
-    test(
-      'is idempotent — same notificationId never creates a second doc',
-      () async {
-        final firestore = FakeFirebaseFirestore();
-        final repo = _repo(firestore, authedUserId: _alice);
-
-        await repo.recordNotification(
-          notificationId: 'n-dup',
-          category: NotificationCategory.friends,
-          type: NotificationType.immediate,
-          data: const {'v': 1},
-        );
-        await repo.recordNotification(
-          notificationId: 'n-dup',
-          category: NotificationCategory.friends,
-          type: NotificationType.immediate,
-          data: const {'v': 2},
-        );
-
-        final all = await firestore.collection('notification_history').get();
-        expect(all.docs, hasLength(1));
-        expect(
-          all.docs.first.data()['data'],
-          const {'v': 2},
-          reason: 'second write overwrites — that is the dedup contract',
-        );
-      },
-    );
-
-    /// Proves the no-auth boundary is clean: an unauthenticated record
-    /// must NOT silently succeed (which would persist `userId: ''`),
-    /// the caller's catch in production swallows the throw, but the
-    /// throw itself must originate from `requireCurrentUserId`.
-    /// If this test regresses to "writes a doc anyway with empty
-    /// userId," that doc is invisible to every query and becomes
-    /// orphaned waste — and worse, depending on rules, could leak.
-    test('unauthenticated record leaves the collection empty', () async {
-      final firestore = FakeFirebaseFirestore();
-      final repo = _repo(firestore, authedUserId: null);
-
-      // The production code wraps in try/catch and only logs — so this
-      // does NOT throw upward. The invariant we pin is "no garbage
-      // doc was written" (the throw aborted the `set`).
-      await repo.recordNotification(
-        notificationId: 'n-unauth',
-        category: NotificationCategory.friends,
-        type: NotificationType.immediate,
-        data: const {'x': 1},
-      );
-
-      final all = await firestore.collection('notification_history').get();
-      expect(
-        all.docs,
-        isEmpty,
-        reason: 'unauthenticated write must not persist anything',
-      );
-    });
-  });
-
-  group('wasNotificationSent — dedup query', () {
-    /// Proves the dedup query returns true for previously-recorded ids.
-    test('returns true after record, false for unknown id', () async {
-      final firestore = FakeFirebaseFirestore();
-      final repo = _repo(firestore, authedUserId: _alice);
-
-      await repo.recordNotification(
-        notificationId: 'n-known',
-        category: NotificationCategory.friends,
-        type: NotificationType.immediate,
-        data: const {},
-      );
-
-      expect(await repo.wasNotificationSent('n-known'), isTrue);
-      expect(await repo.wasNotificationSent('n-missing'), isFalse);
-    });
-  });
-
   group(
     'markNotificationDelivered / markNotificationOpened — flag updates',
     () {
@@ -797,29 +646,14 @@ void main() {
     });
   });
 
-  group('permission and sent check', () {
-    test('a history row may only be created for oneself', () async {
+  group('create permission', () {
+    test('no client may create a history row, not even its own', () async {
       final repo = _repo(FakeFirebaseFirestore());
 
       expect(
         await repo.validateCreatePermission(_alice, {'userId': _alice}),
-        isTrue,
-      );
-      expect(
-        await repo.validateCreatePermission(_alice, {'userId': _bob}),
         isFalse,
       );
-    });
-
-    test('an unreadable history does not count as already sent', () async {
-      final auth = FakeAuthRepository()..setAuthState(userId: _alice);
-      final repo = FirebaseNotificationHistoryRepository(
-        firestore: FailingFirestore(),
-        authRepository: auth,
-        timestampProvider: const TestTimestampProvider(),
-      );
-
-      expect(await repo.wasNotificationSent('n1'), isFalse);
     });
   });
 }

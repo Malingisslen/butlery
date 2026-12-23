@@ -57,7 +57,6 @@ class _FeedbackFormDialogState extends State<FeedbackFormDialog> {
     return Dialog.fullscreen(
       // A modal: X, never a back arrow (pattern 4).
       child: ButleryPage.undersida(
-        ruleUnderBar: false,
         showTabBar: false,
         title: context.l10n.feedbackSendLabel,
         leading: IconButton(
