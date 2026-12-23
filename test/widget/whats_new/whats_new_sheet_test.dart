@@ -9,6 +9,7 @@ import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/whats_new/whats_new_sheet.dart';
 
 import '../../infrastructure/helpers/widget_test_app.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 
 WhatsNewItem _item(String name, {String? route}) =>
     WhatsNewItem(title: (_) => 'T $name', body: (_) => 'B $name', route: route);
@@ -58,6 +59,14 @@ void main() {
       expect(find.text('B $name'), findsOneWidget);
     }
     expect(find.text('3'), findsOneWidget);
+    // U-13: the rows stand in the sheet's white card.
+    expect(
+      find.ancestor(
+        of: find.text('T foto'),
+        matching: find.byType(ButlerySheetCard),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a single release shows a single version eyebrow', (

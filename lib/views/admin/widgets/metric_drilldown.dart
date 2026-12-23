@@ -12,6 +12,7 @@ import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 
 /// Opens the drill-down for a tapped metric row. Dispatches by [kind]; the only
 /// kind today maps an import-domain row to its underlying parse events.
@@ -116,7 +117,12 @@ class _ParseEventsSheetState extends State<_ParseEventsSheet> {
                         ),
                       ),
                     ),
-                  for (final event in page.events) _EventTile(event: event),
+                  ButlerySheetCard(
+                    margin: false,
+                    rows: [
+                      for (final event in page.events) _EventTile(event: event),
+                    ],
+                  ),
                 ],
                 const SizedBox(height: AppDimensions.space16),
               ],

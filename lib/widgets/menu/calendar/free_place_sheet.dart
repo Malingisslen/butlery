@@ -2,6 +2,7 @@
 /// of three suggestions, or go on to the lunchbox or the full recipe search.
 library;
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -197,34 +198,42 @@ class _FreePlaceSheetState extends State<FreePlaceSheet> {
               ),
             const SizedBox(height: AppDimensions.space8),
             if (_pool == null)
-              const SizedBox(height: 48, child: Center(child: PlateLine()))
-            else
-              for (final recipe in _shown)
+              const SizedBox(height: 48, child: Center(child: PlateLine())),
+            ButlerySheetCard(
+              rows: [
+                if (_pool != null)
+                  for (final recipe in _shown)
+                    ButleryItemRow(
+                      key: ValueKey('empty-cell-pick-${recipe.id}'),
+                      leading: RecipeThumb(imageUrl: recipe.primaryImageUrl),
+                      title: recipe.title,
+                      subtitle: recipe.timeMinutes == null
+                          ? null
+                          : l10n.weeklyMealSheetMinutes(recipe.timeMinutes!),
+                      onTap: () => _close(EmptyCellResult.pick(recipe)),
+                    ),
+                if (widget.showLunchbox)
+                  ButleryItemRow(
+                    leading: ButleryIcon(
+                      ButleryIcons.utensils,
+                      color: cs.secondary,
+                    ),
+                    title: l10n.weeklyMealEmptyLunchbox,
+                    onTap: () => _close(
+                      const EmptyCellResult.action(EmptyCellAction.lunchbox),
+                    ),
+                  ),
                 ButleryItemRow(
-                  key: ValueKey('empty-cell-pick-${recipe.id}'),
-                  leading: RecipeThumb(imageUrl: recipe.primaryImageUrl),
-                  title: recipe.title,
-                  subtitle: recipe.timeMinutes == null
-                      ? null
-                      : l10n.weeklyMealSheetMinutes(recipe.timeMinutes!),
-                  onTap: () => _close(EmptyCellResult.pick(recipe)),
+                  leading: ButleryIcon(
+                    ButleryIcons.search,
+                    color: cs.secondary,
+                  ),
+                  title: l10n.weeklyMealSheetSearchAll,
+                  onTap: () => _close(
+                    const EmptyCellResult.action(EmptyCellAction.search),
+                  ),
                 ),
-            if (widget.showLunchbox)
-              ButleryItemRow(
-                leading: ButleryIcon(
-                  ButleryIcons.utensils,
-                  color: cs.secondary,
-                ),
-                title: l10n.weeklyMealEmptyLunchbox,
-                onTap: () => _close(
-                  const EmptyCellResult.action(EmptyCellAction.lunchbox),
-                ),
-              ),
-            ButleryItemRow(
-              leading: ButleryIcon(ButleryIcons.search, color: cs.secondary),
-              title: l10n.weeklyMealSheetSearchAll,
-              onTap: () =>
-                  _close(const EmptyCellResult.action(EmptyCellAction.search)),
+              ],
             ),
           ],
         ),

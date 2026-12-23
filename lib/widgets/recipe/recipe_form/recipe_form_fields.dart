@@ -38,6 +38,7 @@ import 'package:butlery/widgets/recipe/recipe_form/step_merge_link.dart';
 import 'package:butlery/widgets/recipe/recipe_image_permission_notice.dart';
 import 'package:butlery/widgets/recipe/recipe_image_picker.dart';
 import 'package:butlery/widgets/recipe/related_recipes_editor.dart';
+import 'package:butlery/widgets/recipe/recipe_form/portions_field.dart';
 
 String? _hostOf(String? url) {
   final host = url == null ? null : Uri.tryParse(url.trim())?.host;
@@ -56,7 +57,8 @@ class RecipeFormFields extends StatelessWidget {
     required this.currentUserId,
     required this.titleController,
     required this.descriptionController,
-    required this.portionsController,
+    required this.titleKey,
+    required this.titleFocusNode,
     required this.timeMinutesController,
     required this.ratingController,
     required this.sourceUrlController,
@@ -81,10 +83,13 @@ class RecipeFormFields extends StatelessWidget {
   final String currentUserId;
   final TextEditingController? titleController;
   final TextEditingController? descriptionController;
-  final TextEditingController? portionsController;
   final TextEditingController? timeMinutesController;
   final TextEditingController? ratingController;
   final TextEditingController? sourceUrlController;
+
+  /// Where a save without a usable title scrolls back to.
+  final GlobalKey titleKey;
+  final FocusNode titleFocusNode;
   final GlobalKey ingredientsKey;
   final GlobalKey stepsKey;
   final GlobalKey moreDetailsKey;
@@ -154,30 +159,34 @@ class RecipeFormFields extends StatelessWidget {
             uncertainLines: viewModel.uncertainSourceLines,
           ),
         if (!showingOriginal) ...[
-          StyledInput(
-            controller: titleController,
-            label: l10n.recipeTitle,
-            textInputAction: TextInputAction.next,
-            suffixIcon: isVoice
-                ? RecipeTitleDictationButton(
-                    viewModel: viewModel,
-                    controller: titleController,
-                  )
-                : null,
-            onChanged: viewModel.setTitle,
-            showWarning: viewModel.fieldsNeedingImprovement.contains('title'),
-            validator: FormValidators.combine([
-              FormValidators.required(l10n.recipeTitle),
-              FormValidators.minLength(
-                RecipeLineLimits.titleMin,
-                l10n.recipeTitle,
-              ),
-              FormValidators.maxLength(
-                RecipeLineLimits.title,
-                l10n.recipeTitle,
-              ),
-              viewModel.state.recipeTextCheck(l10n.recipeTitle),
-            ]),
+          KeyedSubtree(
+            key: titleKey,
+            child: StyledInput(
+              focusNode: titleFocusNode,
+              controller: titleController,
+              label: l10n.recipeTitle,
+              textInputAction: TextInputAction.next,
+              suffixIcon: isVoice
+                  ? RecipeTitleDictationButton(
+                      viewModel: viewModel,
+                      controller: titleController,
+                    )
+                  : null,
+              onChanged: viewModel.setTitle,
+              showWarning: viewModel.fieldsNeedingImprovement.contains('title'),
+              validator: FormValidators.combine([
+                FormValidators.required(l10n.recipeTitle),
+                FormValidators.minLength(
+                  RecipeLineLimits.titleMin,
+                  l10n.recipeTitle,
+                ),
+                FormValidators.maxLength(
+                  RecipeLineLimits.title,
+                  l10n.recipeTitle,
+                ),
+                viewModel.state.recipeTextCheck(l10n.recipeTitle),
+              ]),
+            ),
           ),
           const SizedBox(height: AppDimensions.formBlockGap),
           if (viewModel.sourceUrl case final source?
@@ -336,14 +345,10 @@ class RecipeFormFields extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Expanded(
-        child: StyledInput(
-          controller: portionsController,
-          label: context.l10n.recipePortions,
-          keyboardType: TextInputType.number,
-          textInputAction: TextInputAction.next,
-          onChanged: (value) => viewModel.setPortions(int.tryParse(value)),
+        child: RecipeFormPortionsField(
+          portions: viewModel.portions,
+          onChanged: viewModel.setPortions,
           showWarning: viewModel.fieldsNeedingImprovement.contains('portions'),
-          validator: FormValidators.portions(),
         ),
       ),
       const SizedBox(width: AppDimensions.space12),

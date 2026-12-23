@@ -7,7 +7,6 @@
 // toggle checkbox-style and a pinned confirm button returns ALL selected
 // (day, slot) targets for the visible week in one go.
 
-import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -26,9 +25,14 @@ import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/common/layout/word_fit.dart';
 import 'package:butlery/theme/app_text_styles.dart';
-import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/dialogs/slot_spill_panel.dart';
 import 'package:clock/clock.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
+import 'package:butlery/widgets/common/layout/butlery_divider.dart';
+import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
+import 'package:butlery/widgets/common/press_fill.dart';
+
+part 'slot_picker_cell.dart';
 
 /// BUT-2153: what happens to the recipes the week cannot hold: nothing to
 /// decide, the rest from Monday of the next week, or only what fits.
@@ -103,9 +107,6 @@ class SlotPickerDialog extends StatefulWidget {
 }
 
 class _SlotPickerDialogState extends State<SlotPickerDialog> {
-  static const double _cellMinHeight =
-      AppDimensions.minTouchTarget + AppDimensions.space16;
-
   late final WeeklyMenuPlanService _planService;
   late final Recipe? Function(String recipeId) _recipeById;
   late DateTime _visibleWeekStart;
@@ -306,19 +307,36 @@ class _SlotPickerDialogState extends State<SlotPickerDialog> {
     return SingleChildScrollView(
       controller: scrollController,
       padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.layoutMargin,
-        vertical: AppDimensions.space24,
+        horizontal: AppDimensions.space8,
+        vertical: AppDimensions.space16,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final slot in MealSlot.values) ...[
-            _buildSlotRow(plan, slot),
-            const SizedBox(height: AppDimensions.space16),
-          ],
-        ],
+      // The card's own padding and the sheet's together give the cells the
+      // width they had without a card.
+      child: ButlerySheetListCard(
+        margin: false,
+        child: Padding(
+          padding: const EdgeInsets.all(AppDimensions.space8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final slot in MealSlot.values) ...[
+                if (slot != MealSlot.values.first)
+                  const ButleryDivider(spacing: AppDimensions.space24),
+                _buildSlotRow(plan, slot),
+              ],
+            ],
+          ),
+        ),
       ),
     );
+  }
+
+  // BUT-2153: the order is shown, so the result is not a guess that only
+  // shows up in the weekly menu.
+  int _spillOrder(WeeklyMenuPlan plan, DayOfWeek day, MealSlot slot) {
+    final start = _spillStart;
+    if (start == null || start.slot != slot) return -1;
+    return SlotPickerDialog.freeDaysFrom(plan, start.day, slot).indexOf(day);
   }
 
   Widget _buildSlotRow(WeeklyMenuPlan plan, MealSlot slot) {
@@ -338,7 +356,21 @@ class _SlotPickerDialogState extends State<SlotPickerDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final day in DayOfWeek.values) ...[
-                Expanded(child: _buildCell(plan, day, slot)),
+                Expanded(
+                  child: _SlotPickerCell(
+                    plan: plan,
+                    day: day,
+                    slot: slot,
+                    multiSelect: widget.multiSelect,
+                    isSelected:
+                        widget.multiSelect &&
+                        _selected.contains((day: day, slot: slot)),
+                    order: _spillOrder(plan, day, slot),
+                    recipeCount: widget.recipeTitles.length,
+                    recipeById: _recipeById,
+                    onTap: () => _selectSlot(day, slot),
+                  ),
+                ),
                 if (day != DayOfWeek.sun)
                   const SizedBox(width: AppDimensions.space4),
               ],
@@ -346,120 +378,6 @@ class _SlotPickerDialogState extends State<SlotPickerDialog> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildCell(WeeklyMenuPlan plan, DayOfWeek day, MealSlot slot) {
-    final cs = Theme.of(context).colorScheme;
-    final entries = plan.entriesAt(day, slot);
-    final isOccupied = entries.isNotEmpty;
-    final isSelected =
-        widget.multiSelect && _selected.contains((day: day, slot: slot));
-    // BUT-2153: the order is shown, so the result is not a guess that only
-    // shows up in the weekly menu.
-    final spillStart = _spillStart;
-    final order = spillStart != null && spillStart.slot == slot
-        ? SlotPickerDialog.freeDaysFrom(plan, spillStart.day, slot).indexOf(day)
-        : -1;
-    return Semantics(
-      label: context.l10n.a11ySlotPickerCell(slot.displayLabel),
-      button: true,
-      selected: widget.multiSelect ? isSelected : null,
-      child: Material(
-        type: MaterialType.transparency,
-        child: PressFill(
-          surface: (isSelected || isOccupied)
-              ? PressSurface.raised
-              : PressSurface.base,
-          child: InkWell(
-            onTap: () => _selectSlot(day, slot),
-            child: Ink(
-              decoration: BoxDecoration(
-                // Square per design language.
-                borderRadius: BorderRadius.zero,
-                color: (isSelected || isOccupied)
-                    ? cs.primaryContainer
-                    : cs.surface,
-              ),
-              // A floor, not a height: the cell grows with large text.
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: _cellMinHeight),
-                child: Container(
-                  padding: const EdgeInsets.all(AppDimensions.space4),
-                  decoration: BoxDecoration(
-                    // A chosen slot is surface.selected with a 1.5 px text.primary
-                    // border; an occupied one surface.raised with border.control.
-                    // Never a tint.
-                    // primaryContainer / onSurface / outline carry the tokens in
-                    // both schemes.
-                    border: Border.all(
-                      color: isSelected
-                          ? cs.onSurface
-                          : isOccupied
-                          ? cs.outline
-                          : cs.outlineVariant,
-                      width: isSelected
-                          ? AppDimensions.borderWidthOutlinedEdge
-                          : AppDimensions.borderWidthStandard,
-                    ),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            // One word, scaled down to the narrow cell rather
-                            // than broken in two.
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: AlignmentDirectional.centerStart,
-                              child: Text(
-                                day.displayLabel,
-                                style: AppTextStyles.labelSmall.copyWith(
-                                  color: cs.onSurfaceVariant,
-                                  letterSpacing: 1,
-                                ),
-                              ),
-                            ),
-                          ),
-                          if (widget.multiSelect)
-                            ButleryCheckboxMark(checked: isSelected),
-                        ],
-                      ),
-                      const SizedBox(height: AppDimensions.space4),
-                      Expanded(
-                        child: isOccupied
-                            ? Text(
-                                entries.first.titleFor(
-                                  _recipeById(entries.first.recipeId),
-                                ),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextStyles.labelSmall,
-                              )
-                            : order >= 0 && order < widget.recipeTitles.length
-                            ? Text(
-                                '${order + 1}',
-                                style: AppTextStyles.titleMedium,
-                              )
-                            : widget.multiSelect
-                            ? const SizedBox.shrink()
-                            : ButleryIcon(
-                                ButleryIcons.plus,
-                                size: AppDimensions.iconSize18,
-                                color: cs.onSurfaceVariant,
-                              ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 

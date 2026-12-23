@@ -15,6 +15,7 @@ import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 
 sealed class OvrigtSheetResult {
   const OvrigtSheetResult();
@@ -61,39 +62,51 @@ Future<OvrigtSheetResult?> showOvrigtSheet(
               ),
               const SizedBox(height: AppDimensions.space12),
               Flexible(
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  itemCount: entries.length,
-                  separatorBuilder: (_, _) => const ButleryDivider(),
-                  itemBuilder: (_, i) => Semantics(
-                    button: true,
-                    label: sheetContext.l10n.a11yMenuPlanRecipeOpen,
-                    child: Material(
-                      type: MaterialType.transparency,
-                      child: PressFill(
-                        surface: PressSurface.base,
-                        child: InkWell(
-                          onTap: () => Navigator.pop(
-                            sheetContext,
-                            OvrigtPickDish(entries[i]),
-                          ),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              minHeight: AppDimensions.minTouchTarget,
+                child: ButlerySheetListCard(
+                  margin: false,
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    padding: EdgeInsets.zero,
+                    itemCount: entries.length,
+                    separatorBuilder: (_, _) => const ButleryDivider(
+                      spacing: 1,
+                      indent: AppDimensions.space16,
+                      endIndent: AppDimensions.space16,
+                    ),
+                    itemBuilder: (_, i) => Semantics(
+                      button: true,
+                      label: sheetContext.l10n.a11yMenuPlanRecipeOpen,
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: PressFill(
+                          surface: PressSurface.base,
+                          child: InkWell(
+                            onTap: () => Navigator.pop(
+                              sheetContext,
+                              OvrigtPickDish(entries[i]),
                             ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    titleOf(entries[i]),
-                                    style: AppTextStyles.labelLargeBold
-                                        .copyWith(
-                                          color: cs.onSurface,
-                                        ),
+                            child: Container(
+                              constraints: const BoxConstraints(
+                                minHeight: AppDimensions.minTouchTarget,
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppDimensions.space16,
+                                vertical: AppDimensions.space8,
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      titleOf(entries[i]),
+                                      style: AppTextStyles.labelLargeBold
+                                          .copyWith(
+                                            color: cs.onSurface,
+                                          ),
+                                    ),
                                   ),
-                                ),
-                                const ButleryChevron(),
-                              ],
+                                  const ButleryChevron(),
+                                ],
+                              ),
                             ),
                           ),
                         ),

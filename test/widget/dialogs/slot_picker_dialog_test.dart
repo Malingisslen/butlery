@@ -29,6 +29,7 @@ import 'package:butlery/theme/app_mode_colors.dart';
 import '../../infrastructure/helpers/ink_fill.dart';
 import '../../infrastructure/helpers/word_break_finder.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 
 class _MockPlanService extends Mock implements WeeklyMenuPlanService {}
 
@@ -103,6 +104,15 @@ void main() {
           tester,
           open: (context) => showMultiSlotPickerDialog(context),
           onResult: (r) => result = r as MultiSlotSelection?,
+        );
+
+        // U-13: the rows stand in the sheet's white card.
+        expect(
+          find.ancestor(
+            of: find.text('mån').first,
+            matching: find.byType(ButlerySheetListCard),
+          ),
+          findsOneWidget,
         );
 
         // Rows render in MealSlot.values order (lunch, middag, övrigt), so

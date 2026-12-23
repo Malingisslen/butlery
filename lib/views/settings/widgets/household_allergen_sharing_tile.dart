@@ -28,6 +28,7 @@ import 'package:butlery/services/user_service.dart';
 import 'package:butlery/widgets/common/dialogs/base_dialog.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
+import 'package:butlery/widgets/common/list/card_row.dart';
 
 /// Settings toggle: share your own allergen list with your household.
 ///
@@ -380,7 +381,12 @@ class _HouseholdAllergenSharingTileState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (widget.dividerAbove) const ButleryDivider(spacing: 1),
+        if (widget.dividerAbove)
+          ButleryDivider(
+            spacing: 1,
+            indent: ButleryRowInset.of(context),
+            endIndent: ButleryRowInset.of(context),
+          ),
         row,
         if (renew)
           ButleryListRow(

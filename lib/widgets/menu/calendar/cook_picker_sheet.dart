@@ -2,6 +2,7 @@
 /// signed-in adult first, and "Ingen än" to take the cook off again.
 library;
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -63,27 +64,31 @@ class CookPickerSheet extends StatelessWidget {
                 style: AppTextStyles.titleSmall.copyWith(color: cs.onSurface),
               ),
             ),
-            if (me != null)
-              _row(
-                context,
-                id: me,
-                title: l10n.weeklyMealCookYou,
-                avatarName: _nameOf(me) ?? l10n.weeklyMealCookYou,
-              ),
-            for (final m in others)
-              _row(
-                context,
-                id: m.memberId,
-                title: m.displayName.trim(),
-                avatarName: m.displayName.trim(),
-              ),
-            ButleryItemRow(
-              key: nobodyKey,
-              leading: ButleryIcon(ButleryIcons.user, color: cs.secondary),
-              title: l10n.weeklyMealCookNobody,
-              selected: currentCookId == null,
-              showCheck: true,
-              onTap: () => Navigator.of(context).pop(const CookPick(null)),
+            ButlerySheetCard(
+              rows: [
+                if (me != null)
+                  _row(
+                    context,
+                    id: me,
+                    title: l10n.weeklyMealCookYou,
+                    avatarName: _nameOf(me) ?? l10n.weeklyMealCookYou,
+                  ),
+                for (final m in others)
+                  _row(
+                    context,
+                    id: m.memberId,
+                    title: m.displayName.trim(),
+                    avatarName: m.displayName.trim(),
+                  ),
+                ButleryItemRow(
+                  key: nobodyKey,
+                  leading: ButleryIcon(ButleryIcons.user, color: cs.secondary),
+                  title: l10n.weeklyMealCookNobody,
+                  selected: currentCookId == null,
+                  showCheck: true,
+                  onTap: () => Navigator.of(context).pop(const CookPick(null)),
+                ),
+              ],
             ),
           ],
         ),

@@ -5,7 +5,7 @@ import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/menu/own_weeks_viewmodel.dart';
-import 'package:butlery/widgets/common/cards/styled_card.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
@@ -39,17 +39,19 @@ class OwnWeeksSection extends StatelessWidget {
           ),
           child: SectionHeading(l.ownWeeksSectionTitle),
         ),
-        if (viewModel.state == OwnWeeksState.failed)
-          _card(
-            ButleryItemRow(
-              leadingIcon: ButleryIcons.calendar,
-              title: l.ownWeeksLoadFailed,
-              subtitle: l.commonRetry,
-              onTap: viewModel.load,
-            ),
-          )
-        else
-          for (final week in viewModel.weeks) _weekRow(context, week),
+        ButlerySheetCard(
+          rows: [
+            if (viewModel.state == OwnWeeksState.failed)
+              ButleryItemRow(
+                leadingIcon: ButleryIcons.calendar,
+                title: l.ownWeeksLoadFailed,
+                subtitle: l.commonRetry,
+                onTap: viewModel.load,
+              )
+            else
+              for (final week in viewModel.weeks) _weekRow(context, week),
+          ],
+        ),
       ],
     );
   }
@@ -60,22 +62,13 @@ class OwnWeeksSection extends StatelessWidget {
       IsoWeekUtils.isoWeekNumber(week.weekStartDate),
     );
     final subtitle = l.weekTemplateRowSubtitle(week.entries.length);
-    return _card(
-      ButleryItemRow(
-        leadingIcon: ButleryIcons.calendar,
-        title: title,
-        subtitle: subtitle,
-        showChevron: true,
-        onTap: () => onUseWeek(week),
-      ),
+    return ButleryItemRow(
+      key: ValueKey(week.weekStartDate),
+      leadingIcon: ButleryIcons.calendar,
+      title: title,
+      subtitle: subtitle,
+      showChevron: true,
+      onTap: () => onUseWeek(week),
     );
   }
-
-  Widget _card(Widget child) => StyledCard(
-    margin: const EdgeInsets.symmetric(
-      horizontal: AppDimensions.space12,
-      vertical: AppDimensions.space4,
-    ),
-    child: child,
-  );
 }

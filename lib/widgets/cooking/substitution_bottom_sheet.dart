@@ -10,6 +10,7 @@ import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 
 /// BUT-202: Bottom sheet shown on long-press of an ingredient row in cooking
 /// mode.
@@ -97,16 +98,20 @@ class SubstitutionBottomSheet extends StatelessWidget {
             if (suggestions.isEmpty)
               _NoSuggestionsBody(isOffline: isOffline)
             else
-              ...suggestions.map(
-                (s) => Padding(
-                  padding: const EdgeInsets.only(
-                    bottom: AppDimensions.space8,
-                  ),
-                  child: _SuggestionRow(
-                    suggestion: s,
-                    onReplace: cannotReplaceReason == null
-                        ? () => onReplace?.call(s)
-                        : null,
+              // A long list must still reach Avbryt, so the card scrolls.
+              Flexible(
+                child: SingleChildScrollView(
+                  child: ButlerySheetCard(
+                    margin: false,
+                    rows: [
+                      for (final s in suggestions)
+                        _SuggestionRow(
+                          suggestion: s,
+                          onReplace: cannotReplaceReason == null
+                              ? () => onReplace?.call(s)
+                              : null,
+                        ),
+                    ],
                   ),
                 ),
               ),
@@ -133,10 +138,8 @@ class _SuggestionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    // No fill of its own: the sheet is raised above the page in dark mode, and
-    // a page-coloured plate in its foot reads as a darker band.
-    return Container(
-      padding: const EdgeInsets.all(AppDimensions.space16),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppDimensions.space16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
