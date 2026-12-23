@@ -1,0 +1,82 @@
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/recipe_personal_tag.dart';
+
+/// Why a person picked by name was not invited. [unavailable] is the server's
+/// one word for everything the sender must not be able to tell apart (not a
+/// friend, blocked, a recent no), and for any reason this build does not know.
+enum RecipeInviteSkipReason {
+  self,
+  alreadyMember,
+  alreadyInvited,
+  full,
+  unavailable,
+}
+
+class RecipeInviteSkip {
+  const RecipeInviteSkip(this.userId, this.reason);
+
+  final String userId;
+  final RecipeInviteSkipReason reason;
+}
+
+class SendRecipeInvitationsResult {
+  const SendRecipeInvitationsResult({
+    this.sent = const {},
+    this.skipped = const [],
+  });
+
+  /// Invited person to invitation id.
+  final Map<String, String> sent;
+  final List<RecipeInviteSkip> skipped;
+}
+
+class AcceptedRecipeInvitation {
+  const AcceptedRecipeInvitation({
+    required this.copyId,
+    required this.ownerId,
+    required this.recipeId,
+  });
+
+  /// The document in the user's own `invited_recipes`.
+  final String copyId;
+  final String ownerId;
+  final String recipeId;
+}
+
+/// The recipes other people have invited the signed-in user to, and the calls
+/// that send, answer and end an invitation (BUT-2660).
+///
+/// An invited recipe is a [Recipe] with `invitation` set. It belongs to its
+/// owner: only what the user adds for themselves can be written here.
+abstract class InvitedRecipeRepository {
+  /// The recipes the user holds an active copy of, newest yes first. Reads
+  /// nothing and answers with an empty list while the gate is off.
+  Stream<List<Recipe>> watchActive();
+
+  /// Invites friends to the user's own [recipeId].
+  Future<SendRecipeInvitationsResult> send({
+    required String recipeId,
+    required List<String> userIds,
+    String? message,
+  });
+
+  Future<AcceptedRecipeInvitation> accept(String invitationId);
+
+  /// Says no. Needs a connection, since the server's own time is what the 30
+  /// days a no is remembered count from. Throws `ResourceNotFoundException`
+  /// when the invitation is no longer there to answer.
+  Future<void> decline(String invitationId);
+
+  /// The owner takes back [userId]'s invitation, waiting or accepted.
+  Future<void> withdraw({required String recipeId, required String userId});
+
+  /// The invited user leaves, and keeps nothing.
+  Future<void> leave({required String recipeId, required String ownerId});
+
+  /// Queues offline. Throws `ResourceNotFoundException` when the server
+  /// answers that the copy is gone.
+  Future<void> setFavorite(String copyId, {required bool isFavorite});
+
+  /// Replaces the user's own tags on the copy; as [setFavorite].
+  Future<void> setPersonalTags(String copyId, List<RecipePersonalTag> tags);
+}

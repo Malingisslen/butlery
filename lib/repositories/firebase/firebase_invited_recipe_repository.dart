@@ -1,0 +1,261 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+
+import 'package:butlery/core/constants/firestore_collections.dart';
+import 'package:butlery/core/exceptions/permission_exceptions.dart';
+import 'package:butlery/core/extensions/default_value_extensions.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/social_request.dart';
+import 'package:butlery/models/tagging/recipe_personal_tag.dart';
+import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
+import 'package:butlery/repositories/firebase/invited_mine_write.dart';
+import 'package:butlery/repositories/firebase/invited_recipe_mapper.dart';
+import 'package:butlery/repositories/firebase/queued_write.dart';
+import 'package:butlery/repositories/interfaces/invited_recipe_repository.dart';
+import 'package:butlery/services/feature_flags/recipe_invitations_gate.dart';
+
+/// Reads the signed-in user's own `users/{uid}/invited_recipes`, never another
+/// person's. The server alone makes, updates and removes a copy; from here
+/// only `mine` is written ([InvitedMineWrite]).
+///
+/// The gate stops reading, sending and accepting. Declining, withdrawing and
+/// leaving never ask it: getting out of something must always work.
+class FirebaseInvitedRecipeRepository extends BaseFirebaseRepository<Recipe>
+    with UserScopedFirebaseRepository<Recipe>
+    implements InvitedRecipeRepository {
+  FirebaseInvitedRecipeRepository({
+    super.firestore,
+    required super.authRepository,
+    required RecipeInvitationsGate gate,
+    super.auditRepository,
+    super.timestampProvider,
+    FirebaseFunctions? functions,
+  }) : _gate = gate,
+       _injectedFunctions = functions;
+
+  /// Mirrors MAX_INVITED_RECIPES_PER_PERSON in
+  /// functions/src/recipes/recipe-invitation-store.ts.
+  static const int maxCopies = 100;
+
+  final RecipeInvitationsGate _gate;
+  final FirebaseFunctions? _injectedFunctions;
+
+  // Resolved lazily so constructing the repository never needs a Firebase app.
+  late final FirebaseFunctions _functions =
+      _injectedFunctions ??
+      FirebaseFunctions.instanceFor(region: 'europe-west1');
+
+  @override
+  String get collectionName => FirestoreCollections.invitedRecipes;
+
+  @override
+  Recipe fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final recipe = invitedRecipeFrom(doc.id, doc.data() ?? const {});
+    if (recipe == null) {
+      throw const FormatException('Not a readable invited recipe');
+    }
+    return recipe;
+  }
+
+  /// Refused below before it gets here; the owner's content is never written.
+  @override
+  Map<String, dynamic> toFirestore(Recipe entity) =>
+      throw UnsupportedError('An invited recipe is not written whole');
+
+  @override
+  String getId(Recipe entity) => (entity.invitation?.copyId).orEmpty();
+
+  @override
+  Future<bool> validateCreatePermission(String userId, Recipe entity) async =>
+      false;
+
+  /// Every read goes to the user's own collection ([getCollectionRef]).
+  @override
+  Future<bool> validateReadPermission(
+    String userId,
+    String resourceId,
+    Recipe? entity,
+  ) async => userId == currentUserId && entity?.invitation != null;
+
+  @override
+  Future<bool> validateUpdatePermission(
+    String userId,
+    String resourceId,
+    Recipe entity,
+  ) async => false;
+
+  @override
+  Future<bool> validateDeletePermission(
+    String userId,
+    String resourceId,
+  ) async => false;
+
+  @override
+  Stream<List<Recipe>> watchActive() {
+    if (!_gate.isOn) return Stream.value(const []);
+    return getCollectionRef()
+        .where('state', isEqualTo: 'active')
+        .limit(maxCopies)
+        .snapshots()
+        .map((snapshot) {
+          // Switched off while listening: hidden at the next change.
+          if (!_gate.isOn) return const <Recipe>[];
+          return [
+            for (final doc in snapshot.docs)
+              ?invitedRecipeFrom(doc.id, doc.data()),
+          ]..sort(_newestYesFirst);
+        });
+  }
+
+  static int _newestYesFirst(Recipe a, Recipe b) {
+    final epoch = DateTime.fromMillisecondsSinceEpoch(0);
+    return (b.invitation?.acceptedAt ?? epoch).compareTo(
+      a.invitation?.acceptedAt ?? epoch,
+    );
+  }
+
+  @override
+  Future<SendRecipeInvitationsResult> send({
+    required String recipeId,
+    required List<String> userIds,
+    String? message,
+  }) async {
+    _requireOn();
+    final answer = await _call('sendRecipeInvitations', {
+      'recipeId': recipeId,
+      'userIds': userIds,
+      'message': ?message,
+    });
+    final sent = (answer['sent'] as List?) ?? const [];
+    final skipped = (answer['skipped'] as List?) ?? const [];
+    return SendRecipeInvitationsResult(
+      sent: {
+        for (final entry in sent.cast<Map>())
+          entry['userId'] as String: entry['invitationId'] as String,
+      },
+      skipped: [
+        for (final entry in skipped.cast<Map>())
+          RecipeInviteSkip(
+            entry['userId'] as String,
+            _skipReasonOf(entry['reason']),
+          ),
+      ],
+    );
+  }
+
+  static RecipeInviteSkipReason _skipReasonOf(Object? raw) => switch (raw) {
+    'self' => RecipeInviteSkipReason.self,
+    'already_member' => RecipeInviteSkipReason.alreadyMember,
+    'already_invited' => RecipeInviteSkipReason.alreadyInvited,
+    'full' => RecipeInviteSkipReason.full,
+    _ => RecipeInviteSkipReason.unavailable,
+  };
+
+  @override
+  Future<AcceptedRecipeInvitation> accept(String invitationId) async {
+    _requireOn();
+    final answer = await _call('acceptRecipeInvitation', {
+      'invitationId': invitationId,
+    });
+    return AcceptedRecipeInvitation(
+      copyId: answer['copyId'] as String,
+      ownerId: answer['ownerId'] as String,
+      recipeId: answer['recipeId'] as String,
+    );
+  }
+
+  @override
+  Future<void> withdraw({
+    required String recipeId,
+    required String userId,
+  }) => _call('endRecipeInvitation', {'recipeId': recipeId, 'userId': userId});
+
+  @override
+  Future<void> leave({
+    required String recipeId,
+    required String ownerId,
+  }) =>
+      _call('endRecipeInvitation', {'recipeId': recipeId, 'ownerId': ownerId});
+
+  @override
+  Future<void> decline(String invitationId) async {
+    final uid = requireCurrentUserId();
+    final ref = firestore
+        .collection(FirestoreCollections.socialRequests)
+        .doc(invitationId);
+    try {
+      // From the server: offline, the write would queue and report a no that
+      // nobody has seen.
+      final doc = await ref.get(const GetOptions(source: Source.server));
+      final row = SocialRequest.fromMap(doc.id, doc.data() ?? const {});
+      final mine =
+          doc.exists &&
+          row.isRecipeInvitation &&
+          row.isPending &&
+          row.toUserId == uid;
+      logPermissionCheck(
+        userId: uid,
+        resource: 'recipe_invitation/$invitationId',
+        operation: 'decline',
+        granted: mine,
+      );
+      if (!mine) throw _unavailable(invitationId);
+      await ref.update({
+        'status': SocialRequestStatus.rejected.name,
+        'respondedAt': timestampProvider.serverTimestamp(),
+      });
+    } on FirebaseException catch (e) {
+      if (!_isGone(e)) rethrow;
+      throw _unavailable(invitationId);
+    }
+  }
+
+  @override
+  Future<void> setFavorite(String copyId, {required bool isFavorite}) =>
+      _writeMine(copyId, InvitedMineWrite.favorite(isFavorite: isFavorite));
+
+  @override
+  Future<void> setPersonalTags(
+    String copyId,
+    List<RecipePersonalTag> tags,
+  ) async => _writeMine(copyId, InvitedMineWrite.personalTags(tags));
+
+  Future<void> _writeMine(String copyId, Map<String, Object?> fields) async {
+    try {
+      await awaitOrLeaveQueued(
+        getCollectionRef().doc(copyId).update(fields),
+        what: 'own part of an invited recipe',
+      );
+    } on FirebaseException catch (e) {
+      if (!_isGone(e)) rethrow;
+      throw _unavailable(copyId);
+    }
+  }
+
+  Future<Map<String, dynamic>> _call(
+    String name,
+    Map<String, dynamic> input,
+  ) async {
+    requireCurrentUserId();
+    final result = await _functions
+        .httpsCallable(name)
+        .call<Map<String, dynamic>>(input);
+    return result.data;
+  }
+
+  void _requireOn() {
+    if (!_gate.isOn) throw _unavailable(null);
+  }
+
+  /// A rule reads the stored document, so what no longer exists is refused
+  /// rather than answered as missing.
+  static bool _isGone(FirebaseException e) =>
+      e.code == 'permission-denied' || e.code == 'not-found';
+
+  static ResourceNotFoundException _unavailable(String? id) =>
+      ResourceNotFoundException(
+        'Recipe invitation is not available',
+        resourceType: 'recipe_invitation',
+        resourceId: id,
+      );
+}

@@ -1,0 +1,94 @@
+/// Recipe invitations need both the finished feature and the Remote Config
+/// flag, and only the gate asks for the flag.
+library;
+
+import 'dart:io';
+
+import 'package:firebase_remote_config/firebase_remote_config.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
+import 'package:butlery/services/feature_flags/recipe_invitations_gate.dart';
+
+class _MockRemoteConfig extends Mock implements FirebaseRemoteConfig {}
+
+class _MockFlags extends Mock implements FeatureFlagService {}
+
+void main() {
+  setUpAll(
+    () => registerFallbackValue(
+      RemoteConfigSettings(
+        fetchTimeout: const Duration(seconds: 1),
+        minimumFetchInterval: Duration.zero,
+      ),
+    ),
+  );
+
+  _MockFlags flag(bool value) {
+    final flags = _MockFlags();
+    when(
+      () => flags.isEnabled(FeatureFlags.enableRecipeInvitations),
+    ).thenReturn(value);
+    return flags;
+  }
+
+  // Slice 13 turns the constant on, with the policy text and the walk-through
+  // on two accounts, and changes this test with it.
+  test('this build is not finished, so the flag alone lights nothing', () {
+    expect(recipeInvitationsComplete, isFalse);
+
+    final flags = flag(true);
+    expect(RecipeInvitationsGate(featureFlags: () => flags).isOn, isFalse);
+    verifyNever(() => flags.isEnabled(any()));
+  });
+
+  test('a finished build follows the flag', () {
+    for (final value in [true, false]) {
+      final flags = flag(value);
+      expect(
+        RecipeInvitationsGate(featureFlags: () => flags, complete: true).isOn,
+        value,
+      );
+    }
+  });
+
+  test('without a flag service it is off', () {
+    expect(
+      RecipeInvitationsGate(featureFlags: () => null, complete: true).isOn,
+      isFalse,
+    );
+  });
+
+  test('the code default handed to Remote Config is false', () async {
+    final remote = _MockRemoteConfig();
+    when(() => remote.setDefaults(any())).thenAnswer((_) async {});
+    when(() => remote.setConfigSettings(any())).thenAnswer((_) async {});
+    when(() => remote.fetchAndActivate()).thenAnswer((_) async => true);
+    await FeatureFlagService(remoteConfig: remote).initialize();
+
+    final defaults =
+        verify(() => remote.setDefaults(captureAny())).captured.single
+            as Map<String, dynamic>;
+    expect(defaults['enable_recipe_invitations'], isFalse);
+  });
+
+  test('nothing but the gate reads the raw flag, nor skips the constant', () {
+    const home = {
+      'lib/services/feature_flags/feature_flag_service.dart',
+      'lib/services/feature_flags/recipe_invitations_gate.dart',
+    };
+    final rawFlag = RegExp(
+      r'enableRecipeInvitations|enable_recipe_invitations|'
+      r'RecipeInvitationsGate\([^;]*complete:',
+    );
+    final readers = [
+      for (final file in Directory('lib').listSync(recursive: true))
+        if (file is File && file.path.endsWith('.dart'))
+          if (rawFlag.hasMatch(file.readAsStringSync()))
+            file.path.replaceAll(r'\', '/'),
+    ];
+
+    expect(readers.toSet(), home);
+  });
+}

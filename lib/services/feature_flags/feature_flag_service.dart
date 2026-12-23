@@ -121,6 +121,9 @@ class FeatureFlagService {
     // The household's shared list and pantry (BUT-2561 del 4). Off until the
     // policy text is published; the merge callable has its own server switch.
     'enable_household_list': false,
+    // Inviting others to a recipe (BUT-2660). Never read directly: ask
+    // `RecipeInvitationsGate`, which also needs the feature to be finished.
+    'enable_recipe_invitations': false,
     // Decides WHICH of the on-device recognizer's two strings the parser sees —
     // the one built from its measured lines, or ML Kit's own assembly — AND
     // whether the page geometry travels with it. The page model is always
@@ -546,6 +549,8 @@ abstract final class FeatureFlags {
   // The household's list and pantry (BUT-2561 del 4). Gates the app, not the
   // rules; needs enableHouseholdWeek on too.
   static const enableHouseholdList = 'enable_household_list';
+  // Recipe invitations (BUT-2660). Read only by RecipeInvitationsGate.
+  static const enableRecipeInvitations = 'enable_recipe_invitations';
   // Fridge and freezer boxes (BUT-2486 part 5). Gates the app's views only.
   static const enableMealBoxes = 'enable_meal_boxes';
   // Layout-aware recipe splitting — the split path is LIVE behind this flag;
