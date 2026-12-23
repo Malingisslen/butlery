@@ -14,6 +14,7 @@ import 'package:butlery/services/menu/parser/eater_count_extractor.dart';
 import 'package:butlery/services/menu/parser/fish_wish.dart';
 import 'package:butlery/services/menu/parser/global_extractor.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
+import 'package:butlery/services/menu/parser/parser_utils.dart';
 import 'package:butlery/services/menu/parser/text_normalizer.dart';
 import 'package:butlery/services/menu/parser/usual_week_extractor.dart';
 import 'package:butlery/services/menu/parser/wish_phrasing.dart';
@@ -150,9 +151,9 @@ class MenuConstraintParser {
       understood,
     );
 
-    final clauses = _splitClauses(working);
-
     final weekWide = WeekWide(singleDishWords: singleDishWords);
+    final clauses = _splitClauses(working, lexicon, weekWide, understood);
+
     final slotRequests = <SlotRequest>[];
     for (final clause in clauses) {
       final slot = parseClause(
@@ -169,7 +170,13 @@ class MenuConstraintParser {
       }
     }
 
-    sweepVerbObjects(working, lexicon, slotRequests, understood);
+    sweepVerbObjects(
+      working,
+      lexicon,
+      slotRequests,
+      understood,
+      notUnderstood: notUnderstood,
+    );
 
     final settled = weekWide.settle({
       for (final slot in slotRequests)
@@ -282,43 +289,83 @@ class MenuConstraintParser {
         doubts.add(
           AllergyDoubt(
             phrase: word,
-            suggestedAllergen: allergen ?? suggestAllergen(word, lexicon),
+            suggestedAllergen:
+                allergen ??
+                allergenFreeKey(word, lexicon) ??
+                suggestAllergen(word, lexicon),
           ),
         );
       }
     }
   }
 
-  static List<String> _splitClauses(String input) {
-    final hard = input
-        .split(_hardSepRe)
-        .map((c) => c.trim())
-        .where((c) => c.isNotEmpty)
-        .toList();
-
-    // Don't split on "och" inside subdivisions — "och" is part of the
-    // sub-request enumeration (e.g. "varav en glutenfri och två matlådor").
+  // "4 middagar, varav 2 vegetariska", "3 middagar, gärna vegetariskt" and "5
+  // middagar och minst 2 med kyckling": the later part is about the dishes
+  // already counted. On its own it would add dishes.
+  static List<String> _splitClauses(
+    String input,
+    Lexicon lexicon,
+    WeekWide weekWide,
+    List<TraceEntry> understood,
+  ) {
     final result = <String>[];
-    for (final clause in hard) {
-      // "4 middagar, varav 2 vegetariska": after the comma it divides the
-      // dishes before it; on its own it would add two dishes of its own.
+    for (final raw in input.split(_hardSepRe)) {
+      final clause = raw.trim();
+      if (clause.isEmpty) continue;
       if (result.isNotEmpty && _leadingSubdivRe.hasMatch(clause)) {
-        result[result.length - 1] = '${result.last} $clause';
+        final at = _lastCounted(result, lexicon) ?? result.length - 1;
+        result[at] = '${result[at]} $clause';
         continue;
       }
-      if (_subdivRe.hasMatch(clause)) {
-        result.add(clause);
-      } else {
-        result.addAll(
-          clause
-              .split(_softSepRe)
-              .map((c) => c.trim())
-              .where((c) => c.isNotEmpty),
-        );
+      // Don't split on "och" inside subdivisions — "och" is part of the
+      // sub-request enumeration (e.g. "varav en glutenfri och två matlådor").
+      final parts = _subdivRe.hasMatch(clause)
+          ? [clause]
+          : clause.split(_softSepRe);
+      // Where a wish the next "och" goes on with stands ("gärna pasta och
+      // soppa").
+      int? wishAt;
+      for (final part in parts.map((p) => p.trim())) {
+        if (part.isEmpty) continue;
+        if (wishAt != null && _continuesWish(part, lexicon)) {
+          result[wishAt] = '${result[wishAt]} och $part';
+          continue;
+        }
+        final lead = takeLeadingPreference(part);
+        final at =
+            lead.any && detectMealType(lead.rest, lexicon).mealType == null
+            ? _lastCounted(result, lexicon)
+            : null;
+        if (at == null) {
+          result.add(part);
+        } else {
+          // Its allergy words are about the whole week, as after any comma.
+          final said = takeWeekAllergens(part, lexicon, weekWide, understood);
+          result[at] = '${result[at]} $said';
+        }
+        final marker = preferenceRe.firstMatch(part);
+        wishAt = marker != null && marker.end < part.length
+            ? at ?? result.length - 1
+            : null;
       }
     }
     return result;
   }
+
+  static int? _lastCounted(List<String> clauses, Lexicon lexicon) {
+    final at = clauses.lastIndexWhere((clause) {
+      final said = takeLeadingPreference(clause).rest;
+      return detectCount(said, lexicon).label != null ||
+          detectMealType(said, lexicon).mealType != null;
+    });
+    return at < 0 ? null : at;
+  }
+
+  static bool _continuesWish(String part, Lexicon lexicon) =>
+      detectCount(part, lexicon).label == null &&
+      detectMealType(part, lexicon).mealType == null &&
+      allergenFreeKeysIn(part, lexicon).isEmpty &&
+      hasAnyModifier(part, lexicon);
 
   static List<SlotRequest> _mergeSlotsByMealType(List<SlotRequest> slots) {
     final byMeal = <String, List<RecipeConstraint>>{};
@@ -407,6 +454,7 @@ class _NegatedAllergenGuard {
         kept.add(tag);
       }
     }
+    final firm = c.firm == null ? null : strip(c.firm!);
     if (kept.length == c.requiredTags.length) return c;
     return RecipeConstraint(
       count: c.count,
@@ -418,6 +466,7 @@ class _NegatedAllergenGuard {
       maxTimeMinutes: c.maxTimeMinutes,
       proteinCategory: c.proteinCategory,
       isSoft: c.isSoft,
+      firm: firm,
     );
   }
 

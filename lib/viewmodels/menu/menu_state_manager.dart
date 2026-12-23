@@ -35,6 +35,12 @@ class MenuStateManager extends ChangeNotifier with StreamManagementMixin {
     notifyListeners();
   }
 
+  /// A section with no dishes left goes: an empty one reads as a menu.
+  void keepInSection(String section, List<Recipe> kept) => setMenu({
+    for (final MapEntry(:key, :value) in _menu.entries)
+      if (key != section) key: value else if (kept.isNotEmpty) key: kept,
+  });
+
   void updateMenuSection(String section, List<Recipe> recipes) {
     _menu[section] = recipes;
     notifyListeners();
