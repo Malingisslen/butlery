@@ -433,6 +433,7 @@ void main() {
     loaded.complete();
     await tester.pumpAndSettle();
 
+    // props-only: which list the dialog was handed is the behaviour under test
     final dialog = tester.widget<UniversalShareDialog>(
       find.byType(UniversalShareDialog),
     );
