@@ -107,6 +107,7 @@ class CookSnap {
     String? thumbnailUrl,
     String? caption,
     CookSnapVisibility visibility = CookSnapVisibility.sameAsRecipe,
+    DateTime? createdAt,
   }) {
     return CookSnap(
       id: id ?? const Uuid().v4(),
@@ -119,7 +120,7 @@ class CookSnap {
       thumbnailUrl: thumbnailUrl,
       caption: _sanitizeCaption(caption),
       visibility: visibility,
-      createdAt: clock.now(),
+      createdAt: createdAt ?? clock.now(),
     );
   }
 

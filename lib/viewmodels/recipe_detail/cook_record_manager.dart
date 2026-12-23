@@ -1,10 +1,14 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
+
 import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/cook_event_repository.dart';
 import 'package:butlery/services/menu/week_review/week_review_service.dart';
 import 'package:butlery/services/recipe/recipe_cooking_service.dart';
+import 'package:butlery/services/social/activity_feed_service.dart';
 
 /// The cook record behind Klart and its Ångra, for [RecipeDetailViewModel].
 ///
@@ -13,10 +17,18 @@ import 'package:butlery/services/recipe/recipe_cooking_service.dart';
 /// while it was awaited: applying on top of the echo would count the cook
 /// (or its undo) twice.
 class CookRecordManager {
-  CookRecordManager(this._cookingService, {WeekReviewService? weekReview})
-    : _weekReview = weekReview ?? ServiceLocator.tryGet<WeekReviewService>();
+  CookRecordManager(
+    this._cookingService, {
+    WeekReviewService? weekReview,
+    ActivityFeedService? feed,
+  }) : _weekReview = weekReview ?? ServiceLocator.tryGet<WeekReviewService>(),
+       _feed = feed ?? ServiceLocator.tryGet<ActivityFeedService>();
 
   final RecipeCookingService _cookingService;
+
+  /// BUT-2647: the friends' feed. Null where the service is not registered.
+  final ActivityFeedService? _feed;
+  _FeedRow? _feedRow;
 
   /// Hushållet del 8, card P4: marks the dish cooked in the household's
   /// week. Null where the service is not registered.
@@ -35,12 +47,21 @@ class CookRecordManager {
     List<String> attendeeMemberIds = const [],
   }) async {
     final before = current();
-    final token = await _cookingService.markAsCooked(
-      before.id,
-      attendeeMemberIds: attendeeMemberIds,
-      previousLastCookedAt: before.lastCookedAt,
+    final row = _FeedRow(_feed, before);
+    final token = await _besideQueued(
+      _cookingService.markAsCooked(
+        before.id,
+        attendeeMemberIds: attendeeMemberIds,
+        previousLastCookedAt: before.lastCookedAt,
+      ),
+      row.show,
     );
-    if (token == null) return null;
+    if (token == null) {
+      row.takeBack();
+      return null;
+    }
+    row.show();
+    _feedRow = row;
     _undoToken = token;
     // Not awaited: the cook stands whether or not the mark is written.
     _mark = _weekReview?.markCooked(before.id);
@@ -61,8 +82,14 @@ class CookRecordManager {
     if (token == null) return null;
     final countAtStart = current().core.cookCount;
 
-    final outcome = await _cookingService.undoCooked(token);
+    final row = _feedRow;
+    final outcome = await _besideQueued(
+      _cookingService.undoCooked(token),
+      () => row?.takeBack(),
+    );
     if (!outcome.isUndone) return null;
+    row?.takeBack();
+    _feedRow = null;
     _undoToken = null;
     final mark = _mark;
     _mark = null;
@@ -94,5 +121,69 @@ class CookRecordManager {
       cookCount: count - 1,
       lastCookedAt: restore ? previous : shown,
     );
+  }
+}
+
+/// How long a cook write may wait for the server before the feed's write is
+/// queued beside it.
+const Duration _serverPatience = Duration(seconds: 2);
+
+/// Awaits [write], and calls [queueBeside] if the server has not answered in
+/// [_serverPatience]. Without a connection the answer comes only once it is
+/// back; a feed write that waited for it would be lost if the app was closed
+/// meanwhile, while the cook itself sits in Firestore's queue.
+Future<T> _besideQueued<T>(Future<T> write, void Function() queueBeside) async {
+  final patience = Timer(_serverPatience, queueBeside);
+  try {
+    return await write;
+  } finally {
+    patience.cancel();
+  }
+}
+
+/// One cook's row in the friends' feed: shown once and taken back once.
+/// Nothing is awaited, since the cook stands whatever becomes of the row.
+class _FeedRow {
+  _FeedRow(this._feed, this._recipe);
+
+  final ActivityFeedService? _feed;
+  final Recipe _recipe;
+  final DateTime _cookedAt = clock.now();
+
+  bool _shown = false;
+  bool _takenBack = false;
+
+  /// Null until the server has answered.
+  bool? _written;
+
+  void show() {
+    final feed = _feed;
+    if (feed == null || _shown) return;
+    _shown = true;
+    unawaited(
+      _apart(() async {
+        _written = await feed.emitCooked(_recipe, cookedAt: _cookedAt);
+      }),
+    );
+  }
+
+  /// A row known not to be written is left alone: the feed may be off, or the
+  /// day's row is the one a photo made before this cook was marked.
+  void takeBack() {
+    final feed = _feed;
+    if (feed == null || !_shown || _takenBack || _written == false) return;
+    _takenBack = true;
+    unawaited(
+      _apart(() => feed.retractCooked(_recipe.id, cookedAt: _cookedAt)),
+    );
+  }
+
+  /// A fault in the feed must never fail the cook or its Ångra.
+  static Future<void> _apart(Future<void> Function() feedWrite) async {
+    try {
+      await feedWrite();
+    } on Object catch (e) {
+      AppLogger.warning('Feed row of a cook failed: $e');
+    }
   }
 }

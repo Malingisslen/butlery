@@ -226,8 +226,8 @@ void main() {
         expect(activityFeed.events, isEmpty);
       }
 
-      test('shares the recipe itself, then tells the friends and the '
-          'feed', () async {
+      test('a share with chosen friends shares the recipe itself and tells '
+          'them, never the feed (BUT-2647)', () async {
         final id = await sharingManager.shareRecipe(
           recipeId: 'personal_1',
           memberIds: ['user_456', 'user_789'],
@@ -241,13 +241,11 @@ void main() {
         expect(notified(), [
           ['user_456', 'user_789'],
         ]);
-        expect(activityFeed.events, [
-          (type: ActivityEventType.shared, recipeId: 'personal_1'),
-        ]);
+        expect(activityFeed.events, isEmpty);
       });
 
-      test('a share from a group goes to the group, and the push not to the '
-          'sharer', () async {
+      test('a share from a group goes to the group and the feed, and the push '
+          'not to the sharer', () async {
         await sharingManager.shareRecipe(
           recipeId: 'collab_1',
           memberIds: ['user_123', 'user_999'],
@@ -260,6 +258,9 @@ void main() {
         expect(notified(), [
           ['user_999'],
         ]);
+        expect(activityFeed.events, [
+          (type: ActivityEventType.shared, recipeId: 'collab_1'),
+        ]);
       });
 
       test('a share that did not go through tells nobody', () async {
@@ -269,6 +270,7 @@ void main() {
           recipeId: 'personal_1',
           memberIds: ['user_456'],
           memberDisplayNames: const {},
+          categoryIds: ['group_a'],
         );
 
         expect(id, isNull);

@@ -4,6 +4,9 @@
 /// on top of the local update.
 library;
 
+import 'dart:async';
+
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -11,11 +14,14 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/cook_event_repository.dart';
 import 'package:butlery/services/menu/week_review/week_review_service.dart';
 import 'package:butlery/services/recipe/recipe_cooking_service.dart';
+import 'package:butlery/services/social/activity_feed_service.dart';
 import 'package:butlery/viewmodels/recipe_detail/cook_record_manager.dart';
 
 import '../../../infrastructure/mocks/production_mocks.dart';
 
 class _MockWeekReview extends Mock implements WeekReviewService {}
+
+class _MockFeed extends Mock implements ActivityFeedService {}
 
 void main() {
   final yesterday = DateTime(2026, 12, 8, 19);
@@ -53,6 +59,8 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(cookUndoTokenForTest());
+    registerFallbackValue(recipe());
+    registerFallbackValue(cookedAt);
   });
 
   setUp(() {
@@ -257,5 +265,158 @@ void main() {
       await pumpEventQueue();
       verifyNever(() => weekReview.unmarkCooked(any()));
     });
+  });
+
+  group("the friends' feed (BUT-2647)", () {
+    late _MockFeed feed;
+    late DateTime? shownAt;
+
+    setUp(() {
+      feed = _MockFeed();
+      shownAt = null;
+      manager = CookRecordManager(service, feed: feed);
+      shown = recipe();
+      when(
+        () => feed.emitCooked(any(), cookedAt: any(named: 'cookedAt')),
+      ).thenAnswer((inv) async {
+        shownAt = inv.namedArguments[#cookedAt] as DateTime;
+        return true;
+      });
+      when(
+        () => feed.retractCooked(any(), cookedAt: any(named: 'cookedAt')),
+      ).thenAnswer((_) async {});
+    });
+
+    void verifyShown(int times) => times == 0
+        ? verifyNever(
+            () => feed.emitCooked(any(), cookedAt: any(named: 'cookedAt')),
+          )
+        : verify(
+            () => feed.emitCooked(any(), cookedAt: any(named: 'cookedAt')),
+          ).called(times);
+
+    void verifyTakenBack(int times) => times == 0
+        ? verifyNever(
+            () => feed.retractCooked(any(), cookedAt: any(named: 'cookedAt')),
+          )
+        : verify(
+            () => feed.retractCooked(shown.id, cookedAt: shownAt!),
+          ).called(times);
+
+    test('a recorded cook is shown once, and Ångra takes back that row', () {
+      fakeAsync((async) {
+        markAnswers(() async => tokenFor(shown));
+        when(
+          () => service.undoCooked(any()),
+        ).thenAnswer((_) async => CookUndoOutcome.undone);
+
+        unawaited(manager.markAsCooked(() => shown));
+        async.elapse(const Duration(seconds: 10));
+        verifyShown(1);
+
+        unawaited(manager.undo(() => shown));
+        async.elapse(const Duration(seconds: 10));
+        verifyTakenBack(1);
+      });
+    });
+
+    test('a feed that fails costs neither the cook nor its Ångra', () async {
+      when(
+        () => feed.emitCooked(any(), cookedAt: any(named: 'cookedAt')),
+      ).thenThrow(StateError('feed down'));
+      when(
+        () => feed.retractCooked(any(), cookedAt: any(named: 'cookedAt')),
+      ).thenThrow(StateError('feed down'));
+      markAnswers(() async => tokenFor(shown));
+      when(
+        () => service.undoCooked(any()),
+      ).thenAnswer((_) async => CookUndoOutcome.undone);
+
+      expect(await manager.markAsCooked(() => shown), isNotNull);
+      expect(await manager.undo(() => shown), isNotNull);
+    });
+
+    test('a cook that was not recorded is not shown', () async {
+      markAnswers(() async => null);
+      await manager.markAsCooked(() => shown);
+      verifyShown(0);
+      verifyTakenBack(0);
+    });
+
+    test('without a connection the row is queued beside the cook, once', () {
+      fakeAsync((async) {
+        final server = Completer<CookUndoToken?>();
+        markAnswers(() => server.future);
+
+        unawaited(manager.markAsCooked(() => shown));
+        async.elapse(const Duration(seconds: 1));
+        verifyShown(0);
+        async.elapse(const Duration(seconds: 2));
+        verifyShown(1);
+
+        server.complete(tokenFor(shown));
+        async.flushMicrotasks();
+        verifyShown(0);
+        verifyTakenBack(0);
+      });
+    });
+
+    test('a queued cook the server refuses takes its row back', () {
+      fakeAsync((async) {
+        final server = Completer<CookUndoToken?>();
+        markAnswers(() => server.future);
+        unawaited(manager.markAsCooked(() => shown));
+        async.elapse(const Duration(seconds: 3));
+
+        server.complete(null);
+        async.flushMicrotasks();
+        verifyTakenBack(1);
+      });
+    });
+
+    test('an Ångra without a connection queues the removal beside it', () {
+      fakeAsync((async) {
+        markAnswers(() async => tokenFor(shown));
+        unawaited(manager.markAsCooked(() => shown));
+        async.flushMicrotasks();
+
+        final server = Completer<CookUndoOutcome>();
+        when(() => service.undoCooked(any())).thenAnswer((_) => server.future);
+        unawaited(manager.undo(() => shown));
+        async.elapse(const Duration(seconds: 3));
+        verifyTakenBack(1);
+
+        server.complete(CookUndoOutcome.undone);
+        async.flushMicrotasks();
+        verifyTakenBack(0);
+      });
+    });
+
+    test('an Ångra that failed keeps the row, as the cook stands', () async {
+      markAnswers(() async => tokenFor(shown));
+      await manager.markAsCooked(() => shown);
+      when(
+        () => service.undoCooked(any()),
+      ).thenAnswer((_) async => CookUndoOutcome.failed);
+      await manager.undo(() => shown);
+      verifyTakenBack(0);
+    });
+
+    test(
+      'an Ångra leaves the row a photo made before the cook was marked',
+      () async {
+        when(
+          () => feed.emitCooked(any(), cookedAt: any(named: 'cookedAt')),
+        ).thenAnswer((_) async => false);
+        markAnswers(() async => tokenFor(shown));
+        await manager.markAsCooked(() => shown);
+        await pumpEventQueue();
+        when(
+          () => service.undoCooked(any()),
+        ).thenAnswer((_) async => CookUndoOutcome.undone);
+        await manager.undo(() => shown);
+        verifyTakenBack(0);
+      },
+    );
   });
 }

@@ -223,6 +223,14 @@ void main() {
     ); // the picker's own files; the queue's copies are gone
   });
 
+  test('a snap sent the day after it was queued is dated when it was queued, '
+      "so the feed puts it on that day's cook (BUT-2647)", () async {
+    await queueSnap('snap-1', photos: 1);
+    await pass(after: const Duration(days: 1));
+
+    expect(repository.created.single.createdAt, t0);
+  });
+
   test('nothing is created while a photo is still on its way, and the '
       'photos already up are not uploaded again', () async {
     final (_, ids) = await queueSnap('snap-1');
