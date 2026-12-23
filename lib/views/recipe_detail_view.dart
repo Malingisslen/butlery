@@ -548,6 +548,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                       context,
                       title: recipe.title,
                       category: recipe.mealType.trim(),
+                      hasPhoto: recipe.imageUrls.isNotEmpty,
                       hasCamera:
                           recipe.imageUrls.isNotEmpty && _canAddPhoto(recipe),
                     ),

@@ -1,7 +1,7 @@
 // lib/widgets/recipe/recipe_hero_header.dart
 //
 // The recipe page's head: the category and title in white on the photo, or on
-// a dark green area of the same height (R-55, R-58). Once it has scrolled away
+// a dark green area (R-55, R-58). Once it has scrolled away
 // the title stands in the bar.
 library;
 
@@ -14,6 +14,7 @@ import 'package:butlery/core/responsive/breakpoints.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_opacity.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/widgets/common/navigation/adaptive_navigation.dart';
 
 /// Paper and ink are the same in both modes (see [RecipeHeroButton]), because
 /// the head is a photo or a dark area, not the theme's surface.
@@ -26,19 +27,26 @@ TextStyle _categoryStyle(ColorScheme cs) => AppTextStyles.labelSmallBold
 /// Room the camera button takes at the bottom end.
 const double _cameraSpace = AppDimensions.minTouchTarget + AppDimensions.space8;
 
-/// The bar's expanded height: 200 on a phone, taller when large text needs it.
+/// The bar's expanded height: 200 on a phone. On a wide screen a photo takes a
+/// share of the height and the dark area at most 200 (R-63). Taller when large
+/// text needs it.
 double recipeHeroHeight(
   BuildContext context, {
   required String title,
   required String category,
   required bool hasCamera,
+  required bool hasPhoto,
 }) {
   final media = MediaQuery.of(context);
-  final base = Breakpoints.isMobile(context) ? 200.0 : media.size.height * 0.3;
+  final share = media.size.height * 0.3;
+  final base = Breakpoints.isMobile(context)
+      ? 200.0
+      : (hasPhoto ? share : math.min(200.0, share));
   final cs = Theme.of(context).colorScheme;
   final width = math.max(
     0.0,
     media.size.width -
+        (useNavigationRail(media.size) ? ButleryNavigationRail.width : 0) -
         2 * AppDimensions.space16 -
         (hasCamera ? _cameraSpace : 0),
   );
