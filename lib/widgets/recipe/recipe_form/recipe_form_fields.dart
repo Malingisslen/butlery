@@ -17,10 +17,10 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/viewmodels/recipe_form/portion_amounts.dart';
 import 'package:butlery/viewmodels/recipe_form_viewmodel.dart';
 import 'package:butlery/widgets/common/feedback/inline_warning.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/common/input/portion_scaler.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/common/navigation/underline_tabs.dart';
@@ -29,6 +29,7 @@ import 'package:butlery/widgets/import/import_original_panel.dart';
 import 'package:butlery/widgets/import/import_review_summary.dart';
 import 'package:butlery/widgets/recipe/recipe_form/embedded_part_sheets.dart';
 import 'package:butlery/widgets/recipe/recipe_form/missing_part_banners.dart';
+import 'package:butlery/widgets/recipe/recipe_form/portion_amounts_row.dart';
 import 'package:butlery/widgets/recipe/recipe_form/recipe_dictation_button.dart';
 import 'package:butlery/widgets/recipe/recipe_form/recipe_image_removal.dart';
 import 'package:butlery/widgets/recipe/recipe_form/recipe_more_details_section.dart';
@@ -196,27 +197,8 @@ class RecipeFormFields extends StatelessWidget {
           ],
           if (!suggests) ..._imageSection(context),
           _portionsAndTime(context),
+          if (isEdit) ..._portionAmounts(),
           const SizedBox(height: AppDimensions.formBlockGap),
-          // Portion scaling uses the immutable original recipe as base so
-          // repeated scaling does not compound rounding errors.
-          if (isEdit &&
-              recipe != null &&
-              viewModel.portions != null &&
-              viewModel.portions! > 0 &&
-              recipe!.core.portions != null &&
-              recipe!.core.portions! > 0)
-            Padding(
-              padding: const EdgeInsets.only(
-                bottom: AppDimensions.formBlockGap,
-              ),
-              child: PortionScaler(
-                originalPortions: recipe!.core.portions!,
-                originalIngredients: recipe!.ingredients
-                    .where((i) => i.trim().isNotEmpty)
-                    .toList(),
-                onPortionChanged: viewModel.scaleIngredientsToPortions,
-              ),
-            ),
           ButleryDropdown<String>(
             label: l10n.recipeMealType,
             semanticLabel: l10n.recipeMealType,
@@ -340,6 +322,21 @@ class RecipeFormFields extends StatelessWidget {
     RecipeImagePermissionNotice(viewModel: viewModel),
     const SizedBox(height: AppDimensions.formBlockGap),
   ];
+
+  List<Widget> _portionAmounts() {
+    final status = viewModel.state.portionAmountsStatus;
+    if (status == PortionAmountsStatus.hidden) return const [];
+    return [
+      const SizedBox(height: AppDimensions.space12),
+      PortionAmountsRow(
+        status: status,
+        amountsPortions: viewModel.state.portionAmounts.basis!,
+        portions: viewModel.portions!,
+        onRecalculate: viewModel.state.recalculateAmounts,
+        onUndo: viewModel.state.undoRecalculation,
+      ),
+    ];
+  }
 
   Widget _portionsAndTime(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,

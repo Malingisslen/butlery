@@ -2,6 +2,16 @@
 
 Se `tasks/erasure-export-consent-plan.md`.
 
+# Aktiv plan (2026-12-23): delade inköpslistan klar (V-170, BUT-2639, återställd rad)
+
+1. V-170: pilen vid rubriken i delade listvyn öppnar samma listväljare som Inköp
+   (`list_picker_sheet.dart`, med "Ny lista"); delad lista byter vy, övriga öppnar Inköp.
+   Kategoriraderna fälls ihop som i vanliga listan.
+2. BUT-2639: "citron, finrivet skal"/"smör, rumsvarmt" slås ihop, "3 ägg" + "2 st ägg" summeras,
+   test för avbockad städad vara mot skafferiet.
+3. Återställd rad i egen lista får inte ligga kvar under "Återställ varor".
+4. Verifiering: tester för ändrade filer, analyze, granskare enligt grinden, löftesraden V-170.
+
 # Aktiv plan (2026-12-23): inbjudan till recept, app-planens del 2 (grupper på servern)
 
 Se `tasks/recipe-invitations-app-plan.md`, avsnitt A2 och C del 2.

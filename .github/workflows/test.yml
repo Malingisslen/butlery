@@ -132,6 +132,8 @@ jobs:
           cache: true
 
       - run: flutter pub get
+      # BUT-2658: the sqlite3 build hook downloads once, with no retry.
+      - run: bash tools/ci_fetch_sqlite3.sh
 
       - name: Run unit tests (shard ${{ matrix.shard }}/6, no coverage)
         run: |
@@ -189,6 +191,8 @@ jobs:
           cache: true
 
       - run: flutter pub get
+      # BUT-2658: the sqlite3 build hook downloads once, with no retry.
+      - run: bash tools/ci_fetch_sqlite3.sh
 
       - name: Run widget tests (shard ${{ matrix.shard }}/4)
         run: |
@@ -227,6 +231,8 @@ jobs:
           cache: true
 
       - run: flutter pub get
+      # BUT-2658: the sqlite3 build hook downloads once, with no retry.
+      - run: bash tools/ci_fetch_sqlite3.sh
 
       - name: Run views tests
         run: flutter test test/views --concurrency=4 --reporter=expanded
@@ -279,6 +285,8 @@ jobs:
           cache: true
 
       - run: flutter pub get
+      # BUT-2658: the sqlite3 build hook downloads once, with no retry.
+      - run: bash tools/ci_fetch_sqlite3.sh
 
       # Real-time guard (BUT-393). Static grep over test files. In this job
       # because it runs on pushes to main too, which the unit shards do not.
@@ -439,6 +447,10 @@ jobs:
       - name: Install Flutter packages
         if: steps.plan.outputs.flutter == 'true'
         run: flutter pub get
+      # BUT-2658: the sqlite3 build hook downloads once, with no retry.
+      # This job runs the PR head, which may not hold the script yet.
+      - if: steps.plan.outputs.flutter == 'true'
+        run: if [ -f tools/ci_fetch_sqlite3.sh ]; then bash tools/ci_fetch_sqlite3.sh; fi
 
       - name: Install function packages
         if: steps.plan.outputs.node == 'true'
@@ -616,6 +628,9 @@ jobs:
           cache: true
 
       - run: flutter pub get
+      # BUT-2658: the sqlite3 build hook downloads once, with no retry.
+      - shell: bash
+        run: bash tools/ci_fetch_sqlite3.sh
 
       # BUT-1192: a leg can exit before any test has reported (an infra hang)
       # and clears on a re-run. Only that case is retried: re-running a shard

@@ -3,6 +3,8 @@
 /// lost the line joining and counted the import twice.
 library;
 
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -16,6 +18,8 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/import/heirloom_bridge.dart';
+import 'package:butlery/models/recipe/heirloom_draft.dart';
+import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/photo_import/photo_import_draft.dart';
@@ -27,6 +31,7 @@ import 'package:butlery/views/photo_import_view.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/helpers/offline_banner_support.dart';
+import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../test_support/base_unit_test.dart';
 
 class _MockTextImportViewModel extends Mock implements TextImportViewModel {}
@@ -48,7 +53,48 @@ class _ReadFakeViewModel extends ChangeNotifier
   @override
   Future<void> askAiToRead() async {}
 
-  _ReadFakeViewModel(this.recipes, {this.relatedRecipeNames = const []});
+  _ReadFakeViewModel(
+    this.recipes, {
+    this.relatedRecipeNames = const [],
+    this.heirloom = false,
+    this.scanStored = true,
+  });
+
+  final bool heirloom;
+
+  /// False makes the upload of the scan fail.
+  final bool scanStored;
+
+  @override
+  Future<Recipe?> withHeirloomScan(Recipe recipe) async =>
+      scanStored ? recipe.copyWith(description: 'med skannen') : null;
+
+  @override
+  Uint8List? get imageBytes => heirloom ? Uint8List.fromList(_png) : null;
+
+  @override
+  String get heirloomWriterName => 'Farmor';
+
+  @override
+  int? get heirloomYear => null;
+
+  @override
+  String get heirloomNote => '';
+
+  @override
+  List<Uint8List> get pageImages => const [];
+
+  @override
+  bool get hasMultiplePages => false;
+
+  @override
+  bool get canAddPage => false;
+
+  @override
+  bool get isOfflineQueued => false;
+
+  @override
+  bool get hasHeirloomContent => false;
 
   int galleryOpened = 0;
 
@@ -85,7 +131,7 @@ class _ReadFakeViewModel extends ChangeNotifier
   bool get hasOcrResult => true;
 
   @override
-  bool get hasImage => false;
+  bool get hasImage => heirloom;
 
   @override
   PhotoAiOfferReason? get aiOffer => null;
@@ -103,7 +149,7 @@ class _ReadFakeViewModel extends ChangeNotifier
   bool get isProcessing => false;
 
   @override
-  bool get isHeirloom => false;
+  bool get isHeirloom => heirloom;
 
   @override
   bool get isHandwritten => false;
@@ -136,6 +182,16 @@ class _ReadFakeViewModel extends ChangeNotifier
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+// A 1x1 transparent PNG.
+const _png = <int>[
+  0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, //
+  0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+  0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00, 0x00, 0x00,
+  0x0A, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00,
+  0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49,
+  0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+];
+
 Recipe _recipe(String id) => Recipe(
   core: RecipeCore(
     id: id,
@@ -155,6 +211,8 @@ void main() {
 
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
+    registerFallbackValue(HeirloomDraft(imageBytes: Uint8List(0)));
+    registerFallbackValue(_recipe('fallback'));
     await BaseUnitTest.setupUnit();
   });
 
@@ -192,10 +250,14 @@ void main() {
     List<Recipe> recipes, {
     List<String> relatedNames = const [],
     PhotoImportView view = const PhotoImportView(),
+    bool heirloom = false,
+    bool scanStored = true,
   }) async {
     final viewModel = _ReadFakeViewModel(
       recipes,
       relatedRecipeNames: relatedNames,
+      heirloom: heirloom,
+      scanStored: scanStored,
     );
     TestServiceLocator.registerMock<PhotoImportViewModel>(viewModel);
     tester.view.physicalSize = const Size(900, 4000);
@@ -271,6 +333,86 @@ void main() {
     expect(args['text'], '1. Blanda allt.\nGrädda i ugnen.');
     verifyNever(() => bridge.bindToAll(any()));
     verifyNever(() => textVm.parseText());
+  });
+
+  group('a recipe the user already has', () {
+    late MockUnifiedRecipeService service;
+
+    setUp(() {
+      service =
+          TestServiceLocator.get<UnifiedRecipeService>()
+              as MockUnifiedRecipeService;
+      when(() => service.updateRecipe(any())).thenAnswer((_) async => true);
+      when(() => service.deleteSourceText(any())).thenAnswer((_) async => true);
+      when(
+        () => service.findByTitle('Kycklinggryta'),
+      ).thenAnswer((_) async => [_recipe('stored')]);
+    });
+
+    testWidgets('asks first, and a dismissed question opens nothing and '
+        'keeps no heirloom scan', (tester) async {
+      final sv = await AppLocalizations.delegate.load(const Locale('sv'));
+      await pressProceed(tester, [_recipe('r1')], heirloom: true);
+
+      expect(find.text(sv.duplicateMergeSaveAsNew), findsOneWidget);
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
+
+      expect(find.text(sv.duplicateMergeSaveAsNew), findsNothing);
+      expect(pushed, isEmpty);
+      verifyNever(() => bridge.setDraft(any()));
+      verifyNever(() => bridge.bindToAll(any()));
+    });
+
+    testWidgets('replaced gets the scan on the stored recipe', (tester) async {
+      final sv = await AppLocalizations.delegate.load(const Locale('sv'));
+      await pressProceed(tester, [_recipe('r1')], heirloom: true);
+
+      await tester.tap(find.text(sv.duplicateMergeReplaceWithNew));
+      await tester.pumpAndSettle();
+
+      final written =
+          verify(() => service.updateRecipe(captureAny())).captured.single
+              as Recipe;
+      expect(written.id, 'stored');
+      expect(written.description, 'med skannen');
+      expect(pushed.single.name, Routes.recipeDetail);
+    });
+
+    testWidgets('is not written when the scan cannot be stored', (
+      tester,
+    ) async {
+      final sv = await AppLocalizations.delegate.load(const Locale('sv'));
+      await pressProceed(
+        tester,
+        [_recipe('r1')],
+        heirloom: true,
+        scanStored: false,
+      );
+
+      await tester.tap(find.text(sv.duplicateMergeReplaceWithNew));
+      await tester.pumpAndSettle();
+
+      verifyNever(() => service.updateRecipe(any()));
+      expect(find.textContaining(sv.recipeSaveFailed), findsOneWidget);
+      expect(pushed, isEmpty);
+    });
+
+    testWidgets('saved as new opens the form with the scan bound to it', (
+      tester,
+    ) async {
+      final sv = await AppLocalizations.delegate.load(const Locale('sv'));
+      await pressProceed(tester, [_recipe('r1')], heirloom: true);
+
+      await tester.tap(find.text(sv.duplicateMergeSaveAsNew));
+      await tester.pumpAndSettle();
+
+      expect(pushed.single.name, Routes.manualEntry);
+      verifyInOrder([
+        () => bridge.setDraft(any()),
+        () => bridge.bindToAll(['r1']),
+      ]);
+    });
   });
 
   group('a screenshot of a video', () {

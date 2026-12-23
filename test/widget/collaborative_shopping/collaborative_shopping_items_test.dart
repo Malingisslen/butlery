@@ -373,6 +373,40 @@ void main() {
       },
     );
 
+    testWidgets('Min del mode: a part heading folds only its own rows', (
+      tester,
+    ) async {
+      final vm = _FakeCollaborativeShoppingViewModel(
+        viewMode: ShoppingViewMode.myPart,
+        items: [
+          item(id: '1', name: 'Mjölk', assignedTo: 'me'),
+          item(id: '2', name: 'Pasta'),
+        ],
+      );
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: CollaborativeShoppingItems(
+            viewModel: vm,
+            onToggleItem: (_) {},
+          ),
+        ),
+      );
+      final mine = find.byKey(
+        const ValueKey('collaborativeShopping.band.part:mine'),
+      );
+
+      await tester.tap(mine);
+      await tester.pump();
+
+      expect(find.text('Mjölk'), findsNothing);
+      expect(find.text('Pasta'), findsOneWidget);
+
+      await tester.tap(mine);
+      await tester.pump();
+
+      expect(find.text('Mjölk'), findsOneWidget);
+    });
+
     testWidgets('Alla mode: a band per category with its "0 av 2"', (
       tester,
     ) async {

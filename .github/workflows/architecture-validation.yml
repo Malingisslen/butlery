@@ -82,6 +82,8 @@ jobs:
 
     - name: Get Flutter dependencies
       run: flutter pub get
+    # BUT-2658: the sqlite3 build hook downloads once, with no retry.
+    - run: bash tools/ci_fetch_sqlite3.sh
 
     - name: Run Flutter analyze
       run: |

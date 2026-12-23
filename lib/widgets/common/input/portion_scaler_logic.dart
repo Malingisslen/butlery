@@ -9,6 +9,9 @@ import 'package:butlery/utils/text/swedish_pluralization.dart';
 
 /// Contains the business logic for portion scaling and unit conversion
 class PortionScalerLogic {
+  // statedQuantity reads "1,0" as no amount.
+  static final _decimalOne = RegExp(r'(^|\s)1[.,]0+(?!\d)');
+
   static const Set<String> _americanUnits = {
     'cup',
     'cups',
@@ -227,10 +230,13 @@ class PortionScalerLogic {
 
     final parsed = IngredientParser.parseIngredient(ingredient);
 
-    // If no quantity found, return unchanged
-    if (parsed.quantity == 1.0 &&
-        parsed.unit.isEmpty &&
-        parsed.name == ingredient) {
+    // A line with no amount stays as written: the parser answers 1 for it,
+    // and lowercases the name, so the name is compared without case.
+    if ((parsed.quantity == 1.0 &&
+            parsed.unit.isEmpty &&
+            parsed.name == ingredient.trim().toLowerCase()) ||
+        (IngredientParser.statedQuantity(ingredient, parsed.quantity) == null &&
+            !_decimalOne.hasMatch(ingredient))) {
       return ingredient;
     }
 
