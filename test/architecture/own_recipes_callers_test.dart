@@ -59,7 +59,7 @@ const _readers = <String, (int, String)>{
   ),
   'lib/widgets/menu/dish_wishes/dish_wish_sheet.dart': (1, 'a household wish'),
   // Asks whether the user already has the recipe.
-  'lib/views/smart_import/import_result_handler.dart': (1, 'duplicates'),
+  'lib/services/import/duplicate_recipe_finder.dart': (1, 'duplicates'),
   'lib/viewmodels/file_import_viewmodel.dart': (1, 'duplicates'),
   'lib/viewmodels/archive/archive_import_operations_manager.dart': (
     1,
