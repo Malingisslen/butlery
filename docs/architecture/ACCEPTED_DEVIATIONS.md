@@ -9152,7 +9152,7 @@ added a member: the minor-membership check reads them", and, in the villkor 13 e
   otherwise the value is removed. The child check counts "deleted" as a friend, so a child a friend added stays in the
   chat, and a child nobody vouches for is removed, as before. `chat_groups.seatedByUserIds` holds the values as a list so
   that erasure and probe can find them; it may keep the uid of someone whose added members have all left, until erasure.
-  The child staying is a default awaiting Malin's card (cmsg_01F5P6nMEdkertEC5ocVYr7S4PxeyhHHpD4CeG3xcWyAgo).
+  The child staying is Malin's decision, 2026-12-23: "Ja, barnet stannar" (cmsg_01F5P6nMEdkertEC5ocVYr7S4PxeyhHHpD4CeG3xcWyAgo).
 - **Friends' lists.** `eraseFriendships` (step `friendships`, before tier 2, also in `onUserDeleted`) removes the user from
   each friend's list and lowers the friend's count in one transaction per 90 friends. It does not run when a seat could
   not be rewritten: the rows then stand on both sides and `onUserDeleted` tries both steps again.

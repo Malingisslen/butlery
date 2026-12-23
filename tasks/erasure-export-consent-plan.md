@@ -15,7 +15,7 @@
 ## C. BUT-2605: `chat_groups.memberAddedBy` (functions)
 - New field `seatedByUserIds` (the values of `memberAddedBy` as an array), written by the one membership writer, so erasure and probe can query it.
 - Erasure rewrites every value naming the erased user: "deleted" when they were that member's friend at that moment, otherwise the value is removed, which the child check already reads as "nobody may vouch" and blocks. A household handover keeps moving a minor's seat to the new owner when they are friends.
-- The child check lets a minor seated by "deleted" stay. Default awaiting Malin's card (2026-12-23); it is what production does today. The opposite answer is one line: remove the value instead.
+- The child check lets a minor seated by "deleted" stay. Malin's decision (2026-12-23, "Ja, barnet stannar"); it is what production does today. The opposite answer is one line: remove the value instead.
 - The backstop trigger skips a removal when the seat changed after the event it judges; that change has its own event.
 - Must ship with B: B removes the friend row that today keeps these children in their groups.
 
