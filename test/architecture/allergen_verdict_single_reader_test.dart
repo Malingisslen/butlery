@@ -47,6 +47,9 @@ const _allowed = {
   'lib/widgets/tagging/tag_editor_dialog.dart',
   'lib/widgets/tagging/tag_editor_allergen_section.dart',
   'lib/widgets/tagging/tag_result_display.dart',
+  // Drops the corrections that no longer hold when an import replaces the
+  // ingredients; the sheet shows no allergen or diet (BUT-2552).
+  'lib/widgets/recipe/duplicate_merge_sheet.dart',
   // A variety score for a live menu, not a safety verdict; route it through
   // AllergenVerdict before any screen shows it.
   'lib/models/realtime/realtime_menu_analytics.dart',

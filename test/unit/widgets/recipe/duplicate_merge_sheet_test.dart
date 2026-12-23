@@ -1,6 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/tag_overrides.dart';
+import 'package:butlery/models/tagging/tag_result.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
+import 'package:butlery/services/tagging/allergen_verdict.dart';
+import 'package:butlery/services/tagging/tag_generator.dart';
 import 'package:butlery/widgets/recipe/duplicate_merge_sheet.dart';
+
+import '../../../infrastructure/helpers/correction_reader.dart';
 
 Recipe _makeRecipe({
   String id = 'test-id',
@@ -268,6 +276,303 @@ void main() {
         similarityScore: 0.9,
       ).buildReplacedRecipe();
       expect(withHeadings.core.instructionSections, ['Sås', 'Biffar']);
+    });
+  });
+
+  DuplicateMergeResult resultOf(Recipe existing, Recipe incoming) =>
+      DuplicateMergeResult(
+        choice: DuplicateMergeChoice.replaceWithNew,
+        existingRecipe: existing,
+        newRecipe: incoming,
+        similarityScore: 0.9,
+      );
+
+  final builds = <String, Recipe Function(DuplicateMergeResult)>{
+    'replace': (r) => r.buildReplacedRecipe(),
+    'merge': (r) => r.buildMergedRecipe(),
+  };
+
+  for (final MapEntry(key: name, value: build) in builds.entries) {
+    group("$name: the user's corrections", () {
+      Recipe corrected() =>
+          _makeRecipe(
+                id: 'existing-1',
+                ingredients: ['rismjöl', 'ägg'],
+              )
+              .copyWith(
+                tagOverrides: const TagOverrides(
+                  allergenOverrides: {
+                    'gluten': TriState.free,
+                    'soja': TriState.unknown,
+                    'mjölk': TriState.contains,
+                  },
+                  dietaryOverrides: {
+                    'vegansk': TriState.free,
+                    'vegetarisk': TriState.contains,
+                  },
+                  addedTags: {'fredagsmys'},
+                  removedTags: {'vardag'},
+                ),
+              )
+              .correctedBy();
+
+      test('"free from" does not hide an allergen in the new ingredients', () {
+        readRecipesAs(kViewerId);
+        final tags = TagResult(
+          tags: const {},
+          allergenStatus: const {'gluten': TriState.contains},
+          dietaryStatus: const {},
+          coverage: 1,
+          unknownIngredients: const [],
+          generatedAt: DateTime.utc(2026, 12, 20),
+          generatorVersion: 'test',
+        );
+        // The mistake this guards against: the correction still counts.
+        expect(
+          AllergenVerdict.forAllergen(
+            corrected().copyWith(tagResult: tags),
+            'gluten',
+          ).effective,
+          TriState.free,
+        );
+
+        final built = build(
+          resultOf(
+            corrected(),
+            _makeRecipe(id: 'new-1', ingredients: ['vetemjöl', 'ägg']),
+          ),
+        ).copyWith(tagResult: tags);
+        expect(built.ingredients, ['vetemjöl', 'ägg']);
+        expect(
+          AllergenVerdict.forAllergen(built, 'gluten').effective,
+          TriState.contains,
+        );
+      });
+
+      test('only "contains" and the tags stay when the ingredients change', () {
+        final kept = build(
+          resultOf(
+            corrected(),
+            _makeRecipe(id: 'new-1', ingredients: ['vetemjöl', 'ägg']),
+          ),
+        ).tagOverrides!;
+        expect(kept.allergenOverrides, {'mjölk': TriState.contains});
+        expect(kept.allergenEditedAt.keys, ['mjölk']);
+        expect(kept.dietaryOverrides, {'vegetarisk': TriState.contains});
+        expect(kept.addedTags, {'fredagsmys'});
+        expect(kept.removedTags, {'vardag'});
+      });
+
+      test('all stay when the ingredients are the same', () {
+        final existing = corrected();
+        final built = build(
+          resultOf(
+            existing,
+            _makeRecipe(id: 'new-1', ingredients: ['rismjöl', 'ägg']),
+          ),
+        );
+        expect(built.tagOverrides!.toJson(), existing.tagOverrides!.toJson());
+      });
+    });
+
+    group('$name: baked-in parts', () {
+      EmbeddedPart part(EmbeddedPartStatus status, [String name = 'Fond']) =>
+          EmbeddedPart(heading: name, sourceTitle: name, status: status);
+      const ready = EmbeddedPartStatus.ready;
+      const missing = EmbeddedPartStatus.missing;
+
+      Recipe recipe(
+        String id, {
+        List<String> rows = const ['ris', 'lök'],
+        List<String> steps = const ['Koka'],
+        List<EmbeddedPart>? parts,
+      }) => _makeRecipe(
+        id: id,
+        ingredients: rows,
+        instructions: steps,
+      ).copyWith(embeddedParts: parts);
+
+      // As the tagger leaves a recipe whose own rows hold no gluten.
+      TriState gluten(Recipe built) => AllergenVerdict.forAllergen(
+        built.copyWith(
+          tagResult: TagResult(
+            tags: const {},
+            allergenStatus: const {'gluten': TriState.free},
+            dietaryStatus: const {},
+            coverage: 1,
+            unknownIngredients: const [],
+            generatedAt: DateTime.utc(2026, 12, 20),
+            generatorVersion: kTagGeneratorVersion,
+          ),
+        ),
+        'gluten',
+      ).effective;
+
+      List<(String, EmbeddedPartStatus)> partsOf(Recipe r) => [
+        for (final p in r.core.embeddedParts ?? const <EmbeddedPart>[])
+          (p.heading, p.status),
+      ];
+
+      test('without any, the dish may read free from', () {
+        final built = build(resultOf(recipe('old'), recipe('new')));
+        expect(built.core.embeddedParts, isNull);
+        expect(gluten(built), TriState.free);
+      });
+
+      test("the import's missing part comes along", () {
+        final built = build(
+          resultOf(recipe('old'), recipe('new', parts: [part(missing)])),
+        );
+        expect(partsOf(built), [('Fond', missing)]);
+        expect(gluten(built), TriState.unknown);
+      });
+
+      test("the recipe's own missing part stays, once", () {
+        final old = recipe('old', parts: [part(missing)]);
+        for (final parts in [
+          null,
+          [part(missing, ' fond ')],
+        ]) {
+          final built = build(
+            resultOf(old, recipe('new', rows: ['ris', 'purjo'], parts: parts)),
+          );
+          expect(partsOf(built), [('Fond', missing)]);
+          expect(gluten(built), TriState.unknown);
+        }
+      });
+
+      test('a ready part whose rows are gone does not hide the missing one '
+          'with its name', () {
+        final built = build(
+          resultOf(
+            recipe('old', parts: [part(ready)]),
+            recipe(
+              'new',
+              rows: ['ris', 'purjo'],
+              steps: ['Fräs'],
+              parts: [part(missing)],
+            ),
+          ),
+        );
+        expect(partsOf(built), [('Fond', missing)]);
+        expect(gluten(built), TriState.unknown);
+      });
+
+      test('a ready part goes with its rows and steps', () {
+        final built = build(
+          resultOf(
+            recipe('old', parts: [part(ready)]),
+            recipe('new', rows: ['ris', 'purjo'], steps: ['Fräs']),
+          ),
+        );
+        expect(built.core.embeddedParts, isNull);
+      });
+
+      test(
+        'a ready part whose rows are still there answers the missing one',
+        () {
+          final built = build(
+            resultOf(
+              recipe('old', parts: [part(ready)]),
+              recipe('new', parts: [part(missing)]),
+            ),
+          );
+          expect(partsOf(built), [('Fond', ready)]);
+        },
+      );
+
+      test('a part that could not be read is never dropped as a repeat', () {
+        final built = build(
+          resultOf(
+            recipe('old', parts: [part(ready, '')]),
+            recipe('new', parts: [part(missing, '')]),
+          ),
+        );
+        expect(gluten(built), TriState.unknown);
+      });
+    });
+
+    group('$name: picture and source', () {
+      const image = 'https://exempel.se/gammal.jpg';
+      const link = 'https://exempel.se/recept';
+      Recipe existing() => _makeRecipe(
+        id: 'existing-1',
+        imageUrls: [image],
+        sourceUrl: link,
+      ).copyWith(sourceAuthor: 'Anna', sourceText: 'Gammal text');
+
+      for (final MapEntry(key: what, value: url) in const {
+        'no source': null,
+        'an empty source': '',
+        'only a label': 'Importerat från text',
+      }.entries) {
+        test('stay when the import has no picture and $what', () {
+          final built = build(
+            resultOf(existing(), _makeRecipe(id: 'new-1', sourceUrl: url)),
+          );
+          expect(built.imageUrls, [image]);
+          expect(built.sourceUrl, link);
+          expect(built.sourceAuthor, 'Anna');
+          expect(built.sourceText, 'Gammal text');
+        });
+      }
+
+      test("are the import's when it has them, the author with its link", () {
+        final built = build(
+          resultOf(
+            existing(),
+            _makeRecipe(
+              id: 'new-1',
+              imageUrls: ['https://annan.se/ny.jpg'],
+              sourceUrl: 'https://annan.se/recept',
+            ),
+          ),
+        );
+        expect(built.imageUrls, ['https://annan.se/ny.jpg']);
+        expect(built.sourceUrl, 'https://annan.se/recept');
+        expect(built.sourceAuthor, isNull);
+        expect(built.sourceText, isNull);
+      });
+    });
+  }
+
+  group('merge: baked-in parts when each side wins one half', () {
+    const fond = EmbeddedPart(
+      heading: 'Fond',
+      sourceTitle: 'Fond',
+      sourceRecipeId: 'fond-1',
+      status: EmbeddedPartStatus.ready,
+    );
+    const missing = EmbeddedPart(
+      heading: 'Sås',
+      sourceTitle: 'Sås',
+      status: EmbeddedPartStatus.missing,
+    );
+
+    test("only the import's steps win: its missing part comes along", () {
+      final merged = resultOf(
+        _makeRecipe(ingredients: ['ris', 'lök'], instructions: ['Koka']),
+        _makeRecipe(
+          ingredients: ['ris'],
+          instructions: ['Koka', 'Häll på såsen'],
+        ).copyWith(embeddedParts: const [missing]),
+      ).buildMergedRecipe();
+      expect(merged.ingredients, ['ris', 'lök']);
+      expect(merged.hasMissingParts, isTrue);
+    });
+
+    test('a ready part that keeps its steps but not its rows is missing', () {
+      final merged = resultOf(
+        _makeRecipe(
+          ingredients: ['ris', 'vetemjöl'],
+          instructions: ['Koka', 'Red av fonden'],
+        ).copyWith(embeddedParts: const [fond]),
+        _makeRecipe(ingredients: ['ris', 'lök'], instructions: ['Koka']),
+      ).buildMergedRecipe();
+      expect(merged.instructions, ['Koka', 'Red av fonden']);
+      final part = merged.core.embeddedParts!.single;
+      expect(part.isMissing, isTrue);
+      expect(part.sourceRecipeId, 'fond-1');
     });
   });
 
