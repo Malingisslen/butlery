@@ -4848,3 +4848,10 @@ Date: 2026-12-23
 Trigger: BUT-2628. Receptsökningens regler gav nästan full träff på de sökningar de skrevs mot, och tydligt sämre på en förseglad uppsättning som en annan agent skrivit. Den förseglade fick då bli övningsmaterial, reglerna gjordes mer allmänna, och en ny förseglad uppsättning skrevs för slutsiffran. En lista med vanliga ord utanför båda visade dessutom att stavningsrättningen gjorde om riktiga ord ("norskt" till "torsk", "glass" till "klassiker").
 Rule: Mät en tolk av fri text på en uppsättning skriven av någon som inte sett reglerna, och skriv en ny när den öppnats. Prova rättning av stavfel även på riktiga ord som biblioteket saknar: de ska ge noll träffar, inte ett annat ord. claim-lint:ok beskriver ett resultat, inte en mätning
 Example: 2026-12-23, search_understanding_test.dart, gruppen "an ordinary word the library lacks finds nothing".
+
+
+### Ett emulatorprov som tävlar med sig självt måste köras flera gånger innan det läggs in (2026-12-23)
+Date: 2026-12-23
+Trigger: BUT-2660. Sviten för receptinbjudningar var grön i varje enskild körning och i CI, och stoppade sedan regelkörningen till produktion. Två samtidiga återkallelser fick emulatorn att svara INVALID_ARGUMENT "Transaction is invalid or closed." på den andra läsningen i transaktionen, och SDK:n försöker bara om på "transaction has expired".
+Rule: Ett prov som med flit låter två transaktioner mötas körs upprepat, även med flera processer samtidigt, innan det läggs in. En transaktion med en läsning efter den första behöver omförsöket som recipe-invitations.integration.test.ts har. claim-lint:ok beskriver ett beteende hos emulatorn, inte en mätning
+Example: 2026-12-23, `db.runTransaction` överst i recipe-invitations.integration.test.ts.
