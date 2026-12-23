@@ -3743,7 +3743,7 @@
         {
           "from": "cf-sync-public-recipe",
           "to": "ds-recipes",
-          "payload": "skriver users/{ägare}/member_recipes/{id}: receptet utan ägarens betyg, egna taggar, arvsanteckning, källa och lagningar. Den som receptet delats med läser kopian (MemberRecipeReader), och receptet självt bara när kopian saknas eller nekas",
+          "payload": "skriver users/{ägare}/member_recipes/{id}: receptet utan ägarens betyg, egna taggar, arvsanteckning, källa och lagningar. Den som receptet delats med läser bara kopian (MemberRecipeReader); den som läser genom hushållet nekas kopian och läser receptet självt",
           "transport": "Firestore write (Admin SDK)",
           "verified": true
         }

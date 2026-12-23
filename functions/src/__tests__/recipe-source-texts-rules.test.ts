@@ -96,11 +96,14 @@ async function seed(id: string, withText = true): Promise<void> {
 
 // ── reads ──
 
-test("a recipient: DENY reading the text | ALLOW reading the recipe", async () => {
+test("a recipient: DENY reading the text | ALLOW reading the members' copy", async () => {
   const id = freshId();
   await seed(id);
+  const copy = `users/${OWNER}/member_recipes/${id}`;
+  await env.withSecurityRulesDisabled((ctx) =>
+    ctx.firestore().doc(copy).set({ core: { title: "Kanelbullar" } }));
   await assertFails(as(RECIPIENT).doc(textDoc(OWNER, id)).get());
-  await assertSucceeds(as(RECIPIENT).doc(recipeDoc(OWNER, id)).get());
+  await assertSucceeds(as(RECIPIENT).doc(copy).get());
 });
 
 test("a stranger: DENY reading | the owner: ALLOW reading the same document", async () => {
