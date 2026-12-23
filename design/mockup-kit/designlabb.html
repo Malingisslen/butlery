@@ -400,11 +400,11 @@
 .b-bottomnav .add .i { width: 30px; height: 30px; }
 
 /* ---------- List (ButleryListSection / ButleryListRow) ---------- */
-/* Flat on the page: no card, 1 px divider between rows, none after the last. */
+/* The rows of a section stand on one white card, with an inset 1 px divider between them. */
 .b-section { padding-top: 16px; }
 .b-overline {
   font-size: 10.5px; font-weight: 700; letter-spacing: 1.5px; line-height: 1.45;
-  text-transform: uppercase; color: var(--cs-tertiary); padding-bottom: 4px;
+  text-transform: uppercase; color: var(--cs-on-surface-variant); padding-bottom: 4px;
 }
 .b-row {
   min-height: 48px; padding: 10px 0; display: flex; align-items: center; gap: 12px;
@@ -412,6 +412,12 @@
 }
 .b-row + .b-row { border-top: 1px solid var(--cs-outline-variant); }
 .b-row:hover { background: var(--cs-raised); }
+.b-section > .b-row { position: relative; padding-left: 16px; padding-right: 16px; border-top: 0; background: var(--butlery-surface-card); }
+.b-section > .b-row:hover { background: var(--cs-raised); }
+.b-section > .b-row + .b-row::before { content: ''; position: absolute; top: 0; left: 16px; right: 16px; height: 1px; background: var(--cs-outline-variant); }
+.b-section > .b-row:first-child, .b-section > .b-overline + .b-row { border-radius: 12px 12px 0 0; }
+.b-section > .b-row:last-child { border-radius: 0 0 12px 12px; box-shadow: 0 1px 2px 0 color-mix(in srgb, var(--cs-ink) 14%, transparent); }
+.b-section > .b-row:first-child:last-child, .b-section > .b-overline + .b-row:last-child { border-radius: 12px; }
 .b-row > .i { color: var(--cs-on-surface-variant); }
 .b-row .text { flex: 1; min-width: 0; }
 .b-row .label { font-size: 14px; line-height: 1.4; }
@@ -502,7 +508,7 @@
 .b-input.focused > .i { color: var(--cs-on-surface); }
 .b-input.error { border: 1.5px solid var(--cs-error); }
 .b-input.disabled { background: var(--cs-raised); border-color: var(--cs-disabled-fill); }
-.b-input.search { padding: 12px 4px 12px 16px; }
+.b-input.search { padding: 12px 4px 12px 16px; background: var(--cs-raised); border-color: transparent; }
 .b-input.search .b-iconbtn { width: 40px; height: 40px; color: var(--cs-on-surface); }
 .b-input.tokens { padding: 0 4px 0 8px; flex-wrap: wrap; column-gap: 8px; row-gap: 0; }
 .b-input.tokens > * { min-height: 48px; display: inline-flex; align-items: center; }
@@ -573,10 +579,10 @@
 .b-tabs { display: flex; border-bottom: 1px solid var(--cs-outline-variant); }
 .b-tabs .tab {
   flex: 1; min-height: 42px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--cs-on-surface-variant);
+  font-size: 12.5px; font-weight: 600; line-height: 1.35; color: var(--cs-on-surface-variant);
 }
 .b-tabs .tab span { padding: 0 5px 6px; border-bottom: 3px solid transparent; border-radius: 0 0 2px 2px; }
-.b-tabs .tab.active { color: var(--cs-on-surface); font-weight: 700; }
+.b-tabs .tab.active { color: var(--cs-on-surface); font-size: 14px; font-weight: 700; }
 .b-tabs .tab.active span { border-bottom-color: var(--cs-saffron); }
 
 /* ---------- Chips ---------- */
@@ -1109,8 +1115,7 @@
 <figure data-views="lib/views/edit_recipe_view.dart lib/views/skriv_sjalv_recept_view.dart">
 <div class="phone">
   <div class="re-bar"><button class="b-iconbtn" style="color:var(--cs-on-surface)"><svg class="i"><use href="#i-x"/></svg></button><div class="title" style="margin-left:0">Redigera recept</div></div>
-  <div style="display:flex;align-items:center;gap:12px;margin:8px 24px 0;flex:none"><span style="width:24px;height:4px;border-radius:2px;background:var(--cs-saffron)"></span><span style="flex:1;height:2px;background:var(--cs-outline)"></span></div>
-  <div class="b-scroll"><div class="b-body" style="padding:12px 16px 24px">
+  <div class="b-scroll"><div class="b-body" style="padding:8px 16px 24px">
     <div class="b-band" style="margin:0 -12px;min-height:48px;border-radius:12px;background:var(--cs-raised);font-size:15px;font-weight:400;padding-left:12px"><svg class="i i-m"><use href="#i-pencil"/></svg><span class="text">Redigeringsläge</span></div>
     <div class="b-field re-field" style="margin-top:20px"><span class="label">Titel</span><div class="b-input"><span class="val">Linsgryta med kokos och koriander</span></div></div>
     <div style="margin-top:46px;width:96px;height:96px;border:1px solid var(--cs-outline-variant);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--cs-on-surface-variant)"><svg class="i"><use href="#i-plus"/></svg></div>
@@ -1184,9 +1189,11 @@
     <div class="actions" style="position:relative;margin-right:0px"><button class="b-iconbtn" style="color:var(--cs-on-surface)"><svg class="i"><use href="#i-triangle-alert"/></svg></button><span class="b-count" style="position:absolute;top:8px;right:9px;padding:0 5px;line-height:1.3">1</span></div>
   </div>
   <div class="b-scroll"><div class="b-body mer-rows" style="padding-top:8px">
-    <div class="b-row" style="padding:12px 0"><span class="b-avatar" style="width:56px;height:56px;border-radius:50%;background:var(--cs-ink);color:var(--cs-on-ink);font-size:20px">DP</span>
+    <section class="b-section" style="padding-top:0">
+    <div class="b-row" style="padding:12px 16px"><span class="b-avatar" style="width:56px;height:56px;border-radius:50%;background:var(--cs-ink);color:var(--cs-on-ink);font-size:20px">DP</span>
       <div class="text"><div class="t-card-title" style="font-size:15px;font-weight:600;line-height:1.3">Din profil</div><div class="subtitle">Profil och synlighet</div></div>
       <svg class="i chevron"><use href="#i-chevron-right"/></svg></div>
+    </section>
     <div class="b-band" style="margin-top:8px"><svg class="i"><use href="#i-refresh-cw"/></svg><span class="text">2 ändringar väntar på synk</span><span class="b-count">1</span><svg class="i chevron"><use href="#i-chevron-right"/></svg></div>
     <div class="b-input search" style="margin-top:8px;padding-left:12px;min-height:48px"><svg class="i i-m" style="color:var(--cs-on-surface-variant)"><use href="#i-search"/></svg><span class="hint" style="margin-left:7px">Sök i Mer och inställningar</span></div>
     <section class="b-section"><div class="b-overline">Tillsammans</div>
@@ -1301,8 +1308,7 @@
 <figure data-views="lib/views/sync/sync_queue_view.dart">
 <div class="phone">
   <div style="display:flex;align-items:center;padding:17px 16px 0;font-size:15px;font-weight:600"><span style="flex:1">Väntar på synk</span><span class="muted tabular" style="font-size:12px;font-weight:700;margin-right:20px">2</span></div>
-  <div style="display:flex;gap:0;padding:22px 16px 0;align-items:center"><span style="width:24px;height:4px;border-radius:2px;background:var(--cs-saffron)"></span><span style="flex:1;height:2px;margin-left:12px;background:var(--cs-outline)"></span></div>
-  <div class="b-scroll"><div class="b-body" style="padding-top:17px">
+  <div class="b-scroll"><div class="b-body" style="padding-top:27px">
     <div class="b-overline" style="color:var(--cs-error);padding-bottom:1px;margin-top:8px">Väntar på dig · 1</div>
     <div class="muted" style="font-size:12.6px;line-height:18px;margin-bottom:8px">Dessa försöker inte igen av sig själva. Orsaken står i ord, och varje post har en handling.</div>
     <div style="border:1.5px solid var(--cs-error);border-radius:4px;padding:13px 13px 17px">
@@ -1315,7 +1321,9 @@
       </div>
     </div>
     <div class="b-overline" style="margin-top:29px">I kö · 1</div>
-    <div class="b-row" style="padding:12px 0 14px;min-height:0"><div class="text"><div style="font-size:14.5px">Linsgryta med kokos · ändrat</div></div><span class="muted tabular" style="font-size:12.5px">12 min</span></div>
+    <section class="b-section" style="padding-top:0">
+    <div class="b-row" style="padding:12px 16px 14px;min-height:0"><div class="text"><div style="font-size:14.5px">Linsgryta med kokos · ändrat</div></div><span class="muted tabular" style="font-size:12.5px">12 min</span></div>
+    </section>
     <div class="muted" style="font-size:12.7px;line-height:17px;margin-top:4px">Ordningen är först in, först ut per objekt, men parallellt mellan objekt.</div>
   </div></div>
   <div style="flex:none;border-top:1px solid var(--cs-outline-variant);padding:16px 16px 20px">

@@ -38,8 +38,8 @@ Claude-sessioner som ritar nya funktioner innan de byggs.
   chevron-left och titel 14/700. Aldrig både X och bakåtpil.
 - **Navigering:** grön bottenmeny i båda lägena: Hem, Meny, den runda saffransknappen
   Lägg till, Inköp, Mer. Vald flik har ljus text och en saffranslinje under ordet.
-- **Listor:** inställningar och navigering är rader, inte kort. Grön överrad i versaler,
-  raderna platt på sidan, en tunn linje mellan raderna. Värdet står i sekundärtext före
+- **Listor:** inställningar och navigering är rader på ett vitt kort per avsnitt. Grå överrad
+  i versaler, en tunn indragen linje mellan raderna. Värdet står i sekundärtext före
   chevronen. Den röda raden (Radera kontot) står sist.
 - **Kort:** för innehåll som recept och inköpslistor. Upphöjd yta, 1 px tunn kant,
   radie 12, ingen skugga.
