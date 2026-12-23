@@ -11624,12 +11624,6 @@ abstract class AppLocalizations {
   /// **'Gilla-markeringar ({count})'**
   String socialLikesHeader(int count);
 
-  /// No description provided for @commonAdding.
-  ///
-  /// In sv, this message translates to:
-  /// **'Lägger till …'**
-  String get commonAdding;
-
   /// No description provided for @a11yHidePassword.
   ///
   /// In sv, this message translates to:

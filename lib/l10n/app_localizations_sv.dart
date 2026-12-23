@@ -7507,9 +7507,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get commonAdding => 'Lägger till …';
-
-  @override
   String get a11yHidePassword => 'Dölj lösenord';
 
   @override
