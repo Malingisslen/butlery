@@ -1,5 +1,6 @@
 // lib/views/importera_fran_arkiv_view.dart
 
+import 'package:butlery/widgets/common/search_unclear_text.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -232,7 +233,9 @@ class _ImporteraFranArkivViewContent extends StatelessWidget {
     if (recipes.isEmpty) {
       return StateWidget.empty(
         title: context.l10n.importNoRecipesMatchedFilters,
-        subtitle: context.l10n.importTryAdjustFilters,
+        subtitle:
+            searchUnclearText(context, viewModel.searchQuery) ??
+            context.l10n.importTryAdjustFilters,
         icon: ButleryIcons.searchOff,
       );
     }

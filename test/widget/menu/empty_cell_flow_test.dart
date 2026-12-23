@@ -15,6 +15,7 @@ import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/search/typed_wish.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/menu/calendar/empty_cell_flow.dart';
@@ -22,6 +23,7 @@ import 'package:butlery/widgets/menu/calendar/free_place_sheet.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/factories/recipe_factory.dart';
+import '../../test_support/retest_recipes.dart';
 import '../../test_support/week_wish_fixtures.dart';
 
 class _MockVm extends Mock implements WeeklyMenuPlanViewModel {}
@@ -89,17 +91,20 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  List<String> words(String wish) =>
+      TypedWish.read(wish, CodeLexiconProvider.lexicon).words;
+
   test('a wish ranks the recipes that match it and drops the rest', () {
-    final ranked = rankByWish([pasta, fish], 'något med fisk');
+    final ranked = rankByWords([pasta, fish], words('något med fisk'));
 
     expect(ranked.map((r) => r.id), ['fish']);
-    expect(rankByWish([pasta, fish], 'något med'), isEmpty);
+    expect(rankByWords([pasta, fish], words('något med')), isEmpty);
   });
 
   test('the recipe matching most wish words comes first', () {
     final soup = RecipeFactory.build(id: 'soup', title: 'Fisksoppa');
 
-    final ranked = rankByWish([fish, soup], 'fisk soppa');
+    final ranked = rankByWords([fish, soup], words('fisk soppa'));
 
     expect(ranked.map((r) => r.id), ['soup', 'fish']);
   });
@@ -165,6 +170,69 @@ void main() {
 
     expect(find.textContaining('Inget i dina recept matchade'), findsOneWidget);
     expect(find.byKey(const ValueKey('empty-cell-pick-pasta')), findsOneWidget);
+  });
+
+  Future<void> wishFor(WidgetTester tester, String text) async {
+    await tester.enterText(find.byKey(const ValueKey('empty-cell-wish')), text);
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+  }
+
+  Set<String> shown(WidgetTester tester) => {
+    for (final r in retestRecipes())
+      if (find.byKey(ValueKey('empty-cell-pick-${r.id}')).evaluate().isNotEmpty)
+        r.id,
+  };
+
+  testWidgets('on the real recipes a typed "utan" and diet are kept', (
+    tester,
+  ) async {
+    readPool = () async => retestRecipes();
+    await open(tester, MealSlot.middag);
+
+    await wishFor(tester, 'nagot snabbt vegetariskt');
+    expect(shown(tester), isNot(contains(shrimpCocktail)));
+    await wishFor(tester, 'vegetariskt');
+    expect(shown(tester), contains(veganAubergine));
+    expect(shown(tester), isNot(contains(shrimpCocktail)));
+
+    await wishFor(tester, 'utan nötter');
+    expect(shown(tester), hasLength(3));
+    expect(shown(tester), isNot(contains(cashewWokId)));
+    expect(find.textContaining('Inget i dina recept'), findsNothing);
+
+    await wishFor(tester, 'soppa utan räkor');
+    expect(shown(tester), isNot(contains(shrimpSoup)));
+  });
+
+  testWidgets('nothing is offered when no dish meets the words, and says so', (
+    tester,
+  ) async {
+    readPool = () async => [cashewWok()];
+    await open(tester, MealSlot.middag);
+
+    await wishFor(tester, 'utan nötter');
+
+    expect(
+      find.byKey(const ValueKey('empty-cell-pick-cashew')),
+      findsNothing,
+    );
+    expect(
+      find.text('Inget i dina recept passar önskemålet.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('an allergy word it cannot read is asked about, not guessed', (
+    tester,
+  ) async {
+    readPool = () async => retestRecipes();
+    await open(tester, MealSlot.middag);
+
+    await wishFor(tester, 'räkfritt');
+
+    expect(shown(tester), isEmpty);
+    expect(find.textContaining('Vi är osäkra på ”räkfritt”'), findsOneWidget);
   });
 
   testWidgets('a dinner place has no lunchbox row', (tester) async {

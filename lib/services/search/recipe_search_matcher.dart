@@ -1,5 +1,10 @@
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
+import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
+import 'package:butlery/services/menu/parser/allergy_words.dart';
+import 'package:butlery/services/menu/parser/lexicon_provider.dart';
+import 'package:butlery/services/search/typed_wish.dart';
+import 'package:butlery/services/search/wish_text.dart';
 import 'package:butlery/services/tagging/config/allergen_config.dart';
 import 'package:butlery/services/tagging/config/dietary_config.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
@@ -12,20 +17,71 @@ import 'package:butlery/utils/text/swedish_character_normalizer.dart';
 /// Every word of the query must appear somewhere in the recipe, but the words
 /// may land in different places: "kyckling ugn" finds a recipe whose
 /// ingredient is chicken and whose auto tag is "ugnsbakad".
+///
+/// A query that says no to something ("kaka utan nötter") is read as a demand
+/// on the recipe, never as words to look for: the word search found exactly
+/// the dishes with nuts (BUT-2628).
 class RecipeSearchMatcher {
   RecipeSearchMatcher._();
 
   static List<Recipe> filter(List<Recipe> recipes, String query) {
-    final words = queryWords(query);
+    final test = _test(query);
     // A copy either way: callers sort the result in place.
-    if (words.isEmpty) return List.of(recipes);
-    return recipes.where((r) => _matchesWords(r, words)).toList();
+    return test == null ? List.of(recipes) : recipes.where(test).toList();
   }
 
-  static bool matches(Recipe recipe, String query) {
-    final words = queryWords(query);
-    return words.isEmpty || _matchesWords(recipe, words);
+  static bool matches(Recipe recipe, String query) =>
+      _test(query)?.call(recipe) ?? true;
+
+  // One query is asked about every recipe in the library, so the reading of
+  // the latest one is kept.
+  static (String, _Reading)? _latest;
+
+  /// The words of a no in [query] that could not be read, or null. To be shown
+  /// where nothing was found.
+  static String? unclear(String query) => _reading(query).unclear;
+
+  static bool Function(Recipe)? _test(String query) => _reading(query).test;
+
+  static _Reading _reading(String query) {
+    final latest = _latest;
+    if (latest != null && latest.$1 == query) return latest.$2;
+    final reading = _read(query);
+    _latest = (query, reading);
+    return reading;
   }
+
+  static _Reading _read(String query) {
+    final typed = queryWords(query);
+    if (typed.isEmpty) return (test: null, unclear: null);
+    final lexicon = CodeLexiconProvider.lexicon;
+    if (!TypedWish.saysNo(query, lexicon)) {
+      return (
+        test: (recipe) => _matchesWords(recipe, typed),
+        unclear: _unknownFreeFrom(query, lexicon),
+      );
+    }
+    final wish = TypedWish.read(query, lexicon);
+    final words = wish.words.map(fold).toList();
+    final asTitle = typed.join(' ');
+    bool test(Recipe recipe) =>
+        (wish.allows(recipe) && _matchesWords(recipe, words)) ||
+        // "Kaka utan ägg" is found by its own name although the app does not
+        // know, but not when the app knows that there is egg in it.
+        (fold(recipe.title).contains(asTitle) && !wish.isBrokenBy(recipe));
+    return (test: test, unclear: wish.unclear);
+  }
+
+  /// "räkfritt" names no allergen the app knows. The box still looks for the
+  /// word, as in "sockerfri", so this is only shown when nothing is found.
+  static String? _unknownFreeFrom(String query, Lexicon lexicon) =>
+      WishText.tokens(WishText.prepare(query))
+          .where(
+            (word) =>
+                looksLikeAllergyWord(word) &&
+                allergenFreeKey(word, lexicon) == null,
+          )
+          .firstOrNull;
 
   static List<String> queryWords(String query) => fold(
     query,
@@ -147,3 +203,5 @@ class RecipeSearchMatcher {
     ].any((value) => value != null && value.toString().contains(word));
   }
 }
+
+typedef _Reading = ({bool Function(Recipe)? test, String? unclear});
