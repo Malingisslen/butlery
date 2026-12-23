@@ -2,8 +2,7 @@
 // service widgets under lib/widgets/common leave the old opacity steps.
 // Fills are the raised surface, borders are outlineVariant, the notice boxes
 // (no access, service error) are the danger tint with
-// no border and the error on-colour, and the grab handles
-// are text.disabled. Each test runs in both modes and asserts glyph and
+// no border and the error on-colour. Each test runs in both modes and asserts glyph and
 // text colours as well as fills, so a value that is shared by one mode is
 // still caught by the other.
 
@@ -101,9 +100,6 @@ Finder _handle(double width, double height) => find.byWidgetPredicate(
       w.constraints == BoxConstraints.tightFor(width: width, height: height),
 );
 
-Color? _handleColor(WidgetTester tester, Finder handle) =>
-    (tester.widget<Container>(handle).decoration! as BoxDecoration).color;
-
 MenuViewModel _menuVm() {
   final vm = _FakeMenuViewModel();
   when(() => vm.totalRecipeCount).thenReturn(7);
@@ -138,7 +134,7 @@ void main() {
         );
       });
 
-      testWidgets('load sheet: the grab handle is text.disabled', (
+      testWidgets('load sheet: no grab handle of its own (V-172)', (
         tester,
       ) async {
         await _pump(
@@ -147,14 +143,11 @@ void main() {
           Scaffold(body: LoadMenuBottomSheet(viewModel: _menuVm())),
         );
 
-        final handle = _handle(
-          AppDimensions.iconSizeXl,
-          AppDimensions.space4,
-        );
-        expect(handle, findsOneWidget);
+        // showButlerySheet draws the handle; a second one in the header
+        // showed two of them.
         expect(
-          _handleColor(tester, handle),
-          AppModeColors.textDisabled(theme.brightness),
+          _handle(AppDimensions.iconSizeXl, AppDimensions.space4),
+          findsNothing,
         );
       });
 
