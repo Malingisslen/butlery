@@ -24582,6 +24582,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String searchNoteCorrected(String words) {
+    return 'Showing results for “$words”.';
+  }
+
+  @override
+  String searchNoteSkipped(String words) {
+    return 'No recipe has everything you typed. We skipped “$words”.';
+  }
+
+  @override
+  String get searchNoteClosest =>
+      'No recipe has everything you typed. Here is the closest.';
+
+  @override
   String get weeklyMealEmptyWishNone =>
       'Nothing in your recipes fits the wish.';
 

@@ -4841,3 +4841,10 @@ Date: 2026-12-22
 Trigger: BUT-2644. `sendNotification` prövade `silent === true` men grenade på `if (silent)`. Värdet `"yes"` bedömdes som en synlig notis och skickades som en tyst, förbi typtabellen, den fasta texten och taket. Mina egna nekande tester skickade bara riktiga boolean-värden.
 Rule: En kontroll av ett klientvärde ska RETURNERA det värde som gäller, och anroparen ska grena på det, aldrig på råvärdet. Nekande tester för en serverfunktion skickar även fel typ ("yes", 1, null).
 Example: 2026-12-22 — `requireClientNotificationType` returnerar `silent` ur tabellen; testfallen "a visible type with silent as a string/number".
+
+
+### En regeltolk som ser klar ut på egna exempel är det inte (2026-12-23)
+Date: 2026-12-23
+Trigger: BUT-2628. Receptsökningens regler gav nästan full träff på de sökningar de skrevs mot, och tydligt sämre på en förseglad uppsättning som en annan agent skrivit. Den förseglade fick då bli övningsmaterial, reglerna gjordes mer allmänna, och en ny förseglad uppsättning skrevs för slutsiffran. En lista med vanliga ord utanför båda visade dessutom att stavningsrättningen gjorde om riktiga ord ("norskt" till "torsk", "glass" till "klassiker").
+Rule: Mät en tolk av fri text på en uppsättning skriven av någon som inte sett reglerna, och skriv en ny när den öppnats. Prova rättning av stavfel även på riktiga ord som biblioteket saknar: de ska ge noll träffar, inte ett annat ord. claim-lint:ok beskriver ett resultat, inte en mätning
+Example: 2026-12-23, search_understanding_test.dart, gruppen "an ordinary word the library lacks finds nothing".

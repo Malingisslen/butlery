@@ -5,6 +5,7 @@
 // Excludes the current recipe from the selectable list (no self-link).
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/search_note_row.dart';
 import 'package:butlery/widgets/common/search_unclear_text.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
@@ -116,7 +117,7 @@ class _RelatedRecipesPickerDialogState
     }
 
     final excluded = {widget.currentRecipeId, ...widget.alreadyLinkedIds};
-    final selectable = vm.recipes
+    final selectable = vm.allMatching
         .where((r) => !excluded.contains(r.id))
         .toList();
 
@@ -140,6 +141,7 @@ class _RelatedRecipesPickerDialogState
           resultCount: filtered.length,
         ),
         const ButleryDivider(spacing: 1),
+        SearchNoteRow(_searchQuery),
         Expanded(
           child: filtered.isEmpty
               ? StateWidget.noSearchResults(
@@ -171,7 +173,7 @@ class _RelatedRecipesPickerDialogState
   }
 
   void _confirm(BuildContext context, RecipeListViewModel vm) {
-    final selected = vm.recipes
+    final selected = vm.allMatching
         .where((r) => _selectedIds.contains(r.id))
         .toList();
     Navigator.pop(context, selected);

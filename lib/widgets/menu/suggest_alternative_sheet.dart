@@ -4,6 +4,7 @@
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/search_note_row.dart';
 import 'package:butlery/widgets/common/search_unclear_text.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/core/utils/firebase_url_utils.dart';
@@ -68,11 +69,10 @@ class _SheetContentState extends State<_SheetContent> {
   }
 
   List<Recipe> _getFilteredRecipes(String query) {
-    return widget.availableRecipes
+    final offered = widget.availableRecipes
         .where((r) => !widget.excludeRecipeIds.contains(r.id))
-        .where((r) => RecipeSearchMatcher.matches(r, query))
-        .take(20)
         .toList();
+    return RecipeSearchMatcher.filter(offered, query).take(20).toList();
   }
 
   @override
@@ -134,6 +134,8 @@ class _SheetContentState extends State<_SheetContent> {
                           ),
                   ),
                   const SizedBox(height: AppDimensions.space4),
+
+                  SearchNoteRow(_searchController.text),
 
                   // Recipe list
                   Expanded(

@@ -1,6 +1,7 @@
 // lib/widgets/common/dialogs/recipe_selection/group_recipe_sharing_dialog.dart
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/search_note_row.dart';
 import 'package:butlery/widgets/common/search_unclear_text.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:provider/provider.dart';
@@ -106,6 +107,8 @@ class GroupRecipeSharingDialog extends StatelessWidget {
           height: AppDimensions.borderWidthThin,
           color: Theme.of(context).colorScheme.outlineVariant,
         ),
+
+        SearchNoteRow(viewModel.searchQuery),
 
         // Recipe list
         Expanded(

@@ -24358,6 +24358,20 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String searchNoteCorrected(String words) {
+    return 'Visar träffar för ”$words”.';
+  }
+
+  @override
+  String searchNoteSkipped(String words) {
+    return 'Inget recept har allt du skrev. Vi hoppade över ”$words”.';
+  }
+
+  @override
+  String get searchNoteClosest =>
+      'Inget recept har allt du skrev. Här är det som passar bäst.';
+
+  @override
   String get weeklyMealEmptyWishNone =>
       'Inget i dina recept passar önskemålet.';
 

@@ -9025,3 +9025,26 @@ Malin approved the sketch 2026-12-23. The app has no screen for it yet.
 **Art. 15** (default taken, awaiting Malin, except the number). `invited_recipes`: title, recipe id, the owner's uid and name, the date and `mine`; not the content, which is the owner's and readable in the app. `recipe_invitations_sent`: who accepted, when and through which group, and the numbers. Register row 36.
 
 **Erasure.** `recipe_invite_seats` and `recipe_invitations_owned` run before tier 1 and first in `onUserDeleted`, so no trigger the erasure fires finds a seat to turn into a recipe; each has a probe leg.
+
+### The recipe search reads what is meant, and says when it widens (BUT-2628, Malin 2026-12-23)
+
+Malin: "ja, och tänk mycket vidare så att så många saker som kan tänkas skrivas får matchningar som
+möjligt". The recipe search boxes used to need every typed word to stand in the recipe.
+
+- `SearchTerms` reads the text into terms by rules only (no AI, no reads). A term is met by the word
+  itself or by what it means: tags, meal, time, number of ingredients, portions, rating, history, foods.
+- When no recipe meets every term, `RecipeSearchMatcher.filter` corrects a slip of the keys, parts a
+  compound, leaves out words no recipe has and then shows the recipes that meet the most.
+  `SearchNoteRow` says so above the hits. It names what was corrected and what was left out.
+- Never left out or widened: a diet, a "-fri" word, a no. A misspelled diet or "-fri" word is read as
+  that demand. They need a trusted FREE. At
+  UNKNOWN a diet or a "-fri" word is also met by the recipe's own title, author or cookbook name, never
+  at CONTAINS. That is the rule a typed no already had.
+- A word that names an allergen in a list with a "-fri" word ("mandel och glutenfritt", "celery, egg
+  and gluten free", "räkor/glutenfritt") may be refused too, so the search shows nothing and asks.
+  One dish beside one "-fri" word ("räkor och glutenfritt") is that dish without gluten, and that
+  search is not widened. A no in no fixed form still finds nothing and says so.
+- A way of eating the app cannot judge ("lchf", "keto") finds only recipes that say it themselves.
+- `DeniedFood.isIn` no longer reads beef mince ("nötfärs") as nuts, or a row's "äggfria" as eggs. The
+  allergen verdict is asked as before and still decides for an allergen.
+- `matches`, asked of one recipe at a time, neither corrects nor widens.

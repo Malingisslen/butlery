@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/search_note_row.dart';
 import 'package:butlery/widgets/common/search_unclear_text.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -178,6 +179,7 @@ class _DishWishSheetState extends State<DishWishSheet> {
               padding: AppDimensions.responsiveContentPadding(context),
               child: FieldErrorLine(_message!),
             ),
+          SearchNoteRow(_query),
           Flexible(
             child: offered.isEmpty
                 ? Padding(

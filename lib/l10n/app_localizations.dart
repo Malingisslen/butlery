@@ -37103,6 +37103,24 @@ abstract class AppLocalizations {
   /// **'Vi är osäkra på ”{phrase}”. Skriv till exempel ”fisk utan räkor” eller ”räkor nej tack”.'**
   String weeklyMealEmptyWishUnclear(String phrase);
 
+  /// Above the hits of a recipe search: a misspelled word was read as the words named
+  ///
+  /// In sv, this message translates to:
+  /// **'Visar träffar för ”{words}”.'**
+  String searchNoteCorrected(String words);
+
+  /// Above the hits of a recipe search: the words left out to find any recipe
+  ///
+  /// In sv, this message translates to:
+  /// **'Inget recept har allt du skrev. Vi hoppade över ”{words}”.'**
+  String searchNoteSkipped(String words);
+
+  /// Above the hits of a recipe search: several words were left out to find any recipe
+  ///
+  /// In sv, this message translates to:
+  /// **'Inget recept har allt du skrev. Här är det som passar bäst.'**
+  String get searchNoteClosest;
+
   /// Empty place sheet: shown when no recipe meets the wish
   ///
   /// In sv, this message translates to:
