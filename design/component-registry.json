@@ -149,6 +149,11 @@
       "kitClass": "b-dim-while-selecting",
       "widget": "DimWhileSelecting",
       "path": "lib/widgets/common/layout/dim_while_selecting.dart"
+    },
+    {
+      "kitClass": "b-search-note",
+      "widget": "SearchNoteRow",
+      "path": "lib/widgets/common/search_note_row.dart"
     }
   ]
 }

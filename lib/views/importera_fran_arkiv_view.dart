@@ -127,12 +127,7 @@ class _ImporteraFranArkivViewContent extends StatelessWidget {
                 ),
               ),
               if (viewModel.filteredRecipes.isNotEmpty)
-                Padding(
-                  padding: AppDimensions.responsiveContentPadding(
-                    context,
-                  ).copyWith(top: 0, bottom: 0),
-                  child: SearchNoteRow(viewModel.searchQuery),
-                ),
+                SearchNoteRow(viewModel.searchQuery),
               Expanded(child: _buildRecipeList(context, viewModel)),
               BottomActionContainer(
                 child: _buildImportButton(context, viewModel),

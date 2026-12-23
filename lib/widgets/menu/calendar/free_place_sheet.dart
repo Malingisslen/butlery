@@ -37,8 +37,8 @@ List<Recipe> rankByWords(List<Recipe> pool, List<String> words) {
     if (hits.isNotEmpty) scored.add((recipe, hits.length));
   }
   if (scored.isEmpty) {
-    // A slip is put right here too, but a word is never left out: this sheet
-    // has no row to say so.
+    // This sheet has no row that says which words were left out, so only a
+    // corrected slip counts here.
     final query = words.join(' ');
     final near = RecipeSearchMatcher.filter(pool, query);
     final skipped = RecipeSearchMatcher.noteFor(query)?.skipped ?? const [];
