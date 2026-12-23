@@ -118,7 +118,7 @@ class SharedContentRow extends StatelessWidget {
       subtitle: subtitle,
       meta: meta,
       extraLine: message == null || message!.isEmpty ? null : '”$message”',
-      stackTrailingAtLargeText: !controlBelow,
+      stackTrailingAtLargeText: true,
       alignTop: controlBelow,
       trailing: _trailing(context),
       onTap: onOpen,
