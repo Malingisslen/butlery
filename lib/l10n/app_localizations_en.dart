@@ -14273,9 +14273,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get ingredientSearchTitle => 'Search by ingredients';
-
-  @override
   String get ingredientSearchHint => 'add …';
 
   @override
@@ -17592,6 +17589,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hemTonight => 'Tonight';
+
+  @override
+  String get hemEmptyArchiveBody => 'Ready-made recipes to save';
+
+  @override
+  String get hemSortedRandom => 'Random order';
+
+  @override
+  String hemSortedBy(String sort) {
+    return 'Sorted by $sort';
+  }
 
   @override
   String hemLibraryHeading(int count) {

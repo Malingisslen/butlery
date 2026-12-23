@@ -40360,3 +40360,11 @@ Retired from widgets-ui to hold the cap, verbatim:
   (`AppLocale.initialize(const Locale('en'))`, restored in `addTearDown`) and asserting the OTHER
   locale's text (BUT-1984).
 - **A label-only `Semantics` (no `container`) inside a `container: true` parent does NOT get its own node: its label is MERGED into the parent's, one `\n`-joined line each, and an inner `header: true` makes the WHOLE merged node a header** (seven day cells + title + meta = one node, BUT-2157). `getSemantics(find.bySemanticsLabel("cell"))` throws "no matching elements" for the exact form; find the merged node with a RegExp and assert `label.split('\n')` contains the exact lines.
+
+### 2026-12-23 — Hem restyle (HM-15..34): the eyebrow test caught a wrap
+Trigger: a widget moved beside a text column. hem_section_test "the eyebrow stays on one line at
+360 dp" went red (36.0 vs 18.0) once "Börja laga" took the column beside the dish name; the Linux
+golden of mina_recept showed the same wrap. Left red and reported. In the same run the NestedScrollView
+scroll test failed only because the test font is about twice ButlerySans's width and the taller
+header filled 320x568 (card-0 at y=567); loading the app fonts (loadGoldenFonts) fixed the harness.
+No principle added: the widgets-ui chapter is at its cap.

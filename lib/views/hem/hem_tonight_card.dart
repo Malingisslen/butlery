@@ -1,6 +1,6 @@
 // lib/views/hem/hem_tonight_card.dart
 //
-// The ink "Ikväll" card at the top of Hem.
+// The "Ikväll" card at the top of Hem.
 library;
 
 import 'package:flutter/material.dart';
@@ -11,6 +11,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
+import 'package:butlery/theme/app_shadows.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/cookbook_viewmodel.dart';
 import 'package:butlery/viewmodels/hem/hem_hero.dart';
@@ -23,20 +24,9 @@ import 'package:butlery/widgets/common/layout/word_fit.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_disc.dart';
 import 'package:butlery/widgets/image/simple_image_widget.dart';
 
-/// The ink "Ikväll" band (#hemrecept).
-///
-/// Colours on surface.ink, the same in both modes:
-/// * surface: surface.ink #24382C, colorScheme.primary in both schemes;
-/// * eyebrow: context.modeColors.accentOnInk (#hemrecept draws #e09d50
-///   light, #dca968 dark);
-/// * the dot and "Börja laga": action.primary saffron #D68523 with
-///   text.onActionPrimary #17251D;
-/// * title and "Byt rätt": paper #F5F4ED, colorScheme.onPrimary;
-/// * "Byt rätt" outline: paper at the on-ink 0.35 step,
-///   drawn `rgba(245,244,237,.35)`;
-/// * pantry line: #A9B2A0, AppModeColors.textSecondaryOnInk, drawn
-///   `color:#93a48d`;
-/// * focus rings: paper, as on every dark surface.
+/// The "Ikväll" card at the top of Hem (HM-15–HM-19): the dish's photo, or
+/// surface.ink without one, with paper text on a dark fade and the saffron
+/// "Börja laga" beside the name.
 class HemTonightCard extends StatelessWidget {
   const HemTonightCard({
     required this.hero,
@@ -95,7 +85,7 @@ class HemTonightCard extends StatelessWidget {
     final swap = canSwap && !hero.forTonight
         ? AppIconButton(
             key: swapKey,
-            outlinedOnInk: true,
+            onPhoto: true,
             icon: ButleryIcons.swapHorizontal,
             semanticLabel: hero.isSuggestion
                 ? l10n.hemSwapSuggestion
@@ -103,6 +93,25 @@ class HemTonightCard extends StatelessWidget {
             onPressed: onSwap,
           )
         : null;
+    final topActions = <Widget>[
+      if (onNotTonight != null)
+        ActionButtons.actionButton(
+          context,
+          key: notTonightKey,
+          label: l10n.hemNotTonight,
+          style: ActionButtonStyle.onPhoto,
+          onPressed: onNotTonight,
+        ),
+      if (hero.forTonight && canSwap)
+        ActionButtons.actionButton(
+          context,
+          key: swapKey,
+          label: l10n.hemSwapSuggestion,
+          style: ActionButtonStyle.onPhoto,
+          onPressed: onSwap,
+        ),
+      ?swap,
+    ];
 
     final metaLine = Semantics(
       label: meta,
@@ -121,6 +130,7 @@ class HemTonightCard extends StatelessWidget {
                 style: AppTextStyles.labelMedium.copyWith(
                   color: context.modeColors.accentOnInk,
                   letterSpacing: 1,
+                  shadows: AppShadows.onPhotoText,
                 ),
               ),
             ),
@@ -129,129 +139,115 @@ class HemTonightCard extends StatelessWidget {
       ),
     );
 
-    return Container(
-      key: cardKey,
-      color: cs.primary,
-      constraints: const BoxConstraints(minHeight: _bandHeight),
-      child: Stack(
-        children: [
-          if (photo != null) ...[
-            Positioned.fill(child: NetworkImageWidget(imageUrl: photo)),
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      cs.primary.withValues(alpha: _scrimTop),
-                      cs.primary.withValues(alpha: _scrimBottom),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppDimensions.layoutMargin,
-              AppDimensions.space12,
-              AppDimensions.layoutMargin,
-              AppDimensions.space12,
-            ),
-            child: FocusRingSurface(
-              brightness: Brightness.dark,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (isLargeText(context) && swap != null) ...[
-                    Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: swap,
-                    ),
-                    metaLine,
-                  ] else
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Padding(
-                            padding: EdgeInsets.only(
-                              top: swap == null ? 0 : AppDimensions.space12,
-                            ),
-                            child: metaLine,
-                          ),
-                        ),
-                        if (swap != null) ...[
-                          const SizedBox(width: AppDimensions.space8),
-                          swap,
-                        ],
-                      ],
-                    ),
-                  const SizedBox(height: AppDimensions.space4),
-                  Text(
-                    (recipe?.title ?? entry?.recipeTitle).orEmpty(),
-                    key: const ValueKey('hem-tonight-title'),
-                    style: AppTextStyles.headlineSmall.copyWith(color: paper),
-                  ),
-                  const SizedBox(height: AppDimensions.space8),
-                  Wrap(
-                    spacing: AppDimensions.space8,
-                    runSpacing: AppDimensions.space8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      if (recipe != null)
-                        HeroButton(
-                          key: startCookingKey,
-                          label: hero.forTonight
-                              ? l10n.hemCookIt
-                              : l10n.hemStartCooking,
-                          minimumSize: const Size(
-                            0,
-                            AppDimensions.minTouchTarget,
-                          ),
-                          onPressed: () => onStartCooking(recipe),
-                        ),
-                      if (hero.forTonight && canSwap)
-                        ActionButtons.actionButton(
-                          context,
-                          key: swapKey,
-                          label: l10n.hemSwapSuggestion,
-                          style: ActionButtonStyle.outlinedOnInk,
-                          onPressed: onSwap,
-                        ),
-                      if (onNotTonight != null)
-                        ActionButtons.actionButton(
-                          context,
-                          key: notTonightKey,
-                          label: l10n.hemNotTonight,
-                          style: ActionButtonStyle.outlinedOnInk,
-                          onPressed: onNotTonight,
-                        ),
-                      if (hero.allInPantry)
-                        Text(
-                          l10n.hemAllInPantry,
-                          key: const ValueKey('hem-all-in-pantry'),
-                          style: AppTextStyles.labelMedium.copyWith(
-                            color: AppModeColors.textSecondaryOnInk(),
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          (recipe?.title ?? entry?.recipeTitle).orEmpty(),
+          key: const ValueKey('hem-tonight-title'),
+          style: AppTextStyles.titleLargeBold.copyWith(
+            color: paper,
+            shadows: AppShadows.onPhotoText,
+          ),
+        ),
+        if (hero.allInPantry) ...[
+          const SizedBox(height: AppDimensions.space4),
+          Text(
+            l10n.hemAllInPantry,
+            key: const ValueKey('hem-all-in-pantry'),
+            style: AppTextStyles.labelMedium.copyWith(
+              color: paper,
+              shadows: AppShadows.onPhotoText,
             ),
           ),
         ],
+      ],
+    );
+    final start = recipe == null
+        ? null
+        : HeroButton(
+            key: startCookingKey,
+            label: hero.forTonight ? l10n.hemCookIt : l10n.hemStartCooking,
+            minimumSize: const Size(0, AppDimensions.hemStartButtonHeight),
+            onPressed: () => onStartCooking(recipe),
+          );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppDimensions.layoutMargin,
+        AppDimensions.space12,
+        AppDimensions.layoutMargin,
+        0,
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppDimensions.radiusHemCard),
+        child: ColoredBox(
+          key: cardKey,
+          color: cs.primary,
+          child: Stack(
+            children: [
+              if (photo != null) ...[
+                Positioned.fill(child: NetworkImageWidget(imageUrl: photo)),
+                const Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(gradient: AppShadows.photoFade),
+                  ),
+                ),
+              ],
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: _cardHeight),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppDimensions.space12),
+                  child: FocusRingSurface(
+                    brightness: Brightness.dark,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Wrap(
+                          alignment: WrapAlignment.end,
+                          spacing: AppDimensions.space8,
+                          children: topActions,
+                        ),
+                        const SizedBox(height: AppDimensions.space8),
+                        metaLine,
+                        const SizedBox(height: AppDimensions.space4),
+                        // At large text the button goes under the name, which
+                        // would otherwise get a narrow column beside it.
+                        if (isLargeText(context)) ...[
+                          heading,
+                          if (start != null) ...[
+                            const SizedBox(height: AppDimensions.space8),
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: start,
+                            ),
+                          ],
+                        ] else
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Expanded(child: heading),
+                              if (start != null) ...[
+                                const SizedBox(width: AppDimensions.space8),
+                                start,
+                              ],
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 
-  static const double _bandHeight = 150;
-  // The title is paper on a photo of unknown brightness; the scrim ends
-  // near-opaque ink so the buttons keep their ink-surface contrast.
-  static const double _scrimTop = 0.6;
-  static const double _scrimBottom = 0.92;
+  static const double _cardHeight = 156;
 
   static String _weekday(BuildContext context, int isoWeekday) {
     final locale = Localizations.localeOf(context).toLanguageTag();

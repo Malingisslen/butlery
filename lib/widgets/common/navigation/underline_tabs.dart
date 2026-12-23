@@ -25,6 +25,7 @@ class UnderlineTabs<T> extends StatelessWidget {
     required this.onChanged,
     this.activeBarColor,
     this.tight = false,
+    this.textTabs = false,
     super.key,
   });
 
@@ -41,6 +42,10 @@ class UnderlineTabs<T> extends StatelessWidget {
   /// caller puts the tabs in a [ButleryExpandedHitArea] inside a parent with
   /// room above and below, or accepts the shorter touch area.
   final bool tight;
+
+  /// Tabs as wide as their words, left to right, the chosen one larger with a
+  /// dark bar and no hairline (Hem's shelf, HM-24).
+  final bool textTabs;
 
   static const double _bar = 2.5;
   static const double _tabPadding = AppDimensions.space24;
@@ -87,6 +92,22 @@ class UnderlineTabs<T> extends StatelessWidget {
         // words whole on one line and scroll sideways, rather than breaking
         // a word in two. The scroll view adds a semantics node of its own,
         // so the tab list sits inside it, directly over the tabs.
+        if (textTabs) {
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: tabBar(
+              Row(
+                children: [
+                  for (final value in values)
+                    _ScrollIntoView(
+                      active: value == selected,
+                      child: _tab(context, cs, value, wrap: false),
+                    ),
+                ],
+              ),
+            ),
+          );
+        }
         if (wordsFit) {
           return tabBar(
             withHairline(
@@ -166,7 +187,11 @@ class UnderlineTabs<T> extends StatelessWidget {
                     bottom: BorderSide(
                       color: isSelected
                           ? (activeBarColor ??
-                                AppModeColors.actionPrimary(cs.brightness))
+                                (textTabs
+                                    ? cs.onSurface
+                                    : AppModeColors.actionPrimary(
+                                        cs.brightness,
+                                      )))
                           : Colors.transparent,
                       width: _bar,
                     ),
@@ -178,8 +203,12 @@ class UnderlineTabs<T> extends StatelessWidget {
                     softWrap: wrap,
                     style:
                         (isSelected
-                                ? AppTextStyles.labelLarge
-                                : AppTextStyles.labelMedium)
+                                ? (textTabs
+                                      ? AppTextStyles.recipeCardTitle
+                                      : AppTextStyles.labelLarge)
+                                : (textTabs
+                                      ? AppTextStyles.labelLarge
+                                      : AppTextStyles.labelMedium))
                             .copyWith(
                               color: isSelected
                                   ? cs.onSurface

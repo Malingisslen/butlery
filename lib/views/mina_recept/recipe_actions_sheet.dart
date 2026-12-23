@@ -1,0 +1,62 @@
+/// HM-34: a recipe's menu on Hem, as a sheet from below.
+library;
+
+import 'package:flutter/material.dart';
+
+import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
+
+enum RecipeCardAction { edit, weekMenu, shoppingList, share, select, delete }
+
+/// The picked action; null when the sheet is closed without one.
+Future<RecipeCardAction?> showRecipeActionsSheet(
+  BuildContext context, {
+  required String title,
+}) {
+  final l10n = context.l10n;
+  final rows = <(RecipeCardAction, IconData, String)>[
+    (RecipeCardAction.edit, ButleryIcons.pencil, l10n.commonEdit),
+    (RecipeCardAction.weekMenu, ButleryIcons.calendar, l10n.bulkAddToMenu),
+    (
+      RecipeCardAction.shoppingList,
+      ButleryIcons.shoppingCart,
+      l10n.recipeCreateShoppingList,
+    ),
+    (RecipeCardAction.share, ButleryIcons.share2, l10n.commonShare),
+    (RecipeCardAction.select, ButleryIcons.circleCheck, l10n.selectionEnter),
+    (RecipeCardAction.delete, ButleryIcons.trash2, l10n.recipeDeleteAction),
+  ];
+  return showButlerySheet<RecipeCardAction>(
+    context: context,
+    builder: (sheetContext) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ButlerySheetHeader(
+          title: title,
+          closeLabel: sheetContext.l10n.commonClose,
+        ),
+        Flexible(
+          child: ListView(
+            shrinkWrap: true,
+            padding: ButlerySheetBody.listPadding(),
+            children: [
+              for (final (action, icon, label) in rows)
+                ButleryItemRow(
+                  key: ValueKey('recipe-action-${action.name}'),
+                  title: label,
+                  leadingIcon: icon,
+                  danger: action == RecipeCardAction.delete,
+                  onTap: () => Navigator.of(sheetContext).pop(action),
+                ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}

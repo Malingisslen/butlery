@@ -1,8 +1,6 @@
-// Q6-16 = B: Hem has no "Mina recept"
-// top bar. "Välj", the ingredient search and the grid/list toggle stand in
-// the library's header row, "Dina recept · N"; in selection mode the row
-// shows Avbryt instead, without changing height
-// (B-46 on Hem).
+// HM-25/HM-32: Hem's recipe heading, "Dina recept · N" with the chosen
+// sorting under it and "Välj" to the right; in selection mode "Klar" takes
+// Välj's place.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,13 +8,11 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/search_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/recipe_list_viewmodel.dart';
 import 'package:butlery/views/mina_recept/library_header_row.dart';
-import 'package:butlery/views/mina_recept_view.dart';
 import 'package:butlery/widgets/common/butlery_top_bar.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/common/section_heading.dart';
 
 import '../../../infrastructure/builders/recipe_builder.dart';
 import '../../../test_support/base_unit_test.dart';
@@ -43,11 +39,9 @@ void main() {
     when(() => viewModel.recipes).thenReturn(stubbed);
     when(() => viewModel.matchingCount).thenReturn(stubbed.length);
     when(() => viewModel.libraryTotal).thenReturn(stubbed.length);
-    when(() => viewModel.selectedIds).thenReturn(const {});
-    when(() => viewModel.selectedCount).thenReturn(0);
     when(() => viewModel.isSelectionMode).thenReturn(false);
-    when(() => viewModel.isGridView).thenReturn(false);
-    when(() => viewModel.allSelected).thenReturn(false);
+    when(() => viewModel.sortCriteria).thenReturn(SortCriteria.title);
+    when(() => viewModel.sortAscending).thenReturn(true);
   });
 
   Future<void> pump(
@@ -65,15 +59,8 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
-          body: Builder(
-            builder: (context) => Column(
-              children: [
-                MinaReceptLibraryHeader(
-                  viewModel: viewModel,
-                  actions: minaReceptRootActions(context, viewModel),
-                ),
-              ],
-            ),
+          body: Column(
+            children: [MinaReceptLibraryHeader(viewModel: viewModel)],
           ),
         ),
       ),
@@ -89,91 +76,69 @@ void main() {
     when(() => viewModel.libraryTotal).thenReturn(120);
     await pump(tester);
 
-    expect(find.text('DINA RECEPT · 120'), findsOneWidget);
+    expect(find.text('Dina recept · 120'), findsOneWidget);
   });
 
-  /// Both contents are laid out so the row keeps one height; only one is
-  /// shown and reachable.
-  bool shown(WidgetTester tester, Finder f) => tester
-      .widget<Visibility>(
-        find.ancestor(of: f, matching: find.byType(Visibility)).first,
-      )
-      .visible;
+  testWidgets('the line under the heading names the chosen sorting', (
+    tester,
+  ) async {
+    when(() => viewModel.sortCriteria).thenReturn(SortCriteria.lastCooked);
+    await pump(tester);
+
+    expect(find.text('Sorterat på senast lagad'), findsOneWidget);
+  });
+
+  testWidgets('a shuffled library says so instead of naming a sorting', (
+    tester,
+  ) async {
+    when(() => viewModel.sortCriteria).thenReturn(SortCriteria.random);
+    await pump(tester);
+
+    expect(find.text('Slumpad ordning'), findsOneWidget);
+    expect(find.textContaining('Sorterat på'), findsNothing);
+  });
 
   for (final (mode, theme) in [
     ('light', AppTheme.lightTheme),
     ('dark', AppTheme.darkTheme),
   ]) {
-    testWidgets('the row: Dina recept · N, then Välj, search and the toggle '
-        '($mode)', (tester) async {
+    testWidgets('a text.primary heading, read as a header, with Välj to the '
+        'right ($mode)', (tester) async {
       await pump(tester, theme: theme);
-      expect(
-        shown(tester, find.byKey(MinaReceptLibraryHeader.headingKey)),
-        isTrue,
-      );
 
-      // The shared section heading, not a style of its own.
-      expect(
-        tester
-            .widget<SectionHeading>(
-              find.byKey(MinaReceptLibraryHeader.headingKey),
-            )
-            .text,
-        'Dina recept · 3',
-      );
       final heading = tester.widget<Text>(
-        find.descendant(
-          of: find.byKey(MinaReceptLibraryHeader.headingKey),
-          matching: find.byType(Text),
-        ),
+        find.byKey(MinaReceptLibraryHeader.headingKey),
       );
-      expect(heading.data, 'DINA RECEPT · 3');
-      expect(heading.style?.color, theme.colorScheme.onSurfaceVariant);
-      // Read out as a heading; the selection-mode test below expects this
-      // same label gone.
+      expect(heading.data, 'Dina recept · 3');
+      expect(heading.style?.color, theme.colorScheme.onSurface);
       final semantics = tester.ensureSemantics();
       await tester.pump();
       expect(
-        find.semantics.byLabel('DINA RECEPT · 3'),
-        findsOne,
-      );
-      expect(
-        tester.getSemantics(find.text('DINA RECEPT · 3')),
-        matchesSemantics(label: 'DINA RECEPT · 3', isHeader: true),
+        tester.getSemantics(find.byKey(MinaReceptLibraryHeader.headingKey)),
+        matchesSemantics(label: 'Dina recept · 3', isHeader: true),
       );
       semantics.dispose();
-      expect(
-        find.descendant(of: row(), matching: find.byType(ButlerySelectButton)),
-        findsOneWidget,
+
+      final select = find.descendant(
+        of: row(),
+        matching: find.byType(ButlerySelectButton),
       );
+      expect(select, findsOneWidget);
       expect(
-        find.descendant(
-          of: row(),
-          matching: find.byIcon(ButleryIcons.refrigerator),
+        tester.getTopLeft(select).dx,
+        greaterThan(
+          tester.getTopRight(find.byKey(MinaReceptLibraryHeader.headingKey)).dx,
         ),
-        findsOneWidget,
       );
-      expect(
-        find.descendant(of: row(), matching: find.byIcon(ButleryIcons.grid)),
-        findsOneWidget,
-      );
-      // Välj stands first among the actions (B-46).
-      final select = tester.getTopLeft(find.byType(ButlerySelectButton)).dx;
-      final search = tester
-          .getTopLeft(find.byIcon(ButleryIcons.refrigerator))
-          .dx;
-      expect(select, lessThan(search));
       // Välj takes text.primary: no bar gives it a colour here.
-      final selectText = tester.widget<Text>(
-        find.descendant(
-          of: find.byType(ButlerySelectButton),
-          matching: find.byType(Text),
-        ),
+      final selectText = find.descendant(
+        of: select,
+        matching: find.byType(Text),
       );
-      final selectColor = DefaultTextStyle.of(
-        tester.element(find.byWidget(selectText)),
-      ).style.color;
-      expect(selectColor, theme.colorScheme.onSurface);
+      expect(
+        DefaultTextStyle.of(tester.element(selectText)).style.color,
+        theme.colorScheme.onSurface,
+      );
     });
   }
 
@@ -184,16 +149,7 @@ void main() {
     when(() => viewModel.libraryTotal).thenReturn(stubbed.length);
     await pump(tester);
     expect(find.byType(ButlerySelectButton), findsNothing);
-    expect(find.text('DINA RECEPT · 1'), findsOneWidget);
-  });
-
-  testWidgets('the grid/list action toggles the view mode', (tester) async {
-    when(() => viewModel.toggleViewMode()).thenReturn(null);
-    await pump(tester);
-
-    await tester.tap(find.byIcon(ButleryIcons.grid));
-
-    verify(() => viewModel.toggleViewMode()).called(1);
+    expect(find.text('Dina recept · 1'), findsOneWidget);
   });
 
   testWidgets('Välj enters selection mode', (tester) async {
@@ -204,51 +160,21 @@ void main() {
   });
 
   for (final width in [412.0, 320.0]) {
-    testWidgets('selection mode: Avbryt only, at the same height '
-        '(${width.toInt()} dp)', (tester) async {
+    testWidgets('selection mode: "Klar" replaces Välj, the heading stays and '
+        'the row keeps its height (${width.toInt()} dp)', (tester) async {
       await pump(tester, width: width);
       final before = tester.getSize(row()).height;
 
       when(() => viewModel.isSelectionMode).thenReturn(true);
-      when(() => viewModel.selectedCount).thenReturn(2);
       when(() => viewModel.clearSelection()).thenReturn(null);
       await pump(tester, width: width);
 
       expect(tester.takeException(), isNull);
-      // The count is drawn once, in the box at the bottom.
-      expect(find.text('2 valda'), findsNothing);
-      expect(
-        shown(
-          tester,
-          find.byKey(const ValueKey('mina-recept-selection-cancel')),
-        ),
-        isTrue,
-      );
-      expect(
-        shown(tester, find.byKey(MinaReceptLibraryHeader.headingKey)),
-        isFalse,
-      );
-      expect(shown(tester, find.byType(ButlerySelectButton)), isFalse);
-      // The actions live in the box at the bottom, not in this row.
-      expect(
-        find.byKey(const ValueKey('mina-recept-bulk-add-to-menu')),
-        findsNothing,
-      );
-      expect(
-        find.byKey(const ValueKey('mina-recept-bulk-more')),
-        findsNothing,
-      );
-      // The hidden heading is not read out.
-      final semantics = tester.ensureSemantics();
-      await tester.pump();
-      expect(find.semantics.byLabel('DINA RECEPT · 3'), findsNothing);
-      expect(find.semantics.byLabel('2 valda'), findsNothing);
-      semantics.dispose();
+      expect(find.text('Dina recept · 3'), findsOneWidget);
+      expect(find.byType(ButlerySelectButton), findsNothing);
       expect(tester.getSize(row()).height, before, reason: 'no height jump');
 
-      await tester.tap(
-        find.byKey(const ValueKey('mina-recept-selection-cancel')),
-      );
+      await tester.tap(find.widgetWithText(TextButton, 'Klar'));
       verify(() => viewModel.clearSelection()).called(1);
     });
   }

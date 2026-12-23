@@ -18,6 +18,7 @@ import 'package:butlery/views/hem/hem_section.dart';
 import 'package:butlery/widgets/common/content_sized_grid.dart';
 
 import '../../../infrastructure/builders/recipe_builder.dart';
+import '../../../views/golden_linux/linux_golden_helper.dart';
 
 // Thursday 9 July 2026 at 18:00.
 final _now = DateTime(2026, 7, 9, 18);
@@ -115,7 +116,9 @@ void main() {
       addTearDown(vm.dispose);
 
       // At 100 % text the header leaves room for recipes under it, so the
-      // drag starts on the library itself.
+      // drag starts on the library itself. The app's own font: the test
+      // font is about twice as wide and fills the screen with the header.
+      await tester.runAsync(loadGoldenFonts);
       await tester.pumpWidget(_app(vm, grid: grid, textScale: 1));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

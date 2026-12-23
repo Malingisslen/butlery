@@ -87,6 +87,41 @@ void main() {
       BaseUnitTest.resetMocks();
     });
 
+    group('Hem card (HM-27, HM-28)', () {
+      for (final style in [RecipeCardStyle.detailed, RecipeCardStyle.grid]) {
+        testWidgets('time and rating stand as two pills, no portions, and a '
+            'lettered plate replaces the missing photo (${style.name})', (
+          tester,
+        ) async {
+          final semantics = tester.ensureSemantics();
+          await tester.pumpWidget(
+            createLocalizedTestApp(
+              wrapInScaffold: false,
+              child: Scaffold(
+                body: Center(
+                  child: SizedBox(
+                    width: 360,
+                    child: RecipeCard(
+                      recipe: recipeWithoutImage,
+                      style: style,
+                      onHome: true,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+
+          expect(find.text('30 min'), findsOneWidget);
+          expect(find.text('4,2'), findsOneWidget);
+          expect(find.textContaining('port'), findsNothing);
+          expect(find.byType(RecipeInitialPlate), findsOneWidget);
+          expect(find.bySemanticsLabel(RegExp('4\\.2')), findsOneWidget);
+          semantics.dispose();
+        });
+      }
+    });
+
     group('Rendering - Detailed Style', () {
       testWidgets('should render recipe with all details', (tester) async {
         await tester.pumpWidget(

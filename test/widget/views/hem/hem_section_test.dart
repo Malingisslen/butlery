@@ -213,8 +213,8 @@ void main() {
         expect(find.text('TORSDAG 9 JULI'), findsOneWidget);
         expect(find.bySemanticsLabel('Torsdag 9 juli'), findsOneWidget);
 
-        // The band is ink in both modes; the title paper.
-        final card = tester.widget<Container>(
+        // Without a photo the card is ink in both modes; the title paper.
+        final card = tester.widget<ColoredBox>(
           find.byKey(HemTonightCard.cardKey),
         );
         expect(card.color, _ink);
@@ -241,7 +241,7 @@ void main() {
           find.byKey(const ValueKey('hem-all-in-pantry')),
         );
         expect(pantry.data, 'allt i skafferiet');
-        expect(pantry.style?.color, AppModeColors.textSecondaryOnInk());
+        expect(pantry.style?.color, _paper);
 
         // One saffron hero, "Börja laga".
         expect(_saffronCount(tester), 1);
@@ -259,9 +259,11 @@ void main() {
           ),
         );
         expect(swap.style?.foregroundColor?.resolve(const {}), _paper);
-        final side = swap.style?.side?.resolve(const {});
-        expect(side?.color, _paper.withValues(alpha: 0.35));
-        expect(side?.width, 1.5);
+        // HM-18: a dark see-through disc, no outline.
+        final fill = swap.style!.backgroundColor!.resolve(const {})!;
+        expect(fill.a, lessThan(1));
+        expect(fill.computeLuminance(), lessThan(0.05));
+        expect(swap.style?.side?.resolve(const {}), isNull);
         expect(swap.style?.shape?.resolve(const {}), isA<CircleBorder>());
         vm.dispose();
       });
@@ -615,6 +617,7 @@ void main() {
       await tester.pumpWidget(_app(const Scaffold(body: HemEmptyState())));
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.byKey(HemEmptyState.allergyLinkKey));
       await tester.tap(find.byKey(HemEmptyState.allergyLinkKey));
       await tester.pumpAndSettle();
 

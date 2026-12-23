@@ -9633,7 +9633,6 @@
       }
     }
   },
-  "ingredientSearchTitle": "Sök med ingredienser",
   "ingredientSearchHint": "lägg till …",
   "ingredientSearchButton": "Sök recept",
   "ingredientSearchChip": "Med ingredienser",
@@ -13033,6 +13032,15 @@
   "hemTonight": "Ikväll",
   "@hemTonight": {
     "description": "HEM-HERO: Hem. Label of the hero card when today's dinner slot is filled."
+  },
+  "hemEmptyArchiveBody": "Färdiga recept att spara",
+  "@hemEmptyArchiveBody": {"description": "Empty Hem: the row to Butlery's archive"},
+  "hemSortedRandom": "Slumpad ordning",
+  "@hemSortedRandom": {"description": "Under Dina recept on Hem when shuffled"},
+  "hemSortedBy": "Sorterat på {sort}",
+  "@hemSortedBy": {
+    "description": "Under Dina recept on Hem: the chosen sorting",
+    "placeholders": {"sort": {"type": "String"}}
   },
   "hemLibraryHeading": "Dina recept · {count}",
   "@hemLibraryHeading": {

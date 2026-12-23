@@ -24,6 +24,7 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/recipe_list_viewmodel.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/menus/sort_menu_builder.dart';
 import 'package:butlery/widgets/common/search_filter/filter_models.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 
@@ -87,11 +88,16 @@ class MinaReceptSortChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final chosen = SortMenuBuilder.chosenLabel(
+      context: context,
+      currentSort: viewModel.sortCriteria,
+      sortAscending: viewModel.sortAscending,
+    );
     // The shared grip: ring around the chip's 48 dp box, no saffron focus
     // tint.
     return Semantics(
       button: true,
-      label: context.l10n.commonSort,
+      label: '${context.l10n.commonSort}: $chosen',
       child: ButleryControlFocus(
         borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
         child: ButleryControlFocus.box(
@@ -114,17 +120,17 @@ class MinaReceptSortChip extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      ButleryIcon(
-                        ButleryIcons.arrowUpDown,
-                        size: AppDimensions.iconSizeS,
-                        color: cs.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: AppDimensions.space4),
                       Text(
-                        context.l10n.commonSort,
+                        chosen,
                         style: AppTextStyles.labelMedium.copyWith(
                           color: cs.onSurface,
                         ),
+                      ),
+                      const SizedBox(width: AppDimensions.space4),
+                      ButleryIcon(
+                        ButleryIcons.chevronDown,
+                        size: AppDimensions.iconSizeS,
+                        color: cs.onSurfaceVariant,
                       ),
                     ],
                   ),
@@ -187,11 +193,22 @@ class MinaReceptFilterChip extends StatelessWidget {
                 borderWidth: 1.5,
                 radius: AppDimensions.radiusPill,
                 child: ExcludeSemantics(
-                  child: Text(
-                    label,
-                    style: AppTextStyles.labelMedium.copyWith(
-                      color: count > 0 ? cs.onPrimary : cs.onSurface,
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ButleryIcon(
+                        ButleryIcons.filter,
+                        size: AppDimensions.iconSizeS,
+                        color: count > 0 ? cs.onPrimary : cs.onSurface,
+                      ),
+                      const SizedBox(width: AppDimensions.space4),
+                      Text(
+                        label,
+                        style: AppTextStyles.labelMedium.copyWith(
+                          color: count > 0 ? cs.onPrimary : cs.onSurface,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

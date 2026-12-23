@@ -86,6 +86,10 @@ class SearchFilterWidget extends StatefulWidget {
   final bool autofocus;
   final EdgeInsetsGeometry? padding;
 
+  /// A control to the right of the field; the field then takes Hem's compact
+  /// look (HM-22).
+  final Widget? besideField;
+
   /// Opt-in mic in the search field: a spoken query lands in the box exactly
   /// as if typed (same onSearchChanged path). Off by default so list surfaces
   /// that share this facade don't all sprout microphones.
@@ -143,6 +147,7 @@ class SearchFilterWidget extends StatefulWidget {
     this.searchOnly = false,
     this.autofocus = false,
     this.padding,
+    this.besideField,
 
     // Voice input (optional)
     this.enableVoiceInput = false,
@@ -359,28 +364,42 @@ class _SearchFilterWidgetState extends State<SearchFilterWidget> {
 
   /// Search bar with integrated filter toggle
   Widget _buildSearchSection(BuildContext context) {
+    final beside = widget.besideField;
+    final side = beside == null
+        ? AppDimensions.space12
+        : AppDimensions.layoutMargin;
+    final box = ButlerySearchBox(
+      compact: beside != null,
+      controller: _searchController,
+      focusNode: _searchFocusNode,
+      hintText: widget.searchHint,
+      onClear: _onSearchCleared,
+      trailing: _composeTrailing(
+        _hasFilters() && widget.onToggleFilters != null
+            ? FilterToggleButton(
+                showFilters: widget.showFilters ?? false,
+                hasActiveFilters: widget.hasActiveFilters ?? false,
+                onToggle: widget.onToggleFilters!,
+              )
+            : null,
+      ),
+    );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppDimensions.space12,
+      padding: EdgeInsets.fromLTRB(
+        side,
         AppDimensions.space8,
-        AppDimensions.space12,
+        side,
         AppDimensions.space4,
       ),
-      child: ButlerySearchBox(
-        controller: _searchController,
-        focusNode: _searchFocusNode,
-        hintText: widget.searchHint,
-        onClear: _onSearchCleared,
-        trailing: _composeTrailing(
-          _hasFilters() && widget.onToggleFilters != null
-              ? FilterToggleButton(
-                  showFilters: widget.showFilters ?? false,
-                  hasActiveFilters: widget.hasActiveFilters ?? false,
-                  onToggle: widget.onToggleFilters!,
-                )
-              : null,
-        ),
-      ),
+      child: beside == null
+          ? box
+          : Row(
+              children: [
+                Expanded(child: box),
+                const SizedBox(width: AppDimensions.space8),
+                beside,
+              ],
+            ),
     );
   }
 

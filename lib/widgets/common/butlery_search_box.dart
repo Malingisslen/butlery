@@ -34,6 +34,7 @@ class ButlerySearchBox extends StatefulWidget {
     this.trailing,
     this.focusNode,
     this.tokens,
+    this.compact = false,
     super.key,
   });
 
@@ -51,7 +52,12 @@ class ButlerySearchBox extends StatefulWidget {
       suffixIcon = null,
       trailing = null,
       focusNode = null,
-      tokens = null;
+      tokens = null,
+      compact = false;
+
+  /// Hem's field (HM-22): drawn 44 high with 10 corners, the touch target
+  /// still 48.
+  final bool compact;
 
   /// Controller for the text field.
   final TextEditingController? controller;
@@ -189,7 +195,11 @@ class _ButlerySearchBoxState extends State<ButlerySearchBox> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(AppDimensions.radiusControl);
+    final radius = BorderRadius.circular(
+      widget.compact
+          ? AppDimensions.radiusHemField
+          : AppDimensions.radiusControl,
+    );
     // Filled and without an edge while usable (Malin 2026-12-22); the ring
     // outside the box shows focus, and only a disabled field has an edge.
     final edge = OutlineInputBorder(
@@ -198,7 +208,7 @@ class _ButlerySearchBoxState extends State<ButlerySearchBox> {
     );
     final tokens = widget.tokens;
     if (tokens != null) return _buildTokenised(cs, radius, tokens);
-    return ButleryFocusRing(
+    final field = ButleryFocusRing(
       focused: _isFocused,
       borderRadius: radius,
       child: TextField(
@@ -234,7 +244,7 @@ class _ButlerySearchBoxState extends State<ButlerySearchBox> {
                 size: AppDimensions.iconSizeM,
               ),
           suffixIcon: widget.suffixIcon ?? _buildSuffix(cs),
-          filled: true,
+          filled: !widget.compact,
           fillColor: cs.surfaceContainerHighest,
           border: edge,
           enabledBorder: edge,
@@ -258,6 +268,24 @@ class _ButlerySearchBoxState extends State<ButlerySearchBox> {
         onSubmitted: widget.onSubmitted,
         textInputAction: TextInputAction.search,
       ),
+    );
+    if (!widget.compact) return field;
+    const inset =
+        (AppDimensions.minTouchTarget - AppDimensions.hemFieldHeight) / 2;
+    return Stack(
+      children: [
+        Positioned.fill(
+          top: inset,
+          bottom: inset,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: cs.surfaceContainerHighest,
+              borderRadius: radius,
+            ),
+          ),
+        ),
+        field,
+      ],
     );
   }
 

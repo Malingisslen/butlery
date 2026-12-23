@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-23): Hem efter designsvaren
+
+Se `tasks/hem-utseende-plan.md`.
+
 # Aktiv plan (2026-12-23): BUT-2628 säg varför få rätter passar
 
 Se `tasks/but-2628-why-few-plan.md`.
