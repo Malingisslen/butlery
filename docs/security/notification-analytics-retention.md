@@ -9,7 +9,7 @@ data-subject-access (Art. 15) export treatment. Companion to `account-subcollect
 | Collection | Scope field(s) | Contents | Purpose |
 |---|---|---|---|
 | `notification_history` | `userId` (recipient), `senderId` (absent on moderation notices) | The notification the user received: title/body, type, sentAt. Written by the server only (`recipient-inbox.ts`, `moderation-notices.ts`), also when no push went out; chat messages get no row (BUT-2644) | Deliver + render notifications; effectiveness correlation |
-| `notification_batches` | `userId` | Batched-send bookkeeping | Batch/dedupe push delivery |
+| `notification_batches` | `userId` | Batched-send bookkeeping in rows stored earlier; the app no longer writes it | Kept only until erasure; exported (Art. 15) |
 | `notification_engagement` | `userId` | Open/click events (`action`, timestamp) | Measure notification effectiveness |
 | `notification_delivery` | `senderId`, `targetUserId` | Per-delivery log: notificationId, sender + target UID, category, type, status, sentAt | Delivery audit / debugging |
 | `analytics/notifications/effectiveness` | `userId` | Per-notification correlation row: notificationId, userId, type, sentAt, wasOpened, openedWithinHours, correlatedAt | Measure whether a notification was opened |
@@ -68,7 +68,7 @@ Note the near-collision that hid `users/{uid}/notifications` for so long: the to
   shown, their own copy variant, counts of their own activity — a comment they authored may sit on someone else's recipe).
   **One exception, measured:** a win-back row whose `contextKey` is `ctx_friend_share` carries
   another user's NAME inside `message`/`bodyShown` — the copy resolver builds
-  "<namn> delade ett recept med dig" from `sharedByDisplayName`. It is KEPT: the requester
+  "<namn> delade ett recept med dig" from `shared_content.sharedByDisplayName`. It is KEPT: the requester
   received and read that exact push text on their own device, so the export discloses nothing
   new, and redacting it would hand them a falsified copy of their own record. Decided on these
   facts alone, NOT by analogy to the conversations or shopping-list entries, which govern

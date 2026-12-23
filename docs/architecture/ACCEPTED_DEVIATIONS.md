@@ -9168,3 +9168,16 @@ added a member: the minor-membership check reads them", and, in the villkor 13 e
   renewal question still comes. A consent that cannot be read reads as no, and nothing is saved over it. Taking all
   optional consents back works without reading them, also from the page that could not load them. Accepting a new version
   in the renewal changes the version only. "Spara" on Samtycken still writes every switch it shows.
+
+## Notification leftovers (BUT-2624, BUT-2655, BUT-2656, 2026-12-23)
+
+- **Cook snaps.** SUPERSEDES "while one refused cook-snap query fails them all" in the BUT-2617 entry. A refused query
+  is logged and the others are shown; the read fails only when every query is refused. Activity reads the same way,
+  through the same `readableQueries`.
+- **Daily caps.** A chat message, a friend request, a recipe-share request and a recipe invitation are pushes somebody
+  waits for an answer to. `priorityOfType` counts them in `personalCount`, with a cap of 50 a day that only stops a
+  flood. The caps of 5 and 10 neither stop them nor count them. The kind comes from the push's `notificationType`, so a
+  push held for quiet hours is counted the same. RESOLVED 2026-12-23: Malin chose that they always arrive.
+- **Phone id.** `user_fcm_tokens` rows were named by `Build.ID`, which phones of one model share. Android now keeps a
+  random id in secure storage. When secure storage cannot be read the phone uses `Build.ID`: a new random id at every
+  start would leave a row, and a push, each time.

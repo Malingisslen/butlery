@@ -33,52 +33,6 @@ class NotificationPreferenceManager {
   }) : _notificationsRepository = notificationsRepository,
        _userId = userId;
 
-  /// Check if user should receive a specific notification type
-  /// This is the main filtering method used before sending any notification
-  Future<bool> shouldReceiveNotification(
-    NotificationCategory category,
-    NotificationType type,
-  ) async {
-    try {
-      AppLogger.debug(
-        '🔔 Checking if user ${_userId.maskedUserId} should receive ${category.name} ${type.name}',
-      );
-
-      final preferences = await getPreferences();
-      final isEnabled = preferences.isEnabled(category, type);
-
-      if (!isEnabled) {
-        AppLogger.info(
-          '📋 User ${_userId.maskedUserId} has disabled ${category.name} notifications',
-        );
-        return false;
-      }
-
-      // Check quiet hours for non-critical notifications
-      if (type != NotificationType.immediate) {
-        final inQuietHours = await isInQuietHours();
-        if (inQuietHours) {
-          AppLogger.info(
-            '📋 User ${_userId.maskedUserId} is in quiet hours, blocking ${type.name} notification',
-          );
-          return false;
-        }
-      }
-
-      AppLogger.success(
-        '✅ User ${_userId.maskedUserId} should receive ${category.name} ${type.name} notification',
-      );
-      return true;
-    } catch (e) {
-      AppLogger.error(
-        '❌ Failed to check notification preference for ${_userId.maskedUserId}',
-        e,
-      );
-      // Default to true for critical notifications, false for others
-      return type == NotificationType.immediate;
-    }
-  }
-
   /// Check if current user is in quiet hours
   /// Quiet hours prevent non-critical notifications during specified time periods
   Future<bool> isInQuietHours() async {

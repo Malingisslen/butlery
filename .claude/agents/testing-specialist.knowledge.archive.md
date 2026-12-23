@@ -40369,6 +40369,11 @@ scroll test failed only because the test font is about twice ButlerySans's width
 header filled 320x568 (card-0 at y=567); loading the app fonts (loadGoldenFonts) fixed the harness.
 No principle added: the widgets-ui chapter is at its cap.
 
+### 2026-12-23 — BUT-2624 second quiet-hours reader, AppLogger seam
+Trigger: quiet hours, stored preference validation, AppLogger.
+`loadQuietHoursConfig` rejects a malformed stored point, but `sendPushToUserRespectingPreferences` reads `prefs.quietHoursStart/End` raw: a scratch probe with end `{}`, `"22:00"`, `{hour:25}`, `{hour:"8"}` returned `quiet_hours` for each.
+Seam: `AppLogger.error` is observable through `AppLogger.configureAnalytics` (pump the queue; no reset, so tear down with a no-op). Used in notification_service_test.dart. Not added to the mock-harness chapter, which would pass its cap.
+
 ### 2026-12-23 — BUT-2552 saveTicked: two answers about one stored recipe
 Trigger: `ImportResultHandler.saveTicked`, two ticked recipes matching one stored recipe,
 "Ersätt" then "Slå ihop". The written ingredients were right, but the second answer overwrote

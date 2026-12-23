@@ -15902,30 +15902,6 @@ abstract class AppLocalizations {
   /// **'Fel uppstod'**
   String get notificationTitleError;
 
-  /// No description provided for @notificationTitleNewRecipeActivity.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ny receptaktivitet'**
-  String get notificationTitleNewRecipeActivity;
-
-  /// No description provided for @notificationTitleFriendActivity.
-  ///
-  /// In sv, this message translates to:
-  /// **'Vänaktivitet'**
-  String get notificationTitleFriendActivity;
-
-  /// No description provided for @notificationTitleCollaborationActivity.
-  ///
-  /// In sv, this message translates to:
-  /// **'Samarbetsaktivitet'**
-  String get notificationTitleCollaborationActivity;
-
-  /// No description provided for @notificationTitleShoppingLists.
-  ///
-  /// In sv, this message translates to:
-  /// **'Inköpslistor'**
-  String get notificationTitleShoppingLists;
-
   /// No description provided for @errorWeakPassword.
   ///
   /// In sv, this message translates to:
@@ -16861,24 +16837,6 @@ abstract class AppLocalizations {
   /// **'Okänd RealtimeResourceType: {value}'**
   String unknownResourceType(String value);
 
-  /// No description provided for @notificationActionViewRecipes.
-  ///
-  /// In sv, this message translates to:
-  /// **'Visa recept'**
-  String get notificationActionViewRecipes;
-
-  /// No description provided for @notificationActionViewFriends.
-  ///
-  /// In sv, this message translates to:
-  /// **'Visa vänner'**
-  String get notificationActionViewFriends;
-
-  /// No description provided for @notificationActionOpenApp.
-  ///
-  /// In sv, this message translates to:
-  /// **'Öppna app'**
-  String get notificationActionOpenApp;
-
   /// No description provided for @notificationDefaultTitle.
   ///
   /// In sv, this message translates to:
@@ -17148,36 +17106,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{count} deltagare'**
   String labelParticipantCount(int count);
-
-  /// No description provided for @notificationBatchBodyRecipes.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 ny händelse} other{{count} nya händelser}} på dina recept'**
-  String notificationBatchBodyRecipes(int count);
-
-  /// No description provided for @notificationBatchBodyFriends.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 ny aktivitet} other{{count} nya aktiviteter}} från dina vänner'**
-  String notificationBatchBodyFriends(int count);
-
-  /// No description provided for @notificationBatchBodyShopping.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 uppdatering} other{{count} uppdateringar}} av dina inköpslistor'**
-  String notificationBatchBodyShopping(int count);
-
-  /// No description provided for @notificationBatchBodyCollaboration.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 ny samarbetsaktivitet} other{{count} nya samarbetsaktiviteter}}'**
-  String notificationBatchBodyCollaboration(int count);
-
-  /// No description provided for @notificationBatchBodyDefault.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 ny händelse} other{{count} nya händelser}} i Butlery'**
-  String notificationBatchBodyDefault(int count);
 
   /// No description provided for @uploadStatusUploadingNoPending.
   ///

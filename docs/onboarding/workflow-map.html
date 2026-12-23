@@ -7407,7 +7407,7 @@
         {
           "from": "repo-cook-snap",
           "to": "ds-cook-snaps",
-          "payload": "friends-gated query: egna snaps (utan filter) + vänners snaps (visibility ≠ onlyMe), chunkad över whereIn-gränsen",
+          "payload": "friends-gated query: egna snaps (utan filter) + vänners snaps (visibility ≠ onlyMe), chunkad över whereIn-gränsen; en nekad fråga loggas och resten visas (BUT-2624)",
           "transport": "Firestore query",
           "verified": true
         },
@@ -8940,7 +8940,7 @@
         {
           "from": "cf-notification-gate",
           "to": "cf-notification-rate-cap",
-          "payload": "transaktionell räknare users/{uid}/notificationCounters/{datum} — 10/dygn totalt, 5/dygn icke-kritiska, kritiska kringgår delspärren men räknas mot totalen",
+          "payload": "transaktionell räknare users/{uid}/notificationCounters/{datum} — 10/dygn totalt, 5/dygn icke-kritiska, kritiska kringgår delspärren men räknas mot totalen; chatt, vän- och receptförfrågningar och receptinbjudningar har egen räknare (personalCount) och eget tak, 50/dygn (BUT-2655)",
           "transport": "method call",
           "verified": true
         },

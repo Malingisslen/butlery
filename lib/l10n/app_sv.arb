@@ -6440,10 +6440,6 @@
   },
   "notificationTitleSuccess": "Klart.",
   "notificationTitleError": "Fel uppstod",
-  "notificationTitleNewRecipeActivity": "Ny receptaktivitet",
-  "notificationTitleFriendActivity": "Vänaktivitet",
-  "notificationTitleCollaborationActivity": "Samarbetsaktivitet",
-  "notificationTitleShoppingLists": "Inköpslistor",
   "errorWeakPassword": "Lösenordet är för svagt. Använd tolv eller fler tecken, eller tre ord du minns.",
   "errorLoginFailed": "Inloggning misslyckades. Försök igen.",
   "errorCouldNotLogOut": "Kunde inte logga ut",
@@ -6951,9 +6947,6 @@
       }
     }
   },
-  "notificationActionViewRecipes": "Visa recept",
-  "notificationActionViewFriends": "Visa vänner",
-  "notificationActionOpenApp": "Öppna app",
   "notificationDefaultTitle": "Ny aktivitet",
   "notificationDefaultBody": "Du har ny aktivitet i Butlery",
   "recipeShareRequestNotifTitle": "Receptförfrågan",
@@ -7045,46 +7038,6 @@
   "labelChat": "Chatt",
   "labelParticipantCount": "{count} deltagare",
   "@labelParticipantCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "notificationBatchBodyRecipes": "{count, plural, =1{1 ny händelse} other{{count} nya händelser}} på dina recept",
-  "@notificationBatchBodyRecipes": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "notificationBatchBodyFriends": "{count, plural, =1{1 ny aktivitet} other{{count} nya aktiviteter}} från dina vänner",
-  "@notificationBatchBodyFriends": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "notificationBatchBodyShopping": "{count, plural, =1{1 uppdatering} other{{count} uppdateringar}} av dina inköpslistor",
-  "@notificationBatchBodyShopping": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "notificationBatchBodyCollaboration": "{count, plural, =1{1 ny samarbetsaktivitet} other{{count} nya samarbetsaktiviteter}}",
-  "@notificationBatchBodyCollaboration": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "notificationBatchBodyDefault": "{count, plural, =1{1 ny händelse} other{{count} nya händelser}} i Butlery",
-  "@notificationBatchBodyDefault": {
     "placeholders": {
       "count": {
         "type": "int"

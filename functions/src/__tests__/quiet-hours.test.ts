@@ -19,7 +19,7 @@ import { evaluateSendGate } from "../shared/notification-gate";
 import { classifyImportance } from "../shared/notification-importance";
 import { __resetRcFlagsCacheForTests } from "../shared/notification-rc-flags";
 import { isInWindow, localHourMinute, QuietHoursConfig,
-  nextWindowEndUtc,
+  nextWindowEndUtc, evaluateQuietHours, loadQuietHoursConfig,
 } from "../shared/quiet-hours";
 
 interface EnqueueCall {
@@ -307,6 +307,99 @@ function unitNextWindowEnd(): void {
   }
 }
 
+/** The owner's client writes these; one that is no time of day is no quiet hours. */
+async function testMalformedStoredPoints(): Promise<void> {
+  const good = { hour: 8, minute: 0 };
+  const bad: [string, unknown][] = [
+    ["an empty map", {}],
+    ["a string", "22:00"],
+    ["an hour past 23", { hour: 25, minute: 0 }],
+    ["an hour as text", { hour: "8", minute: 0 }],
+    ["a minute past 59", { hour: 8, minute: 60 }],
+    ["a fractional hour", { hour: 8.5, minute: 0 }],
+    ["a negative hour", { hour: -1, minute: 0 }],
+  ];
+  const now = new Date("2026-01-15T23:30:00Z"); // 00:30 Stockholm
+  for (const [name, value] of bad) {
+    for (const field of ["quietHoursStart", "quietHoursEnd"]) {
+      const stored = {
+        quietHoursStart: { hour: 22, minute: 0 },
+        quietHoursEnd: good,
+        [field]: value,
+      };
+      const db = {
+        collection: () => ({
+          doc: () => ({ get: async () => ({ exists: true, data: () => stored }) }),
+        }),
+      };
+      let outcome = "";
+      try {
+        const d = await evaluateQuietHours("u", now, (uid) =>
+          loadQuietHoursConfig(uid, db as never));
+        outcome = `enabled=${d.config.enabled} inWindow=${d.inWindow}`;
+      } catch (err) {
+        outcome = `threw ${err}`;
+      }
+      record(`${field} as ${name} counts as no quiet hours`,
+        outcome === "enabled=false inWindow=false", outcome);
+    }
+  }
+}
+
+async function unitUnknownTimezoneIsStockholm(): Promise<void> {
+  const now = new Date("2026-01-15T23:30:00Z"); // 00:30 Stockholm
+  for (const timezone of ["foo", 7, {}]) {
+    const stored = {
+      quietHoursStart: { hour: 0, minute: 15 },
+      quietHoursEnd: { hour: 7, minute: 0 },
+      timezone,
+    };
+    const db = {
+      collection: () => ({
+        doc: () => ({ get: async () => ({ exists: true, data: () => stored }) }),
+      }),
+    };
+    let outcome = "";
+    try {
+      const d = await evaluateQuietHours("u", now, (uid) =>
+        loadQuietHoursConfig(uid, db as never));
+      outcome = `${d.config.timezone} inWindow=${d.inWindow}`;
+    } catch (err) {
+      outcome = `threw ${err}`;
+    }
+    record(`timezone ${JSON.stringify(timezone)} counts as Stockholm`,
+      outcome === "Europe/Stockholm inWindow=true", outcome);
+  }
+}
+
+function unitEqualStartAndEndIsNeverQuiet(): void {
+  const point = { hour: 22, minute: 0 };
+  const hits = [
+    { hour: 21, minute: 59 }, { hour: 22, minute: 0 }, { hour: 3, minute: 0 },
+  ].filter((now) => isInWindow(now, point, point));
+  record("start == end is never quiet", hits.length === 0, JSON.stringify(hits));
+}
+
+async function testDeliverAtIsTheWindowEnd(): Promise<void> {
+  __resetRcFlagsCacheForTests();
+  const state = makeState();
+  const decision = await evaluateSendGate({
+    userId: "u8",
+    notificationType: "comment_posted",
+    payload: { title: "t", body: "b", data: {} },
+    now: new Date("2026-01-15T23:30:45Z"), // 00:30:45 Stockholm
+    ...makeDeps(state, {
+      start: { hour: 22, minute: 0 },
+      end: { hour: 7, minute: 15 },
+    }),
+  });
+  const want = "2026-01-16T06:15:00.000Z";
+  const got = [decision.deliverAt, state.enqueues[0]?.deliverAt]
+    .map((d) => d?.toISOString());
+  record("a delayed push is queued for exactly the window end",
+    got[0] === want && got[1] === want, got.join(" / "));
+}
+
 async function runAll(): Promise<void> {
   console.log("BUT-647: Quiet-hours server-side gate tests\n");
   console.log("============================================\n");
@@ -320,6 +413,10 @@ async function runAll(): Promise<void> {
   testBut2400AppTypes();
   await unitInWindowWrap();
   unitNextWindowEnd();
+  await testMalformedStoredPoints();
+  unitEqualStartAndEndIsNeverQuiet();
+  await unitUnknownTimezoneIsStockholm();
+  await testDeliverAtIsTheWindowEnd();
 
   console.log(
     `\n${totalRun - totalFailed}/${totalRun} passed` +

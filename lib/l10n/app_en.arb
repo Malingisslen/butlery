@@ -6388,10 +6388,6 @@
   "validationInvalidImageIndex": "Invalid image index: {index}",
   "notificationTitleSuccess": "Done.",
   "notificationTitleError": "Error occurred",
-  "notificationTitleNewRecipeActivity": "New recipe activity",
-  "notificationTitleFriendActivity": "Friend activity",
-  "notificationTitleCollaborationActivity": "Collaboration activity",
-  "notificationTitleShoppingLists": "Shopping lists",
   "errorWeakPassword": "The password is too weak. Use at least twelve characters, or three words you remember.",
   "errorLoginFailed": "Sign-in failed. Please try again.",
   "errorCouldNotLogOut": "Could not sign out",
@@ -6899,9 +6895,6 @@
       }
     }
   },
-  "notificationActionViewRecipes": "View recipes",
-  "notificationActionViewFriends": "View friends",
-  "notificationActionOpenApp": "Open app",
   "notificationDefaultTitle": "New activity",
   "notificationDefaultBody": "You have new activity in Butlery",
   "recipeShareRequestNotifTitle": "Recipe request",
@@ -6993,46 +6986,6 @@
   "labelChat": "Chat",
   "labelParticipantCount": "{count, plural, =1{1 participant} other{{count} participants}}",
   "@labelParticipantCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "notificationBatchBodyRecipes": "{count, plural, =1{1 new event} other{{count} new events}} on your recipes",
-  "@notificationBatchBodyRecipes": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "notificationBatchBodyFriends": "{count, plural, =1{1 new activity} other{{count} new activities}} from your friends",
-  "@notificationBatchBodyFriends": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "notificationBatchBodyShopping": "{count, plural, =1{1 update} other{{count} updates}} to your shopping lists",
-  "@notificationBatchBodyShopping": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "notificationBatchBodyCollaboration": "{count, plural, =1{1 new collaboration activity} other{{count} new collaboration activities}}",
-  "@notificationBatchBodyCollaboration": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "notificationBatchBodyDefault": "{count, plural, =1{1 new event} other{{count} new events}} in Butlery",
-  "@notificationBatchBodyDefault": {
     "placeholders": {
       "count": {
         "type": "int"

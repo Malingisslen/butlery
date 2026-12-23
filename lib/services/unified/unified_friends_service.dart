@@ -73,7 +73,6 @@ import 'package:butlery/services/unified/friends/friends_state_manager.dart';
 import 'package:butlery/repositories/firebase/firebase_block_repository.dart';
 import 'package:butlery/services/unified/friends/friends_internal_operations.dart';
 import 'package:butlery/services/unified/friends/friends_firebase_sync.dart';
-import 'package:butlery/services/unified/friends/friends_utility_operations.dart';
 import 'package:butlery/services/unified/friends/friends_internal_port.dart';
 import 'package:butlery/services/unified/friends/friends_service_roles.dart';
 
@@ -106,7 +105,6 @@ class UnifiedFriendsService
   late final FriendsStateManager _stateManager;
   late final FriendsInternalOperations _internalOps;
   late final FriendsFirebaseSyncOperations _firebaseSyncOps;
-  late final FriendsUtilityOperations _utilityOps;
 
   // Feature interfaces
   late final FriendsManagementOperations _managementOps;
@@ -344,15 +342,6 @@ class UnifiedFriendsService
       getCurrentUserId: () => currentUserId,
     );
 
-    // Initialize utility operations
-    _utilityOps = FriendsUtilityOperations(
-      firestore: firestore,
-      getCurrentUserId: () => currentUserId,
-      getBlockedUsers: () => blockedUsers,
-      getIncomingRequests: () => incomingRequests,
-      getOutgoingRequests: () => outgoingRequests,
-    );
-
     // Connect internal operations to state manager
     _internalOps.setStateManager(_stateManager);
 
@@ -445,19 +434,14 @@ class UnifiedFriendsService
   Future<void> refresh() async => await _stateManager.refresh();
 
   @override
-  List<FriendRequest> get friendRequests => _utilityOps.friendRequests;
+  List<FriendRequest> get friendRequests => [
+    ...incomingRequests,
+    ...outgoingRequests,
+  ];
 
   @override
   Future<List<UserProfile>> searchUsers(String query) async =>
       await management.searchUsers(query);
-
-  @override
-  Future<List<UserProfile>> getFriendsOfUser(String userId) async =>
-      await _utilityOps.getFriendsOfUser(userId);
-
-  @override
-  Future<List<UserProfile>> getRecentCollaborators() async =>
-      await _utilityOps.getRecentCollaborators();
 
   @override
   void clearError() => _stateManager.clearError();

@@ -92,26 +92,6 @@ class NotificationTestHelpers {
     );
   }
 
-  /// Create a batch of test notifications
-  static List<PendingNotification> createNotificationBatch({
-    int count = 5,
-    String? userId,
-    NotificationType? type,
-    NotificationCategory? category,
-  }) {
-    return List.generate(
-      count,
-      (index) => createTestNotification(
-        id: 'batch-notification-$index',
-        userId: userId,
-        title: 'Batch Notification $index',
-        body: 'Batch notification body $index',
-        type: type ?? NotificationType.batchable,
-        category: category ?? NotificationCategory.social,
-      ),
-    );
-  }
-
   /// Create notification history entry
   static NotificationHistoryEntry createHistoryEntry({
     String? notificationId,
@@ -176,32 +156,6 @@ class NotificationTestHelpers {
     );
   }
 
-  /// Check if current time is within quiet hours
-  static bool isWithinQuietHours(
-    DateTime time,
-    String quietHoursStart,
-    String quietHoursEnd,
-  ) {
-    final startParts = quietHoursStart.split(':');
-    final endParts = quietHoursEnd.split(':');
-
-    final startHour = int.parse(startParts[0]);
-    final startMinute = int.parse(startParts[1]);
-    final endHour = int.parse(endParts[0]);
-    final endMinute = int.parse(endParts[1]);
-
-    final currentMinutes = time.hour * 60 + time.minute;
-    final startMinutes = startHour * 60 + startMinute;
-    final endMinutes = endHour * 60 + endMinute;
-
-    // Handle overnight quiet hours (e.g., 22:00 to 08:00)
-    if (startMinutes > endMinutes) {
-      return currentMinutes >= startMinutes || currentMinutes <= endMinutes;
-    } else {
-      return currentMinutes >= startMinutes && currentMinutes <= endMinutes;
-    }
-  }
-
   /// Generate Swedish test content
   static Map<String, String> getSwedishTestContent() {
     return {
@@ -244,23 +198,6 @@ class NotificationTestHelpers {
     topics.add('app_updates');
 
     return topics;
-  }
-
-  /// Create a test batch queue
-  static NotificationBatchQueue createTestBatchQueue({
-    String? queueId,
-    List<PendingNotification>? notifications,
-    DateTime? windowStart,
-    Duration? batchWindow,
-    int? maxSize,
-  }) {
-    return NotificationBatchQueue(
-      queueId: queueId ?? 'test-queue-001',
-      notifications: notifications ?? [],
-      windowStart: windowStart ?? DateTime.now(),
-      batchWindow: batchWindow ?? const Duration(minutes: 5),
-      maxSize: maxSize ?? 10,
-    );
   }
 }
 
@@ -528,40 +465,6 @@ class NotificationAnalyticsEvent {
       'timestamp': timestamp.toIso8601String(),
       'properties': properties,
     };
-  }
-}
-
-/// Notification batch queue for testing
-class NotificationBatchQueue {
-  final String queueId;
-  final List<PendingNotification> notifications;
-  final DateTime windowStart;
-  final Duration batchWindow;
-  final int maxSize;
-
-  NotificationBatchQueue({
-    required this.queueId,
-    required this.notifications,
-    required this.windowStart,
-    required this.batchWindow,
-    required this.maxSize,
-  });
-
-  bool get isFull => notifications.length >= maxSize;
-
-  bool get isWindowExpired {
-    final windowEnd = windowStart.add(batchWindow);
-    return DateTime.now().isAfter(windowEnd);
-  }
-
-  void addNotification(PendingNotification notification) {
-    if (!isFull) {
-      notifications.add(notification);
-    }
-  }
-
-  void clear() {
-    notifications.clear();
   }
 }
 
