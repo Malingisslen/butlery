@@ -139,15 +139,15 @@ void main() {
     expect(
       sv,
       contains(
-        'från text du klistrar in eller delar till appen när appen själv inte '
-        'hittar några ingredienser i den',
+        'från text du klistrar in eller delar till appen när appen själv '
+        'hittar högst två ingredienser i den',
       ),
     );
     expect(
       en,
       contains(
-        'from text you paste or share to the app when the app itself finds no '
-        'ingredients in it',
+        'from text you paste or share to the app when the app itself finds at '
+        'most two ingredients in it',
       ),
     );
   });
