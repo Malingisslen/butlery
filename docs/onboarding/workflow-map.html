@@ -6309,7 +6309,7 @@
         {
           "from": "svc-menu-shopping-generator",
           "to": "svc-menu-shopping-aggregator",
-          "payload": "aggregera receptens ingredienser till rader (summera kompatibla enheter, exkludera skafferivaror); varje rad får origins (vilka rätter, dagar och mål som kräver den, ShoppingOriginParts) och pantryMark som egna fält, inte i radens anteckning; en rätt där veckan valt ett annat alternativ än det receptet nämner först bär insteadOf i sin origins-post, och raden visar ”I stället för smör” när alla dess rätter bytt bort samma sak (ShoppingItemOrigins.insteadOf → ShoppingRowExtras)",
+          "payload": "aggregera receptens ingredienser till rader (summera kompatibla enheter; räkneord summeras ihop, så \"3 ägg\" och \"2 st ägg\" blir en rad, och \"citron, finrivet skal\" blir citron (BUT-2639), exkludera skafferivaror); varje rad får origins (vilka rätter, dagar och mål som kräver den, ShoppingOriginParts) och pantryMark som egna fält, inte i radens anteckning; en rätt där veckan valt ett annat alternativ än det receptet nämner först bär insteadOf i sin origins-post, och raden visar ”I stället för smör” när alla dess rätter bytt bort samma sak (ShoppingItemOrigins.insteadOf → ShoppingRowExtras)",
           "transport": "method call",
           "verified": true
         },
@@ -6608,7 +6608,7 @@
         {
           "from": "v-collaborative-shopping",
           "to": "vm-collaborative-shopping",
-          "payload": "ta (\"Tar jag\")/lämna tillbaka en vara i realtid; tre vygrupperingar (alla/min del/butikszon)",
+          "payload": "ta (\"Tar jag\")/lämna tillbaka en vara i realtid; tre vygrupperingar (alla/min del/butikszon); listans namn öppnar listväljaren (med \"Ny lista\"); kategoribanden viks ihop och ut var för sig, som på den egna listan (V-170)",
           "transport": "method call",
           "verified": true
         },
@@ -8523,7 +8523,7 @@
     {
       "id": "flow-cook-4",
       "label": "skafferi — automatiskt tillägg av köpta varor",
-      "description": "När en inköpslistevara bockas av som köpt läggs varan i skafferiet, på från start tills användaren stängt av det i inställningarna (H-39), med ihopslagning mot en befintlig rad med samma namn och enhet istället för en dubblett. En snackbar \"Lagt i skafferiet\" / \"Lagt i hushållets skafferi\" har Ångra, som tar tillbaka exakt det avbockningen lade in och sedan bockar ur raden.",
+      "description": "När en inköpslistevara bockas av som köpt läggs varan i skafferiet, på från start tills användaren stängt av det i inställningarna (H-39), med ihopslagning mot en befintlig rad med samma namn och enhet istället för en dubblett; namnet städas först och ett räkneord räknas som ingen enhet, så \"3 ägg\" ökar \"2 st ägg\" (BUT-2639). En snackbar \"Lagt i skafferiet\" / \"Lagt i hushållets skafferi\" har Ångra, som tar tillbaka exakt det avbockningen lade in och sedan bockar ur raden.",
       "features": [
         "COOK-10"
       ],
@@ -8539,7 +8539,7 @@
         {
           "from": "svc-checkoff-pantry",
           "to": "svc-pantry",
-          "payload": "watchAllWithSource(userId): en lyssnare per inköpsbesök (väntar högst 3 s på serverns kopia, stängs efter 10 min utan avbockning); dedup by name+unit → adjustQuantity / fillUnknownQuantity / addFromShoppingItem",
+          "payload": "watchAllWithSource(userId): en lyssnare per inköpsbesök (väntar högst 3 s på serverns kopia, stängs efter 10 min utan avbockning); dedup by städat namn+enhet (ShoppingLineCleaner, räkneord utan enhet) → adjustQuantity / fillUnknownQuantity / addFromShoppingItem",
           "transport": "service-call",
           "verified": true,
           "status": "live"
