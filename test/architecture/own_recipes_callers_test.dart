@@ -25,10 +25,6 @@ const _readers = <String, (int, String)>{
   ),
   'lib/viewmodels/group_recipe_selection_viewmodel.dart': (1, 'shares'),
   'lib/viewmodels/recipe_selection_viewmodel.dart': (1, 'shares'),
-  'lib/services/notifications/fcm_service/notification_navigator.dart': (
-    1,
-    'a request to share the recipe goes to its owner',
-  ),
   'lib/services/permissions/recipe_permission_module.dart': (
     2,
     'rights over an owned recipe',
