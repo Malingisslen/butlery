@@ -6,6 +6,19 @@ import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 
 /// Helper for building the sort choices used across recipe views.
 class SortMenuBuilder {
+  /// The name of the chosen sorting, for a control that shows it.
+  static String chosenLabel({
+    required BuildContext context,
+    required SortCriteria currentSort,
+    required bool sortAscending,
+  }) =>
+      buildChoices(
+        context: context,
+        currentSort: currentSort,
+        sortAscending: sortAscending,
+      ).where((c) => c.selected).map((c) => c.label).firstOrNull ??
+      context.l10n.commonSort;
+
   /// The choices of a [ButleryMenu] for recipe sorting; the current one
   /// carries the direction arrow.
   static List<ButleryMenuChoice<SortCriteria>> buildChoices({

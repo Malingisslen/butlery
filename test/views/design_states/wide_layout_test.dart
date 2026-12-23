@@ -49,7 +49,14 @@ void main() {
   testWidgets('Mina recept: every card is as wide as its cell', (
     tester,
   ) async {
-    final run = await open(tester, _row('minaRecept'), host: minaReceptHost);
+    // Tall enough for Hem's header and two rows of cards.
+    final run = await pumpState(
+      tester,
+      _row('minaRecept'),
+      Brightness.light,
+      host: minaReceptHost,
+      size: Size(wide.width, wide.height * 2),
+    );
 
     final cards = find.byType(RecipeCard).evaluate().toList();
     expect(cards.length, greaterThan(1));

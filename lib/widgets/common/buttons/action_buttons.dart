@@ -124,6 +124,9 @@ class ActionButtons {
       ),
       ActionButtonStyle.outlinedOnInk =>
         ComponentThemes.outlinedOnInkButtonStyle(theme.colorScheme),
+      ActionButtonStyle.onPhoto => ComponentThemes.onPhotoButtonStyle(
+        theme.colorScheme,
+      ),
       ActionButtonStyle.danger => ComponentThemes.dangerButtonStyle(
         theme.colorScheme,
       ),
@@ -450,5 +453,6 @@ enum ActionButtonStyle {
   outlined,
   onInk,
   outlinedOnInk,
+  onPhoto,
   danger,
 }

@@ -40347,3 +40347,11 @@ Trigger: a new `canSaveSwap` owner check turned the swap suite red. The fixtures
 
 ## 2026-12-22 — push token sign-out tests [testWidgets, fakeAsync, stream cancel]
 Two FCMTokenManager.cleanup timeout tests stayed `done == false` under pump after `initialize()` had subscribed to `onTokenRefresh`; registering through `refreshToken()` instead made them pass. A `StreamController` with no listener hung `tearDown` for 30 s on `close()`; `broadcast()` fixed it.
+
+### 2026-12-23 — Hem restyle (HM-15..34): the eyebrow test caught a wrap
+Trigger: a widget moved beside a text column. hem_section_test "the eyebrow stays on one line at
+360 dp" went red (36.0 vs 18.0) once "Börja laga" took the column beside the dish name; the Linux
+golden of mina_recept showed the same wrap. Left red and reported. In the same run the NestedScrollView
+scroll test failed only because the test font is about twice ButlerySans's width and the taller
+header filled 320x568 (card-0 at y=567); loading the app fonts (loadGoldenFonts) fixed the harness.
+No principle added: the widgets-ui chapter is at its cap.

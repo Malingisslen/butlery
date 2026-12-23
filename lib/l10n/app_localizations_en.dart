@@ -17535,6 +17535,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hemTonight => 'Tonight';
 
   @override
+  String get hemEmptyArchiveBody => 'Ready-made recipes to save';
+
+  @override
+  String get hemSortedRandom => 'Random order';
+
+  @override
+  String hemSortedBy(String sort) {
+    return 'Sorted by $sort';
+  }
+
+  @override
   String hemLibraryHeading(int count) {
     return 'Your recipes · $count';
   }

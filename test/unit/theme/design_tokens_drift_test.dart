@@ -352,6 +352,12 @@ const _allowedList = <String>[
   'controlVisualHeight',
   'fieldVisualPaddingY',
   'underlineTabHeight',
+  // Hem only, from the pictures Malin approved 2026-12-22 (HM-15, HM-17,
+  // HM-22); tokens.json has no step for them.
+  'radiusHemCard',
+  'radiusHemField',
+  'hemStartButtonHeight',
+  'hemFieldHeight',
   'fieldTapPad',
   'feedbackFabBottomOffset',
   'feedbackFabSnackBarClearance',

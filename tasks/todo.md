@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-23): Hem efter designsvaren
+
+Se `tasks/hem-utseende-plan.md`.
+
 # Aktiv plan (2026-12-22): BUT-2648 pingen tas bort ur appen
 
 Se `tasks/but-2648-plan.md`.

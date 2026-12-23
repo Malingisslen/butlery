@@ -26782,6 +26782,24 @@ abstract class AppLocalizations {
   /// **'Ikväll'**
   String get hemTonight;
 
+  /// Empty Hem: the row to Butlery's archive
+  ///
+  /// In sv, this message translates to:
+  /// **'Färdiga recept att spara'**
+  String get hemEmptyArchiveBody;
+
+  /// Under Dina recept on Hem when shuffled
+  ///
+  /// In sv, this message translates to:
+  /// **'Slumpad ordning'**
+  String get hemSortedRandom;
+
+  /// Under Dina recept on Hem: the chosen sorting
+  ///
+  /// In sv, this message translates to:
+  /// **'Sorterat på {sort}'**
+  String hemSortedBy(String sort);
+
   /// Q6-16 = B (produktbeslut 2026-09-27b): the heading of Hem's library header row under the Ikväll band, with Välj, ingredient search and the grid/list toggle; count = recipes in the library.
   ///
   /// In sv, this message translates to:

@@ -541,6 +541,39 @@ class ButtonThemes {
         ),
       );
 
+  // A dark, half see-through fill keeps paper text readable on any photo:
+  // on a white one it still composites to a mid grey of about 5:1.
+  static const double _onPhotoAlpha = 0.6;
+
+  /// A text button lying on a photo (Hem's Ikväll card, HM-19).
+  static ButtonStyle onPhotoButtonStyle(ColorScheme cs) => TextButton.styleFrom(
+    foregroundColor: cs.onPrimary,
+    backgroundColor: Colors.black.withValues(alpha: _onPhotoAlpha),
+    shape: const StadiumBorder(),
+  );
+
+  /// The icon-only twin of [onPhotoButtonStyle]: a 40 dp disc (HM-18).
+  static ButtonStyle onPhotoIconButtonStyle(ColorScheme cs) =>
+      IconButton.styleFrom(
+        foregroundColor: cs.onPrimary,
+        backgroundColor: Colors.black.withValues(alpha: _onPhotoAlpha),
+        minimumSize: _controlDisc,
+        fixedSize: _controlDisc,
+        shape: const CircleBorder(),
+      );
+
+  /// The light green square beside Hem's search field (HM-22).
+  static ButtonStyle tintedSquareIconButtonStyle(ColorScheme cs) =>
+      IconButton.styleFrom(
+        foregroundColor: cs.onSurface,
+        backgroundColor: cs.surfaceContainerHighest,
+        minimumSize: const Size.square(AppDimensions.hemFieldHeight),
+        fixedSize: const Size.square(AppDimensions.hemFieldHeight),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppDimensions.radiusHemField),
+        ),
+      );
+
   /// Extended FAB style
   static ButtonStyle extendedFabStyle(ColorScheme cs) =>
       ElevatedButton.styleFrom(

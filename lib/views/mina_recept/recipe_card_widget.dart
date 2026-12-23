@@ -3,6 +3,8 @@
 /// overlay, the actions menu, and the per-card a11y semantics. Stateless — all behavior driven by callbacks.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:butlery/core/utils/haptics.dart';
@@ -16,14 +18,13 @@ import 'package:butlery/viewmodels/recipe_list_viewmodel.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/detail_pane.dart';
+import 'package:butlery/views/mina_recept/recipe_actions_sheet.dart';
 import 'package:butlery/views/mina_recept/selection_app_bar.dart';
 import 'package:butlery/views/recipe_detail/handlers/recipe_shopping_handler.dart';
-import 'package:butlery/widgets/common/menus/butlery_menu.dart';
+import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/swipe_hint_banner.dart';
 import 'package:butlery/widgets/recipe/recipe_card.dart';
 import 'package:butlery/widgets/tagging/choice_text.dart';
-
-enum _CardAction { edit, weekMenu, shoppingList, share, select, delete }
 
 /// Renders one recipe card with selection / swipe behavior intact.
 ///
@@ -70,76 +71,46 @@ class MinaReceptRecipeCard extends StatelessWidget {
     }
   }
 
-  Future<void> _onMenuChoice(BuildContext context, _CardAction action) async {
+  Future<void> _onMenuChoice(
+    BuildContext context,
+    RecipeCardAction action,
+  ) async {
     switch (action) {
-      case _CardAction.edit:
+      case RecipeCardAction.edit:
         _edit(context);
-      case _CardAction.weekMenu:
+      case RecipeCardAction.weekMenu:
         await _runOnThisRecipe(context, minaReceptBulkAddToMenu);
-      case _CardAction.shoppingList:
+      case RecipeCardAction.shoppingList:
         await RecipeShoppingHandler.generateShoppingListFromRecipe(
           context,
           currentPortions: recipe.portions ?? 4,
           recipeOverride: recipe,
         );
-      case _CardAction.share:
+      case RecipeCardAction.share:
         await _runOnThisRecipe(context, minaReceptBulkShare);
-      case _CardAction.select:
+      case RecipeCardAction.select:
         viewModel.enterSelectionMode(recipe.id);
-      case _CardAction.delete:
+      case RecipeCardAction.delete:
         await _confirmDelete(context);
     }
   }
 
+  /// HM-34: the recipe's menu is a sheet from below.
   Widget _actionsMenu(BuildContext context) {
-    final l10n = context.l10n;
-    return ButleryMenu<_CardAction>(
+    return AppIconButton(
       key: ValueKey('recipe-actions-${recipe.id}'),
-      semanticLabel: l10n.bulkMoreActions,
-      onSelected: (action) => _onMenuChoice(context, action),
-      choices: [
-        ButleryMenuChoice(
-          value: _CardAction.edit,
-          icon: ButleryIcons.pencil,
-          featured: true,
-          featuredLabel: l10n.commonEdit,
-          label: l10n.commonEdit,
-        ),
-        ButleryMenuChoice(
-          value: _CardAction.weekMenu,
-          icon: ButleryIcons.calendar,
-          featured: true,
-          featuredLabel: l10n.recipeMenuWeekMenu,
-          label: l10n.bulkAddToMenu,
-        ),
-        ButleryMenuChoice(
-          value: _CardAction.shoppingList,
-          icon: ButleryIcons.shoppingCart,
-          featured: true,
-          featuredLabel: l10n.recipeMenuShoppingList,
-          label: l10n.recipeCreateShoppingList,
-        ),
-        ButleryMenuChoice(
-          value: _CardAction.share,
-          icon: ButleryIcons.share2,
-          featured: true,
-          featuredLabel: l10n.commonShare,
-          label: l10n.commonShare,
-        ),
-        ButleryMenuChoice(
-          value: _CardAction.select,
-          icon: ButleryIcons.circleCheck,
-          label: l10n.selectionEnter,
-        ),
-        ButleryMenuChoice(
-          value: _CardAction.delete,
-          icon: ButleryIcons.trash2,
-          label: l10n.recipeDeleteAction,
-          danger: true,
-          dividerBefore: true,
-        ),
-      ],
+      // The set has only the upright dots; Hem draws them lying down.
+      icon: ButleryIcons.moreVertical,
+      quarterTurns: 1,
+      semanticLabel: context.l10n.bulkMoreActions,
+      onPressed: () => unawaited(_showActions(context)),
     );
+  }
+
+  Future<void> _showActions(BuildContext context) async {
+    final picked = await showRecipeActionsSheet(context, title: recipe.title);
+    if (picked == null || !context.mounted) return;
+    await _onMenuChoice(context, picked);
   }
 
   @override
@@ -155,6 +126,7 @@ class MinaReceptRecipeCard extends StatelessWidget {
     Widget card = RecipeCard(
       key: ValueKey(recipe.id),
       recipe: recipe,
+      onHome: true,
       // The card on the right takes the same drawn state as a ticked one:
       // surface.selected with the ink/paper border.
       isSelected: isSelected || isOpenOnRight,
@@ -316,7 +288,10 @@ class MinaReceptRecipeCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(
           horizontal: AppDimensions.space24,
         ),
-        color: color,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(AppDimensions.radiusHemCard),
+        ),
         child: ButleryIcon(
           icon,
           color: iconColor,

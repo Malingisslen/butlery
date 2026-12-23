@@ -12,19 +12,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart' show find;
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/models/cooking/cooking_session.dart';
+import 'package:butlery/models/friend_category.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/seasonal/seasonal_month.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/offline/queued_change.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/services/persistence_service.dart';
+import 'package:butlery/services/presence_service.dart';
 import 'package:butlery/services/search_service.dart';
 import 'package:butlery/services/seasonal/seasonal_hero_service.dart';
 import 'package:butlery/services/tagging/personal_tag_service.dart';
 import 'package:butlery/services/tagging/tag_editing_service.dart';
+import 'package:butlery/services/unified/friends/friends_service_roles.dart';
+import 'package:butlery/services/unified/operations/cooking/cooking_session_module.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/viewmodels/friends_viewmodel.dart';
@@ -92,6 +98,9 @@ final StateHost minaReceptShelfHost = minaReceptHostWith(
   forgottenFavorite: true,
 );
 
+/// Its recipes have photos, someone in the household is cooking and tonight's
+/// dinner can be moved (HM-30).
+///
 /// [minaReceptHost], optionally with a never-cooked recipe or a forgotten
 /// favourite, which fill the discovery shelf (one shelf with tabs, one per
 /// kind) above the cards, and optionally in list mode. Without [profile] the
@@ -101,7 +110,7 @@ StateHost minaReceptHostWith({
   bool profile = true,
   bool forgottenFavorite = false,
   bool grid = true,
-  bool photos = false,
+  bool photos = true,
   bool selecting = false,
 }) => StateHost(
   build: (ctx) async {
@@ -180,6 +189,14 @@ StateHost minaReceptHostWith({
       SeasonalHeroService()..debugInjectMonths(const <int, SeasonalMonth>{}),
     );
 
+    _registerHousehold();
+    final flags = _MockFeatureFlags();
+    when(() => flags.isEnabled(any())).thenReturn(false);
+    when(
+      () => flags.isEnabled(FeatureFlags.enableNotTonight),
+    ).thenReturn(true);
+    TestServiceLocator.registerMock<FeatureFlagService>(flags);
+
     // HemViewModel.fromServices reads these for tonight's dish.
     final plan = _MockWeeklyMenuPlanService();
     when(() => plan.readWeek(any())).thenAnswer(
@@ -215,6 +232,67 @@ StateHost minaReceptHostWith({
 );
 
 const _me = 'test-user-123';
+
+/// Two others in the household are online and one of them is cooking.
+void _registerHousehold() {
+  UserProfile member(String uid, String name) => UserProfile(
+    uid: uid,
+    displayName: name,
+    email: '$uid@example.com',
+    joinedAt: goldenNow,
+    lastActiveAt: goldenNow,
+  );
+  final friends = _MockFriendsReader();
+  when(() => friends.currentUserId).thenReturn(_me);
+  when(() => friends.friends).thenReturn([
+    member('sam', 'Sam'),
+    member('alex', 'Alex'),
+  ]);
+  when(() => friends.categoriesList).thenReturn([
+    FriendCategory(
+      id: 'home',
+      ownerId: _me,
+      name: 'Hemma',
+      friendUserIds: const ['sam', 'alex'],
+    ),
+  ]);
+  TestServiceLocator.registerMock<FriendsReader>(friends);
+
+  final presence = _MockPresenceService();
+  when(() => presence.getMultiplePresenceStream(any())).thenAnswer(
+    (_) => Stream.value({
+      for (final uid in ['sam', 'alex'])
+        uid: UserPresence(
+          userId: uid,
+          status: PresenceStatus.online,
+          lastSeen: goldenNow,
+        ),
+    }),
+  );
+  TestServiceLocator.registerMock<PresenceService>(presence);
+
+  final cooking = _MockCookingSessionModule();
+  when(() => cooking.watchGroupSessions(any())).thenAnswer(
+    (_) => Stream.value([
+      CookingSession(
+        recipeId: 'r9',
+        recipeTitle: 'ugnsbakad lax med citron',
+        startedAt: goldenNow,
+        userId: 'sam',
+        userName: 'Sam',
+      ),
+    ]),
+  );
+  TestServiceLocator.registerMock<CookingSessionModule>(cooking);
+}
+
+class _MockFriendsReader extends Mock implements FriendsReader {}
+
+class _MockPresenceService extends Mock implements PresenceService {}
+
+class _MockCookingSessionModule extends Mock implements CookingSessionModule {}
+
+class _MockFeatureFlags extends Mock implements FeatureFlagService {}
 
 class _SignedInUser extends MockUserService {
   _SignedInUser({required this.profile}) {

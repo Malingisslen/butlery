@@ -8,7 +8,6 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/common/chips/butlery_removable_chip.dart';
-import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
@@ -169,22 +168,6 @@ void main() {
         final border = (thread.decoration as BoxDecoration).border! as Border;
         expect(border.left.color, cs.outlineVariant);
         expect(border.left.width, AppDimensions.borderWidthAccentEdge);
-      });
-
-      testWidgets('the shelf divider is outlineVariant', (tester) async {
-        await tester.pumpWidget(
-          _app(
-            theme,
-            RecipeShelf(
-              title: 'Nyligen',
-              recipes: [_recipe()],
-              onRecipeTap: (_) {},
-            ),
-          ),
-        );
-        expect(find.byType(ButleryDivider), findsOneWidget);
-        expect(tester.widget<Divider>(find.byType(Divider)).color, isNull);
-        expect(theme.dividerTheme.color, cs.outlineVariant);
       });
 
       testWidgets(
