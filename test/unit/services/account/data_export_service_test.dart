@@ -1233,7 +1233,6 @@ void main() {
         // each have a present (non-null) section so Art. 15 right-of-access is
         // satisfied even when the user has none of this data.
         expect(data['reports'], isNotNull);
-        expect(data['pings'], isNotNull);
         // BUT-2151: live menus, empty for a user with none.
         expect(data['live_menus']['total_count'], 0);
         // BUT-2118: the cascade erases the user's ballots, so the bundle
@@ -1744,41 +1743,9 @@ void main() {
         },
       );
 
-      test('BUT-1396: group pings the user sent export via the pings '
-          'collection-group (total==1)', () async {
-        // Pings nest under pings/{groupId}/pings/{pingId}; the export uses a
-        // collectionGroup('pings').where(fromUserId==uid) query. Confirmed
-        // fake_cloud_firestore 4.x supports collectionGroup, so this is a real
-        // end-to-end assertion (not a degraded presence-only check).
-        await fakeFirestore
-            .collection('pings')
-            .doc('group-1')
-            .collection('pings')
-            .doc('ping-1')
-            .set({
-              'fromUserId': testUserId,
-              'message': 'middag 18:00?',
-            });
-
-        final jsonString = await service.exportUserData();
-        final data = json.decode(jsonString) as Map<String, dynamic>;
-
-        final section = data['pings'] as Map<String, dynamic>;
-        expect(
-          section.containsKey('error'),
-          isFalse,
-          reason: 'a collectionGroup/ownership regression yields {error: ...}',
-        );
-        expect(section['total'], 1);
-        final pings = section['pings'] as List<dynamic>;
-        final ping = pings.single as Map<String, dynamic>;
-        expect(ping['ping_id'], 'ping-1');
-        expect(ping['data']['message'], 'middag 18:00?');
-      });
-
       test('BUT-1396: a user with none of the new PII data still gets the '
           'sections present with no error (empty-safe Art. 15)', () async {
-        // No reports/pings/group menus seeded — the export
+        // No reports/group menus seeded — the export
         // must still surface every section as an empty, error-free shape so
         // the bundle is honest about "you have none of this" rather than
         // omitting the section or carrying a swallowed error.
@@ -1787,7 +1754,6 @@ void main() {
 
         for (final key in const [
           'reports',
-          'pings',
           'group_weekly_menu_plans',
           // BUT-2028. The zero-row case is not an edge case for this
           // section — no code in the app creates a suggestion, so it is the
@@ -1806,7 +1772,6 @@ void main() {
           );
         }
         expect(data['reports']['total'], 0);
-        expect(data['pings']['total'], 0);
         expect(data['group_weekly_menu_plans']['total_count'], 0);
         expect(data['ingredient_suggestions']['total_count'], 0);
         expect(data['recipe_suggestions']['total_count'], 0);

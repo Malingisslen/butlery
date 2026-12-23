@@ -1,6 +1,6 @@
 /// Tests for the ActivityEventType enum extension (BUT-407).
 ///
-/// Focus: new types (`addedIngredient`, `startedCooking`, `pinged`) serialize
+/// Focus: new types (`addedIngredient`, `startedCooking`) serialize
 /// via `.name`, deserialize round-trip, and older clients receiving unknown
 /// event types still fall back to `cooked` (forward-compat guarantee).
 library;
@@ -19,7 +19,6 @@ void main() {
         ActivityEventType.values,
         contains(ActivityEventType.startedCooking),
       );
-      expect(ActivityEventType.values, contains(ActivityEventType.pinged));
       // Existing types still there — no breaking removals.
       expect(ActivityEventType.values, contains(ActivityEventType.cooked));
       expect(ActivityEventType.values, contains(ActivityEventType.shared));
@@ -29,7 +28,6 @@ void main() {
       for (final type in [
         ActivityEventType.addedIngredient,
         ActivityEventType.startedCooking,
-        ActivityEventType.pinged,
       ]) {
         expect(
           ActivityEventType.fromString(type.name),
@@ -51,29 +49,29 @@ void main() {
     });
 
     test(
-      'ActivityEvent with pinged type round-trips via toFirestore/fromMap',
+      'ActivityEvent with a new type round-trips via toFirestore/fromMap',
       () {
         final event = ActivityEvent.create(
           actorId: 'alice',
           actorDisplayName: 'Alice',
-          type: ActivityEventType.pinged,
+          type: ActivityEventType.startedCooking,
           recipeId: 'recipe-1',
           recipeTitle: 'Köttbullar',
-          extraData: {'pingType': 'nudge', 'groupId': 'g-1'},
+          extraData: {'groupId': 'g-1'},
         );
 
         final map = event.toFirestore();
         expect(
           map['type'],
-          equals('pinged'),
+          equals('startedCooking'),
           reason: 'serialises via .name — matches existing wire format',
         );
 
         final restored = ActivityEvent.fromMap(event.id, map);
-        expect(restored.type, equals(ActivityEventType.pinged));
+        expect(restored.type, equals(ActivityEventType.startedCooking));
         expect(restored.actorId, equals('alice'));
         expect(restored.recipeTitle, equals('Köttbullar'));
-        expect(restored.extraData['pingType'], equals('nudge'));
+        expect(restored.extraData['groupId'], equals('g-1'));
       },
     );
 
@@ -135,7 +133,7 @@ void main() {
     );
 
     test('returns const [] when neither photoUrls nor photoUrl is present', () {
-      // A no-photo event (e.g. a share/ping) must report an empty album so the
+      // A no-photo event (e.g. a share) must report an empty album so the
       // feed suppresses the carousel entirely.
       expect(withExtra(const {}).photoUrls, isEmpty);
     });

@@ -143,7 +143,6 @@ class _ActivityTypeToggles extends StatelessWidget {
         ActivityEventType.startedCooking,
         context.l10n.privacyActivityTypeStartedCooking,
       ),
-      (ActivityEventType.pinged, context.l10n.privacyActivityTypePinged),
     ];
 
     return ButleryListSection(

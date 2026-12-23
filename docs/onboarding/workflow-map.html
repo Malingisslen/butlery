@@ -4982,7 +4982,7 @@
         {
           "from": "vm-recipe-detail",
           "to": "svc-unified-recipe",
-          "payload": "updateRecipe(updated) — copyWith skriver bara över tolkade fält, id/createdAt/sourceArtefact bevaras; en omläsning utan beskrivning eller bilder (YouTube) lämnar receptets egna kvar",
+          "payload": "updateRecipe(updated) — copyWith skriver bara över tolkade fält, id/createdAt/sourceArtefact bevaras; en omläsning utan beskrivning, bilder eller steg lämnar receptets egna kvar",
           "transport": "method call",
           "verified": true
         },
@@ -5478,7 +5478,7 @@
         {
           "from": "svc-llm-enhancement",
           "to": "cf-structure",
-          "payload": "structureRecipe(text)",
+          "payload": "structureRecipe(text, läget post: stegen får saknas)",
           "transport": "https-callable",
           "verified": true
         },
@@ -5534,7 +5534,7 @@
         {
           "from": "svc-youtube-import-strategy",
           "to": "svc-llm-enhancement",
-          "payload": "Texten under videon → strukturera recept (structureRecipe, extract), bara när varken reglerna eller länken gav ett; servern sparar inget prov av YouTube-text",
+          "payload": "Texten under videon → strukturera recept (structureRecipe, läget post: stegen får saknas), bara när varken reglerna eller länken gav ett; servern sparar inget prov av YouTube-text",
           "transport": "method-call",
           "verified": true
         },
@@ -6948,7 +6948,7 @@
         {
           "from": "v-profile-edit",
           "to": "vm-profile-edit",
-          "payload": "saveProfile() — displayName, bio, isSearchable, shareActivityToFeed, activityEventTypes{cooked,shared,startedCooking,pinged}. Denna vy anropar ALDRIG updateHouseholdSize() (BUT-1322), så _householdSizeEdited är alltid false här. BUT-1629: själva sökbarhetsreglaget (privacy_section) går inte via saveProfile utan anropar setSearchableOptIn(value), och reglaget är avstängt medan vm.isSaving är true",
+          "payload": "saveProfile() — displayName, bio, isSearchable, shareActivityToFeed, activityEventTypes{cooked,shared,startedCooking}. Denna vy anropar ALDRIG updateHouseholdSize() (BUT-1322), så _householdSizeEdited är alltid false här. BUT-1629: själva sökbarhetsreglaget (privacy_section) går inte via saveProfile utan anropar setSearchableOptIn(value), och reglaget är avstängt medan vm.isSaving är true",
           "transport": "method call",
           "verified": true
         },

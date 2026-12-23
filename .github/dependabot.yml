@@ -23,6 +23,7 @@ updates:
         patterns:
           - "firebase_*"
           - "cloud_firestore*"
+          - "cloud_functions*"
         update-types:
           - "minor"
           - "patch"
@@ -32,6 +33,7 @@ updates:
         exclude-patterns:
           - "firebase_*"
           - "cloud_firestore*"
+          - "cloud_functions*"
         update-types:
           - "minor"
           - "patch"
@@ -50,10 +52,6 @@ updates:
       # Security primitives pinned in pubspec.yaml (BUT-793): bumped by hand.
       - dependency-name: "firebase_app_check"
       - dependency-name: "http_certificate_pinning"
-      # Needs Dart 3.13; one such version fails the whole group. Remove with the
-      # next Flutter upgrade.
-      - dependency-name: "web"
-        versions: [">=1.1.2"]
       # A new minor adds lints, and CI fails on every new one: bumped by hand.
       - dependency-name: "very_good_analysis"
 

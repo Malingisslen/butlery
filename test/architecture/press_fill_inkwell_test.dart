@@ -20,7 +20,6 @@ const _waiting = <String, int>{
   'lib/widgets/common/navigation/butlery_bottom_navigation.dart': 1,
   // One on surface.raised.
   'lib/widgets/image/components/upload_progress_widgets.dart': 1,
-  'lib/widgets/social/ping_compose_sheet.dart': 1,
   // Never pressed: onTap is null at every caller, or the widget has none.
   'lib/widgets/cooking/substitution_bottom_sheet.dart': 1,
   'lib/widgets/social/collaborative/components/collaborative_permissions_widgets.dart':

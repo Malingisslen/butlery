@@ -18,7 +18,7 @@
 /// that facade directly with an admin vs. a non-admin PermissionService and
 /// assert the popup-menu items flip. This pins the actual production gate
 /// without faking the ~6 extra services the full loaded body pulls in
-/// (PingService / GroupSharedContentService / the shared-content VMs), which
+/// (GroupSharedContentService / the shared-content VMs), which
 /// would be brittle scaffolding orthogonal to the behaviour under test.
 ///
 /// Rebuilt for BUT-1180 — replaces a ~45-test ULTRATHINK smoke-suite of

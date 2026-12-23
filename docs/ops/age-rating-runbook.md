@@ -24,8 +24,8 @@ This document is the authoritative answer set. If app capabilities change (new f
 
 **Justification — the UGC + messaging + moderation triad:**
 
-1. **UGC exists.** Users post free-text recipe titles, ingredient names, instructions, comments on shared recipes, ratings, and chat-style messages in groups and 1:1 friend pings. This is "user-generated content unrestricted" under Apple's questionnaire and pushes the floor to 12+.
-2. **In-app messaging exists.** Group chat (`groups/{id}/messages`) and friend pings (`pings/`) allow user-to-user free-text contact. This is "users can communicate" and pushes the Play rating to Teen.
+1. **UGC exists.** Users post free-text recipe titles, ingredient names, instructions, comments on shared recipes, ratings, and chat-style messages in groups and direct chats. This is "user-generated content unrestricted" under Apple's questionnaire and pushes the floor to 12+.
+2. **In-app messaging exists.** Group and direct chat allow user-to-user free-text contact. This is "users can communicate" and pushes the Play rating to Teen.
 3. **Moderation is in place.** A 24-hour SLA report-and-action pipeline (see `docs/ops/moderation-runbook.md`) defends the "infrequent / mild" UGC severity rating. Without that pipeline, both stores would force a higher (17+/Mature) rating.
 
 **No higher-rating triggers are present:**
@@ -62,9 +62,9 @@ App Store Connect → My Apps → Butlery → **App Information** → **Age Rati
 | Contests | **None** | No contests / sweepstakes / prizes. |
 | Unrestricted Web Access | **No** | App does not embed a web browser. External links open in OS browser and point only to `butlery.se`, `support@butlery.se` and the privacy policy (`legal.butlery.se`). |
 | Gambling and Contests | **No** | None. |
-| User-Generated Content | **Yes** | Recipes (titles, ingredients, instructions, photos), comments, ratings, group messages, 1:1 pings. **Moderation:** report flow on recipes, comments, messages, cook snaps, profiles and ratings (a ping is reported through the sender's profile); 24-h SLA; admin review screen at Settings → Review reports. **Block:** `lib/views/social/friend_profile_view.dart` exposes block on friend profiles. **Filter:** Community Guidelines + automated heuristics. This combination satisfies App Store Review Guideline 1.2. |
+| User-Generated Content | **Yes** | Recipes (titles, ingredients, instructions, photos), comments, ratings, group and direct messages. **Moderation:** report flow on recipes, comments, messages, cook snaps, profiles and ratings; 24-h SLA; admin review screen at Settings → Review reports. **Block:** `lib/views/social/friend_profile_view.dart` exposes block on friend profiles. **Filter:** Community Guidelines + automated heuristics. This combination satisfies App Store Review Guideline 1.2. |
 | Made for Kids | **No** | App is 12+, not in the Kids category. Sign-up refuses under-15s server-side: `verifySignupAge` (`MIN_AGE_YEARS = 15`) is the only `birthYear` writer and sets the `ageCompliant` claim that `firestore.rules → isAgeCompliant()` requires on UGC write paths. |
-| Social media capabilities (declaration, from ~Sept 2026) | **Yes** | Friend graph, recipe sharing, comments, group chat and 1:1 pings meet Apple's "redistribute / amplify / interact with UGC via a social feed or similar" definition — not a close call. Declaring Yes carries a minimum **13+** rating (BUT-1382). |
+| Social media capabilities (declaration, from ~Sept 2026) | **Yes** | Friend graph, recipe sharing, comments and group chat meet Apple's "redistribute / amplify / interact with UGC via a social feed or similar" definition — not a close call. Declaring Yes carries a minimum **13+** rating (BUT-1382). |
 
 **Resulting Apple rating:** 12+ today (driven by Profanity/Crude Humor "Infrequent/Mild" + Alcohol References "Infrequent/Mild" + Unrestricted UGC = Yes). Moves to **13+** once the social-media declaration below applies.
 
@@ -164,7 +164,7 @@ This section is the long-form answer pack: every IARC category, the question Pla
 ### 5.4 User-Generated Content (UGC)
 
 - **IARC question (paraphrase):** "Can users post content (text, images, audio, video) that is visible to other users?"
-- **Answer:** **Yes.** Users post recipes (text + photos), recipe comments, ratings, group chat messages, and 1:1 friend pings. **Moderation defense:** in-app report on recipe / comment / message / cook snap / profile / rating, a ping through its sender's profile, 24 h admin action SLA, block on friend profile, hard-delete capability for admins, mandatory Community Guidelines acceptance at sign-up. This satisfies Apple Review Guideline 1.2 and Play UGC Policy.
+- **Answer:** **Yes.** Users post recipes (text + photos), recipe comments, ratings, and group chat messages. **Moderation defense:** in-app report on recipe / comment / message / cook snap / profile / rating, 24 h admin action SLA, block on friend profile, hard-delete capability for admins, mandatory Community Guidelines acceptance at sign-up. This satisfies Apple Review Guideline 1.2 and Play UGC Policy.
 - **Apple equivalent:** "Unrestricted Web Access" → **No**; "User-Generated Content" → **Yes**. App Store Connect requires "Yes" to UGC to push the rating to 12+ when combined with messaging.
 
 ### 5.5 Location sharing
@@ -262,7 +262,7 @@ made for kids" questionnaires. Cross-references:
    no "kids' recipes" category that would make it appealing-to-children
    under Play's "primary OR appealing" two-prong test.
 5. **UGC + messaging surface targets adult-to-adult communication.**
-   Friend graph, group chat, comments, and pings are scoped to people
+   Friend graph, group chat and comments are scoped to people
    who passed the 15+ age gate. Block + report flow on every UGC surface
    (cross-ref §2 / §5.4 above).
 

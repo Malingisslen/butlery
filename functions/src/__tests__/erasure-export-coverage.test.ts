@@ -95,7 +95,7 @@ const COVERAGE: Record<string, Coverage[]> = {
     { client: "comments_and_ratings" },
     { residue: ["legacy_comments", "legacy_ratings"] },
   ],
-  pings: [{ client: "pings" }],
+  pings: [{ decided: "a stored ping is erased with the account but not exported" }],
   blocks: [
     { client: "blocks" },
     { decided: "does NOT report who has blocked the requester" },

@@ -8925,6 +8925,10 @@ först": at least 14 reads per removed photo, and photos removed offline are del
 - Links in an Instagram text are not followed: the privacy policy says that only of YouTube and TikTok.
 - Not measured: more than three posts, and how the page answers a phone that has opened many.
 
+**2026-12-22 — the ping is gone (BUT-2648, Malin "ta bort den helt detta är lite dumt").** SUPERSEDES "pings are between friends (BUT-2616)" and "RESOLVED: the text in a ping (BUT-2616)" above for the app: it no longer sends, shows or exports a ping, and has no ping push. The server half still runs until the app versions that send pings are gone: the rules block, `onPingCreated`, `pingSweeperTask` and the erasure step. They are removed in that order, rules first, since the hourly cap and the sweep must stand while a ping can be created (`tasks/but-2648-plan.md`).
+- Until then a stored ping is erased with the account but not exported (default taken, not asked). The sweep deletes a ping about an hour after it expires, so a row lives at most about two hours. Whether production holds any has not been counted.
+- A friend's activity stays on the group's page. An activity event stored as `pinged` reads as `cooked`.
+
 ## BUT-2642 — an import mark names the copy it made, and the share's members can read it (2026-12-22, default taken, awaiting Malin)
 
 **2026-12-22 — `targetId` on `shared_content/{id}/engagements/{uid}` holds the id of the recipe copy that person saved (BUT-2642).** Without it the app could not find the copy after a restart, and saving the same share again gave a second one.

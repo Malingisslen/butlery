@@ -5,7 +5,10 @@ version: 0.9.0+30
 
 environment:
   sdk: ^3.12.0
-  flutter: ">=3.44.0"
+  # The upper bound follows FLUTTER_VERSION in .github/workflows. Dependabot
+  # solves with the newest Flutter allowed here, and without the bound it offers
+  # packages our Dart cannot use. Raise it with the next Flutter upgrade.
+  flutter: ">=3.44.0 <3.45.0"
 
 dependencies:
   flutter:
