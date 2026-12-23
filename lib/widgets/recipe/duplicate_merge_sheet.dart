@@ -5,12 +5,18 @@
 library;
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/badges/unified_badge.dart';
+import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/utils/external_link.dart';
 import 'package:butlery/core/utils/firebase_url_utils.dart';
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/tag_overrides.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
@@ -45,8 +51,10 @@ class DuplicateMergeResult {
     required this.similarityScore,
   });
 
-  /// The existing recipe with its content replaced by the new import's.
+  /// The existing recipe with its content replaced by the new import's. An
+  /// import without a picture or a source keeps the ones the recipe has.
   Recipe buildReplacedRecipe() {
+    final source = _winningSource;
     return existingRecipe.copyWith(
       title: newRecipe.title,
       description: newRecipe.description,
@@ -55,10 +63,14 @@ class DuplicateMergeResult {
       instructionSections: newRecipe.core.instructionSections,
       timeMinutes: newRecipe.timeMinutes,
       portions: newRecipe.portions,
-      imageUrls: newRecipe.imageUrls,
-      sourceUrl: newRecipe.sourceUrl,
-      sourceAuthor: newRecipe.sourceAuthor,
-      sourceText: newRecipe.sourceText,
+      imageUrls: newRecipe.hasImages
+          ? newRecipe.imageUrls
+          : existingRecipe.imageUrls,
+      sourceUrl: source.sourceUrl,
+      sourceAuthor: source.sourceAuthor,
+      sourceText: source.sourceText,
+      tagOverrides: _correctionsFor(newRecipe.ingredients),
+      embeddedParts: _partsFor(newRecipe.ingredients, newRecipe.instructions),
     );
   }
 
@@ -69,16 +81,18 @@ class DuplicateMergeResult {
         newRecipe.instructions.length >= existingRecipe.instructions.length
         ? newRecipe
         : existingRecipe;
+    final ingredients =
+        newRecipe.ingredients.length >= existingRecipe.ingredients.length
+        ? newRecipe.ingredients
+        : existingRecipe.ingredients;
+    final source = _winningSource;
     return existingRecipe.copyWith(
       title: _preferNonEmpty(newRecipe.title, existingRecipe.title),
       description: _preferLonger(
         newRecipe.description,
         existingRecipe.description,
       ),
-      ingredients:
-          newRecipe.ingredients.length >= existingRecipe.ingredients.length
-          ? newRecipe.ingredients
-          : existingRecipe.ingredients,
+      ingredients: ingredients,
       instructions: steps.instructions,
       instructionSections: steps.core.instructionSections,
       timeMinutes: newRecipe.timeMinutes ?? existingRecipe.timeMinutes,
@@ -86,15 +100,88 @@ class DuplicateMergeResult {
       imageUrls: newRecipe.hasImages
           ? newRecipe.imageUrls
           : existingRecipe.imageUrls,
-      sourceUrl: newRecipe.sourceUrl ?? existingRecipe.sourceUrl,
-      // The author and page text travel with whichever source won.
-      sourceAuthor: newRecipe.sourceUrl != null
-          ? newRecipe.sourceAuthor
-          : existingRecipe.sourceAuthor,
-      sourceText: newRecipe.sourceUrl != null
-          ? newRecipe.sourceText
-          : existingRecipe.sourceText,
+      sourceUrl: source.sourceUrl,
+      sourceAuthor: source.sourceAuthor,
+      sourceText: source.sourceText,
+      tagOverrides: _correctionsFor(ingredients),
+      embeddedParts: _partsFor(ingredients, steps.instructions),
     );
+  }
+
+  /// The recipe whose link, author and page text the result carries, always
+  /// all of them from the same one. A pasted or photographed text has a label
+  /// in place of a link ("Importerat från text"), which never takes the place
+  /// of a real address.
+  Recipe get _winningSource {
+    final incoming = newRecipe.sourceUrl;
+    final stored = existingRecipe.sourceUrl;
+    if (isSafeExternalUrl(incoming)) return newRecipe;
+    if (isSafeExternalUrl(stored)) return existingRecipe;
+    if (incoming?.trim().isNotEmpty ?? false) return newRecipe;
+    final nothingStored =
+        stored.orEmptyTrimmed().isEmpty &&
+        existingRecipe.sourceAuthor.orEmptyTrimmed().isEmpty;
+    return nothingStored ? newRecipe : existingRecipe;
+  }
+
+  /// The user's corrections as they hold for [ingredients]. "Free from" and
+  /// "unknown" were judged on the old ingredients and would hide an allergen
+  /// in the new ones, so they go when the ingredients change. "Contains" only
+  /// ever warns, and stays with the added and removed tags.
+  TagOverrides? _correctionsFor(List<String> ingredients) {
+    final corrections = existingRecipe.tagOverrides;
+    if (corrections == null ||
+        listEquals(ingredients, existingRecipe.ingredients)) {
+      return corrections;
+    }
+    Map<String, TriState> contained(Map<String, TriState> statuses) => {
+      for (final MapEntry(:key, :value) in statuses.entries)
+        if (value == TriState.contains) key: value,
+    };
+    final allergens = contained(corrections.allergenOverrides);
+    return corrections.copyWith(
+      allergenOverrides: allergens,
+      dietaryOverrides: contained(corrections.dietaryOverrides),
+      allergenEditedAt: {
+        for (final MapEntry(:key, :value)
+            in corrections.allergenEditedAt.entries)
+          if (allergens.containsKey(key)) key: value,
+      },
+    );
+  }
+
+  /// The baked-in parts that hold for [ingredients] and [steps] (BUT-2519). A
+  /// lost missing part would let the dish read "free from", so the recipe's
+  /// own always stay, and the import's come with its ingredients or steps. A
+  /// ready part whose rows are gone turns missing if its steps are still here.
+  List<EmbeddedPart>? _partsFor(List<String> ingredients, List<String> steps) {
+    final parts = <EmbeddedPart>[];
+    for (final recipe in [existingRecipe, newRecipe]) {
+      final rows = listEquals(recipe.ingredients, ingredients);
+      final some = steps.isNotEmpty && listEquals(recipe.instructions, steps);
+      for (final p in recipe.core.embeddedParts ?? const <EmbeddedPart>[]) {
+        if (p.isMissing) {
+          if (rows || some || identical(recipe, existingRecipe)) parts.add(p);
+        } else if (rows) {
+          parts.add(p);
+        } else if (some) {
+          final status = EmbeddedPartStatus.missing.name;
+          parts.add(EmbeddedPart.fromRaw({...p.toMap(), 'status': status}));
+        }
+      }
+    }
+    String key(EmbeddedPart p) => p.heading.trim().toLowerCase();
+    final ready = {
+      for (final p in parts)
+        if (!p.isMissing) key(p),
+    };
+    final seen = <String>{};
+    parts.removeWhere(
+      (p) =>
+          key(p).isNotEmpty &&
+          (p.isMissing && ready.contains(key(p)) || !seen.add(key(p))),
+    );
+    return parts.isEmpty ? null : parts;
   }
 
   String _preferNonEmpty(String a, String b) => a.trim().isEmpty ? b : a;

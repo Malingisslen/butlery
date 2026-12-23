@@ -336,17 +336,11 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
   ) async {
     switch (result) {
       case ImportSucceeded(:final recipe, :final relatedNames):
-        final proceed = await ImportResultHandler.checkForDuplicates(
+        await ImportResultHandler.openInEditor(
           context,
           recipe,
+          relatedNames: relatedNames,
         );
-        if (proceed && context.mounted) {
-          ImportResultHandler.navigateToRecipeEditor(
-            context,
-            recipe,
-            relatedNames: relatedNames,
-          );
-        }
 
       case ImportSucceededMultiple(:final recipes):
         await ImportResultHandler.pickAndSaveMultiple(
@@ -433,8 +427,15 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
   Future<void> _saveAssisted(
     BuildContext context,
     SmartImportViewModel viewModel,
-    Recipe recipe,
-  ) async {
+    Recipe recipe, {
+    bool askAboutDuplicate = true,
+  }) async {
+    // Asked before the save, after which the recipe would match itself.
+    if (askAboutDuplicate &&
+        !await ImportResultHandler.checkForDuplicates(context, recipe)) {
+      return;
+    }
+    if (!context.mounted) return;
     final result = await viewModel.handleAssistedRecipe(recipe);
     if (!context.mounted) return;
     switch (result) {
@@ -445,7 +446,14 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
           context,
           what: message,
           action: FailureAction.retry(
-            () => unawaited(_saveAssisted(context, viewModel, recipe)),
+            () => unawaited(
+              _saveAssisted(
+                context,
+                viewModel,
+                recipe,
+                askAboutDuplicate: false,
+              ),
+            ),
           ),
         );
       case ImportNeedsUserHelp() ||
@@ -494,7 +502,7 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
       case FallbackAction.skipLlm:
         final result = await viewModel.retryWithoutLlm();
         if (context.mounted && result is ImportSucceeded) {
-          ImportResultHandler.navigateToRecipeEditor(
+          await ImportResultHandler.openInEditor(
             context,
             result.recipe,
             relatedNames: result.relatedNames,
