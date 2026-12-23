@@ -31,9 +31,7 @@ abstract final class TitleKeywordRules {
 
     if (says(OccasionVocabulary.titleKeywordsLyxigSet) ||
         (says(OccasionVocabulary.titleKeywordsLyxigBoost) &&
-            phase1.lookup.matched.any(
-              (i) => i.priceCategory == 'premium' || i.priceCategory == 'high',
-            ))) {
+            phase1.lookup.matched.any((i) => i.countsAsPremium))) {
       result.add('lyxig');
     }
 
