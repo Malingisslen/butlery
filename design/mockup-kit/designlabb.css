@@ -209,7 +209,7 @@ figcaption { font-size: 12.5px; font-weight: 600; margin-top: 8px; color: var(--
 .phone .ik-select .sq { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: var(--cs-surface); box-shadow: inset 0 0 0 1px var(--cs-outline-variant); }
 .phone .ik-sec { margin: 19px 16px 0; height: 42px; padding: 2px 9px 0 13px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--cs-outline-variant); }
 [data-theme="dark"].phone .ik-sec, [data-theme="dark"] .phone .ik-sec { border-left-color: var(--cs-on-surface); }
-.phone .ik-sec .name { flex: 1; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+.phone .ik-sec .name { flex: 1; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--cs-on-surface-variant); }
 .phone .ik-sec .cnt { font-size: 10.5px; font-weight: 600; color: var(--cs-on-surface-variant); }
 .phone .ik-sec .i { width: 16px; height: 16px; color: var(--cs-on-surface-variant); }
 .phone .ik-item { height: 51px; padding-top: 0; box-sizing: border-box; margin: 0 16px; display: flex; align-items: center; gap: 12px; font-size: 17px; border-bottom: 1px solid var(--cs-outline-variant); }
@@ -484,8 +484,8 @@ figcaption { font-size: 12.5px; font-weight: 600; margin-top: 8px; color: var(--
 .phone .ik-head .bar { margin-top: 9px; width: 212px; height: 2px; background: var(--cs-outline-variant); }
 .phone .ik-head .bar span { display: block; width: 42px; height: 2px; background: var(--cs-ink); }
 .phone .ik-store { flex: none; padding: 16px 16px 0; }
-.phone .ik-store .b-chip { height: 34px; padding: 0 12px; }
-.phone .ik-bought { margin: 41px 16px 5px; font-size: 11px; font-weight: 600; color: var(--cs-on-surface-variant); }
+.phone .ik-store .link { display: inline-block; margin-left: 20px; height: 34px; line-height: 32px; font-size: 14px; font-weight: 600; text-decoration: underline; }
+.phone .ik-sec.ik-bought { margin-top: 43px; border-bottom: 0; }
 [data-theme="dark"].phone .auth-in, [data-theme="dark"] .phone .auth-in { background: var(--cs-raised); }
 [data-theme="dark"].phone .auth-go, [data-theme="dark"] .phone .auth-go { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cs-saffron) 55%, white); }
 
