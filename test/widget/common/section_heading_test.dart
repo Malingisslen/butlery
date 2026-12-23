@@ -38,8 +38,6 @@ void main() {
 
     for (final (tone, expected) in [
       (SectionHeadingTone.standard, cs.onSurfaceVariant),
-      (SectionHeadingTone.strong, cs.onSurface),
-      (SectionHeadingTone.emphasis, cs.tertiary),
       (SectionHeadingTone.attention, cs.error),
     ]) {
       testWidgets('$mode: ${tone.name} takes its colour from the scheme', (

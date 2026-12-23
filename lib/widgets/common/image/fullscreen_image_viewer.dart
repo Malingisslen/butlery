@@ -149,7 +149,6 @@ class _FullscreenImageViewerState extends State<FullscreenImageViewer> {
       // bar, and the X then stays on the photo on its own (Q7-03 = A).
       appBar: _showAppBar
           ? ButleryTopBar.undersida(
-              accentRule: false,
               leading: IconButton(
                 icon: const ButleryIcon(ButleryIcons.x),
                 onPressed: () => Navigator.of(context).pop(),

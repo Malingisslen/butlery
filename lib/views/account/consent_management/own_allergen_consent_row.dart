@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
@@ -12,7 +13,7 @@ import 'package:butlery/widgets/consent/own_allergen_consent.dart';
 /// Samtycken: where the consent to the user's own allergy and diet list is
 /// taken back, in one place with the other consents (BUT-2569). With nothing
 /// stored it leads to where the list is chosen.
-class OwnAllergenConsentRow extends StatelessWidget {
+class OwnAllergenConsentRow extends StatelessWidget with ButleryFullBleedRow {
   const OwnAllergenConsentRow({super.key});
 
   @override

@@ -8,6 +8,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -177,7 +178,7 @@ class _AppSettingsViewState extends State<AppSettingsView> {
 /// BUT-1306: the switch for `autoAddBoughtToPantry`. Listens to
 /// [UserService] so it follows a change made elsewhere. Reads and writes the user profile
 /// through UserService, never PermissionService.
-class AutoAddPantryRow extends StatefulWidget {
+class AutoAddPantryRow extends StatefulWidget with ButleryFullBleedRow {
   const AutoAddPantryRow({super.key});
 
   @override

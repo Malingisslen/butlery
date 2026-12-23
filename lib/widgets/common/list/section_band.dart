@@ -19,7 +19,7 @@ import 'package:butlery/widgets/common/section_heading.dart';
 
 /// What the band says about its group.
 enum SectionBandTone {
-  /// An ink title, no bar: a group like any other.
+  /// A grey title, no bar: a group like any other.
   standard,
 
   /// A warning-coloured title: the group needs looking at
@@ -85,7 +85,7 @@ class SectionBand extends StatelessWidget {
               title,
               tone: warning
                   ? SectionHeadingTone.warning
-                  : SectionHeadingTone.strong,
+                  : SectionHeadingTone.standard,
             ),
           ),
           if (count != null) ...[

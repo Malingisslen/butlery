@@ -91,20 +91,17 @@ void main() {
     OutlinedBorder? paintedShape(WidgetTester tester) =>
         Theme.of(tester.element(find.byType(Checkbox))).checkboxTheme.shape;
 
-    testWidgets('round draws a circle', (tester) async {
-      await _pump(
-        tester,
-        const ButleryCheckboxMark(checked: true, round: true),
-      );
+    testWidgets('the box is a circle', (tester) async {
+      await _pump(tester, const ButleryCheckboxMark(checked: true));
 
       expect(paintedShape(tester), isA<CircleBorder>());
     });
 
-    testWidgets('not round keeps the rounded square', (tester) async {
-      await _pump(tester, const ButleryCheckboxMark(checked: true));
+    testWidgets('unchecked is empty inside its edge', (tester) async {
+      await _pump(tester, const ButleryCheckboxMark(checked: false));
 
-      expect(paintedShape(tester), isA<RoundedRectangleBorder>());
-      expect(paintedShape(tester), isNot(isA<CircleBorder>()));
+      final theme = Theme.of(tester.element(find.byType(Checkbox)));
+      expect(theme.checkboxTheme.fillColor!.resolve({}), Colors.transparent);
     });
   });
 

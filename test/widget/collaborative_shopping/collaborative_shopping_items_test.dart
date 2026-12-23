@@ -554,8 +554,8 @@ void main() {
 
         Color? headerColor(String text) =>
             tester.widget<Text>(find.textContaining(text)).style?.color;
-        expect(headerColor('ANNAS DEL'), cs.onSurface);
-        expect(headerColor('MIN DEL'), cs.onSurface);
+        expect(headerColor('ANNAS DEL'), cs.onSurfaceVariant);
+        expect(headerColor('MIN DEL'), cs.onSurfaceVariant);
       });
     }
   });

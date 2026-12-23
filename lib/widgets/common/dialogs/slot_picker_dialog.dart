@@ -7,6 +7,7 @@
 // toggle checkbox-style and a pinned confirm button returns ALL selected
 // (day, slot) targets for the visible week in one go.
 
+import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -424,15 +425,7 @@ class _SlotPickerDialogState extends State<SlotPickerDialog> {
                             ),
                           ),
                           if (widget.multiSelect)
-                            ButleryIcon(
-                              isSelected
-                                  ? ButleryIcons.checkSquare
-                                  : ButleryIcons.square,
-                              size: AppDimensions.iconSize18,
-                              color: isSelected
-                                  ? cs.onSurface
-                                  : cs.onSurfaceVariant,
-                            ),
+                            ButleryCheckboxMark(checked: isSelected),
                         ],
                       ),
                       const SizedBox(height: AppDimensions.space4),

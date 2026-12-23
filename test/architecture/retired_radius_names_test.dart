@@ -4,7 +4,7 @@
 // (tokens.json space.radius: sharp 0, knob 2, control 8, card 12, pill 999,
 // and $radiusNote for which role takes which step), read as
 // AppDimensions.radiusSharp / radiusKnob / radiusControl / radiusCard /
-// radiusPill, plus the checkbox's locked 6 (checkboxRadius). The legacy
+// radiusPill. The legacy
 // names below were 0.0 whatever their number said, so a call site that
 // used them could not say what it meant. This test reddens when one of
 // them comes back, in the app or in the tests, as a member or as a use.
@@ -62,7 +62,6 @@ void main() {
         'AppDimensions.radiusControl',
         'AppDimensions.radiusCard',
         'AppDimensions.radiusPill',
-        'AppDimensions.checkboxRadius',
         'borderRadius: BorderRadius.circular(8)',
         'final BorderRadius borderRadius;',
       ]) {

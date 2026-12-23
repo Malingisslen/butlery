@@ -99,7 +99,6 @@ class LunchboxStockSection extends StatelessWidget {
           ),
           child: SectionHeading(
             l10n.lunchboxStockHeading,
-            tone: SectionHeadingTone.emphasis,
           ),
         ),
         for (final box in boxes)

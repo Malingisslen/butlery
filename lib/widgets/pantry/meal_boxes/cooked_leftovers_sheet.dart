@@ -125,7 +125,6 @@ class _CookedLeftoversSheetState extends State<CookedLeftoversSheet> {
             const SizedBox(height: AppDimensions.space4),
             SectionHeading(
               l10n.cookedLeftoversOverHeading,
-              tone: SectionHeadingTone.emphasis,
             ),
             ButleryItemRow(
               padded: false,
@@ -154,7 +153,6 @@ class _CookedLeftoversSheetState extends State<CookedLeftoversSheet> {
               const SizedBox(height: AppDimensions.space12),
               SectionHeading(
                 l10n.cookedLeftoversPantryHeading,
-                tone: SectionHeadingTone.emphasis,
               ),
               ButleryItemRow(
                 key: const ValueKey('leftovers-pantry'),

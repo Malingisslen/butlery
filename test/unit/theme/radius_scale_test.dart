@@ -1,10 +1,9 @@
 /// Pins the theme layer to the canonical radius scale (tokens.json
-/// space.radius: sharp 0, knob 2, control 8, card 12, pill 999, plus the
-/// checkbox's locked 6 from controls.checkbox.radius).
+/// space.radius: sharp 0, knob 2, control 8, card 12, pill 999).
 ///
 /// Buttons and fields are control 8, cards are card 12, chips are pill,
 /// sheets round only their top edge at 12, dialogs and snackbars are 8, the
-/// create button is a circle, and the checkbox is 6. Radius does
+/// create button is a circle. Radius does
 /// not depend on the mode, so every assertion runs for both themes.
 library;
 
@@ -102,11 +101,8 @@ void main() {
         expect(theme.floatingActionButtonTheme.shape, isA<CircleBorder>());
       });
 
-      test('the checkbox keeps its locked radius, 6', () {
-        expect(
-          _radiusOf(theme.checkboxTheme.shape),
-          const BorderRadius.all(Radius.circular(6)),
-        );
+      test('the checkbox is round', () {
+        expect(theme.checkboxTheme.shape, isA<CircleBorder>());
       });
     });
   }

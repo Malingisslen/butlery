@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -11,7 +12,7 @@ import 'package:butlery/widgets/messaging/conversation_list_item.dart';
 
 /// A conversation tile with its visible ⋯ button. The button is the primary
 /// way to the actions; long-press stays as a shortcut to the same menu.
-class ConversationRow extends StatelessWidget {
+class ConversationRow extends StatelessWidget with ButleryFullBleedRow {
   const ConversationRow({
     required this.conversation,
     required this.currentUserId,

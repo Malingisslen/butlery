@@ -37,7 +37,6 @@ class ButleryPage extends StatelessWidget {
     super.key,
   }) : backTo = null,
        showTabBar = false,
-       ruleUnderBar = false,
        _pattern = ButleryTopBarPattern.rot;
 
   /// Every page reached from somewhere else: the subpage bar, its back
@@ -62,7 +61,6 @@ class ButleryPage extends StatelessWidget {
     this.floatingActionButtonLocation,
     this.bottomNavigationBar,
     this.showTabBar = true,
-    this.ruleUnderBar = true,
     super.key,
   }) : titleAction = null,
        titleActionLabel = null,
@@ -112,9 +110,6 @@ class ButleryPage extends StatelessWidget {
   /// actions in their on-ink colours.
   final bool onInk;
 
-  /// The saffron dash and hairline under the bar (drawn by the bar); false where the page puts its own
-  /// rule lower, as Mitt hushåll does under its intro text.
-  final bool ruleUnderBar;
   final ButleryTopBarPattern _pattern;
 
   @override
@@ -144,7 +139,6 @@ class ButleryPage extends StatelessWidget {
         actions: actions,
         leading: leading,
         trailing: trailing,
-        accentRule: ruleUnderBar,
       ),
     };
     return Scaffold(

@@ -104,12 +104,12 @@ class _Shot {
   }
 }
 
-Future<_Shot> _shoot(WidgetTester tester) async {
+Future<_Shot> _shoot(WidgetTester tester, {double pixelRatio = 1}) async {
   final boundary = tester.renderObject<RenderRepaintBoundary>(
     find.byKey(_boundary),
   );
   final shot = await tester.runAsync(() async {
-    final image = await boundary.toImage();
+    final image = await boundary.toImage(pixelRatio: pixelRatio);
     final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
     final result = _Shot(data!, image.width, image.height);
     image.dispose();
@@ -603,7 +603,15 @@ Future<Set<String>> _run(
 
   final after = await _shoot(tester);
   if (state == 'DEFAULT') {
-    if (_paintedPalette(after, region(), page).isEmpty) failed.add('visible');
+    final dense = await _shoot(tester, pixelRatio: 3);
+    final r = region();
+    final scaled = Rect.fromLTRB(
+      r.left * 3,
+      r.top * 3,
+      r.right * 3,
+      r.bottom * 3,
+    );
+    if (_paintedPalette(dense, scaled, page).isEmpty) failed.add('visible');
   } else if (_changedCount(before, after, region()) == 0 ||
       _changedPalette(before, after, region()).isEmpty) {
     failed.add('visible');
