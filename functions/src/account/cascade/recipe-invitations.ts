@@ -1,4 +1,11 @@
-import { Firestore, Query, QueryDocumentSnapshot } from "firebase-admin/firestore";
+import {
+  FieldPath,
+  FieldValue,
+  Firestore,
+  Query,
+  QueryDocumentSnapshot,
+  QuerySnapshot,
+} from "firebase-admin/firestore";
 import { logger } from "firebase-functions/logger";
 import {
   EndCause,
@@ -8,48 +15,71 @@ import {
 } from "../../recipes/end-invited-seat";
 import { Collections } from "../../shared/collections";
 import { hashUid } from "../../shared/hash-uid";
-import { batchDeleteAll, runLegs } from "./core";
+import { batchDeleteAll, logLegFailure, runLegs, scrubRows } from "./core";
 
 /**
- * Recipe invitations in an erasure. Both steps run BEFORE the user's recipes
- * and friend documents go: those deletions fire the triggers that turn a seat
- * into the invited person's own recipe, and with the seats gone they find
- * nothing to turn.
+ * Recipe invitations in an erasure. The two seat steps run BEFORE the user's
+ * recipes and friend documents go: those deletions fire the triggers that turn
+ * a seat into the invited person's own recipe, and with the seats gone they
+ * find nothing to turn.
  */
 
 const PAGE = 300;
 
-/** Every row of [query], page by page, for a [handle] that takes them out of it. */
+/**
+ * Every row of [query], page by page, whether or not [handle] takes it out of
+ * the query: a page that fails does not keep the later ones from being tried.
+ * The last failure is thrown at the end.
+ */
 async function eachPage(
   query: Query,
+  pageSize: number,
   handle: (rows: QueryDocumentSnapshot[]) => Promise<void>,
 ): Promise<void> {
-  let last: string | null = null;
+  const page = query.orderBy(FieldPath.documentId()).limit(pageSize);
+  let last: QueryDocumentSnapshot | null = null;
+  let failure: unknown = null;
   for (;;) {
-    const snap = await query.limit(PAGE).get();
-    if (snap.empty) return;
-    const first = snap.docs[0].ref.path;
-    // Everything handled leaves the query, so the same first row means a
-    // delete that did not take.
-    if (first === last) throw new Error("recipe invitation sweep made no progress");
-    last = first;
-    await handle(snap.docs);
+    const snap: QuerySnapshot = await (last ? page.startAfter(last) : page).get();
+    if (snap.empty) break;
+    try {
+      await handle(snap.docs);
+    } catch (err) {
+      failure = err;
+    }
+    if (snap.size < pageSize) break;
+    last = snap.docs[snap.docs.length - 1];
   }
+  if (failure !== null) throw failure;
 }
 
+/** Tries every one of [userIds]; whether all of them were ended. */
 async function endSeats(
   db: Firestore,
   row: QueryDocumentSnapshot,
   userIds: string[],
   cause: EndCause,
   deps: EndSeatDeps,
-): Promise<void> {
+  erasedUid: string,
+): Promise<boolean> {
   const ownerId: unknown = row.get("ownerId");
   const recipeId: unknown = row.get("recipeId");
-  if (typeof ownerId !== "string" || typeof recipeId !== "string") return;
+  if (typeof ownerId !== "string" || typeof recipeId !== "string") return true;
+  let ended = true;
   for (const userId of userIds) {
-    await endSeat(db, { ownerId, recipeId, userId }, cause, deps);
+    try {
+      await endSeat(db, { ownerId, recipeId, userId }, cause, deps);
+    } catch (err) {
+      ended = false;
+      logLegFailure("recipe invitation seat", erasedUid, err);
+    }
   }
+  return ended;
+}
+
+function assertAllEnded(rows: QueryDocumentSnapshot[], ended: QueryDocumentSnapshot[]): void {
+  const left = rows.length - ended.length;
+  if (left > 0) throw new Error(`recipe invitations: ${left} recipe(s) with a seat left`);
 }
 
 function idsOf(row: QueryDocumentSnapshot): string[] {
@@ -65,15 +95,20 @@ export async function eraseRecipeInviteSeats(
   db: Firestore,
   uid: string,
   deps: EndSeatDeps = defaultEndSeatDeps,
+  pageSize: number = PAGE,
 ): Promise<boolean> {
+  const seats = db
+    .collection(Collections.recipeInviteMembers)
+    .where("memberIds", "array-contains", uid);
   return runLegs("recipe_invite_seats", uid, [
     () =>
-      eachPage(
-        db.collection(Collections.recipeInviteMembers).where("memberIds", "array-contains", uid),
-        async (rows) => {
-          for (const row of rows) await endSeats(db, row, [uid], "invited_erased", deps);
-        },
-      ),
+      eachPage(seats, pageSize, async (rows) => {
+        const ended: QueryDocumentSnapshot[] = [];
+        for (const row of rows) {
+          if (await endSeats(db, row, [uid], "invited_erased", deps, uid)) ended.push(row);
+        }
+        assertAllEnded(rows, ended);
+      }),
   ]);
 }
 
@@ -81,11 +116,16 @@ export async function eraseRecipeInviteSeats(
  * The erased user as an OWNER: everyone they invited loses the copy and is
  * told that the recipe is gone, with no name on the notice. The copies are
  * also looked for on their own, in case one has no member document.
+ *
+ * A recipe with a seat that could not be ended keeps its member document, so
+ * the next run (`onUserDeleted`) finds the seat again. Its copy goes at once:
+ * the content is the erased user's.
  */
 export async function eraseOwnedRecipeInvitations(
   db: Firestore,
   uid: string,
   deps: EndSeatDeps = defaultEndSeatDeps,
+  pageSize: number = PAGE,
 ): Promise<boolean> {
   const memberDocs = db
     .collection(Collections.recipeInviteMembers)
@@ -94,22 +134,60 @@ export async function eraseOwnedRecipeInvitations(
     () =>
       eachPage(
         db.collection(Collections.socialRequests).where("recipeOwnerId", "==", uid),
+        pageSize,
         (rows) => batchDeleteAll(db, rows),
       ),
     () =>
-      eachPage(memberDocs, async (rows) => {
-        for (const row of rows) await endSeats(db, row, idsOf(row), "owner_erased", deps);
-        await batchDeleteAll(db, rows);
+      eachPage(memberDocs, pageSize, async (rows) => {
+        const ended: QueryDocumentSnapshot[] = [];
+        for (const row of rows) {
+          if (await endSeats(db, row, idsOf(row), "owner_erased", deps, uid)) ended.push(row);
+        }
+        await batchDeleteAll(db, ended);
+        assertAllEnded(rows, ended);
       }),
     () =>
       eachPage(
         db.collectionGroup(Collections.invitedRecipes).where("ownerId", "==", uid),
+        pageSize,
         (rows) => batchDeleteAll(db, rows),
       ),
   ]);
 }
 
-/** What is left of either role; ANDed into `probeResidualData`'s count. */
+/**
+ * The erased user as the one other people's recipes were copied from: their
+ * uid comes off the recipes and the recipes in the trash. The recipes stay
+ * (BUT-2618).
+ */
+export async function eraseCopiedFrom(
+  db: Firestore,
+  uid: string,
+  pageSize: number = PAGE,
+): Promise<boolean> {
+  return runLegs("recipe_copied_from", uid, [
+    () =>
+      eachPage(copiedRecipes(db, uid), pageSize, (rows) =>
+        scrubRows(db, rows, (batch, row) => {
+          batch.update(row.ref, { copiedFromUserId: FieldValue.delete() });
+        }, "recipes.copiedFromUserId")),
+    () =>
+      eachPage(copiedTrash(db, uid), pageSize, (rows) =>
+        scrubRows(db, rows, (batch, row) => {
+          batch.update(row.ref, { "payload.copiedFromUserId": FieldValue.delete() });
+        }, "trash.copiedFromUserId")),
+  ]);
+}
+
+function copiedRecipes(db: Firestore, uid: string): Query {
+  return db.collectionGroup(Collections.recipes).where("copiedFromUserId", "==", uid);
+}
+
+function copiedTrash(db: Firestore, uid: string): Query {
+  return db.collectionGroup("trash").where("payload.copiedFromUserId", "==", uid);
+}
+
+/** What the three steps above left; ANDed into `probeResidualData`'s count. */
 export async function probeRecipeInvitations(db: Firestore, uid: string): Promise<number> {
   const members = db.collection(Collections.recipeInviteMembers);
   const legs: Array<[string, Query]> = [
@@ -123,6 +201,8 @@ export async function probeRecipeInvitations(db: Firestore, uid: string): Promis
       "social_requests.recipeOwnerId",
       db.collection(Collections.socialRequests).where("recipeOwnerId", "==", uid),
     ],
+    ["recipes.copiedFromUserId", copiedRecipes(db, uid)],
+    ["trash.payload.copiedFromUserId", copiedTrash(db, uid)],
   ];
   let residual = 0;
   for (const [label, query] of legs) {

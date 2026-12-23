@@ -34,7 +34,9 @@ class RecipeInvitationsExportManager {
             'Recipes other people have invited you to are listed by title, '
             'with what you have added to them yourself. Their content is left '
             'out, because the recipes belong to the people who invited you. '
-            'You can read them in the app while the invitation stands.',
+            'You can read them in the app while the invitation stands. An '
+            'invitation marked paused is to a recipe its owner has put in '
+            'the trash.',
         if (page.truncated) 'truncated': true,
       };
     } catch (e) {
@@ -75,6 +77,7 @@ class RecipeInvitationsExportManager {
     'owner_id': data['ownerId'],
     'owner_display_name': data['ownerDisplayName'],
     'accepted_at': sanitizeForJson(data['acceptedAt']),
+    'paused': data['state'] == 'trashed',
     'your_additions': sanitizeForJson(data['mine']),
   };
 

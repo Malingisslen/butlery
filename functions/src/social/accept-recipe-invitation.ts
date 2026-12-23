@@ -38,6 +38,7 @@ import { Collections } from "../shared/collections";
 import { isValidDocId } from "../shared/valid-doc-id";
 import { erasureUnderway } from "./hold-shares-on-block";
 import { eligibility, eligibilityRefs, groupMembers } from "./recipe-invitation-eligibility";
+import { recipeInvitationsOn } from "./recipe-invitation-switch";
 
 export interface AcceptRecipeInvitationRequest {
   invitationId: string;
@@ -79,6 +80,7 @@ export async function acceptRecipeInvitationWithDeps(
   callerUid: string,
   id: string,
 ): Promise<AcceptRecipeInvitationResponse> {
+  if (!(await recipeInvitationsOn(db))) throw unavailable();
   const rowRef = db.collection(Collections.socialRequests).doc(id);
   // The owner never changes on a row, so the name can be read ahead of the
   // transaction; everything that decides is read inside it.

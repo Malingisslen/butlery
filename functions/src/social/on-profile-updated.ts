@@ -4,8 +4,8 @@
  * Triggered when a public_profiles/{userId} document is updated.
  * Updates denormalized copies in messages, conversations, recipe_comments,
  * friends subcollections, shared content members, realtime resources,
- * shares (`shared_content`), shopping lists (list level AND item level), and
- * group invitations.
+ * shares (`shared_content`), shopping lists (list level AND item level), group
+ * invitations, and recipe invitations.
  *
  * Safety: the genuinely-unbounded fan-out collections (messages, conversations,
  * recipe_comments, the `members` collection group, shared_content, realtime
@@ -23,6 +23,7 @@
 import { onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { logger } from "firebase-functions/logger";
 import { CollectionReference, DocumentReference, FieldPath, Firestore, QueryDocumentSnapshot, getFirestore } from "firebase-admin/firestore";
+import { shownName } from "../recipes/recipe-invitation-store";
 import { hashUid } from "../shared/hash-uid";
 import {
   batchUpdateQuery,
@@ -239,6 +240,24 @@ export async function propagateProfileUpdate(
     steps.push(
       renameEmbeddedShoppingItems(db, userId, newName)
         .catch((e) => { logger.error(`Failed to update embedded shopping items for ${userHash}`, e); return 0; })
+    );
+
+    // Recipe invitations: the reading copies others hold of this user's
+    // recipes, and the invitations not yet answered. Those are found by
+    // `recipeOwnerId`, because a group's rows carry no `fromUserId`.
+    steps.push(
+      batchUpdateQueryPaginated(
+        db.collectionGroup(Collections.invitedRecipes).where("ownerId", "==", userId),
+        { ownerDisplayName: shownName(newName) },
+        db
+      ).catch((e) => { logger.error(`Failed to update invited_recipes for ${userHash}`, e); return 0; }),
+      batchUpdateQuery(
+        db.collection(Collections.socialRequests)
+          .where("recipeOwnerId", "==", userId)
+          .where("status", "==", "pending"),
+        { fromUserName: shownName(newName) },
+        db
+      ).catch((e) => { logger.error(`Failed to update recipe invitations for ${userHash}`, e); return 0; })
     );
 
     // Group invitations — bounded by the acting user's OWN pending outbox

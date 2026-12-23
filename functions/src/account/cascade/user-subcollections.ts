@@ -266,7 +266,6 @@ export const USER_SUBCOLLECTIONS: readonly string[] = [
   // the trigger on the recipe. Not exported: see `EXPORT_EXEMPT`.
   "member_recipes",
   // The recipes other people invited this user to, with what the user added.
-  // Exported in the account-subcollections section, without the recipe.
   "invited_recipes",
   // NO live writer found in `lib/` or `functions/src`. Swept anyway, because
   // an account predating a writer's removal can still hold rows, and by the

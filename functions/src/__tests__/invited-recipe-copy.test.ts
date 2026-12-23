@@ -4,7 +4,14 @@
  *
  * Run with: npx ts-node src/__tests__/invited-recipe-copy.test.ts
  */
-import { MEMBER_CORE_KEYS, REBUILT_CORE_KEYS } from "../recipes/member-recipe-copy";
+import {
+  MEMBER_CORE_KEYS,
+  REBUILT_CORE_KEYS,
+  buildMemberCopy,
+  memberCopyChanged,
+} from "../recipes/member-recipe-copy";
+import { noticeText } from "../recipes/invitation-notices";
+import { buildPublicCopy, copyInputsChanged } from "../recipes/public-recipe-copy";
 import {
   NOT_INVITED_CORE_KEYS,
   buildConvertedRecipe,
@@ -83,7 +90,7 @@ check("a broken part of one's own reads as empty",
   same(readMine({ isFavorite: 1, cookCount: -2, personalTagIds: [1], personalTags: ["x"] }), emptyMine()));
 
 const made = buildConvertedRecipe({
-  newRecipeId: "n", userId: "me", sourceRecipeId: "r1", now: "NOW",
+  newRecipeId: "n", userId: "me", ownerId: "o", sourceRecipeId: "r1", now: "NOW",
   core: {
     title: "x", createdBy: "o", isOwnerCopy: true, imageUrls: ["a", "b", "c"], thumbnailUrl: "b",
     tagOverrides: { allergenOverrides: { gluten: "free" }, allergenEditedAt: { gluten: 1 }, lastEditedBy: "o" },
@@ -94,10 +101,37 @@ const made = buildConvertedRecipe({
 const madeCore = made.core as Data;
 check("photos that could not be copied are left out",
   same(madeCore.imageUrls, ["A"]) && madeCore.thumbnailUrl === null, madeCore);
-check("the owner is named nowhere on it", !JSON.stringify(made).includes('"o"'), made);
+const { copiedFromUserId, ...rest } = made;
+check("it says whom it came from, in the one place an erasure looks",
+  copiedFromUserId === "o" && !JSON.stringify(rest).includes('"o"'), made);
+
+// Shared, invited to or shown on a profile in its turn, the kept recipe must
+// not carry the uid on: no erasure looks for it in those copies.
+const passedOn: Data = {
+  ...made, copiedFromUserId: "UID-X", socialData: { memberPermissions: { me: "admin", friend: "view" } },
+};
+const cleared: Data = { ...passedOn };
+delete cleared.copiedFromUserId;
+for (const [name, copy] of [
+  ["the members' copy", buildMemberCopy("me", passedOn)],
+  ["the invited person's copy", buildInvitedCore("me", passedOn)],
+  ["the profile copy", buildPublicCopy("me", "n", passedOn)],
+] as const) check(`${name} leaves it out`, copy !== null && !JSON.stringify(copy).includes("UID-X"), copy);
+check("taking it off sets no copy in motion",
+  !invitedContentChanged("me", passedOn, cleared) && !memberCopyChanged("me", passedOn, cleared) &&
+    !copyInputsChanged(passedOn, cleared));
 check("the correction is kept but undated",
   same(madeCore.tagOverrides, { allergenOverrides: { gluten: "free" } }), madeCore.tagOverrides);
 check("each photo link once", same(photoLinks({ imageUrls: ["a", "b", 1], thumbnailUrl: "a" }), ["a", "b"]));
+
+const words = (...args: Parameters<typeof noticeText>) => Object.values(noticeText(...args)).join(" | ");
+check("an invitation is told as in the sketch",
+  words("invited", "sv", "Malin", "Lasagne") === "Malin bjuder in dig till ett recept | Lasagne");
+check("and so is taking it back", words("withdrawn", "sv", "Malin", "Lasagne") ===
+  "Malin har dragit tillbaka inbjudan | Lasagne är nu din egen kopia. Den följer inte längre Malins ändringar.");
+check("a name that ends in s gets no other", words("withdrawn", "sv", "Hans", "Lasagne").includes(" Hans ändringar"));
+check("a missing name and a missing title are words, not signs",
+  words("invited", "sv", "?", "") === "Någon bjuder in dig till ett recept | Receptet");
 
 console.log(`\n${run - failed}/${run} passed`);
 process.exit(failed === 0 ? 0 : 1);

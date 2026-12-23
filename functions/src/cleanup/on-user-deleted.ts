@@ -20,6 +20,7 @@ import { anonymizeReportsUnlessHeldWithDb } from "../moderation/erasure-hold";
 import { withTimeout } from "../shared/with-timeout";
 import { cleanUserFromLearnedAliases } from "../account/cascade/learned-aliases";
 import {
+  eraseCopiedFrom,
   eraseOwnedRecipeInvitations,
   eraseRecipeInviteSeats,
 } from "../account/cascade/recipe-invitations";
@@ -160,10 +161,12 @@ export async function cleanupUserSocialData(
   };
 
   // Before the friend documents go: `onFriendRemoved` would otherwise see an
-  // ended friendship. The account deletion cascade has already run both; they
-  // cover an auth user deleted some other way.
+  // ended friendship. The account deletion cascade has already run all three;
+  // here they cover an auth user deleted some other way, and try a seat that
+  // failed there once more.
   await eraseRecipeInviteSeats(db, userId);
   await eraseOwnedRecipeInvitations(db, userId);
+  await eraseCopiedFrom(db, userId);
 
   // Fetch friends list once (used by the merged friendship + friend-count step)
   const friendsSnapshot = await db

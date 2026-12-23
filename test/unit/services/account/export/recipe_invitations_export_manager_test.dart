@@ -60,28 +60,31 @@ void main() {
     await TestServiceLocator.reset();
   });
 
-  Future<void> invite(String holder, String recipeId) =>
-      firestore.doc('users/$holder/invited_recipes/${anna}_$recipeId').set({
-        'ownerId': anna,
-        'recipeId': recipeId,
-        'ownerDisplayName': 'Anna',
-        'state': 'active',
-        'core': {
-          'title': 'Lasagne',
-          'ingredients': ['hemlig ingrediens'],
-          'sourceUrl': 'https://example.com/hemlig',
-        },
-        'mine': {
-          'isFavorite': true,
-          'personalTags': [
-            {'tagId': 't', 'name': 'Fredag'},
-          ],
-          'personalTagIds': ['t'],
-          'cookCount': 2,
-          'lastCookedAt': accepted,
-        },
-        'acceptedAt': accepted,
-      });
+  Future<void> invite(
+    String holder,
+    String recipeId, {
+    String state = 'active',
+  }) => firestore.doc('users/$holder/invited_recipes/${anna}_$recipeId').set({
+    'ownerId': anna,
+    'recipeId': recipeId,
+    'ownerDisplayName': 'Anna',
+    'state': state,
+    'core': {
+      'title': 'Lasagne',
+      'ingredients': ['hemlig ingrediens'],
+      'sourceUrl': 'https://example.com/hemlig',
+    },
+    'mine': {
+      'isFavorite': true,
+      'personalTags': [
+        {'tagId': 't', 'name': 'Fredag'},
+      ],
+      'personalTagIds': ['t'],
+      'cookCount': 2,
+      'lastCookedAt': accepted,
+    },
+    'acceptedAt': accepted,
+  });
 
   Future<void> sent(String owner, String recipeId) =>
       firestore.doc('recipe_invite_members/${owner}_$recipeId').set({
@@ -110,9 +113,22 @@ void main() {
     expect(row['owner_id'], anna);
     expect(row['owner_display_name'], 'Anna');
     expect(row['accepted_at'], contains('2026-12-20'));
+    expect(row['paused'], isFalse);
     expect((row['your_additions'] as Map)['cookCount'], 2);
     expect(json.encode(section), isNot(contains('hemlig')));
     expect(section.containsKey('truncated'), isFalse);
+  });
+
+  test('an invitation to a recipe in its owner\'s trash says it is paused, '
+      'and still not its content', () async {
+    await invite(me, 'r1', state: 'trashed');
+
+    final section = await manager.exportInvitedRecipes(me);
+
+    final row = (section['invited_recipes'] as List).single as Map;
+    expect(row['paused'], isTrue);
+    expect(row['title'], 'Lasagne');
+    expect(json.encode(section), isNot(contains('hemlig')));
   });
 
   test('those I sent: who said yes, and a group as a number', () async {

@@ -75,6 +75,7 @@ import {
   deleteCommentLikes,
   scrubRecipeMemberPermissions,
   scrubMemberRecipeCopies,
+  eraseCopiedFrom,
   eraseOwnedRecipeInvitations,
   eraseRecipeInviteSeats,
   scrubCommentReactions,
@@ -399,6 +400,7 @@ export async function runAccountDeletionWithDeps(
   await runStep("recipe_invitations_owned", result, () =>
     eraseOwnedRecipeInvitations(database, uid),
   );
+  await runStep("recipe_copied_from", result, () => eraseCopiedFrom(database, uid));
 
   // Tier 1 (parallel): own content + own writes on cross-user surfaces.
   const tier1: Array<[string, () => Promise<boolean>]> = [

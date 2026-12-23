@@ -589,6 +589,7 @@ export const KNOWN_SUBCOLLECTION_NAMES = new Set<string>([
   "public_recipes", // users/{uid} (steg 10E)
   "member_recipes", // users/{uid} (BUT-2651)
   "invited_recipes", // users/{uid}
+  "trash", // users/{uid}
   "report_history", // user_moderation/{contentOwnerId} (BUT-2046)
   "ratings", // menu_ratings/{menuId}
   "votes", // realtime_menus/{menuId}, realtime_resources/{menuId} (BUT-2118)

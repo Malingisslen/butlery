@@ -12,6 +12,7 @@ import { hashUid } from "../shared/hash-uid";
 import { NotificationLocale, readRecipientLocale } from "../shared/notification-locale";
 import { buildNotificationPayload } from "../shared/notification-payload";
 import { sendPushToUserRespectingPreferences } from "../shared/preference-aware-push";
+import { shownName } from "./recipe-invitation-store";
 
 export type InvitationNoticeKind =
   /** Someone invited them. */
@@ -35,18 +36,28 @@ function cut(value: string, max: number): string {
   return Array.from(value).slice(0, max).join("");
 }
 
+/** As `TagDetailActions.genitive` in the app. */
+function genitive(name: string): string {
+  return /[sxz]$/i.test(name.trimEnd()) ? name : `${name}s`;
+}
+
+const UNNAMED: Record<NotificationLocale, { person: string; recipe: string }> = {
+  sv: { person: "Någon", recipe: "Receptet" },
+  en: { person: "Someone", recipe: "The recipe" },
+};
+
 const TEXTS: Record<
   NotificationLocale,
   Record<InvitationNoticeKind, (name: string, recipe: string) => Words>
 > = {
   sv: {
     invited: (name, recipe) => ({
-      title: "Inbjudan till recept",
-      body: `${name} bjuder in dig till ${recipe}.`,
+      title: `${name} bjuder in dig till ett recept`,
+      body: recipe,
     }),
     withdrawn: (name, recipe) => ({
-      title: "Receptet är nu ditt eget",
-      body: `${name} avslutade inbjudan till ${recipe}. Du har kvar receptet som en egen kopia.`,
+      title: `${name} har dragit tillbaka inbjudan`,
+      body: `${recipe} är nu din egen kopia. Den följer inte längre ${genitive(name)} ändringar.`,
     }),
     ended: (_name, recipe) => ({
       title: "Receptet är nu ditt eget",
@@ -59,12 +70,12 @@ const TEXTS: Record<
   },
   en: {
     invited: (name, recipe) => ({
-      title: "Recipe invitation",
-      body: `${name} invites you to ${recipe}.`,
+      title: `${name} invites you to a recipe`,
+      body: recipe,
     }),
     withdrawn: (name, recipe) => ({
-      title: "The recipe is now your own",
-      body: `${name} ended the invitation to ${recipe}. You keep the recipe as your own copy.`,
+      title: `${name} has taken back the invitation`,
+      body: `${recipe} is now your own copy. It no longer follows ${name}'s changes.`,
     }),
     ended: (_name, recipe) => ({
       title: "The recipe is now your own",
@@ -83,7 +94,12 @@ export function noticeText(
   ownerName: string,
   recipeTitle: string,
 ): Words {
-  return TEXTS[locale][kind](cut(ownerName, MAX_NAME), cut(recipeTitle, MAX_TITLE));
+  const unnamed = UNNAMED[locale];
+  return TEXTS[locale][kind](
+    ownerName === shownName(null) ? unnamed.person : cut(ownerName, MAX_NAME),
+    // An ending tried again after the recipe and its copies are gone has no title.
+    recipeTitle === "" ? unnamed.recipe : cut(recipeTitle, MAX_TITLE),
+  );
 }
 
 export interface NoticeInput {
@@ -155,6 +171,5 @@ export const pushInvitationNotice: NoticePush = async (row) => {
 /** The owner's public name, "?" when there is none. */
 export async function ownerDisplayName(db: Firestore, ownerId: string): Promise<string> {
   const snap = await db.collection("public_profiles").doc(ownerId).get();
-  const name = snap.get("displayName");
-  return typeof name === "string" && name.length > 0 ? cut(name, 100) : "?";
+  return shownName(snap.get("displayName"));
 }

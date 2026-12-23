@@ -9026,6 +9026,34 @@ Malin approved the sketch 2026-12-23. The app has no screen for it yet.
 
 **Erasure.** `recipe_invite_seats` and `recipe_invitations_owned` run before tier 1 and first in `onUserDeleted`, so no trigger the erasure fires finds a seat to turn into a recipe; each has a probe leg.
 
+## BUT-2660 — whom a kept recipe came from (2026-12-23)
+
+SUPERSEDES, in the section above, "The kept recipe names neither the owner nor their uid, since no erasure
+would reach it": Malin chose on 2026-12-06 (BUT-2525) that a copy says "Från {namn}", and approved it on the
+sketch 2026-12-23. An erasure now reaches the uid.
+
+- The kept recipe has the owner's uid in the top-level field `copiedFromUserId`. Never the name: the app is to look it
+  up when it shows it, so a rename needs no writes. No screen shows it yet.
+- **Erasing the owner takes the uid off** and leaves the recipe: step `recipe_copied_from`, after the invitation
+  steps and again in `onUserDeleted`, on the recipes and on `payload` of the recipes in the trash, with two probe
+  legs. Each query needs its collection-group index built before the functions are deployed.
+- **Who can read it.** The field lies on the recipe document. If the holder shares that recipe, or a household grant
+  opens it, whoever may read the raw document can read the uid. The copies made for others (`member_recipes`,
+  `public_recipes`, `invited_recipes`) are built from `core` and leave it out.
+- **A phone that read the recipe before the erasure** and writes the whole document back (a restore from the trash)
+  can put the uid back. Accepted, BUT-1971's shape.
+- **Art. 15** (default taken, awaiting Malin). The holder's own recipes are exported as stored, the uid included. The
+  owner's export does not say whose recipes name them, as BUT-2414. Register row 37.
+- A photo that could not be copied is still left out: its link carries the owner's uid inside a URL, where the step
+  does not look.
+
+**A seat the erasure could not end** keeps its `recipe_invite_members` row, the step reports incomplete and
+`onUserDeleted` tries it again. The reading copy goes at once, so that person loses the recipe before the notice.
+
+**Server switch.** `sendRecipeInvitations` and `acceptRecipeInvitation` refuse unless
+`system/config.recipeInvitationsEnabled` is true; a missing value is off. `endRecipeInvitation` and every automatic
+ending work regardless.
+
 ### The recipe search reads what is meant, and says when it widens (BUT-2628, Malin 2026-12-23)
 
 Malin: "ja, och tänk mycket vidare så att så många saker som kan tänkas skrivas får matchningar som
