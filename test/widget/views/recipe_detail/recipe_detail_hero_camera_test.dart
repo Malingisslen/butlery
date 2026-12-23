@@ -1,6 +1,5 @@
 /// The camera on the recipe page: the owner can add a photo straight from the
-/// hero (or, with no photo yet, from the nutrition row) without opening the
-/// editor. Pumps the real view over the production-locator bridge, as
+/// hero without opening the editor. Pumps the real view over the production-locator bridge, as
 /// `recipe_detail_public_copy_share_test.dart`.
 library;
 
@@ -24,7 +23,6 @@ import 'package:butlery/viewmodels/social_recipe_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_hero_buttons.dart';
 import 'package:butlery/views/recipe_detail_view.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/recipe/recipe_add_photo_row.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
@@ -161,7 +159,7 @@ void main() {
     expect(heroCamera, findsNothing);
   });
 
-  testWidgets('with no photo the owner\'s add-photo row '
+  testWidgets('with no photo the owner\'s camera on the green head '
       'opens the photo source sheet, not the editor', (tester) async {
     final recipe = RecipeFactory.build(
       id: 'recipe-camera-2',
@@ -173,10 +171,8 @@ void main() {
     );
     final l10n = await pumpView(tester, recipe);
 
-    final camera = find.byType(RecipeAddPhotoRow);
-    expect(camera, findsOneWidget);
-    await tester.ensureVisible(camera);
-    await tester.tap(camera);
+    expect(heroCamera, findsOneWidget);
+    await tester.tap(heroCamera);
     await tester.pumpAndSettle();
 
     expect(find.text(l10n.commonTakePhoto), findsOneWidget);
