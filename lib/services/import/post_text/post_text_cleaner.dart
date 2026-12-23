@@ -22,8 +22,10 @@ abstract final class PostTextCleaner {
 
     final kept = <int, String>{
       for (var i = 0; i < lines.length; i++)
-        if (!chapters.contains(i) && !_isJunk(lines[i]))
-          i: _withoutTagSigns(lines[i]),
+        if (!chapters.contains(i) &&
+            !_isJunk(lines[i]) &&
+            !_isQuestionToViewers(lines, i))
+          i: _saysNothing(lines[i]) ? '' : _withoutTagSigns(lines[i]),
     };
     final said = {
       for (final line in kept.values) ...PostFoodWords.wordsOf(line),
@@ -37,6 +39,53 @@ abstract final class PostTextCleaner {
       for (var i = 0; i < lines.length; i++) ?kept[i],
     ].join('\n');
   }
+
+  /// [title] without emojis, or as it was when nothing else is left of it.
+  static String cleanTitle(String title) {
+    final cleaned = title
+        .replaceAll(_pictureJoiner, '')
+        .replaceAll(_picture, ' ')
+        .replaceAll(_emptyBrackets, ' ')
+        .replaceAll(_whitespace, ' ')
+        .replaceAll(_danglingSigns, '')
+        .trim();
+    return _wordSign.hasMatch(cleaned) ? cleaned : title.trim();
+  }
+
+  // Written out as ranges: the analyzer in CI calls the emoji properties
+  // (\p{Extended_Pictographic}) an invalid expression.
+  static const _pictures =
+      r'\u{1F000}-\u{1F1E5}\u{1F200}-\u{1FAFF}\u{2600}-\u{27BF}'
+      r'\u{2B00}-\u{2BFF}\u{2300}-\u{23FF}\u{2194}-\u{21AA}\u{25AA}\u{25AB}'
+      r'\u{25B6}\u{25C0}\u{25FB}-\u{25FE}\u{203C}\u{2049}\u{2122}\u{2139}'
+      r'\u{3030}\u{303D}\u{3297}\u{3299}\u{A9}\u{AE}';
+  static const _flags = r'\u{1F1E6}-\u{1F1FF}';
+
+  static final _picture = RegExp('[$_pictures$_flags]', unicode: true);
+
+  static final _emptyBrackets = RegExp(r'\(\s*\)|\[\s*\]');
+
+  // What turns "3" into a keycap picture, among others: the "3" is kept.
+  static final _pictureJoiner = RegExp(r'[\uFE0F\u200D\u20E3]');
+  static final _drawing = RegExp('[$_pictures]', unicode: true);
+  static final _danglingSigns = RegExp(r'^[\s|•·–—-]+|[\s|•·–—-]+$');
+
+  static final _letterOrDigit = RegExp(r'[\p{L}\p{N}]', unicode: true);
+
+  /// A row that only divides the text: "Recept", a lone broken character. It
+  /// leaves an empty line, so the parts around it stay apart. A row of
+  /// pictures may be a food ("🥜") and stays.
+  static bool _saysNothing(String line) {
+    if (line.trim().isEmpty) return false;
+    if (!_letterOrDigit.hasMatch(line)) return !_drawing.hasMatch(line);
+    if (_digit.hasMatch(line) || _linkOrAccount.hasMatch(line)) return false;
+    return _recipeLabels.contains(PostFoodWords.wordsOf(line).join(' '));
+  }
+
+  static const _recipeLabels = {
+    'recept', 'receptet', 'hela receptet', 'recipe', 'the recipe', //
+    'full recipe',
+  };
 
   // "0:00 Intro", "[01:23] - Såsen", "1:02:03 Servering". The seconds have
   // two digits, so "1:1 vatten" is a proportion and not a time.
@@ -92,11 +141,72 @@ abstract final class PostTextCleaner {
     if (words != text && !_digit.hasMatch(words) && _onlyAccountLabels(words)) {
       return true;
     }
-    if (!_follow.hasMatch(text) && !_discount.hasMatch(text)) return false;
+    if (!_copyright.hasMatch(text) &&
+        !_follow.hasMatch(text) &&
+        !_isOnlyAboutTheVideo(text) &&
+        !_discount.hasMatch(text)) {
+      return false;
+    }
     return !PostFoodWords.namesFood(text) &&
         !_measured.hasMatch(text) &&
         !_namesUnknownGoods(text) &&
         !_isSaidLikeAStep(text);
+  }
+
+  static final _copyright = RegExp(
+    r'^[^\wåäö]*(?:©|copyright(?![a-zåäö])|all\s+rights\s+reserved)',
+    caseSensitive: false,
+  );
+
+  // "Hope you enjoy! Whisk it all together." holds a step after the wish.
+  static bool _isOnlyAboutTheVideo(String text) =>
+      (_signOff.hasMatch(text) || _aboutWriter.hasMatch(text)) &&
+      !_goesOn.hasMatch(text);
+
+  static final _goesOn = RegExp(r'[.!?:;–—]\s*\p{L}', unicode: true);
+
+  // Only at the start of a row: "Smaklig måltid", "Hoppas det smakar".
+  static final _signOff = RegExp(
+    r'^[^\wåäö]*(?:smaklig\s+måltid|hoppas\s+(?:att|det|du|ni)|'
+    r'tack\s+för\s+att|vi\s+ses|vi\s+hörs|thanks?\s+(?:you\s+)?for\s+'
+    r'(?:watching|reading)|(?:i\s+)?hope\s+you|see\s+you)(?![a-zåäö])',
+    caseSensitive: false,
+  );
+
+  // "Jag heter Anna", "På min blogg finns mer".
+  static final _aboutWriter = RegExp(
+    r'(?<![a-zåäö])(?:jag\s+heter|mitt\s+namn\s+är|min\s+(?:blogg|kanal|'
+    r'hemsida|kokbok)|mina\s+(?:sociala|andra)\s+(?:medier|videor|recept)|'
+    r'my\s+name\s+is|my\s+(?:blog|channel|website|cookbook))(?![a-zåäö])',
+    caseSensitive: false,
+  );
+
+  // "Vad är din favoritpasta?" A question is no ingredient, whatever food it
+  // names. "Smör eller margarin?" opens on no question word and stays.
+  static final _question = RegExp(
+    r'^[^\wåäö]*(?:vad|vilken|vilket|vilka|vem|hur|what|which|who|how|'
+    r'(?:har|gillar|brukar|älskar|vill|kommer)\s+(?:du|ni|någon)|'
+    r'(?:have|do|did|are|would|will)\s+you)(?![a-zåäö])'
+    r'[^.!?:]*\?[^\wåäö]*$',
+    caseSensitive: false,
+  );
+
+  /// "What you need?" over a list is the list's heading, and the text parser
+  /// loses rows without an amount when it goes. So a question stays when it is
+  /// a heading the parser knows, or when something to eat follows it.
+  static bool _isQuestionToViewers(List<String> lines, int at) {
+    final text = lines[at].trim();
+    if (!_question.hasMatch(text) || _digit.hasMatch(text)) return false;
+    final lower = text.toLowerCase();
+    if (RecipeSectionDetector.isInstructionHeader(lower) ||
+        RecipeSectionDetector.isIngredientHeader(lower)) {
+      return false;
+    }
+    final next = lines
+        .skip(at + 1)
+        .firstWhere((l) => l.trim().isNotEmpty, orElse: () => '');
+    return _question.hasMatch(next) ||
+        !_digit.hasMatch(next) && !PostFoodWords.namesFood(next);
   }
 
   static final _whitespace = RegExp(r'\s+');

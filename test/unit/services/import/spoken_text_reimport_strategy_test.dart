@@ -26,7 +26,7 @@ class _RecordingLlm extends Fake implements LlmEnhancementService {
 void main() {
   test('the saved text and the post it came from reach the AI read, and its '
       'recipe comes back with the AI use marked', () async {
-    final recipe = RecipeFactory.build(id: 'r1', title: 'Krämig pasta');
+    final recipe = RecipeFactory.build(id: 'r1', title: 'Krämig pasta ⭐');
     final llm = _RecordingLlm(
       ImportSuccess(
         recipe: recipe,

@@ -26,6 +26,7 @@ import {
   ExtractedRecipe,
   MODEL_ID,
   OCR_RETRY_SYSTEM_PROMPT_RULES,
+  POST_TEXT_SYSTEM_PROMPT_RULES,
 } from "./gemini-client";
 import {
   describeError,
@@ -51,8 +52,8 @@ export interface StructureRecipeRequest {
   text: string;
   /** Optional partial data to enhance (for enhancement mode) */
   partialData?: Partial<ExtractedRecipe>;
-  /** Extraction mode: 'extract' (default), 'enhance', 'spoken', or 'ingredientLines' */
-  mode?: "extract" | "enhance" | "spoken" | "ingredientLines";
+  /** Extraction mode: 'extract' (default), 'enhance', 'spoken', 'post', or 'ingredientLines' */
+  mode?: "extract" | "enhance" | "spoken" | "post" | "ingredientLines";
   /** Source URL for reference */
   sourceUrl?: string;
   /**
@@ -97,7 +98,8 @@ export interface StructureRecipeResponse {
  * Usage modes:
  * - extract: Full extraction from raw text (default)
  * - enhance: Improve partial extraction with original text
- * - spoken: Extract from video transcript (YouTube, TikTok)
+ * - spoken: Extract from video transcript
+ * - post: Extract from the text under a video or post, whose steps may be missing
  * - ingredientLines: Parse individual ingredient lines
  */
 export const structureRecipe = onCall<StructureRecipeRequest>(
@@ -307,6 +309,10 @@ export async function runStructureRecipe(
         systemPrompt = prompts.ingredientLineSystemPrompt;
         userPrompt = buildIngredientLinesPrompt(cleanText);
         break;
+      case "post":
+        systemPrompt = postSystemPrompt(prompts.recipeExtractionSystemPrompt);
+        userPrompt = buildExtractionPrompt(cleanText, cleanSourceUrl);
+        break;
       default:
         systemPrompt = extractionSystemPrompt(
           prompts.recipeExtractionSystemPrompt,
@@ -455,7 +461,7 @@ export async function runStructureRecipe(
     // a true structural parse failure. The user-facing copy differs: the
     // former is "this URL doesn't look like a recipe" (their input was wrong),
     // the latter is "AI couldn't parse the response" (our problem).
-    if (isNotRecipeResponse(content)) {
+    if (isNotRecipeResponse(content, { stepsOptional: mode === "post" })) {
       logger.info(
         "[structureRecipe] Input is not a recipe — empty arrays from Gemini"
       );
@@ -620,11 +626,17 @@ function buildSpokenPrompt(transcript: string, sourceUrl?: string): string {
  * JSON with either array empty as "not a recipe" — distinct from a truly
  * malformed response (which `parseRecipeResponse` will surface as null).
  *
+ * `stepsOptional` is for text under a post (BUT-2609): the ingredients alone
+ * are a recipe there, and only empty `ingredients` means "not a recipe".
+ *
  * Returns true only when the JSON parses cleanly AND at least one of the
  * recipe-defining arrays is empty. Any parse failure falls through to the
  * normal `parseRecipeResponse` path so we don't mask real errors.
  */
-function isNotRecipeResponse(content: string): boolean {
+function isNotRecipeResponse(
+  content: string,
+  { stepsOptional = false }: { stepsOptional?: boolean } = {}
+): boolean {
   try {
     const parsed = JSON.parse(stripCodeFences(content));
     if (!parsed || typeof parsed !== "object") return false;
@@ -634,7 +646,7 @@ function isNotRecipeResponse(content: string): boolean {
       Array.isArray(ingredients) && ingredients.length === 0;
     const instructionsEmpty =
       Array.isArray(instructions) && instructions.length === 0;
-    return ingredientsEmpty || instructionsEmpty;
+    return ingredientsEmpty || (instructionsEmpty && !stepsOptional);
   } catch {
     return false;
   }
@@ -673,10 +685,16 @@ function extractionSystemPrompt(
     : basePrompt;
 }
 
+// Appended for the same reason as the OCR rules above.
+function postSystemPrompt(basePrompt: string): string {
+  return `${basePrompt}\n\n${POST_TEXT_SYSTEM_PROMPT_RULES}`;
+}
+
 /** @internal — exported only for unit tests. Do not import from production code. */
 export const __test__ = {
   isNotRecipeResponse,
   buildLocaleInstruction,
   extractionSystemPrompt,
+  postSystemPrompt,
 };
 

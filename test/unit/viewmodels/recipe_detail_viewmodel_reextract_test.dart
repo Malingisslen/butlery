@@ -356,6 +356,32 @@ void main() {
         verifyNever(() => recipeService.updateRecipe(any()));
       });
 
+      test('a re-read without steps keeps the steps and their headings '
+          '(BUT-2609)', () async {
+        original = original.copyWith(instructionSections: ['Sås']);
+        reimportAnswers(
+          () async =>
+              ImportManagerResult.success(extracted.copyWith(instructions: [])),
+        );
+        when(
+          () => recipeService.updateRecipe(any()),
+        ).thenAnswer((_) async => true);
+        final vm = buildViewModel();
+        addTearDown(vm.dispose);
+
+        final outcome = await vm.reextractFromSource(originalArtefact);
+
+        expect(outcome, ReextractOutcome.success);
+        final saved =
+            verify(
+                  () => recipeService.updateRecipe(captureAny()),
+                ).captured.single
+                as Recipe;
+        expect(saved.ingredients, ['500 g extracted']);
+        expect(saved.instructions, ['Do the original thing']);
+        expect(saved.core.instructionSections, ['Sås']);
+      });
+
       test('updateRecipe returning false → failure, recipe unchanged', () async {
         when(
           () => recipeService.updateRecipe(any()),
