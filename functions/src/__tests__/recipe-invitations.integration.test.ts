@@ -29,6 +29,25 @@ import {
 } from "../account/cascade/recipe-invitations";
 
 const db = getFirestore();
+
+// When two transactions meet, the emulator can close one between its reads and
+// answer the next read with INVALID_ARGUMENT "Transaction is invalid or
+// closed", which the SDK does not retry. Contention is documented as ABORTED,
+// which it does. Retried here so that the suite tests the outcome of the race.
+const runTransaction = db.runTransaction.bind(db);
+const CLOSED_RETRIES = 5;
+db.runTransaction = async <T>(...args: Parameters<typeof db.runTransaction<T>>): Promise<T> => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await runTransaction(...args);
+    } catch (err) {
+      const { code, details } = err as { code?: unknown; details?: unknown };
+      const closed = code === 3 && details === "Transaction is invalid or closed.";
+      if (!closed || attempt > CLOSED_RETRIES) throw err;
+    }
+  }
+};
+
 const RUN = Date.now().toString(36);
 let passed = 0;
 let failed = 0;
