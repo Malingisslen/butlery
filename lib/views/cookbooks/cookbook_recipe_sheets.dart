@@ -1,3 +1,4 @@
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -94,18 +95,22 @@ class _CookbookRecipePickerSheetState extends State<CookbookRecipePickerSheet> {
                 child: ListView(
                   shrinkWrap: true,
                   children: [
-                    for (final r in candidates)
-                      ButleryCheckboxTile(
-                        value: _ticked.contains(r.id),
-                        title: Text(r.title),
-                        onChanged: _busy
-                            ? null
-                            : (on) => setState(
-                                () => on
-                                    ? _ticked.add(r.id)
-                                    : _ticked.remove(r.id),
-                              ),
-                      ),
+                    ButlerySheetCard(
+                      rows: [
+                        for (final r in candidates)
+                          ButleryCheckboxTile(
+                            value: _ticked.contains(r.id),
+                            title: Text(r.title),
+                            onChanged: _busy
+                                ? null
+                                : (on) => setState(
+                                    () => on
+                                        ? _ticked.add(r.id)
+                                        : _ticked.remove(r.id),
+                                  ),
+                          ),
+                      ],
+                    ),
                   ],
                 ),
               ),

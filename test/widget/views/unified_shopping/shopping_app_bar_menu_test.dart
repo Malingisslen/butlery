@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/models/unified/shopping_row_snapshot.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/viewmodels/unified_shopping_viewmodel.dart';
@@ -194,33 +195,24 @@ void main() {
       final ys = [for (final t in labels) top(t)];
       expect(ys, orderedEquals([...ys]..sort()), reason: 'menu order');
 
-      final dividers = tester
-          .widgetList<PopupMenuDivider>(find.byType(PopupMenuDivider))
-          .length;
-      expect(dividers, 3);
-      double dividerY(int i) =>
-          tester.getCenter(find.byType(PopupMenuDivider).at(i)).dy;
-      expect(
-        dividerY(0),
-        allOf(
-          greaterThan(top('Ny lista')),
-          lessThan(top('Ta bort köpta varor')),
-        ),
-      );
-      expect(
-        dividerY(1),
-        allOf(
-          greaterThan(top('Återställ varor')),
-          lessThan(top('Sortera kategorier')),
-        ),
-      );
-      expect(
-        dividerY(2),
-        allOf(
-          greaterThan(top('Sortera kategorier')),
-          lessThan(top('Byt namn på lista')),
-        ),
-      );
+      // Each break starts a new card in the sheet.
+      final cards = find.byType(ButleryRowGroup);
+      expect(cards, findsNWidgets(4));
+      for (final (i, first) in [
+        (0, 'Ny lista'),
+        (1, 'Ta bort köpta varor'),
+        (2, 'Sortera kategorier'),
+        (3, 'Byt namn på lista'),
+      ]) {
+        expect(
+          find.descendant(
+            of: cards.at(i),
+            matching: find.text(first),
+          ),
+          findsOneWidget,
+          reason: first,
+        );
+      }
     });
 
     testWidgets('Radera listan is the only danger row and is drawn in the '

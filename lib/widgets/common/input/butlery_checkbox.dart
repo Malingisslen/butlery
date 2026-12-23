@@ -5,6 +5,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/widgets/common/butlery_control_focus.dart';
 import 'package:butlery/widgets/common/list/hairline_tile.dart';
 
@@ -116,7 +117,7 @@ class ButleryCheckboxMark extends StatelessWidget {
 
 /// A row you tick: the box on one end, the words beside it, and the whole row
 /// is the tap target. Replaces Material's CheckboxListTile.
-class ButleryCheckboxTile extends StatelessWidget {
+class ButleryCheckboxTile extends StatelessWidget with ButleryFullBleedRow {
   const ButleryCheckboxTile({
     required this.value,
     required this.onChanged,

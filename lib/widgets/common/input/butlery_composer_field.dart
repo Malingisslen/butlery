@@ -6,11 +6,13 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/field_text_style.dart';
+import 'package:butlery/theme/components/butlery_field_border.dart';
+import 'package:butlery/theme/components/input_themes.dart';
 import 'package:butlery/widgets/common/butlery_focus_ring.dart';
 
 /// The field people write chat messages and comments in.
 ///
-/// The same paper, edge and focus ring as every other field, but with round
+/// The same fill, shadow and focus ring as every other field, but with round
 /// ends, so writing to someone reads apart from filling in a form. It grows
 /// with the text to [maxLines] and then scrolls inside (mockup "Butlerys
 /// inmatningsfält", del 4, chosen as direction A on 2026-10-10).
@@ -46,15 +48,20 @@ class ButleryComposerField extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final corners = BorderRadius.circular(radius);
-    // The edge keeps its colour and width at focus; the ring outside shows
-    // focus. Every slot is set, because the theme's own slots would
-    // otherwise replace a lone `border`.
-    OutlineInputBorder edge(Color color, double width) => OutlineInputBorder(
-      borderRadius: corners,
-      borderSide: BorderSide(color: color, width: width),
+    // No edge, the field shadow (U-16); the ring outside shows focus. Every
+    // slot is set, because the theme's own slots would otherwise replace a
+    // lone `border`.
+    OutlineInputBorder edge(BorderSide side, {bool casts = true}) =>
+        ButleryFieldBorder(
+          borderRadius: corners,
+          borderSide: side,
+          shadow: casts ? InputThemes.fieldShadowInk(cs.brightness) : null,
+          cropped: false,
+        );
+    final resting = edge(BorderSide.none);
+    final error = edge(
+      BorderSide(color: cs.error, width: AppDimensions.borderWidthOutlinedEdge),
     );
-    final resting = edge(cs.outline, AppDimensions.borderWidthStandard);
-    final error = edge(cs.error, AppDimensions.borderWidthOutlinedEdge);
     return ButleryFocusRing(
       borderRadius: corners,
       bounds: FocusRingBounds.textFieldBox,
@@ -82,8 +89,11 @@ class ButleryComposerField extends StatelessWidget {
           errorBorder: error,
           focusedErrorBorder: error,
           disabledBorder: edge(
-            AppModeColors.surfaceDisabled(cs.brightness),
-            AppDimensions.borderWidthStandard,
+            BorderSide(
+              color: AppModeColors.surfaceDisabled(cs.brightness),
+              width: AppDimensions.borderWidthStandard,
+            ),
+            casts: false,
           ),
           constraints: const BoxConstraints(
             minHeight: AppDimensions.minTouchTarget,

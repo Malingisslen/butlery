@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/personal_tag_viewmodel.dart';
@@ -51,7 +52,6 @@ class _FilterSheetBody extends StatelessWidget {
       children: [
         ButlerySheetHeader(
           title: l10n.commonFilter,
-          closeLabel: l10n.commonClose,
           trailing: viewModel.hasActiveFilters
               ? ActionButtons.textButton(
                   context,
@@ -107,28 +107,32 @@ Future<void> showMinaReceptSortSheet(
           children: [
             ButlerySheetHeader(
               title: context.l10n.commonSort,
-              closeLabel: context.l10n.commonClose,
             ),
             Flexible(
               child: ListView(
                 shrinkWrap: true,
                 padding: ButlerySheetBody.listPadding(),
                 children: [
-                  for (final choice in choices)
-                    ButleryItemRow(
-                      title: choice.label,
-                      leadingIcon: choice.icon,
-                      selected: choice.selected,
-                      trailing: choice.trailingIcon == null
-                          ? null
-                          : ButleryIcon(choice.trailingIcon!),
-                      onTap: () {
-                        viewModel.updateSort(choice.value);
-                        if (!choice.selected) {
-                          Navigator.of(context).pop();
-                        }
-                      },
-                    ),
+                  ButlerySheetCard(
+                    margin: false,
+                    rows: [
+                      for (final choice in choices)
+                        ButleryItemRow(
+                          title: choice.label,
+                          leadingIcon: choice.icon,
+                          selected: choice.selected,
+                          trailing: choice.trailingIcon == null
+                              ? null
+                              : ButleryIcon(choice.trailingIcon!),
+                          onTap: () {
+                            viewModel.updateSort(choice.value);
+                            if (!choice.selected) {
+                              Navigator.of(context).pop();
+                            }
+                          },
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ),

@@ -6,6 +6,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
@@ -27,7 +28,7 @@ Future<void> showAccountEmailSheet(BuildContext context) async {
   final sent = await showButlerySheet<bool>(
     context: context,
     // A drag down closes a sheet without asking, which would throw a typed
-    // address away; × and Back go through UnsavedChangesGuard.
+    // address away; Back goes through UnsavedChangesGuard.
     enableDrag: false,
     builder: (_) => const AccountEmailSheet(),
   );
@@ -212,6 +213,13 @@ class _AccountEmailSheetState extends State<AccountEmailSheet> {
                   onPressed: confirmation == EmailChangeConfirmation.unavailable
                       ? null
                       : _submit,
+                ),
+                // The sheet cannot be dragged away and draws no × (U-13), so this is
+                // its way out.
+                ButleryTextButton(
+                  key: const ValueKey('accountSheet.cancel'),
+                  label: l10n.commonCancel,
+                  onPressed: () => Navigator.of(context).maybePop(),
                 ),
                 const SizedBox(height: AppDimensions.space16),
                 // BUT-2171 = A: Firebase's verifyBeforeUpdateEmail confirms

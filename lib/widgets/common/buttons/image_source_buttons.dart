@@ -113,7 +113,7 @@ class _SourceButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
+      borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
       side: filled
           ? BorderSide.none
           : BorderSide(

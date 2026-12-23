@@ -5,6 +5,8 @@ import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import 'package:butlery/widgets/common/list/card_row.dart';
+import 'package:butlery/widgets/common/input/butlery_pickers.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/captured_snackbars.dart';
 import 'package:butlery/models/menu/meal_box.dart';
@@ -12,7 +14,6 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/pantry/meal_boxes_viewmodel.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
@@ -62,13 +63,12 @@ class MealBoxEditSheet extends StatelessWidget {
     // A freezer box can be older than a year; the picker refuses an initial
     // date before its first one.
     final earliest = initial.isBefore(yearAgo) ? initial : yearAgo;
-    final picked = await showDatePicker(
-      context: context,
+    final picked = await showButleryDatePicker(
+      context,
+      title: context.l10n.mealBoxEditDateLabel,
       initialDate: initial,
       firstDate: earliest,
       lastDate: latest,
-      switchToInputEntryModeIcon: const ButleryIcon(ButleryIcons.pencil),
-      switchToCalendarEntryModeIcon: const ButleryIcon(ButleryIcons.calendar),
     );
     if (picked == null) return;
     if (!await viewModel.setStoredOn(now, picked)) {
@@ -105,26 +105,40 @@ class MealBoxEditSheet extends StatelessWidget {
                   ),
                 ),
               ),
-              ButleryItemRow(
-                title: l10n.mealBoxEditCountLabel,
-                trailing: MealBoxStepper(
-                  value: now.remaining,
-                  max: MealBox.maxCount - now.taken,
-                  fewerLabel: l10n.a11yMealBoxFewer(now.recipeTitle),
-                  moreLabel: l10n.a11yMealBoxMore(now.recipeTitle),
-                  onChanged: (n) => _setRemaining(context, now, n),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppDimensions.space16,
                 ),
-              ),
-              Semantics(
-                label: l10n.a11yMealBoxEditDate(now.recipeTitle),
-                child: ButleryItemRow(
-                  key: const ValueKey('meal-box-edit-date'),
-                  leadingIcon: ButleryIcons.calendar,
-                  title: l10n.mealBoxEditDateLabel,
-                  subtitle: DateFormat.yMMMd(locale).format(now.storedOn),
-                  enabled: !locked,
-                  showChevron: !locked,
-                  onTap: locked ? null : () => _pickDate(context, now),
+                child: ButleryRowGroup(
+                  onCard: true,
+                  rows: [
+                    ButleryItemRow(
+                      title: l10n.mealBoxEditCountLabel,
+                      trailing: MealBoxStepper(
+                        value: now.remaining,
+                        max: MealBox.maxCount - now.taken,
+                        fewerLabel: l10n.a11yMealBoxFewer(now.recipeTitle),
+                        moreLabel: l10n.a11yMealBoxMore(now.recipeTitle),
+                        onChanged: (n) => _setRemaining(context, now, n),
+                      ),
+                    ),
+                    ButleryFullBleed(
+                      child: Semantics(
+                        label: l10n.a11yMealBoxEditDate(now.recipeTitle),
+                        child: ButleryItemRow(
+                          key: const ValueKey('meal-box-edit-date'),
+                          leadingIcon: ButleryIcons.calendar,
+                          title: l10n.mealBoxEditDateLabel,
+                          subtitle: DateFormat.yMMMd(
+                            locale,
+                          ).format(now.storedOn),
+                          enabled: !locked,
+                          showChevron: !locked,
+                          onTap: locked ? null : () => _pickDate(context, now),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               if (locked)

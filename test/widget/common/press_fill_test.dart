@@ -241,7 +241,7 @@ void main() {
       expect(fills(tester, modeColors.pressedOnRaised), isTrue);
     });
 
-    testWidgets('a hovered field on base takes surface.raised ($mode)', (
+    testWidgets('a hovered white field takes a fill step ($mode)', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -253,7 +253,7 @@ void main() {
           ),
         ),
       );
-      final fill = theme.colorScheme.surface;
+      final fill = modeColors.surfaceCard;
       expect(fieldFills(tester, fill), isTrue);
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await mouse.addPointer(location: Offset.zero);
@@ -261,10 +261,10 @@ void main() {
       await mouse.moveTo(tester.getCenter(find.byType(TextField)));
       await tester.pumpAndSettle();
       expect(fieldFills(tester, fill), isFalse);
-      expect(
-        fieldFills(tester, theme.colorScheme.surfaceContainerHighest),
-        isTrue,
-      );
+      final hovered = theme.brightness == Brightness.dark
+          ? modeColors.pressedOnRaised
+          : theme.colorScheme.surfaceContainerHighest;
+      expect(fieldFills(tester, hovered), isTrue);
     });
   }
 

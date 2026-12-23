@@ -54,7 +54,6 @@ class _IngredientSubstitutionSheetState
         children: [
           ButlerySheetHeader(
             title: widget.ingredientName,
-            closeLabel: context.l10n.commonClose,
             leading: const ButleryIcon(
               ButleryIcons.swapHorizontal,
               size: AppDimensions.iconSizeL,

@@ -162,7 +162,6 @@ class _NutritionSheetState extends State<NutritionSheet> {
           children: [
             ButlerySheetHeader(
               title: l10n.nutritionSheetTitle,
-              closeLabel: l10n.a11yNutritionClose,
             ),
             Flexible(
               child: ListenableBuilder(

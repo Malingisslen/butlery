@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
@@ -90,7 +91,6 @@ void main() {
           _app(
             const ButlerySheetHeader(
               title: 'Byt ut',
-              closeLabel: 'Stäng',
               leading: ButleryIcon(ButleryIcons.swapHorizontal),
               trailingTopInset: 8,
             ),
@@ -119,7 +119,7 @@ void main() {
   });
 
   group('ButlerySheetHeader inset', () {
-    testWidgets('trailingTopInset moves the × down by that much', (
+    testWidgets('trailingTopInset moves the action down by that much', (
       tester,
     ) async {
       Future<double> closeTop(double inset) async {
@@ -127,12 +127,16 @@ void main() {
           _app(
             ButlerySheetHeader(
               title: 'Titel',
-              closeLabel: 'Stäng',
+              trailing: const SizedBox(
+                key: ValueKey('action'),
+                width: 48,
+                height: 48,
+              ),
               trailingTopInset: inset,
             ),
           ),
         );
-        return tester.getTopLeft(find.byType(IconButton)).dy;
+        return tester.getTopLeft(find.byKey(const ValueKey('action'))).dy;
       }
 
       final flat = await closeTop(0);
@@ -283,7 +287,8 @@ void main() {
       expect(find.byIcon(ButleryIcons.moreVertical), findsNothing);
       await tester.tap(find.text('Sortera'));
       await tester.pumpAndSettle();
-      expect(find.byType(PopupMenuDivider), findsOneWidget);
+      // The break before "Radera valda" starts a second card.
+      expect(find.byType(ButleryRowGroup), findsNWidgets(2));
       final all = tester.widget<Text>(find.text('Markera alla 24'));
       expect(
         all.style?.fontFeatures,

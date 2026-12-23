@@ -15,6 +15,7 @@
 // lib/views/social/add_members_to_group_view.dart
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/feedback/inline_error.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
@@ -165,18 +166,30 @@ class _AddMembersToGroupViewState extends State<AddMembersToGroupView> {
     final members = viewModel.memberFriends.map((f) => f.uid).toSet();
     final rows = [...viewModel.filteredFriends, ...viewModel.memberFriends]
       ..sort((a, b) => a.displayName.compareTo(b.displayName));
-    return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: AppDimensions.space16),
-      itemCount: rows.length,
-      itemBuilder: (context, index) {
-        final friend = rows[index];
-        return KeyedSubtree(
-          key: ValueKey(friend.uid),
-          child: members.contains(friend.uid)
-              ? _buildMemberTile(friend)
-              : _buildFriendTile(friend, viewModel),
-        );
-      },
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppDimensions.space16,
+        0,
+        AppDimensions.space16,
+        AppDimensions.space16,
+      ),
+      children: [
+        ButleryRowGroup(
+          onCard: true,
+          rows: [
+            for (final friend in rows)
+              KeyedSubtree(
+                key: ValueKey(friend.uid),
+                child: ButleryFullBleed(
+                  child: members.contains(friend.uid)
+                      ? _buildMemberTile(friend)
+                      : _buildFriendTile(friend, viewModel),
+                ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -186,21 +199,17 @@ class _AddMembersToGroupViewState extends State<AddMembersToGroupView> {
     return Semantics(
       label: '${friend.displayName}, $status',
       child: ExcludeSemantics(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppDimensions.space16,
+            vertical: AppDimensions.space12,
           ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              vertical: AppDimensions.space12,
-            ),
-            child: _friendLine(
-              friend,
-              Text(
-                status,
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: cs.onSurfaceVariant,
-                ),
+          child: _friendLine(
+            friend,
+            Text(
+              status,
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: cs.onSurfaceVariant,
               ),
             ),
           ),
@@ -261,27 +270,19 @@ class _AddMembersToGroupViewState extends State<AddMembersToGroupView> {
         child: InkWell(
           onTap: () => viewModel.toggleFriendSelection(friend.uid),
           child: ExcludeSemantics(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(
-                    color: Theme.of(context).colorScheme.outlineVariant,
-                  ),
-                ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppDimensions.space16,
+                vertical: AppDimensions.space12,
               ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: AppDimensions.space12,
-                ),
-                child: _friendLine(
+              child: _friendLine(
+                friend,
+                _buildFriendTileTrailing(
                   friend,
-                  _buildFriendTileTrailing(
-                    friend,
-                    viewModel,
-                    isSelected,
-                    hasInvitation,
-                    invitationStatus,
-                  ),
+                  viewModel,
+                  isSelected,
+                  hasInvitation,
+                  invitationStatus,
                 ),
               ),
             ),

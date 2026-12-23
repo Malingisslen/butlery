@@ -1,6 +1,6 @@
-/// BUT-1237 and P7-U04: pins the global dialog contract. The shape takes
-/// the control radius, 8
-/// (tokens.json space.radius.control). Dialogs inherit it
+/// BUT-1237 and U-12: pins the global dialog contract. The shape takes
+/// the dialog radius, 18
+/// (tokens.json space.radius.dialog). Dialogs inherit it
 /// from the theme; no dialog sets its own `shape:`.
 library;
 
@@ -11,7 +11,7 @@ import 'package:butlery/theme/components/navigation_themes.dart';
 
 void main() {
   group('global dialogTheme (BUT-1237)', () {
-    test('takes the control radius, 8, in light and dark', () {
+    test('takes the dialog radius, 18, in light and dark', () {
       for (final brightness in Brightness.values) {
         final cs = ColorScheme.fromSeed(
           seedColor: Colors.green,
@@ -23,8 +23,8 @@ void main() {
         final shape = theme.shape! as RoundedRectangleBorder;
         expect(
           shape.borderRadius,
-          const BorderRadius.all(Radius.circular(8)),
-          reason: '($brightness): the dialog box has border-radius 8px.',
+          const BorderRadius.all(Radius.circular(18)),
+          reason: '($brightness): the dialog box has border-radius 18px.',
         );
       }
     });

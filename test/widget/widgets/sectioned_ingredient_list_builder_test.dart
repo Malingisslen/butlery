@@ -263,8 +263,7 @@ void main() {
       ),
     );
 
-    // ButleryMenuItem subclasses PopupMenuItem; byType matches exactly.
-    final menuItems = find.byWidgetPredicate((w) => w is PopupMenuItem<String>);
+    final menuItems = find.byType(BottomSheet);
 
     Future<void> openMenuOfLine(WidgetTester tester, int lineIndex) async {
       await tester.tap(find.byTooltip('Flytta till rubrik').at(lineIndex));

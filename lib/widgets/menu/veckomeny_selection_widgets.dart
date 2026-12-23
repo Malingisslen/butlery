@@ -172,7 +172,7 @@ class VeckomenyGenerateButton extends StatelessWidget {
             // Beside a field the style's full-width minimum has no room.
             minimumSize: reasonBelow
                 ? null
-                : const Size(0, AppDimensions.minTouchTarget),
+                : const Size(0, AppDimensions.buttonVisualHeight),
           ),
         );
         if (isOnline || !reasonBelow) return button;

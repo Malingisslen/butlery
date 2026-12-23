@@ -191,7 +191,6 @@ class _SwitchRow extends StatelessWidget {
     required this.body,
     required this.value,
     required this.onChanged,
-    required this.divider,
     this.extra,
   });
 
@@ -202,7 +201,6 @@ class _SwitchRow extends StatelessWidget {
 
   /// Null switches the row off; its body then says why.
   final ValueChanged<bool>? onChanged;
-  final bool divider;
   final Widget? extra;
 
   @override
@@ -214,56 +212,49 @@ class _SwitchRow extends StatelessWidget {
         child: InkWell(
           key: ShoppingMergeSheet.switchKey(which),
           onTap: onChanged == null ? null : () => onChanged!(!value),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              border: divider
-                  ? Border(bottom: BorderSide(color: cs.outlineVariant))
-                  : null,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: AppDimensions.spacingXxl,
             ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: AppDimensions.spacingXxl,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                vertical: AppDimensions.space8,
               ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: AppDimensions.space8,
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ButleryCheckbox(value: value, onChanged: onChanged),
-                    const SizedBox(width: AppDimensions.space8),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(
-                          top: AppDimensions.space12,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              title,
-                              style: AppTextStyles.bodyBold.copyWith(
-                                color: cs.onSurface,
-                              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ButleryCheckbox(value: value, onChanged: onChanged),
+                  const SizedBox(width: AppDimensions.space8),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(
+                        top: AppDimensions.space12,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: AppTextStyles.bodyBold.copyWith(
+                              color: cs.onSurface,
                             ),
+                          ),
+                          const SizedBox(height: AppDimensions.space4),
+                          Text(
+                            body,
+                            style: AppTextStyles.captionBase.copyWith(
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                          if (extra != null) ...[
                             const SizedBox(height: AppDimensions.space4),
-                            Text(
-                              body,
-                              style: AppTextStyles.captionBase.copyWith(
-                                color: cs.onSurfaceVariant,
-                              ),
-                            ),
-                            if (extra != null) ...[
-                              const SizedBox(height: AppDimensions.space4),
-                              extra!,
-                            ],
+                            extra!,
                           ],
-                        ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

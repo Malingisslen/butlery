@@ -8,6 +8,7 @@ import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
+import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/user_avatar.dart';
 
@@ -74,7 +75,7 @@ class _SharedWithBody extends StatelessWidget {
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             context.l10n.menuSharedWithTitle(menuName),
@@ -97,13 +98,19 @@ class _SharedWithBody extends StatelessWidget {
                 child: ListView(
                   shrinkWrap: true,
                   children: [
-                    for (final p in people)
-                      ButleryItemRow(
-                        leading: UserAvatar(
-                          imageUrl: p.avatarUrl,
-                          displayName: p.displayName,
-                        ),
-                        title: p.displayName,
+                    if (people.isNotEmpty)
+                      ButleryRowGroup(
+                        onCard: true,
+                        rows: [
+                          for (final p in people)
+                            ButleryItemRow(
+                              leading: UserAvatar(
+                                imageUrl: p.avatarUrl,
+                                displayName: p.displayName,
+                              ),
+                              title: p.displayName,
+                            ),
+                        ],
                       ),
                     if (people.length < expected)
                       Padding(

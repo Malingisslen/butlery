@@ -16,7 +16,6 @@ import 'package:butlery/core/utils/stored_display_name.dart';
 import 'package:butlery/services/unified/friends/friends_service_roles.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
-import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
 
@@ -222,8 +221,6 @@ class _RecipeSuggestionViewState extends State<RecipeSuggestionView> {
           )
         else
           for (final field in diff.changedFields) ...[
-            const ButleryDivider(),
-            const SizedBox(height: AppDimensions.space12),
             DiffFieldRow(
               title: conflictFieldLabel(l, field.fieldKey),
               emptyText: l.conflictDiffEmptyValue,

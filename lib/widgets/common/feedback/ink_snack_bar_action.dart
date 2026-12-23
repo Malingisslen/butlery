@@ -24,9 +24,7 @@ class InkSnackBarAction extends StatelessWidget {
   /// The action. The key is for tests, not identity.
   static const Key actionKey = ValueKey<String>('inkSnackBar.action');
 
-  /// Interpretation: 4 is the
-  /// spacing scale's smallest step; the radius scale has no 4.
-  static const double radius = AppDimensions.space4;
+  static const double radius = AppDimensions.radiusButton;
 
   @override
   Widget build(BuildContext context) {

@@ -630,7 +630,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                     // BUT-2194: 4 dp above and below in the 56 dp bar leaves each
                     // button its full 48 dp tap target.
                     actions: [
-                      // Someone else's recipe: a small dark "Spara" where the
+                      // Someone else's recipe: a dark "Spara" where the
                       // heart sits (a copy is what you can favourite).
                       if (isOthersRecipe)
                         Padding(
@@ -644,7 +644,10 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                               ),
                               label: context.l10n.commonSave,
                               semanticLabel: context.l10n.recipeSaveToMyKitchen,
-                              minimumSize: const Size(0, 40),
+                              minimumSize: const Size(
+                                0,
+                                AppDimensions.buttonVisualHeight,
+                              ),
                               onPressed: () => _handleMenuAction(
                                 context,
                                 _MenuAction.fork,

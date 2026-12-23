@@ -25,7 +25,6 @@ import 'package:butlery/widgets/common/chips/butlery_removable_chip.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
-import 'package:butlery/widgets/common/buttons/butlery_close_button.dart';
 
 /// Dialog for viewing and managing all recipe tags.
 ///
@@ -247,8 +246,6 @@ class _TagEditorDialogState extends State<TagEditorDialog> {
                   style: AppTextStyles.titleLarge,
                 ),
               ),
-              const Spacer(),
-              ButleryCloseButton(semanticLabel: context.l10n.commonClose),
             ],
           ),
           const ButleryDivider(spacing: AppDimensions.space32),

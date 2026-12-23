@@ -51,13 +51,15 @@ void main() {
         'sharp': AppDimensions.radiusSharp,
         'knob': AppDimensions.radiusKnob,
         'control': AppDimensions.radiusControl,
+        'button': AppDimensions.radiusButton,
         'card': AppDimensions.radiusCard,
+        'field': AppDimensions.radiusField,
+        'snackbar': AppDimensions.radiusSnackBar,
+        'dialog': AppDimensions.radiusDialog,
+        'sheet': AppDimensions.radiusSheet,
         'pill': AppDimensions.radiusPill,
       },
-      {
-        for (final k in ['sharp', 'knob', 'control', 'card', 'pill'])
-          k: (radius[k] as num).toDouble(),
-      },
+      {for (final k in radius.keys) k: (radius[k] as num).toDouble()},
     );
   });
 
@@ -99,6 +101,15 @@ void main() {
     'radiusControl': (AppDimensions.radiusControl, radius['control']),
     'radiusCard': (AppDimensions.radiusCard, radius['card']),
     'radiusPill': (AppDimensions.radiusPill, radius['pill']),
+    'radiusButton': (AppDimensions.radiusButton, radius['button']),
+    'radiusField': (AppDimensions.radiusField, radius['field']),
+    'radiusSnackBar': (AppDimensions.radiusSnackBar, radius['snackbar']),
+    'radiusDialog': (AppDimensions.radiusDialog, radius['dialog']),
+    'radiusSheet': (AppDimensions.radiusSheet, radius['sheet']),
+    'buttonVisualHeight': (
+      AppDimensions.buttonVisualHeight,
+      (controls['button'] as Map)['minHeight'] as Object,
+    ),
     'focusRingWidth': (
       AppDimensions.focusRingWidth,
       _px(ring['width'] as Object),

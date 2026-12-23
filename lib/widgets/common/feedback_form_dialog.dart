@@ -12,13 +12,12 @@ import 'package:butlery/models/feedback_entry.dart';
 import 'package:butlery/services/feedback/feedback_service.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/theme/app_mode_colors.dart';
-import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/input/labeled_field.dart';
 
 /// Dialog that collects feedback details and submits via FeedbackService.
@@ -70,45 +69,25 @@ class _FeedbackFormDialogState extends State<FeedbackFormDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Category dropdown
-              Text(
-                context.l10n.feedbackCategoryLabel,
-                style: AppTextStyles.labelLarge,
-              ),
-              const SizedBox(height: AppDimensions.space8),
-              PressFill(
-                surface: PressSurface.base,
-                child: DropdownButtonFormField<FeedbackCategory>(
-                  icon: const ButleryIcon(ButleryIcons.chevronDown),
-                  iconEnabledColor: Theme.of(
-                    context,
-                  ).colorScheme.onSurfaceVariant,
-                  iconDisabledColor: AppModeColors.textDisabled(
-                    Theme.of(context).brightness,
+              ButleryDropdown<FeedbackCategory>(
+                label: context.l10n.feedbackCategoryLabel,
+                semanticLabel: context.l10n.feedbackCategoryLabel,
+                value: _category,
+                options: [
+                  ButleryDropdownOption(
+                    value: FeedbackCategory.bug,
+                    label: context.l10n.feedbackCategoryBug,
                   ),
-                  initialValue: _category,
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.zero,
-                    ),
+                  ButleryDropdownOption(
+                    value: FeedbackCategory.featureRequest,
+                    label: context.l10n.feedbackCategoryFeatureRequest,
                   ),
-                  items: [
-                    DropdownMenuItem(
-                      value: FeedbackCategory.bug,
-                      child: Text(context.l10n.feedbackCategoryBug),
-                    ),
-                    DropdownMenuItem(
-                      value: FeedbackCategory.featureRequest,
-                      child: Text(context.l10n.feedbackCategoryFeatureRequest),
-                    ),
-                    DropdownMenuItem(
-                      value: FeedbackCategory.general,
-                      child: Text(context.l10n.feedbackCategoryGeneral),
-                    ),
-                  ],
-                  onChanged: (value) {
-                    if (value != null) setState(() => _category = value);
-                  },
-                ),
+                  ButleryDropdownOption(
+                    value: FeedbackCategory.general,
+                    label: context.l10n.feedbackCategoryGeneral,
+                  ),
+                ],
+                onChanged: (value) => setState(() => _category = value),
               ),
 
               const SizedBox(height: AppDimensions.space16),

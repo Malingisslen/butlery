@@ -84,11 +84,16 @@
   --butlery-palette-wheat: #D8B784;
   --butlery-progress-indicator: #D68523;
   --butlery-progress-track: #E6EAD9;
+  --butlery-radius-button: 10px;
   --butlery-radius-card: 12px;
   --butlery-radius-control: 8px;
+  --butlery-radius-dialog: 18px;
+  --butlery-radius-field: 12px;
   --butlery-radius-knob: 2px;
   --butlery-radius-pill: 999px;
   --butlery-radius-sharp: 0px;
+  --butlery-radius-sheet: 22px;
+  --butlery-radius-snackbar: 14px;
   --butlery-scrim: rgba(36,56,44,0.40);
   --butlery-space-12: 12px;
   --butlery-space-16: 16px;
@@ -461,7 +466,7 @@
 
 /* ---------- Buttons ---------- */
 .b-btn {
-  min-height: 40px; width: 100%; padding: 10px 24px; border-radius: 8px; border: 0;
+  min-height: 46px; width: 100%; padding: 10px 24px; border-radius: var(--butlery-radius-button); border: 0;
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   font: inherit; font-size: 14px; font-weight: 600; line-height: 1.4; cursor: pointer;
   background: var(--cs-ink); color: var(--cs-on-ink);
@@ -496,8 +501,8 @@
 .b-field { display: flex; flex-direction: column; gap: 8px; }
 .b-field > .label { font-size: 13px; font-weight: 600; line-height: 1.35; }
 .b-input {
-  min-height: 48px; padding: 12px 16px; border-radius: 8px;
-  border: 1px solid var(--cs-outline); background: var(--cs-surface);
+  min-height: 48px; padding: 12px 16px; border-radius: var(--butlery-radius-field);
+  border: 0; background: var(--butlery-surface-card); box-shadow: 0 1px 2px var(--butlery-elevation-shadow), 0 3px 6px -2px var(--butlery-elevation-shadow);
   display: flex; align-items: center; gap: 12px;
   font-size: 14px; line-height: 1.4; color: var(--cs-on-surface);
 }
@@ -643,10 +648,10 @@
 .b-card-surface .meta { font-size: 12px; line-height: 1.45; color: var(--cs-on-surface-variant); margin-top: 4px; }
 
 /* ProviderButton: the provider's own colours (Google and Apple brand rules, not Butlery
-   tokens), square corners, 56 high. .google / .apple; dark mode swaps the fills. */
+   tokens), radius.button, 46 high. .google / .apple; dark mode swaps the fills. */
 .b-btn-provider {
   --prov-fill: #FFFFFF; --prov-text: #1F1F1F; --prov-edge: #747775;
-  width: 100%; height: 56px; padding: 0 16px; border: 0; border-radius: 0; box-sizing: border-box;
+  width: 100%; height: 46px; padding: 0 16px; border: 0; border-radius: var(--butlery-radius-button); box-sizing: border-box;
   display: inline-flex; align-items: center; justify-content: center; gap: 12px;
   font: inherit; font-size: 15px; font-weight: 600; line-height: 1.3; cursor: pointer;
   background: var(--prov-fill); color: var(--prov-text); box-shadow: inset 0 0 0 1px var(--prov-edge);
@@ -659,9 +664,9 @@
 .b-btn-provider .logo.google { width: 18px; }
 .b-btn-provider .logo.apple { fill: currentColor; }
 
-/* InkSnackBarAction: 13/700, 48 minimum, 8 side padding, radius 4. */
+/* InkSnackBarAction: 13/700, 48 minimum, 8 side padding, radius.button. */
 .b-snackbar-action {
-  min-width: 48px; min-height: 48px; padding: 0 8px; border: 0; border-radius: 4px; flex: none;
+  min-width: 48px; min-height: 48px; padding: 0 8px; border: 0; border-radius: var(--butlery-radius-button); flex: none;
   display: inline-flex; align-items: center; justify-content: center;
   background: transparent; color: var(--butlery-text-accent-on-ink);
   font: inherit; font-size: 13px; font-weight: 700; line-height: 1.35; cursor: pointer;
@@ -707,31 +712,31 @@
 }
 
 /* ---------- Stepper ---------- */
-.b-stepper { display: inline-flex; align-items: center; gap: 16px; }
+.b-stepper { display: inline-flex; align-items: center; gap: 4px; background: var(--cs-raised); border-radius: var(--butlery-radius-card); }
 .b-stepper button {
-  width: 48px; height: 48px; border: 2px solid var(--cs-on-surface); border-radius: 0;
-  background: var(--cs-raised); color: var(--cs-on-surface);
+  width: 48px; height: 48px; padding: 0; border: 4px solid transparent; border-radius: 12px;
+  background: var(--butlery-surface-card); background-clip: padding-box; color: var(--cs-on-surface);
   display: inline-flex; align-items: center; justify-content: center;
 }
-.b-stepper .n { font-size: 17px; font-weight: 600; min-width: 24px; text-align: center; font-variant-numeric: tabular-nums; }
+.b-stepper .n { font-size: 14px; font-weight: 700; min-width: 24px; text-align: center; font-variant-numeric: tabular-nums; }
 
 /* ---------- Sheet, dialog, snackbar ---------- */
 .b-scrim { position: absolute; inset: 0; background: var(--butlery-scrim); display: flex; flex-direction: column; justify-content: flex-end; }
 .b-scrim.center { justify-content: center; padding: 24px; }
 .b-sheet {
-  background: var(--cs-surface); border-radius: 12px 12px 0 0;
+  background: var(--cs-surface); border-radius: var(--butlery-radius-sheet) var(--butlery-radius-sheet) 0 0;
   padding: 0 var(--page-margin) 24px;
 }
 .b-sheet .handle { width: 32px; height: 4px; border-radius: 2px; background: var(--cs-outline); margin: 22px auto 16px; }
 .b-sheet .title { font-size: 14px; font-weight: 700; line-height: 1.4; padding-bottom: 4px; }
 .b-dialog {
-  background: var(--cs-surface); border-radius: 8px; padding: 24px 24px 16px;
+  background: var(--cs-surface); border-radius: var(--butlery-radius-dialog); padding: 24px 24px 16px;
   box-shadow: 0 8px 24px var(--butlery-elevation-shadow);
 }
 .b-dialog .title { font-size: 17px; font-weight: 600; line-height: 1.3; margin-bottom: 16px; }
 .b-dialog .body { font-size: 16px; line-height: 1.5; margin-bottom: 24px; }
 .b-snackbar {
-  margin: 0 16px 16px; padding: 14px 16px; border-radius: 8px;
+  margin: 0 16px 16px; padding: 14px 16px; border-radius: var(--butlery-radius-snackbar);
   display: flex; align-items: center; gap: 12px;
   background: var(--cs-ink); color: var(--cs-on-ink); font-size: 13px; line-height: 1.35;
 }
@@ -1244,11 +1249,11 @@
   </div>
   <div class="sk-tabs"><div class="tab"><span>Inköpslistor</span></div><div class="tab active"><span>Skafferiet</span></div></div>
   <div class="b-scroll">
-    <div class="sk-soon" style="margin:17px 16px 0;border:2px solid var(--butlery-action-primary);border-radius:12px;background:var(--butlery-surface-card);padding:0 16px 20px;box-shadow:0 1px 2px rgba(0,0,0,.2)">
+    <div class="sk-soon" style="margin:17px 16px 0;border:2px solid var(--butlery-action-primary);border-radius:12px;background:var(--butlery-surface-card);padding:0 16px 17px;box-shadow:0 1px 2px rgba(0,0,0,.2)">
       <div style="display:flex;align-items:center;height:50px;margin-top:2px;letter-spacing:.1px;font-size:16px;font-weight:600"><svg class="i" style="width:20px;height:20px;margin-right:12px"><use href="#i-clock"/></svg><span style="flex:1">Går ut snart</span><svg class="i" style="width:16px;height:16px"><use href="#i-chevron-up"/></svg></div>
       <div style="display:flex;align-items:center;justify-content:space-between;height:48px"><span style="font-size:16px">Havremjölk 1 l</span><span style="font-size:14px;letter-spacing:.1px;margin-right:5px;color:var(--butlery-text-secondary)">Utgår 30 september</span></div>
       <div style="display:flex;align-items:center;justify-content:space-between;height:48px"><span style="font-size:16px">Röda linser 500 g</span><span style="font-size:14px;letter-spacing:.1px;margin-right:5px;color:var(--butlery-text-secondary)">Utgår 29 september</span></div>
-      <div class="b-btn outlined" style="height:40px;margin-top:12px">Visa recept</div>
+      <div class="b-btn outlined" style="margin-top:9px">Visa recept</div>
     </div>
   </div>
   <span class="sk-fab"><svg class="i"><use href="#i-plus"/></svg></span>
@@ -1300,13 +1305,13 @@
   <div class="b-scroll"><div class="b-body" style="padding-top:27px">
     <div class="b-overline" style="color:var(--cs-error);padding-bottom:1px;margin-top:8px">Väntar på dig · 1</div>
     <div class="muted" style="font-size:12.6px;line-height:18px;margin-bottom:8px">Dessa försöker inte igen av sig själva. Orsaken står i ord, och varje post har en handling.</div>
-    <div style="border:1.5px solid var(--cs-error);border-radius:4px;padding:13px 13px 17px">
+    <div style="border:1.5px solid var(--cs-error);border-radius:4px;padding:13px 13px 16px">
       <div style="font-size:13px;font-weight:600">Citronrisotto · ändrat</div>
       <div style="font-size:13px;font-weight:600;color:var(--cs-error);margin-top:4px">Du har inte längre behörighet</div>
-      <div style="display:flex;flex-direction:column;align-items:stretch;gap:15px;margin-top:10px">
-        <button class="b-btn" style="min-height:41px;padding:8px 28px;border-radius:8px;background:var(--butlery-action-fill);color:var(--butlery-text-on-action-fill)">Försök igen</button>
-        <button class="b-btn outlined" style="min-height:41px;padding:8px 28px;border-radius:8px">Spara som kopia</button>
-        <button class="b-btn text" style="min-height:40px;padding:8px 19px;color:var(--cs-error);justify-content:flex-start;margin-top:-8px">Släng ändringen</button>
+      <div style="display:flex;flex-direction:column;align-items:stretch;gap:10px;margin-top:8px">
+        <button class="b-btn" style="padding:8px 28px;background:var(--butlery-action-fill);color:var(--butlery-text-on-action-fill)">Försök igen</button>
+        <button class="b-btn outlined" style="padding:8px 28px">Spara som kopia</button>
+        <button class="b-btn text" style="min-height:40px;padding:8px 19px;color:var(--cs-error);justify-content:flex-start;margin-top:-5px">Släng ändringen</button>
       </div>
     </div>
     <div class="b-overline" style="margin-top:29px">I kö · 1</div>
@@ -1315,8 +1320,8 @@
     </section>
     <div class="muted" style="font-size:12.7px;line-height:17px;margin-top:4px">Ordningen är först in, först ut per objekt, men parallellt mellan objekt.</div>
   </div></div>
-  <div style="flex:none;border-top:1px solid var(--cs-outline-variant);padding:16px 16px 20px">
-    <button class="b-btn outlined" style="min-height:40px;padding:8px 24px;border-radius:8px"><svg class="i i-s"><use href="#i-refresh-cw"/></svg>Försök synka nu</button>
+  <div style="flex:none;border-top:1px solid var(--cs-outline-variant);padding:12px 16px 17px">
+    <button class="b-btn outlined" style="padding:8px 24px"><svg class="i i-s"><use href="#i-refresh-cw"/></svg>Försök synka nu</button>
   </div>
   <nav class="b-bottomnav">
     <div class="tab"><svg class="i"><use href="#i-nav-home"/></svg><div class="label-wrap">Hem<span class="marker"></span></div></div>

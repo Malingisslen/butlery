@@ -40,7 +40,7 @@ Color? _textColor(WidgetTester tester, String text) =>
 
 void main() {
   group('ButleryListSection', () {
-    testWidgets('stands on a card on a page, not in a dialog or with '
+    testWidgets('stands on a card on a page and in a dialog, not with '
         'card: false', (tester) async {
       Widget section({bool card = true}) => ButleryListSection(
         card: card,
@@ -61,7 +61,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Notiser'), findsOneWidget);
-      expect(surface, findsNothing);
+      expect(surface, findsOneWidget);
     });
 
     testWidgets('draws the overline in capitals only when it has a title, '

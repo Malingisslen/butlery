@@ -10,6 +10,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/models/permissions/edit_mode.dart';
 import 'package:butlery/widgets/messaging/image_picker_dialog.dart';
 import 'package:butlery/widgets/social/collaborative/components/collaborative_permissions_widgets.dart';
@@ -114,8 +115,8 @@ void main() {
 
   group('BUT-2183 image_picker_dialog tiles', () {
     for (final brightness in Brightness.values) {
-      testWidgets('${brightness.name}: the two source tiles are surface.base, '
-          'not an alpha of their own colour', (tester) async {
+      testWidgets('${brightness.name}: the two source tiles share one white '
+          'card and have no fill of their own (U-13)', (tester) async {
         await tester.pumpWidget(
           MaterialApp(
             theme: AppTheme.lightTheme,
@@ -128,14 +129,17 @@ void main() {
             home: const Scaffold(body: ImagePickerDialog()),
           ),
         );
-        final cs = Theme.of(
-          tester.element(find.byType(ImagePickerDialog)),
-        ).colorScheme;
-
-        final tiles = tester
-            .widgetList<Material>(find.byType(Material))
-            .where((m) => m.color == cs.surface && m.borderRadius != null);
-        expect(tiles, hasLength(2));
+        final card = find.byType(ButlerySheetCard);
+        expect(card, findsOneWidget);
+        final tiles = tester.widgetList<Material>(
+          find.descendant(of: card, matching: find.byType(Material)),
+        );
+        expect(
+          tiles.where((m) => m.type == MaterialType.transparency),
+          hasLength(greaterThanOrEqualTo(2)),
+        );
+        final surface = Theme.of(tester.element(card)).colorScheme.surface;
+        expect(tiles.where((m) => m.color == surface), isEmpty);
       });
     }
   });

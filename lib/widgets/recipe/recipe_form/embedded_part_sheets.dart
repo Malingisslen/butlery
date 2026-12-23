@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:butlery/widgets/common/search_note_row.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/search_unclear_text.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -234,10 +235,13 @@ class _PickPartSheetState extends State<PickPartSheet> {
                       ),
                     ),
                   )
-                : ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: shown.length,
-                    itemBuilder: (context, i) => _row(context, shown[i]),
+                : ButlerySheetListCard(
+                    margin: false,
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: shown.length,
+                      itemBuilder: (context, i) => _row(context, shown[i]),
+                    ),
                   ),
           ),
           if (widget.showRelatedHint)
@@ -374,18 +378,22 @@ class _BakeInSheetState extends State<BakeInSheet> {
                   context.l10n.recipePartIngredientsIncluded,
                   style: AppTextStyles.labelLarge,
                 ),
-                for (var i = 0; i < shown.length; i++)
-                  ButleryCheckboxTile(
-                    key: ValueKey('part_line_$i'),
-                    boxFirst: true,
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    value: !_excluded.contains(i),
-                    onChanged: (on) => setState(
-                      () => on ? _excluded.remove(i) : _excluded.add(i),
-                    ),
-                    title: Text(shown[i]),
-                  ),
+                ButlerySheetCard(
+                  margin: false,
+                  rows: [
+                    for (var i = 0; i < shown.length; i++)
+                      ButleryCheckboxTile(
+                        key: ValueKey('part_line_$i'),
+                        boxFirst: true,
+                        dense: true,
+                        value: !_excluded.contains(i),
+                        onChanged: (on) => setState(
+                          () => on ? _excluded.remove(i) : _excluded.add(i),
+                        ),
+                        title: Text(shown[i]),
+                      ),
+                  ],
+                ),
                 if (widget.struckPhrase != null) ...[
                   const SizedBox(height: AppDimensions.space8),
                   Text(

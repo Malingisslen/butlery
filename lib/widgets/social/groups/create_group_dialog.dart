@@ -235,7 +235,6 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
             DialogHeader(
               title: context.l10n.groupCreateNew,
               icon: ButleryIcons.usersPlus,
-              onClose: () => Navigator.of(context).pop(),
             ),
 
             Flexible(

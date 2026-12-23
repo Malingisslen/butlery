@@ -43,6 +43,7 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/common/layout/butlery_page_body.dart';
 import 'package:butlery/widgets/common/layout_components.dart';
 import 'package:butlery/widgets/common/tappable_wrapper.dart';
@@ -191,30 +192,24 @@ Future<void> _showTextSizeMenu(
   BuildContext buttonContext,
   CookingModeViewModel vm,
 ) async {
-  final box = buttonContext.findRenderObject()! as RenderBox;
-  final overlay =
-      Overlay.of(buttonContext).context.findRenderObject()! as RenderBox;
-  final topLeft = box.localToGlobal(Offset.zero, ancestor: overlay);
   final l10n = buttonContext.l10n;
   final labels = [
     l10n.cookingTextSizeSmall,
     l10n.cookingTextSizeMedium,
     l10n.cookingTextSizeLarge,
   ];
-  final picked = await showMenu<int>(
-    context: buttonContext,
-    position: RelativeRect.fromLTRB(
-      topLeft.dx,
-      topLeft.dy + box.size.height,
-      overlay.size.width - topLeft.dx - box.size.width,
-      0,
-    ),
-    items: [
+  final picked = await showButleryMenuSheet<int>(
+    buttonContext,
+    semanticLabel: l10n.a11yCookingModeFontScale,
+    choices: [
       for (var i = 0; i < labels.length; i++)
-        CheckedPopupMenuItem<int>(
+        ButleryMenuChoice<int>(
           value: i,
-          checked: CookingModeViewModel.fontScaleOptions[i] == vm.fontScale,
-          child: Text(labels[i]),
+          label: labels[i],
+          selected: CookingModeViewModel.fontScaleOptions[i] == vm.fontScale,
+          trailingIcon: CookingModeViewModel.fontScaleOptions[i] == vm.fontScale
+              ? ButleryIcons.check
+              : null,
         ),
     ],
   );
@@ -1418,7 +1413,7 @@ class CookingStepNavigation extends StatelessWidget {
                     iconAtEnd: true,
                     minimumSize: const Size(
                       AppDimensions.minTouchTarget,
-                      AppDimensions.minTouchTarget,
+                      AppDimensions.buttonVisualHeight,
                     ),
                     onPressed: () {
                       AppHaptics.light();
@@ -1432,7 +1427,7 @@ class CookingStepNavigation extends StatelessWidget {
                     iconAtEnd: true,
                     minimumSize: const Size(
                       AppDimensions.minTouchTarget,
-                      AppDimensions.minTouchTarget,
+                      AppDimensions.buttonVisualHeight,
                     ),
                     onPressed: vm.hasNextStep
                         ? () {

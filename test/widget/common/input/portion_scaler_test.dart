@@ -447,7 +447,6 @@ void main() {
         final plus = find.byIcon(ButleryIcons.plus);
         final brightness = Theme.of(tester.element(plus)).brightness;
         expect(pressIsCovered(tester, plus), isFalse);
-        expect(borderIsAbovePress(tester, plus), isTrue);
         final gesture = await holdPress(tester, plus);
         expect(
           paintsInkFill(

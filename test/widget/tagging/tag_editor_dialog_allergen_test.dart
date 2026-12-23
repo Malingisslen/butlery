@@ -164,6 +164,8 @@ void main() {
     // The app's own verdict, not the override the user set.
     expect(find.text('Appen: innehåller'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Appen avgör'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Appen avgör'));
     await tester.pumpAndSettle();
     await save(tester);
@@ -259,6 +261,8 @@ void main() {
 
     TagOverrides? cleared;
     await open(tester, recipe, (r) => cleared = r);
+    await tester.ensureVisible(find.text('Appen avgör'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Appen avgör'));
     await tester.pumpAndSettle();
     await save(tester);

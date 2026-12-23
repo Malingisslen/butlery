@@ -6,6 +6,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
@@ -126,15 +127,20 @@ class _PreviousListSheet extends StatelessWidget {
                     horizontal: AppDimensions.space16,
                   ),
                   children: [
-                    for (final list in lists)
-                      ButleryListRow(
-                        key: ValueKey('previous-list-${list.id}'),
-                        label: list.name,
-                        subtitle: l10n.shoppingPreviousListItemCount(
-                          list.items.length,
-                        ),
-                        onTap: () => Navigator.of(context).pop(list),
-                      ),
+                    ButlerySheetCard(
+                      margin: false,
+                      rows: [
+                        for (final list in lists)
+                          ButleryListRow(
+                            key: ValueKey('previous-list-${list.id}'),
+                            label: list.name,
+                            subtitle: l10n.shoppingPreviousListItemCount(
+                              list.items.length,
+                            ),
+                            onTap: () => Navigator.of(context).pop(list),
+                          ),
+                      ],
+                    ),
                   ],
                 ),
               ),

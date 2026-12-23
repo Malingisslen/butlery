@@ -9076,3 +9076,8 @@ möjligt". The recipe search boxes used to need every typed word to stand in the
 - `DeniedFood.isIn` no longer reads beef mince ("nötfärs") as nuts, or a row's "äggfria" as eggs. The
   allergen verdict is asked as before and still decides for an allergen.
 - `matches`, asked of one recipe at a time, neither corrects nor widens.
+
+**RESOLVED 2026-12-23 — Malin (BUT-2660):** the Art. 15 export gives an invited recipe's title, its
+owner and what the requester added, not the recipe's content (card "Vad ska dataexporten visa om ett
+recept någon bjudit in dig till?", answer "Titel, ägare och egna tillägg", cmsg_01F5P6nMEdkertEC5ocVYr7SMiie1vwpYHEjAt47N5JGak). The uids in the
+owner's own list of invited people were not part of the question and stay a default taken.

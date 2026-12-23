@@ -21,7 +21,6 @@ import 'package:butlery/services/tagging/tag_generator.dart'
     show kTagGeneratorVersion;
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/common/butlery_tap_target.dart';
-import 'package:butlery/widgets/common/buttons/butlery_close_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/recipe/recipe_about_section.dart';
 import 'package:butlery/widgets/recipe/recipe_about_sheet.dart';
@@ -218,8 +217,9 @@ Future<void> openFromUnchecked(WidgetTester tester) async {
 String uncheckedText(String allergens) =>
     sv.recipeAllergenRowUnchecked(allergens);
 
+/// The sheet has no × (U-13): a tap on the dimmed page closes it.
 Future<void> closeSheet(WidgetTester tester) async {
-  await tester.tap(find.byType(ButleryCloseButton));
+  await tester.tapAt(const Offset(10, 10));
   await tester.pumpAndSettle();
 }
 

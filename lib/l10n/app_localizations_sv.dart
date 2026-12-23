@@ -19004,9 +19004,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get nutritionSheetTitle => 'Näringsvärden';
 
   @override
-  String get a11yNutritionClose => 'Stäng näringsvärden';
-
-  @override
   String get nutritionBasisPerPortion => 'Per portion';
 
   @override
@@ -19321,9 +19318,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get nutritionPickerClear => 'Ta bort hushållets val';
-
-  @override
-  String get a11yNutritionPickerClose => 'Stäng livsmedelsväljaren';
 
   @override
   String get settingsNutritionStripTitle => 'Visa näringsremsa på recept';
@@ -25686,4 +25680,12 @@ class AppLocalizationsSv extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String datePickerConfirm(String date) {
+    return 'Välj $date';
+  }
+
+  @override
+  String get timePickerConfirm => 'Välj';
 }

@@ -5,6 +5,7 @@
 // they accept.
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -229,10 +230,13 @@ class _ShoppingInviteSheetState extends State<ShoppingInviteSheet> {
                         ),
                       ),
                     )
-                  : ListView.builder(
-                      shrinkWrap: true,
-                      itemCount: friends.length,
-                      itemBuilder: (context, i) => _friendTile(friends[i], cs),
+                  : ButlerySheetListCard(
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: friends.length,
+                        itemBuilder: (context, i) =>
+                            _friendTile(friends[i], cs),
+                      ),
                     ),
             ),
             if (_selected.isNotEmpty)

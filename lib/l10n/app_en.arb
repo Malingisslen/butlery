@@ -14433,10 +14433,6 @@
   "@nutritionSheetTitle": {
     "description": "BUT-643 nutrition values."
   },
-  "a11yNutritionClose": "Close nutrition values",
-  "@a11yNutritionClose": {
-    "description": "BUT-643 nutrition values."
-  },
   "nutritionBasisPerPortion": "Per serving",
   "@nutritionBasisPerPortion": {
     "description": "BUT-643 nutrition values."
@@ -14865,10 +14861,6 @@
   },
   "nutritionPickerClear": "Remove the household's choice",
   "@nutritionPickerClear": {
-    "description": "BUT-643 nutrition values."
-  },
-  "a11yNutritionPickerClose": "Close the food picker",
-  "@a11yNutritionPickerClose": {
     "description": "BUT-643 nutrition values."
   },
   "settingsNutritionStripTitle": "Show nutrition strip on recipes",
@@ -21622,5 +21614,12 @@
   "@recipeCookedTimesShort": {
     "description": "Short cooked count beside the recipe facts",
     "placeholders": {"count": {"type": "int"}}
-  }
+  },
+  "datePickerConfirm": "Choose {date}",
+  "@datePickerConfirm": {
+    "description": "The button of the date picker sheet, naming the chosen day",
+    "placeholders": {"date": {"type": "String"}}
+  },
+  "timePickerConfirm": "Choose",
+  "@timePickerConfirm": {"description": "The confirm button of the clock face"}
 }

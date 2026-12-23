@@ -4,7 +4,7 @@ part of 'shopping_merge_sheet.dart';
 
 /// "Lägg till i" with the chosen list's name and a chevron. [targetId] null
 /// is the week's list, or the one the merge creates.
-class _TargetRow extends StatelessWidget {
+class _TargetRow extends StatelessWidget with ButleryFullBleedRow {
   const _TargetRow({
     required this.targets,
     required this.targetId,
@@ -73,25 +73,30 @@ class _TargetPicker extends StatelessWidget {
             child: ListView(
               shrinkWrap: true,
               children: [
-                ButleryItemRow(
-                  key: ShoppingMergeSheet.targetOptionKey(null),
-                  title: week?.name ?? targets.newWeekListName,
-                  subtitle: week == null
-                      ? l.shoppingNewList
-                      : l.shoppingItemCount(week.items.length),
-                  selected: targetId == null,
-                  showCheck: true,
-                  onTap: () => Navigator.of(context).pop((listId: null)),
+                ButlerySheetCard(
+                  rows: [
+                    ButleryItemRow(
+                      key: ShoppingMergeSheet.targetOptionKey(null),
+                      title: week?.name ?? targets.newWeekListName,
+                      subtitle: week == null
+                          ? l.shoppingNewList
+                          : l.shoppingItemCount(week.items.length),
+                      selected: targetId == null,
+                      showCheck: true,
+                      onTap: () => Navigator.of(context).pop((listId: null)),
+                    ),
+                    for (final list in targets.others)
+                      ButleryItemRow(
+                        key: ShoppingMergeSheet.targetOptionKey(list.id),
+                        title: list.name,
+                        subtitle: l.shoppingItemCount(list.items.length),
+                        selected: list.id == targetId,
+                        showCheck: true,
+                        onTap: () =>
+                            Navigator.of(context).pop((listId: list.id)),
+                      ),
+                  ],
                 ),
-                for (final list in targets.others)
-                  ButleryItemRow(
-                    key: ShoppingMergeSheet.targetOptionKey(list.id),
-                    title: list.name,
-                    subtitle: l.shoppingItemCount(list.items.length),
-                    selected: list.id == targetId,
-                    showCheck: true,
-                    onTap: () => Navigator.of(context).pop((listId: list.id)),
-                  ),
               ],
             ),
           ),

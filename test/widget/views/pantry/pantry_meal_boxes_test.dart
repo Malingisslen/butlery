@@ -558,7 +558,7 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('meal-box-edit-date')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('OK'));
+      await tester.tap(find.byKey(const ValueKey('date-picker-confirm')));
       await tester.pumpAndSettle();
 
       return verify(
@@ -624,7 +624,7 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('meal-box-edit-date')));
       await tester.pumpAndSettle();
-      expect(find.text('OK'), findsNothing);
+      expect(find.byKey(const ValueKey('date-picker-confirm')), findsNothing);
       verifyNever(() => boxes.setStoredOn(any(), any()));
     });
 
@@ -791,7 +791,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('21'));
         await tester.pump();
-        await tester.tap(find.text('OK'));
+        await tester.tap(find.byKey(const ValueKey('date-picker-confirm')));
         await tester.pumpAndSettle();
       });
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/router/photo_part_route.dart';
@@ -311,31 +312,36 @@ class _ChoicesSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppDimensions.space8),
-            ButleryItemRow(
-              key: const ValueKey('missing_part_photo'),
-              padded: false,
-              title: l10n.missingPartPhoto,
-              subtitle: l10n.missingPartPhotoHint,
-              leadingIcon: ButleryIcons.camera,
-              showChevron: true,
-              onTap: () => Navigator.pop(context, _Choice.photo),
-            ),
-            ButleryItemRow(
-              key: const ValueKey('missing_part_write_in'),
-              padded: false,
-              title: l10n.missingPartWriteIn,
-              leadingIcon: ButleryIcons.pencil,
-              showChevron: true,
-              onTap: () => Navigator.pop(context, _Choice.writeIn),
-            ),
-            ButleryItemRow(
-              key: const ValueKey('missing_part_buy_ready'),
-              padded: false,
-              title: l10n.missingPartBuyReady,
-              subtitle: l10n.missingPartBuyReadyHint,
-              leadingIcon: ButleryIcons.shoppingCart,
-              showChevron: true,
-              onTap: () => Navigator.pop(context, _Choice.buyReady),
+            ButlerySheetCard(
+              margin: false,
+              rows: [
+                ButleryItemRow(
+                  key: const ValueKey('missing_part_photo'),
+                  padded: false,
+                  title: l10n.missingPartPhoto,
+                  subtitle: l10n.missingPartPhotoHint,
+                  leadingIcon: ButleryIcons.camera,
+                  showChevron: true,
+                  onTap: () => Navigator.pop(context, _Choice.photo),
+                ),
+                ButleryItemRow(
+                  key: const ValueKey('missing_part_write_in'),
+                  padded: false,
+                  title: l10n.missingPartWriteIn,
+                  leadingIcon: ButleryIcons.pencil,
+                  showChevron: true,
+                  onTap: () => Navigator.pop(context, _Choice.writeIn),
+                ),
+                ButleryItemRow(
+                  key: const ValueKey('missing_part_buy_ready'),
+                  padded: false,
+                  title: l10n.missingPartBuyReady,
+                  subtitle: l10n.missingPartBuyReadyHint,
+                  leadingIcon: ButleryIcons.shoppingCart,
+                  showChevron: true,
+                  onTap: () => Navigator.pop(context, _Choice.buyReady),
+                ),
+              ],
             ),
             Center(
               child: ButleryTextButton(

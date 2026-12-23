@@ -19,6 +19,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/common/butlery_top_bar.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
@@ -167,7 +168,7 @@ void main() {
       await tester.pumpWidget(_wrap(_hostDialog()));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byType(DropdownButtonFormField<FeedbackCategory>));
+      await tester.tap(find.byType(ButleryDropdown<FeedbackCategory>));
       await tester.pumpAndSettle();
 
       // After tap, the overlay shows all three items at minimum once.
@@ -182,7 +183,7 @@ void main() {
       await tester.pumpWidget(_wrap(_hostDialog()));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byType(DropdownButtonFormField<FeedbackCategory>));
+      await tester.tap(find.byType(ButleryDropdown<FeedbackCategory>));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Önskemål').last);
       await tester.pumpAndSettle();

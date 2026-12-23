@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/social/report_evidence.dart';
@@ -120,12 +121,17 @@ class _ModeratorFreezeSheetState extends State<ModeratorFreezeSheet> {
             },
             child: Column(
               children: [
-                for (final r in _choices)
-                  ButleryRadioRow<FreezeReason>(
-                    key: ValueKey('freeze-reason-${r.wireName}'),
-                    value: r,
-                    title: freezeReasonLabel(l10n, r),
-                  ),
+                ButlerySheetCard(
+                  margin: false,
+                  rows: [
+                    for (final r in _choices)
+                      ButleryRadioRow<FreezeReason>(
+                        key: ValueKey('freeze-reason-${r.wireName}'),
+                        value: r,
+                        title: freezeReasonLabel(l10n, r),
+                      ),
+                  ],
+                ),
               ],
             ),
           ),

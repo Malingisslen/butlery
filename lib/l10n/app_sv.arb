@@ -14996,10 +14996,6 @@
   "@nutritionSheetTitle": {
     "description": "BUT-643 nutrition values."
   },
-  "a11yNutritionClose": "Stäng näringsvärden",
-  "@a11yNutritionClose": {
-    "description": "BUT-643 nutrition values."
-  },
   "nutritionBasisPerPortion": "Per portion",
   "@nutritionBasisPerPortion": {
     "description": "BUT-643 nutrition values."
@@ -15428,10 +15424,6 @@
   },
   "nutritionPickerClear": "Ta bort hushållets val",
   "@nutritionPickerClear": {
-    "description": "BUT-643 nutrition values."
-  },
-  "a11yNutritionPickerClose": "Stäng livsmedelsväljaren",
-  "@a11yNutritionPickerClose": {
     "description": "BUT-643 nutrition values."
   },
   "settingsNutritionStripTitle": "Visa näringsremsa på recept",
@@ -21634,5 +21626,12 @@
   "@recipeCookedTimesShort": {
     "description": "Short cooked count beside the recipe facts",
     "placeholders": {"count": {"type": "int"}}
-  }
+  },
+  "datePickerConfirm": "Välj {date}",
+  "@datePickerConfirm": {
+    "description": "The button of the date picker sheet, naming the chosen day",
+    "placeholders": {"date": {"type": "String"}}
+  },
+  "timePickerConfirm": "Välj",
+  "@timePickerConfirm": {"description": "The confirm button of the clock face"}
 }

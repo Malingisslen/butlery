@@ -5,6 +5,7 @@
 // sheet performs the write, because it owns the base the write is judged on.
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -58,29 +59,33 @@ Future<ShoppingMemberChoice?> showShoppingMemberPermissionSheet(
               padding: const EdgeInsets.all(AppDimensions.space16),
               child: Text(memberName, style: AppTextStyles.titleLarge),
             ),
-            option(
-              SharedListPermission.view,
-              l10n.shoppingPermissionView,
-              l10n.shoppingPermissionViewDescription,
-            ),
-            option(
-              SharedListPermission.edit,
-              l10n.shoppingPermissionEdit,
-              l10n.shoppingPermissionEditDescription,
-            ),
-            option(
-              SharedListPermission.admin,
-              l10n.shoppingPermissionAdmin,
-              l10n.shoppingPermissionAdminDescription,
-            ),
-            ButleryItemRow(
-              key: const ValueKey('member-permission-remove'),
-              title: l10n.shoppingRemoveFromList,
-              leadingIcon: ButleryIcons.userMinus,
-              danger: true,
-              onTap: () => Navigator.of(
-                context,
-              ).pop(const ShoppingMemberChoice.remove()),
+            ButlerySheetCard(
+              rows: [
+                option(
+                  SharedListPermission.view,
+                  l10n.shoppingPermissionView,
+                  l10n.shoppingPermissionViewDescription,
+                ),
+                option(
+                  SharedListPermission.edit,
+                  l10n.shoppingPermissionEdit,
+                  l10n.shoppingPermissionEditDescription,
+                ),
+                option(
+                  SharedListPermission.admin,
+                  l10n.shoppingPermissionAdmin,
+                  l10n.shoppingPermissionAdminDescription,
+                ),
+                ButleryItemRow(
+                  key: const ValueKey('member-permission-remove'),
+                  title: l10n.shoppingRemoveFromList,
+                  leadingIcon: ButleryIcons.userMinus,
+                  danger: true,
+                  onTap: () => Navigator.of(
+                    context,
+                  ).pop(const ShoppingMemberChoice.remove()),
+                ),
+              ],
             ),
           ],
         ),

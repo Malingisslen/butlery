@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/group_invitation.dart';
 import 'package:butlery/views/social/group_detail/group_invitation_card.dart';
@@ -62,7 +63,7 @@ void main() {
   });
 
   Future<void> openCancelDialog(WidgetTester tester) async {
-    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.tap(find.byType(ButleryMenu<String>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Avbryt inbjudan'));
     await tester.pumpAndSettle();

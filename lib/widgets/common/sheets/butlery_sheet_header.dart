@@ -1,20 +1,17 @@
 // lib/widgets/common/sheets/butlery_sheet_header.dart
 //
-// The head of a sheet: the title on the left, the × on the right. Before this
-// every sheet drew its own row, with its own padding and its own IconButton.
+// The head of a sheet: the title, and an action of its own at the end. It
+// draws no × (U-13): the handle, the scrim and back close a sheet.
 library;
 
 import 'package:flutter/material.dart';
 
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
-import 'package:butlery/widgets/common/buttons/butlery_close_button.dart';
 
 class ButlerySheetHeader extends StatelessWidget {
   const ButlerySheetHeader({
     required this.title,
-    this.closeLabel,
-    this.onClose,
     this.subtitle,
     this.trailing,
     this.leading,
@@ -24,23 +21,16 @@ class ButlerySheetHeader extends StatelessWidget {
 
   final String title;
 
-  /// Names what the × closes. Without it the header draws no ×: a sheet that
-  /// is dismissed by a button in its body has no use for one.
-  final String? closeLabel;
-
-  /// The × pops the sheet when null.
-  final VoidCallback? onClose;
-
   final String? subtitle;
 
-  /// An action before the ×, such as a text button.
+  /// An action at the end, such as a text button.
   final Widget? trailing;
 
   /// A glyph before the title, as the swap icon on the substitution sheet.
   final Widget? leading;
 
-  /// Pushes [trailing] and the × down, for a sheet whose first line is taller
-  /// than the buttons.
+  /// Pushes [trailing] down, for a sheet whose first line is taller than the
+  /// button.
   final double trailingTopInset;
 
   @override
@@ -81,20 +71,10 @@ class ButlerySheetHeader extends StatelessWidget {
               ],
             ),
           ),
-          if (trailing != null || closeLabel != null)
+          if (trailing != null)
             Padding(
               padding: EdgeInsets.only(top: trailingTopInset),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ?trailing,
-                  if (closeLabel != null)
-                    ButleryCloseButton(
-                      semanticLabel: closeLabel!,
-                      onPressed: onClose,
-                    ),
-                ],
-              ),
+              child: trailing,
             ),
         ],
       ),

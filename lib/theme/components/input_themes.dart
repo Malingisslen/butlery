@@ -7,6 +7,7 @@
 
 import 'package:butlery/theme/components/butlery_field_border.dart';
 import 'package:flutter/material.dart';
+import 'package:butlery/theme/app_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
@@ -17,18 +18,25 @@ import 'package:butlery/theme/error_text_style.dart';
 class InputThemes {
   InputThemes._();
 
-  /// Input decoration theme
+  /// The shadow ink of a field: ink green on light, black on dark, as cards.
+  static Color fieldShadowInk(Brightness brightness) =>
+      brightness == Brightness.dark ? Colors.black : AppColors.forestGreen;
+
+  /// The white fill of a field (U-16); a disabled one is surface.raised.
+  static Color fieldFill(Brightness brightness) =>
+      ModeColors.of(brightness).surfaceCard;
+
+  /// Input decoration theme: white box, soft shadow, no edge (U-16), on pages,
+  /// sheets and dialogs alike.
   ///
   /// surface.raised is the DISABLED fill, so a resting field must not use it.
   static InputDecorationTheme inputDecorationTheme(ColorScheme cs) {
-    // Fields take the control radius, 8 (tokens.json space.radius.control).
-    final radius = BorderRadius.circular(AppDimensions.radiusControl);
+    final radius = BorderRadius.circular(AppDimensions.radiusField);
+    final shadow = fieldShadowInk(cs.brightness);
     final resting = ButleryFieldBorder(
       borderRadius: radius,
-      borderSide: BorderSide(
-        color: cs.outline,
-        width: AppDimensions.borderWidthStandard,
-      ),
+      borderSide: BorderSide.none,
+      shadow: shadow,
     );
     final error = ButleryFieldBorder(
       borderRadius: radius,
@@ -36,6 +44,7 @@ class InputThemes {
         color: cs.error,
         width: AppDimensions.borderWidthOutlinedEdge,
       ),
+      shadow: shadow,
     );
     return InputDecorationTheme(
       // The decorator is laid out to Material's 48 dp touch target and
@@ -44,10 +53,13 @@ class InputThemes {
       fillColor: WidgetStateColor.resolveWith(
         (states) => states.contains(WidgetState.disabled)
             ? cs.surfaceContainerHighest
-            : cs.surface,
+            : fieldFill(cs.brightness),
       ),
-      // BUT-2205: a field on surface.base takes surface.raised on hover.
-      hoverColor: cs.surfaceContainerHighest,
+      // BUT-2205: a hovered field takes a fill step. In dark the field
+      // already rests on surface.raised, so it takes the step above that.
+      hoverColor: cs.brightness == Brightness.dark
+          ? ModeColors.of(cs.brightness).pressedOnRaised
+          : cs.surfaceContainerHighest,
       border: resting,
       enabledBorder: resting,
       // test/architecture/text_field_in_ring_test.dart keeps every

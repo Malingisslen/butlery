@@ -359,12 +359,12 @@ void main() {
       expect(find.byType(AccountEmailSheet), findsOneWidget);
     });
 
-    testWidgets('the × asks too', (tester) async {
+    testWidgets('Avbryt asks too', (tester) async {
       await openSheet(tester);
       await enterEmailChange(tester, '', 'ny@example.com');
       await tester.pump();
 
-      await tester.tap(find.byTooltip(l10n.commonClose));
+      await tester.tap(find.byKey(const ValueKey('accountSheet.cancel')));
       await tester.pumpAndSettle();
 
       expect(find.text(l10n.unsavedChangesTitle), findsOneWidget);

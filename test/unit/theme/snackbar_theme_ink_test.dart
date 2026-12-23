@@ -1,6 +1,6 @@
 /// The global snackbar theme is the ink snackbar (
 /// produktbeslut PQ-09 = A, 2026-09-23). It replaces the square
-/// inverseSurface snackbar of BUT-1243: the drawing has radius 8.
+/// inverseSurface snackbar of BUT-1243.
 library;
 
 import 'package:flutter/material.dart';
@@ -51,11 +51,11 @@ void main() {
         );
       });
 
-      test('radius 8, floating, no shadow', () {
+      test('radius 14, floating, no shadow', () {
         final shape = t.shape! as RoundedRectangleBorder;
         expect(
           shape.borderRadius,
-          BorderRadius.circular(AppDimensions.radiusControl),
+          BorderRadius.circular(AppDimensions.radiusSnackBar),
         );
         expect(t.behavior, SnackBarBehavior.floating);
         expect(t.elevation, 0);

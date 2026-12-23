@@ -571,7 +571,7 @@ void main() {
     );
 
     testWidgets('shows a check and the word inside the box, in text.success, '
-        'on the resting edge', (tester) async {
+        'on the resting box', (tester) async {
       await tester.pumpWidget(
         app(const StyledInput(label: 'Användarnamn', validText: 'Ledigt')),
       );
@@ -587,8 +587,8 @@ void main() {
           .widget<TextField>(find.byType(TextField))
           .decoration!;
       expect(
-        (decoration.enabledBorder! as OutlineInputBorder).borderSide.color,
-        AppTheme.lightTheme.colorScheme.outline,
+        (decoration.enabledBorder! as OutlineInputBorder).borderSide,
+        BorderSide.none,
       );
     });
 
@@ -778,7 +778,7 @@ void main() {
         return tester.widget<TextField>(find.byType(TextField)).decoration!;
       }
 
-      testWidgets('takes the theme fill: paper, raised when disabled', (
+      testWidgets('takes the theme fill: white, raised when disabled', (
         tester,
       ) async {
         final d = await pump(tester, const StyledInput(hint: 'Namn'));
@@ -786,7 +786,7 @@ void main() {
         Color fill(Set<WidgetState> states) =>
             WidgetStateProperty.resolveAs(d.fillColor!, states);
         expect(d.filled, isTrue);
-        expect(fill({}), theme.colorScheme.surface);
+        expect(fill({}), ModeColors.of(theme.brightness).surfaceCard);
         expect(
           fill({WidgetState.disabled}),
           theme.colorScheme.surfaceContainerHighest,

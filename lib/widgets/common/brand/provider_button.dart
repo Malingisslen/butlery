@@ -55,7 +55,7 @@ class ProviderButton extends StatelessWidget {
       SignInProvider.apple => AppleLogo(color: text),
     };
     return SizedBox(
-      height: AppDimensions.buttonHeight,
+      height: AppDimensions.buttonVisualHeight,
       child: TextButton(
         key: ValueKey('auth.provider.${provider.analyticsMethod}'),
         onPressed: onPressed,
@@ -65,7 +65,7 @@ class ProviderButton extends StatelessWidget {
           disabledBackgroundColor: fill,
           disabledForegroundColor: text,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
+            borderRadius: BorderRadius.circular(AppDimensions.radiusButton),
             side: edge == null ? BorderSide.none : BorderSide(color: edge),
           ),
         ),

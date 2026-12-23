@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import 'package:butlery/widgets/common/input/butlery_pickers.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/common/feedback/inline_error.dart';
@@ -48,13 +49,8 @@ class AddPantryItemSheet extends StatefulWidget {
   /// BUT-1858: the dropdown's item list for an item stored with [storedUnit].
   ///
   /// A stored unit the app does not offer is PREPENDED and stays selectable
-  /// rather than being clamped away. `DropdownButtonFormField` asserts on every
-  /// build that exactly one item matches its value, so with a FIXED item list
-  /// clamping to 'st' was the only way to keep the control both up and
-  /// populated (selecting nothing also satisfies the assert — that is what the
-  /// empty case below does — but shows a blank box) — and it leaked into storage,
-  /// because `_submit` writes the selection unconditionally. Widening the list
-  /// per item keeps the screen up *and* keeps the value. Same seam as
+  /// rather than being clamped away: a clamp to 'st' leaks into storage,
+  /// because `_submit` writes the selection unconditionally. Same seam as
   /// `RecipeFormState.mealTypeOptions`, for the same bug class; do not
   /// harmonise the two.
   ///
@@ -116,10 +112,7 @@ class _AddPantryItemSheetState extends State<AddPantryItemSheet> {
       _quantityController.text = existing.formattedQuantity;
       // BUT-1858: a non-empty stored unit is taken as-is, on or off the
       // offered list; an empty one selects nothing (see `unitOptions`).
-      // `AddPantryItemSheet.unitOptions` widens the dropdown to include it, so
-      // `DropdownButtonFormField`'s one-match assert is satisfied without the
-      // clamp to 'st' this line used to perform — a clamp that leaked into
-      // storage, because `_submit` writes the selection unconditionally.
+      // `AddPantryItemSheet.unitOptions` widens the dropdown to include it.
       //
       // Off-list units get here through a shipped path. The shopping-checkoff
       // flow (`ShoppingCheckoffPantryService.onItemCheckedOff` ->
@@ -179,13 +172,12 @@ class _AddPantryItemSheetState extends State<AddPantryItemSheet> {
 
   Future<void> _pickExpiryDate() async {
     final now = clock.now();
-    final picked = await showDatePicker(
-      context: context,
+    final picked = await showButleryDatePicker(
+      context,
+      title: context.l10n.pantryExpiryLabel,
       initialDate: _expiryDate ?? now.add(const Duration(days: 7)),
       firstDate: now.subtract(const Duration(days: 30)),
       lastDate: now.add(const Duration(days: 365 * 3)),
-      switchToInputEntryModeIcon: const ButleryIcon(ButleryIcons.pencil),
-      switchToCalendarEntryModeIcon: const ButleryIcon(ButleryIcons.calendar),
     );
     if (picked != null) {
       setState(() => _expiryDate = picked);

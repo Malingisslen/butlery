@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/widgets/common/butlery_segment_switch.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
@@ -346,9 +347,9 @@ void main() {
   });
 
   group('sheet basis control', () {
-    SegmentedButton<NutritionBasis> basisControl(WidgetTester tester) =>
-        tester.widget<SegmentedButton<NutritionBasis>>(
-          find.byType(SegmentedButton<NutritionBasis>),
+    ButlerySegmentSwitch<NutritionBasis> basisControl(WidgetTester tester) =>
+        tester.widget<ButlerySegmentSwitch<NutritionBasis>>(
+          find.byType(ButlerySegmentSwitch<NutritionBasis>),
         );
 
     testWidgets('per portion is disabled without a portion count', (
@@ -360,14 +361,11 @@ void main() {
       await pumpSection(tester, recipe: _recipe(portions: null));
       await openSheet(tester);
 
-      final segments = basisControl(tester).segments;
       expect(
-        segments
-            .singleWhere((s) => s.value == NutritionBasis.perPortion)
-            .enabled,
-        isFalse,
+        basisControl(tester).disabledValues,
+        contains(NutritionBasis.perPortion),
       );
-      expect(basisControl(tester).selected, {NutritionBasis.wholeRecipe});
+      expect(basisControl(tester).selected, NutritionBasis.wholeRecipe);
     });
 
     testWidgets('per portion is selectable when the recipe has portions', (
@@ -377,12 +375,10 @@ void main() {
       await openSheet(tester);
 
       expect(
-        basisControl(tester).segments
-            .singleWhere((s) => s.value == NutritionBasis.perPortion)
-            .enabled,
-        isTrue,
+        basisControl(tester).disabledValues,
+        isNot(contains(NutritionBasis.perPortion)),
       );
-      expect(basisControl(tester).selected, {NutritionBasis.perPortion});
+      expect(basisControl(tester).selected, NutritionBasis.perPortion);
     });
   });
 }

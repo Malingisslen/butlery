@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/base/base_action_handler.dart';
 import 'package:butlery/services/deep_link_service.dart';
 import 'package:butlery/viewmodels/collaborative_shopping_viewmodel.dart';
@@ -226,35 +227,40 @@ class CollaborativeShoppingActions extends BaseActionHandler
             style: AppTextStyles.headlineSmall,
           ),
           const SizedBox(height: AppDimensions.space12),
-          ButleryItemRow(
-            padded: false,
-            leadingIcon: ButleryIcons.link,
-            title: context.l10n.collaborativeCopyLink,
-            subtitle: context.l10n.collaborativeCopyLinkDescription,
-            onTap: () {
-              Navigator.pop(context);
-              _copyShareLink(context);
-            },
-          ),
-          ButleryItemRow(
-            padded: false,
-            leadingIcon: ButleryIcons.messageSquare,
-            title: context.l10n.collaborativeSendMessage,
-            subtitle: context.l10n.collaborativeSendMessageDescription,
-            onTap: () {
-              Navigator.pop(context);
-              _shareViaMessage(context);
-            },
-          ),
-          ButleryItemRow(
-            padded: false,
-            leadingIcon: ButleryIcons.mail,
-            title: context.l10n.collaborativeSendEmail,
-            subtitle: context.l10n.collaborativeSendEmailDescription,
-            onTap: () {
-              Navigator.pop(context);
-              _shareViaEmail(context);
-            },
+          ButlerySheetCard(
+            margin: false,
+            rows: [
+              ButleryItemRow(
+                padded: false,
+                leadingIcon: ButleryIcons.link,
+                title: context.l10n.collaborativeCopyLink,
+                subtitle: context.l10n.collaborativeCopyLinkDescription,
+                onTap: () {
+                  Navigator.pop(context);
+                  _copyShareLink(context);
+                },
+              ),
+              ButleryItemRow(
+                padded: false,
+                leadingIcon: ButleryIcons.messageSquare,
+                title: context.l10n.collaborativeSendMessage,
+                subtitle: context.l10n.collaborativeSendMessageDescription,
+                onTap: () {
+                  Navigator.pop(context);
+                  _shareViaMessage(context);
+                },
+              ),
+              ButleryItemRow(
+                padded: false,
+                leadingIcon: ButleryIcons.mail,
+                title: context.l10n.collaborativeSendEmail,
+                subtitle: context.l10n.collaborativeSendEmailDescription,
+                onTap: () {
+                  Navigator.pop(context);
+                  _shareViaEmail(context);
+                },
+              ),
+            ],
           ),
           const SizedBox(height: AppDimensions.space12),
           SizedBox(

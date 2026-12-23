@@ -23,6 +23,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/services/auth_service.dart';
@@ -523,6 +524,16 @@ void main() {
         expect(heroLabels(tester, theme.brightness), ['Börja laga']);
         final save = find.byKey(const ValueKey('test-recipe-detail-save-copy'));
         expect(save, findsOneWidget);
+        expect(
+          tester
+              .getSize(
+                find
+                    .descendant(of: save, matching: find.byType(Material))
+                    .first,
+              )
+              .height,
+          AppDimensions.buttonVisualHeight,
+        );
         expect(
           find.descendant(of: save, matching: find.text('Spara')),
           findsOneWidget,

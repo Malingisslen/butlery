@@ -26,6 +26,8 @@ class UnderlineTabs<T> extends StatelessWidget {
     this.activeBarColor,
     this.tight = false,
     this.textTabs = false,
+    this.asChoice = false,
+    this.enabledOf,
     super.key,
   });
 
@@ -46,6 +48,13 @@ class UnderlineTabs<T> extends StatelessWidget {
   /// Tabs as wide as their words, left to right, the chosen one larger with a
   /// dark bar and no hairline (Hem's shelf, HM-24).
   final bool textTabs;
+
+  /// True for a choice inside a form or sheet (U-22): a screen reader reads a
+  /// radio group rather than tabs.
+  final bool asChoice;
+
+  /// False for a tab that cannot be picked right now; all can when null.
+  final bool Function(T value)? enabledOf;
 
   static const double _bar = 2.5;
   static const double _tabPadding = AppDimensions.space24;
@@ -83,7 +92,7 @@ class UnderlineTabs<T> extends StatelessWidget {
         // A tab list, so a screen reader announces the tabs as a group
         // rather than as loose buttons.
         Widget tabBar(Widget child) => Semantics(
-          role: SemanticsRole.tabBar,
+          role: asChoice ? SemanticsRole.radioGroup : SemanticsRole.tabBar,
           container: true,
           explicitChildNodes: true,
           child: child,
@@ -155,12 +164,13 @@ class UnderlineTabs<T> extends StatelessWidget {
     bool wrap = true,
   }) {
     final isSelected = value == selected;
+    final enabled = enabledOf?.call(value) ?? true;
     final tab = ButleryControlFocus(
       enforceMinSize: !tight,
       child: PressFill(
         surface: PressSurface.base,
         child: InkWell(
-          onTap: () => onChanged(value),
+          onTap: enabled ? () => onChanged(value) : null,
           child: ConstrainedBox(
             constraints: BoxConstraints(
               minHeight: tight
@@ -210,7 +220,9 @@ class UnderlineTabs<T> extends StatelessWidget {
                                       ? AppTextStyles.labelLarge
                                       : AppTextStyles.labelMedium))
                             .copyWith(
-                              color: isSelected
+                              color: !enabled
+                                  ? AppModeColors.textDisabled(cs.brightness)
+                                  : isSelected
                                   ? cs.onSurface
                                   : cs.onSurfaceVariant,
                             ),
@@ -222,6 +234,17 @@ class UnderlineTabs<T> extends StatelessWidget {
         ),
       ),
     );
+    if (asChoice) {
+      return Semantics(
+        container: true,
+        button: true,
+        inMutuallyExclusiveGroup: true,
+        checked: isSelected,
+        enabled: enabled,
+        label: labelOf(value),
+        child: tab,
+      );
+    }
     if (tight) {
       return ButleryMinSizeSemantics(
         role: SemanticsRole.tab,

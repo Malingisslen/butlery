@@ -133,7 +133,6 @@ class CommentItemWidgets {
       children: [
         ButlerySheetHeader(
           title: context.l10n.socialLikesHeader(likeCount),
-          closeLabel: context.l10n.commonClose,
         ),
         const SizedBox(height: AppDimensions.space8),
         const ButleryDivider(),

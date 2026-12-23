@@ -6,6 +6,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/utils/distinct_initials.dart';
@@ -311,18 +312,23 @@ class _EatersSheet extends StatelessWidget {
                       end: AppDimensions.minTouchTarget + AppDimensions.space8,
                     ),
                     children: [
-                      ButleryItemRow(
-                        padded: false,
-                        title: l10n.menuEatersCount,
-                        subtitle: countNote,
-                        trailing: MealBoxStepper(
-                          value: eaters,
-                          min: kMinEaterCount,
-                          max: kMaxEaterCount,
-                          fewerLabel: l10n.a11yEatersFewer,
-                          moreLabel: l10n.a11yEatersMore,
-                          onChanged: state.setEaters,
-                        ),
+                      ButlerySheetCard(
+                        margin: false,
+                        rows: [
+                          ButleryItemRow(
+                            padded: false,
+                            title: l10n.menuEatersCount,
+                            subtitle: countNote,
+                            trailing: MealBoxStepper(
+                              value: eaters,
+                              min: kMinEaterCount,
+                              max: kMaxEaterCount,
+                              fewerLabel: l10n.a11yEatersFewer,
+                              moreLabel: l10n.a11yEatersMore,
+                              onChanged: state.setEaters,
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: AppDimensions.space8),
                       SectionHeading(l10n.menuEatersHousehold),
