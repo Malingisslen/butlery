@@ -350,6 +350,35 @@ void main() {
       ]);
     });
 
+    test('exactly as many tags as the rule takes are written', () async {
+      await repo().setPersonalTags('anna_r1', [
+        for (var i = 0; i < InvitedMineWrite.maxPersonalTags; i++)
+          RecipePersonalTag.manual(tagId: '$i', name: '$i'),
+      ]);
+
+      expect(
+        (await mine())['personalTagIds'],
+        hasLength(InvitedMineWrite.maxPersonalTags),
+      );
+    });
+
+    test('only the signed-in user\'s own invited copy may be read', () async {
+      final copyOfRecipe = invitedRecipeFrom('anna_r1', _copy('r1'));
+
+      expect(
+        await repo().validateReadPermission('bob', 'anna_r1', copyOfRecipe),
+        isTrue,
+      );
+      expect(
+        await repo().validateReadPermission('cia', 'anna_r1', copyOfRecipe),
+        isFalse,
+      );
+      expect(
+        await repo().validateReadPermission('bob', 'anna_r1', null),
+        isFalse,
+      );
+    });
+
     test('more tags than the rule takes are refused before they queue', () {
       final many = [
         for (var i = 0; i <= InvitedMineWrite.maxPersonalTags; i++)
