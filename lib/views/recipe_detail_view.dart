@@ -549,8 +549,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                       title: recipe.title,
                       category: recipe.mealType.trim(),
                       hasPhoto: recipe.imageUrls.isNotEmpty,
-                      hasCamera:
-                          recipe.imageUrls.isNotEmpty && _canAddPhoto(recipe),
+                      hasCamera: _canAddPhoto(recipe),
                     ),
                     floating: false,
                     pinned: true,
@@ -619,8 +618,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                                 ),
                               ),
                             ),
-                      camera:
-                          recipe.imageUrls.isNotEmpty && _canAddPhoto(recipe)
+                      camera: _canAddPhoto(recipe)
                           ? RecipeHeroButton(
                               icon: ButleryIcons.camera,
                               tooltip: context.l10n.recipeAddPhoto,
@@ -1083,8 +1081,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
     );
   }
 
-  // Only the owner edits the recipe, so only the owner is offered the chip
-  // that leads to the editor's photo.
+  // Only the owner edits the recipe, so only the owner is offered the camera.
   bool _canAddPhoto(Recipe recipe) =>
       !widget.readOnly &&
       recipeMenuRole(
