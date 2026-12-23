@@ -7,6 +7,7 @@
 /// recipe library, the user's settings and analytics.
 library;
 
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -15,6 +16,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
+import 'package:butlery/models/menu/recurring_day_rule.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
@@ -39,6 +42,13 @@ import '../../../test_support/base_unit_test.dart';
 class _Analytics extends Fake implements AnalyticsService {
   final MockMenuEventsTracker _menu = MockMenuEventsTracker();
 
+  /// Holds a run open so it can be cancelled.
+  Completer<void>? hold;
+
+  @override
+  Future<void> logMenuGenerationStarted({int? promptLength}) =>
+      hold?.future ?? Future<void>.value();
+
   @override
   MenuEventsTracker get menu => _menu;
 
@@ -49,28 +59,37 @@ class _Analytics extends Fake implements AnalyticsService {
   }
 }
 
-Recipe _dinner(String id, {required TriState nuts, required TriState meat}) =>
-    RecipeBuilder()
-        .withId(id)
-        .withTitle(id)
-        .withMealType('Middag')
-        .withTagResult(
-          TagResult(
-            tags: const {},
-            allergenStatus: {'nötter': nuts},
-            dietaryStatus: {'vegetarisk': meat},
-            coverage: 1.0,
-            generatedAt: DateTime(2026, 10, 1),
-            generatorVersion: kTagGeneratorVersion,
-          ),
-        )
-        .build();
+Recipe _dinner(
+  String id, {
+  required TriState nuts,
+  required TriState meat,
+  Set<String> tags = const {},
+  String mealType = 'Middag',
+}) => RecipeBuilder()
+    .withId(id)
+    .withTitle(id)
+    .withMealType(mealType)
+    .withTagResult(
+      TagResult(
+        tags: tags,
+        allergenStatus: {'nötter': nuts},
+        dietaryStatus: {'vegetarisk': meat},
+        coverage: 1.0,
+        generatedAt: DateTime(2026, 10, 1),
+        generatorVersion: kTagGeneratorVersion,
+      ),
+    )
+    .build();
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late MenuService menuService;
   late MenuViewModel vm;
+  late List<RecurringDayRule> rules;
+  late MockUserService users;
+  late _Analytics analytics;
+  late void Function(List<Recipe> all) stock;
 
   // Nothing here is vegetarian, so a vegetarian wish matches nothing.
   final safe = [
@@ -81,6 +100,13 @@ void main() {
     for (var i = 0; i < 6; i++)
       _dinner('nut$i', nuts: TriState.contains, meat: TriState.contains),
   ];
+
+  final pasta = _dinner(
+    'pasta',
+    nuts: TriState.contains,
+    meat: TriState.contains,
+    tags: const {'pasta-dish'},
+  );
 
   setUpAll(() async {
     await BaseUnitTest.setupUnit();
@@ -95,25 +121,28 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    final recipes = MockFactory.createUnifiedRecipeService()
-      ..setRecipeState(
-        recipes: [...safe, ...nutty],
-        currentUserId: 'u1',
-        currentUserDisplayName: 'T',
-        isInitialized: true,
-        isLoading: false,
-        error: null,
-      );
-    final users = MockUserService();
+    rules = const [];
+    final recipes = MockFactory.createUnifiedRecipeService();
+    stock = (all) => recipes.setRecipeState(
+      recipes: all,
+      currentUserId: 'u1',
+      currentUserDisplayName: 'T',
+      isInitialized: true,
+      isLoading: false,
+      error: null,
+    );
+    stock([...safe, ...nutty, pasta]);
+    users = MockUserService();
     stubOwnPreferences(
       users,
       const UserAllergenPreferences(trackedAllergens: {}, trackedDietary: {}),
     );
     when(() => users.attributionDisplayName).thenReturn('T');
-    final analytics = _Analytics();
+    analytics = _Analytics();
     menuService = MenuService(
       lexiconProvider: const CodeLexiconProvider(),
       random: Random(7),
+      recurringRules: () => rules,
     );
     TestServiceLocator.registerMock<UserService>(users);
     TestServiceLocator.registerMock<UnifiedRecipeService>(recipes);
@@ -166,6 +195,203 @@ void main() {
       final ids = [for (final l in vm.menu.values) ...l.map((r) => r.id)];
       expect(ids, hasLength(5));
       expect(ids, everyElement(startsWith('safe')));
+    });
+  });
+
+  group('a wish nothing matches is explained (BUT-2553)', () {
+    test('"3 vegetariska middagar" says that no recipe matches', () async {
+      final end = await vm.generateMenu('3 vegetariska middagar');
+      expect(end, MenuGenerationEnd.completed);
+      expect(vm.hasMenu, isFalse);
+      expect(vm.noMatchOutcome, isNotNull);
+      expect(vm.partialOutcome, isNull);
+    });
+
+    test('a meal with no dishes is named beside the one that got '
+        'some', () async {
+      await vm.generateMenu('3 middagar, 2 vegetariska luncher');
+      expect(vm.hasMenu, isTrue);
+      expect(vm.noMatchOutcome, isNull);
+      final partial = vm.partialOutcome!;
+      expect((partial.found, partial.requested), (3, 5));
+      final lunch = partial.missing.single;
+      expect(lunch.mealType, 'lunch');
+      expect((lunch.found, lunch.requested), (0, 2));
+    });
+
+    test('a fixed day does not count as what was wished for', () async {
+      rules = const [
+        RecurringDayRule(
+          day: DayOfWeek.mon,
+          meal: MealSlot.middag,
+          text: 'Pasta',
+        ),
+      ];
+      await vm.generateMenu('3 vegetariska middagar');
+      expect(
+        vm.menu.values.expand((d) => d).map((r) => r.id),
+        ['pasta'],
+        reason: 'premise: only the fixed day got a dish',
+      );
+      final partial = vm.partialOutcome!;
+      expect((partial.found, partial.requested), (0, 3));
+    });
+
+    test('a cancelled run gives the fixed day back its place outside the '
+        'count', () async {
+      rules = const [
+        RecurringDayRule(
+          day: DayOfWeek.mon,
+          meal: MealSlot.middag,
+          text: 'Pasta',
+        ),
+      ];
+      await vm.generateMenu('3 vegetariska middagar');
+
+      analytics.hold = Completer<void>();
+      final run = vm.generateMenu('2 middagar');
+      await pumpEventQueue();
+      vm.cancelGeneration();
+      analytics.hold!.complete();
+      expect(await run, MenuGenerationEnd.cancelled);
+
+      final partial = vm.partialOutcome!;
+      expect((partial.found, partial.requested), (0, 3));
+    });
+
+    test('"3 middagar, gärna vegetariskt" gives three dishes', () async {
+      await vm.generateMenu('3 middagar, gärna vegetariskt');
+      expect(vm.menu.values.expand((d) => d), hasLength(3));
+      expect(vm.partialOutcome, isNull);
+      expect(vm.unmetSoftWishCount, 1);
+    });
+  });
+
+  test('a fixed day that a re-roll brings in is not counted as wished for '
+      '(BUT-2553)', () async {
+    stock([
+      _dinner('veg', nuts: TriState.free, meat: TriState.free),
+      pasta,
+    ]);
+    await vm.generateMenu('3 vegetariska middagar');
+    rules = const [
+      RecurringDayRule(
+        day: DayOfWeek.mon,
+        meal: MealSlot.middag,
+        text: 'Pasta',
+      ),
+    ];
+
+    await vm.regenerateSection('middag');
+
+    expect(
+      vm.menu['middag']!.map((r) => r.id),
+      unorderedEquals(['pasta', 'veg']),
+      reason: 'premise',
+    );
+    final partial = vm.partialOutcome!;
+    expect((partial.found, partial.requested), (1, 3));
+  });
+
+  group('a re-roll that finds nothing (BUT-2553)', () {
+    void avoidNuts() => stubOwnPreferences(
+      users,
+      const UserAllergenPreferences(
+        trackedAllergens: {'nötter'},
+        trackedDietary: {},
+      ),
+    );
+    Iterable<String> shown() =>
+        vm.menu.values.expand((d) => d).map((r) => r.id);
+    final vegNut = _dinner(
+      'veg-nut',
+      nuts: TriState.contains,
+      meat: TriState.free,
+    );
+    Recipe turned(TriState meat) =>
+        _dinner('turned', nuts: TriState.free, meat: meat);
+
+    test('leaves no dish an allergy added since keeps out, and says that no '
+        'recipe matches', () async {
+      stock(nutty);
+      await vm.generateMenu('3 middagar');
+      expect(shown(), hasLength(3), reason: 'premise');
+
+      avoidNuts();
+      expect(await vm.regenerateSection('middag'), 3);
+
+      expect(vm.hasMenu, isFalse);
+      expect(vm.noMatchOutcome, isNotNull);
+      expect(vm.hasError, isFalse, reason: 'nothing matched is no failure');
+    });
+
+    test('keeps the dishes that still pass and names what is '
+        'missing', () async {
+      stock([vegNut, turned(TriState.free)]);
+      await vm.generateMenu('2 vegetariska middagar');
+      expect(shown().toSet(), {'veg-nut', 'turned'}, reason: 'premise');
+
+      // Neither can be drawn again: one has nuts, the other is no longer
+      // vegetarian.
+      stock([vegNut, turned(TriState.contains)]);
+      avoidNuts();
+      expect(await vm.regenerateSection('middag'), 1);
+
+      expect(shown(), ['turned']);
+      expect(vm.noMatchOutcome, isNull);
+      final partial = vm.partialOutcome!;
+      expect((partial.found, partial.requested), (1, 2));
+    });
+
+    test('changes nothing when every dish still passes', () async {
+      stock([turned(TriState.free)]);
+      await vm.generateMenu('1 vegetarisk middag');
+      stock([turned(TriState.contains)]);
+      expect(await vm.regenerateSection('middag'), 0);
+      expect(shown(), ['turned']);
+      expect(vm.hasError, isFalse);
+    });
+
+    test('takes off a dish the wish itself was to keep out', () async {
+      Recipe dish(TriState nuts) =>
+          _dinner('changed', nuts: nuts, meat: TriState.free);
+      stock([dish(TriState.free)]);
+      await vm.generateMenu('1 middag, nötfritt');
+      expect(shown(), ['changed'], reason: 'premise');
+      stock([dish(TriState.contains)]);
+      expect(await vm.regenerateSection('middag'), 1);
+      expect(vm.hasMenu, isFalse);
+    });
+
+    test('takes away only the meal it emptied', () async {
+      stock([
+        _dinner('dinner', nuts: TriState.free, meat: TriState.contains),
+        _dinner(
+          'lunch',
+          nuts: TriState.contains,
+          meat: TriState.contains,
+          mealType: 'Lunch',
+        ),
+      ]);
+      await vm.generateMenu('1 middag, 1 lunch');
+      expect(shown().toSet(), {'dinner', 'lunch'}, reason: 'premise');
+
+      avoidNuts();
+      expect(await vm.regenerateSection('lunch'), 1);
+
+      expect(vm.menu.keys, ['middag']);
+      expect(shown(), ['dinner']);
+      expect(vm.noMatchOutcome, isNull);
+    });
+
+    test('a failure is an error and leaves the section', () async {
+      stock(nutty);
+      await vm.generateMenu('3 middagar');
+      final before = shown().toList();
+      when(() => users.currentUserProfile).thenThrow(StateError('offline'));
+      expect(await vm.regenerateSection('middag'), isNull);
+      expect(vm.hasError, isTrue);
+      expect(shown(), before);
     });
   });
 }

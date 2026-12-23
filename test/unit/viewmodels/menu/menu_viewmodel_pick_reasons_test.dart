@@ -34,6 +34,8 @@ class _FakeMenuService extends Fake implements MenuService {
   Map<String, List<Recipe>> next = const {};
   @override
   int? lastSoftFallbackCount = 0;
+  @override
+  Set<String>? lastRuleDishIds = const {};
   int softFallbacks = 0;
 
   @override

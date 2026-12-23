@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
 import 'package:butlery/models/menu/recurring_day_rule.dart';
@@ -36,6 +38,7 @@ import '../../../infrastructure/factories/mock_factory.dart';
 import '../../../infrastructure/helpers/own_preferences_stub.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../test_support/base_unit_test.dart';
+import '../../../test_support/week_wish_fixtures.dart';
 
 class _MockService extends Mock implements RealtimeMenuService {}
 
@@ -511,6 +514,93 @@ void main() {
               ).captured.single
               as List<Recipe>;
       expect(written.map((r) => r.id), ['pie']);
+    });
+
+    group('a regenerate that finds nothing', () {
+      void findNothing() {
+        when(
+          () => menuService.generateMenuFromPrompt(
+            any(),
+            any(),
+            recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
+            scoringContext: any(named: 'scoringContext'),
+          ),
+        ).thenAnswer((_) async => {});
+      }
+
+      test('writes nothing to the shared menu while the dishes pass', () async {
+        findNothing();
+        await openLive();
+
+        expect(await vm.regenerateSection('Middag'), 0);
+
+        expect(vm.menu['Middag'], [soup]);
+        verifyNever(
+          () => service.updateWholeCategory(
+            resourceId: any(named: 'resourceId'),
+            categoryName: any(named: 'categoryName'),
+            recipes: any(named: 'recipes'),
+          ),
+        );
+      });
+
+      test('removes nothing for the viewer\'s own earlier wish', () async {
+        when(
+          () => menuService.parsePrompt(any()),
+        ).thenAnswer((_) async => null);
+        when(
+          () => menuService.loadLexicon(),
+        ).thenAnswer((_) => const CodeLexiconProvider().load());
+        await vm.generateMenu('utan nötter, vegetariskt, max 20 min');
+        expect(vm.lastPrompt, isNotEmpty, reason: 'premise');
+        findNothing();
+        // Another member's dish: it has meat and nuts and takes an hour.
+        final theirs = wishRecipe(
+          'theirs',
+          nuts: TriState.contains,
+          vegetarian: TriState.contains,
+          minutes: 60,
+        );
+        await vm.startLiveMenu('m1');
+        realtime.deliver({
+          'Middag': [theirs],
+        });
+
+        expect(await vm.regenerateSection('Middag'), 0);
+
+        expect(vm.menu['Middag'], [theirs]);
+        verifyNever(
+          () => service.updateWholeCategory(
+            resourceId: any(named: 'resourceId'),
+            categoryName: any(named: 'categoryName'),
+            recipes: any(named: 'recipes'),
+          ),
+        );
+      });
+
+      test('writes the dishes that still pass when one does not', () async {
+        findNothing();
+        // Unlabelled dishes are kept out by any tracked allergen here.
+        stubOwnPreferences(
+          users,
+          const UserAllergenPreferences(
+            trackedAllergens: {'nötter'},
+            trackedDietary: {},
+            includeUnknownInMenu: false,
+          ),
+        );
+        await openLive();
+
+        expect(await vm.regenerateSection('Middag'), 1);
+
+        verify(
+          () => service.updateWholeCategory(
+            resourceId: 'm1',
+            categoryName: 'Middag',
+            recipes: [],
+          ),
+        ).called(1);
+      });
     });
 
     test('regenerate leaves the user\'s saved weekly rules out of a shared '
