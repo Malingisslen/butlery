@@ -336,9 +336,15 @@ class ProfileDialogs {
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
                 hintText: l10n.profileDeleteReasonHint,
-                helperText: l10n.profileDeleteReasonHelp,
-                helperMaxLines: 3,
               ),
+            ),
+          ),
+          // Not the field's helperText: that shares its row with the counter,
+          // too narrow on a small phone for the sentence.
+          Text(
+            l10n.profileDeleteReasonHelp,
+            style: AppTextStyles.bodySmall.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
         ],

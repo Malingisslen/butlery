@@ -155,7 +155,6 @@ class _OnboardingImportContentState extends State<_OnboardingImportContent> {
                         ? () => _handleImport(viewModel)
                         : null,
                     isExpanded: true,
-                    square: true,
                   ),
                 ],
               ],

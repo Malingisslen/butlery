@@ -268,6 +268,32 @@ void main() {
     });
   });
 
+  for (final width in [320.0, 360.0]) {
+    testWidgets('the reason help takes the whole width at $width wide', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 800);
+      addTearDown(tester.view.reset);
+      await _setUp([]);
+      await tester.pumpWidget(_host());
+      await tester.tap(find.text('delete'));
+      await tester.pumpAndSettle();
+
+      final help = find.textContaining('därför frågar vi före');
+      expect(
+        tester.getSize(help).width,
+        greaterThan(
+          tester
+                  .getSize(find.byKey(const ValueKey('accountDeletion.reason')))
+                  .width *
+              0.9,
+        ),
+      );
+      expect(tester.widget<Text>(help).maxLines, isNull);
+    });
+  }
+
   testWidgets('the waiting state cannot be cancelled and is no spinner', (
     tester,
   ) async {
