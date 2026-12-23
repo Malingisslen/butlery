@@ -21,8 +21,9 @@ void main() {
     Widget? photo,
     Widget? camera,
     double textScale = 1,
+    Size size = const Size(320, 1600),
   }) async {
-    tester.view.physicalSize = const Size(320, 1600);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -41,6 +42,7 @@ void main() {
                   title: title,
                   category: 'Middag',
                   hasCamera: camera != null,
+                  hasPhoto: photo != null,
                 );
                 return Scaffold(
                   body: CustomScrollView(
@@ -73,6 +75,24 @@ void main() {
     of: find.byType(RecipeHeroHeader),
     matching: find.text(text),
   );
+
+  testWidgets('on a tablet only a photo makes the head a share of the screen', (
+    tester,
+  ) async {
+    const tablet = Size(1000, 2000);
+    await pump(tester, size: tablet);
+    expect(height, 200);
+
+    await pump(
+      tester,
+      size: tablet,
+      photo: const ColoredBox(color: Colors.grey),
+    );
+    expect(height, 600);
+
+    await pump(tester, photo: const ColoredBox(color: Colors.grey));
+    expect(height, 200);
+  });
 
   testWidgets('without a photo the category and title stand in paper on the '
       'dark area', (tester) async {
