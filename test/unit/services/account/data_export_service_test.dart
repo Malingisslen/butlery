@@ -1763,6 +1763,8 @@ void main() {
           'household_allergen_shares',
           // P5-U27b: no suggestion is seeded.
           'recipe_suggestions',
+          'invited_recipes',
+          'recipe_invitations_sent',
         ]) {
           final section = data[key] as Map<String, dynamic>;
           expect(
@@ -1775,6 +1777,8 @@ void main() {
         expect(data['group_weekly_menu_plans']['total_count'], 0);
         expect(data['ingredient_suggestions']['total_count'], 0);
         expect(data['recipe_suggestions']['total_count'], 0);
+        expect(data['invited_recipes']['total_count'], 0);
+        expect(data['recipe_invitations_sent']['total_count'], 0);
       });
     });
 

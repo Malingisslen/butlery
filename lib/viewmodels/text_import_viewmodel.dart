@@ -184,7 +184,7 @@ class TextImportViewModel extends ImportBaseViewModel
       final result = earlier != null && earlier.text == text
           ? earlier.batch
           : await importManager
-                .autoParseMulti(text, aiWhenNoIngredients: !textIsFromPhoto)
+                .autoParseMulti(text, aiWhenFewIngredients: !textIsFromPhoto)
                 .timeout(
                   const Duration(seconds: 60),
                   onTimeout: () =>

@@ -401,6 +401,10 @@ class ExportPaginationHelper {
     // are shown. They live 7 days, so 200 is far above a week's use.
     'recipe_suggestions_made': 200,
     'recipe_suggestions_received': 200,
+    // A person holds at most 100 invited recipes; sent invitations have one
+    // row per recipe with somebody invited.
+    'invited_recipes': 200,
+    'recipe_invitations_sent': 500,
     // BUT-1701: reads that rode the repository's own default cap with no
     // truncation signal. Pinned at those defaults, so declaring them adds the
     // probe without shrinking anyone's export.

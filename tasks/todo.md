@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-23): inbjudan till recept, del 1 servern
+
+Se `tasks/recipe-invitations-server-plan.md`.
+
 # Aktiv plan (2026-12-23): BUT-2559 och BUT-2528 prisklasser och taggnamn
 
 Se `tasks/but-2559-2528-plan.md`.
@@ -17,6 +21,9 @@ Se `tasks/but-2648-plan.md`.
 # Aktiv plan (2026-12-22): BUT-2643 och BUT-2642 delning av listor och recept <!-- claim-lint:ok ticket ids, not a count -->
 
 Se `tasks/but-2643-sharing-plan.md`.
+# Aktiv plan (2026-12-22): BUT-2647 lagat utan foto i vänners flöde
+
+Se `tasks/but-2647-plan.md`.
 
 # Aktiv plan (2026-12-22): BUT-2553, BUT-2554 och BUT-2560 önskemål som gav tom meny eller krasch <!-- claim-lint:ok ticket ids, not a count -->
 

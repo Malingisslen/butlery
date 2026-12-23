@@ -9008,6 +9008,24 @@ SUPERSEDES, in the BUT-2642 entry of 2026-12-22, "Who can read it", "Not done" a
 - "Innehåller …", "Ej kontrollerat: …" and "Blir … om du väljer …" are shown under the same conditions
   as before. The picture shows a red row only; the note's place without one is a default taken.
 
+## BUT-2660 — recipe invitations, the server half (2026-12-23)
+
+Malin approved the sketch 2026-12-23. The app has no screen for it yet.
+
+**A copy is the access.** The invited person reads `users/{uid}/invited_recipes/{ownerId}_{recipeId}`, which only the server writes, apart from the holder's own `mine`. The owner's recipe document gets no `memberPermissions` key and no other change, because a member can still read that document whole (BUT-2651). `buildInvitedCore` cuts the content: what `buildMemberCore` gives, without ratings (with one rater the average is the owner's rating) and without a photo scan's pictures, plus the owner's added and removed tags. A tag that names an allergen or a diet is left out, so a judgement travels only as a correction, where `CorrectionTrust` decides what it counts for.
+
+**How it ends.** `endSeat` is the one place. Withdrawn, unfriended or recipe deleted for good: the invited person gets an ordinary private recipe with their own additions, and a notice. A block, any open report on the recipe, a report decided `content_removed`, or the owner's erasure: no recipe left behind. A block says nothing, since a notice would reveal it. Leaving keeps nothing, and the app is to offer a copy first. The kept recipe names neither the owner nor their uid, since no erasure would reach it; it has `invitedFromId`, the recipe id. A photo whose copying fails twice is left out for the same reason, unlike a saved copy (BUT-2618), which keeps the old link. Taking back one person by name leaves a waiting group row alone and says nothing about it.
+
+**Unblocking restores nothing.** `holdSharesOnBlock` brings a held share back; an invitation has to be sent again. The copy is gone, and keeping it in reserve would keep the other person's content across a block.
+
+**A report blocks a kept copy.** Anyone who knows a recipe id can file one, so a report can cost an invited person the copy. The other way round the owner could hand out copies of a reported recipe by withdrawing.
+
+**A group invitation is a number to the owner** (Malin, card "Bara antalet"). The rows it writes have no `fromUserId`, so the rules give the owner no way to list them; the answer and `recipe_invite_members` hold the count. Minors the owner is not a friend of, blocks and an earlier no are left out without a word. An owner who knows the group well can narrow a low number down.
+
+**Art. 15** (default taken, awaiting Malin, except the number). `invited_recipes`: title, recipe id, the owner's uid and name, the date and `mine`; not the content, which is the owner's and readable in the app. `recipe_invitations_sent`: who accepted, when and through which group, and the numbers. Register row 36.
+
+**Erasure.** `recipe_invite_seats` and `recipe_invitations_owned` run before tier 1 and first in `onUserDeleted`, so no trigger the erasure fires finds a seat to turn into a recipe; each has a probe leg.
+
 ### The recipe search reads what is meant, and says when it widens (BUT-2628, Malin 2026-12-23)
 
 Malin: "ja, och tänk mycket vidare så att så många saker som kan tänkas skrivas får matchningar som

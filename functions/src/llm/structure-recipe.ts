@@ -34,6 +34,7 @@ import {
   type GeminiRequest,
   type GeminiResponse,
 } from "./gemini-sdk";
+import { keepWhatTextSays } from "./post-answer-guard";
 import { getPromptsConfig } from "./prompts-config";
 import { resolvePromptBucket } from "../shared/prompt-ab-bucket";
 import { withRateLimit } from "../middleware/rate_limiter";
@@ -476,8 +477,12 @@ export async function runStructureRecipe(
       };
     }
 
-    const recipe = parseRecipeResponse(content, promptVersion);
-    if (!recipe) {
+    const parsedRecipe = parseRecipeResponse(content, promptVersion);
+    const recipe =
+      parsedRecipe && mode === "post"
+        ? keepWhatTextSays(parsedRecipe, cleanText)
+        : parsedRecipe;
+    if (!parsedRecipe || !recipe) {
       logger.error("[structureRecipe] Failed to parse response", {
         contentLength: content.length,
       });
@@ -501,7 +506,11 @@ export async function runStructureRecipe(
       cost: actualCost,
     });
 
-    emitTiming(true, { ingredientCount: recipe.ingredients.length, ...tokenExtras });
+    emitTiming(true, {
+      ingredientCount: recipe.ingredients.length,
+      droppedStepCount: parsedRecipe.instructions.length - recipe.instructions.length,
+      ...tokenExtras,
+    });
     return {
       success: true,
       recipe,

@@ -5,8 +5,6 @@
 // recipe_detail_tablet_content.dart.
 
 import 'package:butlery/widgets/common/butlery_expanded_hit_area.dart';
-import 'package:butlery/widgets/recipe/recipe_add_photo_row.dart';
-import 'package:butlery/widgets/recipe/recipe_hero_photo_flow.dart';
 import 'package:butlery/core/utils/external_link.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:flutter/material.dart';
@@ -120,14 +118,8 @@ abstract final class RecipeDetailSharedWidgets {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (recipe.imageUrls.isEmpty && canAddPhoto) ...[
-            RecipeAddPhotoRow(
-              onPressed: () => RecipeHeroPhotoFlow.run(context),
-            ),
-            const SizedBox(height: AppDimensions.space16),
-          ] else
-            // Room for the facts' touch reach.
-            const SizedBox(height: AppDimensions.space8),
+          // Room for the facts' touch reach.
+          const SizedBox(height: AppDimensions.space8),
           ButleryExpandedHitArea(
             reach: metadataReach,
             child: RecipeDetailMetadata(

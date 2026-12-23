@@ -22,7 +22,10 @@ const { isNotRecipeResponse, extractionSystemPrompt, postSystemPrompt } = __test
 process.env.GOOGLE_CLOUD_PROJECT = "structure-recipe-empty-test";
 
 /** The answer and the request when the AI finds ingredients and no steps. */
-async function readWithoutSteps(mode: StructureRecipeRequest["mode"]) {
+async function readWithoutSteps(
+  mode: StructureRecipeRequest["mode"],
+  instructions: string[] = []
+) {
   stubGeminiAuth(getGeminiClient());
   let answer: Awaited<ReturnType<typeof runStructureRecipe>> | undefined;
   const sent = await captureRequests(
@@ -45,7 +48,7 @@ async function readWithoutSteps(mode: StructureRecipeRequest["mode"]) {
                     text: JSON.stringify({
                       title: "Kladdkaka",
                       ingredients: [{ amount: 2, unit: "st", name: "ägg" }],
-                      instructions: [],
+                      instructions,
                     }),
                   },
                 ],
@@ -182,6 +185,17 @@ const cases: UnitCase[] = [
         assertEqual(other.answer?.success, false, `${mode} refuses`);
         assertEqual(other.request.includes(rules), false, `${mode} has no post rules`);
       }
+    },
+  },
+  {
+    name: "BUT-2609: steps the text lacks are dropped in post mode only",
+    fn: async () => {
+      const invented = ["Smält smöret och vispa ner äggen."];
+      const post = await readWithoutSteps("post", invented);
+      assertEqual(post.answer?.success, true, "post succeeds");
+      assertEqual(post.answer?.recipe?.instructions.length, 0, "post drops them");
+      const page = await readWithoutSteps("extract", invented);
+      assertEqual(page.answer?.recipe?.instructions.length, 1, "extract keeps them");
     },
   },
 ];

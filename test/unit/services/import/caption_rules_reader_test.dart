@@ -269,4 +269,147 @@ Jag heter Anna och lagar mat för hela familjen varje vecka.
     );
     expect(recipe?.ingredients.join(' ').toLowerCase(), contains('milk'));
   });
+
+  group('a list in a post with no heading over it', () {
+    test('keeps the rows without an amount, whatever stands in them', () async {
+      final recipe = await read('''Krämig vardagspasta
+
+200 g ost, i bitar
+2 st vitlöksklyftor
+1 färsk chili (går att byta mot chiliflakes)
+Bladspenat, färsk eller fryst (tinad & urkramad på vatten)
+Kryddor (jag hade paprikapulver, senapspulver och lite salt)
+Salt, gärna flingsalt
+Svartpeppar
+Lite curry
+
+Stek osten gyllene i smör i en stekpanna. Smaka av med salt.''');
+      final rows = recipe!.ingredients;
+      expect(rows, hasLength(8));
+      expect(rows[2], contains('chili'));
+      expect(rows[3], startsWith('bladspenat'));
+      expect(rows[4], contains('senapspulver'));
+      expect(rows.last, 'lite curry');
+      expect(recipe.instructions, hasLength(1));
+    });
+
+    test('ends where the steps begin in the same paragraph', () async {
+      final recipe = await read(
+        'Pannkakor\n\n3 dl mjöl\n6 dl mjölk\n3 ägg\n'
+        '1. Vispa ihop mjöl och mjölk.\n2. Rör ner äggen och stek i smör.',
+      );
+      expect(recipe?.ingredients, ['3 dl mjöl', '6 dl mjölk', '3 ägg']);
+      expect(recipe?.instructions, hasLength(2));
+    });
+
+    test('times, yields and short steps in it are no rows', () async {
+      final recipe = await read(
+        'Pannkakor\n\nTid: 30 min\n3 dl mjöl\n6 dl mjölk\n3 ägg\nTid: 30 min\n'
+        '4 portioner\nBlanda allt\nStek i smör i en panna.',
+      );
+      expect(recipe?.ingredients, ['3 dl mjöl', '6 dl mjölk', '3 ägg']);
+    });
+
+    test('a food written only in a step is still a row', () async {
+      final recipe = await read(
+        'Pasta\n\n400 g pasta\n2 dl grädde\n1 gul lök\n\n'
+        'Koka pastan och fräs löken.\nToppa med 50 g parmesan.\n'
+        'Ringla över 1 msk sesamolja.',
+      );
+      expect(recipe!.ingredients.join(' '), contains('parmesan'));
+      expect(recipe.ingredients.join(' '), contains('sesamolja'));
+    });
+
+    test('talk in the same paragraph is no row', () async {
+      final recipe = await read(
+        'Kaka\n\n3 dl mjöl\n6 dl mjölk\n3 ägg\nSedan in i ugnen\n'
+        'Vispa ihop smeten och grädda den.',
+      );
+      expect(recipe?.ingredients, ['3 dl mjöl', '6 dl mjölk', '3 ägg']);
+    });
+
+    test('cooking water kept back in a step is no row', () async {
+      final recipe = await read(
+        'Räkpasta\nIngredienser:\n400 g pasta\n500 g räkor\n2 dl grädde\n\n'
+        'Gör så här:\n- Koka pastan enligt förpackningen. Spara 1 dl '
+        'pastavatten och häll av resten.\n- Stek räkorna och häll i grädden.',
+      );
+      expect(recipe?.ingredients, [
+        '400 g pasta',
+        '500 g räkor',
+        '2 dl grädde',
+      ]);
+    });
+  });
+
+  test('a weight in parentheses stays with its row, the talk around the recipe '
+      'does not', () async {
+    final recipe = await read('''Paj med spenat
+
+Den här pajen bakade jag när vi fick gäster förra helgen.
+Jag använde fryst spenat i stället för färsk.
+
+Ingredienser (4 portioner)
+\u2060
+1 påse bladspenat (70 g), strimlad
+1 cup (240ml) grädde
+3 ägg
+
+Gör så här:
+Vispa ihop ägg och grädde.
+Rör ner spenaten och grädda i 30 minuter.
+
+Tips för att lyckas:
+*Använd rumsvarma ägg. Ställ fram dem en stund innan.
+*Rör inte för mycket i smeten.
+
+📍 Lund, Sverige 🇸🇪
+Follow USER for a new recipe every day!''');
+    expect(recipe?.ingredients, [
+      '1 påse bladspenat, strimlad (70 g)',
+      '1 cup grädde (240 ml)',
+      '3 ägg',
+    ]);
+    expect(recipe?.instructions, [
+      'Vispa ihop ägg och grädde.',
+      'Rör ner spenaten och grädda i 30 minuter.',
+    ]);
+    expect(recipe?.core.portions, 4);
+  });
+
+  test('"Portioner: 30" beside the heading is the yield, not a row', () async {
+    final recipe = await read(
+      'Bullar\nIngredienser: Portioner: 30\n5 dl mjöl\n25 g jäst\n2 dl mjölk\n\n'
+      'Gör så här:\nKnåda ihop degen och låt den jäsa.\nGrädda bullarna.',
+    );
+    expect(recipe?.ingredients, ['5 dl mjöl', '25 g jäst', '2 dl mjölk']);
+    expect(recipe?.core.portions, 30);
+  });
+
+  test('a hyphen inside a word does not end the title', () async {
+    final recipe = await read(
+      'Sjukt god one-pot middag!\n\n500 g färs\n1 gul lök\n2 dl grädde\n\n'
+      'Stek färsen med löken. Häll i grädden.',
+    );
+    expect(recipe?.title, startsWith('Sjukt god one-pot middag'));
+  });
+
+  test('a list of ingredients is known by its heading and its amounts', () {
+    const list = '100 g smör\n2 st ägg\n2 1/2 dl socker\n3 msk kakao';
+    expect(CaptionRulesReader.listsIngredients('Ingredienser\n$list'), isTrue);
+    expect(CaptionRulesReader.listsIngredients(list), isFalse);
+    expect(
+      CaptionRulesReader.listsIngredients('Ingredienser\n100 g smör\nägg'),
+      isFalse,
+    );
+  });
+
+  test('hashtags and a sentence hold no rows, a few foods or an amount do', () {
+    expect(
+      CaptionRulesReader.mayHoldRows('En saftig lasagne #ost #smör #mjölk'),
+      isFalse,
+    );
+    expect(CaptionRulesReader.mayHoldRows('Bara 2 dl grädde'), isTrue);
+    expect(CaptionRulesReader.mayHoldRows('ägg, mjölk och mjöl'), isTrue);
+  });
 }

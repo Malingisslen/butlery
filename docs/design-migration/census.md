@@ -60,7 +60,7 @@ Known findings: 0 (ceiling 0) in 0 cases (view, state, mode, width, text scale).
 
 ## Token parity
 
-tokens.json 1.14 (sha256 `4a9b6366103e35ecb24db40ee95f4a23658d8604f65db34b0dceb2c1a34cc9ee`); generated files say tokens 1.14 (light) and 1.14 (dark).
+tokens.json 1.14 (sha256 `71609f6ffcad5e84de116a6a0148ae967d8d358b9c377a1f9a5be0543c0ec9d0`); generated files say tokens 1.14 (light) and 1.14 (dark).
 - Semantic keys: 59; with a generated member: 59
 - Translucent semantic values on the opacityLadder: 18; off it: 0 ()
 
@@ -101,7 +101,7 @@ Total counts every entry (a count where the list holds one); Live leaves out ent
 | `package4_t3_adoption_test.dart` | `_plateLineFiles` | ADOPTION | LIVE | 13 | 13 | 13 |
 | `package4_t3_adoption_test.dart` | `_topBarFiles` | ADOPTION | LIVE | 14 | 14 | 14 |
 | `package4_t3_adoption_test.dart` | `_inkSnackbarFiles` | ADOPTION | LIVE | 9 | 9 | 9 |
-| `package4_social_account_adoption_test.dart` | `_files` | ADOPTION | LIVE | 80 | 80 | 80 |
+| `package4_social_account_adoption_test.dart` | `_files` | ADOPTION | LIVE | 79 | 79 | 79 |
 | `p4_recipe_views_loading_test.dart` | `_files` | ADOPTION | LIVE | 28 | 28 | 28 |
 | `p4_recipe_views_loading_test.dart` | `_forbidden` | BAN | LIVE | 4 | 4 | 4 |
 | `icon_census_test.dart` | `_residue` | RESIDUE | LIVE | 0 | 0 | 0 |
@@ -131,7 +131,7 @@ Code only: comments are not counted; generated l10n is left out.
 | `commonOk` | 0 |  | "OK" as a label (content-style-guide.md:77) |
 | `fontSize: <number>` | 18 | `lib/theme/app_text_styles.dart` | raw font sizes; allowance in p7_type_and_space_scale_test |
 | `Color(0x…) outside lib/theme` | 0 |  | literal colours outside the theme files |
-| `BorderRadius.circular(<number>)` | 3 | `lib/views/recipe_detail/recipe_detail_shared_widgets.dart`, `lib/widgets/onboarding/onboarding_parts.dart` | raw corner radii |
+| `BorderRadius.circular(<number>)` | 2 | `lib/widgets/onboarding/onboarding_parts.dart` | raw corner radii |
 | `AppDimensions.opacity*` | 0 |  | the old opacity steps (BUT-2183); residue in opacity_ladder_ratchet_test |
 | `spacingS / spacingXxs` | 0 |  | spacing members retired in package 7 |
 | `pubspec fonts` | 0 |  | retired type families still declared in pubspec.yaml |

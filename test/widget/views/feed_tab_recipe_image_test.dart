@@ -131,6 +131,56 @@ void main() {
     expect(find.byType(RecipeThumbnail), findsNothing);
   });
 
+  ActivityEvent cooked(Map<String, dynamic> extra) => ActivityEvent(
+    id: 'event-cooked',
+    actorId: 'friend-owner-abc',
+    actorDisplayName: 'Anna',
+    type: ActivityEventType.cooked,
+    recipeId: 'recipe-xyz-123',
+    recipeTitle: _recipeTitle,
+    extraData: extra,
+  );
+
+  testWidgets("a cook without a photo shows the recipe's picture", (
+    tester,
+  ) async {
+    await pumpFeed(
+      tester,
+      cooked(const {'recipeImageUrl': 'https://example.invalid/r.jpg'}),
+    );
+
+    final thumb = tester.widget<RecipeThumbnail>(find.byType(RecipeThumbnail));
+    expect(thumb.imageUrls, ['https://example.invalid/r.jpg']);
+    expect(find.byType(CookSnapPhotoCarousel), findsNothing);
+    expect(find.textContaining('lagade', findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('a cook with no picture at all shows the empty square, reads as '
+      'one button and fits at double text size', (tester) async {
+    final handle = tester.ensureSemantics();
+    tester.view
+      ..physicalSize = const Size(320, 640)
+      ..devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await pumpFeed(tester, cooked(const {}));
+    // The row fades in, and is not read out until it shows.
+    await tester.pumpAndSettle();
+
+    final thumb = tester.widget<RecipeThumbnail>(find.byType(RecipeThumbnail));
+    expect(thumb.imageUrls, isEmpty);
+    expect(tester.takeException(), isNull);
+    final title = find.bySemanticsLabel(RegExp(_recipeTitle));
+    expect(title, findsOneWidget);
+    expect(
+      tester.getSemantics(title).flagsCollection.isButton,
+      isTrue,
+    );
+    handle.dispose();
+  });
+
   testWidgets('without any image only the title row is drawn', (tester) async {
     await pumpFeed(tester, shared(const {}));
 

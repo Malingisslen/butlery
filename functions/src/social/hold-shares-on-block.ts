@@ -1,6 +1,7 @@
 /**
  * BUT-2169: a block hides what the two people shared with each other, in BOTH
- * directions, and an unblock brings it back. Nothing is deleted.
+ * directions, and an unblock brings it back. Nothing is deleted, except recipe
+ * invitations, which end (`endRecipeInvitations`).
  *
  * **Why the server moves the recipient instead of a rule hiding the row.** The
  * inbox is a `list` query on `sharedToUserIds`. A rule that looked up
@@ -40,6 +41,7 @@ import { logger } from "firebase-functions/logger";
 import { DocumentData, DocumentReference, DocumentSnapshot, FieldValue, Firestore, UpdateData, getFirestore } from "firebase-admin/firestore";
 import { Collections } from "../shared/collections";
 import { hashUid } from "../shared/hash-uid";
+import { endInvitationsBetween } from "../recipes/end-invitations-between";
 import { accountExists, isUsableUidSegment } from "./sync-block-mirror";
 
 export const SHARED_CONTENT = "shared_content";
@@ -330,12 +332,21 @@ export type BlockEventOutcome =
   | { kind: "released"; count: number | null }
   | { kind: "skipped" };
 
+/**
+ * An invitation to a recipe ends for good, unlike everything above: the
+ * reading copy is deleted, nobody is told, and an unblock brings nothing back.
+ */
+function endRecipeInvitations(db: Db, a: string, b: string): Promise<number> {
+  return endInvitationsBetween(db, a, b, "blocked");
+}
+
 /** The trigger's body, with the database and Auth check passed in. */
 export async function handleBlockEvent(
   db: Db,
   before: DocumentData | undefined,
   after: DocumentData | undefined,
   ownerExists: (uid: string) => Promise<boolean> = accountExists,
+  endInvitations: (db: Db, a: string, b: string) => Promise<number> = endRecipeInvitations,
 ): Promise<BlockEventOutcome> {
   const pair = pairFromEvent(before, after);
   if (pair === null) {
@@ -346,7 +357,8 @@ export async function handleBlockEvent(
   const { blockerId, blockedId } = pair;
   if (after !== undefined) {
     const count = await holdPair(db, blockerId, blockedId);
-    logger.info("[block-shares] held", { held: count });
+    const ended = await endInvitations(db, blockerId, blockedId);
+    logger.info("[block-shares] held", { held: count, invitationsEnded: ended });
     return { kind: "held", count };
   }
   const count = await releasePair(db, blockerId, blockedId, ownerExists);

@@ -5,6 +5,14 @@ abstract class ActivityEventRepository {
   /// Write a new activity event.
   Future<void> addEvent(ActivityEvent event);
 
+  /// Replaces `extraData` on the stored event with [event]'s id. Returns
+  /// false when there is no such event to update; reads nothing.
+  Future<bool> updateExtraData(ActivityEvent event);
+
+  /// Deletes one of the signed-in user's own events. Reads nothing: the rules
+  /// refuse an event that is somebody else's or already gone.
+  Future<void> removeEvent(String eventId);
+
   /// Fetch recent activity from a set of friends, paginated by timestamp.
   Future<List<ActivityEvent>> fetchFriendActivity({
     required List<String> friendIds,

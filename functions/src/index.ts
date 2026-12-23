@@ -230,6 +230,11 @@ export { sendGroupInvitations } from "./social/send-group-invitations";
 // taken only by the invitee; the rules refuse a client write that adds one.
 export { sendListInvitations } from "./social/send-list-invitations";
 export { acceptListInvitation } from "./social/accept-list-invitation";
+// Invitations to a recipe: the invited person reads a server-kept copy.
+export { sendRecipeInvitations } from "./social/send-recipe-invitations";
+export { acceptRecipeInvitation } from "./social/accept-recipe-invitation";
+export { endRecipeInvitation } from "./social/end-recipe-invitation";
+export { onFriendRemoved } from "./social/on-friend-removed";
 // BUT-2264: exact-address friend search without publishing the address.
 export { findUserByEmail } from "./social/find-user-by-email";
 

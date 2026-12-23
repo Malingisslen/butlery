@@ -1,3 +1,4 @@
+import { probeRecipeInvitations } from "./recipe-invitations";
 import { Firestore } from "firebase-admin/firestore";
 import { DeletionResult } from "./core";
 import { USER_MODERATION } from "./moderation";
@@ -95,6 +96,7 @@ export async function probeResidualData(
   residual += await probeRatingOwnerStamps(db, uid);
   residual += await probeCommentStamps(db, uid);
   residual += await probeRecipeMemberKeys(db, uid);
+  residual += await probeRecipeInvitations(db, uid);
   residual += await probeReactionStamps(db, uid);
   residual += await probeCommentLikes(db, uid);
   residual += await probeBlockMirrors(db, uid);

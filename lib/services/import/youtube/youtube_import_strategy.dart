@@ -163,7 +163,9 @@ class YouTubeImportStrategy extends ImportStrategy with ImportValidationMixin {
 
     // What this text holds is a part of a recipe that is somewhere else. The
     // AI would present the part as the whole.
-    if (skipLlm || RecipeLinkFinder.saysRecipeIsElsewhere(text)) {
+    if (skipLlm ||
+        RecipeLinkFinder.saysRecipeIsElsewhere(text) &&
+            !CaptionRulesReader.listsIngredients(text)) {
       return _screenshot(url);
     }
     return _readWithAi(PostTextCleaner.clean(text), title, url);
@@ -215,11 +217,19 @@ class YouTubeImportStrategy extends ImportStrategy with ImportValidationMixin {
 
   static final _hashtag = RegExp(r'#[\wåäöéü]+', caseSensitive: false);
 
+  // A Short's title can go on with the whole recipe.
+  static final _listInTitle = RegExp(
+    r'(?<=\S)\s*[-–—|:]*\s*(?<!\d\s)(?:ingrediens(?:er)?|ingredients)\s*(?::|[-–]?\s*\d).*$',
+    caseSensitive: false,
+    dotAll: true,
+  );
+
   /// The recipe's title from the video's. Never a line of the description.
   @visibleForTesting
   static String titleOf(String videoTitle) {
     final untagged = videoTitle
         .replaceAll(_hashtag, '')
+        .replaceFirst(_listInTitle, '')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
     final title = untagged.isEmpty

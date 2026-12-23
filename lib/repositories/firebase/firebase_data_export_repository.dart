@@ -73,6 +73,9 @@ enum ExportResourceType {
   // P5-U27b: suggestions to shared recipes, made by or to the user
   // (Art. 15 ⊇ Art. 17: the cascade erases them with either account).
   recipeSuggestions('recipe_suggestions'),
+  // Recipe invitations, both directions (Art. 15 ⊇ Art. 17).
+  invitedRecipes('users/{uid}/invited_recipes'),
+  recipeInviteMembers('recipe_invite_members'),
   // BUT-2114: the user's own likes, read by collection group.
   likes('likes'),
   // BUT-2118: the user's own ballot documents on live menus.
@@ -1018,7 +1021,7 @@ class FirebaseDataExportRepository extends BaseFirebaseRepository<Object> {
 
   /// BUT-2082: the current title of each recipe in [recipes], keyed
   /// `'ownerId/recipeId'`. Every read is a server `get` made as the user, so
-  /// the recipe read rule decides and a title comes back only for a recipe the
+  /// the read rules decide and a title comes back only for a recipe the
   /// user can open in the app now; a cached copy never answers. A refused or
   /// missing recipe, or an id that is not a single path segment, is left out
   /// without a trace. Any other failure is left out too and sets `failed`, the
@@ -1045,7 +1048,11 @@ class FirebaseDataExportRepository extends BaseFirebaseRepository<Object> {
       await Future.wait(
         pending.skip(i).take(concurrency).map((r) async {
           try {
-            final data = await readRecipeForTitle(r.ownerId, r.recipeId);
+            final copy = r.ownerId == userId
+                ? null
+                : await _memberCopyForTitle(r.ownerId, r.recipeId);
+            final data =
+                copy ?? await readRecipeForTitle(r.ownerId, r.recipeId);
             // Nested under `core`, flat on documents written before it was.
             final core = data?['core'];
             final title = core is Map ? core['title'] : data?['title'];
@@ -1066,7 +1073,38 @@ class FirebaseDataExportRepository extends BaseFirebaseRepository<Object> {
     return (titles: titles, failed: failed);
   }
 
-  /// The single read behind [exportRecipeTitles]; a seam so a test can stage
+  /// The copy a member of someone else's recipe may read (BUT-2651). Null when
+  /// it is missing or refused, and then the recipe itself is asked for, since a
+  /// household reader has no right to the copy.
+  Future<Map<String, dynamic>?> _memberCopyForTitle(
+    String ownerId,
+    String recipeId,
+  ) async {
+    try {
+      return await readMemberCopyForTitle(ownerId, recipeId);
+    } on FirebaseException catch (e) {
+      if (e.code == 'permission-denied') return null;
+      rethrow;
+    }
+  }
+
+  /// The copy read behind [exportRecipeTitles]; a seam like
+  /// [readRecipeForTitle].
+  @protected
+  Future<Map<String, dynamic>?> readMemberCopyForTitle(
+    String ownerId,
+    String recipeId,
+  ) async {
+    final doc = await firestore
+        .collection(FirestoreCollections.users)
+        .doc(ownerId)
+        .collection(FirestoreCollections.userMemberRecipes)
+        .doc(recipeId)
+        .get(const GetOptions(source: Source.server));
+    return doc.data();
+  }
+
+  /// The recipe read behind [exportRecipeTitles]; a seam so a test can stage
   /// the refusals the fake Firestore cannot.
   @protected
   Future<Map<String, dynamic>?> readRecipeForTitle(
@@ -1135,6 +1173,36 @@ class FirebaseDataExportRepository extends BaseFirebaseRepository<Object> {
         .where('ownerId', isEqualTo: userId),
     userId,
     ExportResourceType.recipeSuggestions,
+    limit: maxDocuments,
+  );
+
+  /// `users/{uid}/invited_recipes`: the recipes others have invited the user
+  /// to.
+  Future<List<Map<String, dynamic>>> exportInvitedRecipes(
+    String userId, {
+    int maxDocuments = 200,
+  }) => _queryList(
+    firestore
+        .collection(FirestoreCollections.users)
+        .doc(userId)
+        .collection(FirestoreCollections.invitedRecipes),
+    userId,
+    ExportResourceType.invitedRecipes,
+    limit: maxDocuments,
+  );
+
+  /// Top-level `recipe_invite_members` where `ownerId == userId`: whom the
+  /// user has invited to their recipes. The filter is what the list rule
+  /// tests.
+  Future<List<Map<String, dynamic>>> exportRecipeInvitationsSent(
+    String userId, {
+    int maxDocuments = 500,
+  }) => _queryList(
+    firestore
+        .collection(FirestoreCollections.recipeInviteMembers)
+        .where('ownerId', isEqualTo: userId),
+    userId,
+    ExportResourceType.recipeInviteMembers,
     limit: maxDocuments,
   );
 

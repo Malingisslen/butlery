@@ -1721,6 +1721,7 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
       await strategy.import('http://8.8.8.8/blog');
 
       expect(llm.seen, hasLength(1));
+      expect(llm.asPost, isEmpty);
       expect(llm.seen.single.length, LlmExtractionFallback.maxInputChars);
       expect(llm.seen.single, isNot(contains('<')));
     });
@@ -1972,6 +1973,9 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
 class _CountingLlm extends Fake implements LlmEnhancementService {
   final List<String> seen = [];
 
+  /// The texts read as a post, which may lack steps. A web page never is.
+  final List<String> asPost = [];
+
   @override
   Future<bool> isAvailable() async => true;
 
@@ -1990,8 +1994,10 @@ class _CountingLlm extends Fake implements LlmEnhancementService {
   }
 
   @override
-  Future<ImportResultV2> extractFromPostText(String text, String url) =>
-      extractFromPageText(text, url);
+  Future<ImportResultV2> extractFromPostText(String text, String url) {
+    asPost.add(text);
+    return extractFromPageText(text, url);
+  }
 }
 
 class _ConsentMissingLlm extends _CountingLlm {

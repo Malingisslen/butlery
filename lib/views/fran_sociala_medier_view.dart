@@ -110,7 +110,7 @@ class _FranSocialaMedierViewState extends State<FranSocialaMedierView> {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider.value(
       value: _viewModel,
-      // A pasted link, or text the rules find no ingredients in, can reach the
+      // A pasted link, or text the rules find few ingredients in, can reach the
       // AI structuring, which a guest's import count covers.
       child: GuestImportLimitListener(
         startsImport: !widget.continuesImport,

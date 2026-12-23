@@ -4,6 +4,7 @@ import 'package:clock/clock.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/import/import_strategy.dart';
+import 'package:butlery/services/import/post_text/post_food_words.dart';
 import 'package:butlery/services/import/post_text/post_text_cleaner.dart';
 import 'package:butlery/services/import/post_text/recipe_link_finder.dart';
 import 'package:butlery/services/import/text_import_strategy.dart';
@@ -73,6 +74,29 @@ class CaptionRulesReader {
       if (own > most) most = own;
     }
     return most >= _amountsInOneRow && most * 2 > all;
+  }
+
+  static final _listHeading = RegExp(
+    r'(?<![a-zåäö])(?:ingrediens(?:er)?|ingredients|du\s+behöver)(?![a-zåäö])',
+    caseSensitive: false,
+  );
+  static const _amountsInAList = 4;
+
+  /// Whether [text] holds a list of ingredients of its own: the heading, and
+  /// amounts after it. Such a text is read also when it says that the whole
+  /// recipe is on a page that could not be opened, since only the steps are
+  /// missing.
+  static bool listsIngredients(String text) => _listHeading
+      .allMatches(text)
+      .any((m) => _amount.allMatches(text, m.end).length >= _amountsInAList);
+
+  static final _hashtag = RegExp(r'#[\wåäöéü]+', caseSensitive: false);
+
+  /// Whether [text] states an amount or names several foods outside its
+  /// hashtags, so it may hold ingredient rows.
+  static bool mayHoldRows(String text) {
+    final own = text.replaceAll(_hashtag, ' ');
+    return _amount.hasMatch(own) || PostFoodWords.foodsIn(own).length >= 3;
   }
 
   /// The recipe the rules find in [text], or null.

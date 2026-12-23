@@ -787,6 +787,32 @@ service cloud.firestore {
           && isRecipeMember(userId, recipeId);
       }
 
+      // The recipes other people have invited this user to: a copy the server
+      // keeps in step with the owner's recipe. Holding the document IS the
+      // access, so no client may create or delete one; it goes through
+      // `acceptRecipeInvitation` and `endRecipeInvitation`. Only `mine`, what
+      // the holder adds for themselves, is theirs to write.
+      match /invited_recipes/{copyId} {
+        allow read: if isOwner(userId);
+        allow update: if isOwner(userId)
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['mine'])
+          && invitedMineAllowed(request.resource.data.mine);
+      }
+
+      function invitedMineAllowed(mine) {
+        return mine is map
+          && mine.keys().hasOnly(['isFavorite', 'personalTagIds', 'personalTags',
+                                  'cookCount', 'lastCookedAt'])
+          && mine.keys().hasAll(['isFavorite', 'personalTagIds', 'personalTags',
+                                 'cookCount', 'lastCookedAt'])
+          && mine.isFavorite is bool
+          && mine.personalTagIds is list && mine.personalTagIds.size() <= 100
+          && mine.personalTags is list && mine.personalTags.size() <= 100
+          && mine.cookCount is int && mine.cookCount >= 0 && mine.cookCount <= 100000
+          && (mine.lastCookedAt == null || mine.lastCookedAt is timestamp);
+      }
+
       // Steg 10E: the profile copy of each recipe the owner chose to show.
       // Only `syncPublicRecipe` (Admin SDK) writes it, from an allowlist of
       // display fields, so a reader never reaches the owner's rating, cook
@@ -1326,12 +1352,26 @@ service cloud.firestore {
         && request.resource.data.isHidden is bool;
     }
 
+    // Who holds a reading copy of an invited recipe, and how many a group
+    // invitation reached. Server-written. The owner alone reads it; the id
+    // starts with their uid, so they also get an answer when there is none.
+    match /recipe_invite_members/{membersId} {
+      allow get: if isAuthenticated()
+        && membersId.matches(request.auth.uid + '_.*')
+        && (resource == null || resource.data.ownerId == request.auth.uid);
+      allow list: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid;
+    }
+
     // SOCIAL REQUESTS - Friend requests + group invitations (unified)
 
+    // A `recipeInvitation` that came through a group has no `fromUserId`, so
+    // its sender cannot read it: the rows would show whom the group invitation
+    // left out, and why follows from that (a minor, a block, a no).
     match /social_requests/{requestId} {
       allow read: if isAuthenticated() && (
-        request.auth.uid == resource.data.fromUserId ||
-        request.auth.uid == resource.data.toUserId
+        request.auth.uid == resource.data.toUserId ||
+        request.auth.uid == resource.data.get('fromUserId', null)
       );
 
       // BUT-659: gate friend-requests + group-invitations behind the
@@ -1348,23 +1388,37 @@ service cloud.firestore {
         && passesMinorRequestGate(request.resource.data.toUserId)
         && rateLimitStamped('social_requests', 10, requestId)
         // BUT-2089: a list invitation offers a seat the server alone grants,
-        // so only `sendListInvitations` writes one.
-        && request.resource.data.type != 'listInvitation';
+        // so only `sendListInvitations` writes one. `sendRecipeInvitations`
+        // likewise.
+        && !(request.resource.data.type in ['listInvitation', 'recipeInvitation'])
+        // The sender can work out a recipe invitation's id. Were any create
+        // let in there, a refusal would tell them the row exists, and so whom
+        // a group invitation reached.
+        && !requestId.matches('ri_.*');
 
       // Recipient can accept/reject/expire
       allow update: if isAuthenticated()
         && request.auth.uid == resource.data.toUserId
         && request.resource.data.status in ['accepted', 'rejected', 'expired']
         && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['status', 'respondedAt', 'expiredAt']);
+            .hasOnly(['status', 'respondedAt', 'expiredAt'])
+        // A recipe invitation is accepted only through
+        // `acceptRecipeInvitation`; here it can be declined, once. The time is
+        // the server's: the 30 days a no is remembered count from it.
+        && (resource.data.type != 'recipeInvitation'
+          || (resource.data.status == 'pending'
+            && request.resource.data.status == 'rejected'
+            && request.resource.data.respondedAt == request.time
+            && request.resource.data.get('expiredAt', null)
+              == resource.data.get('expiredAt', null)));
 
-      // BUT-2089: the sender may withdraw a list invitation only while it is
-      // pending. A declined row is the 30-day memory `sendListInvitations`
-      // reads, and the inviter it binds must not be able to delete it.
+      // BUT-2089: the sender may withdraw a list or recipe invitation only
+      // while it is pending. A declined row is the 30-day memory the sending
+      // function reads, and the inviter it binds must not be able to delete it.
       allow delete: if isAuthenticated() && (
         request.auth.uid == resource.data.toUserId ||
         (request.auth.uid == resource.data.fromUserId
-          && (resource.data.type != 'listInvitation'
+          && (!(resource.data.type in ['listInvitation', 'recipeInvitation'])
             || resource.data.status == 'pending'))
       );
     }
@@ -4306,11 +4360,11 @@ service cloud.firestore {
     // the owner accepts or dismisses (PQ-02 = A).
     // Two people and no one else: the suggester and the recipe's owner read
     // it. Only the suggester creates it, as themselves, never to their own
-    // recipe, and only for a recipe the owner has shared with them: the
-    // owner's recipe document must exist at users/{ownerId}/recipes/{recipeId}
-    // with the suggester as a key of socialData.memberPermissions, the same
-    // key the recipe's own read rule grants on. Only the owner decides it,
-    // once, by moving `status` from pending to accepted or dismissed with a
+    // recipe, and only for a recipe the owner has shared with them (the
+    // suggester is a key of socialData.memberPermissions, the same key the
+    // recipe's own read rule grants on) or invited them to. The recipe
+    // document must exist at users/{ownerId}/recipes/{recipeId}. Only the
+    // owner decides it, once, by moving `status` from pending to accepted or dismissed with a
     // server-set `decidedAt`. Nobody deletes it from a client: the TTL policy
     // in firestore.indexes.json deletes on `expiresAt`, exactly 7 days after
     // `createdAt` (at most 7 days and one hour from the server's clock, for a
@@ -4325,7 +4379,17 @@ service cloud.firestore {
     // while the recipe is still shared with them. Who, which recipe, the
     // status and `createdAt` never change, and the owner's decision stays
     // the owner's.
+    // Someone the owner invited to the recipe may suggest too: they hold an
+    // active reading copy, which only the server writes.
     match /recipe_suggestions/{suggestionId} {
+      function maySuggestTo(ownerId, recipeId) {
+        let recipe = get(/databases/$(database)/documents/users/$(ownerId)/recipes/$(recipeId));
+        let copy = /databases/$(database)/documents/users/$(request.auth.uid)/invited_recipes/$(ownerId + '_' + recipeId);
+        return recipe != null
+          && (request.auth.uid in recipe.data.get('socialData', {}).get('memberPermissions', {})
+            || (exists(copy) && get(copy).data.state == 'active'));
+      }
+
       allow read: if isAuthenticated()
         && (resource.data.suggesterId == request.auth.uid
           || resource.data.ownerId == request.auth.uid);
@@ -4354,7 +4418,7 @@ service cloud.firestore {
         && request.resource.data.expiresAt > request.time
         && request.resource.data.expiresAt
           <= request.time + duration.value(169, 'h')
-        && request.auth.uid in get(/databases/$(database)/documents/users/$(request.resource.data.ownerId)/recipes/$(request.resource.data.recipeId)).data.get('socialData', {}).get('memberPermissions', {});
+        && maySuggestTo(request.resource.data.ownerId, request.resource.data.recipeId);
 
       allow update: if isAuthenticated()
         && resource.data.status == 'pending'
@@ -4376,7 +4440,7 @@ service cloud.firestore {
             && request.resource.data.expiresAt > request.time
             && request.resource.data.expiresAt
               <= request.time + duration.value(169, 'h')
-            && request.auth.uid in get(/databases/$(database)/documents/users/$(resource.data.ownerId)/recipes/$(resource.data.recipeId)).data.get('socialData', {}).get('memberPermissions', {}))
+            && maySuggestTo(resource.data.ownerId, resource.data.recipeId))
         );
 
       allow delete: if false;

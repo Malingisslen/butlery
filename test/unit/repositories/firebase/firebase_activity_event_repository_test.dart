@@ -22,6 +22,9 @@ library;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
+// fake_cloud_firestore throws through it and does not export it.
+// ignore: depend_on_referenced_packages
+import 'package:mock_exceptions/mock_exceptions.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/constants/firestore_collections.dart';
@@ -75,6 +78,97 @@ ActivityEvent _event({
 void main() {
   setUpAll(() {
     registerFallbackValue(<String, dynamic>{});
+  });
+
+  group('FirebaseActivityEventRepository own row changes (BUT-2647)', () {
+    late FakeFirebaseFirestore firestore;
+    late FirebaseActivityEventRepository repo;
+
+    setUp(() {
+      firestore = FakeFirebaseFirestore();
+      repo = _repo(firestore);
+    });
+
+    Future<Map<String, dynamic>?> stored(String id) async =>
+        (await firestore
+                .collection(FirestoreCollections.activityEvents)
+                .doc(id)
+                .get())
+            .data();
+
+    test('updateExtraData changes extraData and nothing else', () async {
+      await repo.addEvent(_event());
+      final before = await stored('evt-1');
+
+      final updated = await repo.updateExtraData(
+        ActivityEvent(
+          id: 'evt-1',
+          actorId: _alice,
+          actorDisplayName: 'Another name',
+          type: ActivityEventType.cooked,
+          recipeId: 'recipe-1',
+          recipeTitle: 'Another title',
+          extraData: const {'photoUrl': 'p'},
+          createdAt: DateTime.utc(2026, 2, 2),
+        ),
+      );
+
+      expect(updated, isTrue);
+      expect(await stored('evt-1'), {
+        ...before!,
+        'extraData': {'photoUrl': 'p'},
+      });
+    });
+
+    test('updateExtraData answers false and writes nothing when the event '
+        'does not exist', () async {
+      expect(await repo.updateExtraData(_event()), isFalse);
+      expect(await stored('evt-1'), isNull);
+    });
+
+    void updateThrows(String code) {
+      whenCalling(Invocation.method(#update, null))
+          .on(
+            firestore
+                .collection(FirestoreCollections.activityEvents)
+                .doc('evt-1'),
+          )
+          .thenThrow(FirebaseException(plugin: 'firestore', code: code));
+    }
+
+    // The server's answer for an event that is not there, which the fake
+    // answers with not-found.
+    test('updateExtraData answers false when the rules refuse it', () async {
+      await repo.addEvent(_event());
+      updateThrows('permission-denied');
+
+      expect(await repo.updateExtraData(_event()), isFalse);
+    });
+
+    test('updateExtraData passes other failures on', () async {
+      await repo.addEvent(_event());
+      updateThrows('unavailable');
+
+      await expectLater(
+        repo.updateExtraData(_event()),
+        throwsA(
+          isA<FirebaseException>().having((e) => e.code, 'code', 'unavailable'),
+        ),
+      );
+    });
+
+    test("updateExtraData refuses another user's event", () async {
+      await expectLater(
+        repo.updateExtraData(_event(actorId: _bob)),
+        throwsA(isA<PermissionDeniedException>()),
+      );
+    });
+
+    test('removeEvent deletes the event', () async {
+      await repo.addEvent(_event());
+      await repo.removeEvent('evt-1');
+      expect(await stored('evt-1'), isNull);
+    });
   });
 
   group('FirebaseActivityEventRepository.addEvent', () {

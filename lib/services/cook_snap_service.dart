@@ -18,7 +18,6 @@ import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/offline/cook_snap_queue_metadata.dart';
 import 'package:butlery/services/offline/queued_change.dart';
 import 'package:butlery/services/notifications/notification_types.dart';
-import 'package:butlery/models/social/activity_event.dart';
 
 /// What [CookSnapService.addCookSnap] did with the picked photos.
 class CookSnapAddResult {
@@ -231,19 +230,19 @@ class CookSnapService extends BaseService {
     required String recipeName,
     required String senderName,
   }) {
-    try {
-      _links.activityFeed().emitEvent(
-        ActivityEventType.cooked,
-        snap.recipeId,
-        recipeName,
-        extraData: {
-          'photoUrl': snap.photoUrl,
-          // BUT-949: full album so the feed can render a carousel.
-          'photoUrls': snap.photoUrls,
-          'caption': ?snap.caption,
-        },
-      );
-    } catch (_) {}
+    // The feed reaches every friend, so a photo only its author may see is
+    // never put there. The cook's own row, if it has one, stays without it.
+    if (snap.visibility != CookSnapVisibility.onlyMe) {
+      try {
+        _links.activityFeed().emitCookedPhotos(
+          recipeId: snap.recipeId,
+          recipeTitle: recipeName,
+          cookedAt: snap.createdAt,
+          photoUrls: snap.photoUrls,
+          caption: snap.caption,
+        );
+      } catch (_) {}
+    }
 
     if (recipeAuthorId != snap.userId) {
       _notifyRecipeAuthor(

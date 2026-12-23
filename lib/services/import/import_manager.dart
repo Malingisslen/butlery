@@ -21,6 +21,7 @@ import 'package:butlery/services/import/recipe_title_picker.dart';
 import 'package:butlery/services/ocr/text_layout.dart';
 import 'package:butlery/services/import/archive_import_strategy.dart';
 import 'package:butlery/services/import/url_import_strategy.dart';
+import 'package:butlery/services/import/post_text/reading_cover.dart';
 import 'package:butlery/services/import/photo_import_strategy.dart';
 import 'package:butlery/services/import/file_import_strategy.dart';
 import 'package:butlery/services/import/youtube/youtube_import_strategy.dart';
@@ -267,13 +268,13 @@ class ImportManager {
   /// ```dart
   /// final r = await im.autoImport(content, preferredStrategy: textStrategy);
   ///
-  /// [aiWhenNoIngredients] as in [autoParseMulti].
+  /// [aiWhenFewIngredients] as in [autoParseMulti].
   Future<ImportManagerResult> autoImport(
     String input, {
     ImportStrategy? preferredStrategy,
     Map<String, dynamic>? options,
     void Function(String phase)? onProgress,
-    bool aiWhenNoIngredients = false,
+    bool aiWhenFewIngredients = false,
   }) => _measured(
     _looksLikeLink(input) ? ImportChannel.link : ImportChannel.text,
     input,
@@ -284,7 +285,7 @@ class ImportManager {
         options: options,
         onProgress: onProgress,
       );
-      return aiWhenNoIngredients ? _withAiReading(input, result) : result;
+      return aiWhenFewIngredients ? _withAiReading(input, result) : result;
     },
   );
 
@@ -880,8 +881,9 @@ class ImportManager {
   /// (`reflowWrappedLines`). Only the photo path asks for it; pasted text and
   /// the text behind a handwritten photo keep their line breaks.
   ///
-  /// [aiWhenNoIngredients] lets AI read a text the rules found no ingredients
-  /// in (BUT-2625). Only a field the user pastes text into asks for it.
+  /// [aiWhenFewIngredients] lets AI read a text the rules found at most
+  /// [fewIngredients] ingredients in (BUT-2625, BUT-2609). Only a field the
+  /// user pastes text into asks for it.
   Future<BatchImportResult> autoParseMulti(
     String input, {
     ImportStrategy? preferredStrategy,
@@ -889,7 +891,7 @@ class ImportManager {
     DocumentLayout? layout,
     ImportChannel? channel = ImportChannel.text,
     bool reflow = false,
-    bool aiWhenNoIngredients = false,
+    bool aiWhenFewIngredients = false,
   }) async {
     // Same limit as autoImport; an already measured import was checked when
     // it was counted.
@@ -916,7 +918,7 @@ class ImportManager {
       layout: layout,
       reflow: reflow,
     );
-    if (aiWhenNoIngredients) {
+    if (aiWhenFewIngredients) {
       batch = await _batchWithAiReading(input, batch);
     }
     if (channel == null) return batch;
@@ -936,19 +938,23 @@ class ImportManager {
     return batch;
   }
 
-  /// [ruled], or the AI's reading of [input] when the rules found no
-  /// ingredients and the AI did. At most one call per text, whose cost rides
-  /// on the result either way.
+  /// At most this many ingredients, and the rules may have missed the rest.
+  /// The privacy policy names this number.
+  static const fewIngredients = 2;
+
+  /// [ruled], or the AI's reading of [input] when the rules found few
+  /// ingredients and the AI found more. What the rules did find is never lost
+  /// to the AI's reading. At most one call per text, whose cost rides on the
+  /// result either way.
   Future<ImportManagerResult> _withAiReading(
     String input,
     ImportManagerResult ruled,
   ) async {
-    bool hasIngredients(ImportManagerResult r) =>
-        r.recipe?.ingredients.any((line) => line.trim().isNotEmpty) ?? false;
-
+    final found = ruled.recipe;
     final ai = _pastedTextAi;
     if (ai == null ||
-        hasIngredients(ruled) ||
+        (found != null &&
+            ReadingCover.ingredientsOf(found).length > fewIngredients) ||
         ruled.rateLimitDenied != null ||
         ruled.needsAssistance ||
         ruled.metadata?['usedLlm'] == true ||
@@ -957,7 +963,8 @@ class ImportManager {
     }
 
     final read = await _parseWithStrategy(ai, input, null);
-    if (read.isSuccess && hasIngredients(read)) return read;
+    final answer = read.isSuccess ? read.recipe : null;
+    if (answer != null && ReadingCover.improvesOn(answer, found)) return read;
     final kept = ruled.withAiNotRead(read.aiNotRead);
     return read.metadata?['usedLlm'] == true
         ? kept.withLlmUse(_llmUseOf(read))

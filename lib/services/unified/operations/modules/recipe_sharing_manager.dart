@@ -6,6 +6,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/notification_helper.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
 import 'package:butlery/services/notifications/notification_types.dart';
+import 'package:butlery/services/recipe/recipe_photo_copier.dart';
 import 'package:butlery/models/recipe/recipe_factory.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:uuid/uuid.dart';
@@ -75,8 +76,8 @@ class RecipeSharingManager {
        _blockedUserFilter = blockedUserFilter;
 
   /// Shares a recipe from a friend's profile or a group's page. The share itself
-  /// is the ordinary dialog's (BUT-2649); the push and the feed event are sent
-  /// here, since that path sends neither.
+  /// is the ordinary dialog's (BUT-2649); the push, and a group share's feed
+  /// event, are sent here, since that path sends neither.
   Future<String?> shareRecipe({
     required String recipeId,
     required List<String> memberIds,
@@ -143,27 +144,27 @@ class RecipeSharingManager {
         ],
       );
 
-      // Emit activity event (fire-and-forget)
-      try {
-        // The feed shows the dish for a share, which has no cook-snap photo.
-        // The event reaches every friend of the sharer, so only a photo of
-        // the sharer's own recipe goes out.
-        final shareImages = recipe.createdBy == ownerId
-            ? recipe.imageUrls
-            : const <String>[];
-        final firstImage = shareImages
-            .where((u) => u.trim().isNotEmpty)
-            .firstOrNull;
-        _activityFeedService.emitEvent(
-          ActivityEventType.shared,
-          recipeId,
-          recipe.title,
-          extraData: {
-            'memberCount': memberIds.length,
-            'recipeImageUrl': ?firstImage,
-          },
-        );
-      } catch (_) {}
+      // Emit activity event (fire-and-forget). It reaches every friend of the
+      // sharer, so only a share with a group makes one: a share with chosen
+      // friends stays between them (BUT-2647, Malin 2026-12-22).
+      if (groupIds.isNotEmpty) {
+        try {
+          // The feed shows the dish for a share, which has no cook-snap photo.
+          // Only the sharer's own photo of their own recipe goes out.
+          final firstImage = ownerId != null && recipe.createdBy == ownerId
+              ? RecipePhotoCopier.firstOwnPhoto(recipe.imageUrls, ownerId)
+              : null;
+          _activityFeedService.emitEvent(
+            ActivityEventType.shared,
+            recipeId,
+            recipe.title,
+            extraData: {
+              'memberCount': memberIds.length,
+              'recipeImageUrl': ?firstImage,
+            },
+          );
+        } catch (_) {}
+      }
 
       AppLogger.success('✅ Recipe sharing completed successfully');
       return recipeId;
