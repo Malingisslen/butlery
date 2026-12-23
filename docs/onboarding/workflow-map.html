@@ -3363,7 +3363,7 @@
         {
           "from": "vm-menu-generator",
           "to": "vm-menu",
-          "payload": "menykarta + MenuPoolStats (antal dolda, UNKNOWN-mjuka recept, prefkälla) + lastUnmatchedRules (BUT-2490) → hint-raden om dolda recept, ”Inga recept matchar” med orden som inte lästs, ”allergener okända”-chips och notisen om vilken fast dag som hoppades över, i UI:t",
+          "payload": "menykarta + MenuPoolStats (antal dolda, UNKNOWN-mjuka recept, prefkälla) + lastUnmatchedRules (BUT-2490) → hint-raden om dolda recept, ”Inga recept matchar” med orden som inte lästs när ingen rätt alls hittas; en måltid utan rätt saknas i menyn och ”färre än önskat” (partialOutcome) visar hur många rätter som kom med (BUT-2553); ”gärna” och ”helst” är mjuka önskemål, ”minst” ett golv, och en allergi blir aldrig ett mjukt önskemål (BUT-2560), ”allergener okända”-chips och notisen om vilken fast dag som hoppades över, i UI:t",
           "transport": "in-memory return",
           "verified": true
         },
@@ -3429,8 +3429,9 @@
           "payload": "hushållets vecka: WeekPlanRouter sparar en vecka med householdId under households/{hid}/weeks",
           "transport": "Firestore write",
           "verified": true
-        }
-      ],
+        },
+{"from": "v-veckomeny", "to": "vm-menu", "payload": "Slumpa om en sektion (regenerateSection): hittas inget nytt recept står de rätter kvar som klarar allergi- och kostfiltret och de andra tas bort, och antalet visas. På en levande meny avgör inte det egna önskemålet vad som tas bort (BUT-2553)", "transport": "method call", "verified": true}
+],
       "area": "meny & inköp",
       "features": [
         "MENU-01",
