@@ -1,0 +1,89 @@
+# BUT-2651: one-time job that writes the copy members read of a recipe shared
+# before those copies existed. Never touches a recipe. Dry run unless `apply` is
+# ticked; prints counts only. A later dry run must report missing 0 and stale 0
+# before the rule that lets members read the recipe itself is removed.
+# See functions/src/recipes/backfill-member-recipes.ts.
+name: Backfill member recipes
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Project to run against"
+        type: choice
+        options: [staging, production]
+        default: staging
+      apply:
+        description: "Write the copies (unticked = dry run)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    name: Write missing member copies
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment == 'production' && 'production' || 'staging' }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+      TARGET_ENV: ${{ inputs.environment == 'production' && 'production' || 'staging' }}
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: functions/package-lock.json
+
+      - name: Install function deps
+        working-directory: functions
+        run: npm ci
+
+      - name: Build
+        working-directory: functions
+        run: npm run build
+
+      # Short-lived token from Workload Identity Federation, no stored key. The
+      # action exports GOOGLE_APPLICATION_CREDENTIALS for firebase and
+      # CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE for gcloud.
+      - name: Authenticate to Google Cloud (WIF)
+        id: wif
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2.1.13 — BUT-790 SHA-pin
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Guard — project matches the environment
+        env:
+          WIF_PROJECT_ID: ${{ steps.wif.outputs.project_id }}
+        run: |
+          # The environment's variable, its `.firebaserc` alias and the WIF
+          # token must all name the same project before anything runs.
+          [ -n "$FIREBASE_PROJECT_ID" ] || { echo "::error::vars.FIREBASE_PROJECT_ID is empty for $TARGET_ENV." >&2; exit 1; }
+          [ "$FIREBASE_PROJECT_ID" = "$(jq -r --arg e "$TARGET_ENV" '.projects[$e] // empty' .firebaserc)" ] || { echo "::error::vars.FIREBASE_PROJECT_ID ($FIREBASE_PROJECT_ID) is not the $TARGET_ENV alias in .firebaserc." >&2; exit 1; }
+          [ "$WIF_PROJECT_ID" = "$FIREBASE_PROJECT_ID" ] || { echo "::error::The WIF token belongs to '$WIF_PROJECT_ID', not '$FIREBASE_PROJECT_ID'." >&2; exit 1; }
+          echo "GOOGLE_CLOUD_PROJECT=$FIREBASE_PROJECT_ID" >> "$GITHUB_ENV"
+
+      - name: Run backfill
+        working-directory: functions
+        env:
+          APPLY: ${{ inputs.apply }}
+        run: |
+          set -o pipefail
+          args=(--project "$FIREBASE_PROJECT_ID")
+          [ "$APPLY" = "true" ] && args+=(--apply)
+          node scripts/backfill-member-recipes.js "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
