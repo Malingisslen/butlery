@@ -195,7 +195,7 @@ const _knowinglyUncovered = <_Uncovered>[
     'match /notification_engagement/{engagementId}',
   ),
   _Uncovered(
-    'notification_batches — FirebaseNotificationBatchRepository',
+    'notification_batches — no app writer',
     'match /notification_batches/{batchKey}',
   ),
   // BUT-2059: not compared against a WRITER — nothing in `lib/` creates a

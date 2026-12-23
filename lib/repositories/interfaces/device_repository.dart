@@ -19,8 +19,12 @@ abstract class DeviceRepository {
   /// Get all active tokens for a user
   Future<List<String>> getAllUserTokens(String userId);
 
-  /// Mark device as inactive
-  Future<void> markDeviceInactive(String docId);
+  /// Deactivates the user's rows, other than [keepDocId], that hold [token].
+  Future<void> retireOtherRowsOfToken(
+    String userId,
+    String token, {
+    required String keepDocId,
+  });
 
   /// Cleanup old devices for a user
   Future<void> cleanupOldDevices(String userId, DateTime olderThan);

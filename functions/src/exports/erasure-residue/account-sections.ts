@@ -158,6 +158,7 @@ export const OPENED_EVENT_KEYS: Allowlist = scalars(
 export const NOTIFICATION_COUNTER_KEYS: Allowlist = scalars(
   "count",
   "criticalCount",
+  "personalCount",
   "lastUpdated",
 );
 

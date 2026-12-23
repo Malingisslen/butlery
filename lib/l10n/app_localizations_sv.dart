@@ -10036,18 +10036,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get notificationTitleError => 'Fel uppstod';
 
   @override
-  String get notificationTitleNewRecipeActivity => 'Ny receptaktivitet';
-
-  @override
-  String get notificationTitleFriendActivity => 'Vänaktivitet';
-
-  @override
-  String get notificationTitleCollaborationActivity => 'Samarbetsaktivitet';
-
-  @override
-  String get notificationTitleShoppingLists => 'Inköpslistor';
-
-  @override
   String get errorWeakPassword =>
       'Lösenordet är för svagt. Använd tolv eller fler tecken, eller tre ord du minns.';
 
@@ -10711,15 +10699,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get notificationActionViewRecipes => 'Visa recept';
-
-  @override
-  String get notificationActionViewFriends => 'Visa vänner';
-
-  @override
-  String get notificationActionOpenApp => 'Öppna app';
-
-  @override
   String get notificationDefaultTitle => 'Ny aktivitet';
 
   @override
@@ -10868,61 +10847,6 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String labelParticipantCount(int count) {
     return '$count deltagare';
-  }
-
-  @override
-  String notificationBatchBodyRecipes(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count nya händelser',
-      one: '1 ny händelse',
-    );
-    return '$_temp0 på dina recept';
-  }
-
-  @override
-  String notificationBatchBodyFriends(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count nya aktiviteter',
-      one: '1 ny aktivitet',
-    );
-    return '$_temp0 från dina vänner';
-  }
-
-  @override
-  String notificationBatchBodyShopping(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count uppdateringar',
-      one: '1 uppdatering',
-    );
-    return '$_temp0 av dina inköpslistor';
-  }
-
-  @override
-  String notificationBatchBodyCollaboration(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count nya samarbetsaktiviteter',
-      one: '1 ny samarbetsaktivitet',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String notificationBatchBodyDefault(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count nya händelser',
-      one: '1 ny händelse',
-    );
-    return '$_temp0 i Butlery';
   }
 
   @override

@@ -7,7 +7,7 @@
  *
  * Cost model (this is the BUT-934 cost tradeoff, decided 2026-06-27):
  *   - The lapsed-user detection query already loads each user's full doc,
- *     so the profile / recipes / friends signals cost ZERO extra reads.
+ *     so the recipes / friends signals cost ZERO extra reads.
  *   - The friend-share signal (highest impact — "Anna delade ett recept
  *     med dig") costs ONE indexed query per lapsed user per run. Included
  *     deliberately; no index maintenance is added.
@@ -123,11 +123,13 @@ export async function loadRecentShareDefault(
  *
  * Priority ladder (highest engagement intent first):
  *   1. ctx_friend_share  — a recent recipe a friend shared with them.
- *   2. ctx_setup_prefs   — onboarding/dietary prefs never set up.
- *   3. ctx_saved_recipes — they have recipes waiting.
- *   4. ctx_has_friends   — they have friends to re-engage with.
+ *   2. ctx_saved_recipes — they have recipes waiting.
+ *   3. ctx_has_friends   — they have friends to re-engage with.
  *
- * `userData` is the already-loaded user doc — signals 2–4 read no extra
+ * What someone is allergic to is never a signal: the consent for that list does
+ * not cover pushes (BUT-2595).
+ *
+ * `userData` is the already-loaded user doc — signals 2–3 read no extra
  * data. Signal 1 is the only one that issues a query.
  */
 export async function resolveContextualWinbackCopy(
@@ -157,20 +159,7 @@ export async function resolveContextualWinbackCopy(
     logger.warn("[winback-context] friend-share lookup failed", { err });
   }
 
-  // 2. Dietary prefs / onboarding never completed.
-  const onboardingDone = userData.hasCompletedOnboarding === true;
-  const hasPrefs =
-    userData.allergenPreferences != null &&
-    typeof userData.allergenPreferences === "object";
-  if (!onboardingDone || !hasPrefs) {
-    return {
-      title: TITLE,
-      body: "Ställ in dina kostpreferenser så hittar vi recept som passar dig",
-      contextKey: "ctx_setup_prefs",
-    };
-  }
-
-  // 3. They have recipes waiting.
+  // 2. They have recipes waiting.
   if (typeof userData.publicRecipeCount === "number" &&
       userData.publicRecipeCount > 0) {
     return {
@@ -180,7 +169,7 @@ export async function resolveContextualWinbackCopy(
     };
   }
 
-  // 4. They have friends to re-engage with.
+  // 3. They have friends to re-engage with.
   if (typeof userData.friendsCount === "number" && userData.friendsCount > 0) {
     return {
       title: TITLE,

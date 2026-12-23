@@ -1,7 +1,7 @@
 /// Unit tests for NotificationContentManager
 ///
 /// Tests notification content generation including template creation,
-/// variable substitution, localization, and batch content building.
+/// variable substitution and localization.
 /// Tests against the REAL NotificationContentManager production code.
 library;
 
@@ -41,28 +41,6 @@ void main() {
               'body_en': 'Test message {recipeTitle}',
             },
         requiresInternet: true,
-      );
-    }
-
-    // Create test notification template
-    NotificationTemplate createTestTemplate({
-      String? title,
-      String? body,
-      Map<String, dynamic>? data,
-      String? imageUrl,
-      List<NotificationAction>? actions,
-    }) {
-      return NotificationTemplate(
-        title: title ?? 'Test Notification',
-        body: body ?? 'Test notification body',
-        data:
-            data ??
-            {
-              'category': 'social',
-              'timestamp': DateTime.now().toIso8601String(),
-            },
-        imageUrl: imageUrl,
-        actions: actions,
       );
     }
 
@@ -224,115 +202,6 @@ void main() {
       });
     });
 
-    group('Batched Notifications', () {
-      test('should return single notification when batch has one item', () {
-        // Arrange
-        final notifications = [
-          createTestTemplate(title: 'Single'),
-        ];
-
-        // Act
-        final result = contentManager.buildBatchedNotification(notifications);
-
-        // Assert
-        expect(result.title, equals('Single'));
-        expect(result.data['batched'], isNull);
-      });
-
-      test('should build combined notification for multiple items', () {
-        // Arrange
-        final notifications = [
-          createTestTemplate(data: {'category': 'recipes'}),
-          createTestTemplate(data: {'category': 'recipes'}),
-          createTestTemplate(data: {'category': 'recipes'}),
-        ];
-
-        // Act
-        final result = contentManager.buildBatchedNotification(notifications);
-
-        // Assert
-        expect(result.title, equals('Ny receptaktivitet'));
-        expect(result.body, equals('3 nya händelser på dina recept'));
-        expect(result.data['batched'], isTrue);
-        expect(result.data['count'], equals(3));
-      });
-
-      test('should generate appropriate content for each category', () {
-        // Test different categories
-        final categoryTests = [
-          ('recipes', 'Ny receptaktivitet', '2 nya händelser på dina recept'),
-          ('friends', 'Vänaktivitet', '2 nya aktiviteter från dina vänner'),
-          ('shopping', 'Inköpslistor', '2 uppdateringar av dina inköpslistor'),
-          ('collaboration', 'Samarbetsaktivitet', '2 nya samarbetsaktiviteter'),
-          ('unknown', 'Ny aktivitet', '2 nya händelser i Butlery'),
-        ];
-
-        for (final (category, expectedTitle, expectedBody) in categoryTests) {
-          // Arrange
-          final notifications = [
-            createTestTemplate(data: {'category': category}),
-            createTestTemplate(data: {'category': category}),
-          ];
-
-          // Act
-          final result = contentManager.buildBatchedNotification(notifications);
-
-          // Assert
-          expect(
-            result.title,
-            equals(expectedTitle),
-            reason: 'Category: $category',
-          );
-          expect(
-            result.body,
-            equals(expectedBody),
-            reason: 'Category: $category',
-          );
-        }
-      });
-
-      test('should generate batch actions based on category', () {
-        // Arrange
-        final recipesNotifications = [
-          createTestTemplate(data: {'category': 'recipes'}),
-          createTestTemplate(data: {'category': 'recipes'}),
-        ];
-
-        final friendsNotifications = [
-          createTestTemplate(data: {'category': 'friends'}),
-          createTestTemplate(data: {'category': 'friends'}),
-        ];
-
-        // Act
-        final recipesResult = contentManager.buildBatchedNotification(
-          recipesNotifications,
-        );
-        final friendsResult = contentManager.buildBatchedNotification(
-          friendsNotifications,
-        );
-
-        // Assert
-        expect(recipesResult.actions, hasLength(1));
-        expect(recipesResult.actions?.first.id, equals('view_recipes'));
-        expect(recipesResult.actions?.first.title, equals('Visa recept'));
-
-        expect(friendsResult.actions, hasLength(1));
-        expect(friendsResult.actions?.first.id, equals('view_friends'));
-        expect(friendsResult.actions?.first.title, equals('Visa vänner'));
-      });
-
-      test('should handle empty notification list error', () {
-        // Arrange
-        final notifications = <NotificationTemplate>[];
-
-        // Act & Assert
-        expect(
-          () => contentManager.buildBatchedNotification(notifications),
-          throwsA(isA<ArgumentError>()),
-        );
-      });
-    });
-
     group('Deep-link fields (BUT-2400)', () {
       const strategy = NotificationStrategy.chatMessage;
       const extra = <String, dynamic>{
@@ -367,45 +236,6 @@ void main() {
           ),
           'conv-1',
         );
-      });
-
-      test('a batch sharing one destination keeps it', () {
-        final items = [
-          for (var i = 0; i < 2; i++)
-            contentManager.createNotificationContent(
-              strategy: strategy,
-              variables: const {},
-              additionalData: const {'conversationId': 'conv-1'},
-            ),
-        ];
-        expectChatFields(
-          contentManager.buildBatchedNotification(items),
-          'conv-1',
-        );
-      });
-
-      test('a batch with different destinations lands home', () {
-        final items = [
-          for (final id in ['conv-1', 'conv-2'])
-            contentManager.createNotificationContent(
-              strategy: strategy,
-              variables: const {},
-              additionalData: {'conversationId': id},
-            ),
-        ];
-        final batched = contentManager.buildBatchedNotification(items);
-        expect(batched.data['route'], NotificationRoutes.home);
-        expect(batched.data['targetId'], '');
-        expect(batched.data['notificationType'], 'new_message');
-      });
-
-      test('a batch of templates stored without a route lands home', () {
-        final batched = contentManager.buildBatchedNotification([
-          createTestTemplate(),
-          createTestTemplate(),
-        ]);
-        expect(batched.data['route'], NotificationRoutes.home);
-        expect(batched.data['notificationType'], 'batched');
       });
     });
   });

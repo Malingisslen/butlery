@@ -3,9 +3,8 @@
 /// The UnifiedFriendsService facade cannot be constructed in unit tests because
 /// its constructor creates FirebaseFriendsRepository (which needs real Firebase).
 /// Instead we test:
-/// 1. FriendsUtilityOperations — getFriendsOfUser, getRecentCollaborators, etc.
-/// 2. FriendsFirebaseSyncOperations — friend request / relationship Firebase sync
-/// 3. MockUnifiedFriendsService — verifies the mock matches the production API
+/// 1. FriendsFirebaseSyncOperations — friend request / relationship Firebase sync
+/// 2. MockUnifiedFriendsService — verifies the mock matches the production API
 ///    (state management, feature interface access, internal operations)
 library;
 
@@ -16,7 +15,6 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/models/friend_request.dart';
-import 'package:butlery/services/unified/friends/friends_utility_operations.dart';
 import 'package:butlery/services/unified/friends/friends_firebase_sync.dart';
 import 'package:butlery/services/unified/types/service_states.dart';
 
@@ -115,160 +113,6 @@ void main() {
       expect(mock.isLoading, isTrue);
     });
   });
-
-  // -----------------------------------------------------------------------
-  // Part 2: FriendsUtilityOperations — uses FakeFirebaseFirestore directly
-  // -----------------------------------------------------------------------
-  group('getFriendsOfUser', () {
-    late FakeFirebaseFirestore fakeFirestore;
-    late FriendsUtilityOperations utilityOps;
-
-    setUp(() {
-      fakeFirestore = FakeFirebaseFirestore();
-      utilityOps = FriendsUtilityOperations(
-        firestore: fakeFirestore,
-        getCurrentUserId: () => 'test-user-id',
-        getBlockedUsers: () => <String>{},
-        getIncomingRequests: () => <FriendRequest>[],
-        getOutgoingRequests: () => <FriendRequest>[],
-      );
-    });
-
-    test('should return friends list for a user', () async {
-      final friendIds = ['friend-1', 'friend-2'];
-      await fakeFirestore.collection('users').doc('user-456').set({
-        'displayName': 'Target User',
-        'friends': friendIds,
-      });
-
-      for (final friendId in friendIds) {
-        await fakeFirestore.collection('users').doc(friendId).set({
-          'displayName': 'Friend $friendId',
-          'email': '$friendId@example.com',
-          'joinedAt': Timestamp.now(),
-          'lastActiveAt': Timestamp.now(),
-        });
-      }
-
-      final friends = await utilityOps.getFriendsOfUser('user-456');
-
-      expect(friends.length, equals(2));
-      expect(friends.map((f) => f.uid), containsAll(friendIds));
-    });
-
-    test('should return empty list when user has no friends', () async {
-      await fakeFirestore.collection('users').doc('lonely-user').set({
-        'displayName': 'Lonely User',
-        'friends': [],
-      });
-
-      final friends = await utilityOps.getFriendsOfUser('lonely-user');
-      expect(friends, isEmpty);
-    });
-
-    test('should return empty list when user does not exist', () async {
-      final friends = await utilityOps.getFriendsOfUser('non-existent');
-      expect(friends, isEmpty);
-    });
-  });
-
-  group('getRecentCollaborators', () {
-    late FakeFirebaseFirestore fakeFirestore;
-    late FriendsUtilityOperations utilityOps;
-
-    setUp(() {
-      fakeFirestore = FakeFirebaseFirestore();
-      utilityOps = FriendsUtilityOperations(
-        firestore: fakeFirestore,
-        getCurrentUserId: () => 'test-user-id',
-        getBlockedUsers: () => <String>{},
-        getIncomingRequests: () => <FriendRequest>[],
-        getOutgoingRequests: () => <FriendRequest>[],
-      );
-    });
-
-    test(
-      'should return recent collaborators from members subcollection',
-      () async {
-        const collaborator1 = 'collab-1';
-        const collaborator2 = 'collab-2';
-
-        await fakeFirestore
-            .collection('shared_content')
-            .doc('recipe-1')
-            .collection('members')
-            .add({
-              'userId': 'test-user-id',
-              'addedBy': collaborator1,
-            });
-
-        await fakeFirestore
-            .collection('shared_content')
-            .doc('recipe-2')
-            .collection('members')
-            .add({
-              'userId': 'test-user-id',
-              'addedBy': collaborator2,
-            });
-
-        await fakeFirestore.collection('users').doc(collaborator1).set({
-          'displayName': 'Collaborator 1',
-          'email': 'c1@example.com',
-        });
-
-        await fakeFirestore.collection('users').doc(collaborator2).set({
-          'displayName': 'Collaborator 2',
-          'email': 'c2@example.com',
-        });
-
-        final collaborators = await utilityOps.getRecentCollaborators();
-
-        expect(collaborators.length, equals(2));
-        expect(
-          collaborators.map((c) => c.uid),
-          containsAll([collaborator1, collaborator2]),
-        );
-      },
-    );
-
-    test('should return empty list when no collaborators', () async {
-      final collaborators = await utilityOps.getRecentCollaborators();
-      expect(collaborators, isEmpty);
-    });
-
-    test('should return empty list when user is not authenticated', () async {
-      final noAuthOps = FriendsUtilityOperations(
-        firestore: fakeFirestore,
-        getCurrentUserId: () => null,
-        getBlockedUsers: () => <String>{},
-        getIncomingRequests: () => <FriendRequest>[],
-        getOutgoingRequests: () => <FriendRequest>[],
-      );
-
-      final collaborators = await noAuthOps.getRecentCollaborators();
-      expect(collaborators, isEmpty);
-    });
-
-    test('should exclude self from collaborators', () async {
-      await fakeFirestore
-          .collection('shared_content')
-          .doc('recipe-self')
-          .collection('members')
-          .add({
-            'userId': 'test-user-id',
-            'addedBy': 'test-user-id',
-          });
-
-      final collaborators = await utilityOps.getRecentCollaborators();
-      expect(collaborators, isEmpty);
-    });
-  });
-
-  // BUT-1724: the `getRecentShoppingCollaborators` group lived here. It passed
-  // only because FakeFirebaseFirestore has no security rules — it seeded a ROOT
-  // `shopping_lists` collection that `firestore.rules` denies outright, so the
-  // production method it "covered" returned an empty list for every real user.
-  // Method and tests deleted together.
 
   // -----------------------------------------------------------------------
   // Part 3: FriendsFirebaseSyncOperations — sync logic with FakeFirestore

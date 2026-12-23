@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:butlery/repositories/firebase/readable_queries.dart';
 import 'package:butlery/models/social/activity_event.dart';
 import 'package:butlery/repositories/interfaces/activity_event_repository.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
@@ -161,7 +162,7 @@ class FirebaseActivityEventRepository
   }) async {
     if (friendIds.isEmpty) return [];
 
-    final futures = <Future<QuerySnapshot<Map<String, dynamic>>>>[];
+    final queries = <Query<Map<String, dynamic>>>[];
 
     for (final batch in friendIds.chunked(
       kFriendGatedWhereInLimit,
@@ -175,10 +176,10 @@ class FirebaseActivityEventRepository
         query = query.startAfter([Timestamp.fromDate(before)]);
       }
 
-      futures.add(query.get());
+      queries.add(query);
     }
 
-    final snapshots = await _readable(futures);
+    final snapshots = await readableQueries(queries, what: 'activity');
     final allEvents = snapshots
         .expand((s) => s.docs)
         .map((doc) => fromFirestore(doc))
@@ -187,31 +188,6 @@ class FirebaseActivityEventRepository
     // Merge and sort across batches
     allEvents.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return allEvents.take(limit).toList();
-  }
-
-  /// The rules read the ACTOR's friend list, the query was built from the
-  /// viewer's. When the two disagree one query is refused; the others still
-  /// answer. Throws only when nothing could be read.
-  Future<List<QuerySnapshot<Map<String, dynamic>>>> _readable(
-    List<Future<QuerySnapshot<Map<String, dynamic>>>> queries,
-  ) async {
-    FirebaseException? refusal;
-    final results = await Future.wait(
-      queries.map((q) async {
-        try {
-          return await q;
-        } on FirebaseException catch (e) {
-          if (e.code != 'permission-denied') rethrow;
-          AppLogger.warning('Activity query refused by the rules');
-          refusal = e;
-          return null;
-        }
-      }),
-    );
-    final read = results.nonNulls.toList();
-    final error = refusal;
-    if (read.isEmpty && error != null) throw error;
-    return read;
   }
 
   @override

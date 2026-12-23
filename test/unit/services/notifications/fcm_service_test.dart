@@ -9,26 +9,19 @@
 /// - Topic subscriptions
 /// - Permission management
 /// - Foreground notification handling (no Firebase calls)
-/// - Navigation handling (no Firebase calls)
 /// - Edge cases (null data, empty topics, special characters)
 library;
 
 import 'dart:async';
-import 'dart:ui' show Locale;
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart' show VoidCallback;
 import 'package:flutter/services.dart' show MethodChannel;
-import 'package:flutter/material.dart'
-    show MaterialApp, MaterialPageRoute, RouteSettings, SizedBox;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:butlery/core/constants/routes.dart';
-import 'package:butlery/core/l10n/app_locale.dart';
-import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/account/user_consent.dart';
 import 'package:butlery/services/account/consent_service.dart';
 import 'package:butlery/services/notifications/fcm_service.dart';
@@ -36,7 +29,6 @@ import 'package:butlery/services/notifications/push_token_ownership.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
-import 'package:butlery/widgets/common/feedback_fab.dart' show appNavigatorKey;
 
 import '../../../test_support/base_unit_test.dart';
 import '../../../infrastructure/di/test_service_locator.dart';
@@ -116,6 +108,7 @@ class _RecordingConsent extends Mock implements ConsentService {
   VoidCallback? _listener;
   bool _hasConsent = false;
   Completer<bool>? _heldConsent;
+  bool _heldValue = false;
 
   /// Toggles what subsequent `hasConsent()` calls return.
   void setConsent(bool value) => _hasConsent = value;
@@ -127,6 +120,7 @@ class _RecordingConsent extends Mock implements ConsentService {
   void holdNextConsent(bool valueOnComplete) {
     _heldConsent = Completer<bool>();
     _hasConsent = valueOnComplete;
+    _heldValue = valueOnComplete;
   }
 
   void completeHeldConsent() {
@@ -135,7 +129,7 @@ class _RecordingConsent extends Mock implements ConsentService {
       throw StateError('No held consent to complete');
     }
     _heldConsent = null;
-    c.complete(_hasConsent);
+    c.complete(_heldValue);
   }
 
   /// Invokes the captured listener (the production `_onConsentChanged`).
@@ -202,15 +196,13 @@ FCMService _newFcm(
   tokenOwnership: _ownershipFor(messaging),
   localNotifications: localNotifications,
   getUserService: getUserService ?? () => null,
-  getRecipeRepository: () => throw StateError('not wired in this test'),
-  getSharedMenuRepository: () => throw StateError('not wired in this test'),
-  getRecipeService: () => throw StateError('not wired in this test'),
   getPermissionService: () =>
       _permissionFor(currentUser == null ? userId : currentUser()),
   serverPushSupported: serverPushSupported,
 );
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('FCMService', () {
     late MockRemoteMessage mockMessage;
     late MockRemoteNotification mockNotification;
@@ -378,84 +370,6 @@ void main() {
         expect(
           () => service.showForegroundNotification(mockMessage),
           returnsNormally,
-        );
-      });
-    });
-
-    group('Navigation Handling', () {
-      // BUT-1744: a nameless sender's push carries no name, and the banner
-      // must say "unknown user" in the RECIPIENT's language.
-      test('a share request without a sender name gets the reader label', () {
-        AppLocale.updateLocale(const Locale('en'));
-        addTearDown(() => AppLocale.updateLocale(const Locale('sv')));
-        final en = lookupAppLocalizations(const Locale('en'));
-        final sv = lookupAppLocalizations(const Locale('sv'));
-        expect(en.displayUnknownUser, isNot(sv.displayUnknownUser));
-
-        expect(FCMService.shareRequestSenderName({}), en.displayUnknownUser);
-        expect(
-          FCMService.shareRequestSenderName({'fromUserName': ''}),
-          en.displayUnknownUser,
-        );
-        expect(
-          FCMService.shareRequestSenderName({'fromUserName': 'Malin'}),
-          'Malin',
-        );
-      });
-
-      test(
-        'completes for each notification type without a navigator',
-        () async {
-          final testCases = [
-            {'type': 'friend_request'},
-            {'type': 'recipe_share'},
-            {'type': 'collaboration'},
-            {'type': 'recipe_comment'},
-          ];
-
-          for (final testCase in testCases) {
-            when(() => mockMessage.data).thenReturn(testCase);
-
-            // No navigator key registered in unit tests → routine bails early.
-            await expectLater(
-              service.handleNotificationNavigation(mockMessage),
-              completes,
-            );
-          }
-        },
-      );
-
-      testWidgets('a friend_request push opens the friend requests page once, '
-          'with no arguments', (tester) async {
-        final pushed = <RouteSettings>[];
-        await tester.pumpWidget(
-          MaterialApp(
-            navigatorKey: appNavigatorKey,
-            home: const SizedBox(),
-            onGenerateRoute: (settings) {
-              pushed.add(settings);
-              return MaterialPageRoute<void>(
-                settings: settings,
-                builder: (_) => const SizedBox(),
-              );
-            },
-          ),
-        );
-        when(() => mockMessage.data).thenReturn({'type': 'friend_request'});
-
-        await service.handleNotificationNavigation(mockMessage);
-        await tester.pumpAndSettle();
-
-        expect(pushed.map((r) => r.name), [Routes.friendRequests]);
-        expect(pushed.single.arguments, isNull);
-      });
-
-      test('completes for unknown notification types', () async {
-        when(() => mockMessage.data).thenReturn({'type': 'unknown_type'});
-
-        await expectLater(
-          service.handleNotificationNavigation(mockMessage),
-          completes,
         );
       });
     });
@@ -804,7 +718,8 @@ void main() {
       );
 
       test(
-        're-entry while handler in-flight is debounced (BUT-1054)',
+        'a second change while one is in flight asks for permission only once '
+        '(BUT-1054)',
         () async {
           final recording = _RecordingMessaging()
             ..setFirebaseMessagingState(token: 'tok');
@@ -813,28 +728,41 @@ void main() {
 
           await service.bindUserContext(consentService: consent);
 
-          // First fire: park hasConsent() mid-await so _consentChangeInProgress
-          // is true when the second fire arrives.
           consent.holdNextConsent(true);
-          final firstFire = consent.fire();
-
-          // Second fire while the first is parked. The mutex must
-          // short-circuit this one — no second requestPermission call.
+          await consent.fire();
           await consent.fire();
           expect(
             recording.requestPermissionCalls,
             0,
-            reason: 'first fire still parked; second must short-circuit',
+            reason: 'the first change is still parked',
           );
 
-          // Release the parked Future. First fire resumes, does its work.
           consent.completeHeldConsent();
-          await firstFire;
+          await pumpEventQueue();
 
-          // Only the first fire's work ran. Second fire was debounced.
           expect(recording.requestPermissionCalls, 1);
         },
       );
+
+      test('a revoke that arrives while a grant is being handled is applied '
+          'after it', () async {
+        final recording = _RecordingMessaging()
+          ..setFirebaseMessagingState(token: 'tok');
+        service = _newFcm(recording);
+        final consent = _RecordingConsent();
+        await service.bindUserContext(consentService: consent);
+
+        consent.holdNextConsent(true);
+        await consent.fire();
+        consent.setConsent(false);
+        await consent.fire();
+
+        consent.completeHeldConsent();
+        await pumpEventQueue();
+
+        expect(recording.requestPermissionCalls, 1, reason: 'the grant ran');
+        expect(recording.deleteTokenCalls, 1, reason: 'then the revoke');
+      });
 
       test('token-refresh handler bypasses cache (test seam)', () async {
         final recording = _RecordingMessaging()
@@ -872,9 +800,6 @@ void main() {
           messaging: mockMessaging,
           tokenOwnership: _ownershipFor(mockMessaging),
           getUserService: () => userService,
-          getRecipeRepository: () => throw StateError('not wired'),
-          getSharedMenuRepository: () => throw StateError('not wired'),
-          getRecipeService: () => throw StateError('not wired'),
           getPermissionService: () => _permissionFor('user-a'),
         );
       });

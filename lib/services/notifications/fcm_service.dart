@@ -25,17 +25,12 @@ import 'package:butlery/core/base/base_service.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/services/notifications/fcm_service/fcm_platform_setup.dart';
-import 'package:butlery/services/notifications/fcm_service/notification_navigator.dart';
 import 'package:butlery/services/notifications/fcm_service/push_access_revoker.dart';
 import 'package:butlery/services/notifications/push_token_ownership.dart';
-import 'package:butlery/repositories/interfaces/recipe_repository.dart';
-import 'package:butlery/repositories/firebase/firebase_shared_menu_repository.dart';
-import 'package:butlery/widgets/common/feedback_fab.dart' show appNavigatorKey;
 import 'package:butlery/services/notifications/notification_service.dart';
 import 'package:butlery/services/account/consent_service.dart';
 import 'package:butlery/models/account/user_consent.dart';
 import 'package:butlery/services/permission_service.dart';
-import 'package:butlery/services/unified/unified_recipe_service.dart';
 
 class FCMService extends BaseService {
   FCMService({
@@ -43,9 +38,6 @@ class FCMService extends BaseService {
     required PushTokenOwnership tokenOwnership,
     FlutterLocalNotificationsPlugin? localNotifications,
     required OwnProfileEditor? Function() getUserService,
-    required RecipeRepository Function() getRecipeRepository,
-    required FirebaseSharedMenuRepository Function() getSharedMenuRepository,
-    required UnifiedRecipeService Function() getRecipeService,
     required PermissionService Function() getPermissionService,
     bool? serverPushSupported,
   }) : _serverPushSupported =
@@ -55,9 +47,6 @@ class FCMService extends BaseService {
        _localNotifications =
            localNotifications ?? FlutterLocalNotificationsPlugin(),
        _getUserService = getUserService,
-       _getRecipeRepository = getRecipeRepository,
-       _getSharedMenuRepository = getSharedMenuRepository,
-       _getRecipeService = getRecipeService,
        _getPermissionService = getPermissionService;
 
   @override
@@ -71,9 +60,6 @@ class FCMService extends BaseService {
   // Lookups, not instances: the user-scoped services change with the signed-in
   // user and UserService may not be registered yet when a consent change fires.
   final OwnProfileEditor? Function() _getUserService;
-  final RecipeRepository Function() _getRecipeRepository;
-  final FirebaseSharedMenuRepository Function() _getSharedMenuRepository;
-  final UnifiedRecipeService Function() _getRecipeService;
   final PermissionService Function() _getPermissionService;
 
   String? _currentToken;
@@ -81,12 +67,6 @@ class FCMService extends BaseService {
   bool _isDisposed = false;
   bool _pushPermissionsRequested = false;
   ConsentService? _consentService;
-  late final NotificationNavigator _navigation = NotificationNavigator(
-    getRecipeRepository: _getRecipeRepository,
-    getSharedMenuRepository: _getSharedMenuRepository,
-    getRecipeService: _getRecipeService,
-    getPermissionService: _getPermissionService,
-  );
 
   Function(RemoteMessage)? _onMessageReceived;
   Function(RemoteMessage)? _onMessageOpenedApp;
@@ -96,6 +76,7 @@ class FCMService extends BaseService {
   StreamSubscription<RemoteMessage>? _onMessageOpenedAppSubscription;
 
   bool _consentChangeInProgress = false;
+  bool _consentChangePending = false;
 
   /// Initialize FCM. Permission requests + token registration are gated
   /// behind `pushNotifications` consent via [consentService].
@@ -239,8 +220,21 @@ class FCMService extends BaseService {
 
   /// BUT-356, BUT-573 — handle grant *and* revoke mid-session.
   Future<void> _onConsentChanged() async {
-    if (!_serverPushSupported || _consentChangeInProgress) return;
+    if (!_serverPushSupported) return;
+    _consentChangePending = true;
+    if (_consentChangeInProgress) return;
     _consentChangeInProgress = true;
+    try {
+      while (_consentChangePending) {
+        _consentChangePending = false;
+        await _applyConsent();
+      }
+    } finally {
+      _consentChangeInProgress = false;
+    }
+  }
+
+  Future<void> _applyConsent() async {
     try {
       final hasConsent = await _hasPushConsent();
       if (hasConsent && !_pushPermissionsRequested) {
@@ -264,8 +258,6 @@ class FCMService extends BaseService {
       }
     } catch (e) {
       AppLogger.error('❌ FCM: Failed to handle consent change', e);
-    } finally {
-      _consentChangeInProgress = false;
     }
   }
 
@@ -437,16 +429,6 @@ class FCMService extends BaseService {
       '🔔 Should show foreground notification: ${message.notification?.title}',
     );
   }
-
-  /// Uses [appNavigatorKey] to avoid stale BuildContext crashes.
-  Future<void> handleNotificationNavigation(RemoteMessage message) =>
-      _navigation.handle(message);
-
-  /// BUT-1744: the sender stores no placeholder, so the fallback is resolved
-  /// here, in the recipient's own language.
-  @visibleForTesting
-  static String shareRequestSenderName(Map<String, dynamic> data) =>
-      NotificationNavigator.shareRequestSenderName(data);
 
   @override
   Future<void> onDispose() async {

@@ -225,10 +225,11 @@ export const CASES: SectionCase[] = [
   },
   {
     section: "notification_counters",
+    check: ([row]) => expect(row.count === 3 && row.personalCount === 2, "both counts exported"),
     idKey: "id",
     rows: ["2026-10-19"],
     seed: (db) => {
-      db.seed(`users/${UID}/notificationCounters/2026-10-19`, { count: 3, ...STRAY });
+      db.seed(`users/${UID}/notificationCounters/2026-10-19`, { count: 3, personalCount: 2, ...STRAY });
       db.seed(`users/${OTHER}/notificationCounters/2026-10-18`, { count: 1 });
     },
     overCap: (db) => many(db, ROWS, (i) => `users/${UID}/notificationCounters/d${i}`, { count: 1 }),

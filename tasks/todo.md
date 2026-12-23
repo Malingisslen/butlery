@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-23): kvarvarande notisfel
+
+Se `tasks/notisrester-plan.md`.
+
 # Aktiv plan (2026-12-23): delade inköpslistan klar (V-170, BUT-2639, återställd rad)
 
 1. V-170: pilen vid rubriken i delade listvyn öppnar samma listväljare som Inköp
