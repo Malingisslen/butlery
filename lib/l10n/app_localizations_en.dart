@@ -20262,9 +20262,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get providerTermsTitle => 'Welcome to Butlery';
-
-  @override
   String get providerTermsSubtitle =>
       'One step left before the account is created.';
 
@@ -20282,9 +20279,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get providerTermsNoEmail =>
       'The account could not be created because no email address came from Google or Apple. Try again.';
-
-  @override
-  String get providerLinkTitle => 'Link accounts';
 
   @override
   String providerLinkBody(String email, String provider) {
@@ -20579,6 +20573,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pendingDeletionItemRecipesNote => 'everything you created';
+
+  @override
+  String cookHistoryNote(String note) {
+    return '“$note”';
+  }
 
   @override
   String get pendingDeletionItemRatings => 'Ratings, comments and cook snaps';

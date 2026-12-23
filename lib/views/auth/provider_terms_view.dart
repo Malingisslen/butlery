@@ -6,8 +6,8 @@ import 'package:butlery/core/validators/form_validators.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/auth/provider_terms_viewmodel.dart';
+import 'package:butlery/widgets/auth/auth_surface.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
-import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/input/field_error_line.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/widgets/auth/terms_consent_row.dart';
@@ -74,83 +74,57 @@ class _ProviderTermsContentState extends State<_ProviderTermsContent> {
     final vm = context.watch<ProviderTermsViewModel>();
     final cs = Theme.of(context).colorScheme;
     final l10n = context.l10n;
-    return Scaffold(
-      backgroundColor: cs.surface,
-      body: SafeArea(
-        child: ButleryPageBody(
-          width: PageWidth.compact,
-          child: SingleChildScrollView(
-            padding: ButleryPageBody.margin(
-              context,
-              top: AppDimensions.space32,
-              bottom: AppDimensions.space24,
+    return AuthSurface(
+      subtitle: l10n.providerTermsSubtitle,
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            StyledInput(
+              key: const ValueKey('providerTerms.name'),
+              label: l10n.authYourName,
+              controller: _name,
+              enabled: !vm.isLoading,
+              baseTextStyle: AppTextStyles.bodyLarge,
+              textInputAction: TextInputAction.done,
+              autofillHints: const [AutofillHints.givenName],
+              validator: FormValidators.authName(),
             ),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    l10n.providerTermsTitle,
-                    style: AppTextStyles.headlineMedium.copyWith(
-                      color: cs.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: AppDimensions.space4),
-                  Text(
-                    l10n.providerTermsSubtitle,
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: cs.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: AppDimensions.space32),
-                  StyledInput(
-                    key: const ValueKey('providerTerms.name'),
-                    label: l10n.authYourName,
-                    controller: _name,
-                    enabled: !vm.isLoading,
-                    baseTextStyle: AppTextStyles.bodyLarge,
-                    textInputAction: TextInputAction.done,
-                    autofillHints: const [AutofillHints.givenName],
-                    validator: FormValidators.authName(),
-                  ),
-                  const SizedBox(height: AppDimensions.space8),
-                  Text(
-                    l10n.providerTermsNameHelp,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: cs.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: AppDimensions.space24),
-                  TermsConsentRow(
-                    key: const ValueKey('providerTerms.accept'),
-                    accepted: vm.termsAccepted,
-                    onChanged: vm.isLoading ? null : vm.setTermsAccepted,
-                  ),
-                  if (vm.error != null) ...[
-                    const SizedBox(height: AppDimensions.space8),
-                    FieldErrorLine(vm.error!),
-                  ],
-                  const SizedBox(height: AppDimensions.space24),
-                  FormButton(
-                    key: const ValueKey('providerTerms.create'),
-                    label: l10n.authCreateAccount,
-                    onPressed: vm.canCreate ? () => _create(vm) : null,
-                    busy: vm.isLoading,
-                    expand: true,
-                  ),
-                  const SizedBox(height: AppDimensions.space8),
-                  ButleryTextButton(
-                    key: const ValueKey('providerTerms.decline'),
-                    label: vm.shownAgain
-                        ? l10n.providerTermsCancelAndDelete
-                        : l10n.commonCancel,
-                    onPressed: vm.isLoading ? null : vm.decline,
-                  ),
-                ],
+            const SizedBox(height: AppDimensions.space8),
+            Text(
+              l10n.providerTermsNameHelp,
+              style: AppTextStyles.bodySmall.copyWith(
+                color: cs.onSurfaceVariant,
               ),
             ),
-          ),
+            const SizedBox(height: AppDimensions.space24),
+            TermsConsentRow(
+              key: const ValueKey('providerTerms.accept'),
+              accepted: vm.termsAccepted,
+              onChanged: vm.isLoading ? null : vm.setTermsAccepted,
+            ),
+            if (vm.error != null) ...[
+              const SizedBox(height: AppDimensions.space8),
+              FieldErrorLine(vm.error!),
+            ],
+            const SizedBox(height: AppDimensions.space24),
+            FormButton(
+              key: const ValueKey('providerTerms.create'),
+              label: l10n.authCreateAccount,
+              onPressed: vm.canCreate ? () => _create(vm) : null,
+              busy: vm.isLoading,
+              expand: true,
+            ),
+            const SizedBox(height: AppDimensions.space8),
+            ButleryTextButton(
+              key: const ValueKey('providerTerms.decline'),
+              label: vm.shownAgain
+                  ? l10n.providerTermsCancelAndDelete
+                  : l10n.commonCancel,
+              onPressed: vm.isLoading ? null : vm.decline,
+            ),
+          ],
         ),
       ),
     );

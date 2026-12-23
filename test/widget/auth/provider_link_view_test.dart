@@ -9,6 +9,7 @@ import 'package:butlery/models/auth/provider_sign_in_types.dart';
 import 'package:butlery/viewmodels/auth/provider_link_viewmodel.dart';
 import 'package:butlery/views/auth/mfa_challenge_view.dart';
 import 'package:butlery/views/auth/provider_link_view.dart';
+import 'package:butlery/widgets/common/brand/butlery_lockup.dart';
 
 import '../../infrastructure/helpers/widget_test_app.dart';
 import '../../infrastructure/mocks/production_mocks.dart';
@@ -82,7 +83,9 @@ void main() {
   testWidgets('names the address and the provider', (tester) async {
     await open(tester, _Auth());
 
-    expect(find.text('Koppla ihop'), findsWidgets);
+    // The logo stands where the heading was; the words are on the button.
+    expect(find.byType(ButleryLockup), findsOneWidget);
+    expect(find.text('Koppla ihop'), findsOneWidget);
     expect(find.textContaining('malin@example.com'), findsOneWidget);
     expect(find.textContaining('kopplas Google till kontot'), findsOneWidget);
   });

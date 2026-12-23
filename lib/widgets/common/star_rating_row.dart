@@ -18,10 +18,12 @@ class StarRatingRow extends StatelessWidget {
   final ValueChanged<double>? onRatingChanged;
   final String Function(int starValue)? semanticsLabel;
 
-  /// Width and height of each star's cell. Null packs the stars tight; a
-  /// value spreads them out so each is a full touch target, as the family
-  /// rating screen draws them.
+  /// Width of each star's cell. Null packs the stars tight.
   final double? slot;
+
+  /// Height of the cell when it differs from [slot], so a narrow cell can
+  /// still be a full-height touch area.
+  final double? slotHeight;
 
   /// Draw an unrated star as the same solid star in the muted colour, not as
   /// an outline.
@@ -34,6 +36,7 @@ class StarRatingRow extends StatelessWidget {
     this.onRatingChanged,
     this.semanticsLabel,
     this.slot,
+    this.slotHeight,
     this.solidEmpty = false,
   });
 
@@ -71,7 +74,7 @@ class StarRatingRow extends StatelessWidget {
               ? icon
               : SizedBox(
                   width: slot,
-                  height: slot,
+                  height: slotHeight ?? slot,
                   child: Center(child: icon),
                 );
 
@@ -84,6 +87,9 @@ class StarRatingRow extends StatelessWidget {
             onTap: () => onRatingChanged!(starValue.toDouble()),
             semanticLabel: label,
             selected: rating > 0 && starValue == rating.round(),
+            // A caller that sets the height also sets the width it has room
+            // for.
+            enforceMinSize: slotHeight == null,
             child: star,
           );
         }),

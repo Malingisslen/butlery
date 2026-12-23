@@ -9,7 +9,7 @@ import 'package:file/memory.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart' show find;
+import 'package:flutter_test/flutter_test.dart' show WidgetTester, find;
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/models/cooking/cooking_session.dart';
@@ -33,6 +33,9 @@ import 'package:butlery/services/unified/friends/friends_service_roles.dart';
 import 'package:butlery/services/unified/operations/cooking/cooking_session_module.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
+import 'package:butlery/views/settings/cook_history_view.dart';
+import 'package:butlery/repositories/interfaces/cook_event_repository.dart';
+import 'package:butlery/models/cook_event.dart';
 import 'package:butlery/viewmodels/friends_viewmodel.dart';
 import 'package:butlery/viewmodels/personal_tag_viewmodel.dart';
 import 'package:butlery/viewmodels/recipe_list_viewmodel.dart';
@@ -49,6 +52,9 @@ import '../../infrastructure/mocks/production_mocks.dart';
 import '../../infrastructure/mocks/service_mocks.dart' show MockSearchService;
 import '../../infrastructure/mocks/widget_mocks.dart';
 import '../design_states/hosts/host_helpers.dart' show OpensOnMount;
+import '../design_states/hosts/review_hosts_misc.dart' show reviewMiscHosts;
+import '../design_states/hosts/review_hosts_social2.dart'
+    show reviewSocial2Hosts;
 import '../design_states/state_harness.dart';
 import '../design_states/state_host.dart';
 
@@ -474,3 +480,70 @@ List<QueuedChange> _changes() => [
     reason: QueuedChangeReason.permissionDenied,
   ),
 ];
+
+class _MockCookEvents extends Mock implements CookEventRepository {}
+
+/// Lagade recept with a cook that carries a note.
+final StateHost cookHistoryHost = StateHost(
+  build: (ctx) async {
+    final events = _MockCookEvents();
+    when(
+      () => events.fetchRecent(
+        limit: any(named: 'limit'),
+        before: any(named: 'before'),
+      ),
+    ).thenAnswer(
+      (_) async => [
+        CookEvent(
+          id: 'e1',
+          userId: 'u',
+          recipeId: 'gone',
+          cookedAt: DateTime(2026, 9, 21),
+          note: 'Lite mer citron nästa gång',
+        ),
+      ],
+    );
+    TestServiceLocator.registerMock<CookEventRepository>(events);
+    TestServiceLocator.registerMock<UnifiedRecipeService>(
+      MockUnifiedRecipeService(),
+    );
+    return const CookHistoryView();
+  },
+);
+
+/// "Vad tyckte ni?" with one diner at four stars, one at five and one unrated.
+final StateHost ratedFamilyHost = StateHost(
+  build: reviewMiscHosts['FamilyRatingEntryView']!.build,
+  reach: (tester, ctx) async {
+    await _letLoad(tester);
+    for (final (name, stars) in [('Malin', 4), ('Emma', 5)]) {
+      await tester.tap(
+        find.bySemanticsLabel(sv.a11yRateStarsForMember(name, stars)),
+      );
+      await tester.pump(const Duration(seconds: 1));
+    }
+    // The last tapped star would otherwise be drawn with its focus fill.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump(const Duration(seconds: 1));
+  },
+);
+
+/// Redigera profil scrolled to the helper text under "Om mig".
+final StateHost profileBioHost = StateHost(
+  build: reviewSocial2Hosts['UserProfileEditView']!.build,
+  reach: (tester, ctx) async {
+    await _letLoad(tester);
+    await Scrollable.ensureVisible(
+      tester.element(find.text(sv.profileBioVisibility)),
+      alignment: 0.5,
+    );
+    await tester.pump(const Duration(seconds: 1));
+  },
+);
+
+Future<void> _letLoad(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+}

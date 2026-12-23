@@ -20,7 +20,12 @@ import '../design_states/hosts/menu_hosts.dart'
     show veckomenyPartialHost, veckomenySwappedHost, veckomenyTeenHost;
 import '../design_states/hosts/recipe_hosts.dart'
     show fullRecipeDetailHost, othersRecipeDetailHost, wideRecipeDetailHost;
+import '../design_states/hosts/review_hosts_a.dart' show reviewAHosts;
+import '../design_states/hosts/review_hosts_account.dart'
+    show reviewAccountHosts;
 import '../design_states/hosts/review_hosts_c.dart' show reviewCHosts;
+import '../design_states/hosts/review_hosts_social2.dart'
+    show reviewSocial2Hosts;
 import '../design_states/hosts/shell_hosts.dart' show shellHosts;
 import '../design_states/hosts/shopping_hosts.dart' show pantryWithItemsHost;
 import '../design_states/state_harness.dart';
@@ -99,6 +104,29 @@ final _screens = <_KeyScreen>[
   _KeyScreen('epostbekraftelse', host: shellHosts['auth-otp::DEFAULT']),
   // Radera konto with "Hämta mina uppgifter först" beside the confirm button.
   _KeyScreen('radera_konto', host: deleteAccountDialogHost),
+  // Recipes a friend shared, on the friend's page and in "Delat med mig".
+  _KeyScreen('fran_van', host: reviewSocial2Hosts['SharedRecipesByFriendView']),
+  _KeyScreen('delat_med_mig', host: reviewSocial2Hosts['SharedWithMeView']),
+  // Redigera profil at the helper text under "Om mig".
+  _KeyScreen('redigera_profil_om_mig', host: profileBioHost),
+  _KeyScreen('lagade_recept', host: cookHistoryHost),
+  _KeyScreen(
+    'vantar_pa_radering',
+    host: reviewAccountHosts['PendingDeletionView'],
+  ),
+  _KeyScreen('anvandarvillkor', host: reviewAHosts['TermsOfServiceView']),
+  // Koppla ihop and the first sign-in with Google, on the sign-in surface.
+  _KeyScreen('koppla_ihop', host: reviewAHosts['ProviderLinkView']),
+  _KeyScreen('villkor_google', host: reviewAHosts['ProviderTermsView']),
+  _KeyScreen('for_ung', host: reviewAHosts['OnboardingAgeGateBlockedView']),
+  // "Vad tyckte ni?", also at 200 % text on a 320 dp phone.
+  _KeyScreen('familjens_betyg', host: ratedFamilyHost),
+  _KeyScreen(
+    'familjens_betyg_200',
+    host: ratedFamilyHost,
+    textScale: 2.0,
+    size: const Size(320, 800),
+  ),
   // The recipe detail and Mina recept at 200 % text.
   const _KeyScreen(
     'receptdetalj_200',
@@ -155,7 +183,7 @@ void main() {
   });
 
   test('every key screen names a harness row or a host', () {
-    expect(_screens, hasLength(35));
+    expect(_screens, hasLength(46));
     for (final s in _screens) {
       expect(s.row != null || s.host != null, isTrue, reason: s.name);
       if (s.row != null) expect(rows, contains(s.row), reason: s.name);

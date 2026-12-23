@@ -9,6 +9,8 @@ import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/brand/butlery_cloche.dart';
+import 'package:butlery/widgets/common/buttons/action_buttons.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 import 'package:butlery/widgets/onboarding/onboarding_parts.dart';
 
 class OnboardingAgeGateBlockedView extends StatefulWidget {
@@ -77,18 +79,17 @@ class _OnboardingAgeGateBlockedViewState
                             alignment: AlignmentDirectional.centerStart,
                             child: ButleryClocheMark(),
                           ),
-                          const SizedBox(height: AppDimensions.space16),
-                          const OnboardingPlateRule(),
                           const SizedBox(height: AppDimensions.space24),
                           OnboardingIntro(
                             title: l10n.onboardingAgeGateTooYoungTitle,
                             description: l10n.onboardingAgeGateTooYoungBody,
                           ),
                           const SizedBox(height: AppDimensions.space16),
-                          Container(
+                          ButleryOutlinedBox(
                             padding: const EdgeInsets.all(
                               AppDimensions.space16,
                             ),
+                            radius: AppDimensions.radiusCard,
                             color: cs.surfaceContainerHighest,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -122,11 +123,13 @@ class _OnboardingAgeGateBlockedViewState
                   ),
                   // Signing out keeps the name and draws the plate line
                   // never a spinner in its place.
-                  OnboardingNavButtons(
-                    nextKey: const Key('onboarding_age_gate_signout_button'),
-                    nextLabel: l10n.onboardingAgeGateSignOut,
-                    onNext: _handleSignOut,
-                    busy: _isSigningOut,
+                  ActionButtons.primaryButton(
+                    context,
+                    key: const Key('onboarding_age_gate_signout_button'),
+                    label: l10n.onboardingAgeGateSignOut,
+                    onPressed: _handleSignOut,
+                    isLoading: _isSigningOut,
+                    isExpanded: true,
                   ),
                   const SizedBox(height: AppDimensions.space16),
                 ],

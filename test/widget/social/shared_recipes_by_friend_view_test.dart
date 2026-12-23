@@ -51,6 +51,8 @@ import 'package:butlery/views/social/shared_with_me/shared_recipes_by_friend_vie
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
+import 'package:butlery/widgets/social/shared_content_row.dart';
 
 // ── Fake service coordinators — never invoked, only satisfy constructors. ────
 class _FakePermissionService extends Fake implements PermissionService {
@@ -346,6 +348,15 @@ void main() {
           reason:
               'the populated branch must not fall through to an empty/error '
               'state widget',
+        );
+
+        // The rows share one white card, as in "Delat med mig".
+        expect(find.byType(ButleryCardSurface), findsOneWidget);
+        expect(
+          tester
+              .widgetList<SharedContentRow>(find.byType(SharedContentRow))
+              .map((row) => row.framed),
+          everyElement(isFalse),
         );
 
         // The view keys each card by recipe id — one keyed card per shared

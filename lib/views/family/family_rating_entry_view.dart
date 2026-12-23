@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
-import 'package:intl/intl.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/core/utils/distinct_initials.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
@@ -17,7 +16,8 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/family/family_rating_entry_viewmodel.dart';
 import 'package:butlery/views/family/family_widgets.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/common/layout/tinted_note.dart';
+import 'package:butlery/widgets/common/layout/word_fit.dart';
+import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/widgets/common/star_rating_row.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 
@@ -163,15 +163,20 @@ class _FamilyRatingEntryContent extends StatelessWidget {
     return ListView(
       padding: AppDimensions.paddingAll16,
       children: [
-        for (var i = 0; i < vm.present.length; i++)
-          _DinerRatingRow(
-            member: vm.present[i],
-            initials: initials[i],
-            stars: vm.starsFor(vm.present[i].memberId),
-            isHolder: vm.isHolder(vm.present[i].memberId),
-            holderName: holderName,
-            onChanged: (s) => vm.setStars(vm.present[i].memberId, s),
-          ),
+        ButleryRowGroup(
+          onCard: true,
+          rows: [
+            for (var i = 0; i < vm.present.length; i++)
+              _DinerRatingRow(
+                member: vm.present[i],
+                initials: initials[i],
+                stars: vm.starsFor(vm.present[i].memberId),
+                isHolder: vm.isHolder(vm.present[i].memberId),
+                holderName: holderName,
+                onChanged: (s) => vm.setStars(vm.present[i].memberId, s),
+              ),
+          ],
+        ),
         const SizedBox(height: AppDimensions.space16),
         _privateNote(context, l10n),
       ],
@@ -179,19 +184,11 @@ class _FamilyRatingEntryContent extends StatelessWidget {
   }
 
   Widget _privateNote(BuildContext context, AppLocalizations l10n) {
-    return TintedNote(
-      child: Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(text: '${l10n.familyRatingNoteSkip} '),
-            TextSpan(
-              text: l10n.familyRatingNoteCounts,
-              style: AppTextStyles.bodySmallBold,
-            ),
-            TextSpan(text: l10n.familyRatingNoteAnonymous),
-          ],
-        ),
-        style: TintedNote.textStyle(context),
+    return Text(
+      '${l10n.familyRatingNoteSkip} ${l10n.familyRatingNoteCounts}'
+      '${l10n.familyRatingNoteAnonymous}',
+      style: AppTextStyles.bodyMedium.copyWith(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
     );
   }
@@ -236,7 +233,8 @@ class _FamilyRatingEntryContent extends StatelessWidget {
   }
 }
 
-/// One diner's avatar + name + interactive gold star row.
+/// One diner: avatar, name and the five stars on one line. The stars drop
+/// under the name only when the name's widest word does not fit beside them.
 class _DinerRatingRow extends StatelessWidget {
   final HouseholdRosterMember member;
   final int stars;
@@ -259,61 +257,82 @@ class _DinerRatingRow extends StatelessWidget {
   /// so they need no such note.
   bool get _isProxyUser => member.type == HouseholdMemberType.user && !isHolder;
 
+  static const double _starWidth = AppDimensions.space32;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final cs = Theme.of(context).colorScheme;
-    final locale = Localizations.localeOf(context).toString();
-    final score = NumberFormat.decimalPatternDigits(
-      locale: locale,
-      decimalDigits: 1,
-    ).format(stars);
-    final name = isHolder
-        ? '${member.displayName} · ${l10n.familyRatingYou}'
-        : member.displayName;
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: AppDimensions.space12),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final you = isHolder ? ' · ${l10n.familyRatingYou}' : '';
+    final fullName = '${member.displayName}$you';
+    final nameStyle = AppTextStyles.bodyLarge.copyWith(color: cs.onSurface);
+    final name = Text.rich(
+      TextSpan(
+        text: member.displayName,
         children: [
-          Row(
-            children: [
-              FamilyAvatar(
-                name: member.displayName,
-                color: parseAvatarColor(context, member.avatarColor),
-                initials: initials,
-                size: AppDimensions.ratingEntryAvatarSize,
-                round: true,
+          if (isHolder)
+            TextSpan(
+              text: you,
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: cs.onSurfaceVariant,
               ),
-              const SizedBox(width: AppDimensions.space16),
-              Expanded(
-                child: Text(
-                  name,
-                  style: AppTextStyles.bodySmallBold,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              Text(
-                stars == 0 ? l10n.familyRatingNotSet : score,
-                style: stars == 0
-                    ? AppTextStyles.captionText.copyWith(
-                        color: cs.onSurfaceVariant,
-                      )
-                    : AppTextStyles.bodySmallBold,
-              ),
-            ],
-          ),
-          StarRatingRow(
-            rating: stars.toDouble(),
-            size: AppDimensions.iconSizeS,
-            slot: AppDimensions.minTouchTarget,
-            solidEmpty: true,
-            onRatingChanged: (v) => onChanged(v.toInt()),
-            semanticsLabel: (s) =>
-                l10n.a11yRateStarsForMember(member.displayName, s),
+            ),
+        ],
+      ),
+      style: nameStyle,
+      semanticsLabel: stars == 0
+          ? '$fullName, ${l10n.familyRatingNotSet}'
+          : null,
+    );
+    final face = FamilyAvatar(
+      name: member.displayName,
+      color: parseAvatarColor(context, member.avatarColor),
+      initials: initials,
+      size: AppDimensions.ratingEntryAvatarSize,
+      round: true,
+    );
+    Widget starRow(double width) => StarRatingRow(
+      rating: stars.toDouble(),
+      size: AppDimensions.iconSizeL,
+      slot: width,
+      slotHeight: AppDimensions.minTouchTarget,
+      onRatingChanged: (v) => onChanged(v.toInt()),
+      semanticsLabel: (s) => l10n.a11yRateStarsForMember(member.displayName, s),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppDimensions.space12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LayoutBuilder(
+            builder: (context, box) {
+              const starsWidth = 5 * _starWidth;
+              const faceWidth = AppDimensions.ratingEntryAvatarSize;
+              final beside =
+                  box.maxWidth - starsWidth - faceWidth - AppDimensions.space12;
+              final fits = widestWord(context, [fullName], nameStyle) <= beside;
+              final top = Row(
+                children: [
+                  face,
+                  const SizedBox(width: AppDimensions.space12),
+                  Expanded(child: name),
+                  if (fits) starRow(_starWidth),
+                ],
+              );
+              if (fits) return top;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  top,
+                  Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: starRow(AppDimensions.minTouchTarget),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
           if (_isProxyUser && holderName != null) ...[
             const SizedBox(height: AppDimensions.space4),

@@ -18,6 +18,7 @@ import 'package:butlery/views/social/shared_with_me/shared_recipe_card.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout_components.dart';
+import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 
 /// View listing recipes shared with the current user by one specific friend.
@@ -130,27 +131,31 @@ class _SharedRecipesByFriendContent extends StatelessWidget {
 
     return RefreshIndicator(
       onRefresh: viewModel.refreshAllContent,
-      child: ListView.separated(
+      child: ListView(
         padding: ButleryPageBody.margin(
           context,
           top: AppDimensions.space16,
           bottom: AppDimensions.space32,
         ),
-        itemCount: recipes.length,
-        separatorBuilder: (context, index) =>
-            const SizedBox(height: AppDimensions.space12),
-        itemBuilder: (context, index) {
-          final sharedRecipe = recipes[index];
-          return KeyedSubtree(
-            key: ValueKey(sharedRecipe.id),
-            child: SharedRecipeCard.build(
-              context,
-              viewModel,
-              sharedRecipe,
-              byFriend: true,
-            ),
-          );
-        },
+        children: [
+          // The same white card "Delat med mig" draws its rows in.
+          ButleryRowGroup(
+            onCard: true,
+            rows: [
+              for (final sharedRecipe in recipes)
+                KeyedSubtree(
+                  key: ValueKey(sharedRecipe.id),
+                  child: SharedRecipeCard.build(
+                    context,
+                    viewModel,
+                    sharedRecipe,
+                    byFriend: true,
+                    framed: false,
+                  ),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }

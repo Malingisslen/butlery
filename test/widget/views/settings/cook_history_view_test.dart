@@ -55,6 +55,7 @@ void main() {
     WidgetTester tester, {
     required List<Recipe> held,
     required List<CookEvent> cooks,
+    Locale locale = const Locale('sv'),
   }) async {
     tester.view.physicalSize = const Size(800, 2400);
     tester.view.devicePixelRatio = 1.0;
@@ -75,6 +76,7 @@ void main() {
     await tester.pumpWidget(
       createLocalizedTestApp(
         wrapInScaffold: false,
+        locale: locale,
         child: const CookHistoryView(),
         onGenerateRoute: (settings) {
           pushed.add(settings);
@@ -114,4 +116,30 @@ void main() {
     expect(find.byType(RecipeThumbnail), findsOneWidget);
     expect(find.byKey(const ValueKey('cookAgainButton')), findsNothing);
   });
+
+  for (final (locale, quoted) in [
+    (const Locale('sv'), '”Mer citron”'),
+    (const Locale('en'), '“Mer citron”'),
+  ]) {
+    testWidgets('the note stands in the quotation marks of $locale', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        locale: locale,
+        held: [],
+        cooks: [
+          CookEvent(
+            id: 'e1',
+            userId: 'u',
+            recipeId: 'gone',
+            cookedAt: cookedAt,
+            note: 'Mer citron',
+          ),
+        ],
+      );
+
+      expect(find.textContaining(quoted), findsOneWidget);
+    });
+  }
 }

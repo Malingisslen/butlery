@@ -1,25 +1,25 @@
-# ANVÄNDARVILLKOR FÖR BUTLERY
+# Användarvillkor för Butlery
 
 Version: 1.6
 Senast uppdaterad: 2026-12-22
 
 ---
 
-## 1. GODKÄNNANDE AV VILLKOR
+## 1. Godkännande av villkor
 
 Genom att skapa ett konto eller använda Butlery-appen (”Tjänsten”) godkänner du dessa användarvillkor (”Villkoren”). Om du inte accepterar villkoren, vänligen använd inte Tjänsten.
 
 Tjänsten tillhandahålls av Butlery (”vi”, ”oss”, ”vår”).
 
-## 2. BEHÖRIGHET
+## 2. Behörighet
 
 Du måste vara minst 15 år gammal för att använda Tjänsten. Genom att skapa ett konto intygar du att du uppfyller detta ålderskrav.
 
-## 3. DITT KONTO
+## 3. Ditt konto
 
 Du ansvarar för att skydda dina inloggningsuppgifter och för all aktivitet som sker under ditt konto. Meddela oss omedelbart om du misstänker obehörig åtkomst.
 
-## 4. ANVÄNDNING AV TJÄNSTEN
+## 4. Användning av tjänsten
 
 Tjänsten låter dig:
 - Spara, organisera och dela recept
@@ -33,7 +33,7 @@ Du förbinder dig att:
 - Inte försöka skada eller störa Tjänstens drift
 - Följa våra Gemenskapsriktlinjer, som du hittar under Inställningar i appen och som beskriver acceptabel användning av sociala funktioner i detalj
 
-## 5. INNEHÅLL
+## 5. Innehåll
 
 5.1 Ditt innehåll
 Du behåller äganderätten till recept och annat innehåll som du skapar i Tjänsten. Genom att dela innehåll med andra användare ger du dem rätt att se och använda det delade innehållet inom Tjänsten.
@@ -53,7 +53,7 @@ Du får inte publicera innehåll som:
 5.4 Recept från YouTube
 Butlery hämtar texten under en YouTube-video med YouTube API Services. När du importerar ett recept från YouTube godkänner du att YouTubes användarvillkor gäller för dig: [https://www.youtube.com/t/terms](https://www.youtube.com/t/terms)
 
-## 6. UPPSÄGNING
+## 6. Uppsägning
 
 Vi förbehåller oss rätten att stänga av eller avsluta ditt konto om du bryter mot dessa villkor. Du kan när som helst radera ditt konto via appens inställningar.
 
@@ -71,7 +71,7 @@ Kan du inte använda appen kan du i stället mejla overklagande@butlery.se.
 
 Vi behandlar överklaganden inom 14 dagar.
 
-## 7. ANSVARSBEGRÄNSNING
+## 7. Ansvarsbegränsning
 
 Tjänsten tillhandahålls ”i befintligt skick” utan garantier av något slag. Vi ansvarar inte för:
 - Förlust av data (utöver vad som krävs enligt lag)
@@ -80,18 +80,18 @@ Tjänsten tillhandahålls ”i befintligt skick” utan garantier av något slag
 
 Allergen- och kostmärkningen i Butlery räknas fram automatiskt från receptets ingredienser och är vägledande. Den kan vara fel eller ofullständig. Läs alltid receptet och förpackningarna, särskilt vid allvarlig allergi. Butlery ersätter inte medicinsk rådgivning.
 
-## 8. ÄNDRINGAR
+## 8. Ändringar
 
 Vi kan uppdatera dessa villkor genom att publicera de ändrade villkoren i appen. Fortsatt användning av Tjänsten efter ändringar innebär att du godkänner de uppdaterade villkoren.
 
-## 9. INTEGRITETSPOLICY
+## 9. Integritetspolicy
 
 Din personliga integritet är viktig för oss. Se vår separata integritetspolicy för information om hur vi hanterar dina personuppgifter.
 
-## 10. TILLÄMPLIG LAG
+## 10. Tillämplig lag
 
 Dessa villkor regleras av svensk lag. Eventuella tvister avgörs av svensk domstol.
 
-## 11. KONTAKT
+## 11. Kontakt
 
 Frågor om dessa villkor kan skickas till: support@butlery.se

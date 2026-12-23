@@ -20087,9 +20087,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get providerTermsTitle => 'Välkommen till Butlery';
-
-  @override
   String get providerTermsSubtitle => 'Ett steg kvar innan kontot skapas.';
 
   @override
@@ -20106,9 +20103,6 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get providerTermsNoEmail =>
       'Kontot kunde inte skapas, för ingen e-postadress kom med från Google eller Apple. Försök igen.';
-
-  @override
-  String get providerLinkTitle => 'Koppla ihop';
 
   @override
   String providerLinkBody(String email, String provider) {
@@ -20404,7 +20398,13 @@ class AppLocalizationsSv extends AppLocalizations {
   String get pendingDeletionItemRecipesNote => 'allt du skapat';
 
   @override
-  String get pendingDeletionItemRatings => 'Betyg, kommentarer och cook snaps';
+  String cookHistoryNote(String note) {
+    return '”$note”';
+  }
+
+  @override
+  String get pendingDeletionItemRatings =>
+      'Betyg, kommentarer och matlagningsfoton';
 
   @override
   String get pendingDeletionItemRatingsNote => 'även i andras recept';

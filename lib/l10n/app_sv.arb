@@ -16385,10 +16385,6 @@
       }
     }
   },
-  "providerTermsTitle": "Välkommen till Butlery",
-  "@providerTermsTitle": {
-    "description": "BUT-916: heading of the terms step after a new Google/Apple sign-in"
-  },
   "providerTermsSubtitle": "Ett steg kvar innan kontot skapas.",
   "@providerTermsSubtitle": {
     "description": "BUT-916: line under the terms step heading"
@@ -16408,10 +16404,6 @@
   "providerTermsNoEmail": "Kontot kunde inte skapas, för ingen e-postadress kom med från Google eller Apple. Försök igen.",
   "@providerTermsNoEmail": {
     "description": "BUT-916 C2: the provider gave no e-mail address; retryable"
-  },
-  "providerLinkTitle": "Koppla ihop",
-  "@providerLinkTitle": {
-    "description": "BUT-916: heading of the step that links Google/Apple to an existing password account"
   },
   "providerLinkBody": "Det finns redan ett Butlery-konto för {email}. Ange ditt Butlery-lösenord en gång så kopplas {provider} till kontot.",
   "@providerLinkBody": {
@@ -16829,7 +16821,16 @@
   "@pendingDeletionItemRecipesNote": {
     "description": "Spår 6, v62: what is deleted, detail"
   },
-  "pendingDeletionItemRatings": "Betyg, kommentarer och cook snaps",
+  "cookHistoryNote": "”{note}”",
+  "@cookHistoryNote": {
+    "description": "MS-19: the note under a cooked recipe, in the language's quotation marks",
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "pendingDeletionItemRatings": "Betyg, kommentarer och matlagningsfoton",
   "@pendingDeletionItemRatings": {
     "description": "Spår 6, v62: what is deleted"
   },

@@ -2,6 +2,7 @@
 // Comprehensive tests for StyledInput and StyledFormField widgets using ultrathink methodology
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
@@ -38,6 +39,23 @@ void main() {
         ),
       );
     }
+
+    testWidgets('a long helper text wraps instead of being cut', (
+      tester,
+    ) async {
+      const helper =
+          'Den här texten syns för alla som besöker din profil, även för '
+          'dem som inte är dina vänner i appen.';
+      await tester.pumpWidget(
+        createTestWidget(const StyledInput(helperText: helper)),
+      );
+
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.text(helper),
+      );
+      expect(paragraph.didExceedMaxLines, isFalse);
+      expect(paragraph.size.height, greaterThan(20));
+    });
 
     group('Default Constructor', () {
       testWidgets('should render basic text field', (

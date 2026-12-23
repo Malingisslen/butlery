@@ -190,7 +190,7 @@ class _CookHistoryContent extends StatelessWidget {
             _rating(rating, l10n.localeName),
           );
     final note = e.event.note;
-    return note == null ? head : '$head\n„$note”';
+    return note == null ? head : '$head\n${l10n.cookHistoryNote(note)}';
   }
 }
 

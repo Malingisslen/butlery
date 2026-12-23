@@ -1,6 +1,6 @@
 // "Vad tyckte ni?": the hand-the-phone-around screen. Each present diner gets a
-// row; the account holder is named as such, unrated rows say so, tapping a star
-// sets that row's verdict, and the private-note explains the skip option.
+// row; the account holder is named as such, unrated rows say so to a screen
+// reader, tapping a star sets that row's verdict, and the private-note explains the skip option.
 //
 // The view model runs for real over a fake Firestore household, as in
 // family_rating_entry_viewmodel_test.dart.
@@ -27,7 +27,9 @@ import 'package:butlery/services/unified/operations/social_recipe_operations.dar
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/views/family/family_rating_entry_view.dart';
+import 'package:butlery/widgets/common/layout/tinted_note.dart';
 import 'package:butlery/widgets/common/navigation/butlery_bottom_navigation.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
@@ -162,8 +164,12 @@ void main() {
     );
   });
 
-  Future<void> pumpView(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(800, 2400);
+  Future<void> pumpView(
+    WidgetTester tester, {
+    Size size = const Size(800, 2400),
+    double textScale = 1,
+  }) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() {
       tester.view.resetPhysicalSize();
@@ -172,9 +178,16 @@ void main() {
     await tester.pumpWidget(
       createLocalizedTestApp(
         wrapInScaffold: false,
-        child: const FamilyRatingEntryView(
-          recipeId: 'recipe-1',
-          recipeTitle: 'Pannkakor',
+        child: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: const FamilyRatingEntryView(
+              recipeId: 'recipe-1',
+              recipeTitle: 'Pannkakor',
+            ),
+          ),
         ),
       ),
     );
@@ -182,13 +195,49 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('the account holder is named "· du" and unrated rows say '
-      'so', (tester) async {
+  // The row's texts are read as one, the initials before the name.
+  Finder notSet(String name) => find.bySemanticsLabel(
+    RegExp(RegExp.escape('$name, ${sv.familyRatingNotSet}')),
+  );
+
+  testWidgets('the account holder is named "· du" and unrated rows say so '
+      'to a screen reader only', (tester) async {
     await pumpView(tester);
 
     expect(find.text('Malin · ${sv.familyRatingYou}'), findsOneWidget);
     expect(find.text('Farfar'), findsOneWidget);
-    expect(find.text(sv.familyRatingNotSet), findsNWidgets(2));
+    expect(find.text(sv.familyRatingNotSet), findsNothing);
+    expect(notSet('Malin · ${sv.familyRatingYou}'), findsOneWidget);
+    expect(notSet('Farfar'), findsOneWidget);
+  });
+
+  testWidgets('every diner has the five stars on the name\'s row, in one '
+      'card', (tester) async {
+    // The test font is wider than ButlerySans; 360 dp is in the golden.
+    await pumpView(tester, size: const Size(412, 800));
+
+    expect(find.byType(ButleryCardSurface), findsOneWidget);
+    final star = find.bySemanticsLabel(sv.a11yRateStarsForMember('Farfar', 1));
+    expect(
+      tester.getCenter(star).dy,
+      moreOrLessEquals(tester.getCenter(find.text('Farfar')).dy, epsilon: 1),
+    );
+    expect(tester.getSize(star).height, greaterThanOrEqualTo(48));
+    // The name keeps its own line: it is not squeezed by the stars.
+    expect(tester.getSize(find.text('Farfar')).height, lessThan(40));
+  });
+
+  testWidgets('at 320 dp and twice the text size the stars drop under the '
+      'name without overflow', (tester) async {
+    await pumpView(tester, size: const Size(320, 800), textScale: 2);
+
+    expect(tester.takeException(), isNull);
+    final star = find.bySemanticsLabel(sv.a11yRateStarsForMember('Farfar', 1));
+    expect(
+      tester.getTopLeft(star).dy,
+      greaterThan(tester.getCenter(find.text('Farfar')).dy),
+    );
+    expect(tester.getSize(star).height, greaterThanOrEqualTo(48));
   });
 
   testWidgets('the recipe is the line under the title and Spara stands where '
@@ -200,8 +249,8 @@ void main() {
     expect(find.byType(ButleryBottomNavigation), findsNothing);
   });
 
-  testWidgets('tapping the fourth star gives that diner the score 4,0 and '
-      'leaves the others unset', (tester) async {
+  testWidgets('tapping the fourth star rates that diner and leaves the '
+      'others unset', (tester) async {
     await pumpView(tester);
 
     await tester.tap(
@@ -209,8 +258,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('4,0'), findsOneWidget);
-    expect(find.text(sv.familyRatingNotSet), findsOneWidget);
+    expect(notSet('Farfar'), findsNothing);
+    expect(notSet('Malin · ${sv.familyRatingYou}'), findsOneWidget);
+    expect(
+      tester.getSemantics(
+        find.bySemanticsLabel(sv.a11yRateStarsForMember('Farfar', 4)),
+      ),
+      isSemantics(isSelected: true),
+    );
   });
 
   testWidgets('the private note tells the user the rows can be skipped', (
@@ -219,9 +274,10 @@ void main() {
     await pumpView(tester);
 
     expect(
-      find.textContaining(sv.familyRatingNoteSkip, findRichText: true),
+      find.textContaining(sv.familyRatingNoteSkip),
       findsOneWidget,
     );
+    expect(find.byType(TintedNote), findsNothing);
   });
 
   testWidgets('a failed save says so with a retry, and keeps the screen', (

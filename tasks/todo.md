@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-23): designsvaren Socialt, inloggning, familjens betyg
+
+Se `tasks/design-social-login-plan.md`.
+
 # Aktiv plan (2026-12-23): inbjudan till recept, del 1 servern
 
 Se `tasks/recipe-invitations-server-plan.md`.

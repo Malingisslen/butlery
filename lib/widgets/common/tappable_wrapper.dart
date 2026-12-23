@@ -21,6 +21,7 @@ class TappableWrapper extends StatelessWidget {
     this.onLongPress,
     this.enabled = true,
     this.selected,
+    this.enforceMinSize = true,
     super.key,
   });
 
@@ -42,6 +43,10 @@ class TappableWrapper extends StatelessWidget {
   /// Set when the target is one choice among several, such as a star.
   final bool? selected;
 
+  /// False only where [child] declares its own target that is 48 dp high but
+  /// narrower, because the row has no room for more.
+  final bool enforceMinSize;
+
   @override
   Widget build(BuildContext context) {
     final VoidCallback? effectiveOnTap = enabled ? onTap : null;
@@ -56,6 +61,7 @@ class TappableWrapper extends StatelessWidget {
         enableHapticFeedback: false,
         enabled: effectiveOnTap != null,
         child: ButleryControlFocus(
+          enforceMinSize: enforceMinSize,
           child: Material(
             type: MaterialType.transparency,
             child: PressFill(
