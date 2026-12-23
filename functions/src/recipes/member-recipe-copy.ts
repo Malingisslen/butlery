@@ -181,10 +181,17 @@ export function memberCopyChanged(
   before: Data | null,
   after: Data | null,
 ): boolean {
-  const shape = (doc: Data | null): string => {
-    const copy = buildMemberCopy(ownerId, doc);
+  return !sameMemberCopy(buildMemberCopy(ownerId, before), buildMemberCopy(ownerId, after));
+}
+
+/** Whether two copies show members the same, their save times aside. */
+export function sameMemberCopy(a: Data | null, b: Data | null): boolean {
+  const shape = (copy: Data | null): string => {
     if (!copy) return "none";
-    return JSON.stringify(canonical({ ...copy, core: { ...(copy.core as Data), updatedAt: null } }));
+    const { core, type, socialData } = copy;
+    return JSON.stringify(
+      canonical({ core: { ...(core as Data), updatedAt: null }, type, socialData }),
+    );
   };
-  return shape(before) !== shape(after);
+  return shape(a) === shape(b);
 }
