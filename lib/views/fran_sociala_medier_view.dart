@@ -2,6 +2,8 @@
 
 // lib/views/fran_sociala_medier_view.dart
 
+import 'package:butlery/services/import/heirloom_bridge.dart';
+import 'package:butlery/services/import/heirloom_uploader.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/router/shared_import_route.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
@@ -29,11 +31,8 @@ import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/parsing/recipe_text_heuristic.dart';
 import 'package:butlery/services/auth/local_user_data_registry.dart';
 import 'package:butlery/services/persistence/auto_save_manager.dart';
-import 'package:butlery/services/tagging/allergen_mismatch.dart';
-import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/widgets/guest/guest_import_limit_listener.dart';
-import 'package:butlery/widgets/import/allergen_setup_banner.dart';
-import 'package:butlery/widgets/import/recipe_form_handoff.dart';
+import 'package:butlery/views/smart_import/import_result_handler.dart';
 import 'package:butlery/widgets/import/confidence_indicator.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -252,10 +251,11 @@ class _FranSocialaMedierViewContentState
       if (!context.mounted) return;
       // BUT-1208, BUT-900: the allergen prompt and the form handoff are
       // shared with the photo import.
-      handOffRecipeToForm(
+      await ImportResultHandler.openInForm(
         context,
         viewModel.parsedRecipe,
         relatedRecipeNames: viewModel.relatedRecipeNames,
+        prepareUpdate: _pendingScan([?viewModel.parsedRecipe?.id]),
       );
     } else if (context.mounted && viewModel.hasError) {
       SnackBarUtils.showFailure(context, what: viewModel.error!);
@@ -300,29 +300,34 @@ class _FranSocialaMedierViewContentState
     );
     if (!context.mounted || selected == null || selected.isEmpty) return;
 
-    final ok = await viewModel.saveSelectedRecipes(selected);
-    if (!context.mounted) return;
-
-    if (ok) {
-      // One allergen-setup prompt covers the whole batch (mirrors
-      // PhotoImportView._navigateToMultiRecipePicker) — reuses the Phase-1 tags
-      // ImportManager attached during parse, no new LLM/network.
-      final prefs = ServiceLocator.get<OwnProfileReader>().allergenPreferences;
-      if (AllergenMismatch.anyUnconfigured(selected, prefs)) {
-        AllergenSetupBanner.show(context);
-      }
-      SnackBarUtils.showSuccess(
-        context,
-        context.l10n.importComplete(selected.length, 0),
-      );
-      // BUT-900 follow-on: land on the recipe list so the user sees the batch
-      // they just imported, instead of bouncing back to the stale import form.
-      if (context.mounted) {
-        AppActions.returnToHome(Navigator.of(context, rootNavigator: true));
-      }
-    } else if (viewModel.hasError) {
-      SnackBarUtils.showFailure(context, what: viewModel.error!);
+    final wrote = await ImportResultHandler.saveTicked(
+      context,
+      ticked: selected,
+      parsed: viewModel.parsedRecipes,
+      save: viewModel.saveSelectedRecipes,
+      prepareUpdate: _pendingScan(viewModel.parsedRecipes.map((r) => r.id)),
+      saveError: () => viewModel.error ?? context.l10n.recipeSaveFailed,
+    );
+    // BUT-900 follow-on: land on the recipe list so the user sees the batch
+    // they just imported, instead of bouncing back to the stale import form.
+    if (context.mounted && wrote) {
+      AppActions.returnToHome(Navigator.of(context, rootNavigator: true));
     }
+  }
+
+  /// Attaches a heirloom scan handed over by the photo screen to a stored
+  /// recipe that the import replaces or is merged into. It is bound to the
+  /// parsed ids, so it is looked up by those and not by the stored one.
+  Future<Recipe?> Function(Recipe)? _pendingScan(Iterable<String> parsedIds) {
+    final pending = ServiceLocator.tryGet<HeirloomBridge>()?.draftFor(
+      parsedIds,
+    );
+    if (pending == null) return null;
+    return (recipe) async =>
+        ServiceLocator.tryGet<HeirloomUploader>()?.attachTo(
+          recipe,
+          pending.draft,
+        );
   }
 
   /// BUT-1037: non-blocking confirm shown when the pasted text fails the

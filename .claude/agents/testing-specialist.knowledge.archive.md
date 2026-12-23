@@ -40373,3 +40373,10 @@ No principle added: the widgets-ui chapter is at its cap.
 Trigger: quiet hours, stored preference validation, AppLogger.
 `loadQuietHoursConfig` rejects a malformed stored point, but `sendPushToUserRespectingPreferences` reads `prefs.quietHoursStart/End` raw: a scratch probe with end `{}`, `"22:00"`, `{hour:25}`, `{hour:"8"}` returned `quiet_hours` for each.
 Seam: `AppLogger.error` is observable through `AppLogger.configureAnalytics` (pump the queue; no reset, so tear down with a no-op). Used in notification_service_test.dart. Not added to the mock-harness chapter, which would pass its cap.
+
+### 2026-12-23 — BUT-2552 saveTicked: two answers about one stored recipe
+Trigger: `ImportResultHandler.saveTicked`, two ticked recipes matching one stored recipe,
+"Ersätt" then "Slå ihop". The written ingredients were right, but the second answer overwrote
+the first one's clearSourceText, so `deleteSourceText` was not called. Found with a throwaway
+probe, reported, fixed in production by the lead; `import_result_handler_batch_test.dart`
+now verifies the call.

@@ -99,6 +99,8 @@ jobs:
 
     - name: Get dependencies
       run: flutter pub get
+    # BUT-2658: the sqlite3 build hook downloads once, with no retry.
+    - run: bash tools/ci_fetch_sqlite3.sh
 
     # The review gates do not read lib/l10n/app_localizations*.dart (Malin, 2026-10-10;
     # see `//l10n-exclude` in .claude/shared-plugin.json), so this step is their proof.
@@ -369,6 +371,10 @@ jobs:
           gradle-build-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}-
           gradle-build-${{ runner.os }}-
 
+    # BUT-2658: the sqlite3 build hook downloads once, with no retry.
+    - if: matrix.platform == 'android'
+      run: flutter pub get && bash tools/ci_fetch_sqlite3.sh android
+
     - name: Build Android App Bundle
       if: matrix.platform == 'android'
       env:
@@ -436,6 +442,9 @@ jobs:
     - name: Get Flutter dependencies (iOS)
       if: matrix.platform == 'ios'
       run: flutter pub get
+    # BUT-2658: the sqlite3 build hook downloads once, with no retry.
+    - if: matrix.platform == 'ios'
+      run: bash tools/ci_fetch_sqlite3.sh ios
 
     # The pod specs come from the CocoaPods CDN on raw.githubusercontent.com,
     # which has rate-limited this runner (429) and failed a build. A warm cache

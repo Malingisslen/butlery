@@ -5,6 +5,8 @@
 /// does.
 library;
 
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -15,15 +17,28 @@ import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/router/shared_import_route.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/recipe/heirloom_draft.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/import/heirloom_bridge.dart';
+import 'package:butlery/services/import/heirloom_uploader.dart';
+import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/services/unified/unified_recipe_service.dart';
+import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/text_import_viewmodel.dart';
 import 'package:butlery/views/fran_sociala_medier_view.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
+import '../../infrastructure/factories/recipe_factory.dart';
+import '../../infrastructure/mocks/production_mocks.dart';
 import '../../test_support/base_unit_test.dart';
 
 class _MockTextImportViewModel extends Mock implements TextImportViewModel {}
+
+class _MockHeirloomUploader extends Mock implements HeirloomUploader {}
+
+class _MockUserService extends Mock implements UserService {}
 
 const _kTextKey = 'text_import_draft_v1';
 const _notARecipe = 'hej';
@@ -68,6 +83,118 @@ void main() {
 
   tearDownAll(() async {
     await BaseUnitTest.teardownUnit();
+  });
+
+  group('a pasted recipe the user already has', () {
+    const text = 'Pannkakor\n3 dl mjöl\n6 dl mjölk\nVispa och stek.';
+    late List<RouteSettings> pushed;
+    late Recipe parsed;
+
+    setUp(() {
+      pushed = [];
+      parsed = RecipeFactory.build(title: 'Pannkakor');
+      when(() => mockVm.inputText).thenReturn(text);
+      when(() => mockVm.parseText()).thenAnswer((_) async => true);
+      when(() => mockVm.parsedRecipe).thenReturn(parsed);
+      when(() => mockVm.relatedRecipeNames).thenReturn(const []);
+      final userService = _MockUserService();
+      when(
+        () => userService.allergenPreferences,
+      ).thenReturn(UserAllergenPreferences.defaults);
+      TestServiceLocator.registerMock<UserService>(userService);
+    });
+
+    Future<AppLocalizations> fetch(WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('sv'),
+          home: const FranSocialaMedierView(),
+          onGenerateRoute: (settings) {
+            pushed.add(settings);
+            return MaterialPageRoute<void>(builder: (_) => const SizedBox());
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(FranSocialaMedierView)),
+      );
+      await tester.tap(find.text(l10n.importFetchRecipe));
+      await tester.pumpAndSettle();
+      return l10n;
+    }
+
+    void alreadyStored() {
+      final service =
+          TestServiceLocator.get<UnifiedRecipeService>()
+              as MockUnifiedRecipeService;
+      when(() => service.findByTitle('Pannkakor')).thenAnswer(
+        (_) async => [RecipeFactory.build(id: 'stored', title: 'Pannkakor')],
+      );
+    }
+
+    testWidgets('asks before the form, which opens only on a yes', (
+      tester,
+    ) async {
+      alreadyStored();
+      final l10n = await fetch(tester);
+
+      expect(find.text(l10n.duplicateMergeSaveAsNew), findsOneWidget);
+      expect(pushed, isEmpty);
+      await tester.tap(find.text(l10n.duplicateMergeSaveAsNew));
+      await tester.pumpAndSettle();
+
+      expect(pushed.single.name, Routes.manualEntry);
+    });
+
+    testWidgets('replaced gets the scan the photo screen handed over', (
+      tester,
+    ) async {
+      alreadyStored();
+      final draft = HeirloomDraft(imageBytes: Uint8List.fromList([1, 2, 3]));
+      TestServiceLocator.registerMock<HeirloomBridge>(
+        HeirloomBridge()
+          ..setDraft(draft)
+          ..bindTo(parsed.id),
+      );
+      final uploader = _MockHeirloomUploader();
+      registerFallbackValue(parsed);
+      registerFallbackValue(draft);
+      when(() => uploader.attachTo(any(), any())).thenAnswer(
+        (call) async => (call.positionalArguments.first as Recipe).copyWith(
+          description: 'med skannen',
+        ),
+      );
+      TestServiceLocator.registerMock<HeirloomUploader>(uploader);
+      final service =
+          TestServiceLocator.get<UnifiedRecipeService>()
+              as MockUnifiedRecipeService;
+      when(() => service.updateRecipe(any())).thenAnswer((_) async => true);
+      when(() => service.deleteSourceText(any())).thenAnswer((_) async => true);
+      final l10n = await fetch(tester);
+
+      await tester.tap(find.text(l10n.duplicateMergeReplaceWithNew));
+      await tester.pumpAndSettle();
+
+      final written =
+          verify(() => service.updateRecipe(captureAny())).captured.single
+              as Recipe;
+      expect(written.id, 'stored');
+      expect(written.description, 'med skannen');
+      verify(() => uploader.attachTo(any(), draft)).called(1);
+    });
+
+    testWidgets('without a match the form opens with no question', (
+      tester,
+    ) async {
+      final l10n = await fetch(tester);
+
+      expect(find.text(l10n.duplicateMergeSaveAsNew), findsNothing);
+      expect(pushed.single.name, Routes.manualEntry);
+    });
   });
 
   group('Non-recipe confirm', () {

@@ -57,7 +57,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/tools"
           cp tools/check_fix_has_red_test.sh tools/mutation_probe.sh \
-            tools/test_run_verdict.mjs "$RUNNER_TEMP/tools/"
+            tools/test_run_verdict.mjs \
+            tools/ci_fetch_sqlite3.sh "$RUNNER_TEMP/tools/"
 
       - name: Resolve the range
         run: |
@@ -125,7 +126,7 @@ jobs:
 
       - name: Install Flutter packages
         if: env.GUARD == 'planted' && steps.plan.outputs.flutter == 'true'
-        run: flutter pub get
+        run: flutter pub get && bash "$RUNNER_TEMP/tools/ci_fetch_sqlite3.sh"
 
       - name: Install function packages
         if: env.GUARD == 'planted' && steps.plan.outputs.node == 'true'

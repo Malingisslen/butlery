@@ -18,11 +18,8 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/heirloom_draft.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/import/batch_import_preview.dart';
-import 'package:butlery/widgets/import/allergen_setup_banner.dart';
-import 'package:butlery/widgets/import/recipe_form_handoff.dart';
+import 'package:butlery/views/smart_import/import_result_handler.dart';
 import 'package:butlery/services/import/heirloom_bridge.dart';
-import 'package:butlery/services/user_service/user_service_roles.dart';
-import 'package:butlery/services/tagging/allergen_mismatch.dart';
 import 'package:butlery/widgets/common/utility_components.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/widgets/common/layout_components.dart';
@@ -274,21 +271,29 @@ class _PhotoImportViewContent extends StatelessWidget {
       unawaited(PhotoPartHandback.finish(context, viewModel, part));
       return;
     }
-    _stashHeirloomDraftIfActive(viewModel);
     final recipes = viewModel.parsedRecipes;
     if (recipes.length == 1) {
       // The reading already produced the recipe, with line joining and step
       // numbers handled; parsing its text again would lose both and count the
       // import twice.
-      ServiceLocator.tryGet<HeirloomBridge>()?.bindToAll([recipes.first.id]);
-      handOffRecipeToForm(
-        context,
-        _withVideoAsSource(recipes.first),
-        replace: false,
-        relatedRecipeNames: viewModel.relatedRecipeNames,
+      unawaited(
+        ImportResultHandler.openInForm(
+          context,
+          _withVideoAsSource(recipes.first),
+          replace: false,
+          relatedRecipeNames: viewModel.relatedRecipeNames,
+          prepareUpdate: viewModel.withHeirloomScan,
+          beforeOpen: () {
+            _stashHeirloomDraftIfActive(viewModel);
+            ServiceLocator.tryGet<HeirloomBridge>()?.bindToAll([
+              recipes.first.id,
+            ]);
+          },
+        ),
       );
       return;
     }
+    _stashHeirloomDraftIfActive(viewModel);
     // Reading failed to give a recipe: let the user fix the text by hand.
     // BUT-928: carry the OCR confidence across the handoff so the badge
     // the user saw on the preview step doesn't vanish on the next screen.
@@ -324,33 +329,16 @@ class _PhotoImportViewContent extends StatelessWidget {
     );
     if (!context.mounted || selected == null || selected.isEmpty) return;
 
-    final ok = await viewModel.saveSelectedRecipes(selected);
-    if (!context.mounted) return;
-    final failed = viewModel.lastSaveFailureCount;
-    final saved = selected.length - failed;
-    // The ink snackbar (PQ-09 = A).
-    if (ok) {
-      SnackBarUtils.showSuccess(
-        context,
-        context.l10n.importComplete(saved, failed),
-      );
-    } else {
-      SnackBarUtils.showFailure(
-        context,
-        what: context.l10n.importBatchSaveFailed,
-      );
-    }
-    if (ok) {
-      // BUT-1200: non-blocking allergen-setup prompt when any saved recipe
-      // CONTAINS an allergen the user hasn't configured. Reuses the
-      // deterministic Phase-1 tags ImportManager attached during parse — no new
-      // LLM/network — and the app-level ScaffoldMessenger so it survives the
-      // pop below. Mirrors SmartImportView._navigateToRecipeEditor; one prompt
-      // covers the whole batch rather than firing per recipe.
-      final prefs = ServiceLocator.get<OwnProfileReader>().allergenPreferences;
-      if (AllergenMismatch.anyUnconfigured(selected, prefs)) {
-        AllergenSetupBanner.show(context);
-      }
+    final wrote = await ImportResultHandler.saveTicked(
+      context,
+      ticked: selected,
+      parsed: [for (final r in viewModel.parsedRecipes) _withVideoAsSource(r)],
+      save: viewModel.saveSelectedRecipes,
+      failedSaves: () => viewModel.lastSaveFailureCount,
+      prepareUpdate: viewModel.withHeirloomScan,
+      saveError: () => context.l10n.importBatchSaveFailed,
+    );
+    if (context.mounted && wrote) {
       viewModel.clearPhoto();
       // BUT-900 follow-on: land on the recipe list so the user sees the batch
       // they just imported, instead of bouncing back to the import screen.
