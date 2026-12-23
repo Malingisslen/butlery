@@ -34,6 +34,7 @@ class SharedContentRow extends StatelessWidget {
     this.savedLabel,
     this.unread = false,
     this.framed = false,
+    this.controlBelow = false,
     this.onActions,
     super.key,
   });
@@ -64,24 +65,32 @@ class SharedContentRow extends StatelessWidget {
   /// Each row in a box of its own, as on one friend's page; unframed rows sit
   /// between hairlines.
   final bool framed;
+
+  /// The save control stands full width under the row, so the name keeps the
+  /// width beside the picture.
+  final bool controlBelow;
   final VoidCallback onOpen;
 
   /// The ⋯ and the long-press: reply, hide, stop sharing.
   final VoidCallback? onActions;
 
-  /// The row's one control, then the always-visible ⋯ with the actions the
-  /// long-press also opens.
+  Widget? _control(BuildContext context) {
+    final l10n = context.l10n;
+    if (saved) return _SavedMark(label: savedLabel ?? l10n.sharedSavedState);
+    if (onSave == null) return null;
+    return _SaveButton(
+      label: saveLabel ?? l10n.sharedSaveAction,
+      onPressed: saving ? null : onSave,
+      isExpanded: controlBelow,
+    );
+  }
+
+  /// The row's one control unless it stands below, then the always-visible ⋯
+  /// with the actions the long-press also opens.
   Widget? _trailing(BuildContext context) {
     final l10n = context.l10n;
     final cs = Theme.of(context).colorScheme;
-    final Widget? control = saved
-        ? _SavedMark(label: savedLabel ?? l10n.sharedSavedState)
-        : onSave == null
-        ? null
-        : _SaveButton(
-            label: saveLabel ?? l10n.sharedSaveAction,
-            onPressed: saving ? null : onSave,
-          );
+    final control = controlBelow ? null : _control(context);
     if (onActions == null) return control;
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -109,12 +118,26 @@ class SharedContentRow extends StatelessWidget {
       subtitle: subtitle,
       meta: meta,
       extraLine: message == null || message!.isEmpty ? null : '”$message”',
-      stackTrailingAtLargeText: true,
+      stackTrailingAtLargeText: !controlBelow,
+      alignTop: controlBelow,
       trailing: _trailing(context),
       onTap: onOpen,
       onLongPress: onActions,
     );
-    if (!framed) return row;
+    final below = controlBelow ? _control(context) : null;
+    final content = below == null
+        ? row
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              row,
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppDimensions.space12),
+                child: Center(child: below),
+              ),
+            ],
+          );
+    if (!framed) return content;
     final cs = Theme.of(context).colorScheme;
     return ButleryOutlinedBox(
       paintOnly: true,
@@ -125,7 +148,7 @@ class SharedContentRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(
             horizontal: AppDimensions.space12,
           ),
-          child: row,
+          child: content,
         ),
       ),
     );
@@ -191,10 +214,15 @@ class _SavedMark extends StatelessWidget {
 
 /// The outlined "Spara": the row's one action.
 class _SaveButton extends StatelessWidget {
-  const _SaveButton({required this.label, required this.onPressed});
+  const _SaveButton({
+    required this.label,
+    required this.onPressed,
+    required this.isExpanded,
+  });
 
   final String label;
   final VoidCallback? onPressed;
+  final bool isExpanded;
 
   @override
   Widget build(BuildContext context) {
@@ -202,6 +230,7 @@ class _SaveButton extends StatelessWidget {
       context,
       label: label,
       onPressed: onPressed,
+      isExpanded: isExpanded,
     );
   }
 }
