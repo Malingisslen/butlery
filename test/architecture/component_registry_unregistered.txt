@@ -39,7 +39,6 @@ ButleryFactButton
 ButleryFactLine
 ButleryFieldRow
 ButleryFocusRing
-ButleryIconButtonScope
 ButleryItemRow
 ButleryLabelledDivider
 ButleryLink
