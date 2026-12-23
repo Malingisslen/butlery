@@ -6,7 +6,6 @@
 library;
 
 import 'package:flutter/material.dart';
-import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:provider/provider.dart';
@@ -19,7 +18,6 @@ import 'package:butlery/viewmodels/pantry/meal_boxes_viewmodel.dart';
 import 'package:butlery/viewmodels/pantry/pantry_selection_manager.dart';
 import 'package:butlery/viewmodels/pantry/pantry_viewmodel.dart';
 import 'package:butlery/views/pantry/add_pantry_item_sheet.dart';
-import 'package:butlery/views/pantry/expiring_soon_box.dart';
 import 'package:butlery/views/pantry/household_pantry_merge_row.dart';
 import 'package:butlery/views/pantry/pantry_item_card.dart';
 import 'package:butlery/widgets/common/layout_components.dart';
@@ -30,7 +28,7 @@ import 'package:butlery/widgets/common/selection_bulk_bar.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/pantry/meal_boxes/meal_box_ui.dart';
 import 'package:butlery/widgets/pantry/meal_boxes/meal_boxes_block.dart';
-import 'package:butlery/widgets/pantry/pantry_recipes_sheet.dart';
+import 'package:butlery/views/pantry/pantry_recipes_section.dart';
 
 class PantryView extends StatefulWidget {
   /// [viewModel] and [selection] come from the view that hosts the pantry
@@ -280,23 +278,11 @@ class _PantrySections extends StatelessWidget {
       ),
       children: [
         ?header,
-        if (expiring.isEmpty)
-          Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: AppDimensions.layoutMarginOf(context),
-            ),
-            child: ButleryListRow(
-              key: const ValueKey('pantry-show-recipes'),
-              label: l10n.pantryShowRecipes,
-              onTap: () => showPantryRecipesSheet(context, vm.items),
-            ),
-          ),
-        if (expiring.isNotEmpty)
-          ExpiringSoonBox(
-            key: const ValueKey('pantry-section-expiring'),
-            items: expiring,
-            onShowRecipes: () => showPantryRecipesSheet(context, vm.items),
-          ),
+        PantryRecipesSection(
+          key: const ValueKey('pantry-recipes-section'),
+          items: vm.items,
+          expiring: expiring,
+        ),
         for (final (i, place) in places.indexed)
           _PantrySection(
             key: ValueKey('pantry-section-${place.title}'),

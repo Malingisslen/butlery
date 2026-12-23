@@ -80,7 +80,7 @@ class ShoppingItemDialogs {
     }
   }
 
-  /// The registry is in memory; the pantry is read once and, if that fails,
+  /// The registry and the lists are in memory; the pantry is read once and, if that fails,
   /// left out: a missing suggestion never stops an add.
   static Future<ShoppingItemSuggester> _loadSuggester(
     UnifiedShoppingViewModel viewModel,
@@ -100,6 +100,11 @@ class ShoppingItemDialogs {
     }
     return ShoppingItemSuggester(
       pantryNames: pantryNames,
+      boughtItems: [
+        for (final list in viewModel.lists)
+          for (final item in list.items)
+            if (item.bought) (name: item.name, at: item.purchasedAt),
+      ],
       registryNames: registryNames,
     );
   }

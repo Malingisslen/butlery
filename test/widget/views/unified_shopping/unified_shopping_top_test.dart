@@ -34,7 +34,7 @@ final _sv = AppLocalizationsSv();
 const _titleAction = ValueKey('butleryTopBar.titleAction');
 const _progress = ValueKey('butleryTopBar.progress');
 
-void _registerPantry() {
+_MockPantryViewModel _registerPantry() {
   final vm = _MockPantryViewModel();
   when(() => vm.isLoading).thenReturn(false);
   when(() => vm.error).thenReturn(null);
@@ -47,6 +47,7 @@ void _registerPantry() {
   when(() => vm.ownItemsToMerge).thenReturn(0);
   when(() => vm.ownBoxesToMerge).thenReturn(0);
   TestServiceLocator.registerFactory<PantryViewModel>(() => vm);
+  return vm;
 }
 
 void _mount(UnifiedShoppingList active, [List<UnifiedShoppingList>? lists]) {
@@ -101,12 +102,13 @@ double _filled(WidgetTester tester) => tester
 
 void main() {
   late StateEnvironment environment;
+  late _MockPantryViewModel pantry;
 
   setUpAll(() => registerFallbackValue(PantryLocation.fridge));
 
   setUp(() async {
     environment = await StateEnvironment.setUp(online: true);
-    _registerPantry();
+    pantry = _registerPantry();
   });
 
   tearDown(() async {
@@ -167,7 +169,7 @@ void main() {
     expect(find.byKey(_progress), findsNothing);
   });
 
-  testWidgets('the Skafferiet tab keeps the word Inköp, with no selector or '
+  testWidgets('the Skafferiet tab is headed Skafferiet, with no selector or '
       'rule', (tester) async {
     await _pump(tester, half);
 
@@ -177,7 +179,48 @@ void main() {
     expect(find.byKey(_titleAction), findsNothing);
     expect(find.byKey(_progress), findsNothing);
     expect(find.text(_sv.shoppingRootLineShort(1, 2)), findsNothing);
-    expect(_title(tester), _sv.shoppingRootTitle);
+    expect(_title(tester), _sv.shoppingTabPantry);
+  });
+
+  testWidgets('under Skafferiet stands how many items it holds', (
+    tester,
+  ) async {
+    when(() => pantry.items).thenReturn([
+      for (final name in ['Ris', 'Pasta', 'Linser'])
+        PantryItem(
+          id: name,
+          ingredientName: name,
+          quantity: 1,
+          unit: 'st',
+          location: PantryLocation.pantry,
+          addedAt: DateTime(2026, 1, 1),
+        ),
+    ]);
+    await _pump(tester, half);
+
+    await tester.tap(find.text(_sv.shoppingTabPantry));
+    await tester.pumpAndSettle();
+
+    expect(find.text(_sv.shoppingItemCount(3)), findsOneWidget);
+  });
+
+  testWidgets('the rule spans the bar, under the buttons too, and Välj is '
+      'underlined', (tester) async {
+    await _pump(tester, half);
+
+    final select = find.byKey(const ValueKey('butlery-select-enter'));
+    expect(
+      tester.getTopRight(find.byKey(_progress)).dx,
+      greaterThanOrEqualTo(tester.getTopRight(select).dx),
+    );
+    final word = find.descendant(
+      of: select,
+      matching: find.text(_sv.selectionEnter),
+    );
+    expect(
+      tester.widget<Text>(word).style?.decoration,
+      TextDecoration.underline,
+    );
   });
 
   testWidgets('picking another list in the sheet makes it the open one', (

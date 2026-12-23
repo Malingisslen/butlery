@@ -21545,11 +21545,65 @@ abstract class AppLocalizations {
   /// **'Visa recept'**
   String get pantryShowRecipes;
 
-  /// No description provided for @pantryRecipesTitle.
+  /// Reason shown beside a suggested item in the add-item sheet.
   ///
   /// In sv, this message translates to:
-  /// **'Recept med det du har'**
-  String get pantryRecipesTitle;
+  /// **'Finns i skafferiet'**
+  String get shoppingSuggestionInPantry;
+
+  /// Reason shown beside a suggested item in the add-item sheet.
+  ///
+  /// In sv, this message translates to:
+  /// **'Köpt i veckan'**
+  String get shoppingSuggestionBoughtThisWeek;
+
+  /// Reason shown beside a suggested item in the add-item sheet.
+  ///
+  /// In sv, this message translates to:
+  /// **'Köpt förra veckan'**
+  String get shoppingSuggestionBoughtLastWeek;
+
+  /// Reason shown beside a suggested item in the add-item sheet.
+  ///
+  /// In sv, this message translates to:
+  /// **'Köpt tidigare'**
+  String get shoppingSuggestionBoughtEarlier;
+
+  /// Recipe rows under "Visa recept" in the pantry.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inga av dina recept använder det som går ut snart.'**
+  String get pantryRecipesEmptyExpiring;
+
+  /// Recipe rows under "Visa recept" in the pantry.
+  ///
+  /// In sv, this message translates to:
+  /// **'Använder {items}'**
+  String pantryRecipeUses(String items);
+
+  /// Recipe rows under "Visa recept" in the pantry.
+  ///
+  /// In sv, this message translates to:
+  /// **'Använder båda varorna'**
+  String get pantryRecipeUsesBoth;
+
+  /// Recipe rows under "Visa recept" in the pantry.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{Använder varan} other{Använder alla {count} varorna}}'**
+  String pantryRecipeUsesAll(int count);
+
+  /// Recipe rows under "Visa recept" in the pantry.
+  ///
+  /// In sv, this message translates to:
+  /// **'{first} och {second}'**
+  String pantryRecipeItemsJoin(String first, String second);
+
+  /// Recipe rows under "Visa recept" in the pantry.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{Visa receptet} other{Visa alla {count}}}'**
+  String pantryRecipesShowAll(int count);
 
   /// No description provided for @pantryRecipesEmpty.
   ///

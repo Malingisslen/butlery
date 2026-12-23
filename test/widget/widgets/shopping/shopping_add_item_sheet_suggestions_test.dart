@@ -48,6 +48,9 @@ void main() {
     expect(find.byKey(suggestions), findsOneWidget);
     expect(find.text('Mjölk'), findsOneWidget);
     expect(find.text('Mjöl'), findsOneWidget);
+    // The reason stands beside the pantry's name and not the registry's.
+    expect(find.text('Finns i skafferiet'), findsOneWidget);
+    expect(find.bySemanticsLabel('Mjölk, Finns i skafferiet'), findsOneWidget);
 
     await tester.tap(find.text('Mjölk'));
     await tester.pump();
