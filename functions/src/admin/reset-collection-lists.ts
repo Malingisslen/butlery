@@ -59,6 +59,8 @@ export const COLLECTIONS_TO_DELETE: CollectionTarget[] = [
       "pantry",
       // The profile copies written by `syncPublicRecipe` (steg 10E).
       "public_recipes",
+      // What members read of a shared recipe (BUT-2651).
+      "member_recipes",
       // BOTH spellings, deliberately (BUT-2040). `rate_limits` is the live one
       // (`FirestoreCollections.userRateLimits`); `rateLimits` is the
       // pre-rename name, with no writer and rows still standing in production
@@ -581,6 +583,7 @@ export const KNOWN_SUBCOLLECTION_NAMES = new Set<string>([
   "members", // shared_recipes/{id}, shared_menus/{id}
   "poll_votes", // messages/{messageId}
   "public_recipes", // users/{uid} (steg 10E)
+  "member_recipes", // users/{uid} (BUT-2651)
   "report_history", // user_moderation/{contentOwnerId} (BUT-2046)
   "ratings", // menu_ratings/{menuId}
   "votes", // realtime_menus/{menuId}, realtime_resources/{menuId} (BUT-2118)

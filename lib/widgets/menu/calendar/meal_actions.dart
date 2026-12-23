@@ -16,6 +16,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/cook_quick_pool.dart';
 import 'package:butlery/services/menu/day_suggestion_picker.dart';
+import 'package:butlery/services/menu/dish_shortfall.dart';
 import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/common/dialogs/confirmation_dialogs.dart';
@@ -97,9 +98,9 @@ Future<void> showEntryActions(
       cookValue: cookValue,
       allergenLine: mealAllergenLine(context, vm, entry),
       swapBackTitle: _swapBackTitle(vm, entry),
-      loadSuggestions:
-          swapSuggestions ??
-          () => _swapSuggestions(vm, day, slot, entry, household),
+      loadSuggestions: swapSuggestions == null
+          ? () => _swapSuggestions(vm, day, slot, entry, household)
+          : () async => SwapOffer(await swapSuggestions()),
     ),
   );
   if (!context.mounted || result == null) return;
@@ -173,7 +174,7 @@ Future<void> _pickCook(
 /// Three dishes from the allergen-safe pool, picked by the same rules as the
 /// empty-cell suggestions, all within the week's wish; quick ones when a child
 /// cooks the dish.
-Future<List<Recipe>> _swapSuggestions(
+Future<SwapOffer> _swapSuggestions(
   WeeklyMenuPlanViewModel vm,
   DayOfWeek day,
   MealSlot slot,
@@ -181,8 +182,9 @@ Future<List<Recipe>> _swapSuggestions(
   HouseholdWeekViewModel? household,
 ) async {
   final wish = await weekWishOf(vm.plan);
-  final pool = await DaySuggestionSheet.readPool();
-  return DaySuggestionPicker.pick(
+  final (:pool, :hidden) = await DaySuggestionSheet.readPoolWithHidden();
+  const wanted = 3;
+  final dishes = DaySuggestionPicker.pick(
     pool: cookQuickPool(
       pool: [
         for (final r in pool)
@@ -195,7 +197,21 @@ Future<List<Recipe>> _swapSuggestions(
     day: day,
     slot: slot,
     now: clock.now(),
-    count: 3,
+    count: wanted,
+  );
+  return SwapOffer(
+    dishes,
+    shortfall: dishes.length >= wanted
+        ? null
+        : DishShortfall.count(
+            hidden: hidden,
+            pool: pool,
+            meal: slot.name,
+            fitsWish: (r) => wish.fits(r, slot),
+            inWeekIds: {...?vm.plan?.entries.map((e) => e.recipeId)},
+            // The dish being swapped is no answer to why there are few others.
+            offered: {for (final r in dishes) r.id, entry.recipeId},
+          ),
   );
 }
 

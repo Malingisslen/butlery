@@ -1633,6 +1633,15 @@ class Recipe {
   /// Subcollection migration is deferred until a real user hits the cap.
   static const int maxSharesPerRecipe = 200;
 
+  /// BUT-2654: the [rev] of a dish read from a menu. The dish has the
+  /// recipe's id but lacks what is the owner's alone, so saving it as the
+  /// recipe would erase that. No server revision and not
+  /// `RecipeRevisionRecord.unknownBase` either.
+  static const int menuDishRev = -2;
+
+  /// Whether this is a menu's dish and not the recipe: it is never saved.
+  bool get isMenuDish => rev == menuDishRev;
+
   const Recipe({
     required this.core,
     required this.type,
@@ -1917,6 +1926,10 @@ class Recipe {
       RecipeSerialization.fromDeviceJson(json);
   factory Recipe.fromMap(String id, Map<String, dynamic> data) =>
       RecipeSerialization.fromMap(id, data);
+
+  /// A dish [toMenuDish] wrote, read back ([isMenuDish]).
+  factory Recipe.fromMenuDish(String id, Map<String, dynamic> data) =>
+      RecipeSerialization.fromMenuDish(id, data);
   factory Recipe.fromFirestore(DocumentSnapshot doc) =>
       RecipeSerialization.fromFirestore(doc);
 

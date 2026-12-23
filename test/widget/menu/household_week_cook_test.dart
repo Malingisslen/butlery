@@ -133,7 +133,7 @@ void main() {
               title: 'Soppa',
               subtitle: 'Mån',
               showWhoEats: false,
-              loadSuggestions: () async => const [],
+              loadSuggestions: () async => const SwapOffer([]),
             ),
           ),
         ),

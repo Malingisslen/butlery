@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/menu/dish_shortfall.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
@@ -13,6 +14,7 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/recipe_thumb.dart';
+import 'package:butlery/widgets/menu/dish_shortfall_text.dart';
 
 enum DishAction { recipe, whoEats, cook, swapBack, search, move, remove }
 
@@ -23,6 +25,14 @@ class DishSheetResult {
 
   final DishAction? action;
   final Recipe? swapTo;
+}
+
+/// The dishes under "Byt mot", and why there are no more when they are few.
+class SwapOffer {
+  const SwapOffer(this.dishes, {this.shortfall});
+
+  final List<Recipe> dishes;
+  final DishShortfall? shortfall;
 }
 
 class DishSheet extends StatefulWidget {
@@ -53,26 +63,27 @@ class DishSheet extends StatefulWidget {
   /// Who cooks, as the row's value ("Du", a name, "Ingen än"). Null hides the
   /// row: only an adult on a household week may set a cook.
   final String? cookValue;
-  final Future<List<Recipe>> Function() loadSuggestions;
+  final Future<SwapOffer> Function() loadSuggestions;
 
   @override
   State<DishSheet> createState() => _DishSheetState();
 }
 
 class _DishSheetState extends State<DishSheet> {
-  List<Recipe>? _suggestions;
+  SwapOffer? _offer;
+  bool _unreadable = false;
 
   @override
   void initState() {
     super.initState();
     widget
         .loadSuggestions()
-        .then((list) {
-          if (mounted) setState(() => _suggestions = list);
+        .then((offer) {
+          if (mounted) setState(() => _offer = offer);
         })
         .catchError((Object _) {
           // No pool means no suggestions; the search row still works.
-          if (mounted) setState(() => _suggestions = const []);
+          if (mounted) setState(() => _unreadable = true);
         });
   }
 
@@ -82,7 +93,13 @@ class _DishSheetState extends State<DishSheet> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final cs = Theme.of(context).colorScheme;
-    final suggestions = _suggestions;
+    final offer = _offer;
+    final note = _unreadable
+        ? l10n.weeklyMealSheetSuggestionsUnreadable
+        : switch (offer?.shortfall) {
+            final shortfall? => dishShortfallText(l10n, shortfall),
+            null => null,
+          };
     return SafeArea(
       child: SingleChildScrollView(
         child: Column(
@@ -162,10 +179,10 @@ class _DishSheetState extends State<DishSheet> {
                 style: AppTextStyles.labelLarge.copyWith(color: cs.onSurface),
               ),
             ),
-            if (suggestions == null)
+            if (offer == null && !_unreadable)
               const SizedBox(height: 48, child: Center(child: PlateLine()))
             else
-              for (final recipe in suggestions)
+              for (final recipe in offer?.dishes ?? const <Recipe>[])
                 ButleryItemRow(
                   key: ValueKey('dish-sheet-swap-${recipe.id}'),
                   leading: RecipeThumb(imageUrl: recipe.primaryImageUrl),
@@ -175,6 +192,20 @@ class _DishSheetState extends State<DishSheet> {
                       : l10n.weeklyMealSheetMinutes(recipe.timeMinutes!),
                   onTap: () => _close(DishSheetResult.swap(recipe)),
                 ),
+            if (note != null)
+              Padding(
+                key: const ValueKey('dish-sheet-why-few'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppDimensions.space16,
+                  vertical: AppDimensions.space8,
+                ),
+                child: Text(
+                  note,
+                  style: AppTextStyles.captionBase.copyWith(
+                    color: cs.onSurfaceVariant,
+                  ),
+                ),
+              ),
             _row(
               ButleryIcons.search,
               l10n.weeklyMealSheetSearchAll,

@@ -291,12 +291,6 @@ class SharedMenu extends BaseSharedContentModel<Map<String, List<Recipe>>>
             recipe.updatedAt,
           ).toFirestore();
         }
-        if (recipeData['lastCookedAt'] is DateTime &&
-            recipe.lastCookedAt != null) {
-          recipeData['lastCookedAt'] = AppTimestamp.fromDateTime(
-            recipe.lastCookedAt!,
-          ).toFirestore();
-        }
 
         return recipeData;
       }).toList();
@@ -427,6 +421,7 @@ class SharedMenu extends BaseSharedContentModel<Map<String, List<Recipe>>>
                 ),
               ),
               type: RecipeType.shared,
+              rev: Recipe.menuDishRev,
             );
             recipeList.add(recipe);
           } catch (e) {

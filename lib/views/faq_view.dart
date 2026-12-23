@@ -111,15 +111,23 @@ class _FaqTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    // A plain row on the paper: the theme's list tiles are filled, and the
+    // question is one of those inside.
+    return ListTileTheme.merge(
+      tileColor: Colors.transparent,
+      child: _tile(cs),
+    );
+  }
+
+  Widget _tile(ColorScheme cs) {
     return ExpansionTile(
       initiallyExpanded: initiallyExpanded,
-      // On the page's paper with a hairline, not the theme's raised tile.
       backgroundColor: Colors.transparent,
       collapsedBackgroundColor: Colors.transparent,
       trailing: const ButleryExpansionChevron(),
       title: Text(
         question,
-        style: AppTextStyles.titleBold.copyWith(color: cs.onSurface),
+        style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurface),
       ),
       tilePadding: EdgeInsets.zero,
       childrenPadding: const EdgeInsets.only(

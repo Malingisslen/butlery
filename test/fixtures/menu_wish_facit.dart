@@ -213,6 +213,27 @@ const wishFacit = <WishCase>[
   WishCase('matlådor', tags: {'meal-prep'}),
   WishCase('något som går att frysa', tags: {'frysbar'}),
 
+  // ---- wishes and floors (BUT-2560) ----
+  WishCase('gärna kyckling', c: {'middag': 1}, tags: {'kyckling'}),
+  WishCase('kyckling gärna', c: {'middag': 1}, tags: {'kyckling'}),
+  WishCase('helst pasta', c: {'middag': 1}, tags: {'pasta-dish'}),
+  WishCase(
+    '3 middagar, gärna vegetariskt',
+    c: {'middag': 3},
+    diet: {'vegetarisk'},
+  ),
+  WishCase('minst 2 vegetariska', c: {'middag': 2}, diet: {'vegetarisk'}),
+  WishCase(
+    '5 middagar varav minst 2 vegetariska',
+    c: {'middag': 5},
+    diet: {'vegetarisk'},
+  ),
+  WishCase('gärna nötfritt', avoid: {'nötter'}),
+  WishCase('helst utan laktos', avoid: {'laktos'}),
+  // Wants a dish of each. The reader takes no fish by its name here (Malin
+  // 2026-12-05, fish_wish.dart), so lax is shown as not understood.
+  WishCase('kyckling och lax', tags: {'kyckling', 'lax'}),
+
   // ---- cuisines ----
   WishCase('italienskt', cuis: {'italiensk'}),
   WishCase('asiatiska rätter', cuis: {'asiatisk'}),
@@ -229,6 +250,12 @@ const wishFacit = <WishCase>[
   WishCase('4 middagar med kyckling', c: {'middag': 4}, tags: {'kyckling'}),
   WishCase('något med kyckling', tags: {'kyckling'}),
   WishCase('mycket kyckling den här veckan', tags: {'kyckling'}),
+  // One dish, as the app reads it today; "mycket" is no count (BUT-2560).
+  WishCase(
+    'mycket kyckling i veckan',
+    c: {'middag': 1},
+    tags: {'kyckling'},
+  ),
   WishCase('kyckling två gånger', c: {'middag': 2}, tags: {'kyckling'}),
   WishCase('pasta', tags: {'pasta-dish'}),
   WishCase('tacos', tags: {'taco'}),

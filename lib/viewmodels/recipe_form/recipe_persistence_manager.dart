@@ -243,6 +243,7 @@ class RecipePersistenceManager with ErrorHandlingMixin {
 
           final recipe = _withRemovedPhotos(
             _state.createRecipe(
+              saving: _state.isEditing,
               recipeId: recipeId,
               imageUrls: validImageUrls,
               thumbnailUrl: images.thumbnailUrl,

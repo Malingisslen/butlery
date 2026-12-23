@@ -459,14 +459,14 @@ void main() {
         expect(lastError, isNotNull);
       });
 
-      test('should fail update for non-personal recipe', () async {
+      test('should fail update for someone else\'s shared recipe', () async {
         final collaborative = Recipe.collaborative(
           title: 'Shared',
           description: 'desc',
           ingredients: ['a'],
           instructions: ['b'],
           mealType: 'Lunch',
-          ownerId: 'test-user-123',
+          ownerId: 'someone-else',
           ownerDisplayName: 'Test User',
           memberPermissions: {},
         );

@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/theme/app_motion.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
+import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_wishes_viewmodel.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/menu/menu_wishes_sheet.dart';
@@ -67,12 +69,12 @@ mixin VeckomenyWishFlow<T extends StatefulWidget> on State<T> {
   Widget? wishButton(BuildContext context, WeekFillState state, bool busy) {
     final l10n = context.l10n;
     // On a full week the text is a change first, so the button says it reads.
-    final hasText = promptController.text.trim().isNotEmpty;
+    final isChange = promptController.text.trim().isNotEmpty && !_isLastWish;
     final label = switch (state) {
       WeekFillState.empty => l10n.menuGenerate,
       WeekFillState.partial => l10n.menuFillRestButton,
       WeekFillState.full =>
-        hasText ? l10n.weekEditSeeChange : l10n.menuReplanButton,
+        isChange ? l10n.weekEditSeeChange : l10n.menuReplanButton,
       _ => null,
     };
     if (label == null) return null;
@@ -83,15 +85,25 @@ mixin VeckomenyWishFlow<T extends StatefulWidget> on State<T> {
     );
   }
 
+  bool get _isLastWish {
+    final text = promptController.text.trim();
+    return text.isNotEmpty &&
+        text == context.read<MenuViewModel>().lastPrompt.trim();
+  }
+
   /// The box's main button and the footer's run this for the week on screen.
   ///
   /// V-136: text typed on a week that already has dishes is read as a change
   /// first. A full week answers with the change card whatever the reader made
   /// of it; a partly filled week does only when the reader understood it, and
   /// otherwise takes the text as a wish for the open places.
+  ///
+  /// The wish stays in the field after a suggestion, so the text the last one
+  /// was made from is that wish still, never a change.
   Future<void> runWishAction(WeekFillState state) async {
     closeWish();
-    if (state == WeekFillState.partial || state == WeekFillState.full) {
+    if (!_isLastWish &&
+        (state == WeekFillState.partial || state == WeekFillState.full)) {
       final composer = weekEditKey.currentState;
       if (composer != null &&
           await composer.readChange(

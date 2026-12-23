@@ -74,6 +74,7 @@ import {
   scrubCommentSharedWith,
   deleteCommentLikes,
   scrubRecipeMemberPermissions,
+  scrubMemberRecipeCopies,
   scrubCommentReactions,
   scrubMessageReactions,
   deletePingsByUser,
@@ -588,6 +589,10 @@ export async function runAccountDeletionWithDeps(
   // BUT-2272: the uid as a member of other people's shared recipes.
   await runStep("recipe_member_permissions", result, () =>
     scrubRecipeMemberPermissions(database, uid),
+  );
+  // BUT-2651: and of the copies those recipes' members read.
+  await runStep("member_recipe_copies", result, () =>
+    scrubMemberRecipeCopies(database, uid),
   );
 
   // Hushållet del 3a: the user's own household recipe grants, and the uid as

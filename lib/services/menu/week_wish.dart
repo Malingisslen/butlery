@@ -53,6 +53,27 @@ class WeekWish {
             MenuService.matchesConstraint(recipe, _sharedAt(r, meal)),
       );
 
+  /// Whether a [recipe] already at [meal] may stay: it passes the week-wide
+  /// wish as generation reads it, and the allergens every dish of the meal was
+  /// to be free of.
+  bool mayStay(Recipe recipe, MealSlot meal) => requests.every((r) {
+    final perDish = [
+      for (final slot in r.slotRequests)
+        if (mapMealTypeToSlot(slot.mealType) == meal)
+          for (final sub in slot.subRequests) sub.allergenFree,
+    ];
+    return MenuService.passesWeekWide(recipe, r) &&
+        MenuService.matchesConstraint(
+          recipe,
+          RecipeConstraint(
+            count: 1,
+            allergenFree: perDish.isEmpty
+                ? const {}
+                : perDish.reduce((a, b) => a.intersection(b)),
+          ),
+        );
+  });
+
   Set<String> get _perDishAllergens => {
     for (final r in requests) ...[
       for (final slot in r.slotRequests)
@@ -79,7 +100,8 @@ class WeekWish {
   RecipeConstraint _sharedAt(ParsedMenuRequest r, MealSlot meal) {
     final subs = [
       for (final slot in r.slotRequests)
-        if (mapMealTypeToSlot(slot.mealType) == meal) ...slot.subRequests,
+        if (mapMealTypeToSlot(slot.mealType) == meal)
+          for (final sub in slot.subRequests) sub.demanded,
     ];
     // "En vegetarisk middag" added to a week of other dishes is about that
     // one; "2 middagar" added to five vegetarian ones frees none of them.
@@ -87,7 +109,7 @@ class WeekWish {
         requests.length > 1 && subs.fold(0, (n, s) => n + s.count) == 1;
     var diets = <String>{};
     int? minutes;
-    if (subs.isNotEmpty && !oneAddedDish && !subs.any((s) => s.isSoft)) {
+    if (subs.isNotEmpty && !oneAddedDish) {
       diets = subs
           .map((s) => s.dietaryFree)
           .reduce((a, b) => a.intersection(b));
