@@ -108,7 +108,7 @@ void main() {
           any(),
           preferredStrategy: any(named: 'preferredStrategy'),
           options: any(named: 'options'),
-          aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
         ),
       ).thenAnswer(
         (_) async => _singleResult(
@@ -160,7 +160,7 @@ void main() {
             any(),
             preferredStrategy: any(named: 'preferredStrategy'),
             options: any(named: 'options'),
-            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+            aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
           ),
         ).thenAnswer((_) async {
           reads++;
@@ -383,7 +383,7 @@ void main() {
             any(),
             preferredStrategy: any(named: 'preferredStrategy'),
             options: any(named: 'options'),
-            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+            aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
           ),
         ).thenThrow(Exception('Parsing failed'));
 
@@ -409,7 +409,7 @@ void main() {
             any(),
             preferredStrategy: any(named: 'preferredStrategy'),
             options: any(named: 'options'),
-            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+            aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
           ),
         ).thenAnswer(
           (_) async => BatchImportResult(
@@ -438,7 +438,7 @@ void main() {
             any(),
             preferredStrategy: any(named: 'preferredStrategy'),
             options: any(named: 'options'),
-            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+            aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
           ),
         ).thenThrow(Exception('Parsing failed'));
 
@@ -495,7 +495,7 @@ void main() {
                 any(),
                 preferredStrategy: any(named: 'preferredStrategy'),
                 options: any(named: 'options'),
-                aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+                aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
               ),
             ).thenAnswer(
               (_) => Future.delayed(
@@ -595,7 +595,7 @@ void main() {
           any(),
           preferredStrategy: any(named: 'preferredStrategy'),
           options: any(named: 'options'),
-          aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
         ),
       ).thenAnswer((_) async => batch);
 
@@ -695,7 +695,7 @@ void main() {
             any(),
             preferredStrategy: any(named: 'preferredStrategy'),
             options: any(named: 'options'),
-            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+            aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
           ),
         ).thenAnswer((_) async => batch);
         viewModel.updateInputText('Pannkakor\n---\nVåfflor\n---\nPlättar');
@@ -734,7 +734,7 @@ void main() {
               any(),
               preferredStrategy: any(named: 'preferredStrategy'),
               options: any(named: 'options'),
-              aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+              aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
             ),
           ).thenAnswer((_) async => batch);
           viewModel.updateTextAndSource(
@@ -769,7 +769,7 @@ void main() {
               any(),
               preferredStrategy: any(named: 'preferredStrategy'),
               options: any(named: 'options'),
-              aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+              aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
             ),
           ).thenAnswer((_) async => empty);
           viewModel.updateInputText('not a recipe');
@@ -801,7 +801,7 @@ void main() {
             any(),
             preferredStrategy: any(named: 'preferredStrategy'),
             options: any(named: 'options'),
-            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+            aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
           ),
         ).thenAnswer((_) async => two);
         viewModel.updateInputText('A\n---\nB');
@@ -814,7 +814,7 @@ void main() {
             any(),
             preferredStrategy: any(named: 'preferredStrategy'),
             options: any(named: 'options'),
-            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+            aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
           ),
         ).thenAnswer(
           (_) async => _singleResult(RecipeFactory.build(id: 'r3', title: 'C')),
@@ -839,7 +839,7 @@ void main() {
             any(),
             preferredStrategy: any(named: 'preferredStrategy'),
             options: any(named: 'options'),
-            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+            aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
           ),
         ).thenAnswer(
           (_) async => BatchImportResult(
@@ -1319,10 +1319,10 @@ Grädda i våffeljärn tills gyllene.''';
             any(),
             preferredStrategy: any(named: 'preferredStrategy'),
             options: any(named: 'options'),
-            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+            aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
           ),
         ).thenAnswer((call) async {
-          asked.add(call.namedArguments[#aiWhenNoIngredients] as bool);
+          asked.add(call.namedArguments[#aiWhenFewIngredients] as bool);
           return batch();
         });
       }
@@ -1411,7 +1411,7 @@ Grädda i våffeljärn tills gyllene.''';
             any(),
             preferredStrategy: any(named: 'preferredStrategy'),
             options: any(named: 'options'),
-            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+            aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
           ),
         ).thenThrow(Exception('Test error'));
 
@@ -1436,7 +1436,7 @@ Grädda i våffeljärn tills gyllene.''';
             any(),
             preferredStrategy: any(named: 'preferredStrategy'),
             options: any(named: 'options'),
-            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+            aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
           ),
         ).thenThrow(Exception('Import manager not available'));
 

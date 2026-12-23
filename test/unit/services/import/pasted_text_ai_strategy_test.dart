@@ -1,4 +1,4 @@
-/// BUT-2625: the AI read of pasted text the rules found no ingredients in.
+/// BUT-2625: the AI read of pasted text the rules found few ingredients in.
 library;
 
 import 'dart:async';
@@ -26,12 +26,8 @@ class _RecordingLlm extends Fake implements LlmEnhancementService {
   bool get isSwitchedOff => off;
 
   @override
-  Future<ImportResultV2> extractFromPageText(
-    String pageText,
-    String url, {
-    int currentTier = 3,
-  }) {
-    texts.add(pageText);
+  Future<ImportResultV2> extractFromPostText(String text, String url) {
+    texts.add(text);
     return answer();
   }
 }

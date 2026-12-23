@@ -1,5 +1,5 @@
 /// BUT-2625: `ImportManager` lets AI read a pasted text once, and only when
-/// the rules found no ingredients in it.
+/// the rules found at most two ingredients in it.
 library;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -70,11 +70,15 @@ class _DenyingLimiter extends Fake implements ImportRateLimiter {
 
 const _use = {'usedLlm': true, 'llmCost': 0.001};
 
-Recipe _recipe(String id, List<String> ingredients) => RecipeFactory.build(
+Recipe _recipe(
+  String id,
+  List<String> ingredients, [
+  List<String> steps = const ['Rör ihop.'],
+]) => RecipeFactory.build(
   id: id,
   title: id,
   ingredients: ingredients,
-  instructions: ['Rör ihop.'],
+  instructions: steps,
 );
 
 void main() {
@@ -117,7 +121,7 @@ void main() {
       'once as a text import that used AI', () async {
     final r = await manager(
       rules(const []),
-    ).autoParseMulti(paste, aiWhenNoIngredients: true);
+    ).autoParseMulti(paste, aiWhenFewIngredients: true);
 
     expect(ai.inputs, [paste]);
     expect(r.successfulRecipes.single.title, 'ai');
@@ -130,29 +134,82 @@ void main() {
   });
 
   test('blank ingredient lines count as none', () async {
-    await manager(
-      rules(const ['  ']),
-    ).autoParseMulti(paste, aiWhenNoIngredients: true);
+    final r = await manager(
+      rules(const ['  ', ' ', '']),
+    ).autoParseMulti(paste, aiWhenFewIngredients: true);
 
     expect(ai.inputs, hasLength(1));
+    expect(r.successfulRecipes.single.title, 'ai');
   });
 
   test('text the rules cannot read at all goes to AI too', () async {
     final r = await manager(
       TextImportStrategy(),
-    ).autoParseMulti('Fin dag i dag, tycker jag', aiWhenNoIngredients: true);
+    ).autoParseMulti('Fin dag i dag, tycker jag', aiWhenFewIngredients: true);
 
     expect(r.successfulRecipes.single.title, 'ai');
     expect(r.errors, isEmpty);
   });
 
-  test('AI is not asked when the rules found an ingredient', () async {
+  test('AI is not asked when the rules found three ingredients', () async {
     final r = await manager(
-      rules(const ['3 ägg']),
-    ).autoParseMulti(paste, aiWhenNoIngredients: true);
+      rules(const ['3 ägg', '2 dl mjöl', '4 dl mjölk']),
+    ).autoParseMulti(paste, aiWhenFewIngredients: true);
 
     expect(ai.inputs, isEmpty);
     expect(r.successfulRecipes.single.title, 'rules');
+  });
+
+  group('one or two ingredients by the rules', () {
+    void aiReads(List<String> ingredients, [List<String>? steps]) {
+      ai = _Strategy(
+        () => ImportResult.success(
+          _recipe('ai', ingredients, steps ?? const ['Rör ihop.']),
+          metadata: _use,
+        ),
+        name: 'Text Import AI',
+      );
+    }
+
+    Future<BatchImportResult> parse(List<String> ruled) => manager(
+      rules(ruled),
+    ).autoParseMulti(paste, aiWhenFewIngredients: true);
+
+    test('the AI recipe is the answer when it holds them and more', () async {
+      aiReads(const ['3 ägg', '2 dl mjöl', '4 dl mjölk']);
+
+      expect((await parse(['3 ägg'])).successfulRecipes.single.title, 'ai');
+      expect(
+        (await parse(['3 ägg', '4 dl mjölk'])).successfulRecipes.single.title,
+        'ai',
+      );
+      expect(ai.inputs, [paste, paste]);
+    });
+
+    test('the rules\' recipe stands, with the cost on the event, when the AI '
+        'left out a food the rules found', () async {
+      aiReads(const ['3 ägg', '2 dl mjöl', '4 dl mjölk']);
+
+      final r = await parse(['200 g räkor', '3 ägg']);
+
+      expect(r.successfulRecipes.single.title, 'rules');
+      expect(spy.events.single.usedLlm, isTrue);
+      expect(spy.events.single.estimatedCostUsd, 0.001);
+    });
+
+    test('the rules\' recipe stands when the AI found no more', () async {
+      aiReads(const ['3 ägg', '4 dl mjölk']);
+
+      final r = await parse(['3 ägg', '4 dl mjölk']);
+
+      expect(r.successfulRecipes.single.title, 'rules');
+    });
+
+    test('the rules\' recipe stands when the AI lost the steps', () async {
+      aiReads(const ['3 ägg', '2 dl mjöl', '4 dl mjölk'], const []);
+
+      expect((await parse(['3 ägg'])).successfulRecipes.single.title, 'rules');
+    });
   });
 
   test('AI is not asked by a caller that did not ask for it, as the photo '
@@ -170,12 +227,12 @@ void main() {
       'one', () async {
     final m = manager(rules(const []));
 
-    await m.autoParseMulti('https://ica.se/recept', aiWhenNoIngredients: true);
+    await m.autoParseMulti('https://ica.se/recept', aiWhenFewIngredients: true);
     expect(ai.inputs, isEmpty);
 
     await m.autoParseMulti(
       'https://ica.se/recept $paste',
-      aiWhenNoIngredients: true,
+      aiWhenFewIngredients: true,
     );
     expect(ai.inputs, hasLength(1));
   });
@@ -185,7 +242,7 @@ void main() {
       _Strategy(
         () => ImportResult.success(_recipe('r', const []), metadata: _use),
       ),
-    ).autoParseMulti(paste, aiWhenNoIngredients: true);
+    ).autoParseMulti(paste, aiWhenFewIngredients: true);
 
     expect(ai.inputs, isEmpty);
   });
@@ -212,12 +269,12 @@ void main() {
         final batch = await both().autoParseMulti(
           linked,
           preferredStrategy: first,
-          aiWhenNoIngredients: true,
+          aiWhenFewIngredients: true,
         );
         final single = await both().autoImport(
           linked,
           preferredStrategy: first,
-          aiWhenNoIngredients: true,
+          aiWhenFewIngredients: true,
         );
 
         expect(ai.inputs, isEmpty);
@@ -253,7 +310,7 @@ Grädda i våffeljärn tills gyllene.''';
 
       final r = await manager(
         rules(const []),
-      ).autoParseMulti(page, aiWhenNoIngredients: true);
+      ).autoParseMulti(page, aiWhenFewIngredients: true);
 
       expect(r.results, hasLength(2));
       expect(ai.inputs, isEmpty);
@@ -271,7 +328,7 @@ Grädda i våffeljärn tills gyllene.''';
 
       final r = await manager(
         rules(const []),
-      ).autoParseMulti(paste, aiWhenNoIngredients: true);
+      ).autoParseMulti(paste, aiWhenFewIngredients: true);
 
       expect(ai.inputs, hasLength(1));
       expect(r.successfulRecipes.single.title, 'rules');
@@ -288,7 +345,7 @@ Grädda i våffeljärn tills gyllene.''';
       const unreadable = 'Fin dag i dag, tycker jag';
 
       final today = await m.autoParseMulti(unreadable);
-      final r = await m.autoParseMulti(unreadable, aiWhenNoIngredients: true);
+      final r = await m.autoParseMulti(unreadable, aiWhenFewIngredients: true);
 
       expect(r.successfulRecipes, isEmpty);
       expect(r.errors, today.errors);
@@ -307,11 +364,11 @@ Grädda i våffeljärn tills gyllene.''';
       ai = _Strategy(refused);
       final m = manager(rules(const []));
 
-      final batch = await m.autoParseMulti(paste, aiWhenNoIngredients: true);
+      final batch = await m.autoParseMulti(paste, aiWhenFewIngredients: true);
       expect(batch.results.single.aiNotRead, AiNotRead.consentMissing);
       expect(batch.successfulRecipes.single.title, 'rules');
 
-      final one = await m.autoImport(paste, aiWhenNoIngredients: true);
+      final one = await m.autoImport(paste, aiWhenFewIngredients: true);
       expect(one.aiNotRead, AiNotRead.consentMissing);
       expect(one.withoutAiNotRead().aiNotRead, isNull);
       expect(one.withoutAiNotRead().recipe?.title, 'rules');
@@ -325,7 +382,7 @@ Grädda i våffeljärn tills gyllene.''';
       );
       final slow = await manager(
         rules(const []),
-      ).autoImport(paste, aiWhenNoIngredients: true);
+      ).autoImport(paste, aiWhenFewIngredients: true);
       expect(slow.aiNotRead, AiNotRead.unavailable);
       expect(slow.metadata?['usedLlm'], isTrue);
     });
@@ -375,7 +432,7 @@ Grädda i våffeljärn tills gyllene.''';
         'once', () async {
       final r = await manager(
         rules(const []),
-      ).autoImport(paste, aiWhenNoIngredients: true);
+      ).autoImport(paste, aiWhenFewIngredients: true);
 
       expect(ai.inputs, [paste]);
       expect(r.recipe?.title, 'ai');
@@ -390,7 +447,7 @@ Grädda i våffeljärn tills gyllene.''';
 
         final r = await manager(
           rules(const []),
-        ).autoImport(paste, aiWhenNoIngredients: true);
+        ).autoImport(paste, aiWhenFewIngredients: true);
 
         expect(r.recipe?.title, 'rules');
         expect(spy.events.single.estimatedCostUsd, 0.001);
@@ -406,15 +463,15 @@ Grädda i våffeljärn tills gyllene.''';
         pastedTextAi: ai,
         links: ImportLinks(rateLimiter: _DenyingLimiter.new),
       );
-      final r = await denied.autoImport(paste, aiWhenNoIngredients: true);
+      final r = await denied.autoImport(paste, aiWhenFewIngredients: true);
       expect(r.rateLimitDenied, isNotNull);
 
       await manager(
         _Strategy(() => ImportResult.assistance(extractedText: 'text')),
-      ).autoImport(paste, aiWhenNoIngredients: true);
+      ).autoImport(paste, aiWhenFewIngredients: true);
       await manager(
-        rules(const ['3 ägg']),
-      ).autoImport(paste, aiWhenNoIngredients: true);
+        rules(const ['3 ägg', '2 dl mjöl', '4 dl mjölk']),
+      ).autoImport(paste, aiWhenFewIngredients: true);
 
       expect(ai.inputs, isEmpty);
     });

@@ -58,12 +58,14 @@ class LlmExtractionFallback {
   }
 
   /// Attempts LLM-based recipe extraction from a page's readable text, cut to
-  /// what the server accepts. Makes at most one call.
+  /// what the server accepts. Makes at most one call. With [stepsOptional] a
+  /// text that lists ingredients and no steps is a recipe too.
   Future<LlmFallbackOutcome> tryExtraction(
     String pageText,
     String url,
-    String strategyName,
-  ) async {
+    String strategyName, {
+    bool stepsOptional = false,
+  }) async {
     final llm = _llmEnhancement;
     if (llm == null) {
       AppLogger.debug('LlmExtractionFallback: LLM service not available');
@@ -83,11 +85,10 @@ class LlmExtractionFallback {
     AppLogger.info('LlmExtractionFallback: Trying LLM extraction for $url');
 
     try {
-      final llmResult = await llm.extractFromPageText(
-        serverInput(pageText),
-        url,
-        currentTier: 3,
-      );
+      final text = serverInput(pageText);
+      final llmResult = stepsOptional
+          ? await llm.extractFromPostText(text, url)
+          : await llm.extractFromPageText(text, url, currentTier: 3);
 
       if (llmResult is ImportSuccess) {
         AppLogger.info(
