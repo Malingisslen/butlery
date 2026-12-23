@@ -91,6 +91,17 @@ void main() {
       verifyNever(() => copyRef.get(any()));
     });
 
+    test('an owner refused their own recipe gets null', () async {
+      answer(recipeRef, [denied]);
+      expect(await read(readerId: owner), isNull);
+    });
+
+    test('a share withdrawn while the copy is awaited ends in null', () async {
+      answer(copyRef, [missing, denied]);
+      answer(recipeRef, [denied]);
+      expect(await read(), isNull);
+    });
+
     test('a recipe shared before the copies existed is read itself', () async {
       answer(copyRef, [missing]);
       answer(recipeRef, [recipe]);
@@ -201,6 +212,38 @@ void main() {
       copies.add(copy);
       await pumpEventQueue();
       expect(seen, [copy]);
+    });
+
+    test('a copy that comes while the server is asked is not taken back by a '
+        'late refusal', () async {
+      final asked = Completer<_Doc>();
+      when(() => copyRef.get(any())).thenAnswer((_) => asked.future);
+      watch();
+      copies.add(missing);
+      await pumpEventQueue();
+      recipes.addError(denied);
+      await pumpEventQueue();
+      copies.add(copy);
+      await pumpEventQueue();
+      asked.completeError(denied);
+      await pumpEventQueue();
+      expect(seen, [copy]);
+    });
+
+    test('a share given back opens the recipe again too', () async {
+      answer(copyRef, [missing]);
+      watch();
+      copies.add(missing);
+      await pumpEventQueue();
+      recipes.addError(denied);
+      await pumpEventQueue();
+      copies.add(copy);
+      await pumpEventQueue();
+      copies.add(missing);
+      await pumpEventQueue();
+      recipes.add(recipe);
+      await pumpEventQueue();
+      expect(seen, [copy, recipe]);
     });
 
     test('refused both, it ends in null', () async {
