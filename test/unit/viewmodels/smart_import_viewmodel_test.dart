@@ -451,7 +451,7 @@ void main() {
             any(),
             options: any(named: 'options'),
             onProgress: any(named: 'onProgress'),
-            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+            aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
           ),
         ).thenAnswer((_) => Completer<ImportManagerResult>().future);
         final leaving = SmartImportViewModel(
@@ -475,7 +475,7 @@ void main() {
           () => mockImportManager.autoImport(
             any(),
             onProgress: any(named: 'onProgress'),
-            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+            aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
           ),
         ).thenAnswer((_) => Future.error(Exception('network timeout')));
         viewModel.updateInput('https://example.com/r');
@@ -527,7 +527,7 @@ void main() {
             () => mockImportManager.autoImport(
               any(),
               onProgress: any(named: 'onProgress'),
-              aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+              aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
             ),
           ).thenAnswer((_) => late.future);
           viewModel.updateInput('Räksallad med dill');
@@ -552,7 +552,7 @@ void main() {
             () => mockImportManager.autoImport(
               any(),
               onProgress: any(named: 'onProgress'),
-              aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+              aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
             ),
           ).called(1);
         });
@@ -603,7 +603,7 @@ void main() {
         () => mockImportManager.autoImport(
           any(),
           onProgress: any(named: 'onProgress'),
-          aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
         ),
       ).thenAnswer((_) async {
         imports++;
@@ -675,7 +675,7 @@ void main() {
         () => mockImportManager.autoImport(
           any(),
           onProgress: any(named: 'onProgress'),
-          aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
         ),
       ).thenAnswer((_) async {
         imports++;
@@ -709,12 +709,12 @@ void main() {
         () => mockImportManager.autoImport(
           any(),
           onProgress: any(named: 'onProgress'),
-          aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
         ),
       ).thenAnswer((call) async {
         asked.add((
           call.positionalArguments.single as String,
-          call.namedArguments[#aiWhenNoIngredients] as bool,
+          call.namedArguments[#aiWhenFewIngredients] as bool,
         ));
         await after;
         return ImportManagerResult.success(
@@ -826,7 +826,7 @@ Blanda allt och rulla till bollar.''';
         () => mockImportManager.autoImport(
           any(),
           onProgress: any(named: 'onProgress'),
-          aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
         ),
       );
     });
@@ -862,7 +862,7 @@ Blanda allt och rulla till bollar.''';
         () => mockImportManager.autoImport(
           any(),
           onProgress: any(named: 'onProgress'),
-          aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
         ),
       ).thenAnswer(
         (_) async => ImportManagerResult.success(
@@ -889,7 +889,7 @@ Blanda allt och rulla till bollar.''';
         () => mockImportManager.autoImport(
           any(),
           onProgress: any(named: 'onProgress'),
-          aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
         ),
       ).thenAnswer(
         (_) async => ImportManagerResult.success(recipe, strategy: 'text'),
@@ -952,7 +952,7 @@ Blanda allt och rulla till bollar.''';
           () => mockImportManager.autoImport(
             any(),
             onProgress: any(named: 'onProgress'),
-            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+            aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
           ),
         ).thenAnswer(
           (_) async => ImportManagerResult.success(recipe, strategy: 'url'),
@@ -991,7 +991,7 @@ Blanda allt och rulla till bollar.''';
         () => mockImportManager.autoImport(
           any(),
           onProgress: any(named: 'onProgress'),
-          aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
         ),
       ).thenAnswer((inv) {
         progress = inv.namedArguments[#onProgress] as void Function(String);
@@ -1033,7 +1033,7 @@ Blanda allt och rulla till bollar.''';
           () => mockImportManager.autoImport(
             any(),
             onProgress: any(named: 'onProgress'),
-            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+            aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
           ),
         ).thenAnswer(
           (_) async => ImportManagerResult.assistance(
@@ -1068,7 +1068,7 @@ Blanda allt och rulla till bollar.''';
           () => mockImportManager.autoImport(
             any(),
             onProgress: any(named: 'onProgress'),
-            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+            aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
           ),
         ).thenAnswer(
           (_) async => ImportManagerResult.assistance(
@@ -1098,7 +1098,7 @@ Blanda allt och rulla till bollar.''';
         () => mockImportManager.autoImport(
           any(),
           onProgress: any(named: 'onProgress'),
-          aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
         ),
       ).thenAnswer(
         (_) async => ImportManagerResult.failure('rate limit exceeded'),
@@ -1135,7 +1135,7 @@ Blanda allt och rulla till bollar.''';
           () => mockImportManager.autoImport(
             any(),
             onProgress: any(named: 'onProgress'),
-            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+            aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
           ),
         ).thenAnswer((_) async => ImportManagerResult.rateLimit(denied));
         viewModel.updateInput('https://example.com');
@@ -1186,7 +1186,7 @@ Blanda allt och rulla till bollar.''';
           () => mockImportManager.autoImport(
             any(),
             onProgress: any(named: 'onProgress'),
-            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+            aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
           ),
         ).thenAnswer(
           (_) async =>
@@ -1214,7 +1214,7 @@ Blanda allt och rulla till bollar.''';
           () => mockImportManager.autoImport(
             any(),
             onProgress: any(named: 'onProgress'),
-            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+            aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
           ),
         ).thenAnswer((_) async => ImportManagerResult.failure(english));
         viewModel.updateInput('https://example.com');
@@ -1232,7 +1232,7 @@ Blanda allt och rulla till bollar.''';
         () => mockImportManager.autoImport(
           any(),
           onProgress: any(named: 'onProgress'),
-          aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
         ),
       ).thenAnswer((_) async => ImportManagerResult.failure(null));
       viewModel.updateInput('https://example.com');
@@ -1250,7 +1250,7 @@ Blanda allt och rulla till bollar.''';
         () => mockImportManager.autoImport(
           any(),
           onProgress: any(named: 'onProgress'),
-          aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
         ),
       ).thenAnswer(
         (_) async => ImportManagerResult.failure(
@@ -1347,7 +1347,7 @@ Blanda allt och rulla till bollar.''';
             () => mockImportManager.autoImport(
               any(),
               onProgress: any(named: 'onProgress'),
-              aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+              aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
             ),
           ).thenAnswer(
             (_) async => ImportManagerResult.failure(
@@ -1371,7 +1371,7 @@ Blanda allt och rulla till bollar.''';
         () => mockImportManager.autoImport(
           any(),
           onProgress: any(named: 'onProgress'),
-          aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
         ),
       ).thenAnswer(
         (_) async => ImportManagerResult.failure(
@@ -1397,7 +1397,7 @@ Blanda allt och rulla till bollar.''';
         () => mockImportManager.autoImport(
           any(),
           onProgress: any(named: 'onProgress'),
-          aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
         ),
       ).thenThrow(Exception('strategy blew up'));
       viewModel.updateInput('https://example.com');
@@ -1420,7 +1420,7 @@ Blanda allt och rulla till bollar.''';
           () => mockImportManager.autoImport(
             any(),
             onProgress: any(named: 'onProgress'),
-            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+            aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
           ),
         ).thenThrow(Exception('network timeout'));
         viewModel.updateInput('https://example.com/recipe');
@@ -1439,7 +1439,7 @@ Blanda allt och rulla till bollar.''';
         () => mockImportManager.autoImport(
           any(),
           onProgress: any(named: 'onProgress'),
-          aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
         ),
       ).thenThrow(Exception('parse error'));
       viewModel.updateInput('https://example.com/recipe');
@@ -1605,7 +1605,7 @@ Blanda allt och rulla till bollar.''';
         () => mockImportManager.autoImport(
           any(),
           onProgress: any(named: 'onProgress'),
-          aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
         ),
       ).thenAnswer((_) => completer.future);
       viewModel.updateInput('https://example.com');
@@ -1630,7 +1630,7 @@ Blanda allt och rulla till bollar.''';
           () => mockImportManager.autoImport(
             any(),
             onProgress: any(named: 'onProgress'),
-            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+            aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
           ),
         ).thenAnswer((inv) {
           progress = inv.namedArguments[#onProgress] as void Function(String);
@@ -1668,7 +1668,7 @@ Blanda allt och rulla till bollar.''';
           () => mockImportManager.autoImport(
             any(),
             onProgress: any(named: 'onProgress'),
-            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+            aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
           ),
         ).thenAnswer((inv) {
           progress = inv.namedArguments[#onProgress] as void Function(String);
@@ -1743,7 +1743,7 @@ Blanda allt och rulla till bollar.''';
         () => mockImportManager.autoImport(
           any(),
           onProgress: any(named: 'onProgress'),
-          aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
         ),
       ).thenAnswer(
         (_) async =>
@@ -1795,7 +1795,7 @@ Blanda allt och rulla till bollar.''';
         () => mockImportManager.autoImport(
           any(),
           onProgress: any(named: 'onProgress'),
-          aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
         ),
       ).thenAnswer(
         (_) async =>
@@ -1822,7 +1822,7 @@ Blanda allt och rulla till bollar.''';
           () => mockImportManager.autoImport(
             any(),
             onProgress: any(named: 'onProgress'),
-            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+            aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
           ),
         ).thenAnswer((_) => completer.future);
         viewModel.updateInput('https://example.com/r');
@@ -1964,7 +1964,7 @@ Blanda allt och rulla till bollar.''';
         () => mockImportManager.autoImport(
           any(),
           onProgress: any(named: 'onProgress'),
-          aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
         ),
       ).thenAnswer((inv) {
         progress = inv.namedArguments[#onProgress] as void Function(String);

@@ -438,7 +438,7 @@ class SmartImportViewModel extends BaseViewModel
                     onProgress: (step) {
                       if (!cancelled()) _progressTracker.onProgress(step);
                     },
-                    aiWhenNoIngredients: pasted,
+                    aiWhenFewIngredients: pasted,
                   )
                   .then((read) {
                     // Kept here so a paid answer survives the time limit.

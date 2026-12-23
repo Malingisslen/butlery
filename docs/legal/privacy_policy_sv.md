@@ -54,7 +54,7 @@ Vi använder ONNX-maskininlärningsmodeller direkt på din enhet för:
 
 Dessa modeller körs lokalt på din enhet. Texten och bilderna som bearbetas av dessa modeller **skickas inte till våra servrar** som del av modellberäkning. Modellerna själva laddas ner från vårt CDN (Firebase Storage) en gång per version och verifieras med SHA-256-hash innan användning.
 
-Molnbaserad AI-bearbetning (Gemini via Vertex AI) används för receptanalys från URL, för texten under en video eller ett inlägg på YouTube, TikTok eller Instagram, för inklistrad text där appen själv inte hittar några ingredienser och för OCR-förbättring. När du aktiverar dessa funktioner skickas indata till Google Clouds Vertex AI inom EU: text till regionen `europe-west4` (Nederländerna) och foton till Googles EU-multiregion (`eu`). Är AI-modellen inte tillgänglig på den ena platsen används den andra.
+Molnbaserad AI-bearbetning (Gemini via Vertex AI) används för receptanalys från URL, för texten under en video eller ett inlägg på YouTube, TikTok eller Instagram, för inklistrad text där appen själv hittar högst två ingredienser och för OCR-förbättring. När du aktiverar dessa funktioner skickas indata till Google Clouds Vertex AI inom EU: text till regionen `europe-west4` (Nederländerna) och foton till Googles EU-multiregion (`eu`). Är AI-modellen inte tillgänglig på den ena platsen används den andra.
 
 ## 6. Lagring
 

@@ -1,0 +1,128 @@
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
+import 'package:butlery/services/import/post_text/post_food_words.dart';
+import 'package:butlery/utils/text/swedish_pluralization.dart';
+
+/// Whether an AI reading of a text may replace what the rules read in it.
+///
+/// A food the rules found and the AI left out could be an allergen, so doubt
+/// always keeps the rules' reading.
+abstract final class ReadingCover {
+  static final _token = RegExp(r'\p{L}+|[\d½¼¾⅓⅔⅛]+', unicode: true);
+  static final _letter = RegExp(r'\p{L}', unicode: true);
+
+  static const _minWordLength = 3;
+
+  /// Words of a list that name nothing, so an answer may leave them out.
+  static const _filler = {
+    'och', 'eller', 'samt', 'med', 'till', 'från', 'för', 'and', 'with', //
+    'cirka', 'ungefär', 'några', 'lite', 'gärna', 'eventuellt', 'valfri',
+    'valfritt', 'the', 'for', 'some',
+  };
+  static final _definite = RegExp(r'^(.{3,}?)(?:en|et|na)$');
+  static final _definiteAfterVowel = RegExp(r'^(.{2,}[aeiouyåäö])[nt]$');
+
+  static List<String> ingredientsOf(Recipe recipe) => _filled(
+    recipe.ingredients,
+  );
+
+  static List<String> _filled(List<String> lines) => [
+    for (final line in lines)
+      if (line.trim().isNotEmpty) line,
+  ];
+
+  /// Whether [answer] names more ingredients than [ruled], every food [ruled]
+  /// names, and steps when [ruled] has steps.
+  static bool improvesOn(Recipe answer, Recipe? ruled) {
+    final read = ingredientsOf(answer);
+    final found = ruled == null ? const <String>[] : ingredientsOf(ruled);
+    if (read.length <= found.length) return false;
+    final steps = _filled(answer.instructions);
+    if (steps.isEmpty &&
+        ruled != null &&
+        _filled(ruled.instructions).isNotEmpty) {
+      return false;
+    }
+
+    final inIngredients = _formsIn(read);
+    final anywhere = {...inIngredients, ..._formsIn(steps)};
+    return found.every((line) => _covered(line, inIngredients, anywhere));
+  }
+
+  /// Every food in [line] must be an ingredient, and every other word of it be
+  /// kept somewhere, since it may name a food no list knows ("skagenröra på
+  /// bröd").
+  ///
+  /// From the first cooking verb on the line is a step that lost its line
+  /// break ("200 g spaghetti Koka pastan"): there a food without an amount may
+  /// be named by a step instead, and other words count for nothing.
+  static bool _covered(
+    String line,
+    Set<String> inIngredients,
+    Set<String> anywhere,
+  ) {
+    final words = <String>[];
+    final amountBefore = <int>{};
+    final text = PostFoodWords.withoutLinks(line).toLowerCase();
+    for (final m in _token.allMatches(text)) {
+      final token = m.group(0)!;
+      if (_letter.hasMatch(token)) {
+        words.add(token);
+      } else {
+        amountBefore.add(words.length);
+      }
+    }
+    bool kept(String word, Set<String> where) =>
+        _forms(word).any(where.contains);
+
+    final verb = [
+      for (var i = 0; i < words.length; i++)
+        if (IngredientRowJudge.opensOnVerb('${words.sublist(i).join(' ')} ')) i,
+    ].firstOrNull;
+    final listed = verb ?? words.length;
+
+    final inFood = <int>{};
+    var from = 0;
+    for (final (:at, :food) in PostFoodWords.foodsAt(words)) {
+      final end = at + food.split(' ').length;
+      final hasAmount = amountBefore.any((i) => i >= from && i <= at);
+      final where = at < listed || hasAmount ? inIngredients : anywhere;
+      for (var i = at; i < end; i++) {
+        if (!kept(words[i], where)) return false;
+        inFood.add(i);
+      }
+      from = end;
+    }
+    for (var i = 0; i < listed; i++) {
+      final word = words[i];
+      if (inFood.contains(i) ||
+          word.length < _minWordLength ||
+          _filler.contains(word) ||
+          SwedishPluralization.isMeasurementUnit(word)) {
+        continue;
+      }
+      if (!kept(word, anywhere)) return false;
+    }
+    return true;
+  }
+
+  static Set<String> _formsIn(List<String> lines) => {
+    for (final line in lines)
+      for (final word in PostFoodWords.wordsOf(line)) ..._forms(word),
+  };
+
+  /// [word] with its plural and definite endings taken off, since the AI is
+  /// told to write "löken" as "lök". Never shortened past that: "mjölk" must
+  /// not pass for "mjöl".
+  static Set<String> _forms(String word) {
+    final bare = {
+      word,
+      ?_definite.firstMatch(word)?.group(1),
+      ?_definiteAfterVowel.firstMatch(word)?.group(1),
+    };
+    return {
+      ...bare,
+      for (final form in bare) SwedishPluralization.normalizeToSingular(form),
+    };
+  }
+}

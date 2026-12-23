@@ -5291,7 +5291,7 @@
     {
       "id": "flow-imp-2",
       "label": "Text/klistra in-import",
-      "description": "Inklistrad text (från extern app, klippbord eller efter social/URL-extraktion) körs genom samma regelbaserade textparser som fotoimporten — ingen skillnad mot foto-vägens parsning bortsett från att OCR-steget saknas. Hittar reglerna inga ingredienser i texten läser AI den en gång, om användaren har samtyckt till AI (BUT-2625); saknas samtycket frågar vyn (ai_not_read_dialog.dart) och läser om texten efter ett ja (BUT-2609).",
+      "description": "Inklistrad text (från extern app, klippbord eller efter social/URL-extraktion) körs genom samma regelbaserade textparser som fotoimporten — ingen skillnad mot foto-vägens parsning bortsett från att OCR-steget saknas. Hittar reglerna högst två ingredienser i texten läser AI den en gång, och svaret används bara om det har fler ingredienser och täcker varje mat reglerna hittade, om användaren har samtyckt till AI (BUT-2625); saknas samtycket frågar vyn (ai_not_read_dialog.dart) och läser om texten efter ett ja (BUT-2609).",
       "features": [
         "IMP-05"
       ],
@@ -5313,7 +5313,7 @@
         {
           "from": "vm-text-import",
           "to": "svc-import-manager",
-          "payload": "parseText() → autoParseMulti (aiWhenNoIngredients, utom för text från fotoimporten)",
+          "payload": "parseText() → autoParseMulti (aiWhenFewIngredients, utom för text från fotoimporten)",
           "transport": "method-call",
           "verified": true
         },
@@ -5348,7 +5348,7 @@
         {
           "from": "svc-import-manager",
           "to": "svc-llm-enhancement",
-          "payload": "Hela texten (PastedTextAiStrategy → structureRecipe), högst en gång per text och bara när reglerna läste den som ett enda recept utan ingredienser, med AI-samtycke. Inte för flera recept, text från fotoimporten eller en ensam länk. Hittar AI inga ingredienser står reglernas resultat kvar",
+          "payload": "Hela texten (PastedTextAiStrategy → structureRecipe), högst en gång per text och bara när reglerna läste den som ett enda recept med högst två ingredienser, med AI-samtycke. Inte för flera recept, text från fotoimporten eller en ensam länk. Hittar AI inte fler, eller tappar AI något reglerna hittade, står reglernas resultat kvar",
           "transport": "method-call",
           "verified": true
         },
@@ -5479,7 +5479,7 @@
         {
           "from": "v-smart-import",
           "to": "svc-import-manager",
-          "payload": "autoImport(url/text) via SmartImportViewModel; för inklistrad text med aiWhenNoIngredients, så att AI läser den en gång när reglerna inte hittar några ingredienser (som i flow-imp-2)",
+          "payload": "autoImport(url/text) via SmartImportViewModel; för inklistrad text med aiWhenFewIngredients, så att AI läser den en gång när reglerna hittar högst två ingredienser (som i flow-imp-2)",
           "transport": "method-call",
           "verified": true
         },

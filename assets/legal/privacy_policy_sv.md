@@ -1,7 +1,7 @@
 # Integritetspolicy för Butlery
 
 **Senast uppdaterad:** 23 december 2026
-**Version:** 1.67
+**Version:** 1.69
 
 ---
 
@@ -160,7 +160,7 @@ Vi använder dina personuppgifter för följande ändamål:
 **Din notislista:** När någon du är vän med, eller som har skickat dig en förfrågan, gör något som du får en notis om sparar vi notisen i din notislista, även om du har stängt av push. Vi sparar avsändarens namn och användar-id, notisens text och vilket innehåll den gäller. Chattmeddelanden sparas inte där. Notisen raderas efter cirka 90 dagar. Den raderas tidigare om du tar bort den, om du blockerar avsändaren eller om någon av er raderar sitt konto.
 
 **AI-stödda funktioner (om du har samtyckt):**
-- Läsa ut och strukturera recept från foton och webblänkar, och från text du klistrar in eller delar till appen när appen själv inte hittar några ingredienser i den
+- Läsa ut och strukturera recept från foton och webblänkar, och från text du klistrar in eller delar till appen när appen själv hittar högst två ingredienser i den
 - Läsa ut recept från texten under en video eller ett inlägg på YouTube, TikTok eller Instagram när appens egna regler inte hittar receptet
 - Föreslå veckomenyer och receptförbättringar
 

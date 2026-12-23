@@ -56,7 +56,7 @@ abstract final class ImportRegistrations {
     ),
   );
 
-  /// The AI read of pasted text the rules found no ingredients in. A guest
+  /// The AI read of pasted text the rules found few ingredients in. A guest
   /// with no AI import left is not sent on to a refusal from the server, which
   /// would open the account sheet over a paste that works without AI.
   static PastedTextAiStrategy pastedTextAi(GetIt container) =>

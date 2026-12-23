@@ -11,8 +11,8 @@ import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/llm/pii_scrubber.dart';
 
 /// Reads pasted text with AI. Only [ImportManager] uses it, for a field the
-/// user pastes into, and only after the rules found no ingredients in the same text, so it is never
-/// picked for an input on its own (BUT-2625).
+/// user pastes into, and only after the rules found few ingredients in the
+/// same text, so it is never picked for an input on its own (BUT-2625).
 class PastedTextAiStrategy implements ImportStrategy {
   PastedTextAiStrategy({
     required LlmEnhancementService? Function() llmEnhancement,
@@ -71,7 +71,9 @@ class PastedTextAiStrategy implements ImportStrategy {
     }
 
     final outcome = await _fallback
-        .tryExtraction(text, '', strategyName)
+        // What is pasted is often copied from under a post, where the steps
+        // are only in the film.
+        .tryExtraction(text, '', strategyName, stepsOptional: true)
         .timeout(
           _timeout,
           // The call may still be running and be paid for.
