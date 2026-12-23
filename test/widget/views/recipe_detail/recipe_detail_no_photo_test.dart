@@ -1,4 +1,4 @@
-/// BUT-2311 / R-58: a recipe page without a photo has a dark head with "Lägg till foto" for whoever can edit it; a recipe with a photo
+/// BUT-2311 / R-58: a recipe page without a photo has a dark head with a camera for whoever can edit it; a recipe with a photo
 /// keeps the ring behind the header icons, as does one without.
 library;
 
@@ -32,7 +32,7 @@ import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/recipe/recipe_about_sheet.dart';
 import 'package:butlery/widgets/recipe/recipe_allergen_row.dart';
-import 'package:butlery/widgets/recipe/recipe_add_photo_row.dart';
+import 'package:butlery/views/recipe_detail/recipe_detail_hero_buttons.dart';
 import 'package:butlery/widgets/recipe/recipe_hero_header.dart';
 import 'package:butlery/widgets/tagging/allergen_status_badge.dart';
 
@@ -80,6 +80,10 @@ class _PopsTrueState extends State<_PopsTrue> {
 
 const _me = 'test-user-123';
 const _other = 'friend-user-456';
+
+final heroCamera = find.byWidgetPredicate(
+  (w) => w is RecipeHeroButton && w.icon == ButleryIcons.camera,
+);
 
 void main() {
   late MockUnifiedRecipeService recipeService;
@@ -185,7 +189,7 @@ void main() {
         .color;
   }
 
-  testWidgets('no photo, own recipe: the dark head and the add-photo row', (
+  testWidgets('no photo, own recipe: the dark head and the camera', (
     tester,
   ) async {
     final recipe = RecipeFactory.build(
@@ -207,22 +211,21 @@ void main() {
       find.descendant(of: head, matching: find.text('Krämig svamppasta')),
     );
     expect(title.style!.color, AppTheme.lightTheme.colorScheme.onPrimary);
-    expect(find.byType(RecipeAddPhotoRow), findsOneWidget);
+    expect(heroCamera, findsOneWidget);
+    expect(
+      find.byTooltip(AppLocalizationsSv().recipeAddPhoto),
+      findsOneWidget,
+    );
     expect(ringColor(tester), isNot(Colors.transparent));
 
-    // The row stands first in the body, under the head, and spans the content
-    // width.
-    final row = tester.getRect(find.byType(RecipeAddPhotoRow));
+    // The camera stands on the green area itself.
+    final camera = tester.getRect(heroCamera);
     final area = tester.getRect(find.byKey(RecipeHeroHeader.areaKey));
-    expect(row.top, greaterThanOrEqualTo(area.bottom));
-    expect(row.width, greaterThan(300));
-    expect(row.height, greaterThanOrEqualTo(48));
-    expect(find.text(AppLocalizationsSv().recipeAddPhoto), findsOneWidget);
+    expect(area.contains(camera.center), isTrue);
 
-    // The chip opens the photo source sheet (cover photo flow), not the editor.
+    // The camera opens the photo source sheet (cover photo flow), not the editor.
     expect(pushedRoute, isNull);
-    await tester.ensureVisible(find.byType(RecipeAddPhotoRow));
-    await tester.tap(find.byType(RecipeAddPhotoRow));
+    await tester.tap(heroCamera);
     await tester.pumpAndSettle();
     expect(
       find.text(AppLocalizationsSv().commonTakePhoto),
@@ -258,7 +261,7 @@ void main() {
     expect(find.text('MIN KOPIA'), findsNothing);
   });
 
-  testWidgets('no photo, own recipe on a tablet: the add-photo row', (
+  testWidgets('no photo, own recipe on a tablet: the camera', (
     tester,
   ) async {
     final recipe = RecipeFactory.build(
@@ -270,10 +273,10 @@ void main() {
     await pump(tester, recipe, size: const Size(1100, 900));
 
     expect(find.byKey(RecipeHeroHeader.areaKey), findsOneWidget);
-    expect(find.byType(RecipeAddPhotoRow), findsOneWidget);
+    expect(heroCamera, findsOneWidget);
   });
 
-  testWidgets('no photo, own recipe opened read-only: no add-photo row', (
+  testWidgets('no photo, own recipe opened read-only: no camera', (
     tester,
   ) async {
     final recipe = RecipeFactory.build(
@@ -285,10 +288,10 @@ void main() {
     await pump(tester, recipe, readOnly: true);
 
     expect(find.byKey(RecipeHeroHeader.areaKey), findsOneWidget);
-    expect(find.byType(RecipeAddPhotoRow), findsNothing);
+    expect(heroCamera, findsNothing);
   });
 
-  testWidgets('no photo, someone else\'s recipe: no add-photo row', (
+  testWidgets('no photo, someone else\'s recipe: no camera', (
     tester,
   ) async {
     final recipe = RecipeFactory.build(
@@ -300,10 +303,10 @@ void main() {
     await pump(tester, recipe);
 
     expect(find.byKey(RecipeHeroHeader.areaKey), findsOneWidget);
-    expect(find.byType(RecipeAddPhotoRow), findsNothing);
+    expect(heroCamera, findsNothing);
   });
 
-  testWidgets('with a photo: no dark area, no chip, visible rings', (
+  testWidgets('with a photo: no dark area, a camera, visible rings', (
     tester,
   ) async {
     final recipe = RecipeFactory.build(
@@ -315,7 +318,7 @@ void main() {
     await pump(tester, recipe);
 
     expect(find.byKey(RecipeHeroHeader.areaKey), findsNothing);
-    expect(find.byType(RecipeAddPhotoRow), findsNothing);
+    expect(heroCamera, findsOneWidget);
     expect(ringColor(tester), isNot(Colors.transparent));
   });
 
