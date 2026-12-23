@@ -89,7 +89,9 @@ class RecipeTaggingHandler {
       );
 
       // Save to database
-      await recipeService.updateRecipe(updatedRecipe);
+      if (!await recipeService.updateRecipe(updatedRecipe)) {
+        throw StateError('The tagging was not saved');
+      }
 
       // Update view model
       viewModel.updateRecipe(updatedRecipe);

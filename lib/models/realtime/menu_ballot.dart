@@ -34,7 +34,7 @@ class VoteOption {
   String get recipeId => SerializationUtils.safeString(dish, 'id');
   String get recipeName => SerializationUtils.safeString(dish, 'title');
 
-  Recipe toRecipe() => Recipe.fromMap(recipeId, dish);
+  Recipe toRecipe() => Recipe.fromMenuDish(recipeId, dish);
 
   Map<String, dynamic> toFirestore() => {
     'id': id,

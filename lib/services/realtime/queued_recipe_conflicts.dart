@@ -20,6 +20,7 @@ import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/models/realtime/overwritten_version.dart';
 import 'package:butlery/models/realtime/realtime_recipe.dart';
 import 'package:butlery/models/realtime/realtime_resource.dart';
+import 'package:butlery/models/recipe/recipe_owner_fields.dart';
 import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/overwritten_version_repository.dart';
@@ -81,13 +82,23 @@ class QueuedRecipeConflicts {
   void clear() => _pending.clear();
 
   /// "Behåll min version": the device's version is saved again, now built on
-  /// the server's revision, through the recipe's own queue.
+  /// the server's revision, through the recipe's own queue. Who it is shared
+  /// with is the server's (BUT-2654).
   Future<void> keepLocal(ConflictEvent event) async {
     final write = _writeOwnRecipe;
     if (write == null) throw StateError('No recipe writer is attached');
     final local = (event.localValue as RealtimeRecipe).recipe;
     final remote = (event.remoteValue as RealtimeRecipe).recipe;
-    await write(local.copyWith(rev: remote.rev));
+    await write(
+      Recipe(
+        core: RecipeOwnerFields.coreOver(local, remote),
+        type: remote.type,
+        socialData: remote.socialData,
+        realtimeData: local.realtimeData,
+        offlineData: local.offlineData,
+        rev: remote.rev,
+      ),
+    );
     forget(event.docId);
   }
 

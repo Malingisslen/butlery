@@ -9,6 +9,7 @@ import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/tagging/personal_tag.dart';
 import 'package:butlery/services/tagging/personal_tag_service.dart';
+import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/viewmodels/personal_tag_viewmodel.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/handlers/recipe_personal_tag_handler.dart';
@@ -62,11 +63,14 @@ void main() {
     }
   });
 
+  late MockRecipeDetailViewModel detailVm;
+
   Future<void> open(WidgetTester tester) async {
+    detailVm = MockRecipeDetailViewModel();
     await tester.pumpWidget(
       createLocalizedTestApp(
         child: ChangeNotifierProvider<RecipeDetailViewModel>.value(
-          value: MockRecipeDetailViewModel(),
+          value: detailVm,
           child: Builder(
             builder: (context) {
               l10n = AppLocalizations.of(context);
@@ -103,5 +107,26 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(ButlerySheetHeader), findsNothing);
+  });
+
+  testWidgets('a refused save says so and keeps the shown recipe (BUT-2654)', (
+    tester,
+  ) async {
+    final service = MockUnifiedRecipeService();
+    when(() => service.updateRecipe(any())).thenAnswer((_) async => false);
+    GetIt.instance.registerSingleton<UnifiedRecipeService>(service);
+    addTearDown(() => GetIt.instance.unregister<UnifiedRecipeService>());
+
+    await open(tester);
+    await tester.tap(find.text('Vardag'));
+    await tester.tap(find.text(l10n.commonSave));
+    await tester.pumpAndSettle();
+
+    verify(() => service.updateRecipe(any())).called(1);
+    expect(
+      find.textContaining(l10n.taggingCouldNotSaveTags),
+      findsOneWidget,
+    );
+    verifyNever(() => detailVm.updateRecipe(any()));
   });
 }

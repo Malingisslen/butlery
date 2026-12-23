@@ -121,6 +121,7 @@ void main() {
         },
       });
       expect(legacy['Middag']!.single.title, 'Lasagne');
+      expect(legacy['Middag']!.single.isMenuDish, isTrue);
     });
   });
 

@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/core/exceptions/repository_exception.dart';
+import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/models/recipe/recipe_serialization.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/firebase/firebase_recipe_repository.dart';
@@ -177,6 +178,148 @@ void main() {
       throwsA(isA<PermissionDeniedException>()),
     );
     expect((await server())['core']['title'], 'Någon annans');
+  });
+
+  group('what a content save leaves to others (BUT-2654)', () {
+    Recipe shared(String title, List<String> members, {int? rev}) {
+      final base = recipe(title, rev: rev);
+      return Recipe(
+        core: base.core,
+        type: RecipeType.collaborative,
+        socialData: RecipeSocialData(
+          ownerId: _uid,
+          ownerDisplayName: 'Olle',
+          memberPermissions: {
+            for (final id in members) id: ResourcePermission.editor,
+          },
+        ),
+        rev: rev,
+      );
+    }
+
+    Future<void> seedShared(String title, List<String> members) => doc().set({
+      ...shared(title, members).toFirestore(),
+      'rev': 2,
+    });
+
+    List<String> membersOf(Map<String, dynamic> data) =>
+        ((data['socialData'] as Map)['memberPermissions'] as Map).keys
+            .cast<String>()
+            .toList();
+
+    test(
+      'a save from a copy without sharing leaves type and members',
+      () async {
+        await seedShared('Gryta', ['friend']);
+        final before = await server();
+
+        await at(
+          () => repository.updateAtRevision(recipe('Ny titel'), expectedRev: 2),
+        );
+
+        final data = await server();
+        expect(data['core']['title'], 'Ny titel');
+        expect(data['type'], RecipeType.collaborative.index);
+        expect(data['socialData'], before['socialData']);
+        expect(membersOf(data), ['friend']);
+      },
+    );
+
+    test('an older copy does not bring a removed member back', () async {
+      await seedShared('Gryta', ['friend']);
+
+      await at(
+        () => repository.updateAtRevision(
+          shared('Ny titel', ['friend', 'removed']),
+          expectedRev: 2,
+        ),
+      );
+
+      final data = await server();
+      expect(data['core']['title'], 'Ny titel');
+      expect(membersOf(data), ['friend']);
+    });
+
+    test('cooking and ratings are the server\'s, and a key it lacks is not '
+        'written; the edit is', () async {
+      final theirs = <String, Object>{
+        'cookCount': 7,
+        'lastCookedAt': Timestamp.fromDate(DateTime(2026, 10, 1)),
+        'undoneCookEventId': 'event-1',
+        'ratingCount': 3,
+        'averageRating': 4.0,
+        'ratingDistribution': {'4': 3},
+        'lastRatedAt': Timestamp.fromDate(DateTime(2026, 10, 2)),
+        'familyAverage': 3.5,
+        'familyRatingCount': 2,
+      };
+      final stored = recipe('Gryta').toFirestore();
+      await doc().set({
+        ...stored,
+        'core': {...stored['core'] as Map<String, dynamic>, ...theirs},
+        'rev': 2,
+      });
+      final mine = recipe('Ny titel').copyWith(
+        rating: 2.0,
+        cookCount: 1,
+        lastCookedAt: DateTime(2026, 1, 1),
+        familyAverage: 1.0,
+        familyRatingCount: 9,
+        updatedAt: _t0,
+      );
+      mine.core
+        ..ratingCount = 99
+        ..averageRating = 1.0
+        ..ratingDistribution = {1: 99}
+        ..lastRatedAt = DateTime(2026, 1, 2);
+
+      await at(() => repository.updateAtRevision(mine, expectedRev: 2));
+
+      var core = (await server())['core'] as Map<String, dynamic>;
+      for (final MapEntry(:key, :value) in theirs.entries) {
+        expect(core[key], value, reason: key);
+      }
+      expect(core['title'], 'Ny titel');
+      expect(core['rating'], 2);
+
+      // A server document without any of them.
+      await doc().set({
+        ...stored,
+        'core': {...stored['core'] as Map<String, dynamic>}
+          ..removeWhere((key, _) => theirs.containsKey(key)),
+        'rev': 2,
+      });
+
+      await at(() => repository.updateAtRevision(mine, expectedRev: 2));
+
+      core = (await server())['core'] as Map<String, dynamic>;
+      for (final key in theirs.keys) {
+        expect(core.containsKey(key), isFalse, reason: key);
+      }
+    });
+
+    test('a repeated send that differs only in sharing and cook count counts '
+        'as done', () async {
+      await seed('Linsgryta', rev: 0);
+      final edit = recipe('Gryta');
+      await at(() => repository.updateAtRevision(edit, expectedRev: 0));
+      // Shared and cooked between the write and the repeated send.
+      final theirs = shared('Gryta', ['friend']).toFirestore();
+      await doc().update({
+        'type': theirs['type'],
+        'socialData': theirs['socialData'],
+        'core.cookCount': 4,
+        'marker': 'kept',
+      });
+      final before = await server();
+
+      final rev = await at(
+        () => repository.updateAtRevision(edit, expectedRev: 0),
+      );
+
+      expect(rev, 1);
+      expect(await server(), before);
+    });
   });
 
   group('the queue\'s create', () {

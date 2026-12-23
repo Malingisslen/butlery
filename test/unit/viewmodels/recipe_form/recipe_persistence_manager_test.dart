@@ -97,6 +97,7 @@ void main() {
     when(() => mockState.startedFromTemplate).thenReturn(false);
     when(
       () => mockState.createRecipe(
+        saving: any(named: 'saving'),
         recipeId: any(named: 'recipeId'),
         imageUrls: any(named: 'imageUrls'),
         thumbnailUrl: any(named: 'thumbnailUrl'),
@@ -178,6 +179,7 @@ void main() {
       final updatedAt = DateTime(2026, 12, 20);
       when(
         () => mockState.createRecipe(
+          saving: any(named: 'saving'),
           recipeId: any(named: 'recipeId'),
           imageUrls: any(named: 'imageUrls'),
           thumbnailUrl: any(named: 'thumbnailUrl'),
@@ -310,6 +312,7 @@ void main() {
       // disposed state is what produced the empty recipe.
       verifyNever(
         () => mockState.createRecipe(
+          saving: any(named: 'saving'),
           recipeId: any(named: 'recipeId'),
           imageUrls: any(named: 'imageUrls'),
           thumbnailUrl: any(named: 'thumbnailUrl'),
@@ -623,6 +626,7 @@ void main() {
     List<String> savedImages() =>
         verify(
               () => mockState.createRecipe(
+                saving: any(named: 'saving'),
                 recipeId: 'r1',
                 imageUrls: captureAny(named: 'imageUrls'),
                 thumbnailUrl: any(named: 'thumbnailUrl'),
@@ -631,6 +635,35 @@ void main() {
             as List<String>;
 
     Future<Recipe?> save() => manager.saveRecipe(onNotify: () {});
+
+    test(
+      'saving an opened shared recipe keeps its members (BUT-2654)',
+      () async {
+        final shared = RecipeFactory.buildCollaborative(id: 'r1');
+        final form = RecipeFormState(initialRecipe: shared);
+        addTearDown(form.dispose);
+        when(() => offline.getOfflineRecipeForUser('r1', 'u1')).thenAnswer(
+          (_) async => null,
+        );
+        when(() => mockImageManager.validImageUrls).thenReturn(const []);
+        final real = RecipePersistenceManager(
+          recipeService: mockRecipeService,
+          state: form,
+          imageManager: mockImageManager,
+          permissionManager: mockPermissionManager,
+        );
+
+        expect(await real.saveRecipe(onNotify: () {}), isNotNull);
+
+        final written =
+            verify(
+                  () => mockPersonalOps.updateUnifiedRecipe(captureAny()),
+                ).captured.single
+                as Recipe;
+        expect(written.type, RecipeType.collaborative);
+        expect(written.socialData?.memberPermissions?.keys, ['user1', 'user2']);
+      },
+    );
 
     test('is kept beside the images the form saves', () async {
       when(() => mockImageManager.validImageUrls).thenReturn(['a']);
@@ -655,6 +688,7 @@ void main() {
 
         verify(
           () => mockState.createRecipe(
+            saving: any(named: 'saving'),
             recipeId: 'r1',
             imageUrls: any(named: 'imageUrls'),
             thumbnailUrl: 'queued-thumb',
