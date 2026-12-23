@@ -28,6 +28,8 @@ import '../infrastructure/factories/recipe_factory.dart';
 import '../infrastructure/helpers/ink_fill.dart';
 import '../infrastructure/mocks/production_mocks.dart';
 import '../test_support/semantics_announcement.dart';
+import 'package:butlery/widgets/common/input/boxed_stepper.dart';
+import 'package:butlery/viewmodels/cooking_mode_viewmodel.dart';
 
 class _MockPersistenceService extends Mock implements PersistenceService {}
 
@@ -325,15 +327,49 @@ void main() {
     expect(stepText(), 'Tärna tomaterna (5).');
   });
 
-  // BUT-2205: the cooking base is ink in light mode and the dark page in
-  // dark mode, so the portion button presses to the step on ink in light
-  // and to surface.raised in dark.
   for (final (mode, theme) in [
     ('light', AppTheme.lightTheme),
     ('dark', AppTheme.darkTheme),
   ]) {
-    testWidgets('a pressed portion button takes the fill of the cooking '
-        'base ($mode)', (tester) async {
+    testWidgets('the portions are the recipe page\'s stepper, kept inside its '
+        'limits', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          locale: const Locale('sv'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CookingModeView(
+            recipe: RecipeFactory.build(
+              id: 'r1',
+              title: 'Köttbullar',
+              ingredients: ['500 g blandfärs'],
+              instructions: ['Stek bollarna.'],
+              portions: CookingModeViewModel.minPortions,
+            ),
+            effects: _NoEffects(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final stepper = tester.widget<BoxedStepper>(find.byType(BoxedStepper));
+      expect(stepper.onFewer, isNull);
+      await tester.tap(find.bySemanticsLabel('Öka portioner'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byType(BoxedStepper),
+          matching: find.text('${CookingModeViewModel.minPortions + 1}'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    // The portion buttons stand in the light box, as on the recipe page (U-23).
+    testWidgets('a pressed portion button takes the fill of a raised surface '
+        '($mode)', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           theme: theme,
@@ -359,9 +395,7 @@ void main() {
         matching: find.byType(InkWell),
       );
       final gesture = await holdPress(tester, target);
-      final fill = theme.brightness == Brightness.dark
-          ? theme.colorScheme.surfaceContainerHighest
-          : ModeColors.of(theme.brightness).pressedOnInk;
+      final fill = ModeColors.of(theme.brightness).pressedOnRaised;
       expect(paintsInkFill(tester, target, fill), isTrue);
       await gesture.cancel();
     });

@@ -32,6 +32,7 @@ import 'package:butlery/widgets/recipe/recipe_waiting_sheet.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/mocks/widget_mocks.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 
 const _ownerId = 'test-user-123';
 const _otherId = 'friend-2';
@@ -107,6 +108,15 @@ void main() {
       expect(find.text('Andra'), findsOneWidget);
       // Only the row that can be turned down has a dismiss.
       expect(find.byKey(const ValueKey('a.dismiss')), findsNothing);
+
+      // U-13: the rows stand in the sheet's white card.
+      expect(
+        find.ancestor(
+          of: find.text('Första'),
+          matching: find.byType(ButlerySheetCard),
+        ),
+        findsOneWidget,
+      );
 
       await tester.tap(find.byKey(const ValueKey('a.action')));
       await tester.tap(find.byKey(const ValueKey('b.dismiss')));

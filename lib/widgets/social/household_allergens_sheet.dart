@@ -12,6 +12,9 @@ import 'package:butlery/views/settings/widgets/household_allergen_filter_tile.da
 import 'package:butlery/views/settings/widgets/household_allergen_sharing_tile.dart';
 import 'package:butlery/views/settings/widgets/meal_allergen_scope_tile.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
+import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/services/household_service.dart';
 
 Future<void> showHouseholdAllergensSheet(BuildContext context) {
   return showButlerySheet<void>(
@@ -21,8 +24,34 @@ Future<void> showHouseholdAllergensSheet(BuildContext context) {
 }
 
 /// Public so widget tests can pump it without a route.
-class HouseholdAllergensSheet extends StatelessWidget {
+class HouseholdAllergensSheet extends StatefulWidget {
   const HouseholdAllergensSheet({super.key});
+
+  @override
+  State<HouseholdAllergensSheet> createState() =>
+      _HouseholdAllergensSheetState();
+}
+
+class _HouseholdAllergensSheetState extends State<HouseholdAllergensSheet> {
+  late final bool _hasHousehold;
+
+  @override
+  void initState() {
+    super.initState();
+    _hasHousehold =
+        ServiceLocator.tryGet<HouseholdService>()?.hasHousehold ?? false;
+  }
+
+  // BUT-1465, BUT-2362, BUT-1693.
+  static const Widget _tiles = Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      HouseholdAllergenFilterTile(),
+      MealAllergenScopeTile(dividerAbove: true),
+      HouseholdAllergenSharingTile(dividerAbove: true),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -47,10 +76,12 @@ class HouseholdAllergensSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppDimensions.space8),
-            // BUT-1465, BUT-2362, BUT-1693.
-            const HouseholdAllergenFilterTile(),
-            const MealAllergenScopeTile(dividerAbove: true),
-            const HouseholdAllergenSharingTile(dividerAbove: true),
+            // Every tile hides itself without a household, and an empty card
+            // must not be left standing.
+            if (_hasHousehold)
+              const ButlerySheetListCard(margin: false, child: _tiles)
+            else
+              _tiles,
           ],
         ),
       ),

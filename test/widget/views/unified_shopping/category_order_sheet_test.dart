@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/views/unified_shopping/widgets/category_order_sheet.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 
 void main() {
   late int resets;
@@ -47,6 +49,21 @@ void main() {
     expect(resets, 1);
     expect(saves, 0);
     expect(find.text('Återställ'), findsNothing);
+  });
+
+  testWidgets('the rows are one white card with the drag handles in it', (
+    tester,
+  ) async {
+    await openSheet(tester);
+
+    // U-13: the rows stand in the sheet's white card.
+    expect(
+      find.ancestor(
+        of: find.byType(ButleryItemRow).first,
+        matching: find.byType(ButlerySheetListCard),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Spara saves the order and closes the sheet', (tester) async {

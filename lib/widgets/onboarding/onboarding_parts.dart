@@ -181,7 +181,6 @@ class OnboardingNavButtons extends StatelessWidget {
               label: context.l10n.onboardingBack,
               onPressed: busy ? null : onBack,
               isExpanded: true,
-              square: true,
             ),
           );
 
@@ -193,7 +192,6 @@ class OnboardingNavButtons extends StatelessWidget {
             key: nextKey,
             label: nextLabel,
             isExpanded: true,
-            square: true,
           )
         : ActionButtons.primaryButton(
             context,
@@ -202,7 +200,6 @@ class OnboardingNavButtons extends StatelessWidget {
             onPressed: onNext,
             isLoading: busy,
             isExpanded: true,
-            square: true,
           );
 
     return Row(

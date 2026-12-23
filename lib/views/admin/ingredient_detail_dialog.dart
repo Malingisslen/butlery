@@ -12,6 +12,7 @@ import 'package:butlery/views/admin/ingredient_proposal_form.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 
 Future<void> showIngredientDetail(
   BuildContext context,
@@ -63,87 +64,91 @@ class _Detail extends StatelessWidget {
             ],
           ),
           Flexible(
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                _field(
-                  l10n.adminIngredientsAllergens,
-                  preview == null
-                      ? l10n.adminIngredientsNoTagConfig
-                      : _list(l10n, preview.allergenKeys),
-                ),
-                _field(
-                  l10n.adminIngredientsBrokenDiets,
-                  preview == null
-                      ? l10n.adminIngredientsNoTagConfig
-                      : _list(l10n, preview.brokenDietKeys.map(vm.dietLabel)),
-                ),
-                _field(l10n.adminIngredientFieldId, i.id),
-                _field(l10n.adminIngredientFieldSwedish, i.swedish),
-                _field(l10n.adminIngredientFieldEnglish, i.english),
-                _field(l10n.adminIngredientFieldGroup, i.group),
-                _field(
-                  l10n.adminIngredientFieldStatus,
-                  '${ingredientStatusLabel(l10n, i.status)} (${i.status})',
-                ),
-                _field(
-                  l10n.adminIngredientFieldProperties,
-                  _list(l10n, i.properties.toList()..sort()),
-                ),
-                _field(
-                  l10n.adminIngredientFieldAliasesSv,
-                  _list(l10n, i.aliasesSv),
-                ),
-                _field(
-                  l10n.adminIngredientFieldAliasesEn,
-                  _list(l10n, i.aliasesEn),
-                ),
-                _field(
-                  l10n.adminIngredientFieldSearchTerms,
-                  _list(l10n, i.searchTerms),
-                ),
-                _field(
-                  l10n.adminIngredientFieldLearnedAliases,
-                  _list(l10n, i.learnedAliasesSv),
-                ),
-                _field(
-                  l10n.adminIngredientFieldSeasons,
-                  _list(l10n, i.seasonAvailability),
-                ),
-                _field(
-                  l10n.adminIngredientFieldPriceCategory,
-                  _text(i.priceCategory),
-                ),
-                _field(
-                  l10n.adminIngredientFieldAvgPrice,
-                  _text(i.avgPriceSek?.toString()),
-                ),
-                _field(
-                  l10n.adminIngredientFieldCarbon,
-                  _text(i.carbonFootprintCategory),
-                ),
-                _field(l10n.adminIngredientFieldNotesSv, _text(i.notesSv)),
-                _field(l10n.adminIngredientFieldNotesEn, _text(i.notesEn)),
-                _field(
-                  l10n.adminIngredientFieldStorage,
-                  _text(i.typicalStorage),
-                ),
-                _field(l10n.adminIngredientFieldUnit, _text(i.typicalUnit)),
-                _field(
-                  l10n.adminIngredientFieldCompound,
-                  i.isCompoundName
-                      ? l10n.adminIngredientYes
-                      : l10n.adminIngredientNo,
-                ),
-                _field(
-                  l10n.adminIngredientFieldCreated,
-                  _text(i.createdAt?.toIso8601String()),
-                ),
-                _field(
-                  l10n.adminIngredientFieldUpdated,
-                  _text(i.updatedAt?.toIso8601String()),
-                ),
-              ],
+            child: ButlerySheetListCard(
+              margin: false,
+              child: ListView(
+                shrinkWrap: true,
+                padding: AppDimensions.paddingAll16,
+                children: [
+                  _field(
+                    l10n.adminIngredientsAllergens,
+                    preview == null
+                        ? l10n.adminIngredientsNoTagConfig
+                        : _list(l10n, preview.allergenKeys),
+                  ),
+                  _field(
+                    l10n.adminIngredientsBrokenDiets,
+                    preview == null
+                        ? l10n.adminIngredientsNoTagConfig
+                        : _list(l10n, preview.brokenDietKeys.map(vm.dietLabel)),
+                  ),
+                  _field(l10n.adminIngredientFieldId, i.id),
+                  _field(l10n.adminIngredientFieldSwedish, i.swedish),
+                  _field(l10n.adminIngredientFieldEnglish, i.english),
+                  _field(l10n.adminIngredientFieldGroup, i.group),
+                  _field(
+                    l10n.adminIngredientFieldStatus,
+                    '${ingredientStatusLabel(l10n, i.status)} (${i.status})',
+                  ),
+                  _field(
+                    l10n.adminIngredientFieldProperties,
+                    _list(l10n, i.properties.toList()..sort()),
+                  ),
+                  _field(
+                    l10n.adminIngredientFieldAliasesSv,
+                    _list(l10n, i.aliasesSv),
+                  ),
+                  _field(
+                    l10n.adminIngredientFieldAliasesEn,
+                    _list(l10n, i.aliasesEn),
+                  ),
+                  _field(
+                    l10n.adminIngredientFieldSearchTerms,
+                    _list(l10n, i.searchTerms),
+                  ),
+                  _field(
+                    l10n.adminIngredientFieldLearnedAliases,
+                    _list(l10n, i.learnedAliasesSv),
+                  ),
+                  _field(
+                    l10n.adminIngredientFieldSeasons,
+                    _list(l10n, i.seasonAvailability),
+                  ),
+                  _field(
+                    l10n.adminIngredientFieldPriceCategory,
+                    _text(i.priceCategory),
+                  ),
+                  _field(
+                    l10n.adminIngredientFieldAvgPrice,
+                    _text(i.avgPriceSek?.toString()),
+                  ),
+                  _field(
+                    l10n.adminIngredientFieldCarbon,
+                    _text(i.carbonFootprintCategory),
+                  ),
+                  _field(l10n.adminIngredientFieldNotesSv, _text(i.notesSv)),
+                  _field(l10n.adminIngredientFieldNotesEn, _text(i.notesEn)),
+                  _field(
+                    l10n.adminIngredientFieldStorage,
+                    _text(i.typicalStorage),
+                  ),
+                  _field(l10n.adminIngredientFieldUnit, _text(i.typicalUnit)),
+                  _field(
+                    l10n.adminIngredientFieldCompound,
+                    i.isCompoundName
+                        ? l10n.adminIngredientYes
+                        : l10n.adminIngredientNo,
+                  ),
+                  _field(
+                    l10n.adminIngredientFieldCreated,
+                    _text(i.createdAt?.toIso8601String()),
+                  ),
+                  _field(
+                    l10n.adminIngredientFieldUpdated,
+                    _text(i.updatedAt?.toIso8601String()),
+                  ),
+                ],
+              ),
             ),
           ),
         ],

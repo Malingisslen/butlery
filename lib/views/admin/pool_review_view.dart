@@ -20,6 +20,7 @@ import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 
 /// Admin "Betyg" tab (BUT-1517): the numbers behind one pooled rating and the
 /// emergency stop for it. [initialPoolKey] is filled in when the tab is opened
@@ -325,12 +326,16 @@ class _ReasonSheet extends StatelessWidget {
           padding: const EdgeInsets.all(AppDimensions.space16),
           child: Text(title, style: AppTextStyles.titleMedium),
         ),
-        for (final reason in QuarantineReason.values)
-          ButleryItemRow(
-            key: ValueKey('pool-reason-${reason.wireName}'),
-            title: _reasonLabel(l10n, reason),
-            onTap: () => Navigator.of(context).pop(reason),
-          ),
+        ButlerySheetCard(
+          rows: [
+            for (final reason in QuarantineReason.values)
+              ButleryItemRow(
+                key: ValueKey('pool-reason-${reason.wireName}'),
+                title: _reasonLabel(l10n, reason),
+                onTap: () => Navigator.of(context).pop(reason),
+              ),
+          ],
+        ),
         const SizedBox(height: AppDimensions.space16),
       ],
     );

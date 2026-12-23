@@ -12,6 +12,7 @@ import 'package:butlery/services/cooking/substitution_suggestion_service.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 
 /// Bottom sheet displaying substitution options for an ingredient on the
 /// recipe detail page. Read-only — tapping a row does not mutate the recipe
@@ -120,33 +121,36 @@ class _IngredientSubstitutionSheetState
     List<IngredientSubstitution> options,
   ) {
     return Flexible(
-      child: ListView.separated(
-        shrinkWrap: true,
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppDimensions.space16,
-          vertical: AppDimensions.space12,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppDimensions.space8),
+        child: ButlerySheetListCard(
+          child: ListView.separated(
+            shrinkWrap: true,
+            padding: EdgeInsets.zero,
+            itemCount: options.length,
+            separatorBuilder: (_, __) => const ButleryDivider(
+              spacing: 1,
+              indent: AppDimensions.space16,
+              endIndent: AppDimensions.space16,
+            ),
+            itemBuilder: (context, index) =>
+                _buildOptionRow(context, options[index]),
+          ),
         ),
-        itemCount: options.length,
-        separatorBuilder: (_, __) =>
-            const SizedBox(height: AppDimensions.space8),
-        itemBuilder: (context, index) =>
-            _buildOptionCard(context, options[index]),
       ),
     );
   }
 
-  Widget _buildOptionCard(
+  Widget _buildOptionRow(
     BuildContext context,
     IngredientSubstitution option,
   ) {
     final cs = Theme.of(context).colorScheme;
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppDimensions.space12),
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest,
-        border: Border.all(color: cs.outlineVariant),
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppDimensions.space16,
+        vertical: AppDimensions.space12,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -161,6 +165,7 @@ class _IngredientSubstitutionSheetState
                   ),
                 ),
               ),
+              const SizedBox(width: AppDimensions.space8),
               Container(
                 padding: AppDimensions.badgePadding,
                 decoration: BoxDecoration(

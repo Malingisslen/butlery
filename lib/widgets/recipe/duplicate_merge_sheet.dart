@@ -20,6 +20,8 @@ import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
+import 'package:butlery/widgets/recipe/duplicate_merge_rows.dart';
 
 /// Actions the user can take when a duplicate is detected.
 enum DuplicateMergeChoice {
@@ -123,9 +125,6 @@ Future<DuplicateMergeResult?> showDuplicateMergeSheet({
   );
 }
 
-// Label column width used throughout comparison rows
-const double _labelWidth = 80;
-
 class _DuplicateMergeSheetContent extends StatelessWidget {
   final Recipe existingRecipe;
   final Recipe newRecipe;
@@ -176,100 +175,106 @@ class _DuplicateMergeSheetContent extends StatelessWidget {
           const ButleryDivider(spacing: AppDimensions.dividerHeight),
           // Comparison
           Expanded(
-            child: ListView(
-              controller: scrollController,
-              padding: AppDimensions.paddingSymmetric16x8,
-              children: [
-                // Column headers
-                _threeColumnRow(
-                  label: '',
-                  existing: Text(
-                    l10n.duplicateMergeExisting,
-                    style: AppTextStyles.labelMedium.copyWith(
-                      color: cs.onSurface,
+            child: ButlerySheetListCard(
+              child: ListView(
+                controller: scrollController,
+                padding: AppDimensions.paddingSymmetric16x8,
+                children: [
+                  // Column headers
+                  duplicateMergeColumns(
+                    label: '',
+                    existing: Text(
+                      l10n.duplicateMergeExisting,
+                      style: AppTextStyles.labelMedium.copyWith(
+                        color: cs.onSurface,
+                      ),
+                      textAlign: TextAlign.center,
                     ),
-                    textAlign: TextAlign.center,
-                  ),
-                  incoming: Text(
-                    l10n.duplicateMergeNew,
-                    style: AppTextStyles.labelMedium.copyWith(
-                      color: context.modeColors.textAccent,
+                    incoming: Text(
+                      l10n.duplicateMergeNew,
+                      style: AppTextStyles.labelMedium.copyWith(
+                        color: context.modeColors.textAccent,
+                      ),
+                      textAlign: TextAlign.center,
                     ),
-                    textAlign: TextAlign.center,
                   ),
-                ),
-                const SizedBox(height: AppDimensions.space8),
-                // Images
-                _threeColumnRow(
-                  label: '',
-                  existing: _buildImage(
-                    existingRecipe.displayThumbnailUrl,
-                    cs,
-                    l10n,
+                  const SizedBox(height: AppDimensions.space8),
+                  // Images
+                  duplicateMergeColumns(
+                    label: '',
+                    existing: _buildImage(
+                      existingRecipe.displayThumbnailUrl,
+                      cs,
+                      l10n,
+                    ),
+                    incoming: _buildImage(
+                      newRecipe.displayThumbnailUrl,
+                      cs,
+                      l10n,
+                    ),
                   ),
-                  incoming: _buildImage(
-                    newRecipe.displayThumbnailUrl,
-                    cs,
-                    l10n,
-                  ),
-                ),
-                const SizedBox(height: AppDimensions.space8),
-                // Field rows
-                _FieldRow(
-                  label: l10n.duplicateMergeFieldTitle,
-                  existingValue: existingRecipe.title,
-                  newValue: newRecipe.title,
-                ),
-                _FieldRow(
-                  label: l10n.duplicateMergeFieldTime,
-                  existingValue: existingRecipe.timeMinutes != null
-                      ? l10n.duplicateMergeMinutes(existingRecipe.timeMinutes!)
-                      : l10n.duplicateMergeNoTime,
-                  newValue: newRecipe.timeMinutes != null
-                      ? l10n.duplicateMergeMinutes(newRecipe.timeMinutes!)
-                      : l10n.duplicateMergeNoTime,
-                ),
-                _FieldRow(
-                  label: l10n.duplicateMergeFieldPortions,
-                  existingValue: existingRecipe.portions?.toString() ?? '-',
-                  newValue: newRecipe.portions?.toString() ?? '-',
-                ),
-                _FieldRow(
-                  label: l10n.duplicateMergeFieldIngredients,
-                  existingValue: l10n.duplicateMergeItemCount(
-                    existingRecipe.ingredients.length,
-                  ),
-                  newValue: l10n.duplicateMergeItemCount(
-                    newRecipe.ingredients.length,
-                  ),
-                  highlightNew:
-                      newRecipe.ingredients.length >
-                      existingRecipe.ingredients.length,
-                  highlightExisting:
-                      existingRecipe.ingredients.length >
-                      newRecipe.ingredients.length,
-                ),
-                _FieldRow(
-                  label: l10n.duplicateMergeFieldSteps,
-                  existingValue: l10n.duplicateMergeItemCount(
-                    existingRecipe.instructions.length,
-                  ),
-                  newValue: l10n.duplicateMergeItemCount(
-                    newRecipe.instructions.length,
-                  ),
-                  highlightNew:
-                      newRecipe.instructions.length >
-                      existingRecipe.instructions.length,
-                  highlightExisting:
-                      existingRecipe.instructions.length >
-                      newRecipe.instructions.length,
-                ),
-                _FieldRow(
-                  label: l10n.duplicateMergeFieldSource,
-                  existingValue: _formatUrl(existingRecipe.sourceUrl, l10n),
-                  newValue: _formatUrl(newRecipe.sourceUrl, l10n),
-                ),
-              ],
+                  const SizedBox(height: AppDimensions.space8),
+                  // Field rows
+                  ...duplicateMergeDivided([
+                    DuplicateMergeFieldRow(
+                      label: l10n.duplicateMergeFieldTitle,
+                      existingValue: existingRecipe.title,
+                      newValue: newRecipe.title,
+                    ),
+                    DuplicateMergeFieldRow(
+                      label: l10n.duplicateMergeFieldTime,
+                      existingValue: existingRecipe.timeMinutes != null
+                          ? l10n.duplicateMergeMinutes(
+                              existingRecipe.timeMinutes!,
+                            )
+                          : l10n.duplicateMergeNoTime,
+                      newValue: newRecipe.timeMinutes != null
+                          ? l10n.duplicateMergeMinutes(newRecipe.timeMinutes!)
+                          : l10n.duplicateMergeNoTime,
+                    ),
+                    DuplicateMergeFieldRow(
+                      label: l10n.duplicateMergeFieldPortions,
+                      existingValue: existingRecipe.portions?.toString() ?? '-',
+                      newValue: newRecipe.portions?.toString() ?? '-',
+                    ),
+                    DuplicateMergeFieldRow(
+                      label: l10n.duplicateMergeFieldIngredients,
+                      existingValue: l10n.duplicateMergeItemCount(
+                        existingRecipe.ingredients.length,
+                      ),
+                      newValue: l10n.duplicateMergeItemCount(
+                        newRecipe.ingredients.length,
+                      ),
+                      highlightNew:
+                          newRecipe.ingredients.length >
+                          existingRecipe.ingredients.length,
+                      highlightExisting:
+                          existingRecipe.ingredients.length >
+                          newRecipe.ingredients.length,
+                    ),
+                    DuplicateMergeFieldRow(
+                      label: l10n.duplicateMergeFieldSteps,
+                      existingValue: l10n.duplicateMergeItemCount(
+                        existingRecipe.instructions.length,
+                      ),
+                      newValue: l10n.duplicateMergeItemCount(
+                        newRecipe.instructions.length,
+                      ),
+                      highlightNew:
+                          newRecipe.instructions.length >
+                          existingRecipe.instructions.length,
+                      highlightExisting:
+                          existingRecipe.instructions.length >
+                          newRecipe.instructions.length,
+                    ),
+                    DuplicateMergeFieldRow(
+                      label: l10n.duplicateMergeFieldSource,
+                      existingValue: _formatUrl(existingRecipe.sourceUrl, l10n),
+                      newValue: _formatUrl(newRecipe.sourceUrl, l10n),
+                    ),
+                  ]),
+                ],
+              ),
             ),
           ),
           const ButleryDivider(spacing: AppDimensions.dividerHeight),
@@ -285,7 +290,7 @@ class _DuplicateMergeSheetContent extends StatelessWidget {
     if (url == null || url.isEmpty) {
       return Container(
         height: AppDimensions.heightThumbnail,
-        color: cs.surfaceContainerHighest,
+        color: duplicateMergeTint(cs),
         alignment: Alignment.center,
         child: Text(
           l10n.duplicateMergeNoImage,
@@ -302,11 +307,11 @@ class _DuplicateMergeSheetContent extends StatelessWidget {
         fit: BoxFit.cover,
         placeholder: (_, __) => Container(
           height: AppDimensions.heightThumbnail,
-          color: cs.surfaceContainerHighest,
+          color: duplicateMergeTint(cs),
         ),
         errorWidget: (_, __, ___) => Container(
           height: AppDimensions.heightThumbnail,
-          color: cs.surfaceContainerHighest,
+          color: duplicateMergeTint(cs),
           alignment: Alignment.center,
           child: ButleryIcon(
             ButleryIcons.imageOff,
@@ -324,26 +329,6 @@ class _DuplicateMergeSheetContent extends StatelessWidget {
         .replaceFirst('www.', '');
     return s.length <= 35 ? s : '${s.substring(0, 32)}...';
   }
-
-  static Widget _threeColumnRow({
-    required String label,
-    required Widget existing,
-    required Widget incoming,
-  }) {
-    return Row(
-      children: [
-        SizedBox(
-          width: _labelWidth,
-          child: label.isNotEmpty
-              ? Text(label, style: AppTextStyles.labelMedium)
-              : const SizedBox.shrink(),
-        ),
-        Expanded(child: existing),
-        const SizedBox(width: AppDimensions.space8),
-        Expanded(child: incoming),
-      ],
-    );
-  }
 }
 
 class _SimilarityBadge extends StatelessWidget {
@@ -355,88 +340,6 @@ class _SimilarityBadge extends StatelessWidget {
     return UnifiedBadge.status(
       label: context.l10n.duplicateMergeSimilarity(percent),
       tone: percent >= 80 ? BadgeTone.neutral : BadgeTone.warning,
-    );
-  }
-}
-
-class _FieldRow extends StatelessWidget {
-  final String label;
-  final String existingValue;
-  final String newValue;
-  final bool highlightExisting;
-  final bool highlightNew;
-
-  const _FieldRow({
-    required this.label,
-    required this.existingValue,
-    required this.newValue,
-    this.highlightExisting = false,
-    this.highlightNew = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final highlightColor = context.modeColors.successContainer;
-    final isDifferent = existingValue != newValue;
-
-    return Padding(
-      padding: AppDimensions.paddingVertical4,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: _labelWidth,
-            child: Text(
-              label,
-              style: AppTextStyles.labelMedium.copyWith(
-                color: cs.onSurfaceVariant,
-              ),
-            ),
-          ),
-          Expanded(
-            child: _cell(
-              existingValue,
-              isDifferent,
-              highlightExisting,
-              cs,
-              highlightColor,
-            ),
-          ),
-          const SizedBox(width: AppDimensions.space8),
-          Expanded(
-            child: _cell(
-              newValue,
-              isDifferent,
-              highlightNew,
-              cs,
-              highlightColor,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _cell(
-    String value,
-    bool isDifferent,
-    bool highlight,
-    ColorScheme cs,
-    Color highlightColor,
-  ) {
-    return Container(
-      padding: AppDimensions.paddingAll4,
-      color: highlight
-          ? highlightColor
-          : (isDifferent ? cs.surfaceContainerHighest : Colors.transparent),
-      child: Text(
-        value,
-        style: AppTextStyles.bodySmall,
-        textAlign: TextAlign.center,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      ),
     );
   }
 }

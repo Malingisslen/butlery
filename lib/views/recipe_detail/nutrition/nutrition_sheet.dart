@@ -22,6 +22,7 @@ import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
 import 'package:butlery/widgets/settings/portion_size_tile.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 
 Future<void> showNutritionSheet(
   BuildContext context, {
@@ -251,7 +252,10 @@ class _NutritionSheetState extends State<NutritionSheet> {
                   ),
                 ),
               const SizedBox(height: AppDimensions.space8),
-              ..._tableRows(context, values),
+              ButlerySheetCard(
+                margin: false,
+                rows: _tableRows(context, values),
+              ),
               const SizedBox(height: AppDimensions.space8),
               Text(
                 summary.estimatedLines > 0
@@ -392,11 +396,8 @@ class _NutrientRow extends StatelessWidget {
       child: Container(
         padding: EdgeInsetsDirectional.only(
           start: subItem ? AppDimensions.space16 : 0,
-          top: AppDimensions.space8,
-          bottom: AppDimensions.space8,
-        ),
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+          top: AppDimensions.space12,
+          bottom: AppDimensions.space12,
         ),
         child: Row(
           children: [

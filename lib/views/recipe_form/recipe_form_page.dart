@@ -79,6 +79,8 @@ class RecipeFormPageState extends State<RecipeFormPage> {
   bool moreDetailsOpen = false;
   bool moreDetailsUserClosed = false;
   final moreDetailsKey = GlobalKey();
+  final titleKey = GlobalKey();
+  final titleFocusNode = FocusNode(debugLabel: 'recipe-title');
   final scrollController = ScrollController();
 
   StreamSubscription<UploadNotificationEvent>? _uploadNotificationSubscription;
@@ -88,7 +90,6 @@ class RecipeFormPageState extends State<RecipeFormPage> {
   // still has its text to validate.
   TextEditingController? titleController;
   TextEditingController? descriptionController;
-  TextEditingController? portionsController;
   TextEditingController? timeMinutesController;
   TextEditingController? ratingController;
   TextEditingController? sourceUrlController;
@@ -118,9 +119,6 @@ class RecipeFormPageState extends State<RecipeFormPage> {
 
     titleController = TextEditingController(text: viewModel.title);
     descriptionController = TextEditingController(text: viewModel.description);
-    portionsController = TextEditingController(
-      text: (viewModel.portions?.toString()).orEmpty(),
-    );
     timeMinutesController = TextEditingController(
       text: (viewModel.timeMinutes?.toString()).orEmpty(),
     );
@@ -148,7 +146,6 @@ class RecipeFormPageState extends State<RecipeFormPage> {
       if (!mounted) return;
       titleController?.text = viewModel.title;
       descriptionController?.text = viewModel.description;
-      portionsController?.text = (viewModel.portions?.toString()).orEmpty();
       timeMinutesController?.text = (viewModel.timeMinutes?.toString())
           .orEmpty();
       ratingController?.text = viewModel.rating == null
@@ -261,7 +258,7 @@ class RecipeFormPageState extends State<RecipeFormPage> {
 
     titleController?.dispose();
     descriptionController?.dispose();
-    portionsController?.dispose();
+    titleFocusNode.dispose();
     timeMinutesController?.dispose();
     ratingController?.dispose();
     sourceUrlController?.dispose();
@@ -403,7 +400,8 @@ extension RecipeFormLayout on RecipeFormPageState {
                               currentUserId: currentUserId,
                               titleController: titleController,
                               descriptionController: descriptionController,
-                              portionsController: portionsController,
+                              titleKey: titleKey,
+                              titleFocusNode: titleFocusNode,
                               timeMinutesController: timeMinutesController,
                               ratingController: ratingController,
                               sourceUrlController: sourceUrlController,

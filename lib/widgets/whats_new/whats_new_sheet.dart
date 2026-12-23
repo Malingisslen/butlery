@@ -14,6 +14,8 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/utils/shared_preferences_safe.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
+import 'package:butlery/widgets/common/list/card_row.dart';
 
 /// Shows the sheet once after an update that has catalog entries. Never throws
 /// and shows nothing when storage or the app version is unavailable.
@@ -105,13 +107,18 @@ class WhatsNewSheet extends StatelessWidget {
             child: Text(l10n.whatsNewTitle, style: AppTextStyles.titleLarge),
           ),
           const SizedBox(height: AppDimensions.space8),
-          for (var i = 0; i < items.length; i++)
-            _ItemRow(
-              key: ValueKey('whats-new-item-$i'),
-              number: i + 1,
-              item: items[i],
-              onOpenRoute: onOpenRoute,
-            ),
+          ButlerySheetCard(
+            margin: false,
+            rows: [
+              for (var i = 0; i < items.length; i++)
+                _ItemRow(
+                  key: ValueKey('whats-new-item-$i'),
+                  number: i + 1,
+                  item: items[i],
+                  onOpenRoute: onOpenRoute,
+                ),
+            ],
+          ),
           const SizedBox(height: AppDimensions.space16),
           ActionButtons.primaryButton(
             context,
@@ -125,7 +132,7 @@ class WhatsNewSheet extends StatelessWidget {
   }
 }
 
-class _ItemRow extends StatelessWidget {
+class _ItemRow extends StatelessWidget with ButleryFullBleedRow {
   const _ItemRow({
     required this.number,
     required this.item,
@@ -148,7 +155,10 @@ class _ItemRow extends StatelessWidget {
         minHeight: AppDimensions.minTouchTarget,
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppDimensions.space8),
+        padding: EdgeInsets.symmetric(
+          horizontal: ButleryRowInset.of(context),
+          vertical: AppDimensions.space8,
+        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
