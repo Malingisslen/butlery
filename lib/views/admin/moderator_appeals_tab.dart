@@ -18,6 +18,7 @@ import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/list/butlery_radio_row.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 
 /// The "Överklaganden" tab: open appeals with the text the person wrote and
 /// a "Svara" button.
@@ -190,8 +191,9 @@ class _AppealAnswerSheetState extends State<AppealAnswerSheet> {
             onChanged: (v) {
               if (v != null) setState(() => _choice = v);
             },
-            child: Column(
-              children: [
+            child: ButlerySheetCard(
+              margin: false,
+              rows: [
                 _option(
                   AppealStatus.upheld,
                   l10n.appealAnswerUpheldHeadline,

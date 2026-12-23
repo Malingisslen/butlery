@@ -1,4 +1,6 @@
+import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
@@ -248,9 +250,24 @@ class _WeekTemplatePreviewSheetState extends State<WeekTemplatePreviewSheet> {
         message: context.l10n.weekTemplatePreviewLoading,
       );
     }
-    return ListView(
-      shrinkWrap: true,
-      children: [for (final row in _vm.rows) TemplatePreviewRowView(row: row)],
+    if (_vm.rows.isEmpty) return const SizedBox.shrink();
+    return ButlerySheetListCard(
+      // The sheet's own padding already gives the side margin.
+      margin: false,
+      child: ListView.separated(
+        shrinkWrap: true,
+        itemCount: _vm.rows.length,
+        separatorBuilder: (context, _) => const ButleryDivider(
+          indent: AppDimensions.space16,
+          endIndent: AppDimensions.space16,
+        ),
+        itemBuilder: (context, i) => Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppDimensions.space16,
+          ),
+          child: TemplatePreviewRowView(row: _vm.rows[i]),
+        ),
+      ),
     );
   }
 }

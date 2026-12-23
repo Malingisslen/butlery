@@ -14,6 +14,7 @@ import 'package:butlery/services/user_service.dart';
 import 'package:butlery/widgets/common/dialogs/base_dialog.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
+import 'package:butlery/widgets/common/list/card_row.dart';
 
 /// Settings toggle: the per-meal allergen choice (default off).
 ///
@@ -101,7 +102,11 @@ class _MealAllergenScopeTileState extends State<MealAllergenScopeTile> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const ButleryDivider(spacing: 1),
+        ButleryDivider(
+          spacing: 1,
+          indent: ButleryRowInset.of(context),
+          endIndent: ButleryRowInset.of(context),
+        ),
         row,
       ],
     );

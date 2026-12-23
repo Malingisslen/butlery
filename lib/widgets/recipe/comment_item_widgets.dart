@@ -20,6 +20,7 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/social/report_content_dialog.dart';
 import 'package:butlery/widgets/common/avatar_circle.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 
 /// Widgets for displaying comment items in recipe detail view.
 class CommentItemWidgets {
@@ -137,26 +138,32 @@ class CommentItemWidgets {
         const SizedBox(height: AppDimensions.space8),
         const ButleryDivider(),
         Flexible(
-          child: ListView.builder(
-            shrinkWrap: true,
-            padding: AppDimensions.paddingAll16,
-            itemCount: likedByUserIds.length,
-            itemBuilder: (context, index) {
-              final userId = likedByUserIds[index];
-              final displayName = getDisplayName(userId);
-              final avatarUrl = getAvatarUrl(userId);
+          child: ButlerySheetListCard(
+            child: ListView.separated(
+              shrinkWrap: true,
+              padding: EdgeInsets.zero,
+              itemCount: likedByUserIds.length,
+              separatorBuilder: (_, _) => const ButleryDivider(
+                spacing: 1,
+                indent: AppDimensions.space16,
+                endIndent: AppDimensions.space16,
+              ),
+              itemBuilder: (context, index) {
+                final userId = likedByUserIds[index];
+                final displayName = getDisplayName(userId);
+                final avatarUrl = getAvatarUrl(userId);
 
-              return ButleryItemRow(
-                key: ValueKey(userId),
-                padded: false,
-                leading: AvatarCircle(
-                  displayName: displayName,
-                  imageUrl: avatarUrl,
-                  announceName: true,
-                ),
-                title: displayName,
-              );
-            },
+                return ButleryItemRow(
+                  key: ValueKey(userId),
+                  leading: AvatarCircle(
+                    displayName: displayName,
+                    imageUrl: avatarUrl,
+                    announceName: true,
+                  ),
+                  title: displayName,
+                );
+              },
+            ),
           ),
         ),
       ],

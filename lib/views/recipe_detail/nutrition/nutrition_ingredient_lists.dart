@@ -12,6 +12,7 @@ import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_expansion_chevron.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/settings/portion_size_tile.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 
 /// Ingredients that could not be counted, each with the reason in words and,
 /// when no food matched, a way to pick one.
@@ -46,52 +47,59 @@ class NutritionMissingList extends StatelessWidget {
             style: AppTextStyles.titleBold.copyWith(color: cs.onSurface),
           ),
         ),
-        for (final line in lines)
-          Padding(
-            padding: const EdgeInsets.only(top: AppDimensions.space4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.nutritionMissingLine(
-                      line.name,
-                      line.status == NutritionLineStatus.noMatch
-                          ? l10n.nutritionReasonNoMatch
-                          : l10n.nutritionReasonNoAmount,
-                    ),
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: cs.onSurface,
-                    ),
-                  ),
+        ButlerySheetCard(
+          margin: false,
+          rows: [
+            for (final line in lines)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: AppDimensions.space4,
                 ),
-                if (line.status == NutritionLineStatus.noMatch &&
-                    line.storageKey != null)
-                  Semantics(
-                    label: l10n.a11yNutritionPickFoodFor(line.name),
-                    button: true,
-                    excludeSemantics: true,
-                    onTap: () => onPick(line),
-                    child: ButleryTextButton(
-                      onPressed: () => onPick(line),
-                      label: l10n.nutritionPickFood,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.nutritionMissingLine(
+                          line.name,
+                          line.status == NutritionLineStatus.noMatch
+                              ? l10n.nutritionReasonNoMatch
+                              : l10n.nutritionReasonNoAmount,
+                        ),
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: cs.onSurface,
+                        ),
+                      ),
                     ),
-                  ),
-                if (line.status == NutritionLineStatus.noAmount &&
-                    line.storageKey != null &&
-                    line.food != null)
-                  Semantics(
-                    label: l10n.a11yNutritionEnterAmountFor(line.name),
-                    button: true,
-                    excludeSemantics: true,
-                    onTap: () => onEnterAmount(line),
-                    child: ButleryTextButton(
-                      onPressed: () => onEnterAmount(line),
-                      label: l10n.nutritionEnterAmount,
-                    ),
-                  ),
-              ],
-            ),
-          ),
+                    if (line.status == NutritionLineStatus.noMatch &&
+                        line.storageKey != null)
+                      Semantics(
+                        label: l10n.a11yNutritionPickFoodFor(line.name),
+                        button: true,
+                        excludeSemantics: true,
+                        onTap: () => onPick(line),
+                        child: ButleryTextButton(
+                          onPressed: () => onPick(line),
+                          label: l10n.nutritionPickFood,
+                        ),
+                      ),
+                    if (line.status == NutritionLineStatus.noAmount &&
+                        line.storageKey != null &&
+                        line.food != null)
+                      Semantics(
+                        label: l10n.a11yNutritionEnterAmountFor(line.name),
+                        button: true,
+                        excludeSemantics: true,
+                        onTap: () => onEnterAmount(line),
+                        child: ButleryTextButton(
+                          onPressed: () => onEnterAmount(line),
+                          label: l10n.nutritionEnterAmount,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ],
     );
   }
@@ -180,71 +188,81 @@ class NutritionIngredientsSection extends StatelessWidget {
       shape: const Border(),
       collapsedShape: const Border(),
       children: [
-        for (final line in counted)
-          Row(
-            key: ValueKey('nutrition-line-${line.storageKey ?? line.name}'),
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        ButlerySheetCard(
+          margin: false,
+          rows: [
+            for (final line in counted)
+              Padding(
+                key: ValueKey('nutrition-line-${line.storageKey ?? line.name}'),
+                padding: const EdgeInsets.symmetric(
+                  vertical: AppDimensions.space4,
+                ),
+                child: Row(
                   children: [
-                    Text(
-                      line.name,
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        color: cs.onSurface,
-                      ),
-                    ),
-                    if (line.isEstimatedFood)
-                      Semantics(
-                        label: l10n.a11yNutritionCountedAsRelative(
-                          line.food!.name,
-                        ),
-                        excludeSemantics: true,
-                        child: Text.rich(
-                          TextSpan(
-                            text: '${_countedAs(l10n, line)} ',
-                            children: [
-                              TextSpan(
-                                text: l10n.nutritionRelativeMark,
-                                style: AppTextStyles.labelLarge.copyWith(
-                                  color: cs.onSurface,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            line.name,
+                            style: AppTextStyles.bodyMedium.copyWith(
+                              color: cs.onSurface,
+                            ),
+                          ),
+                          if (line.isEstimatedFood)
+                            Semantics(
+                              label: l10n.a11yNutritionCountedAsRelative(
+                                line.food!.name,
+                              ),
+                              excludeSemantics: true,
+                              child: Text.rich(
+                                TextSpan(
+                                  text: '${_countedAs(l10n, line)} ',
+                                  children: [
+                                    TextSpan(
+                                      text: l10n.nutritionRelativeMark,
+                                      style: AppTextStyles.labelLarge.copyWith(
+                                        color: cs.onSurface,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                style: AppTextStyles.bodySmall.copyWith(
+                                  color: cs.onSurfaceVariant,
                                 ),
                               ),
-                            ],
-                          ),
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: cs.onSurfaceVariant,
-                          ),
-                        ),
-                      )
-                    else
-                      Text(
-                        _countedAs(l10n, line),
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: cs.onSurfaceVariant,
-                        ),
+                            )
+                          else
+                            Text(
+                              _countedAs(l10n, line),
+                              style: AppTextStyles.bodySmall.copyWith(
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
+                          if (line.status == NutritionLineStatus.estimated)
+                            Text(
+                              l10n.nutritionEstimatedAmountBadge,
+                              style: AppTextStyles.labelLarge.copyWith(
+                                color: cs.onSurface,
+                              ),
+                            ),
+                        ],
                       ),
-                    if (line.status == NutritionLineStatus.estimated)
-                      Text(
-                        l10n.nutritionEstimatedAmountBadge,
-                        style: AppTextStyles.labelLarge.copyWith(
-                          color: cs.onSurface,
-                        ),
+                    ),
+                    if (line.storageKey != null)
+                      _ChangeButton(
+                        semanticLabel: _changesAmount(line)
+                            ? l10n.a11yNutritionChangeAmountFor(line.name)
+                            : l10n.a11yNutritionChangeFoodFor(line.name),
+                        onPressed: () => _changesAmount(line)
+                            ? onChangeAmount(line)
+                            : onChange(line),
                       ),
                   ],
                 ),
               ),
-              if (line.storageKey != null)
-                _ChangeButton(
-                  semanticLabel: _changesAmount(line)
-                      ? l10n.a11yNutritionChangeAmountFor(line.name)
-                      : l10n.a11yNutritionChangeFoodFor(line.name),
-                  onPressed: () => _changesAmount(line)
-                      ? onChangeAmount(line)
-                      : onChange(line),
-                ),
-            ],
-          ),
+          ],
+        ),
       ],
     );
   }

@@ -12,6 +12,7 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/buttons/butlery_close_button.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 
 /// One thing that waits: its sentence, the action that opens it and, for a
 /// request that can be turned down, a dismiss.
@@ -65,43 +66,48 @@ class RecipeWaitingSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppDimensions.space8),
-          for (final item in items)
-            ConstrainedBox(
-              key: ValueKey(item.key),
-              constraints: const BoxConstraints(
-                minHeight: AppDimensions.minTouchTarget,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppDimensions.space8,
-                      ),
-                      child: Text(
-                        item.text,
-                        style: AppTextStyles.bodyMedium.copyWith(
-                          color: cs.onSurface,
+          ButlerySheetCard(
+            margin: false,
+            rows: [
+              for (final item in items)
+                ConstrainedBox(
+                  key: ValueKey(item.key),
+                  constraints: const BoxConstraints(
+                    minHeight: AppDimensions.minTouchTarget,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: AppDimensions.space8,
+                          ),
+                          child: Text(
+                            item.text,
+                            style: AppTextStyles.bodyMedium.copyWith(
+                              color: cs.onSurface,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                      const SizedBox(width: AppDimensions.space8),
+                      ButleryTextButton(
+                        key: ValueKey('${item.key}.action'),
+                        onPressed: item.onAction,
+                        label: item.actionLabel,
+                      ),
+                      if (item.onDismiss != null)
+                        ButleryCloseButton(
+                          key: ValueKey('${item.key}.dismiss'),
+                          onPressed: item.onDismiss,
+                          semanticLabel:
+                              item.dismissLabel ?? context.l10n.commonClose,
+                        ),
+                    ],
                   ),
-                  const SizedBox(width: AppDimensions.space8),
-                  ButleryTextButton(
-                    key: ValueKey('${item.key}.action'),
-                    onPressed: item.onAction,
-                    label: item.actionLabel,
-                  ),
-                  if (item.onDismiss != null)
-                    ButleryCloseButton(
-                      key: ValueKey('${item.key}.dismiss'),
-                      onPressed: item.onDismiss,
-                      semanticLabel:
-                          item.dismissLabel ?? context.l10n.commonClose,
-                    ),
-                ],
-              ),
-            ),
+                ),
+            ],
+          ),
         ],
       ),
     );

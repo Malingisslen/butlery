@@ -31,6 +31,7 @@ import 'package:butlery/widgets/recipe/related_recipes_editor.dart';
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/mocks/widget_mocks.dart';
 import '../../infrastructure/helpers/ink_fill.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 
 class _FakeSubstitutions extends Fake implements SubstitutionSuggestionService {
   @override
@@ -291,7 +292,7 @@ void main() {
       });
 
       testWidgets('the substitution ratio badge is surface.base with an '
-          'outlineVariant line on the raised option card', (tester) async {
+          'outlineVariant line on the white option card', (tester) async {
         TestServiceLocator.registerMock<SubstitutionSuggestionService>(
           _FakeSubstitutions(),
         );
@@ -303,8 +304,14 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        final card = _decorationAround(tester, find.text('Yoghurt'));
-        expect(card.color, cs.surfaceContainerHighest);
+        // The option is a row in the sheet's white card (U-13).
+        expect(
+          find.ancestor(
+            of: find.text('Yoghurt'),
+            matching: find.byType(ButlerySheetListCard),
+          ),
+          findsOneWidget,
+        );
 
         final badge = _decorationAround(tester, find.text('75%'));
         expect(badge.color, cs.surface);

@@ -10,8 +10,11 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
-import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_swatch.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
+import 'package:butlery/widgets/common/list/card_row.dart';
+import 'package:butlery/widgets/common/layout/butlery_divider.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 
 /// Bottom sheet for reordering shopping list categories via drag handles.
 class CategoryOrderSheet extends StatefulWidget {
@@ -112,31 +115,34 @@ class _CategoryOrderSheetState extends State<CategoryOrderSheet> {
               ),
             ),
             Expanded(
-              child: ReorderableListView.builder(
-                scrollController: scrollController,
-                itemCount: _order.length,
-                // ignore: deprecated_member_use
-                onReorder: (oldIndex, newIndex) {
-                  setState(() {
-                    if (newIndex > oldIndex) newIndex--;
-                    final item = _order.removeAt(oldIndex);
-                    _order.insert(newIndex, item);
-                  });
-                },
-                itemBuilder: (context, index) {
-                  final category = _order[index];
-                  final color = ShoppingListContentWidget.getCategoryColor(
-                    context,
-                    category,
-                  );
-                  return _buildCategoryTile(
-                    context,
-                    cs,
-                    category,
-                    color,
-                    index,
-                  );
-                },
+              child: ButlerySheetListCard(
+                child: ReorderableListView.builder(
+                  scrollController: scrollController,
+                  itemCount: _order.length,
+                  proxyDecorator: _liftedRow,
+                  // ignore: deprecated_member_use
+                  onReorder: (oldIndex, newIndex) {
+                    setState(() {
+                      if (newIndex > oldIndex) newIndex--;
+                      final item = _order.removeAt(oldIndex);
+                      _order.insert(newIndex, item);
+                    });
+                  },
+                  itemBuilder: (context, index) {
+                    final category = _order[index];
+                    final color = ShoppingListContentWidget.getCategoryColor(
+                      context,
+                      category,
+                    );
+                    return _buildCategoryTile(
+                      context,
+                      cs,
+                      category,
+                      color,
+                      index,
+                    );
+                  },
+                ),
               ),
             ),
             Padding(
@@ -164,26 +170,38 @@ class _CategoryOrderSheetState extends State<CategoryOrderSheet> {
     Color color,
     int index,
   ) {
-    return ButleryOutlinedBox(
+    return Column(
       key: ValueKey(category),
-      color: cs.surfaceContainerHighest,
-      borderColor: cs.outlineVariant,
-      radius: AppDimensions.radiusControl,
-      margin: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.space16,
-        vertical: AppDimensions.space4,
-      ),
-      child: ButleryItemRow(
-        leading: ButlerySwatch(color: color),
-        title: ShoppingCategory.displayName(category),
-        trailing: ReorderableDragStartListener(
-          index: index,
-          child: ButleryIcon(
-            ButleryIcons.drag,
-            color: cs.onSurfaceVariant,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ButleryItemRow(
+          leading: ButlerySwatch(color: color),
+          title: ShoppingCategory.displayName(category),
+          trailing: ReorderableDragStartListener(
+            index: index,
+            child: ButleryIcon(
+              ButleryIcons.drag,
+              color: cs.onSurfaceVariant,
+            ),
           ),
         ),
-      ),
+        if (index < _order.length - 1)
+          const ButleryDivider(
+            spacing: 1,
+            indent: AppDimensions.space16,
+            endIndent: AppDimensions.space16,
+          ),
+      ],
     );
   }
+
+  // The dragged row is drawn in the overlay, outside the card, so it needs the
+  // card's fill and row inset of its own.
+  Widget _liftedRow(Widget child, int index, Animation<double> animation) =>
+      ButleryCardSurface(
+        child: Material(
+          type: MaterialType.transparency,
+          child: ButleryRowInset(inset: AppDimensions.space16, child: child),
+        ),
+      );
 }

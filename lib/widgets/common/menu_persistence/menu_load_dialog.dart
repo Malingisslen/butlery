@@ -1,10 +1,10 @@
 // lib/widgets/common/menu_persistence/menu_load_dialog.dart
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
-import 'package:butlery/widgets/common/cards/styled_card.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
@@ -204,12 +204,18 @@ class _LoadMenuBottomSheetState extends State<LoadMenuBottomSheet> {
           OwnWeeksSection(viewModel: ownWeeks, onUseWeek: _useOwnWeek),
         if (templates.isNotEmpty) ...[
           _sectionLabel(context.l10n.weekTemplateSectionMine),
-          for (final template in templates)
-            _buildTemplateListItem(template as SavedMenuInfo),
+          ButlerySheetCard(
+            rows: [
+              for (final template in templates)
+                _buildTemplateListItem(template as SavedMenuInfo),
+            ],
+          ),
         ],
         if (menus.isNotEmpty && (templates.isNotEmpty || _hasOwnWeeks))
           _sectionLabel(context.l10n.weekTemplateSectionSavedMenus),
-        for (final menu in menus) _buildMenuListItem(menu),
+        ButlerySheetCard(
+          rows: [for (final menu in menus) _buildMenuListItem(menu)],
+        ),
       ],
     );
   }
@@ -226,43 +232,38 @@ class _LoadMenuBottomSheetState extends State<LoadMenuBottomSheet> {
 
   Widget _buildTemplateListItem(SavedMenuInfo template) {
     final l = context.l10n;
-    return StyledCard(
-      margin: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.space12,
-        vertical: AppDimensions.space4,
-      ),
-      child: ButleryItemRow(
-        leadingIcon: ButleryIcons.calendar,
-        title: template.name,
-        subtitle: l.weekTemplateRowSubtitle(template.templateEntries!.length),
-        trailing: ButleryMenu<String>(
-          semanticLabel: l.rootBarMoreActions,
-          onSelected: (value) => _handleTemplateAction(template, value),
-          choices: [
-            if (widget.onUseWeekTemplate != null)
-              ButleryMenuChoice(
-                value: 'use',
-                label: l.weekTemplateUse,
-                icon: ButleryIcons.calendar,
-              ),
-            if (widget.onRenameWeekTemplate != null)
-              ButleryMenuChoice(
-                value: 'rename',
-                label: l.weekTemplateRename,
-                icon: ButleryIcons.pencil,
-              ),
+    return ButleryItemRow(
+      key: ValueKey(template.key),
+      leadingIcon: ButleryIcons.calendar,
+      title: template.name,
+      subtitle: l.weekTemplateRowSubtitle(template.templateEntries!.length),
+      trailing: ButleryMenu<String>(
+        semanticLabel: l.rootBarMoreActions,
+        onSelected: (value) => _handleTemplateAction(template, value),
+        choices: [
+          if (widget.onUseWeekTemplate != null)
             ButleryMenuChoice(
-              value: 'delete',
-              label: l.commonDelete,
-              icon: ButleryIcons.trash2,
-              danger: true,
+              value: 'use',
+              label: l.weekTemplateUse,
+              icon: ButleryIcons.calendar,
             ),
-          ],
-        ),
-        onTap: widget.onUseWeekTemplate == null
-            ? null
-            : () => _useTemplate(template),
+          if (widget.onRenameWeekTemplate != null)
+            ButleryMenuChoice(
+              value: 'rename',
+              label: l.weekTemplateRename,
+              icon: ButleryIcons.pencil,
+            ),
+          ButleryMenuChoice(
+            value: 'delete',
+            label: l.commonDelete,
+            icon: ButleryIcons.trash2,
+            danger: true,
+          ),
+        ],
       ),
+      onTap: widget.onUseWeekTemplate == null
+          ? null
+          : () => _useTemplate(template),
     );
   }
 
@@ -325,48 +326,43 @@ class _LoadMenuBottomSheetState extends State<LoadMenuBottomSheet> {
   }
 
   Widget _buildMenuListItem(dynamic menu) {
-    return StyledCard(
-      margin: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.space12,
-        vertical: AppDimensions.space4,
-      ),
-      child: ButleryItemRow(
-        leading: Container(
-          width: AppDimensions.iconSizeXl,
-          height: AppDimensions.iconSizeXl,
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.primaryContainer,
-            borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
-          ),
-          child: ButleryIcon(
-            ButleryIcons.utensils,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
+    return ButleryItemRow(
+      key: ValueKey(menu.key),
+      leading: Container(
+        width: AppDimensions.iconSizeXl,
+        height: AppDimensions.iconSizeXl,
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.primaryContainer,
+          borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
         ),
-        title: menu.name ?? context.l10n.menuUnnamed,
-        subtitle: _shares.containsKey(menu.key)
-            ? null
-            : context.l10n.menuSavedEarlier,
-        subtitleWidget: _sharedSubtitle(menu),
-        trailing: ButleryMenu<String>(
-          semanticLabel: context.l10n.rootBarMoreActions,
-          onSelected: (value) => _handleMenuAction(menu, value),
-          choices: [
-            ButleryMenuChoice(
-              value: 'load',
-              label: context.l10n.menuLoad,
-              icon: ButleryIcons.download,
-            ),
-            ButleryMenuChoice(
-              value: 'delete',
-              label: context.l10n.commonDelete,
-              icon: ButleryIcons.trash2,
-              danger: true,
-            ),
-          ],
+        child: ButleryIcon(
+          ButleryIcons.utensils,
+          color: Theme.of(context).colorScheme.onSurface,
         ),
-        onTap: () => _loadMenu(menu),
       ),
+      title: menu.name ?? context.l10n.menuUnnamed,
+      subtitle: _shares.containsKey(menu.key)
+          ? null
+          : context.l10n.menuSavedEarlier,
+      subtitleWidget: _sharedSubtitle(menu),
+      trailing: ButleryMenu<String>(
+        semanticLabel: context.l10n.rootBarMoreActions,
+        onSelected: (value) => _handleMenuAction(menu, value),
+        choices: [
+          ButleryMenuChoice(
+            value: 'load',
+            label: context.l10n.menuLoad,
+            icon: ButleryIcons.download,
+          ),
+          ButleryMenuChoice(
+            value: 'delete',
+            label: context.l10n.commonDelete,
+            icon: ButleryIcons.trash2,
+            danger: true,
+          ),
+        ],
+      ),
+      onTap: () => _loadMenu(menu),
     );
   }
 

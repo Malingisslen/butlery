@@ -19,6 +19,7 @@ import 'package:butlery/widgets/common/star_rating_row.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/recipe_factory.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 
 class _FakeDiners extends Fake
     with ChangeNotifier
@@ -115,6 +116,14 @@ void main() {
     expect(find.text(l10n.familyRatingNotSet), findsOneWidget);
     expect(find.text('3/5'), findsOneWidget);
     expect(find.text(l10n.cookDetailsAddPhoto), findsOneWidget);
+    // U-13: the rows stand in the sheet's white card.
+    expect(
+      find.ancestor(
+        of: find.text('Kalle'),
+        matching: find.byType(ButlerySheetCard),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('setting stars and a note, then Spara, returns them', (
