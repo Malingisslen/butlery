@@ -57,10 +57,7 @@ void main() {
       await TestServiceLocator.reset();
     });
 
-    /// Mirrors what `social_menu_operations.shareMenuWithFriends` and
-    /// `recipe_sharing_manager._writeToSharedRecipesCollection` write: a
-    /// `shared_content` doc carrying BOTH membership spellings plus the sharer's
-    /// avatar URL.
+    /// A `shared_content` doc carrying the sharer's avatar URL.
     Future<void> seedShare({
       required String id,
       required String contentType,

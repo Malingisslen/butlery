@@ -82,9 +82,18 @@ class _ConsentManagementViewState extends State<ConsentManagementView> {
       return StateWidget.loading(message: l10n.loadingConsents);
     }
     if (viewModel.loadFailed) {
-      return StateWidget.error(
-        message: l10n.consentLoadFailed,
-        onAction: viewModel.loadConsent,
+      return Column(
+        children: [
+          Expanded(
+            child: StateWidget.error(
+              message: l10n.consentLoadFailed,
+              onAction: viewModel.loadConsent,
+            ),
+          ),
+          // Taking consent back needs no read, so it stays within reach.
+          _revokeAllButton(context, viewModel),
+          const SizedBox(height: AppDimensions.space24),
+        ],
       );
     }
     return ListView(
@@ -199,17 +208,20 @@ class _ConsentManagementViewState extends State<ConsentManagementView> {
         busy: viewModel.isSaving,
         onPressed: viewModel.isSaving ? null : () => _save(viewModel),
       ),
-      Center(
-        child: ButleryTextButton(
-          label: l10n.consentRevokeAllOptional,
-          tone: ButleryTextButtonTone.danger,
-          onPressed: viewModel.isSaving ? null : () => _revokeAll(viewModel),
-        ),
-      ),
+      _revokeAllButton(context, viewModel),
       const SizedBox(height: AppDimensions.space16),
       ..._terms(context),
     ];
   }
+
+  Widget _revokeAllButton(BuildContext context, ConsentViewModel viewModel) =>
+      Center(
+        child: ButleryTextButton(
+          label: context.l10n.consentRevokeAllOptional,
+          tone: ButleryTextButtonTone.danger,
+          onPressed: viewModel.isSaving ? null : () => _revokeAll(viewModel),
+        ),
+      );
 
   /// The purposes that cannot be switched off fold away under the
   /// choices, but the sentence that says so, and that the way out is

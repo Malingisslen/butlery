@@ -162,7 +162,7 @@ void main() {
       test('should load existing consent successfully', () async {
         // Arrange
         when(
-          () => mockConsentService.getUserConsent(),
+          () => mockConsentService.readConsent(refresh: true),
         ).thenAnswer((_) async => testUserConsent);
         when(
           () => mockConsentService.needsConsentRenewal(),
@@ -207,14 +207,14 @@ void main() {
           reason: 'Push notifications consent from loaded data',
         );
 
-        verify(() => mockConsentService.getUserConsent()).called(1);
+        verify(() => mockConsentService.readConsent(refresh: true)).called(1);
         verify(() => mockConsentService.needsConsentRenewal()).called(1);
       });
 
       test('should handle no existing consent (first time user)', () async {
         // Arrange
         when(
-          () => mockConsentService.getUserConsent(),
+          () => mockConsentService.readConsent(refresh: true),
         ).thenAnswer((_) async => null);
         when(
           () => mockConsentService.needsConsentRenewal(),
@@ -238,13 +238,13 @@ void main() {
         expect(viewModel.socialFeatures, false);
         expect(viewModel.pushNotifications, false);
 
-        verify(() => mockConsentService.getUserConsent()).called(1);
+        verify(() => mockConsentService.readConsent(refresh: true)).called(1);
       });
 
       test('should detect when consent renewal is needed', () async {
         // Arrange
         when(
-          () => mockConsentService.getUserConsent(),
+          () => mockConsentService.readConsent(refresh: true),
         ).thenAnswer((_) async => testUserConsent);
         when(
           () => mockConsentService.needsConsentRenewal(),
@@ -264,10 +264,21 @@ void main() {
         verify(() => mockConsentService.needsConsentRenewal()).called(1);
       });
 
+      test('switches that were never read are not saved', () async {
+        when(
+          () => mockConsentService.readConsent(refresh: true),
+        ).thenThrow(Exception('Network error'));
+        await viewModel.loadConsent();
+
+        expect(viewModel.loadFailed, isTrue);
+        expect(await viewModel.saveConsent(), isFalse);
+        verifyNever(() => mockConsentService.saveConsent(any()));
+      });
+
       test('should handle errors during load', () async {
         // Arrange
         when(
-          () => mockConsentService.getUserConsent(),
+          () => mockConsentService.readConsent(refresh: true),
         ).thenThrow(Exception('Network error'));
 
         // Act
@@ -290,7 +301,7 @@ void main() {
           reason: 'Consent should not be loaded',
         );
 
-        verify(() => mockConsentService.getUserConsent()).called(1);
+        verify(() => mockConsentService.readConsent(refresh: true)).called(1);
       });
 
       test(
@@ -298,7 +309,7 @@ void main() {
         () async {
           // Arrange
           when(
-            () => mockConsentService.getUserConsent(),
+            () => mockConsentService.readConsent(refresh: true),
           ).thenThrow(Exception('No authenticated user'));
 
           // Act
@@ -316,7 +327,7 @@ void main() {
       test('should handle network errors with specific message', () async {
         // Arrange
         when(
-          () => mockConsentService.getUserConsent(),
+          () => mockConsentService.readConsent(refresh: true),
         ).thenThrow(Exception('network connection failed'));
 
         // Act
@@ -340,7 +351,7 @@ void main() {
           () => mockConsentService.saveConsent(any()),
         ).thenAnswer((_) async => true);
         when(
-          () => mockConsentService.getUserConsent(),
+          () => mockConsentService.readConsent(refresh: true),
         ).thenAnswer((_) async => testUserConsent);
         when(
           () => mockConsentService.needsConsentRenewal(),
@@ -378,7 +389,7 @@ void main() {
         expect(savedPurposes.dataProcessing, true, reason: 'Always required');
 
         // Should reload after save
-        verify(() => mockConsentService.getUserConsent()).called(1);
+        verify(() => mockConsentService.readConsent(refresh: true)).called(1);
       });
 
       test('should handle save failure', () async {
@@ -436,7 +447,7 @@ void main() {
             return true;
           });
           when(
-            () => mockConsentService.getUserConsent(),
+            () => mockConsentService.readConsent(refresh: true),
           ).thenAnswer((_) async => testUserConsent);
           when(
             () => mockConsentService.needsConsentRenewal(),
@@ -624,7 +635,7 @@ void main() {
           () => mockConsentService.saveConsent(any()),
         ).thenAnswer((_) async => true);
         when(
-          () => mockConsentService.getUserConsent(),
+          () => mockConsentService.readConsent(refresh: true),
         ).thenAnswer((_) async => testUserConsent);
         when(
           () => mockConsentService.needsConsentRenewal(),
@@ -657,7 +668,7 @@ void main() {
         when(
           () => mockConsentService.revokeOptionalConsents(),
         ).thenAnswer((_) async => true);
-        when(() => mockConsentService.getUserConsent()).thenAnswer(
+        when(() => mockConsentService.readConsent(refresh: true)).thenAnswer(
           (_) async => testUserConsent.copyWith(
             purposes: ConsentPurposes(
               essentialServices: true,
@@ -709,7 +720,7 @@ void main() {
         );
 
         verify(() => mockConsentService.revokeOptionalConsents()).called(1);
-        verify(() => mockConsentService.getUserConsent()).called(1);
+        verify(() => mockConsentService.readConsent(refresh: true)).called(1);
       });
 
       test('should handle revoke failure', () async {
@@ -836,7 +847,7 @@ void main() {
           );
 
           when(
-            () => mockConsentService.getUserConsent(),
+            () => mockConsentService.readConsent(refresh: true),
           ).thenAnswer((_) async => recentConsent);
           when(
             () => mockConsentService.needsConsentRenewal(),
@@ -859,7 +870,7 @@ void main() {
         );
 
         when(
-          () => mockConsentService.getUserConsent(),
+          () => mockConsentService.readConsent(refresh: true),
         ).thenAnswer((_) async => recentConsent);
         when(
           () => mockConsentService.needsConsentRenewal(),
@@ -881,7 +892,7 @@ void main() {
         );
 
         when(
-          () => mockConsentService.getUserConsent(),
+          () => mockConsentService.readConsent(refresh: true),
         ).thenAnswer((_) async => olderConsent);
         when(
           () => mockConsentService.needsConsentRenewal(),
@@ -903,7 +914,7 @@ void main() {
         );
 
         when(
-          () => mockConsentService.getUserConsent(),
+          () => mockConsentService.readConsent(refresh: true),
         ).thenAnswer((_) async => oldConsent);
         when(
           () => mockConsentService.needsConsentRenewal(),
@@ -925,7 +936,7 @@ void main() {
         );
 
         when(
-          () => mockConsentService.getUserConsent(),
+          () => mockConsentService.readConsent(refresh: true),
         ).thenAnswer((_) async => veryOldConsent);
         when(
           () => mockConsentService.needsConsentRenewal(),
@@ -948,7 +959,7 @@ void main() {
         );
 
         when(
-          () => mockConsentService.getUserConsent(),
+          () => mockConsentService.readConsent(refresh: true),
         ).thenAnswer((_) async => updatedConsent);
         when(
           () => mockConsentService.needsConsentRenewal(),
@@ -975,7 +986,9 @@ void main() {
           loadingStateChanges.add(viewModel.isLoading);
         });
 
-        when(() => mockConsentService.getUserConsent()).thenAnswer((_) async {
+        when(() => mockConsentService.readConsent(refresh: true)).thenAnswer((
+          _,
+        ) async {
           await Future.delayed(const Duration(milliseconds: 50));
           return testUserConsent;
         });
@@ -1012,7 +1025,7 @@ void main() {
       test('should set error state on operation failure', () async {
         // Arrange
         when(
-          () => mockConsentService.getUserConsent(),
+          () => mockConsentService.readConsent(refresh: true),
         ).thenThrow(Exception('Network error'));
 
         // Act
@@ -1026,14 +1039,14 @@ void main() {
       test('should clear error state before new operation', () async {
         // Arrange - First operation fails
         when(
-          () => mockConsentService.getUserConsent(),
+          () => mockConsentService.readConsent(refresh: true),
         ).thenThrow(Exception('Network error'));
         await viewModel.loadConsent();
         expect(viewModel.hasError, true);
 
         // Arrange - Second operation succeeds
         when(
-          () => mockConsentService.getUserConsent(),
+          () => mockConsentService.readConsent(refresh: true),
         ).thenAnswer((_) async => testUserConsent);
         when(
           () => mockConsentService.needsConsentRenewal(),

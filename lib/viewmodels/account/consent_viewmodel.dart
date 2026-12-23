@@ -89,7 +89,7 @@ class ConsentViewModel extends ChangeNotifier
       await executeNamedOperation('load', () async {
         app_logger.AppLogger.info('[$_logTag] Loading user consent');
 
-        final consent = await _consentService.getUserConsent();
+        final consent = await _consentService.readConsent(refresh: true);
         _currentConsent = consent;
 
         if (consent != null) {
@@ -124,8 +124,10 @@ class ConsentViewModel extends ChangeNotifier
     }
   }
 
-  /// Save current consent settings
+  /// Save current consent settings. Refused while the stored consent is
+  /// unread, since the switches then hold defaults.
   Future<bool> saveConsent() async {
+    if (_loadFailed) return false;
     try {
       return await executeNamedOperation('save', () async {
         app_logger.AppLogger.info('[$_logTag] Saving user consent');
@@ -208,12 +210,10 @@ class ConsentViewModel extends ChangeNotifier
   /// switched on only through "Låt mig välja själv", one purpose at a time
   /// (GDPR art. 7).
   Future<bool> acceptRenewal() async {
-    final consent = _currentConsent;
-    if (consent == null) return false;
-    final purposes = consent.purposes;
+    if (_currentConsent == null) return false;
     try {
       return await executeNamedOperation('renew', () async {
-        final success = await _consentService.saveConsent(purposes);
+        final success = await _consentService.acceptCurrentVersion();
         if (success) {
           await loadConsent();
         } else {

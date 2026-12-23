@@ -204,6 +204,11 @@ const cases: UnitCase[] = [
         "creator",
         "memberAddedBy records who seated each member — the backstop reads it",
       );
+      assertEqual(
+        JSON.stringify(group.seatedByUserIds),
+        JSON.stringify(["creator"]),
+        "seatedByUserIds lets an erasure find the group (BUT-2605)",
+      );
       const convo = fake.read(`conversations/${res.conversationId}`) ?? {};
       assertEqual(
         (convo.participantIds as string[]).includes("creator"),
@@ -438,6 +443,11 @@ const cases: UnitCase[] = [
         (group.memberAddedBy as Record<string, string>).newbie,
         "admin",
         "memberAddedBy names the adder — the backstop trigger judges against it",
+      );
+      assertEqual(
+        (group.seatedByUserIds as string[]).includes("admin"),
+        true,
+        "seatedByUserIds lets an erasure find the group (BUT-2605)",
       );
       assertEqual(
         (group.memberDisplayNames as Record<string, string>).newbie,

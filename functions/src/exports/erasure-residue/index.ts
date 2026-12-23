@@ -56,7 +56,7 @@ export const SECTIONS: readonly SectionDef[] = [
 
 /** What erasure removes that these sections do not show. */
 export const KNOWN_GAPS: readonly string[] = [
-  "shares_sent_content_copies: the listData and menu copies embedded in a " +
+  "shares_sent_content_copies: the listData and menuSnapshot copies embedded in a " +
     "share you sent are not exported",
   "realtime_menu_content: the content of a realtime menu you own is not " +
     "exported, only its own fields",
@@ -65,7 +65,7 @@ export const KNOWN_GAPS: readonly string[] = [
   "legacy_rows_projected: rows in collections no current app version writes " +
     "are exported with their identifying fields only",
   "others_documents: where your user id appears on other people's recipes, " +
-    "ratings and comments is not in this export; deleting your account " +
+    "ratings, comments, friend lists and group chats is not in this export; deleting your account " +
     "removes it there",
   "stored_file_contents: the files in your storage folder are listed by " +
     "name, size and dates; the files themselves are not in this export",

@@ -282,13 +282,26 @@ export const CASES: SectionCase[] = [
     seed: (db) => {
       db.seed("shared_content/S1", {
         sharedByUserId: UID, sharedToUserIds: [OTHER], title: "Min lista", sharedAt: T0,
+        originalRecipeId: "r1", recipeTitle: "Soppa", recipeDescription: "God", recipeImageUrl: "https://x/y",
+        categories: ["Middag"], templateEntries: [{ day: "monday", slot: "middag", recipeId: "r1", recipeTitle: "Soppa", ...STRAY }],
+        menuSnapshot: { Middag: [{ createdBy: THIRD }] },
         listData: { items: [{ addedByDisplayName: "Third" }] }, blockHeldUserIds: [THIRD], ...STRAY,
       });
       db.seed("shared_content/S2", { sharedByUserId: OTHER, sharedToUserIds: [UID] });
     },
     check: ([row]) => {
       expect(JSON.stringify(row.sharedToUserIds) === JSON.stringify([OTHER]), "recipients kept (BUT-1798)");
-      expect(!("listData" in row) && !JSON.stringify(row).includes(THIRD), "copy and hold dropped");
+      expect(
+        row.originalRecipeId === "r1" && row.recipeTitle === "Soppa" &&
+          row.recipeDescription === "God" && row.recipeImageUrl === "https://x/y",
+        "the recipe the user shared (BUT-2659)",
+      );
+      expect(
+        JSON.stringify([row.categories, row.templateEntries]) ===
+          '[["Middag"],[{"day":"monday","slot":"middag","recipeId":"r1","recipeTitle":"Soppa"}]]',
+        "the menu's own fields, nothing beside them",
+      );
+      expect(!("listData" in row) && !("menuSnapshot" in row) && !JSON.stringify(row).includes(THIRD), "copy and hold dropped");
     },
     overCap: (db) => many(db, 501, (i) => `shared_content/o${i}`, { sharedByUserId: UID }),
   },

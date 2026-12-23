@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-23): BUT-2650, 2661, 2659, 2605 radering, export, samtycken
+
+Se `tasks/erasure-export-consent-plan.md`.
+
 # Aktiv plan (2026-12-23): kvarvarande notisfel
 
 Se `tasks/notisrester-plan.md`.

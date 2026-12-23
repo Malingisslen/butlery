@@ -187,6 +187,10 @@ class ConsentPurposes {
     ConsentPurpose.aiProcessing => aiProcessing,
   };
 
+  /// These choices with [purpose] switched on.
+  ConsentPurposes granting(ConsentPurpose purpose) =>
+      ConsentPurposes.fromMap({...toMap(), purpose.name: true});
+
   /// Create default consents (only essential services)
   factory ConsentPurposes.defaults() {
     return const ConsentPurposes(

@@ -41,8 +41,13 @@ class _FakeRateLimiter extends Fake implements ImportRateLimiter {
 }
 
 class _FakeConsentService extends Fake implements ConsentService {
+  int forgotten = 0;
+
   @override
   Future<bool> hasConsent(ConsentPurpose purpose) async => true;
+
+  @override
+  void forgetCachedConsent() => forgotten++;
 }
 
 class _CountingHttpsCallable extends Fake implements HttpsCallable {
@@ -133,10 +138,11 @@ void main() {
     group('the AI cost ceiling (BUT-2243)', () {
       LlmService serviceThrowing(
         _CountingHttpsCallable callable,
-        CircuitBreaker breaker,
-      ) => LlmService(
+        CircuitBreaker breaker, [
+        _FakeConsentService? consent,
+      ]) => LlmService(
         rateLimiter: _FakeRateLimiter(),
-        consentService: _FakeConsentService(),
+        consentService: consent ?? _FakeConsentService(),
         functions: _FakeFunctions(callable),
         backendBreaker: breaker,
         retryDelay: Duration.zero,
@@ -184,11 +190,12 @@ void main() {
             details: const {'reason': 'ai-consent-required'},
           ),
         );
+        final consent = _FakeConsentService();
         final breaker = CircuitBreaker(
           failureThreshold: 3,
           resetTime: const Duration(seconds: 60),
         );
-        final service = serviceThrowing(callable, breaker);
+        final service = serviceThrowing(callable, breaker, consent);
 
         for (var i = 0; i < 4; i++) {
           await expectLater(
@@ -204,6 +211,8 @@ void main() {
         }
 
         expect(callable.callCount, 4);
+        // The consent was withdrawn on another device (BUT-2650).
+        expect(consent.forgotten, 4);
         expect(breaker.failureCount, 0);
         expect(breaker.isOpen, isFalse);
       });

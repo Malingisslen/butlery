@@ -27,12 +27,8 @@ import {
 /**
  * BUT-1798. `removeFromSharedContent` discovered membership ONLY through a
  * `members/{uid}` subcollection doc, which is written by
- * `BaseSharedContentRepository.addMember()` and by nothing else. The three
- * direct-share managers (recipe_sharing_manager, social_menu_operations,
- * shopping_social_share_module) write the parent document only — so every
- * recipient of an ad-hoc shared recipe, menu or list has been un-erasable for
- * this collection's entire life, on documents the Art. 15 export has just
- * started returning.
+ * `BaseSharedContentRepository.addMember()`. A menu or list share writes the
+ * parent document only, so its recipients were un-erasable.
  *
  * The further trap this pins: the owner is always in their own membership
  * array, so scrubbing without excluding owned docs would update every document

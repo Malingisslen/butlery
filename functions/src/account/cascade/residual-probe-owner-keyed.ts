@@ -107,6 +107,8 @@ export async function probeOwnerKeyedDocs(
     // states above.
     [Collections.chatGroups, "departedUserIds", "array-contains"],
     [Collections.chatGroups, "sourceCategoryOwnerId", "=="],
+    // BUT-2605: who added a member, `eraseSeatedBy`.
+    [Collections.chatGroups, "seatedByUserIds", "array-contains"],
     // BUT-2564: a group the user founded and then left.
     [Collections.chatGroups, "createdBy", "=="],
     // BUT-1798: shared_content membership. The scrub above is the only thing claim-lint:ok moved unchanged, BUT-2113

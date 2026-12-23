@@ -253,6 +253,10 @@ export async function enforceGroupMinorMembershipCore(params: {
   );
 
   const removedAt = Timestamp.now();
+  // Who loses the weekly menus. Decided by the verdict and not by what this
+  // run evicted: a redelivered event finds the eviction already made, and a
+  // missing conversation rolls it back, and the menus must be cut in both.
+  let cut = toRemove;
   try {
     await db.runTransaction(async (tx) => {
       // Read the group inside the transaction so a concurrent legitimate
@@ -260,15 +264,27 @@ export async function enforceGroupMinorMembershipCore(params: {
       // and this write is a no-op rather than a resurrection: `tx.update` on a
       // missing document throws NOT_FOUND, which the catch below treats as
       // success.
+      cut = toRemove;
       const fresh = await tx.get(
         db.collection(Collections.chatGroups).doc(groupId),
       );
       if (!fresh.exists) return;
+      // A member whose seat was rewritten since the event is spared. An erasure
+      // rewrites `memberAddedBy` and then removes the friend rows, so an event
+      // from before the rewrite would otherwise evict a child who may stay; the
+      // rewrite has an event of its own (BUT-2605).
+      const members = (fresh.get("memberIds") ?? []) as unknown[];
+      const addedBy = (fresh.get("memberAddedBy") ?? {}) as GroupData;
+      cut = toRemove.filter(
+        (u) => !members.includes(u) || addedBy[u] === rawAddedBy[u],
+      );
+      const uids = cut.filter((u) => members.includes(u));
+      if (uids.length === 0) return;
       stageBackstopRemovals(tx, {
         db,
         groupId,
         conversationId,
-        uids: toRemove,
+        uids,
         removedAt,
       });
     });
@@ -276,13 +292,15 @@ export async function enforceGroupMinorMembershipCore(params: {
     // NOT_FOUND (grpc 5) is DETERMINISTIC — the group or its conversation was
     // deleted while this ran — and rethrowing it would hand a `retry:true`
     // trigger an error to loop on forever, re-billing the read fan-out each
-    // time. The access cut is moot when the documents are gone.
+    // time.
     if ((e as { code?: number } | null)?.code !== 5) throw e;
     logger.info(
-      "[enforceGroupMinorMembership] group already gone; skipping the cut",
+      "[enforceGroupMinorMembership] group or conversation already gone; nothing evicted",
       { groupId },
     );
   }
+
+  if (cut.length === 0) return;
 
   // BUT-2005: the menu access cut, OUTSIDE the transaction above. Until this
   // the eviction removed a minor from the group and the conversation and left
@@ -302,7 +320,7 @@ export async function enforceGroupMinorMembershipCore(params: {
   await cutGroupMenuPlanAccess(
     db,
     conversationId,
-    toRemove,
+    cut,
     null,
     "enforceGroupMinorMembership",
   );

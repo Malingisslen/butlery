@@ -5,6 +5,8 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+// ignore: depend_on_referenced_packages
+import 'package:mock_exceptions/mock_exceptions.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -87,6 +89,27 @@ void main() {
         expect(result, isNull);
       });
 
+      // BUT-2650: read as "no document", a failed read was written over with
+      // defaults.
+      test('a failed read throws and is not "no consent"', () async {
+        const userId = 'test-user-123';
+        final ref = fakeFirestore
+            .collection('users')
+            .doc(userId)
+            .collection('consent')
+            .doc('current');
+        whenCalling(Invocation.method(#get, null))
+            .on(ref)
+            .thenThrow(
+              FirebaseException(plugin: 'firestore', code: 'unavailable'),
+            );
+
+        await expectLater(
+          repository.getUserConsent(userId),
+          throwsA(isA<FirebaseException>()),
+        );
+      });
+
       test('should reject reading another user\'s consent', () async {
         // Arrange
         const otherUserId = 'other-user-456';
@@ -112,6 +135,253 @@ void main() {
           () => repository.getUserConsent('any-user'),
           throwsA(isA<AuthenticationException>()),
         );
+      });
+    });
+
+    group('One purpose at a time (BUT-2650)', () {
+      const userId = 'test-user-123';
+      final firstConsent = UserConsent(
+        userId: userId,
+        purposes: ConsentPurposes.defaults().granting(
+          ConsentPurpose.aiProcessing,
+        ),
+        grantedAt: DateTime.utc(2026, 12, 23),
+        consentVersion: '9.0.0',
+        deviceInfo: 'phone',
+      );
+      DocumentReference<Map<String, dynamic>> stored() => fakeFirestore
+          .collection('users')
+          .doc(userId)
+          .collection('consent')
+          .doc('current');
+      Future<void> store() => stored().set(
+        UserConsent(
+          userId: userId,
+          purposes: ConsentPurposes.defaults()
+              .granting(ConsentPurpose.analytics)
+              .granting(ConsentPurpose.marketing),
+          grantedAt: DateTime.utc(2025),
+          consentVersion: '1.0.0',
+          deviceInfo: 'old phone',
+        ).toFirestore(),
+      );
+
+      test('a yes to AI leaves every other choice, the first date and the '
+          'accepted version', () async {
+        await store();
+
+        final result = await repository.grantPurpose(
+          userId,
+          ConsentPurpose.aiProcessing,
+          firstConsent: firstConsent,
+        );
+
+        final after = UserConsent.fromFirestore(await stored().get());
+        for (final consent in [result, after]) {
+          expect(consent.purposes.toMap(), {
+            ...ConsentPurposes.defaults().toMap(),
+            'analytics': true,
+            'marketing': true,
+            'aiProcessing': true,
+          });
+          expect(consent.grantedAt.toUtc(), DateTime.utc(2025));
+          expect(consent.consentVersion, '1.0.0');
+        }
+      });
+
+      test('every change leaves its own log row, and a grant names the '
+          'purpose and the version asked', () async {
+        await store();
+        final audit = _MockAuditRepository();
+        when(
+          () => audit.logPermissionCheck(
+            userId: any(named: 'userId'),
+            operation: any(named: 'operation'),
+            resourceType: any(named: 'resourceType'),
+            resourceId: any(named: 'resourceId'),
+            granted: any(named: 'granted'),
+            metadata: any(named: 'metadata'),
+          ),
+        ).thenAnswer((_) async {});
+
+        final logged = FirebaseConsentRepository(
+          firestore: fakeFirestore,
+          authRepository: mockAuthRepo,
+          auditRepository: audit,
+        );
+        Future<UserConsent> grant() => logged.grantPurpose(
+          userId,
+          ConsentPurpose.aiProcessing,
+          firstConsent: firstConsent,
+        );
+        List<Map<String, dynamic>> rows() => verify(
+          () => audit.logPermissionCheck(
+            userId: userId,
+            operation: 'consent_updated',
+            resourceType: any(named: 'resourceType'),
+            resourceId: any(named: 'resourceId'),
+            granted: any(named: 'granted'),
+            metadata: captureAny(named: 'metadata'),
+          ),
+        ).captured.cast<Map<String, dynamic>>();
+
+        await grant();
+        final granted = rows().single;
+        expect(granted['grantedPurpose'], 'aiProcessing');
+        expect(granted['askedVersion'], '9.0.0');
+        expect(granted['consentVersion'], '1.0.0');
+
+        // A yes the store already holds changes nothing and logs nothing.
+        final before = (await stored().get()).data();
+        await grant();
+        expect((await stored().get()).data(), before);
+
+        await logged.acceptVersion(
+          userId,
+          consentVersion: '8.0.0',
+          deviceInfo: 'phone',
+        );
+        final accepted = rows().single;
+        expect(accepted['consentVersion'], '8.0.0');
+        expect((accepted['purposes'] as Map)['aiProcessing'], isTrue);
+
+        await logged.withdrawOptionalPurposes(
+          userId,
+          consentVersion: '9.0.0',
+          deviceInfo: 'phone',
+        );
+        expect(rows().single['purposes'], ConsentPurposes.defaults().toMap());
+      });
+
+      test('without a record the first consent is stored', () async {
+        await repository.grantPurpose(
+          userId,
+          ConsentPurpose.aiProcessing,
+          firstConsent: firstConsent,
+        );
+
+        final after = UserConsent.fromFirestore(await stored().get());
+        expect(after.purposes.toMap(), firstConsent.purposes.toMap());
+        expect(after.consentVersion, '9.0.0');
+      });
+
+      test('nobody grants, renews or withdraws for another user', () async {
+        expect(
+          () => repository.grantPurpose(
+            'someone-else',
+            ConsentPurpose.aiProcessing,
+            firstConsent: firstConsent,
+          ),
+          throwsA(isA<PermissionDeniedException>()),
+        );
+        expect(
+          () => repository.acceptVersion(
+            'someone-else',
+            consentVersion: '9.0.0',
+            deviceInfo: 'phone',
+          ),
+          throwsA(isA<PermissionDeniedException>()),
+        );
+        expect(
+          () => repository.withdrawOptionalPurposes(
+            'someone-else',
+            consentVersion: '9.0.0',
+            deviceInfo: 'phone',
+          ),
+          throwsA(isA<PermissionDeniedException>()),
+        );
+      });
+
+      test('withdrawing switches the optional purposes off', () async {
+        await store();
+
+        final done = await repository.withdrawOptionalPurposes(
+          userId,
+          consentVersion: '9.0.0',
+          deviceInfo: 'phone',
+        );
+
+        expect(done, isTrue);
+        final after = UserConsent.fromFirestore(await stored().get());
+        expect(after.purposes.toMap(), ConsentPurposes.defaults().toMap());
+        expect(after.grantedAt.toUtc(), DateTime.utc(2025));
+      });
+
+      test('withdrawing without a record says so and stores nothing', () async {
+        final done = await repository.withdrawOptionalPurposes(
+          userId,
+          consentVersion: '9.0.0',
+          deviceInfo: 'phone',
+        );
+
+        expect(done, isFalse);
+        expect((await stored().get()).exists, isFalse);
+      });
+
+      // The rules demand `grantedAt` on the stored document, so the server
+      // denies this update when there is none.
+      test('a denied withdrawal reads as no record', () async {
+        whenCalling(Invocation.method(#update, null))
+            .on(stored())
+            .thenThrow(
+              FirebaseException(plugin: 'firestore', code: 'permission-denied'),
+            );
+
+        expect(
+          await repository.withdrawOptionalPurposes(
+            userId,
+            consentVersion: '9.0.0',
+            deviceInfo: 'phone',
+          ),
+          isFalse,
+        );
+      });
+
+      test('any other failed withdrawal is an error', () async {
+        whenCalling(Invocation.method(#update, null))
+            .on(stored())
+            .thenThrow(
+              FirebaseException(plugin: 'firestore', code: 'unavailable'),
+            );
+
+        await expectLater(
+          repository.withdrawOptionalPurposes(
+            userId,
+            consentVersion: '9.0.0',
+            deviceInfo: 'phone',
+          ),
+          throwsA(isA<FirebaseException>()),
+        );
+      });
+
+      test('accepting a version keeps the choices the server has', () async {
+        await store();
+        final before = UserConsent.fromFirestore(await stored().get());
+
+        final accepted = await repository.acceptVersion(
+          userId,
+          consentVersion: '9.0.0',
+          deviceInfo: 'phone',
+        );
+
+        final after = UserConsent.fromFirestore(await stored().get());
+        for (final consent in [accepted!, after]) {
+          expect(consent.consentVersion, '9.0.0');
+          expect(consent.purposes.toMap(), before.purposes.toMap());
+          expect(consent.grantedAt.toUtc(), DateTime.utc(2025));
+        }
+      });
+
+      test('accepting a version without a record stores nothing', () async {
+        expect(
+          await repository.acceptVersion(
+            userId,
+            consentVersion: '9.0.0',
+            deviceInfo: 'phone',
+          ),
+          isNull,
+        );
+        expect((await stored().get()).exists, isFalse);
       });
     });
 

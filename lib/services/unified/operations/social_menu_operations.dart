@@ -110,7 +110,7 @@ class SocialMenuOperations {
               : AppLocale.current.menuDefaultTitle(knownName));
 
       // `sharedToUserIds` is the spelling `firestore.rules` and the GDPR
-      // export both speak — see the note in `recipe_sharing_manager`. Without
+      // export both speak. Without
       // it a shared menu is unreadable AND unexportable to the very people it
       // was shared with.
       final menuData = menuShareRow(

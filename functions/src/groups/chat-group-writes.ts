@@ -137,6 +137,10 @@ export function stageGroupCreation(
     memberDisplayNames: displayNames,
     memberAvatarUrls: avatarUrls,
     memberAddedBy: addedBy,
+    // The values of `memberAddedBy`, which cannot be queried, so an erasure
+    // finds the groups naming its user (BUT-2605). A uid may stay here after
+    // the last member it seated has left.
+    seatedByUserIds: [creatorUid],
     conversationId,
     createdBy: creatorUid,
     createdAt: joinedAt,
@@ -259,6 +263,7 @@ export function stageMemberAdditions(
     departedUserIds: FieldValue.arrayRemove(
       ...members.map((m) => m.uid),
     ),
+    seatedByUserIds: FieldValue.arrayUnion(addedBy),
     updatedAt: joinedAt,
   };
   if (params.categorySeated) {

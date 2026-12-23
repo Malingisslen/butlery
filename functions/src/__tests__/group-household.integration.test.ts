@@ -374,8 +374,7 @@ async function ownerErasureScenarios(): Promise<void> {
     check("failed handover: the household is unlinked to the chosen adult",
       ok === true && h.createdBy === anna && !("sourceGroupId" in h),
       JSON.stringify(h));
-    // `memberAddedBy` values keep the erased uid for seats nobody took over,
-    // as on any chat (condition 6).
+    // The seats nobody took over are `eraseSeatedBy`'s, not run here.
     check("failed handover: the chat has an admin; the erased uid is out of " +
       "memberIds, adminIds, createdBy and departedUserIds",
       JSON.stringify(chat.adminIds) === JSON.stringify([anna]) &&

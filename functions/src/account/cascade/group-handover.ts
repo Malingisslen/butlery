@@ -220,7 +220,8 @@ export async function settleChatAfterFailedHandover(
  * Takes [uid] out of each chat of the group through the one membership
  * writer, and moves `memberAddedBy` of every minor [uid] seated to
  * [newOwner] when [newOwner] is that minor's friend, the question
- * `enforceGroupMinorMembership` asks. Other seats keep [uid] as their adder.
+ * `enforceGroupMinorMembership` asks. Other seats are left to `eraseSeatedBy`,
+ * which finds the chat through `seatedByUserIds`.
  * Re-running finds nothing left to write.
  */
 export async function removeErasedFromGroupChats(
@@ -267,9 +268,12 @@ export async function removeErasedFromGroupChats(
           removedAt,
         });
       }
-      if (Object.keys(rewrite).length > 0 || departed) {
+      if (seated.length > 0 || departed) {
         tx.update(chat.ref, {
           ...rewrite,
+          ...(seated.length > 0
+            ? { seatedByUserIds: FieldValue.arrayUnion(uid, newOwner) }
+            : {}),
           ...(departed ? { departedUserIds: FieldValue.arrayRemove(uid) } : {}),
         });
       }
