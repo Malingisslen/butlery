@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-23): BUT-2628 säg varför få rätter passar
+
+Se `tasks/but-2628-why-few-plan.md`.
+
 # Aktiv plan (2026-12-22): BUT-2648 pingen tas bort ur appen
 
 Se `tasks/but-2648-plan.md`.

@@ -23,6 +23,7 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/realtime/realtime_resource.dart';
 import 'package:butlery/services/realtime/realtime_types.dart';
 import 'package:butlery/services/realtime_sync_service.dart';
+import 'package:butlery/services/menu/dish_shortfall.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/views/veckomeny_view.dart';
@@ -95,6 +96,56 @@ void main() {
         expect((box.decoration as BoxDecoration).color, raised);
       });
     }
+  });
+
+  group('why the dishes are few', () {
+    testWidgets('a short suggestion names it', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          AppTheme.lightTheme,
+          const VeckomenyPartialResult(
+            outcome: MenuPartialOutcome(
+              found: 2,
+              requested: 5,
+              missing: [],
+              why: DishShortfall(unsafe: 4),
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        find.text(
+          'Varför inte fler? 4 passar inte säkert allergier och kost.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('an empty suggestion names it', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          AppTheme.lightTheme,
+          VeckomenyNoMatch(
+            outcome: const MenuNoMatchOutcome(
+              poolSize: 4,
+              constraints: [],
+              why: DishShortfall(offWish: 3, inWeek: 1),
+            ),
+            onEditPrompt: () {},
+            onPlanYourself: () {},
+          ),
+        ),
+      );
+
+      expect(
+        find.text(
+          'Varför inte fler? 3 följer inte önskemålet och 1 finns redan i '
+          'veckan.',
+        ),
+        findsOneWidget,
+      );
+    });
   });
 
   group('P5-U26a: the week conflict snackbar is mounted', () {

@@ -15038,6 +15038,12 @@ abstract class AppLocalizations {
   /// **'Inga recept tillgängliga. Lägg till recept först.'**
   String get errorNoRecipesAvailable;
 
+  /// No description provided for @errorAllRecipesHidden.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inget av dina recept passar säkert allergier och kost.'**
+  String get errorAllRecipesHidden;
+
   /// No description provided for @errorNoMenuToShare.
   ///
   /// In sv, this message translates to:
@@ -36970,6 +36976,48 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{minutes} min'**
   String weeklyMealSheetMinutes(int minutes);
+
+  /// Why few dishes are offered; parts is one or more counted reasons
+  ///
+  /// In sv, this message translates to:
+  /// **'Varför inte fler? {parts}.'**
+  String dishShortfallWhy(String parts);
+
+  /// Joins the last of several reasons
+  ///
+  /// In sv, this message translates to:
+  /// **'{first} och {last}'**
+  String dishShortfallJoin(String first, String last);
+
+  /// Reason: recipes not known to fit the tracked allergies and diets
+  ///
+  /// In sv, this message translates to:
+  /// **'{count} passar inte säkert allergier och kost'**
+  String dishShortfallUnsafe(int count);
+
+  /// Reason: recipes the week's wish keeps out
+  ///
+  /// In sv, this message translates to:
+  /// **'{count} följer inte önskemålet'**
+  String dishShortfallOffWish(int count);
+
+  /// Reason: recipes already in the week
+  ///
+  /// In sv, this message translates to:
+  /// **'{count} finns redan i veckan'**
+  String dishShortfallInWeek(int count);
+
+  /// No demand kept anything out: the person has no more recipes for the meal
+  ///
+  /// In sv, this message translates to:
+  /// **'Du har inte fler recept för den här måltiden.'**
+  String get dishShortfallNoMore;
+
+  /// Dish sheet: the swap suggestions could not be loaded
+  ///
+  /// In sv, this message translates to:
+  /// **'Förslagen kunde inte läsas.'**
+  String get weeklyMealSheetSuggestionsUnreadable;
 
   /// Empty place sheet title
   ///

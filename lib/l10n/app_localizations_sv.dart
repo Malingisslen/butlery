@@ -9521,6 +9521,10 @@ class AppLocalizationsSv extends AppLocalizations {
       'Inga recept tillgängliga. Lägg till recept först.';
 
   @override
+  String get errorAllRecipesHidden =>
+      'Inget av dina recept passar säkert allergier och kost.';
+
+  @override
   String get errorNoMenuToShare => 'Ingen meny att dela';
 
   @override
@@ -24266,6 +24270,39 @@ class AppLocalizationsSv extends AppLocalizations {
   String weeklyMealSheetMinutes(int minutes) {
     return '$minutes min';
   }
+
+  @override
+  String dishShortfallWhy(String parts) {
+    return 'Varför inte fler? $parts.';
+  }
+
+  @override
+  String dishShortfallJoin(String first, String last) {
+    return '$first och $last';
+  }
+
+  @override
+  String dishShortfallUnsafe(int count) {
+    return '$count passar inte säkert allergier och kost';
+  }
+
+  @override
+  String dishShortfallOffWish(int count) {
+    return '$count följer inte önskemålet';
+  }
+
+  @override
+  String dishShortfallInWeek(int count) {
+    return '$count finns redan i veckan';
+  }
+
+  @override
+  String get dishShortfallNoMore =>
+      'Du har inte fler recept för den här måltiden.';
+
+  @override
+  String get weeklyMealSheetSuggestionsUnreadable =>
+      'Förslagen kunde inte läsas.';
 
   @override
   String weeklyMealEmptyTitle(String meal) {

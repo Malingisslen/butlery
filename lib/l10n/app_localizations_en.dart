@@ -9568,6 +9568,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'No recipes available. Add recipes first.';
 
   @override
+  String get errorAllRecipesHidden =>
+      'None of your recipes is known to fit the allergies and diets.';
+
+  @override
   String get errorNoMenuToShare => 'No menu to share';
 
   @override
@@ -24472,6 +24476,56 @@ class AppLocalizationsEn extends AppLocalizations {
   String weeklyMealSheetMinutes(int minutes) {
     return '$minutes min';
   }
+
+  @override
+  String dishShortfallWhy(String parts) {
+    return 'Why not more? $parts.';
+  }
+
+  @override
+  String dishShortfallJoin(String first, String last) {
+    return '$first and $last';
+  }
+
+  @override
+  String dishShortfallUnsafe(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count may not fit',
+      one: '1 may not fit',
+    );
+    return '$_temp0 your allergies and diets';
+  }
+
+  @override
+  String dishShortfallOffWish(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count don\'t',
+      one: '1 doesn\'t',
+    );
+    return '$_temp0 follow the wish';
+  }
+
+  @override
+  String dishShortfallInWeek(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count are',
+      one: '1 is',
+    );
+    return '$_temp0 already in the week';
+  }
+
+  @override
+  String get dishShortfallNoMore => 'You have no more recipes for this meal.';
+
+  @override
+  String get weeklyMealSheetSuggestionsUnreadable =>
+      'The suggestions couldn\'t be read.';
 
   @override
   String weeklyMealEmptyTitle(String meal) {

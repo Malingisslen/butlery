@@ -43,7 +43,11 @@ class DaySuggestionSheet {
     );
   }
 
-  static Future<List<Recipe>> readPool() async => StrictSafePool.read(
+  static Future<List<Recipe>> readPool() async =>
+      (await readPoolWithHidden()).pool;
+
+  static Future<({List<Recipe> pool, List<Recipe> hidden})>
+  readPoolWithHidden() => StrictSafePool.readWithHidden(
     menuService: ServiceLocator.get<MenuService>(),
     recipeService: ServiceLocator.get<UnifiedRecipeService>(),
     userService: ServiceLocator.get<OwnProfileReader>(),

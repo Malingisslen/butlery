@@ -7,6 +7,7 @@
 import 'package:butlery/models/user_profile.dart';
 import 'package:clock/clock.dart';
 import 'dart:async';
+import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
@@ -18,7 +19,10 @@ import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/models/shared_menu.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/menu_service.dart';
+import 'package:butlery/services/menu/dish_shortfall.dart';
+import 'package:butlery/services/menu/meal_slot_mapper.dart';
 import 'package:butlery/services/menu/menu_pick_reasons.dart';
+import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/analytics/analytics_events.dart';
@@ -56,6 +60,7 @@ typedef _MenuScreen = ({
   Map<String, int> requested,
   Set<String> ruleDishIds,
   MenuNoMatchOutcome? noMatch,
+  DishShortfall? whyFew,
   MenuPoolStats? poolStats,
   bool recencyReadFailed,
   MenuWeekScope? scope,
@@ -87,10 +92,14 @@ class MenuPartialOutcome {
     required this.found,
     required this.requested,
     required this.missing,
+    this.why,
   });
 
   final int found;
   final int requested;
+
+  /// What kept the other dishes out; null when that is not known.
+  final DishShortfall? why;
 
   /// Each meal type that got fewer than asked, in the order it was asked.
   final List<MenuMissingMeal> missing;
@@ -107,7 +116,11 @@ class MenuNoMatchOutcome {
     required this.poolSize,
     required this.constraints,
     this.missed = const [],
+    this.why,
   });
+
+  /// What kept the dishes out; null when that is not known.
+  final DishShortfall? why;
 
   /// How many recipes the generation could choose from.
   final int poolSize;
@@ -147,6 +160,9 @@ class MenuViewModel extends BaseViewModel {
 
   /// P6-U01: set when the last generation matched nothing.
   MenuNoMatchOutcome? _noMatch;
+
+  /// Counted when a run finished short; gone with the counts it explains.
+  DishShortfall? _whyFew;
 
   // BUT-2530: the part of the week the prompt on screen was generated for.
   // Placing it reads the prompt again, and must read it the same way.
@@ -304,6 +320,7 @@ class MenuViewModel extends BaseViewModel {
       found: found,
       requested: requested,
       missing: List.unmodifiable(missing),
+      why: _whyFew,
     );
   }
 
@@ -332,6 +349,34 @@ class MenuViewModel extends BaseViewModel {
     } catch (e) {
       AppLogger.error('Could not read the requested dish count', e);
       return const {};
+    }
+  }
+
+  /// Why the run that just ended came up short, for the one meal it was about.
+  /// Several meals would need a sentence each, so they get none.
+  Future<DishShortfall?> _whyFewFor(String prompt, Set<String> offered) async {
+    try {
+      final parsed = await _menuService.parsePrompt(prompt, scope: _scope);
+      final meals = {
+        for (final key in (await _requestedCountsFor(prompt)).keys)
+          menuMealKey(key),
+      };
+      if (parsed == null || meals.length != 1) return null;
+      final slot = mapMealTypeToSlot(meals.single);
+      final wish = WeekWish([parsed]);
+      final admits = _scope?.admits;
+      return DishShortfall.count(
+        hidden: _generator.lastPoolStats?.hiddenRecipes ?? const [],
+        pool: _generator.lastPool,
+        meal: meals.single,
+        fitsWish: (r) =>
+            (admits?.call(r) ?? true) && wish.joins(r, slot, asked: false),
+        inWeekIds: _scope?.excludeRecipeIds ?? const {},
+        offered: offered,
+      );
+    } catch (e) {
+      AppLogger.warning('Why few dishes: not counted (${e.runtimeType})');
+      return null;
     }
   }
 
@@ -581,6 +626,7 @@ class MenuViewModel extends BaseViewModel {
       _requestedByMealType = const {};
       _ruleDishIds = const {};
       _noMatch = null;
+      _whyFew = null;
 
       await _analyticsService.logMenuGenerationStarted(
         promptLength: prompt.trim().length,
@@ -615,6 +661,14 @@ class MenuViewModel extends BaseViewModel {
         _requestedCountsFor(prompt.trim()),
       );
       _ruleDishIds = _generator.lastRuleDishIds;
+      final offered = {
+        for (final dishes in generatedMenu.values)
+          for (final r in dishes) r.id,
+      };
+      if (offered.difference(_ruleDishIds).length <
+          _requestedByMealType.values.sum) {
+        _whyFew = await run.guard(_whyFewFor(prompt.trim(), offered));
+      }
       _choiceAdmitted = _generator.lastChoiceAdmitted;
       _stateManager.setMenu(generatedMenu);
       _stateManager.clearErrorAfterSuccess();
@@ -646,10 +700,10 @@ class MenuViewModel extends BaseViewModel {
       return MenuGenerationEnd.completed;
     } on MenuGenerationCancelled {
       return MenuGenerationEnd.cancelled;
-    } on MenuNoRecipesException {
+    } on MenuNoRecipesException catch (e) {
       // P6-U01: an empty library keeps its own message. The sanitizer below
       // would turn it into "Ett fel uppstod".
-      _stateManager.setError(AppLocale.current.errorNoRecipesAvailable);
+      _stateManager.setError(e.toString());
       await _analyticsService.logMenuGenerationFailed(
         errorCode: 'menu_generation_no_recipes',
         errorMessage: 'menu_generation_no_recipes',
@@ -687,6 +741,7 @@ class MenuViewModel extends BaseViewModel {
     _requestedByMealType = before.requested;
     _ruleDishIds = before.ruleDishIds;
     _noMatch = before.noMatch;
+    _whyFew = before.whyFew;
     _scope = before.scope;
     _choiceAdmitted = before.choiceAdmitted;
     _generator.lastPoolStats = before.poolStats;
@@ -715,6 +770,7 @@ class MenuViewModel extends BaseViewModel {
     requested: _requestedByMealType,
     ruleDishIds: _ruleDishIds,
     noMatch: _noMatch,
+    whyFew: _whyFew,
     poolStats: _generator.lastPoolStats,
     recencyReadFailed: _generator.lastRecencyReadFailed,
     scope: _scope,
@@ -749,6 +805,7 @@ class MenuViewModel extends BaseViewModel {
         ? const {}
         : restored.requestedByMealType;
     _noMatch = null;
+    _whyFew = null;
     _scope = null;
     _choiceAdmitted = null;
     _generator.lastDishWishes = DishWishPlacementResult.none;
@@ -795,6 +852,7 @@ class MenuViewModel extends BaseViewModel {
       poolSize: _generator.lastPoolSize,
       constraints: List.unmodifiable(constraints.labels),
       missed: List.unmodifiable(constraints.missed),
+      why: await _whyFewFor(prompt, const {}),
     );
   }
 
@@ -830,6 +888,8 @@ class MenuViewModel extends BaseViewModel {
           _ruleDishIds = {..._ruleDishIds, ..._generator.lastRuleDishIds};
           _stateManager.updateMenuSection(section, newRecipes);
         }
+        // Counted against the dishes the section had before.
+        _whyFew = null;
         _stateManager.clearErrorAfterSuccess();
         unawaited(_recordDraftEdit());
         return null;
@@ -837,6 +897,7 @@ class MenuViewModel extends BaseViewModel {
       final kept = _generator.lastRerollKept;
       final dropped = (menu[section]?.length ?? 0) - kept.length;
       if (dropped > 0) {
+        _whyFew = null;
         if (isLiveMenu) {
           await _live!.writeSection(section, kept);
         } else {

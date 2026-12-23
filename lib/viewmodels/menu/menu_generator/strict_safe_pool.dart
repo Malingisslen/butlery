@@ -15,6 +15,17 @@ abstract final class StrictSafePool {
     required MenuService menuService,
     required UnifiedRecipeService recipeService,
     required OwnProfileReader userService,
+  }) async => (await readWithHidden(
+    menuService: menuService,
+    recipeService: recipeService,
+    userService: userService,
+  )).pool;
+
+  /// [read]'s pool, with the person's own recipes it left out.
+  static Future<({List<Recipe> pool, List<Recipe> hidden})> readWithHidden({
+    required MenuService menuService,
+    required UnifiedRecipeService recipeService,
+    required OwnProfileReader userService,
   }) async {
     final generator = MenuGenerator(
       menuService: menuService,
@@ -26,6 +37,16 @@ abstract final class StrictSafePool {
     await generator.ensureRecipeServiceInitialized();
     final pool = await generator.getAvailableRecipesAsync();
     final unknownSoft = generator.lastPoolStats?.unknownSoftRecipeIds ?? {};
-    return pool.where((r) => !unknownSoft.contains(r.id)).toList();
+    return (
+      pool: [
+        for (final r in pool)
+          if (!unknownSoft.contains(r.id)) r,
+      ],
+      hidden: [
+        ...?generator.lastPoolStats?.hiddenRecipes,
+        for (final r in pool)
+          if (unknownSoft.contains(r.id)) r,
+      ],
+    );
   }
 }
