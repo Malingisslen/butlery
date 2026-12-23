@@ -45,6 +45,9 @@ jobs:
           channel: 'stable'
           cache: true
 
+      # BUT-2658: the sqlite3 build hook downloads once, with no retry.
+      - run: flutter pub get && bash tools/ci_fetch_sqlite3.sh
+
       - name: Run measure_adoption tool
         run: dart run tools/measure_adoption.dart
 

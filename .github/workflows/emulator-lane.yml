@@ -112,6 +112,8 @@ jobs:
           test -s android/app/google-services.json || { echo "::error::google-services.json decode failed or empty — is GOOGLE_SERVICES_JSON_BASE64_EU set as a repo secret?"; exit 1; }
 
       - run: flutter pub get
+      # BUT-2658: the sqlite3 build hook downloads once, with no retry.
+      - run: bash tools/ci_fetch_sqlite3.sh host android
 
       - name: Apply BUT-1665 mutation (probe only)
         if: inputs.mutation_probe == true || env.MUTATION_PROBE == 'true'

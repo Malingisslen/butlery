@@ -44,6 +44,9 @@ jobs:
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
+      # BUT-2658: the sqlite3 build hook downloads once, with no retry.
+      - run: flutter pub get && bash tools/ci_fetch_sqlite3.sh
+
       - name: lib/theme/ is the generator output
         run: dart run tools/design_theme.dart --check
       # design/mockup-kit/ carries the same tokens, fonts and glyphs inline so

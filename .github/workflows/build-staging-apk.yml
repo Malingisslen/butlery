@@ -92,6 +92,9 @@ jobs:
         storeFile=upload-keystore.jks
         EOF
 
+    # BUT-2658: the sqlite3 build hook downloads once, with no retry.
+    - run: flutter pub get && bash tools/ci_fetch_sqlite3.sh android
+
     - name: Build staging APK
       env:
         CI: 'true'

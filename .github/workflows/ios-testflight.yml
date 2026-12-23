@@ -103,6 +103,8 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+      # BUT-2658: the sqlite3 build hook downloads once, with no retry.
+      - run: bash tools/ci_fetch_sqlite3.sh ios
 
       # --config-only writes the Dart build settings (defines, obfuscation,
       # build number) into Generated.xcconfig; the signed build itself is

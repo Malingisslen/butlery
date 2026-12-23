@@ -112,6 +112,10 @@ check() { # <head>
   if [ ${#DART_TESTS[@]} -gt 0 ]; then
     (cd "$WT" && { flutter pub get --offline || flutter pub get; }) >"$TMP/pub.log" 2>&1 \
       || { echo "flutter pub get failed:"; tail -20 "$TMP/pub.log"; return 2; }
+    # The worktree has its own .dart_tool, so the SQLite download happens again
+    # there (BUT-2658).
+    local fetch="${VERDICT%/*}/ci_fetch_sqlite3.sh"
+    [ -f "$fetch" ] && (cd "$WT" && bash "$fetch")
   fi
   if [ ${#TS_TESTS[@]} -gt 0 ]; then
     if [ -d functions/node_modules ]; then
