@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/theme/app_mode_colors.dart';
+import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/pantry/meal_boxes/meal_box_stepper.dart';
 
 import '../../infrastructure/helpers/widget_test_app.dart';
@@ -56,6 +57,45 @@ void main() {
       expect(
         (fill.decoration! as BoxDecoration).color,
         context.modeColors.surfaceCard,
+      );
+    }
+  });
+
+  testWidgets('dark buttons stand out from their box', (tester) async {
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        child: Theme(
+          data: AppTheme.darkTheme,
+          child: Center(
+            child: MealBoxStepper(
+              value: 2,
+              fewerLabel: 'Färre',
+              moreLabel: 'Fler',
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final box = tester.widget<DecoratedBox>(
+      find
+          .descendant(
+            of: find.byType(MealBoxStepper),
+            matching: find.byType(DecoratedBox),
+          )
+          .first,
+    );
+    for (final key in ['meal-box-minus', 'meal-box-plus']) {
+      final fill = tester.widget<Ink>(
+        find.descendant(
+          of: find.byKey(ValueKey(key)),
+          matching: find.byType(Ink),
+        ),
+      );
+      expect(
+        (fill.decoration! as BoxDecoration).color,
+        isNot((box.decoration as BoxDecoration).color),
       );
     }
   });

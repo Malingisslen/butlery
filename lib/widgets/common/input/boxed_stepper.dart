@@ -1,5 +1,6 @@
 /// Minus and plus as the recipe page's portion selector draws them: white
-/// buttons on a light green box, 48 dp targets (U-23).
+/// buttons on a light green box, 48 dp targets (U-23). In dark mode the white
+/// card and the box are the same colour, so the buttons take the page colour.
 library;
 
 import 'package:flutter/material.dart';
@@ -110,7 +111,9 @@ class _StepperButton extends StatelessWidget {
                     width: AppDimensions.minTouchTarget - AppDimensions.space8,
                     height: AppDimensions.minTouchTarget - AppDimensions.space8,
                     decoration: BoxDecoration(
-                      color: context.modeColors.surfaceCard,
+                      color: cs.brightness == Brightness.dark
+                          ? cs.surface
+                          : context.modeColors.surfaceCard,
                       borderRadius: radius,
                     ),
                     child: Center(
