@@ -2761,66 +2761,6 @@ service cloud.firestore {
       }
     }
 
-    // PINGS - nudges between friends, shown on a group's page (BUT-407)
-    // Path: /pings/{groupId}/pings/{pingId}
-    //
-    // The recipient must have the sender in THEIR friend list
-    // (`users/{to}/friends/{me}`), with no block either way. The rules do not check that either of them is in the
-    // group: groups live under their owner, and a ping does not name the owner.
-    //
-    // The 60 s stamp is the burst guard. The hourly cap counts stored pings, in
-    // `PingService` and in `onPingCreated`, which is why the sender cannot delete
-    // one, `createdAt` must be the server's time, and `pingSweeperTask` leaves
-    // expired pings for an hour.
-
-    match /pings/{groupId}/pings/{pingId} {
-      function pingIsBetweenFriends(to) {
-        return to is string
-          && to.size() > 0
-          && to != request.auth.uid
-          && exists(/databases/$(database)/documents/users/$(to)/friends/$(request.auth.uid))
-          && isNotBlockedBy(to)
-          && !exists(/databases/$(database)/documents/blocks/$(request.auth.uid + '_' + to));
-      }
-
-      function pingShapeOk(data) {
-        return data.keys().hasOnly([
-             'groupId', 'fromUserId', 'toUserId', 'type', 'message',
-             'createdAt', 'expiresAt', 'acknowledged'
-           ])
-          && data.groupId == groupId
-          && data.type in ['nudge', 'timerAlert', 'helpMe']
-          && (data.get('message', null) == null
-              // Mirrors the client's kPingMaxMessageLength.
-              || (data.message is string && data.message.size() <= 100))
-          && data.createdAt == request.time
-          && data.expiresAt is timestamp
-          && data.expiresAt > request.time
-          && data.expiresAt <= request.time + duration.value(1, 'h')
-          && data.acknowledged == false;
-      }
-
-      allow read: if isAuthenticated()
-        && (request.auth.uid == resource.data.fromUserId
-            || request.auth.uid == resource.data.toUserId);
-
-      allow create: if isAuthenticated() && isAgeCompliant()
-        && request.auth.uid == request.resource.data.fromUserId
-        && pingShapeOk(request.resource.data)
-        && pingIsBetweenFriends(request.resource.data.toUserId)
-        && rateLimitStamped('pings', 60, groupId + '/' + pingId);
-
-      // Only the recipient, and only to flip `acknowledged` to true.
-      allow update: if isAuthenticated()
-        && request.auth.uid == resource.data.toUserId
-        && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['acknowledged'])
-        && request.resource.data.acknowledged == true;
-
-      allow delete: if isAuthenticated()
-        && request.auth.uid == resource.data.toUserId;
-    }
-
     // SHOPPING PRESENCE - "Anna handlar nu" indicators (BUT-238)
     // Per-list presence for collaborative shopping. Same pattern as recipePresence.
 
@@ -4707,17 +4647,6 @@ service cloud.firestore {
     match /{path=**}/poll_votes/{voterId} {
       allow read: if isAuthenticated()
         && resource.data.voterId == request.auth.uid;
-    }
-
-    // The sender's hourly count in `PingService` runs across all groups, so it
-    // needs a collection-group read. Delete is the recipient's, as in the direct
-    // rule above: a sender's delete would reset that count.
-    match /{path=**}/pings/{pingId} {
-      allow read: if isAuthenticated()
-        && (resource.data.fromUserId == request.auth.uid
-            || resource.data.toUserId == request.auth.uid);
-      allow delete: if isAuthenticated()
-        && resource.data.toUserId == request.auth.uid;
     }
 
     // CONTENT REPORTS - User-submitted reports

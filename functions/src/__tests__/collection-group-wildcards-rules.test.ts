@@ -16,8 +16,6 @@
  *   {path=**}/likes/{likeId}        → allow read  if resource.data.userId == auth.uid (BUT-2114)
  *   {path=**}/votes/{voteId}        → allow read  if resource.data.userId == auth.uid (BUT-2118)
  *   {path=**}/poll_votes/{voterId}  → allow read  if resource.data.voterId == auth.uid (BUT-2413)
- *   {path=**}/pings/{pingId}        → allow read  if resource.data.fromUserId == auth.uid
- *                                                          || resource.data.toUserId == auth.uid
  *
  * Each wildcard is exercised on a NOVEL parent path so that ONLY the catch-all
  * can match — the same isolation trick the members suite uses. That makes the
@@ -535,48 +533,6 @@ test("likes: get of an ABSENT own comment like is still allowed (nested rule)", 
   });
   const ctx = env.authenticatedContext(OWNER);
   await assertSucceeds(ctx.firestore().doc(p).get());
-});
-
-// ── pings: gate is fromUserId == uid OR toUserId == uid (read) ──
-
-test("pings: sender (fromUserId) reads their own row", async () => {
-  await seed(`cg_wild/p1/pings/x`, { fromUserId: OWNER, toUserId: OTHER });
-  const ctx = env.authenticatedContext(OWNER);
-  await assertSucceeds(ctx.firestore().doc(`cg_wild/p1/pings/x`).get());
-});
-
-test("pings: recipient (toUserId) reads a row addressed to them", async () => {
-  await seed(`cg_wild/p2/pings/x`, { fromUserId: OTHER, toUserId: OWNER });
-  const ctx = env.authenticatedContext(OWNER);
-  await assertSucceeds(ctx.firestore().doc(`cg_wild/p2/pings/x`).get());
-});
-
-test("pings: owner-fields-MISSING doc is denied", async () => {
-  await seed(`cg_wild/p3/pings/x`, { note: "no party fields" });
-  const ctx = env.authenticatedContext(OWNER);
-  await assertFails(ctx.firestore().doc(`cg_wild/p3/pings/x`).get());
-});
-
-test("pings: uninvolved user (neither party) is denied", async () => {
-  await seed(`cg_wild/p4/pings/x`, { fromUserId: OTHER, toUserId: ADMIN });
-  const ctx = env.authenticatedContext(OWNER);
-  await assertFails(ctx.firestore().doc(`cg_wild/p4/pings/x`).get());
-});
-
-test("pings: the recipient can DELETE a row, the sender cannot", async () => {
-  await seed(`cg_wild/p5/pings/x`, { fromUserId: OWNER, toUserId: OTHER });
-  await assertFails(
-    env.authenticatedContext(OWNER).firestore().doc(`cg_wild/p5/pings/x`).delete()
-  );
-  await assertSucceeds(
-    env.authenticatedContext(OTHER).firestore().doc(`cg_wild/p5/pings/x`).delete()
-  );
-});
-
-test("pings: an uninvolved user CANNOT delete a row", async () => {
-  await seed(`cg_wild/p6/pings/x`, { fromUserId: OTHER, toUserId: ADMIN });
-  const ctx = env.authenticatedContext(OWNER);
-  await assertFails(ctx.firestore().doc(`cg_wild/p6/pings/x`).delete());
 });
 
 async function run(): Promise<void> {

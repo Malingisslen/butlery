@@ -9181,3 +9181,8 @@ added a member: the minor-membership check reads them", and, in the villkor 13 e
 - **Phone id.** `user_fcm_tokens` rows were named by `Build.ID`, which phones of one model share. Android now keeps a
   random id in secure storage. When secure storage cannot be read the phone uses `Build.ID`: a new random id at every
   start would leave a row, and a push, each time.
+
+**2026-12-23 — the rules for pings are gone (BUT-2648).** SUPERSEDES "the rules block" among what still runs in the
+2026-12-22 BUT-2648 entry: `firestore.rules` has no block for `pings`, so a client can neither send, read, acknowledge
+nor delete one (`pings-rules.test.ts`). App 0.9.0+31 no longer asks for them; an older app gets a refusal.
+`onPingCreated`, `pingSweeperTask` and the erasure step stay until no ping is stored in production.

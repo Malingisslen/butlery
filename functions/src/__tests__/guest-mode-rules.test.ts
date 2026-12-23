@@ -384,7 +384,7 @@ guestPair("S4", "menus create", (uid, db) =>
 );
 
 // ====================================================================
-// GROUP PLANS, HOUSEHOLDS, REALTIME, PINGS
+// GROUP PLANS, HOUSEHOLDS, REALTIME
 // ====================================================================
 
 // H1: group_weekly_menu_plans create.
@@ -456,28 +456,6 @@ guestPair("H5", "realtime_menus create", (uid, db) =>
     participantIds: [uid],
     createdAt: new Date(),
   })
-);
-
-// H6: pings create.
-guestPair("H6", "pings create", (uid, db) =>
-  createStamped(
-    db,
-    uid,
-    "pings",
-    `pings/${uid}-grp/pings/${uid}-ping`,
-    {
-      groupId: `${uid}-grp`,
-      fromUserId: uid,
-      toUserId: `${uid}-to`,
-      type: "nudge",
-      message: null,
-      createdAt: serverTimestamp(),
-      expiresAt: new Date(Date.now() + 10 * 60 * 1000),
-      acknowledged: false,
-    },
-    `${uid}-grp/${uid}-ping`
-  ),
-  (uid) => seedDoc(`users/${uid}-to/friends/${uid}`, { friendId: uid })
 );
 
 // ====================================================================
