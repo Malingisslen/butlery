@@ -9150,7 +9150,7 @@ Default taken.
 - **Daily caps.** A chat message, a friend request, a recipe-share request and a recipe invitation are pushes somebody
   waits for an answer to. `priorityOfType` counts them in `personalCount`, with a cap of 50 a day that only stops a
   flood. The caps of 5 and 10 neither stop them nor count them. The kind comes from the push's `notificationType`, so a
-  push held for quiet hours is counted the same. Default taken, awaiting Malin's answer on the card.
+  push held for quiet hours is counted the same. RESOLVED 2026-12-23: Malin chose that they always arrive.
 - **Phone id.** `user_fcm_tokens` rows were named by `Build.ID`, which phones of one model share. Android now keeps a
   random id in secure storage. When secure storage cannot be read the phone uses `Build.ID`: a new random id at every
   start would leave a row, and a push, each time.
