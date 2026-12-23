@@ -221,16 +221,21 @@ class ShoppingItemManagementModule {
     List<UnifiedShoppingItem> items,
   ) async {
     final activeListId = getActiveListId();
-    if (activeListId == null) {
-      return false;
-    }
+    if (activeListId == null) return false;
+    return addItemsBatchTo(activeListId, items);
+  }
 
+  /// [addItemsBatchToActiveList] on [listId], whichever list is active.
+  Future<bool> addItemsBatchTo(
+    String listId,
+    List<UnifiedShoppingItem> items,
+  ) async {
     if (items.isEmpty) {
       return true;
     }
 
     try {
-      final listIndex = lists.indexWhere((list) => list.id == activeListId);
+      final listIndex = lists.indexWhere((list) => list.id == listId);
       if (listIndex == -1) return false;
 
       final existingItems = lists[listIndex].items;
@@ -297,7 +302,7 @@ class ShoppingItemManagementModule {
       try {
         for (final updated in itemsToUpdate) {
           await repository.updateItem(
-            activeListId,
+            listId,
             updated,
             before: preUpdateById[updated.id],
           );
@@ -306,7 +311,7 @@ class ShoppingItemManagementModule {
 
         // Add genuinely new items
         if (itemsToAdd.isNotEmpty) {
-          await repository.addItemsBatch(activeListId, itemsToAdd);
+          await repository.addItemsBatch(listId, itemsToAdd);
         }
       } catch (e) {
         // Roll back the merges that already committed to Firebase, restoring
@@ -317,7 +322,7 @@ class ShoppingItemManagementModule {
           if (original == null) continue;
           try {
             await repository.updateItem(
-              activeListId,
+              listId,
               original,
               before: committed,
             );
@@ -326,7 +331,7 @@ class ShoppingItemManagementModule {
           }
         }
         AppLogger.error(
-          'Failed to add batch to active list (rolled back '
+          'Failed to add batch to list (rolled back '
           '${committedUpdates.length} committed merges): $e',
         );
         return false;
@@ -337,7 +342,7 @@ class ShoppingItemManagementModule {
       // the index captured before them can point at a different list — which
       // would append these rows to the wrong list and, for a personal target,
       // feed that corrupted array into the next merge that IS persisted.
-      final targetIndex = lists.indexWhere((list) => list.id == activeListId);
+      final targetIndex = lists.indexWhere((list) => list.id == listId);
       if (targetIndex >= 0) {
         final currentItems = List<UnifiedShoppingItem>.from(
           lists[targetIndex].items,
@@ -375,13 +380,35 @@ class ShoppingItemManagementModule {
     int? priority,
   }) async {
     final activeListId = getActiveListId();
-    if (activeListId == null) {
-      return false;
-    }
+    if (activeListId == null) return false;
+    return updateItemIn(
+      activeListId,
+      itemId: itemId,
+      name: name,
+      quantity: quantity,
+      unit: unit,
+      category: category,
+      notes: notes,
+      estimatedPrice: estimatedPrice,
+      priority: priority,
+    );
+  }
 
+  /// [updateItemInActiveList] on [listId], whichever list is active.
+  Future<bool> updateItemIn(
+    String listId, {
+    required String itemId,
+    String? name,
+    double? quantity,
+    String? unit,
+    String? category,
+    String? notes,
+    double? estimatedPrice,
+    int? priority,
+  }) async {
     try {
       // Find the item in local state to get current values
-      final listIndex = lists.indexWhere((list) => list.id == activeListId);
+      final listIndex = lists.indexWhere((list) => list.id == listId);
       if (listIndex == -1) {
         return false;
       }
@@ -413,7 +440,7 @@ class ShoppingItemManagementModule {
 
       // Atomic update in Firebase
       await repository.updateItem(
-        activeListId,
+        listId,
         updatedItem,
         before: currentItem,
       );
@@ -421,7 +448,7 @@ class ShoppingItemManagementModule {
       // Update local state by ID, not by the indices captured before the await:
       // both the list index and the row index can have drifted, and a positional
       // write would then replace an unrelated row of an unrelated list.
-      final targetIndex = lists.indexWhere((list) => list.id == activeListId);
+      final targetIndex = lists.indexWhere((list) => list.id == listId);
       if (targetIndex >= 0) {
         final updatedItems = List<UnifiedShoppingItem>.from(
           lists[targetIndex].items,
@@ -596,6 +623,9 @@ class ShoppingItemManagementModule {
   ) => _bulk.restoreItemsTo(listId, items);
 
   Future<bool> uncheckAllItems() => _bulk.uncheckAllItems();
+
+  Future<bool> uncheckAllItemsIn(String listId) =>
+      _bulk.uncheckAllItemsIn(listId);
 
   Future<bool> addItemsFromRecipe({
     required String recipeId,

@@ -102,7 +102,9 @@ void main() {
   }
 
   void refusedWith(Object error) {
-    when(() => service.toggleItemBought(any())).thenAnswer((_) async => false);
+    when(
+      () => service.toggleItemBoughtIn(any(), any()),
+    ).thenAnswer((_) async => false);
     when(
       () => service.consumeMutationError(),
     ).thenReturn(shoppingFailureMessage(error, shared: true));
@@ -144,7 +146,7 @@ void main() {
     await tick(tester);
 
     expectOnlyMessage(tester, _sv.shoppingNoEditPermissionShared);
-    verifyNever(() => service.toggleItemBought(any()));
+    verifyNever(() => service.toggleItemBoughtIn(any(), any()));
   });
 
   testWidgets('a list removed under the shopper says the list is gone', (

@@ -51,15 +51,23 @@ class ShoppingStoreBar extends StatelessWidget {
 class StorePickerSheet extends StatelessWidget {
   final UnifiedShoppingViewModel viewModel;
 
-  const StorePickerSheet({super.key, required this.viewModel});
+  /// The list the store is picked for, held while the sheet is open.
+  final String? listId;
+
+  const StorePickerSheet({
+    super.key,
+    required this.viewModel,
+    required this.listId,
+  });
 
   static Future<void> show(
     BuildContext context,
     UnifiedShoppingViewModel viewModel,
   ) {
+    final listId = viewModel.activeList?.id;
     return showButlerySheet<void>(
       context: context,
-      builder: (_) => StorePickerSheet(viewModel: viewModel),
+      builder: (_) => StorePickerSheet(viewModel: viewModel, listId: listId),
     );
   }
 
@@ -82,7 +90,7 @@ class StorePickerSheet extends StatelessWidget {
       required: true,
     );
     if (name == null || name.trim().isEmpty) return;
-    await viewModel.addStoreAndSelect(name);
+    await viewModel.addStoreAndSelect(name, listId: listId);
     navigator.pop();
   }
 
@@ -103,7 +111,7 @@ class StorePickerSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final active = viewModel.activeStore;
+    final active = viewModel.storeFor(listId);
     return SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -127,7 +135,7 @@ class StorePickerSheet extends StatelessWidget {
                         showCheck: true,
                         onTap: () async {
                           final navigator = Navigator.of(context);
-                          await viewModel.selectStore(store.id);
+                          await viewModel.selectStore(store.id, listId: listId);
                           navigator.pop();
                         },
                         trailing: AppIconButton(
@@ -144,7 +152,7 @@ class StorePickerSheet extends StatelessWidget {
                       showCheck: true,
                       onTap: () async {
                         final navigator = Navigator.of(context);
-                        await viewModel.selectStore(null);
+                        await viewModel.selectStore(null, listId: listId);
                         navigator.pop();
                       },
                     ),

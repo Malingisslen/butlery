@@ -16,11 +16,11 @@
 ///     `@visibleForTesting setError` seam (BUT-1065).
 /// 4.  `addItemToActiveList` returns `false` when no active list set, without
 ///     mutating local state.
-/// 5.  `addItemsBatch` empty list short-circuits to true and skips repo.
-/// 6.  `addItemsBatch` merges duplicate (name+unit, case/whitespace
+/// 5.  `addItemsBatchTo` empty list short-circuits to true and skips repo.
+/// 6.  `addItemsBatchTo` merges duplicate (name+unit, case/whitespace
 ///     insensitive) by summing amounts — BUT-flag candidate: this proves the
 ///     dedup contract that real grocery flows depend on.
-/// 7.  `addItemsBatch` treats different units as different items (no merge).
+/// 7.  `addItemsBatchTo` treats different units as different items (no merge).
 /// 8.  `toggleItemBought` applies optimistic update AND keeps it when repo
 ///     succeeds (two notifyListeners: optimistic + nothing on success path).
 /// 9.  `toggleItemBought` rolls back local state when repo throws.
@@ -730,7 +730,7 @@ void main() {
     });
   });
 
-  group('addItemsBatch', () {
+  group('addItemsBatchTo', () {
     /// Proves: an empty batch is a no-op success — no repo call, no false
     /// "nothing was added". This is the boundary that prevents an
     /// "addItemsFromRecipe with empty ingredients" flow from looking failed.
@@ -752,7 +752,7 @@ void main() {
       expect(personalId, isNotNull);
       await service.setActiveList(personalId!);
 
-      final ok = await service.addItemsBatch(const []);
+      final ok = await service.addItemsBatchTo(personalId, const []);
       expect(ok, isTrue);
       expect(fakeRepo.batchedItems, isEmpty);
       expect(fakeRepo.updatedItems, isEmpty);
@@ -767,7 +767,7 @@ void main() {
       final listId = await service.createPersonalList('L');
       await service.setActiveList(listId!);
 
-      final ok = await service.addItemsBatch([
+      final ok = await service.addItemsBatchTo(listId, [
         UnifiedShoppingItem(name: 'Mjölk', amount: 1),
         UnifiedShoppingItem(name: 'Ägg', amount: 6),
       ], source: 'recipe');
@@ -789,7 +789,7 @@ void main() {
       final listId = await service.createPersonalList('L');
       await service.setActiveList(listId!);
 
-      await service.addItemsBatch([
+      await service.addItemsBatchTo(listId, [
         UnifiedShoppingItem(name: 'Mjölk', amount: 1),
       ]);
       await Future<void>.delayed(Duration.zero);
@@ -804,7 +804,7 @@ void main() {
       await service.setActiveList(listId!);
       fakeRepo.throwOnAddItemsBatch = Exception('boom');
 
-      final ok = await service.addItemsBatch([
+      final ok = await service.addItemsBatchTo(listId, [
         UnifiedShoppingItem(name: 'Mjölk', amount: 1),
       ], source: 'recipe');
       await Future<void>.delayed(Duration.zero);
@@ -835,7 +835,7 @@ void main() {
         amount: 2,
         unit: 'DL',
       );
-      final ok = await service.addItemsBatch([dup]);
+      final ok = await service.addItemsBatchTo(listId, [dup]);
       expect(ok, isTrue);
 
       // The merge should NOT have called addItemsBatch (nothing new to add)
@@ -870,7 +870,7 @@ void main() {
         amount: 5,
         unit: 'ml',
       );
-      final ok = await service.addItemsBatch([differentUnit]);
+      final ok = await service.addItemsBatchTo(listId, [differentUnit]);
       expect(ok, isTrue);
 
       expect(fakeRepo.batchedItems, hasLength(1));

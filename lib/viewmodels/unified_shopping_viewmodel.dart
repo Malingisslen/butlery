@@ -45,7 +45,7 @@ import 'package:butlery/core/utils/log_sanitizer.dart';
 /// A check-off that put something in the pantry (H-39).
 typedef PantryAdded = ({
   String itemId,
-  String? listId,
+  String listId,
   bool household,
   PantryCheckoffReceipt receipt,
 });
@@ -80,6 +80,10 @@ class UnifiedShoppingViewModel extends BaseViewModel {
 
   /// Currently active shopping list
   UnifiedShoppingList? get activeList => _shoppingService.activeList;
+
+  /// The list with [listId], open or not; null when it is gone.
+  UnifiedShoppingList? listById(String? listId) =>
+      lists.where((l) => l.id == listId).firstOrNull;
 
   /// Items in active shopping list
   List<UnifiedShoppingItem> get items => activeList?.items ?? [];
@@ -323,7 +327,7 @@ class UnifiedShoppingViewModel extends BaseViewModel {
 
   /// Adds bulk items to a specific shopping list using batch operations.
   ///
-  /// BUT-1681: [source] is REQUIRED, deliberately. `addItemsBatch` defaults to
+  /// BUT-1681: [source] is REQUIRED, deliberately. `addItemsBatchTo` defaults to
   /// `manual`, and this method's only live caller is the weekly-menu
   /// "add to an existing list" button — so a defaulted call here would tag
   /// 100% of menu adds as manual and make the funnel confidently wrong rather
@@ -334,8 +338,18 @@ class UnifiedShoppingViewModel extends BaseViewModel {
     required String source,
   }) async {
     await setActiveList(listId);
-    return await _shoppingService.addItemsBatch(items, source: source);
+    return await _shoppingService.addItemsBatchTo(
+      listId,
+      items,
+      source: source,
+    );
   }
+
+  // The row actions below take the list they act on. A caller that waits
+  // between the tap and the action (a sheet, a dialog, Ångra) passes the list
+  // the user was looking at: the open list may have changed meanwhile, by the
+  // user or by itself (the household list opening, a shared list removed).
+  // Without a `listId` they act on the list that is open right now.
 
   /// Add item (original API)
   ///
@@ -385,23 +399,25 @@ class UnifiedShoppingViewModel extends BaseViewModel {
     double? estimatedPrice,
     int priority = 3,
     String source = 'manual',
+    String? listId,
   }) async {
     if (ValidationUtils.isNullOrWhitespace(name)) {
       return null;
     }
 
-    // Permission check before modifying list
+    final target = listId ?? activeList?.id;
     AppLogger.info(
-      'Starting addItem for "${name.trim()}" to list: ${activeList?.name}',
+      'Starting addItem for "${name.trim()}" to list: $target',
     );
 
-    if (!canEditActiveList) {
-      AppLogger.error('PERMISSION DENIED - User cannot edit active list');
+    if (target == null || !canEditList(target)) {
+      AppLogger.error('PERMISSION DENIED - User cannot edit list $target');
       return null;
     }
 
     try {
-      final id = await _shoppingService.addItemToActiveListWithId(
+      final id = await _shoppingService.addItemTo(
+        target,
         name: name.trim(),
         amount: amount,
         unit: unit,
@@ -413,12 +429,10 @@ class UnifiedShoppingViewModel extends BaseViewModel {
 
       if (id != null) {
         AppLogger.success('Successfully added item "${name.trim()}" to list');
-        if (activeList != null) {
-          _analytics?.shopping.logShoppingListItemAdded(
-            listId: activeList!.id,
-            source: source,
-          );
-        }
+        _analytics?.shopping.logShoppingListItemAdded(
+          listId: target,
+          source: source,
+        );
       } else {
         AppLogger.error('Failed to add item "${name.trim()}" to list');
       }
@@ -451,20 +465,20 @@ class UnifiedShoppingViewModel extends BaseViewModel {
     );
   }
 
-  Future<bool> toggleItemBought(String itemId) async {
-    if (!canEditActiveList) {
-      AppLogger.warning('PERMISSION DENIED: User cannot edit active list');
+  Future<bool> toggleItemBought(String itemId, {String? listId}) async {
+    final list = listId == null ? activeList : listById(listId);
+    if (list == null || !canEditList(list.id)) {
+      AppLogger.warning('PERMISSION DENIED: User cannot edit the list');
       // BUT-1696's headline case, and the one the ticket is named for: a
       // view-only member taps a checkbox on a shared list. The tap never
       // reaches the service, so without reporting here the view falls back to
       // the cause-free "Kunde inte uppdatera X" — a checkbox that un-ticks
       // itself and says nothing about why.
       //
-      // `canEditActiveList` is false for three different reasons, so the
-      // sentence has to follow the actual one: no active list is not a
-      // permission problem, and saying it is would be the same kind of
-      // invented cause the ticket exists to remove.
-      final list = activeList;
+      // The refusal has more than one reason, so the sentence has to follow
+      // the actual one: a missing list is not a permission problem, and saying
+      // it is would be the same kind of invented cause the ticket exists to
+      // remove.
       _shoppingService.reportMutationFailure(
         list == null
             ? AppLocale.current.shoppingListNotFound
@@ -478,31 +492,34 @@ class UnifiedShoppingViewModel extends BaseViewModel {
     // Capture the pre-toggle bought-state HERE (the layer that has it) so the
     // pantry policy seam can be fed a faithful wasBought without the low-level
     // module having to grow service/userId dependencies (BUT-1306).
-    final tickedItem = items.where((i) => i.id == itemId).firstOrNull;
+    final tickedItem = list.items.where((i) => i.id == itemId).firstOrNull;
     final wasBought = tickedItem?.bought;
 
-    final result = await _shoppingService.toggleItemBought(itemId);
-    if (result && activeList != null) {
+    final result = await _shoppingService.toggleItemBoughtIn(list.id, itemId);
+    // Read again by id: another list may be open by now, and the pantry still
+    // has to be filled for this tick.
+    final after = listById(list.id);
+    if (result && after != null) {
       // BUT-1670: this is a TOGGLE — it fires on unchecking too. Logging
       // "item checked" for an uncheck inflated the checkoff metric and made
       // the funnel unreadable, so only a genuine false→true transition counts.
       if (wasBought == false) {
-        final checkedCount = activeList!.items.where((i) => i.bought).length;
+        final checkedCount = after.items.where((i) => i.bought).length;
         _analytics?.shopping.logShoppingListItemChecked(
-          listId: activeList!.id,
+          listId: after.id,
           itemCount: checkedCount,
         );
 
-        if (allItemsBought && activeList!.items.isNotEmpty) {
+        if (after.allItemsBought && after.items.isNotEmpty) {
           _analytics?.shopping.logShoppingListCompleted(
-            listId: activeList!.id,
-            itemCount: activeList!.items.length,
+            listId: after.id,
+            itemCount: after.items.length,
           );
         }
       }
 
       if (wasBought == false && tickedItem != null) {
-        _learnFromTick(tickedItem.category);
+        _learnFromTick(after.id, tickedItem.category);
       }
 
       // BUT-1306: live wiring of the checkoff → pantry policy seam. The service
@@ -510,15 +527,12 @@ class UnifiedShoppingViewModel extends BaseViewModel {
       // preference, so an unconditional call here is correct (and a no-op when
       // un-checking or when the preference is off).
       if (wasBought != null) {
-        final toggled = activeList!.items
-            .where((i) => i.id == itemId)
-            .firstOrNull;
+        final toggled = after.items.where((i) => i.id == itemId).firstOrNull;
         final userId = currentUserId;
         // Del 4: a household tick another member's phone made first does
         // not fill the pantry again (`householdTickCounted`).
         final counted =
-            activeList?.isHousehold != true ||
-            _shoppingService.householdTickCounted(itemId);
+            !after.isHousehold || _shoppingService.householdTickCounted(itemId);
         if (toggled != null && userId != null && counted) {
           // Fire-and-forget so the tick never waits on the pantry.
           unawaited(
@@ -526,7 +540,7 @@ class UnifiedShoppingViewModel extends BaseViewModel {
               userId,
               toggled,
               wasBought: wasBought,
-              list: activeList,
+              list: after,
             ),
           );
         }
@@ -557,7 +571,7 @@ class UnifiedShoppingViewModel extends BaseViewModel {
     String userId,
     UnifiedShoppingItem item, {
     required bool wasBought,
-    required UnifiedShoppingList? list,
+    required UnifiedShoppingList list,
   }) async {
     try {
       final receipt = await _checkoffPantryService?.onItemCheckedOff(
@@ -568,8 +582,8 @@ class UnifiedShoppingViewModel extends BaseViewModel {
       if (receipt == null || isDisposed) return;
       _pantryAdded = (
         itemId: item.id,
-        listId: list?.id,
-        household: list?.isHousehold == true,
+        listId: list.id,
+        household: list.isHousehold,
         receipt: receipt,
       );
       notifyListeners();
@@ -586,70 +600,47 @@ class UnifiedShoppingViewModel extends BaseViewModel {
     }
   }
 
-  Future<bool> removeItem(String itemId) async {
-    if (!canEditActiveList) {
-      AppLogger.warning('PERMISSION DENIED: User cannot edit active list');
-      return false;
-    }
+  Future<bool> removeItem(String itemId, {String? listId}) =>
+      bulkRemoveItems([itemId], listId: listId);
 
-    return await _shoppingService.removeItemFromActiveList(itemId);
-  }
-
-  /// Restore a deleted item to the active list
-  Future<bool> restoreItem(UnifiedShoppingItem item) async {
-    return await _shoppingService.addItemToActiveList(
-      name: item.name,
-      amount: item.amount,
-      unit: item.unit,
-      category: item.category,
-      note: item.note,
-      priority: item.priority,
-    );
-  }
-
-  /// BUT-2140: puts a row removed in the last 30 days back on the active list.
-  Future<bool> restoreRemovedRow(ShoppingRowSnapshot entry) async {
-    final listId = activeList?.id;
-    if (listId == null || !canEditActiveList) return false;
+  /// BUT-2140: puts a row removed in the last 30 days back on [listId].
+  Future<bool> restoreRemovedRow(
+    String listId,
+    ShoppingRowSnapshot entry,
+  ) async {
+    if (!canEditList(listId)) return false;
     return _shoppingService.restoreRemovedRow(listId, entry);
   }
 
-  /// BUT-2140: swaps a row on the active list back to its earlier version.
-  /// Swapping twice is the undo.
-  Future<bool> restoreChangedRow(String itemId) async {
-    final listId = activeList?.id;
-    if (listId == null || !canEditActiveList) return false;
+  /// BUT-2140: swaps a row on [listId] back to its earlier version. Swapping
+  /// twice is the undo.
+  Future<bool> restoreChangedRow(String listId, String itemId) async {
+    if (!canEditList(listId)) return false;
     return _shoppingService.restoreChangedRow(listId, itemId);
   }
 
-  /// BUT-948: bulk delete for multi-select. Removes every id sequentially;
-  /// returns true only if all succeeded so the caller can decide whether to
-  /// offer undo. Class-1 reversible (like single delete) — [restoreItems] undoes.
-  Future<bool> bulkRemoveItems(Iterable<String> itemIds) async {
-    if (!canEditActiveList) {
-      AppLogger.warning('PERMISSION DENIED: User cannot edit active list');
+  /// BUT-948: removes every row in [itemIds] in one write; all of them go or
+  /// none does. Class-1 reversible: [restoreItems] undoes.
+  Future<bool> bulkRemoveItems(
+    Iterable<String> itemIds, {
+    String? listId,
+  }) async {
+    final target = listId ?? activeList?.id;
+    if (target == null || !canEditList(target)) {
+      AppLogger.warning('PERMISSION DENIED: User cannot edit the list');
       return false;
     }
-    var allOk = true;
-    for (final id in itemIds) {
-      final ok = await removeItem(id);
-      if (!ok) allOk = false;
-    }
-    return allOk;
+    return _shoppingService.removeItemsFrom(target, itemIds.toList());
   }
 
-  /// BUT-948: bulk undo counterpart — re-adds each removed item (mirrors
-  /// [restoreItem]). Returns true only if every restore succeeded.
-  Future<bool> restoreItems(List<UnifiedShoppingItem> items) async {
-    var allOk = true;
-    for (final item in items) {
-      final ok = await restoreItem(item);
-      if (!ok) allOk = false;
-    }
-    return allOk;
-  }
+  /// Ångra for [removeItem] and [bulkRemoveItems]: [items] come back on
+  /// [listId], the list they were removed from, as they were.
+  Future<bool> restoreItems(
+    String listId,
+    List<UnifiedShoppingItem> items,
+  ) => _shoppingService.restoreItemsTo(listId, items);
 
-  /// Update an existing item in the active list
+  /// Update an existing item
   Future<bool> updateItem({
     required String itemId,
     String? name,
@@ -659,13 +650,16 @@ class UnifiedShoppingViewModel extends BaseViewModel {
     String? notes,
     double? estimatedPrice,
     int? priority,
+    String? listId,
   }) async {
-    if (!canEditActiveList) {
-      AppLogger.warning('PERMISSION DENIED: User cannot edit active list');
+    final target = listId ?? activeList?.id;
+    if (target == null || !canEditList(target)) {
+      AppLogger.warning('PERMISSION DENIED: User cannot edit the list');
       return false;
     }
 
-    return await _shoppingService.updateItemInActiveList(
+    return await _shoppingService.updateItemIn(
+      target,
       itemId: itemId,
       name: name,
       quantity: quantity,
@@ -682,25 +676,35 @@ class UnifiedShoppingViewModel extends BaseViewModel {
     return await removeItem(itemId);
   }
 
-  Future<bool> clearBoughtItems() async {
+  Future<bool> clearBoughtItems({String? listId}) async {
     _orderLearner.endVisit();
-    return await _shoppingService.clearBoughtItems();
+    final target = listId ?? activeList?.id;
+    if (target == null) return _failNoList();
+    return await _shoppingService.clearBoughtItemsIn(target);
   }
 
-  Future<bool> uncheckAllItems() async {
+  Future<bool> uncheckAllItems({String? listId}) async {
     _orderLearner.endVisit();
-    return await _shoppingService.uncheckAllItems();
+    final target = listId ?? activeList?.id;
+    if (target == null) return _failNoList();
+    return await _shoppingService.uncheckAllItemsIn(target);
+  }
+
+  bool _failNoList() {
+    _shoppingService.reportMutationFailure(
+      AppLocale.current.shoppingListNotFound,
+    );
+    return false;
   }
 
   final StoreOrderLearner _orderLearner;
 
   /// Only a tick made here counts, and only with a store picked: a tick by
   /// someone else on a shared list never passes through this method.
-  void _learnFromTick(String category) {
+  void _learnFromTick(String listId, String category) {
     final userId = currentUserId;
-    final store = activeStore;
-    final listId = activeList?.id;
-    if (userId == null || store == null || listId == null) return;
+    final store = storeFor(listId);
+    if (userId == null || store == null) return;
     unawaited(
       _orderLearner
           .recordTick(
@@ -751,26 +755,34 @@ class UnifiedShoppingViewModel extends BaseViewModel {
   // ── Category management ──
 
   /// Effective category order for the active list
-  List<String> get categoryOrder {
-    return _shoppingService.categoryPreferences.getEffectiveCategoryOrder(
-      activeList?.id,
-    );
-  }
+  List<String> get categoryOrder => categoryOrderFor(activeList?.id);
+
+  /// Effective category order for [listId]
+  List<String> categoryOrderFor(String? listId) =>
+      _shoppingService.categoryPreferences.getEffectiveCategoryOrder(listId);
 
   /// The category the user once moved [itemName] to, or null.
   String? savedCategoryFor(String itemName) =>
       _shoppingService.categoryPreferences.getUserCategoryOverride(itemName);
 
   /// Move an item to a different category (updates item + saves user override)
-  Future<bool> moveItemToCategory(String itemId, String newCategory) async {
-    if (!canEditActiveList) return false;
+  Future<bool> moveItemToCategory(
+    String itemId,
+    String newCategory, {
+    String? listId,
+  }) async {
+    final target = listId ?? activeList?.id;
+    if (target == null || !canEditList(target)) return false;
 
-    final result = await _shoppingService.updateItemInActiveList(
+    final result = await _shoppingService.updateItemIn(
+      target,
       itemId: itemId,
       category: newCategory,
     );
     if (result) {
-      final item = items.where((i) => i.id == itemId).firstOrNull;
+      final item = listById(
+        target,
+      )?.items.where((i) => i.id == itemId).firstOrNull;
       if (item != null) {
         _shoppingService.categoryPreferences.setItemCategory(
           item.name,
@@ -785,24 +797,27 @@ class UnifiedShoppingViewModel extends BaseViewModel {
       _shoppingService.categoryPreferences.stores;
 
   /// The store picked for the active list, or null.
-  ShoppingStore? get activeStore =>
-      _shoppingService.categoryPreferences.activeStoreFor(activeList?.id);
+  ShoppingStore? get activeStore => storeFor(activeList?.id);
 
-  Future<void> selectStore(String? storeId) async {
-    if (activeList == null) return;
-    await _shoppingService.categoryPreferences.setActiveStore(
-      activeList!.id,
-      storeId,
-    );
+  /// The store picked for [listId], or null.
+  ShoppingStore? storeFor(String? listId) =>
+      _shoppingService.categoryPreferences.activeStoreFor(listId);
+
+  Future<void> selectStore(String? storeId, {String? listId}) async {
+    final target = listId ?? activeList?.id;
+    if (target == null) return;
+    await _shoppingService.categoryPreferences.setActiveStore(target, storeId);
     notifyListeners();
   }
 
-  /// Adds a store and picks it for the active list; false when refused.
-  Future<bool> addStoreAndSelect(String name) async {
+  /// Adds a store and picks it for [listId], or the active list; false when
+  /// refused.
+  Future<bool> addStoreAndSelect(String name, {String? listId}) async {
+    final target = listId ?? activeList?.id;
     final prefs = _shoppingService.categoryPreferences;
     final store = await prefs.addStore(name);
     if (store == null) return false;
-    await selectStore(store.id);
+    await selectStore(store.id, listId: target);
     return true;
   }
 
@@ -813,15 +828,16 @@ class UnifiedShoppingViewModel extends BaseViewModel {
     notifyListeners();
   }
 
-  /// Save category order for the active store, or the active list with none
-  Future<void> saveCategoryOrder(List<String> order) async {
-    if (activeList == null) return;
+  /// Save category order for the list's store, or for the list with none
+  Future<void> saveCategoryOrder(List<String> order, {String? listId}) async {
+    final target = listId ?? activeList?.id;
+    if (target == null) return;
     final prefs = _shoppingService.categoryPreferences;
-    final store = activeStore;
+    final store = storeFor(target);
     if (store != null) {
       await prefs.saveStoreCategoryOrder(store.id, order);
     } else {
-      await prefs.saveListCategoryOrder(activeList!.id, order);
+      await prefs.saveListCategoryOrder(target, order);
     }
     notifyListeners();
   }
@@ -832,15 +848,16 @@ class UnifiedShoppingViewModel extends BaseViewModel {
     notifyListeners();
   }
 
-  /// Clear the active store's order, or with no store the list's own order
-  Future<void> resetListCategoryOrder() async {
-    if (activeList == null) return;
+  /// Clear the list's store's order, or with no store the list's own order
+  Future<void> resetListCategoryOrder({String? listId}) async {
+    final target = listId ?? activeList?.id;
+    if (target == null) return;
     final prefs = _shoppingService.categoryPreferences;
-    final store = activeStore;
+    final store = storeFor(target);
     if (store != null) {
       await prefs.saveStoreCategoryOrder(store.id, const []);
     } else {
-      await prefs.resetListCategoryOrder(activeList!.id);
+      await prefs.resetListCategoryOrder(target);
     }
     notifyListeners();
   }
@@ -866,19 +883,23 @@ class UnifiedShoppingViewModel extends BaseViewModel {
       _itemOpsManager.searchItems(items, query);
 
   /// Check if the user can edit the active list
-  bool get canEditActiveList {
-    if (activeList == null || currentUserId == null) {
+  bool get canEditActiveList => canEditList(activeList?.id);
+
+  /// Check if the user can edit [listId]
+  bool canEditList(String? listId) {
+    if (listId == null || currentUserId == null) {
       AppLogger.warning(
-        'canEditActiveList - activeList: ${activeList?.name}, currentUserId: ${currentUserId.maskedUserId}',
+        'canEditList - list: $listId, currentUserId: ${currentUserId.maskedUserId}',
       );
       return false;
     }
 
-    final permissionService = ServiceLocator.get<PermissionService>();
-    final canEdit = permissionService.canEditShoppingList(activeList!.id);
+    final canEdit = ServiceLocator.get<PermissionService>().canEditShoppingList(
+      listId,
+    );
 
     AppLogger.info(
-      'Permission check - List: ${activeList!.name} (${activeList!.type}), User: ${currentUserId.maskedUserId}, CanEdit: $canEdit',
+      'Permission check - List: $listId, User: ${currentUserId.maskedUserId}, CanEdit: $canEdit',
     );
 
     return canEdit;
@@ -929,7 +950,7 @@ class UnifiedShoppingViewModel extends BaseViewModel {
 
   /// Ångra on "Lagt i skafferiet" (H-39): takes back what the check-off put
   /// in the pantry, then un-ticks the row if it is still ticked on the list
-  /// that is open. A refused or failed take-back leaves the tick, so the list
+  /// it was ticked on, open or not. A refused or failed take-back leaves the tick, so the list
   /// and the pantry still agree; someone else's change stands.
   Future<PantryUndoOutcome> undoPantryAdd(PantryAdded added) async {
     final userId = currentUserId;
@@ -944,10 +965,12 @@ class UnifiedShoppingViewModel extends BaseViewModel {
       return PantryUndoOutcome.failed;
     }
     if (isDisposed) return PantryUndoOutcome.done;
-    final list = activeList;
-    if (list == null || list.id != added.listId) return PantryUndoOutcome.done;
-    final row = list.items.where((i) => i.id == added.itemId).firstOrNull;
-    if (row != null && row.bought) await toggleItemBought(added.itemId);
+    final row = listById(
+      added.listId,
+    )?.items.where((i) => i.id == added.itemId).firstOrNull;
+    if (row != null && row.bought) {
+      await toggleItemBought(added.itemId, listId: added.listId);
+    }
     return PantryUndoOutcome.done;
   }
 

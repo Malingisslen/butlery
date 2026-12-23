@@ -104,7 +104,7 @@ void main() {
     when(() => service.householdTickCounted(any())).thenReturn(true);
     // The tick lands in the service's state, as the real one does, so the
     // view model sees the row as bought when Ångra comes.
-    when(() => service.toggleItemBought(any())).thenAnswer((_) async {
+    when(() => service.toggleItemBoughtIn(any(), any())).thenAnswer((_) async {
       bought = !bought;
       _seed(service, bought: bought, household: household);
       return true;

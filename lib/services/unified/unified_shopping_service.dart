@@ -746,42 +746,17 @@ class UnifiedShoppingService
     );
   }
 
-  /// [addItemToActiveList] that returns the new row's id, or null when
-  /// nothing was added. The id is what an undo after the add removes
-  Future<String?> addItemToActiveListWithId({
-    required String name,
-    double? amount,
-    String? unit,
-    String? category,
-    String? note,
-    double? estimatedPrice,
-    int? priority,
-    String? recipeId,
-    String? recipeName,
-  }) async {
-    return await _itemManagement.addItemToActiveListWithId(
-      name: name,
-      amount: amount,
-      unit: unit,
-      category: category,
-      note: note,
-      estimatedPrice: estimatedPrice,
-      priority: priority,
-      recipeId: recipeId,
-      recipeName: recipeName,
-    );
-  }
-
   Future<bool> toggleItemBought(String itemId) async {
     _beginMutation();
     return await _itemManagement.toggleItemBought(itemId);
   }
 
-  // Row operations on a list named by the caller. The shared list view opens
-  // from links and notifications without being the active list, so it acts
-  // through these and never changes which list the user has open.
+  // Row operations on a list named by the caller, which never change which
+  // list the user has open. A view acts through these: the active list can
+  // change between the tap and the write, and before an Ångra.
 
-  /// [addItemToActiveListWithId] on [listId].
+  /// [addItemToActiveList] on [listId]. Returns the new row's id, which is what
+  /// an undo after the add removes, or null when nothing was added.
   Future<String?> addItemTo(
     String listId, {
     required String name,
@@ -789,6 +764,8 @@ class UnifiedShoppingService
     String? unit,
     String? category,
     String? note,
+    double? estimatedPrice,
+    int? priority,
   }) {
     _beginMutation();
     return _itemManagement.addItemToList(
@@ -798,6 +775,8 @@ class UnifiedShoppingService
       unit: unit,
       category: category,
       note: note,
+      estimatedPrice: estimatedPrice,
+      priority: priority,
     );
   }
 
@@ -807,10 +786,42 @@ class UnifiedShoppingService
     return _itemManagement.toggleItemBoughtIn(listId, itemId);
   }
 
+  /// Edits row [itemId] on [listId]; a field left out keeps its value.
+  Future<bool> updateItemIn(
+    String listId, {
+    required String itemId,
+    String? name,
+    double? quantity,
+    String? unit,
+    String? category,
+    String? notes,
+    double? estimatedPrice,
+    int? priority,
+  }) {
+    _beginMutation();
+    return _itemManagement.updateItemIn(
+      listId,
+      itemId: itemId,
+      name: name,
+      quantity: quantity,
+      unit: unit,
+      category: category,
+      notes: notes,
+      estimatedPrice: estimatedPrice,
+      priority: priority,
+    );
+  }
+
   /// [clearBoughtItems] on [listId].
   Future<bool> clearBoughtItemsIn(String listId) {
     _beginMutation();
     return _itemManagement.clearCompletedItemsIn(listId);
+  }
+
+  /// [uncheckAllItems] on [listId].
+  Future<bool> uncheckAllItemsIn(String listId) {
+    _beginMutation();
+    return _itemManagement.uncheckAllItemsIn(listId);
   }
 
   /// Removes the rows [itemIds] names from [listId].
@@ -880,28 +891,6 @@ class UnifiedShoppingService
     return _restore.restoreChangedRow(listId, itemId);
   }
 
-  Future<bool> updateItemInActiveList({
-    required String itemId,
-    String? name,
-    double? quantity,
-    String? unit,
-    String? category,
-    String? notes,
-    double? estimatedPrice,
-    int? priority,
-  }) async {
-    return await _itemManagement.updateItemInActiveList(
-      itemId: itemId,
-      name: name,
-      quantity: quantity,
-      unit: unit,
-      category: category,
-      notes: notes,
-      estimatedPrice: estimatedPrice,
-      priority: priority,
-    );
-  }
-
   Future<bool> clearCompletedItems() async {
     return await _itemManagement.clearCompletedItems();
   }
@@ -929,20 +918,22 @@ class UnifiedShoppingService
     );
   }
 
-  /// Add multiple items to active list using high-performance batch operations.
+  /// Adds [items] to [listId] in one batch; a row the list already has gets
+  /// the amounts summed.
   ///
   /// BUT-1681: this is the path "lägg till receptets ingredienser" actually
   /// takes, so the analytics tag lives here. ONE event carrying [source] and the row count,
   /// not one per row: a recipe adds 8–20 lines and the funnel question is
   /// "where did this list come from", which a count answers as well as N
   /// events would, at 1/Nth the cost.
-  Future<bool> addItemsBatch(
+  Future<bool> addItemsBatchTo(
+    String listId,
     List<UnifiedShoppingItem> items, {
     String source = 'manual',
   }) async {
-    final listId = _activeListId;
-    final added = await _itemManagement.addItemsBatchToActiveList(items);
-    if (added && items.isNotEmpty && listId != null) {
+    _beginMutation();
+    final added = await _itemManagement.addItemsBatchTo(listId, items);
+    if (added && items.isNotEmpty) {
       _getAnalyticsService?.call()?.shopping.logShoppingListItemAdded(
         listId: listId,
         source: source,

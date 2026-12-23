@@ -72,6 +72,48 @@ void main() {
   Future<Map<String, dynamic>?> stored(String id) async =>
       (await rows().doc(id).get()).data();
 
+  group('addBatch', () {
+    test('Ångra on a row others ticked and edited keeps the tick and names '
+        'nobody but the writer, as the rules demand of a new row', () async {
+      final others = UnifiedShoppingItem.fromFirestore({
+        ..._item(
+          'milk',
+          bought: true,
+          addedBy: _b,
+          purchasedBy: _b,
+          purchasedAt: DateTime.utc(2026, 12, 16, 9),
+        ).toFirestore(),
+        'purchasedByDisplayName': 'Bo',
+        'lastModifiedByUserId': _b,
+        'lastModifiedByDisplayName': 'Bo',
+      });
+
+      await repoFor(_a).addBatch([others]);
+
+      final row = (await stored('milk'))!;
+      expect(row['bought'], isTrue);
+      expect(row['purchasedAt'], isNotNull);
+      expect(row['addedByUserId'], _a);
+      expect(row['purchasedByUserId'], isNull);
+      expect(row['purchasedByDisplayName'], isNull);
+      expect(row['lastModifiedByUserId'], isNull);
+      expect(row['lastModifiedByDisplayName'], isNull);
+    });
+
+    test('a row the writer ticked keeps them as its buyer', () async {
+      await repoFor(_a).addBatch([
+        _item(
+          'milk',
+          bought: true,
+          purchasedBy: _a,
+          purchasedAt: DateTime.utc(2026, 12, 16, 9),
+        ),
+      ]);
+
+      expect((await stored('milk'))!['purchasedByUserId'], _a);
+    });
+  });
+
   group('watch', () {
     test('merges the unticked rows with rows ticked inside the window and '
         'leaves out older ticked rows', () async {

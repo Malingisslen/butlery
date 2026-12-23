@@ -170,8 +170,12 @@ class ShoppingBulkItemModule {
   Future<bool> uncheckAllItems() async {
     final activeListId = getActiveListId();
     if (activeListId == null) return failListMissing();
+    return uncheckAllItemsIn(activeListId);
+  }
 
-    final listIndex = lists.indexWhere((list) => list.id == activeListId);
+  /// [uncheckAllItems] on [listId], whichever list is active.
+  Future<bool> uncheckAllItemsIn(String listId) async {
+    final listIndex = lists.indexWhere((list) => list.id == listId);
     if (listIndex == -1) return failListMissing();
 
     final checkedItems = lists[listIndex].items
@@ -199,19 +203,19 @@ class ShoppingBulkItemModule {
     // unchecks inside a single transaction instead.
     try {
       await repository.updateItemsBatch(
-        activeListId,
+        listId,
         checkedItems.map((item) => item.copyWith(bought: false)).toList(),
       );
       return true;
     } catch (e) {
       // Rollback on failure, through a FRESH index — see [_reindex].
-      final rollbackIndex = _reindex(activeListId);
+      final rollbackIndex = _reindex(listId);
       if (rollbackIndex != null) {
         lists[rollbackIndex] = lists[rollbackIndex].copyWith(
           items: originalItems,
         );
       }
-      report(e, activeListId);
+      report(e, listId);
       notifyListeners();
       AppLogger.error('Failed to uncheck all items: $e');
       return false;

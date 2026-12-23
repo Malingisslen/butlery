@@ -192,7 +192,8 @@ class RecipeShoppingHandler {
         return;
       }
 
-      final success = await shoppingService.addItemsBatch(
+      final success = await shoppingService.addItemsBatchTo(
+        targetListId,
         shoppingItems,
         source: 'recipe',
       );

@@ -62,7 +62,7 @@ void main() {
     when(() => service.activeListId).thenReturn(weekList.id);
     when(() => service.setActiveList(any())).thenAnswer((_) async => true);
     when(
-      () => service.addItemsBatch(any(), source: any(named: 'source')),
+      () => service.addItemsBatchTo(any(), any(), source: any(named: 'source')),
     ).thenAnswer((_) async => true);
     TestServiceLocator.registerMock<UnifiedShoppingService>(service);
     production.ServiceLocator.initialize(DIContainer());
@@ -120,9 +120,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  List<UnifiedShoppingItem> addedItems() =>
+  List<UnifiedShoppingItem> addedItems(String listId) =>
       verify(
-            () => service.addItemsBatch(captureAny(), source: 'recipe'),
+            () => service.addItemsBatchTo(
+              listId,
+              captureAny(),
+              source: 'recipe',
+            ),
           ).captured.single
           as List<UnifiedShoppingItem>;
 
@@ -140,7 +144,7 @@ void main() {
       await confirm(tester);
 
       verify(() => service.setActiveList('week-1')).called(1);
-      final added = addedItems();
+      final added = addedItems('week-1');
       expect(added, hasLength(3));
       verifyNever(() => service.createPersonalList(any()));
       expect(find.text('3 varor tillagda i ”Veckan”'), findsOneWidget);
@@ -168,7 +172,7 @@ void main() {
       () => service.createPersonalList('Köttbullar – Ingredienser'),
     ).called(1);
     verify(() => service.setActiveList('created-1')).called(1);
-    expect(addedItems(), hasLength(3));
+    expect(addedItems('created-1'), hasLength(3));
     expect(
       find.text('3 varor tillagda i ”Köttbullar – Ingredienser”'),
       findsOneWidget,
@@ -186,7 +190,7 @@ void main() {
     await confirm(tester);
 
     verifyNever(
-      () => service.addItemsBatch(any(), source: any(named: 'source')),
+      () => service.addItemsBatchTo(any(), any(), source: any(named: 'source')),
     );
     expect(
       find.textContaining('Kunde inte skapa eller välja inköpslista'),
@@ -205,7 +209,7 @@ void main() {
     verifyNever(() => service.createPersonalList(any()));
     verifyNever(() => service.setActiveList(any()));
     verifyNever(
-      () => service.addItemsBatch(any(), source: any(named: 'source')),
+      () => service.addItemsBatchTo(any(), any(), source: any(named: 'source')),
     );
     expect(find.byType(SnackBar), findsNothing);
   });
@@ -213,7 +217,7 @@ void main() {
   testWidgets('a refused batch add shows the failure, not the success '
       'snackbar', (tester) async {
     when(
-      () => service.addItemsBatch(any(), source: any(named: 'source')),
+      () => service.addItemsBatchTo(any(), any(), source: any(named: 'source')),
     ).thenAnswer((_) async => false);
 
     await press(tester);
@@ -230,7 +234,7 @@ void main() {
   testWidgets('a permission error thrown by the add is reported as missing '
       'permission on the shared list', (tester) async {
     when(
-      () => service.addItemsBatch(any(), source: any(named: 'source')),
+      () => service.addItemsBatchTo(any(), any(), source: any(named: 'source')),
     ).thenThrow(PermissionDeniedException('nope'));
 
     await press(tester);
@@ -264,7 +268,7 @@ void main() {
     await confirm(tester);
 
     verifyNever(
-      () => service.addItemsBatch(any(), source: any(named: 'source')),
+      () => service.addItemsBatchTo(any(), any(), source: any(named: 'source')),
     );
     expect(
       find.text('Du har inte behörighet att redigera denna inköpslista'),
@@ -295,7 +299,7 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.textContaining('Allt finns hemma'), findsOneWidget);
     verifyNever(
-      () => service.addItemsBatch(any(), source: any(named: 'source')),
+      () => service.addItemsBatchTo(any(), any(), source: any(named: 'source')),
     );
   });
 
@@ -314,7 +318,7 @@ void main() {
       findsOneWidget,
     );
     verifyNever(
-      () => service.addItemsBatch(any(), source: any(named: 'source')),
+      () => service.addItemsBatchTo(any(), any(), source: any(named: 'source')),
     );
   });
 }

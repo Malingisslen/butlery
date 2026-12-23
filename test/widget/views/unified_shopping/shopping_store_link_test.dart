@@ -15,7 +15,10 @@ import 'package:butlery/views/unified_shopping/widgets/store_bar.dart';
 
 class _MockVm extends Mock implements UnifiedShoppingViewModel {}
 
-class _FakeList extends Fake implements UnifiedShoppingList {}
+class _FakeList extends Fake implements UnifiedShoppingList {
+  @override
+  String get id => 'list';
+}
 
 void main() {
   late _MockVm vm;

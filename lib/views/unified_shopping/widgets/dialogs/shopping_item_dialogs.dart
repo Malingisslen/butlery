@@ -21,6 +21,7 @@ import 'package:butlery/core/utils/swedish_decimal_input.dart';
 import 'package:butlery/core/utils/validation_utils.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/utils/captured_snackbars.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 
@@ -49,6 +50,8 @@ class ShoppingItemDialogs {
     UnifiedShoppingViewModel viewModel,
     Function(String) onError,
   ) async {
+    // The list the sheet was opened over; another can be open when it closes.
+    final listId = viewModel.activeList?.id;
     final result = await showAddItemSheet(
       context,
       userId: viewModel.currentUserId,
@@ -66,6 +69,7 @@ class ShoppingItemDialogs {
           note: result.note,
           estimatedPrice: result.estimatedPrice,
           priority: result.priority,
+          listId: listId,
         );
 
         if (context.mounted) {
@@ -74,10 +78,16 @@ class ShoppingItemDialogs {
             // (content-style-guide.md:96). Ångra
             // removes the row by the id the service returned, so it takes
             // away exactly this row, on a personal list and a shared one.
+            final notices = CapturedSnackBars.capture(context);
+            final failure = context.l10n.shoppingItemRemoveError(result.name);
             SnackBarUtils.showUndo(
               context,
               context.l10n.shoppingItemAdded(result.name),
-              onUndo: () => unawaited(viewModel.removeItem(id)),
+              onUndo: () => unawaited(
+                viewModel.removeItem(id, listId: listId).then((ok) {
+                  if (!ok) notices.showFailure(what: failure);
+                }),
+              ),
             );
           } else {
             onError(context.l10n.shoppingCouldNotAddItem(result.name));
@@ -132,6 +142,7 @@ class ShoppingItemDialogs {
     UnifiedShoppingViewModel viewModel,
     Function(String) onError,
   ) async {
+    final listId = viewModel.activeList?.id;
     final result = await showButleryDialog<UnifiedShoppingItem>(
       context: context,
       builder: (context) => _EditItemDialog(item: item, viewModel: viewModel),
@@ -146,7 +157,7 @@ class ShoppingItemDialogs {
           unit: result.unit,
           category: result.category,
           // Every layer under `updateItem` reads a null `notes` as "leave this
-          // field alone" (`UnifiedShoppingService.updateItemInActiveList` ->
+          // field alone" (`UnifiedShoppingService.updateItemIn` ->
           // `ShoppingItemManagementModule`, and the personal-list operation
           // beside it), so a cleared note has to travel as an empty string or
           // the old text is written straight back. Readers already treat an
@@ -156,6 +167,7 @@ class ShoppingItemDialogs {
           notes: result.note.orEmpty(),
           estimatedPrice: result.estimatedPrice,
           priority: result.priority,
+          listId: listId,
         );
 
         // update{namn, mängd, enhet, kategori} is class 3: no friction on
