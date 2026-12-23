@@ -63,16 +63,16 @@ abstract final class WeekListReconciler {
       if (row.generatedFrom == origin.name) {
         // Known by what it was written as, so a row the user renamed still
         // answers for its ingredient and is not added again beside it.
-        (own[_writtenKey(row)] ??= []).add(row);
+        (own[_matchKey(_writtenKey(row))] ??= []).add(row);
       } else if (row.generatedFrom == null) {
-        (legacy[_key(row)] ??= []).add(row);
+        (legacy[_matchKey(_key(row))] ??= []).add(row);
       }
     }
 
     final add = <UnifiedShoppingItem>[];
     final update = <UnifiedShoppingItem>[];
     for (final next in fresh) {
-      final key = _key(next);
+      final key = _matchKey(_key(next));
       final mine = own[key];
       if (mine != null && mine.isNotEmpty) {
         final row = mine.removeAt(0);
@@ -131,6 +131,12 @@ abstract final class WeekListReconciler {
   static String _key(UnifiedShoppingItem item) =>
       '${IngredientIdentity.nameKey(item.name)}|'
       '${UnitDefinitions.canonical(item.unit)}';
+
+  /// [key] with "st" read as no unit, since both count pieces (BUT-2639).
+  /// For the comparison only: [fingerprint] is stored on every row, so a
+  /// change there would read as the user's edit.
+  static String _matchKey(String key) =>
+      key.endsWith('|st') ? key.substring(0, key.length - 2) : key;
 
   static String _writtenKey(UnifiedShoppingItem row) {
     final written = row.generatedAs;

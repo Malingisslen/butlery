@@ -10,31 +10,26 @@ import 'package:butlery/core/router/manual_entry_route.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/keyboard/app_actions.dart';
 import 'package:butlery/core/providers/application_provider.dart';
-import 'package:butlery/core/utils/external_link.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/services/tagging/allergen_mismatch.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
-import 'package:butlery/services/import/cache/content_fingerprint.dart';
+import 'package:butlery/services/import/duplicate_recipe_finder.dart';
+import 'package:butlery/utils/text/import_fractions.dart';
 import 'package:butlery/viewmodels/smart_import_viewmodel.dart';
 import 'package:butlery/widgets/import/batch_import_preview.dart';
 import 'package:butlery/widgets/import/allergen_setup_banner.dart';
+import 'package:butlery/widgets/import/recipe_form_handoff.dart';
 import 'package:butlery/widgets/recipe/duplicate_merge_sheet.dart';
 
 /// Handles the post-import actions: duplicate detection and navigation.
 ///
 /// Extracted from _SmartImportViewContentState so the parent stays under the
-/// 620-line baseline. Call [checkForDuplicatesAndNavigate] after a successful
-/// import — it will either navigate to the editor or show the duplicate sheet.
+/// 620-line baseline. Every import view goes through [openInForm],
+/// [openInEditor] or [saveTicked], so none skips the duplicate question.
 abstract final class ImportResultHandler {
-  // Minimum Jaccard similarity to flag as potential duplicate
-  static const _contentDuplicateThreshold = 0.6;
-
-  // URL/title matches are at least this similar by definition
-  static const _exactMatchMinScore = 0.8;
-
   /// Returns true when [score] meets or exceeds the content-duplicate
   /// threshold — i.e. the fingerprint similarity is high enough to surface
   /// the recipe as a candidate duplicate.
@@ -43,100 +38,47 @@ abstract final class ImportResultHandler {
   /// without any service/dialog scaffolding.
   @visibleForTesting
   static bool meetsContentDuplicateThreshold(double score) =>
-      score >= _contentDuplicateThreshold;
+      DuplicateRecipeFinder.meetsContentThreshold(score);
 
-  /// Clamps [score] to [_exactMatchMinScore] from below.
-  ///
-  /// URL / title matches carry [matchScore] == 1.0 as a sentinel; when the
-  /// computed content similarity is below the exact-match floor the display
-  /// value is clamped so the sheet never shows an unrealistically low
-  /// percentage for a match already confirmed by URL or title.
-  ///
-  /// Exposed for testing so the 0.8 floor boundary can be pinned without
-  /// any service/dialog scaffolding.
+  /// Clamps [score] from below for a URL or title match.
   @visibleForTesting
   static double clampToExactMatchFloor(double score) =>
-      score < _exactMatchMinScore ? _exactMatchMinScore : score;
+      DuplicateRecipeFinder.clampToExactMatchFloor(score);
 
-  /// A pasted or archived recipe carries a source label rather than an
-  /// address, and every recipe from that source shares it, so matching on it
-  /// would offer any earlier one as the duplicate.
   @visibleForTesting
   static bool isDedupableSourceUrl(String? sourceUrl) =>
-      isSafeExternalUrl(sourceUrl);
+      DuplicateRecipeFinder.isDedupableSourceUrl(sourceUrl);
 
-  /// Checks for duplicates and, if none (or user chose "save as new"),
-  /// navigates to the recipe editor.
+  /// Contexts with a duplicate question open, so a double tap asks once.
+  static final Set<int> _asking = {};
+
+  /// Asks what to do when the user already has [recipe].
   ///
-  /// Returns true if the caller should continue (save as new), false if
-  /// navigation was already handled inside this method.
+  /// Returns true if the caller should continue (no duplicate, or "save as
+  /// new"), false if it was handled here or the question was dismissed.
+  ///
+  /// [prepareUpdate] adds what the import holds outside the recipe (a
+  /// heirloom scan) to the one that replaces or is merged into the stored one;
+  /// null from it means it could not, and nothing is written.
   static Future<bool> checkForDuplicates(
     BuildContext context,
-    Recipe recipe,
-  ) async {
+    Recipe recipe, {
+    Future<Recipe?> Function(Recipe)? prepareUpdate,
+  }) async {
+    final asked = identityHashCode(context);
+    if (!_asking.add(asked)) return false;
     try {
-      final recipeService = ServiceLocator.get<UnifiedRecipeService>();
-      final fingerprinter = ContentFingerprint();
-
-      // Check by source URL first (most reliable match)
-      final sourceUrl = recipe.sourceUrl;
-      List<Recipe> matches = [];
-      double matchScore = 1.0;
-
-      if (isDedupableSourceUrl(sourceUrl)) {
-        matches = await recipeService.findBySourceUrl(sourceUrl!);
-      }
-
-      // Fall back to title match
-      if (matches.isEmpty && recipe.title.isNotEmpty) {
-        matches = await recipeService.findByTitle(recipe.title);
-      }
-
-      // Fall back to content fingerprint similarity
-      if (matches.isEmpty && recipe.ingredients.isNotEmpty) {
-        final allRecipes = recipeService.recipes;
-
-        Recipe? bestMatch;
-        double bestScore = 0.0;
-
-        for (final existing in allRecipes) {
-          if (existing.ingredients.isEmpty) continue;
-          final score = fingerprinter.recipeSimilarity(
-            titleA: recipe.title,
-            ingredientsA: recipe.ingredients,
-            titleB: existing.title,
-            ingredientsB: existing.ingredients,
-          );
-          if (score > bestScore) {
-            bestScore = score;
-            bestMatch = existing;
-          }
-        }
-
-        if (bestMatch != null && meetsContentDuplicateThreshold(bestScore)) {
-          matches = [bestMatch];
-          matchScore = bestScore;
-        }
-      }
-
-      if (matches.isEmpty || !context.mounted) return true;
-
-      // Compute similarity for display if not already set
-      if (matchScore == 1.0 && matches.first.ingredients.isNotEmpty) {
-        matchScore = fingerprinter.recipeSimilarity(
-          titleA: recipe.title,
-          ingredientsA: recipe.ingredients,
-          titleB: matches.first.title,
-          ingredientsB: matches.first.ingredients,
-        );
-        matchScore = clampToExactMatchFloor(matchScore);
-      }
+      final match = await DuplicateRecipeFinder.find(
+        ServiceLocator.get<UnifiedRecipeService>(),
+        recipe,
+      );
+      if (match == null || !context.mounted) return true;
 
       final result = await showDuplicateMergeSheet(
         context: context,
-        existingRecipe: matches.first,
+        existingRecipe: match.existing,
         newRecipe: recipe,
-        similarityScore: matchScore,
+        similarityScore: match.score,
       );
 
       if (!context.mounted || result == null) return false;
@@ -147,16 +89,16 @@ abstract final class ImportResultHandler {
           // decodes to null and lands the user on the error screen.
           Navigator.of(context).pushReplacementNamed(
             Routes.recipeDetail,
-            arguments: matches.first,
+            arguments: match.existing,
           );
           return false;
 
         case DuplicateMergeChoice.replaceWithNew:
           final merged = result.buildReplacedRecipe();
-          await saveMergeAndOpen(
+          await _prepareAndOpen(
             context,
-            recipeService,
             merged,
+            prepareUpdate,
             clearStoredSourceText: merged.sourceText?.isNotEmpty != true,
           );
           return false;
@@ -165,14 +107,270 @@ abstract final class ImportResultHandler {
           return true;
 
         case DuplicateMergeChoice.mergeBestFields:
-          final merged = result.buildMergedRecipe();
-          await saveMergeAndOpen(context, recipeService, merged);
+          await _prepareAndOpen(
+            context,
+            result.buildMergedRecipe(),
+            prepareUpdate,
+          );
           return false;
       }
-    } catch (_) {
-      // If duplicate check fails, let the user proceed with the import
-      return true;
+    } finally {
+      _asking.remove(asked);
     }
+  }
+
+  static Future<void> _prepareAndOpen(
+    BuildContext context,
+    Recipe merged,
+    Future<Recipe?> Function(Recipe)? prepareUpdate, {
+    bool clearStoredSourceText = false,
+  }) async {
+    final prepared = prepareUpdate == null
+        ? merged
+        : await prepareUpdate(merged);
+    if (!context.mounted) return;
+    if (prepared == null) {
+      SnackBarUtils.showFailure(context, what: context.l10n.recipeSaveFailed);
+      return;
+    }
+    await saveMergeAndOpen(
+      context,
+      ServiceLocator.get<UnifiedRecipeService>(),
+      prepared,
+      clearStoredSourceText: clearStoredSourceText,
+    );
+  }
+
+  /// The single-recipe handoff to the form for the photo and text imports.
+  /// [beforeOpen] runs only when the form is about to open.
+  static Future<void> openInForm(
+    BuildContext context,
+    Recipe? recipe, {
+    bool replace = true,
+    List<String> relatedRecipeNames = const [],
+    VoidCallback? beforeOpen,
+    Future<Recipe?> Function(Recipe)? prepareUpdate,
+  }) async {
+    if (recipe != null &&
+        !await checkForDuplicates(
+          context,
+          recipe,
+          prepareUpdate: prepareUpdate,
+        )) {
+      return;
+    }
+    if (!context.mounted) return;
+    beforeOpen?.call();
+    handOffRecipeToForm(
+      context,
+      recipe,
+      replace: replace,
+      relatedRecipeNames: relatedRecipeNames,
+    );
+  }
+
+  /// [openInForm] for Smart import.
+  static Future<void> openInEditor(
+    BuildContext context,
+    Recipe recipe, {
+    List<String> relatedNames = const [],
+  }) async {
+    if (!await checkForDuplicates(context, recipe) || !context.mounted) return;
+    navigateToRecipeEditor(context, recipe, relatedNames: relatedNames);
+  }
+
+  /// Saves the recipes ticked in a multi-recipe picker, first asking about each
+  /// one the user already has, and says how it went. Nothing is written until
+  /// the last question is answered; a dismissed question leaves that recipe out.
+  ///
+  /// [parsed] is everything that was read, ticked or not. [failedSaves] is the
+  /// count for a [save] that goes on past a refused recipe.
+  ///
+  /// True when something was written, so the caller can leave the import.
+  static Future<bool> saveTicked(
+    BuildContext context, {
+    required List<Recipe> ticked,
+    required List<Recipe> parsed,
+    required Future<bool> Function(List<Recipe>) save,
+    required String Function() saveError,
+    int Function()? failedSaves,
+    Future<Recipe?> Function(Recipe)? prepareUpdate,
+  }) async {
+    // A second tap while the lookups run would save the batch twice.
+    final asked = identityHashCode(context);
+    if (!_asking.add(asked)) return false;
+    try {
+      return await _saveTicked(
+        context,
+        ticked: ticked,
+        parsed: parsed,
+        save: save,
+        saveError: saveError,
+        failedSaves: failedSaves,
+        prepareUpdate: prepareUpdate,
+      );
+    } finally {
+      _asking.remove(asked);
+    }
+  }
+
+  static Future<bool> _saveTicked(
+    BuildContext context, {
+    required List<Recipe> ticked,
+    required List<Recipe> parsed,
+    required Future<bool> Function(List<Recipe>) save,
+    required String Function() saveError,
+    int Function()? failedSaves,
+    Future<Recipe?> Function(Recipe)? prepareUpdate,
+  }) async {
+    final urls = <String>{};
+    final sharedUrls = <String>{
+      for (final recipe in parsed)
+        if (recipe.sourceUrl != null && !urls.add(recipe.sourceUrl!))
+          recipe.sourceUrl!,
+    };
+    final matches = await Future.wait([
+      for (final recipe in ticked)
+        DuplicateRecipeFinder.find(
+          ServiceLocator.get<UnifiedRecipeService>(),
+          recipe,
+          bySource: !sharedUrls.contains(recipe.sourceUrl),
+        ),
+    ]);
+
+    final fresh = <Recipe>[];
+    // Keyed by id, so a second answer about one recipe builds on the first.
+    final updates = <String, ({Recipe recipe, bool clearSourceText})>{};
+    var skipped = 0;
+    for (var i = 0; i < ticked.length; i++) {
+      final match = matches[i];
+      if (match == null) {
+        fresh.add(ticked[i]);
+        continue;
+      }
+      if (!context.mounted) return false;
+      final id = match.existing.id;
+      final result = await showDuplicateMergeSheet(
+        context: context,
+        existingRecipe: updates[id]?.recipe ?? match.existing,
+        // These skip the editor, which writes an import's amounts as fractions.
+        newRecipe: ImportFractions.recipe(ticked[i]),
+        similarityScore: match.score,
+      );
+      switch (result?.choice) {
+        case null || DuplicateMergeChoice.keepExisting:
+          skipped++;
+        case DuplicateMergeChoice.saveAsNew:
+          fresh.add(ticked[i]);
+        case DuplicateMergeChoice.replaceWithNew:
+          final merged = result!.buildReplacedRecipe();
+          updates[id] = (
+            recipe: merged,
+            clearSourceText: merged.sourceText?.isNotEmpty != true,
+          );
+        case DuplicateMergeChoice.mergeBestFields:
+          updates[id] = (
+            recipe: result!.buildMergedRecipe(),
+            // An earlier "Ersätt" of the same recipe still stands.
+            clearSourceText: updates[id]?.clearSourceText ?? false,
+          );
+      }
+    }
+    if (!context.mounted) return false;
+
+    final written = <Recipe>[];
+    var failed = 0;
+    if (updates.isNotEmpty) {
+      final recipeService = ServiceLocator.get<UnifiedRecipeService>();
+      for (final update in updates.values) {
+        final prepared = prepareUpdate == null
+            ? update.recipe
+            : await prepareUpdate(update.recipe);
+        if (prepared != null &&
+            await _writeMerge(
+              recipeService,
+              prepared,
+              clearStoredSourceText: update.clearSourceText,
+            )) {
+          written.add(prepared);
+        } else {
+          failed++;
+        }
+      }
+    }
+    var saveRefused = false;
+    var refused = 0;
+    if (fresh.isNotEmpty) {
+      if (await save(fresh)) {
+        refused = failedSaves?.call() ?? 0;
+        failed += refused;
+        // Which ones were refused is not known, so the allergen prompt reads
+        // them all.
+        written.addAll(fresh);
+      } else {
+        saveRefused = true;
+      }
+    }
+    if (!context.mounted) return false;
+
+    final count = written.length - refused;
+    if (saveRefused || (count == 0 && failed > 0)) {
+      SnackBarUtils.showFailure(context, what: saveError());
+      return false;
+    }
+    final skippedText = skipped > 0
+        ? context.l10n.importSkippedDuplicates(skipped)
+        : null;
+    if (count == 0) {
+      if (skippedText != null) {
+        SnackBarUtils.showSuccess(context, skippedText);
+      }
+      return false;
+    }
+    final prefs = ServiceLocator.get<OwnProfileReader>().allergenPreferences;
+    if (AllergenMismatch.anyUnconfigured(written, prefs)) {
+      AllergenSetupBanner.show(context);
+    }
+    SnackBarUtils.showSuccess(
+      context,
+      [
+        context.l10n.importComplete(count, failed),
+        ?skippedText,
+      ].join('. '),
+    );
+    return true;
+  }
+
+  /// Writes a replaced or merged recipe; false when the write was refused.
+  ///
+  /// [clearStoredSourceText]: "Ersätt" with an import that kept no page
+  /// text deletes the replaced page's stored text once the save went
+  /// through, so it does not stay with the new content. Not awaited: offline,
+  /// the delete answers only when the server does.
+  static Future<bool> _writeMerge(
+    UnifiedRecipeService recipeService,
+    Recipe merged, {
+    required bool clearStoredSourceText,
+  }) async {
+    try {
+      if (!await recipeService.updateRecipe(merged)) return false;
+    } catch (e) {
+      AppLogger.warning('Duplicate merge not saved: ${e.runtimeType}');
+      return false;
+    }
+    if (clearStoredSourceText) {
+      unawaited(
+        Future.sync(() => recipeService.deleteSourceText(merged.id)).catchError(
+          (Object e) {
+            AppLogger.warning(
+              'Replaced recipe page text not deleted: ${e.runtimeType}',
+            );
+            return false;
+          },
+        ),
+      );
+    }
+    return true;
   }
 
   /// Saves a merged duplicate and opens it.
@@ -185,11 +383,7 @@ abstract final class ImportResultHandler {
   /// P5-U06: a refused save is three-part (content-style-guide.md:87-97):
   /// what happened, that the existing recipe is unchanged (the write was
   /// refused), and Försök igen, which saves the same merge again.
-  ///
-  /// [clearStoredSourceText]: "Ersätt" with an import that kept no page
-  /// text deletes the replaced page's stored text once the save went
-  /// through, so it does not stay with the new content. Not awaited: offline,
-  /// the delete answers only when the server does.
+
   @visibleForTesting
   static Future<void> saveMergeAndOpen(
     BuildContext context,
@@ -197,7 +391,11 @@ abstract final class ImportResultHandler {
     Recipe merged, {
     bool clearStoredSourceText = false,
   }) async {
-    final saved = await recipeService.updateRecipe(merged);
+    final saved = await _writeMerge(
+      recipeService,
+      merged,
+      clearStoredSourceText: clearStoredSourceText,
+    );
     if (!context.mounted) return;
     if (!saved) {
       SnackBarUtils.showFailure(
@@ -214,18 +412,6 @@ abstract final class ImportResultHandler {
         ),
       );
       return;
-    }
-    if (clearStoredSourceText) {
-      unawaited(
-        Future.sync(() => recipeService.deleteSourceText(merged.id)).catchError(
-          (Object e) {
-            AppLogger.warning(
-              'Replaced recipe page text not deleted: ${e.runtimeType}',
-            );
-            return false;
-          },
-        ),
-      );
     }
     SnackBarUtils.showSuccess(context, context.l10n.duplicateMergeSuccess);
     // BUT-1779: pass the just-persisted Recipe — a bare id decodes to null on
@@ -289,23 +475,14 @@ abstract final class ImportResultHandler {
     );
     if (!context.mounted || selected == null || selected.isEmpty) return;
 
-    final ok = await viewModel.saveSelectedRecipes(selected);
-    if (!context.mounted) return;
-    if (!ok) {
-      SnackBarUtils.showFailure(
-        context,
-        what: viewModel.error ?? context.l10n.recipeSaveFailed,
-      );
-      return;
-    }
-    final prefs = ServiceLocator.get<OwnProfileReader>().allergenPreferences;
-    if (AllergenMismatch.anyUnconfigured(selected, prefs)) {
-      AllergenSetupBanner.show(context);
-    }
-    SnackBarUtils.showSuccess(
+    final wrote = await saveTicked(
       context,
-      context.l10n.importComplete(selected.length, 0),
+      ticked: selected,
+      parsed: recipes,
+      save: viewModel.saveSelectedRecipes,
+      saveError: () => viewModel.error ?? context.l10n.recipeSaveFailed,
     );
+    if (!context.mounted || !wrote) return;
     AppActions.returnToHome(Navigator.of(context, rootNavigator: true));
   }
 }

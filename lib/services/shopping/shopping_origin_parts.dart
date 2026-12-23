@@ -3,6 +3,7 @@
 import 'package:butlery/models/menu/weekly_menu_plan.dart' show DayOfWeek;
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/unified/shopping_item_origin.dart';
+import 'package:butlery/services/pantry/pantry_unit_factor.dart';
 import 'package:butlery/utils/text/quantity_parser.dart';
 
 /// BUT-2485: the day and meal of one placement, for the row's origins. Null
@@ -11,8 +12,9 @@ typedef ShoppingPlacementSlot = ({DayOfWeek? day, ShoppingOriginMeal? meal});
 
 /// BUT-2485: what each placement asks of one aggregated line, one part per
 /// placement and unit, in the unit its recipe wrote. A recipe naming the
-/// ingredient on two lines in one unit is one part, and that part is a swap
-/// only when both lines swapped away from the same thing.
+/// ingredient on two lines in one unit ("3" and "2 st" are one) is one part,
+/// and that part is a swap only when both lines swapped away from the same
+/// thing.
 class ShoppingOriginParts {
   final List<_Part> _parts = [];
 
@@ -23,7 +25,11 @@ class ShoppingOriginParts {
     String? insteadOf,
   }) {
     for (final part in _parts) {
-      if (part.placement == placement && part.unit == unit) {
+      final sameUnit =
+          part.unit == unit ||
+          (PantryUnitFactor.isCount(part.unit) &&
+              PantryUnitFactor.isCount(unit));
+      if (part.placement == placement && sameUnit) {
         part.add(amount);
         if (part.insteadOf != insteadOf) part.insteadOf = null;
         return;

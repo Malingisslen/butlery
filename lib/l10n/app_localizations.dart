@@ -1208,6 +1208,24 @@ abstract class AppLocalizations {
   /// **'Tid att laga'**
   String get recipeCookingTime;
 
+  /// Under the portions field: how many portions the ingredient amounts are stated for
+  ///
+  /// In sv, this message translates to:
+  /// **'Mängderna gäller {count, plural, =1{1 portion} other{{count} portioner}}.'**
+  String recipeAmountsAreFor(int count);
+
+  /// Text action under the portions field that rescales the ingredient amounts
+  ///
+  /// In sv, this message translates to:
+  /// **'Räkna om till {count}'**
+  String recipeAmountsRecalculate(int count);
+
+  /// Under the portions field after the amounts were rescaled, with Ångra
+  ///
+  /// In sv, this message translates to:
+  /// **'Mängderna omräknade till {count, plural, =1{1 portion} other{{count} portioner}}.'**
+  String recipeAmountsRecalculated(int count);
+
   /// No description provided for @recipePortions.
   ///
   /// In sv, this message translates to:

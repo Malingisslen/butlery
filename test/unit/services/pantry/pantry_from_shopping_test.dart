@@ -37,7 +37,7 @@ Matcher _receipt(PantryCheckoffKind kind, String itemId, double amount) =>
 
 PantryItem _pantryItem({
   required String name,
-  required double qty,
+  required double? qty,
   String unit = 'st',
   String? ingredientId,
 }) => PantryItem(
@@ -177,6 +177,93 @@ void main() {
       verify(() => pantry.adjustQuantity('u1', any(), 3)).called(1);
       verifyNever(() => pantry.addFromShoppingItem(any(), any()));
     });
+
+    // BUT-2639: the list writes the cleaned name, the pantry keeps what was
+    // typed, and "3 ägg" has no unit where the pantry says "st".
+    for (final (pantryName, pantryUnit, name, unit) in [
+      ('smör, rumsvarmt', 'g', 'smör', 'g'),
+      ('Svenskt Smör från Arla®', 'g', 'smör', 'g'),
+      ('smör', 'g', 'smör, rumsvarmt', 'g'),
+      ('citron', 'st', 'citron, finrivet skal', 'st'),
+      ('vitlöksklyftor', 'st', 'vitlök', 'klyfta'),
+      ('olive oil', 'tbsp', 'olivolja', 'msk'),
+      ('ägg', 'st', 'ägg', ''),
+      ('ägg', '', 'ägg', 'st'),
+    ]) {
+      test('"$name" ($unit) grows the pantry row "$pantryName" '
+          '($pantryUnit)', () async {
+        when(
+          () => users.currentUserProfile,
+        ).thenReturn(_profile(autoAdd: true));
+        serve([_pantryItem(name: pantryName, qty: 2, unit: pantryUnit)]);
+
+        await service.onItemCheckedOff(
+          'u1',
+          _shoppingItem(name: name, amount: 3, unit: unit),
+          wasBought: false,
+        );
+
+        verify(() => pantry.adjustQuantity('u1', any(), 3)).called(1);
+        verifyNever(() => pantry.addFromShoppingItem(any(), any()));
+      });
+    }
+
+    test('a lactose-free row never grows the ordinary one', () async {
+      when(() => users.currentUserProfile).thenReturn(_profile(autoAdd: true));
+      serve([
+        _pantryItem(name: 'smör, rumsvarmt', qty: 2, unit: 'g'),
+        _pantryItem(name: 'växtbaserat smör', qty: 2, unit: 'g'),
+      ]);
+
+      await service.onItemCheckedOff(
+        'u1',
+        _shoppingItem(name: 'laktosfritt smör, rumsvarmt', unit: 'g'),
+        wasBought: false,
+      );
+
+      verify(() => pantry.addFromShoppingItem('u1', any())).called(1);
+      verifyNever(() => pantry.adjustQuantity(any(), any(), any()));
+    });
+
+    test('fills an amount-less row whose name matches once cleaned', () async {
+      when(() => users.currentUserProfile).thenReturn(_profile(autoAdd: true));
+      serve([_pantryItem(name: 'smör, rumsvarmt', qty: null, unit: 'st')]);
+      when(
+        () => pantry.fillUnknownQuantity(any(), any(), any(), any()),
+      ).thenAnswer((_) async => true);
+
+      await service.onItemCheckedOff(
+        'u1',
+        _shoppingItem(name: 'smör', amount: 50, unit: 'g'),
+        wasBought: false,
+      );
+
+      verify(
+        () => pantry.fillUnknownQuantity('u1', any(), 50, 'g'),
+      ).called(1);
+      verifyNever(() => pantry.addFromShoppingItem(any(), any()));
+    });
+
+    test(
+      'bought garlic heads do not fill an amount-less row of cloves',
+      () async {
+        when(
+          () => users.currentUserProfile,
+        ).thenReturn(_profile(autoAdd: true));
+        serve([_pantryItem(name: 'vitlöksklyftor', qty: null, unit: 'st')]);
+
+        await service.onItemCheckedOff(
+          'u1',
+          _shoppingItem(name: 'vitlök', amount: 2, unit: 'st'),
+          wasBought: false,
+        );
+
+        verify(() => pantry.addFromShoppingItem('u1', any())).called(1);
+        verifyNever(
+          () => pantry.fillUnknownQuantity(any(), any(), any(), any()),
+        );
+      },
+    );
 
     test('adds a new pantry item when no matching entry exists', () async {
       when(() => users.currentUserProfile).thenReturn(_profile(autoAdd: true));

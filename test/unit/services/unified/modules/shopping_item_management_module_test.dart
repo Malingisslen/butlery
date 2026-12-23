@@ -641,6 +641,78 @@ void main() {
       expect(lists.first.items.single.amount, 3);
     });
 
+    /// BUT-2639: read as the week's list reads them, so the row is found
+    /// whichever way it was written.
+    for (final (onList, onListUnit, added, addedUnit) in [
+      ('ägg', '', 'ägg', 'st'),
+      ('ägg', 'st', 'ägg', ''),
+      ('citron', 'st', 'citron, finrivet skal', 'st'),
+      ('smör, rumsvarmt', 'g', 'smör', 'g'),
+      ('vitlöksklyftor', '', 'vitlök', 'klyfta'),
+    ]) {
+      test('"$added" ($addedUnit) joins "$onList" ($onListUnit)', () async {
+        lists.add(
+          _seedList(
+            id: 'L',
+            items: [
+              UnifiedShoppingItem(name: onList, amount: 3, unit: onListUnit),
+            ],
+          ),
+        );
+        activeListId = 'L';
+
+        await buildModule().addItemsBatchToActiveList([
+          UnifiedShoppingItem(name: added, amount: 2, unit: addedUnit),
+        ]);
+
+        final row = lists.first.items.single;
+        expect((row.name, row.amount, row.unit), (onList, 5, onListUnit));
+        expect(fakeRepo.batchedItems, isEmpty);
+      });
+    }
+
+    test('two new rows for one row on the list are both counted', () async {
+      lists.add(
+        _seedList(
+          id: 'L',
+          items: [UnifiedShoppingItem(name: 'ägg', amount: 1)],
+        ),
+      );
+      activeListId = 'L';
+
+      await buildModule().addItemsBatchToActiveList([
+        UnifiedShoppingItem(name: 'ägg', amount: 3),
+        UnifiedShoppingItem(name: 'ägg', amount: 2, unit: 'st'),
+      ]);
+
+      expect(lists.first.items.single.amount, 6);
+      expect(fakeRepo.updatedItems.single.amount, 6);
+    });
+
+    test('lactose-free, gluten-free and plant-based stay rows of their own '
+        '(BUT-2631)', () async {
+      lists.add(
+        _seedList(
+          id: 'L',
+          items: [UnifiedShoppingItem(name: 'smör', amount: 50, unit: 'g')],
+        ),
+      );
+      activeListId = 'L';
+
+      await buildModule().addItemsBatchToActiveList([
+        for (final name in [
+          'laktosfritt smör, rumsvarmt',
+          'växtbaserat smör, rumsvarmt',
+          'smör (glutenfritt), rumsvarmt',
+        ])
+          UnifiedShoppingItem(name: name, amount: 50, unit: 'g'),
+      ]);
+
+      expect(lists.first.items, hasLength(4));
+      expect(lists.first.items.first.amount, 50);
+      expect(fakeRepo.updatedItems, isEmpty);
+    });
+
     /// BUT-2067: the merge is a SUM, and a sum of two finite doubles can be
     /// Infinity. It needs two near-maximal rows rather than one overflowing
     /// product. The merge runs every time the same item is added again.

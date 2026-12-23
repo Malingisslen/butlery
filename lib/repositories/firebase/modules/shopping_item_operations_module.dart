@@ -351,6 +351,9 @@ class ShoppingItemOperationsModule {
       for (final item in items) {
         batch.set(itemsCollection.doc(item.id), item.toFirestore());
       }
+      await restore.stagePutBack(batch, uid, list, {
+        for (final item in items) item.id,
+      });
 
       await awaitOrLeaveQueued(
         batch.commit(),

@@ -34,6 +34,26 @@ abstract final class ShoppingLineCleaner {
     'rått',
     'råa',
   };
+
+  // BUT-2639. Not in [PreparationWords], which the server's pantry key reads.
+  static const _roomWarm = {'rumsvarm', 'rumsvarmt', 'rumsvarma'};
+  static final _roomWarmFirst = RegExp(
+    r'^rumsvarm[ta]?\s+(.+)$',
+    caseSensitive: false,
+  );
+
+  // "citron, finrivet skal" is bought as a lemon. Of any other food a part
+  // may be sold on its own, so it stays in the name.
+  static const _citrusParts = {'skal', 'skalet', 'zest', 'saft', 'saften'};
+  static const _citrus = {
+    'citron',
+    'lime',
+    'apelsin',
+    'blodapelsin',
+    'clementin',
+    'mandarin',
+    'grapefrukt',
+  };
   static final _fromBrand = RegExp(
     r'^(.+?)\s+från\s+(.+)$',
     caseSensitive: false,
@@ -101,17 +121,25 @@ abstract final class ShoppingLineCleaner {
       .trim();
 
   /// "gul lök, skalad och hackad" is gul lök. The words after the comma go
-  /// only when every one is about cutting, heating or size, and
+  /// only when every one is about cutting, heating or size (or, on a citrus
+  /// fruit, names its peel or juice), and
   /// [IngredientIdentity.nameKey] reads the same product without them, so
   /// "rökt", "torkad", "krossad" and "laktosfri" all stay.
-  static String _withoutPreparation(String name) {
+  static String _withoutPreparation(String written) {
+    final name = _roomWarmFirst.firstMatch(written)?[1] ?? written;
     final match = _tail.firstMatch(name);
     if (match == null) return name;
     final product = match[1]!;
-    final said = match[2]!
-        .toLowerCase()
-        .split(RegExp(r'[\s,]+'))
-        .where((word) => word != 'och');
+    final isCitrus = _citrus.contains(
+      IngredientIdentity.nameKey(product).split(' ').last,
+    );
+    final said = [
+      for (final word in match[2]!.toLowerCase().split(RegExp(r'[\s,]+')))
+        if (word != 'och' &&
+            !_roomWarm.contains(word) &&
+            !(isCitrus && _citrusParts.contains(word)))
+          word,
+    ];
     final onlyPreparation = said.every(
       (word) =>
           !_shelfWords.contains(word) &&

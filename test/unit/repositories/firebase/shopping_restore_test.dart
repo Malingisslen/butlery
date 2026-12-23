@@ -973,6 +973,34 @@ void main() {
       expect(await h.storedPersonalHistory(), isEmpty);
     });
 
+    test('a row put back with its old id leaves the history in the same '
+        'write, and a new row costs no more than itself', () async {
+      final at = _now.subtract(const Duration(days: 3));
+      final h = _Harness();
+      await h.seedPersonal(
+        _personal(
+          items: const [],
+          recentlyRemoved: [
+            _entry('mjölk', at: at),
+            _entry('ost', at: at),
+          ],
+        ),
+      );
+      h.firestore.batchWrites.clear();
+
+      await withClock(Clock.fixed(_now), () async {
+        await h.module.addItemsBatch(_listId, [_row('bröd')]);
+        expect(h.firestore.batchWrites, hasLength(1));
+        h.firestore.batchWrites.clear();
+
+        await h.module.addItemsBatch(_listId, [_row('mjölk')]);
+        expect(h.firestore.batchWrites, hasLength(2));
+      });
+
+      expect((await h.storedPersonalRow('mjölk'))?.name, 'mjölk');
+      expect((await h.storedPersonalHistory()).map((s) => s.id), ['ost']);
+    });
+
     test('an id already there is not overwritten', () async {
       final entry = _entry('mjölk', at: _now.subtract(const Duration(days: 3)));
       final h = _Harness();

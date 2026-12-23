@@ -2,6 +2,7 @@
 
 import 'dart:convert';
 
+import 'package:butlery/viewmodels/recipe_form/portion_amounts.dart';
 import 'package:butlery/viewmodels/recipe_form/clip_description.dart';
 import 'package:butlery/models/recipe/recipe_owner_fields.dart';
 import 'package:butlery/models/recipe/recipe_ownership.dart';
@@ -349,6 +350,7 @@ class RecipeFormState extends ChangeNotifier {
     _sourceAuthor = recipe.core.sourceAuthor;
     _sourceText = recipe.core.sourceText;
     _storedSourceText = null;
+    portionAmounts.reset(isTemplate ? null : recipe.portions);
 
     // CRITICAL FIX: Update FormFieldsManagers directly as single source of truth
     // CRITICAL FIX: Always add an empty field at the end for auto-add behavior when editing
@@ -659,6 +661,34 @@ class RecipeFormState extends ChangeNotifier {
     _scheduleAutoSave();
   }
 
+  final PortionAmounts portionAmounts = PortionAmounts();
+
+  PortionAmountsStatus get portionAmountsStatus =>
+      portionAmounts.status(_portions, _ingredientsManager.values);
+
+  /// "Räkna om till N"; only this and [undoRecalculation] restate amounts.
+  void recalculateAmounts() {
+    final portions = _portions;
+    if (portions == null) return;
+    _restateAmounts(
+      portionAmounts.recalculate(portions, _ingredientsManager.values),
+    );
+  }
+
+  void undoRecalculation() => _restateAmounts(
+    portionAmounts.undo(_portions, _ingredientsManager.values),
+  );
+
+  void _restateAmounts(List<String> lines) {
+    // [lines] may be the manager's own unmodifiable view.
+    final next = List.of(lines);
+    for (var i = 0; i < next.length; i++) {
+      _ingredientsManager.updateAt(i, next[i]);
+    }
+    notifyListeners();
+    _scheduleAutoSave(isQuickSave: true);
+  }
+
   void setTimeMinutes(int? timeMinutes) {
     _timeMinutes = timeMinutes;
     notifyListeners();
@@ -864,6 +894,7 @@ class RecipeFormState extends ChangeNotifier {
       'description': _description,
       'mealType': _mealType,
       'portions': _portions,
+      'amountsPortions': portionAmounts.basis,
       'timeMinutes': _timeMinutes,
       'rating': _rating,
       'sourceUrl': _sourceUrl,
@@ -898,6 +929,8 @@ class RecipeFormState extends ChangeNotifier {
       _description = (draftData['description'] as String?).orEmpty();
       _mealType = draftData['mealType'] ?? 'Middag';
       _portions = draftData['portions'];
+      final basis = draftData['amountsPortions'];
+      portionAmounts.reset(basis is int ? basis : null);
       _timeMinutes = draftData['timeMinutes'];
       _rating = draftData['rating'];
       _sourceUrl = draftData['sourceUrl'];
@@ -1136,6 +1169,7 @@ class RecipeFormState extends ChangeNotifier {
     _description = '';
     _mealType = 'Middag';
     _portions = null;
+    portionAmounts.reset(null);
     _timeMinutes = null;
     _rating = null;
     _imageUrls = [];
