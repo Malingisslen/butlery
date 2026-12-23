@@ -10763,23 +10763,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get notificationTitleDailySummary => 'Daily summary';
-
-  @override
-  String get notificationBodyNoActivityToday => 'No new activity today';
-
-  @override
-  String get notificationBodyNoActivityToReport => 'No activity to report';
-
-  @override
-  String get notificationBodyProblemLoadingActivities =>
-      'Problem loading activities';
-
-  @override
-  String get notificationBodyCouldNotCreateSummary =>
-      'Could not create summary';
-
-  @override
   String get notificationActionViewRecipes => 'View recipes';
 
   @override
@@ -10820,50 +10803,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String recipeShareRequestShareFailed(String name) {
     return 'The recipe could not be shared with $name.';
-  }
-
-  @override
-  String notificationDigestRecipes(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count recipes',
-      one: '1 recipe',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String notificationDigestFriendActivities(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count friend activities',
-      one: '1 friend activity',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String notificationDigestShoppingLists(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count shopping lists',
-      one: '1 shopping list',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String notificationDigestCollaborations(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count collaborations',
-      one: '1 collaboration',
-    );
-    return '$_temp0';
   }
 
   @override
@@ -11042,17 +10981,6 @@ class AppLocalizationsEn extends AppLocalizations {
       one: '1 new event',
     );
     return '$_temp0 in Butlery';
-  }
-
-  @override
-  String notificationDigestBody(int totalCount, String summary) {
-    String _temp0 = intl.Intl.pluralLogic(
-      totalCount,
-      locale: localeName,
-      other: '$totalCount new activities',
-      one: '1 new activity',
-    );
-    return 'You have $_temp0: $summary';
   }
 
   @override
