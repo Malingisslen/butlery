@@ -82,10 +82,13 @@ mixin PhotoImportAiOfferMixin on ImportBaseViewModel, AiConsentMixin {
     notifyListeners();
   }
 
-  /// Records the AI-processing consent unless it is already given. On failure
-  /// the error is shown and nothing may be sent.
+  /// Records the AI-processing consent when the offer asked for it. An offer
+  /// that did not ask records nothing: the consent it relied on may have been
+  /// withdrawn on another device, and the server then refuses the reading. On
+  /// failure the error is shown and nothing may be sent.
   @protected
   Future<bool> ensureAiConsent() async {
+    if (_aiConsentGiven) return true;
     final granted = await recordAiConsent();
     if (!granted) setError(AppLocale.current.photoAiConsentSaveFailed);
     return granted;

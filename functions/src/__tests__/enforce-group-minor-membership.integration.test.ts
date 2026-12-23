@@ -521,6 +521,75 @@ async function run(): Promise<void> {
     );
   });
 
+  async function seedMenuPlan(gid: string, uids: string[]): Promise<string> {
+    const planId = `${gid}_2026-W37`;
+    seededPlans.push(planId);
+    await db.collection("group_weekly_menu_plans").doc(planId).set({
+      groupId: gid,
+      participants: uids.map((userId, i) => ({
+        userId,
+        permission: i === 0 ? "admin" : "edit",
+      })),
+      participantUserIds: uids,
+      memberPermissions: Object.fromEntries(
+        uids.map((u, i) => [u, i === 0 ? "admin" : "edit"]),
+      ),
+    });
+    return planId;
+  }
+
+  async function onMenuPlan(planId: string, uid: string): Promise<boolean> {
+    const plan = (
+      await db.collection("group_weekly_menu_plans").doc(planId).get()
+    ).data()!;
+    return uid in (plan.memberPermissions as Record<string, unknown>);
+  }
+
+  async function seedMenuCutCase(name: string) {
+    const gid = `grp-${name}-${RUN}`;
+    const minor = `minor-${name}-${RUN}`;
+    await seedUser(creator, false);
+    await seedUser(minor, true);
+    const conv = await seedGroup(gid, [creator, minor], {
+      [creator]: creator,
+      [minor]: creator,
+    });
+    return { gid, minor, conv, planId: await seedMenuPlan(gid, [creator, minor]) };
+  }
+
+  // The trigger is `retry: true`: an instance that dies between the eviction
+  // and the menu cut is handed the same event again, on a group the minor has
+  // already left.
+  test("a redelivered event still cuts the menus after the eviction", async () => {
+    const { gid, minor, planId } = await seedMenuCutCase("replay");
+    await fire(gid, async () => {
+      await groupRef(gid).update({
+        memberIds: [creator],
+        memberAddedBy: { [creator]: creator },
+      });
+    });
+    assert(!(await onMenuPlan(planId, minor)), "the minor is off the menu plan");
+    assert(await onMenuPlan(planId, creator), "the creator stays on it");
+  });
+
+  test("the menus are cut also when the conversation is gone", async () => {
+    const { gid, minor, conv, planId } = await seedMenuCutCase("noconvo");
+    await fire(gid, async () => {
+      await convRef(conv).delete();
+    });
+    assert(!(await onMenuPlan(planId, minor)), "the minor is off the menu plan");
+  });
+
+  test("a seat an erasure has rewritten since the event keeps group and menus", async () => {
+    const { gid, minor, planId } = await seedMenuCutCase("rewritten");
+    await fire(gid, async () => {
+      await groupRef(gid).update({ [`memberAddedBy.${minor}`]: "deleted" });
+    });
+    const memberIds = (await groupRef(gid).get()).data()!.memberIds as string[];
+    assert(memberIds.includes(minor), "the child stays in the group");
+    assert(await onMenuPlan(planId, minor), "the child keeps the menus");
+  });
+
   // 11. BUT-2490: a write that leaves `memberIds` and `memberAddedBy` as they
   //     were is not judged again, through the real wrapper and real emulator
   //     snapshots. The minor below WOULD be evicted by the full check (case 1's

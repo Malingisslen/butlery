@@ -723,6 +723,9 @@ test("BUT-788: full cascade reports every step + writes audit + calls auth.delet
     "member_recipe_copies",
     // Same reason; all three run before tier 1.
     "recipe_invite_seats",
+    // BUT-2605, BUT-2661, same reason.
+    "chat_group_seats",
+    "friendships",
     "recipe_invitations_owned",
     "recipe_copied_from",
     // BUT-2463, same reason.

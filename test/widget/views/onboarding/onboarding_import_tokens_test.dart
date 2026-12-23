@@ -30,17 +30,16 @@ import '../../../infrastructure/factories/recipe_factory.dart';
 class _MockImportManager extends Mock implements ImportManager {}
 
 class _Consent extends Fake implements ConsentService {
-  ConsentPurposes? saved;
+  ConsentPurpose? granted;
+
+  /// The phone still holds a yes; the server, which refused, does not
+  /// (BUT-2650). The new yes has to be recorded all the same.
+  @override
+  Future<bool> hasConsent(ConsentPurpose purpose) async => true;
 
   @override
-  Future<bool> hasConsent(ConsentPurpose purpose) async => false;
-
-  @override
-  Future<UserConsent?> getUserConsent() async => null;
-
-  @override
-  Future<bool> saveConsent(ConsentPurposes purposes) async {
-    saved = purposes;
+  Future<bool> grantPurpose(ConsentPurpose purpose) async {
+    granted = purpose;
     return true;
   }
 }
@@ -297,7 +296,7 @@ void main() {
       await tester.tap(find.text('Ja, läs texten'));
       await tester.pumpAndSettle();
 
-      expect(consent.saved?.aiProcessing, isTrue);
+      expect(consent.granted, ConsentPurpose.aiProcessing);
       expect(routes, [Routes.manualEntry]);
     });
 

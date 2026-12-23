@@ -18,10 +18,8 @@
  *   4. Storage prefixes `users/{uid}/` and `quarantine/users/{uid}/` are wiped.
  *   5. `getAuth().deleteUser(uid)` runs LAST. This fires the existing
  *      `onUserDeleted` v1 auth trigger which handles cross-user cleanup
- *      (reverse friendships, group memberships, friend counts, presence
- *      rows, notification queues, content tombstones, report anonymization,
- *      etc.). The two surface areas compose: this CF owns own-data; the
- *      trigger owns cross-user-data.
+ *      (group memberships, presence rows, notification queues, content
+ *      tombstones, report anonymization, etc.).
  *   6. Audit-log entry written to `deletion_audit_logs` with a 180-day TTL
  *      via `expireAt` (matches `cleanupOldAuditLogs` retention).
  *
@@ -112,6 +110,8 @@ import { eraseUidFromHouseholdDishWishes } from "./cascade/household-dish-wishes
 import { deleteHouseholdAway } from "./cascade/household-away";
 import { eraseUidFromOthersWeeklyMenus } from "./cascade/others-weekly-menu-plans";
 import { eraseConversationIdentity } from "./cascade/conversation-identity";
+import { eraseSeatedBy } from "./cascade/chat-group-seats";
+import { collectFriendIds, eraseFriendships } from "./cascade/friendships";
 import { Collections } from "../shared/collections";
 import { reportOnDemandOutcome } from "./erasure-alert-log";
 import { CallerAuth, isGuestCaller } from "../shared/caller-eligibility";
@@ -391,6 +391,12 @@ export async function runAccountDeletionWithDeps(
   await runStep("household_group_handover", result, () =>
     handOverErasedOwnersHouseholdGroups(database, uid, { auth }));
 
+  // BUT-2605: after the handover, which moves some of the seats to the new
+  // owner, and while the friend rows stand. Ships with its probe leg.
+  await runStep("chat_group_seats", result, () =>
+    eraseSeatedBy(database, uid),
+  );
+
   // Before tier 1, whose recipe deletes would otherwise turn the invited
   // people's reading copies into recipes of their own (`onTrashItemDeleted`,
   // `syncPublicRecipe`). Ships with their probe legs.
@@ -646,11 +652,26 @@ export async function runAccountDeletionWithDeps(
     eraseConversationIdentity(database, uid),
   );
 
+  // BUT-2661: the user in their friends' lists. After every step that reads a
+  // friendship, before tier 2 deletes the user's own list. If a seat above
+  // could not be rewritten the friendships stay, since without them the child
+  // check would take a child out of a chat they may be in. Whatever is left
+  // here `onUserDeleted` tries again, from the user's own list.
+  let friendIds: string[] | null = null;
+  await runStep("friendships", result, async () => {
+    friendIds = await collectFriendIds(database, uid);
+    if (result.failedCollections.includes("chat_group_seats")) return false;
+    return (await eraseFriendships(database, uid, friendIds)).complete;
+  });
+  const keep = result.failedCollections.includes("friendships")
+    ? ["friends"]
+    : [];
+
   // Tier 2 (parallel after T1): subcollections under users/{uid}.
   const tier2: Array<[string, () => Promise<boolean>]> = [
     ["preferences", () => deleteUserPreferences(database, uid)],
     ["consent_records", () => deleteConsentRecords(database, uid)],
-    ["user_subcollections", () => deleteUserSubcollections(database, uid)],
+    ["user_subcollections", () => deleteUserSubcollections(database, uid, keep)],
   ];
   // BUT-950: a pending request holds the user's own free-text reason.
   if (options.keepRequest !== true) {
@@ -668,10 +689,10 @@ export async function runAccountDeletionWithDeps(
 
   // Probe — check residual data BEFORE auth delete so the audit log
   // reflects the cascade outcome (auth-delete failure is recorded separately).
-  await probeResidualData(database, uid, result);
+  await probeResidualData(database, uid, result, friendIds);
 
   // Final step: auth deletion. This fires `onUserDeleted` which owns
-  // cross-user cleanup (friendships, friend counts, social_requests,
+  // cross-user cleanup (social_requests, friendships left standing above,
   // public_profile, presence rows, notification queues, legacy sharedWith
   // arrays, content guard subcollections, sharedBy tombstone, report
   // anonymization). The trigger runs out-of-band and may complete after

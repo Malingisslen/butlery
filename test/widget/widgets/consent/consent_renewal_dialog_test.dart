@@ -32,7 +32,7 @@ void main() {
       ServiceLocator.reset();
       ServiceLocator.initialize(DIContainer());
       service = MockConsentService();
-      when(service.getUserConsent).thenAnswer(
+      when(() => service.readConsent(refresh: true)).thenAnswer(
         (_) async => UserConsent(
           userId: 'anna',
           purposes: const ConsentPurposes(

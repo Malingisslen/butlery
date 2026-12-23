@@ -41,8 +41,7 @@ class _PrivacyAreaViewState extends State<PrivacyAreaView> {
     _readConsents();
   }
 
-  /// The consent service keeps the record for the session, so this adds no
-  /// read beyond the one Samtycken makes anyway.
+  /// The consent service keeps the record for the session.
   Future<void> _readConsents() async {
     final service = ServiceLocator.tryGet<ConsentService>();
     if (service == null) return;

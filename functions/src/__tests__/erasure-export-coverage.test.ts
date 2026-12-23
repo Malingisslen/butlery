@@ -41,6 +41,14 @@ const COVERAGE: Record<string, Coverage[]> = {
     { decided: "A held person's Art. 15 bundle" },
   ],
   household_group_handover: [{ client: "family" }, { client: "messages" }],
+  chat_group_seats: [
+    { client: "messages" },
+    { decided: "does not show where the requester's uid sits on other people's documents" },
+  ],
+  friendships: [
+    { client: "friends" },
+    { decided: "does not show where the requester's uid sits on other people's documents" },
+  ],
   recipes: [{ client: "recipes" }, { residue: ["legacy_recipes"] }],
   menus: [{ client: "menus" }, { residue: ["legacy_menus_received"] }],
   shopping_lists: [

@@ -13,7 +13,7 @@
  */
 
 import * as v1 from "firebase-functions/v1";
-import { FieldValue, Firestore, QuerySnapshot, getFirestore } from "firebase-admin/firestore";
+import { Firestore, getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { Collections } from "../shared/collections";
 import { anonymizeReportsUnlessHeldWithDb } from "../moderation/erasure-hold";
@@ -24,6 +24,8 @@ import {
   eraseOwnedRecipeInvitations,
   eraseRecipeInviteSeats,
 } from "../account/cascade/recipe-invitations";
+import { eraseSeatedBy } from "../account/cascade/chat-group-seats";
+import { collectFriendIds, eraseFriendships } from "../account/cascade/friendships";
 import { scrubIngredientChangeRequestAuthors } from "../account/cascade/ingredient-change-requests";
 import { cascadeArrayRemove, commitInChunks } from "../shared/batch-update";
 import {
@@ -168,26 +170,14 @@ export async function cleanupUserSocialData(
   await eraseOwnedRecipeInvitations(db, userId);
   await eraseCopiedFrom(db, userId);
 
-  // Fetch friends list once (used by the merged friendship + friend-count step)
-  const friendsSnapshot = await db
-    .collection("users")
-    .doc(userId)
-    .collection("friends")
-    .get();
-
-  // 1 + 4 (BUT-1506). Remove reverse friendship docs AND decrement each
-  // remaining friend's public friend count in ONE idempotent pass. These used
-  // to be two separate steps keyed off the same top-of-function
-  // `friendsSnapshot`; because `friendsCount: increment(-1)` is not
-  // idempotent, a cascade that threw mid-run and was retried by the
-  // onUserDeleted trigger decremented every count a second time. Merging them
-  // makes the reverse-friendship doc the "not yet processed" token: the delete
-  // and the decrement commit in the same atomic batch, and a friend whose
-  // reverse doc is already gone (deleted on a prior attempt) is skipped.
-  const friendCleanup = await cleanupFriendshipsAndDecrementCounts(
-    userId,
-    friendsSnapshot,
-  );
+  // 1. The user in their friends' lists and counts. The account deletion
+  // cascade has run both steps; here they finish what failed there and cover
+  // an auth user deleted some other way. The seats come first and the
+  // friendships only after them: the child check reads the friend rows.
+  const seatsCleared = await eraseSeatedBy(db, userId);
+  const friendCleanup = seatsCleared
+    ? await eraseFriendships(db, userId, await collectFriendIds(db, userId))
+    : { friendsRemoved: 0, friendCountsUpdated: 0, complete: false };
   results.friendsRemoved = friendCleanup.friendsRemoved;
 
   // 2. Clean up social requests (sent and received) — formerly friend_requests
@@ -198,8 +188,6 @@ export async function cleanupUserSocialData(
   // 3. Remove from group member arrays
   results.groupMembershipsRemoved = await cleanupGroupMemberships(userId);
 
-  // 4. Friend counts were decremented atomically alongside the reverse-
-  //    friendship deletes in step 1 (see BUT-1506) — nothing more to do here.
   results.friendCountsUpdated = friendCleanup.friendCountsUpdated;
 
   // 5. Clean up feedback submissions and screenshots
@@ -299,6 +287,11 @@ export async function cleanupUserSocialData(
 
   v1.logger.info(`Cleanup results for ${userId}:`, results);
 
+  // Last, so nothing above waits on it: the run must show as failed while a
+  // friend's list still names the user.
+  if (!friendCleanup.complete) {
+    throw new Error("friendships could not be erased");
+  }
   return results;
 }
 
@@ -436,9 +429,7 @@ async function cleanupContentGuardSubcollections(
  * are free of side-effects regardless of which guarantee fails first.
  *
  * Best-effort per chunk: a failed batch commit logs a warn and continues
- * with the next chunk. Partial cleanup beats total failure (the unscrubbed
- * docs will be retried on the next user-delete event for the same uid, or
- * on the next manual sweep).
+ * with the next chunk. Partial cleanup beats total failure.
  *
  * Returns the number of docs queued for update (i.e. matched by the
  * array-contains query). A successful re-run on already-scrubbed data
@@ -530,8 +521,7 @@ export async function cleanupNotificationQueuesWithDb(
       .get();
     if (snapshot.empty) continue;
 
-    // Strict semantics preserved: prior loop didn't catch — a failed commit
-    // bubbled up, the cascade aborted, and onUserDeleted retried.
+    // Strict: a failed commit aborts the cascade.
     // BUT-886: stage an audit row per delete in the same batch. targetUid is
     // the recipient of a push this user sent, null for the user's own rows.
     total += await commitInChunks(
@@ -584,9 +574,7 @@ export async function cleanupNotificationQueuesWithDb(
  *
  * Idempotency: re-runs see no subcollections + a missing root doc → 0.
  * Best-effort (BUT-753 rationale): a failure here must NOT re-throw out of
- * the cascade — onUserDeleted retries the WHOLE cascade and step 4's
- * `friendsCount: increment(-1)` is not idempotent. Residue is swept up by
- * the next delete event for the same uid or a manual sweep.
+ * the cascade.
  */
 async function cleanupRecipeCookEvents(userId: string): Promise<number> {
   return cleanupRecipeCookEventsWithDb(db, userId);
@@ -655,129 +643,6 @@ export async function cleanupRecipeCookEventsWithDb(
   }
 
   return total;
-}
-
-/**
- * D1 + D4 (BUT-1506): remove reverse friendship docs AND decrement each
- * remaining friend's public friend count — idempotently under cascade retry.
- *
- * For every friend of the deleted user we (a) delete the reverse doc
- * `users/{friendId}/friends/{userId}` and (b) decrement
- * `public_profiles/{friendId}.friendsCount`. These MUST commit together,
- * because the reverse-friendship doc is the idempotency token: `friendsCount:
- * increment(-1)` is not idempotent, so when the cascade throws mid-run and the
- * `onUserDeleted` trigger retries the WHOLE function, an already-processed
- * friend must be skipped — which we detect by its reverse doc no longer
- * existing. Doing the delete and the decrement in the same atomic batch keeps
- * that token faithful (either both landed or neither did).
- *
- * We pre-read the reverse docs per chunk (via `getAll`) and only touch friends
- * whose reverse doc is still present. Each friend contributes 4 ops (reverse
- * delete + its audit + count decrement + its audit), so cap the chunk at
- * BATCH_LIMIT/4 friends to stay under the 500-op Firestore batch limit.
- *
- * BUT-455 / BUT-886: both cross-user writes stage an `audit_logs` row in the
- * same batch, so the audit row exists iff the mutation committed. Gating on
- * existence also self-heals a friendship where the reverse doc was already
- * missing — such a friend is never (double-)decremented.
- */
-async function cleanupFriendshipsAndDecrementCounts(
-  userId: string,
-  friendsSnapshot: QuerySnapshot,
-): Promise<{ friendsRemoved: number; friendCountsUpdated: number }> {
-  if (friendsSnapshot.empty) {
-    return { friendsRemoved: 0, friendCountsUpdated: 0 };
-  }
-
-  // 4 ops per friend (reverse delete + audit + count decrement + audit).
-  const FRIENDS_PER_BATCH = Math.floor(BATCH_LIMIT / 4);
-
-  const friendIds = friendsSnapshot.docs.map((doc) => doc.id);
-  let friendsRemoved = 0;
-  let friendCountsUpdated = 0;
-
-  for (let i = 0; i < friendIds.length; i += FRIENDS_PER_BATCH) {
-    const chunk = friendIds.slice(i, i + FRIENDS_PER_BATCH);
-
-    // Idempotency anchor: read the reverse-friendship docs for this chunk. A
-    // missing reverse doc means this friend was already fully processed
-    // (delete + decrement committed together) by an earlier attempt of a
-    // retried cascade, so it must not be decremented again.
-    const reverseRefs = chunk.map((friendId) =>
-      db.collection("users").doc(friendId).collection("friends").doc(userId),
-    );
-    // BUT-1582: read each friend's public_profiles doc in the SAME getAll.
-    // `batch.update` on a MISSING doc throws NOT_FOUND at commit and rolls back
-    // the ENTIRE chunk (a poison pill), so one absent profile — an orphaned
-    // edge, admin reset, legacy data, or a peer mid-deletion — would otherwise
-    // starve every other friend's cleanup in the chunk and, because the trigger
-    // retries the whole cascade, stall the deletion permanently.
-    //
-    // This getAll-then-batch is not atomic, so a narrow TOCTOU remains: a
-    // profile deleted in the window between this read and the commit still
-    // throws NOT_FOUND. That residual is bounded and self-healing — the trigger
-    // retries the whole cascade, the re-read then sees the profile absent, the
-    // guard below skips it, and the retry commits. A full close would need a
-    // per-chunk transaction; not worth refactoring the batch-based cascade for a
-    // millisecond race that recovers on the next retry (guard turns a permanent
-    // deterministic stall into a rare transient one).
-    const profileRefs = chunk.map((friendId) =>
-      db.collection("public_profiles").doc(friendId),
-    );
-    const snaps = await db.getAll(...reverseRefs, ...profileRefs);
-    const reverseSnaps = snaps.slice(0, chunk.length);
-    const profileSnaps = snaps.slice(chunk.length);
-
-    const batch = db.batch();
-    let batchOps = 0;
-
-    for (let j = 0; j < chunk.length; j++) {
-      const reverseSnap = reverseSnaps[j];
-      if (!reverseSnap.exists) continue; // already processed on a prior run
-
-      const friendId = chunk[j];
-
-      // (a) delete the reverse friendship doc — BUT-455 cross-user audit. The
-      // reverse doc is the idempotency token, so it is always staged when
-      // present, independent of whether the friend still has a public profile.
-      batch.delete(reverseSnap.ref);
-      stageCascadeAuditEntry(db, batch, {
-        subjectUserId: userId,
-        targetUid: friendId,
-        operation: "cascade_delete",
-        resourceType: "friends",
-        resourceId: friendId,
-        extra: { sourceCollection: `users/${friendId}/friends/${userId}` },
-      });
-      friendsRemoved++;
-      batchOps++;
-
-      // (b) decrement the friend's public friend count — BUT-886 audit — ONLY
-      // when the profile exists (BUT-1582). A deliberately plain skip on absence:
-      // no `set(..., {merge:true})`, which would resurrect a deleted peer's
-      // profile with a negative count.
-      if (!profileSnaps[j].exists) continue;
-
-      batch.update(profileSnaps[j].ref, {
-        friendsCount: FieldValue.increment(-1),
-      });
-      stageCascadeAuditEntry(db, batch, {
-        subjectUserId: userId,
-        targetUid: friendId,
-        operation: "cascade_delete",
-        resourceType: "public_profiles",
-        resourceId: friendId,
-        extra: { field: "friendsCount", op: "decrement" },
-      });
-      friendCountsUpdated++;
-    }
-
-    if (batchOps > 0) {
-      await batch.commit();
-    }
-  }
-
-  return { friendsRemoved, friendCountsUpdated };
 }
 
 /**
@@ -869,10 +734,7 @@ export async function cleanupSocialRequestsWithDb(
  * D3: Remove deleted user from group friendUserIds arrays.
  * Uses collectionGroup query to find all friend_categories containing this user.
  *
- * Strict mode: a failed chunk aborts the cascade. The reverse-friendship
- * cleanup (D1) and friend-count decrement (D4) depend on a converged
- * friendUserIds state; partial cleanup here would leave stale references
- * that the rest of the cascade can't compensate for.
+ * Strict mode: a failed chunk aborts the cascade.
  *
  * BUT-886: each parent doc is a `users/{ownerUid}/friend_categories/{groupId}`
  * — the cascade mutates that owner's data. We stage an audit row per affected

@@ -35,10 +35,10 @@ export const MAX_SHARES_SENT = 500;
 export const RAW_READ_FACTOR = 10;
 
 /**
- * The top-level keys the share writers set (`recipe_sharing_manager`,
- * `social_menu_operations`, `shopping_social_share_module`). The embedded
- * `listData` and `menu` copies are not exported (see `KNOWN_GAPS`), nor are
- * `blockHeldUserIds` and `blockHeld`.
+ * The top-level keys the app writes on a recipe, menu or list share. The
+ * embedded `listData` and `menuSnapshot` copies are not exported (see
+ * `KNOWN_GAPS`), nor are `blockHeldUserIds` and `blockHeld`.
+ * `shares-sent-keys.test.ts` holds this list against the app's writers.
  */
 export const SHARE_SENT_KEYS: Allowlist = {
   ...scalars(
@@ -60,7 +60,32 @@ export const SHARE_SENT_KEYS: Allowlist = {
     "createdAt",
     "updatedAt",
     "deletedAt",
+    "shareMessage",
+    "viewCount",
+    "engagementCount",
+    "dismissalCount",
+    "isOriginalReference",
+    "copyOnWriteTriggered",
+    "originalOwnerStaticCopyId",
+    "activeCollaboratorCount",
+    "allowCollaboration",
+    "originalRecipeId",
+    "scope",
+    "allowImport",
+    "recipeTitle",
+    "recipeImageUrl",
+    "recipePortions",
+    "recipeTimeMinutes",
+    "recipeDescription",
+    "menuTitle",
+    "totalRecipeCount",
+    "realtimeMenuId",
+    "originalMenuId",
+    "schemaVersion",
+    "templateKind",
   ),
+  categories: "strings",
+  templateEntries: { list: scalars("day", "slot", "recipeId", "recipeTitle") },
   sharedToUserIds: "strings",
   groupIds: "strings",
 };

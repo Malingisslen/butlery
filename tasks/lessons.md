@@ -16,6 +16,12 @@ rule is internalised (roughly six weeks).
 
 ## Current
 
+### Ett sparat samtycke får bara ändras av en fråga som ställdes, och bara i det den gällde (BUT-2650, 2026-12-23)
+Date: 2026-12-23
+Trigger: Ett ja till AI skrev om hela samtyckesdokumentet från standardvärden när läsningen misslyckats. Den första rättningen anropade sedan `grantPurpose` även när erbjudandet inte hade frågat, eftersom samtycket redan fanns i minnet, och hade gett tillbaka ett samtycke som tagits bort på en annan enhet.
+Rule: En misslyckad läsning är aldrig "tomt". Skriv bara det fält svaret gällde, i en transaktion, och bara när användaren just fick frågan.
+Example: `PhotoImportAiOfferMixin.ensureAiConsent` svarar ja utan att spara när frågan inte visades; `ConsentRepository.grantPurpose` rör ett enda syfte.
+
 ### Ett sökfält som letar efter varje ord läser "utan X" som "med X" (BUT-2628, 2026-12-22)
 Date: 2026-12-22
 Trigger: Fältet på en tom dag visade rätten med cashewnötter för "utan nötter" och räkcocktail för "något snabbt vegetariskt". Testerna prövade bara önskemål som räknar upp vad man vill ha, på två påhittade recept.

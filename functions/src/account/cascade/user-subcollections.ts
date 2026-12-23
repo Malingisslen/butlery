@@ -312,9 +312,11 @@ export const USER_SUBCOLLECTIONS: readonly string[] = [
   "block_mirror",
 ];
 
+/** [keep] names collections left standing for a later step to finish. */
 export async function deleteUserSubcollections(
   db: Firestore,
   uid: string,
+  keep: readonly string[] = [],
 ): Promise<boolean> {
   const userDoc = db.collection("users").doc(uid);
   // `notificationCounters` + `recentContentHashes` are intentionally NOT
@@ -323,7 +325,7 @@ export async function deleteUserSubcollections(
   //
   // Each subcollection, and the sweep below, is its own leg: one failed delete
   // must not leave the rest standing (BUT-2512).
-  const subs = USER_SUBCOLLECTIONS;
+  const subs = USER_SUBCOLLECTIONS.filter((name) => !keep.includes(name));
   const subsOk = await runLegs(
     "user_subcollections",
     uid,

@@ -368,6 +368,142 @@ void main() {
       });
     });
 
+    group('One purpose at a time (BUT-2650)', () {
+      void stubGrant(Future<UserConsent> Function(Invocation) answer) => when(
+        () => mockConsentRepository.grantPurpose(
+          testUserId,
+          ConsentPurpose.aiProcessing,
+          firstConsent: any(named: 'firstConsent'),
+        ),
+      ).thenAnswer(answer);
+
+      test('a yes to AI goes to the store even when the session copy already '
+          'says yes', () async {
+        // Withdrawn on another device after this session read it.
+        final withAi = testUserConsent.copyWith(
+          purposes: testUserConsent.purposes.granting(
+            ConsentPurpose.aiProcessing,
+          ),
+        );
+        when(
+          () => mockConsentRepository.getUserConsent(testUserId),
+        ).thenAnswer((_) async => withAi);
+        expect(await service.hasConsent(ConsentPurpose.aiProcessing), isTrue);
+        stubGrant((_) async => withAi);
+
+        expect(await service.grantPurpose(ConsentPurpose.aiProcessing), isTrue);
+        verify(
+          () => mockConsentRepository.grantPurpose(
+            testUserId,
+            ConsentPurpose.aiProcessing,
+            firstConsent: any(named: 'firstConsent'),
+          ),
+        ).called(1);
+        verifyNever(() => mockConsentRepository.saveConsent(any(), any()));
+      });
+
+      test('the first consent of someone without a record holds AI and the '
+          'required purposes only', () async {
+        stubGrant(
+          (call) async => call.namedArguments[#firstConsent] as UserConsent,
+        );
+
+        await service.grantPurpose(ConsentPurpose.aiProcessing);
+
+        final first =
+            verify(
+                  () => mockConsentRepository.grantPurpose(
+                    testUserId,
+                    ConsentPurpose.aiProcessing,
+                    firstConsent: captureAny(named: 'firstConsent'),
+                  ),
+                ).captured.single
+                as UserConsent;
+        expect(first.purposes.toMap(), {
+          'essentialServices': true,
+          'dataProcessing': true,
+          'analytics': false,
+          'marketing': false,
+          'socialFeatures': false,
+          'pushNotifications': false,
+          'aiProcessing': true,
+        });
+        expect(first.userId, testUserId);
+        expect(first.consentVersion, currentVersion);
+      });
+
+      test('a grant that fails answers false and saves nothing', () async {
+        stubGrant((_) async => throw Exception('offline'));
+
+        expect(
+          await service.grantPurpose(ConsentPurpose.aiProcessing),
+          isFalse,
+        );
+        verifyNever(() => mockConsentRepository.saveConsent(any(), any()));
+      });
+
+      test('the granted consent is what the session reads next', () async {
+        stubGrant(
+          (_) async => testUserConsent.copyWith(
+            purposes: testUserConsent.purposes.granting(
+              ConsentPurpose.aiProcessing,
+            ),
+          ),
+        );
+        var notified = 0;
+        service.addListener(() => notified++);
+
+        await service.grantPurpose(ConsentPurpose.aiProcessing);
+
+        expect(await service.hasConsent(ConsentPurpose.aiProcessing), isTrue);
+        expect(notified, 1);
+        verifyNever(() => mockConsentRepository.getUserConsent(any()));
+      });
+
+      test('nothing is saved over choices that could not be read', () async {
+        when(
+          () => mockConsentRepository.getUserConsent(testUserId),
+        ).thenThrow(Exception('offline'));
+
+        expect(
+          await service.saveConsent(ConsentPurposes.defaults()),
+          isFalse,
+        );
+        verifyNever(() => mockConsentRepository.saveConsent(any(), any()));
+      });
+
+      test('a failed read is refused but not remembered', () async {
+        var offline = true;
+        when(
+          () => mockConsentRepository.getUserConsent(testUserId),
+        ).thenAnswer(
+          (_) async => offline ? throw Exception('offline') : testUserConsent,
+        );
+        expect(await service.getUserConsent(), isNull);
+
+        offline = false;
+        expect(await service.getUserConsent(), testUserConsent);
+      });
+
+      test(
+        'a refresh and a forgotten copy both read the store again',
+        () async {
+          when(
+            () => mockConsentRepository.getUserConsent(testUserId),
+          ).thenAnswer((_) async => testUserConsent);
+          await service.readConsent();
+          await service.readConsent();
+          await service.readConsent(refresh: true);
+          service.forgetCachedConsent();
+          await service.readConsent();
+
+          verify(
+            () => mockConsentRepository.getUserConsent(testUserId),
+          ).called(3);
+        },
+      );
+    });
+
     // ===== CONSENT RENEWAL =====
 
     group('Consent Renewal', () {
@@ -398,6 +534,14 @@ void main() {
 
         // Assert
         expect(result, isFalse);
+      });
+
+      test('a consent that cannot be read asks for no renewal', () async {
+        when(
+          () => mockConsentRepository.getUserConsent(testUserId),
+        ).thenThrow(Exception('offline'));
+
+        expect(await service.needsConsentRenewal(), isFalse);
       });
 
       test('should require renewal when no consent exists', () async {
@@ -478,12 +622,87 @@ void main() {
 
     // ===== CONSENT REVOCATION =====
 
+    group('acceptCurrentVersion', () {
+      void stub(Future<UserConsent?> Function(Invocation) answer) => when(
+        () => mockConsentRepository.acceptVersion(
+          testUserId,
+          consentVersion: currentVersion,
+          deviceInfo: any(named: 'deviceInfo'),
+        ),
+      ).thenAnswer(answer);
+
+      test('what the store answers replaces the session copy', () async {
+        when(
+          () => mockConsentRepository.getUserConsent(testUserId),
+        ).thenAnswer((_) async => testUserConsent);
+        await service.readConsent();
+        final withdrawnElsewhere = testUserConsent.copyWith(
+          purposes: ConsentPurposes.defaults(),
+        );
+        stub((_) async => withdrawnElsewhere);
+
+        expect(await service.acceptCurrentVersion(), isTrue);
+        expect(await service.getUserConsent(), withdrawnElsewhere);
+        verifyNever(() => mockConsentRepository.saveConsent(any(), any()));
+      });
+
+      test('no record or a failed write is a no', () async {
+        stub((_) async => null);
+        expect(await service.acceptCurrentVersion(), isFalse);
+        stub((_) async => throw Exception('offline'));
+        expect(await service.acceptCurrentVersion(), isFalse);
+      });
+    });
+
     group('Consent Revocation', () {
-      test('should revoke optional consents', () async {
+      void stubWithdrawal(Future<bool> Function(Invocation) answer) => when(
+        () => mockConsentRepository.withdrawOptionalPurposes(
+          testUserId,
+          consentVersion: currentVersion,
+          deviceInfo: any(named: 'deviceInfo'),
+        ),
+      ).thenAnswer(answer);
+
+      test(
+        'a withdrawal counts at once and the listeners hear of it',
+        () async {
+          var stored = testUserConsent;
+          when(
+            () => mockConsentRepository.getUserConsent(testUserId),
+          ).thenAnswer((_) async => stored);
+          expect(await service.hasConsent(ConsentPurpose.analytics), isTrue);
+          stubWithdrawal((_) async {
+            stored = testUserConsent.copyWith(
+              purposes: ConsentPurposes.defaults(),
+            );
+            return true;
+          });
+          var notified = 0;
+          service.addListener(() => notified++);
+
+          expect(await service.revokeOptionalConsents(), isTrue);
+
+          expect(notified, 1);
+          expect(await service.hasConsent(ConsentPurpose.analytics), isFalse);
+        },
+      );
+
+      test('withdrawing works when the consent cannot be read', () async {
+        when(
+          () => mockConsentRepository.getUserConsent(testUserId),
+        ).thenThrow(Exception('offline'));
+        stubWithdrawal((_) async => true);
+
+        expect(await service.revokeOptionalConsents(), isTrue);
+        verifyNever(() => mockConsentRepository.saveConsent(any(), any()));
+      });
+
+      test('without a record, the defaults are saved', () async {
         // Arrange
         when(
           () => mockConsentRepository.getUserConsent(testUserId),
         ).thenAnswer((_) async => null);
+        stubWithdrawal((_) async => false);
         when(
           () => mockConsentRepository.saveConsent(testUserId, any()),
         ).thenAnswer((_) async => true);
@@ -521,6 +740,7 @@ void main() {
 
       test('should handle revocation errors', () async {
         // Arrange
+        stubWithdrawal((_) async => false);
         when(
           () => mockConsentRepository.getUserConsent(testUserId),
         ).thenAnswer((_) async => null);
@@ -831,10 +1051,11 @@ void main() {
 
         // Arrange
         when(
-          () => mockConsentRepository.getUserConsent(testUserId),
-        ).thenAnswer((_) async => null);
-        when(
-          () => mockConsentRepository.saveConsent(testUserId, any()),
+          () => mockConsentRepository.withdrawOptionalPurposes(
+            testUserId,
+            consentVersion: any(named: 'consentVersion'),
+            deviceInfo: any(named: 'deviceInfo'),
+          ),
         ).thenAnswer((_) async => true);
 
         // Act

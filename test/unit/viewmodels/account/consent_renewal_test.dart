@@ -53,10 +53,13 @@ void main() {
     service = MockConsentService();
     when(() => service.needsConsentRenewal()).thenAnswer((_) async => true);
     when(() => service.saveConsent(any())).thenAnswer((_) async => true);
+    when(() => service.acceptCurrentVersion()).thenAnswer((_) async => true);
   });
 
   Future<ConsentViewModel> loaded(UserConsent consent) async {
-    when(() => service.getUserConsent()).thenAnswer((_) async => consent);
+    when(
+      () => service.readConsent(refresh: true),
+    ).thenAnswer((_) async => consent);
     final vm = ConsentViewModel(consentService: service);
     await vm.loadConsent();
     return vm;
@@ -134,23 +137,15 @@ void main() {
       expect(compareConsentVersions('1.0.0', '1.1.0'), lessThan(0));
     });
 
-    test('"Jag godkänner" keeps every earlier choice and leaves a new '
-        'purpose off until it is chosen (open product question)', () async {
+    test('"Jag godkänner" accepts the version and sends no choices', () async {
       final vm = await loaded(_consent(version: '1.0.0', analytics: false));
 
       expect(await vm.acceptRenewal(), isTrue);
 
-      final saved =
-          verify(() => service.saveConsent(captureAny())).captured.single
-              as ConsentPurposes;
-      expect(
-        saved.aiProcessing,
-        isFalse,
-        reason: 'a new purpose is switched on only one by one',
-      );
-      expect(saved.analytics, isFalse, reason: 'an earlier no stays a no');
-      expect(saved.marketing, isTrue);
-      expect(saved.pushNotifications, isFalse);
+      // The choices are kept by the store, not sent from this copy, which can
+      // be older than a withdrawal on another device.
+      verify(() => service.acceptCurrentVersion()).called(1);
+      verifyNever(() => service.saveConsent(any()));
     });
 
     testWidgets('shows the change lines, the old version and three answers', (
@@ -209,6 +204,7 @@ void main() {
 
       expect(find.byType(AlertDialog), findsNothing);
       verifyNever(() => service.saveConsent(any()));
+      verifyNever(() => service.acceptCurrentVersion());
       verifyNever(() => service.revokeOptionalConsents());
     });
 
@@ -232,14 +228,16 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(AlertDialog), findsNothing);
-      verify(() => service.saveConsent(any())).called(1);
+      verify(() => service.acceptCurrentVersion()).called(1);
     });
 
     testWidgets('while saving, "Jag godkänner" keeps its name, shows the plate '
         'line and ignores a second tap', (tester) async {
       final vm = await loaded(_consent(version: '1.0.0'));
       final pending = Completer<bool>();
-      when(() => service.saveConsent(any())).thenAnswer((_) => pending.future);
+      when(
+        () => service.acceptCurrentVersion(),
+      ).thenAnswer((_) => pending.future);
       await tester.pumpWidget(
         createLocalizedTestApp(
           child: Builder(
@@ -285,7 +283,7 @@ void main() {
 
       await tester.tap(find.text('Jag godkänner'), warnIfMissed: false);
       await tester.pump();
-      verify(() => service.saveConsent(any())).called(1);
+      verify(() => service.acceptCurrentVersion()).called(1);
 
       pending.complete(true);
       await tester.pumpAndSettle();

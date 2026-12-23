@@ -23,20 +23,14 @@ mixin AiConsentMixin {
     return service.hasConsent(ConsentPurpose.aiProcessing);
   }
 
-  /// Records the consent the user just gave, unless it is there already. False
-  /// when it could not be saved, and then nothing may be sent.
+  /// Records the consent the user just gave, unless the server has it already.
+  /// False when it could not be saved, and then nothing may be sent.
   @protected
-  Future<bool> recordAiConsent() async =>
-      await hasAiConsent() || await _grantAiConsent();
-
-  Future<bool> _grantAiConsent() async {
+  Future<bool> recordAiConsent() async {
     final override = grantAiConsentOverride;
     if (override != null) return override();
     final service = ServiceLocator.tryGet<ConsentService>();
     if (service == null) return false;
-    final existing = await service.getUserConsent();
-    final purposes = (existing?.purposes ?? ConsentPurposes.defaults())
-        .copyWith(aiProcessing: true);
-    return service.saveConsent(purposes);
+    return service.grantPurpose(ConsentPurpose.aiProcessing);
   }
 }

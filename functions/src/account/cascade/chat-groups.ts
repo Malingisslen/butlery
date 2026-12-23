@@ -195,9 +195,8 @@ function stringsIn(value: unknown): string[] {
 /**
  * BUT-1856: raw uids on `chat_groups` the sweep above cannot reach.
  *
- * Not an exhaustive list of that document's residuals — `memberAddedBy`
- * VALUES survive for everyone they seated. Do not read the two legs below as
- * covering the document.
+ * Not an exhaustive list of that document's residuals: `memberAddedBy` values
+ * are `eraseSeatedBy`'s.
  *
  * `departedUserIds` records who left a chat group or was removed from it, so
  * the meal-vote category sync cannot seat them again — a uid is in it precisely

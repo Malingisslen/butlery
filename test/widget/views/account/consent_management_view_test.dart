@@ -50,7 +50,7 @@ void main() {
       analytics: true,
     );
     service = MockConsentService();
-    when(service.getUserConsent).thenAnswer(
+    when(() => service.readConsent(refresh: true)).thenAnswer(
       (_) async => UserConsent(
         userId: 'u1',
         purposes: stored,
@@ -187,14 +187,16 @@ void main() {
   testWidgets('a failed read shows a retry, not switches that save as off', (
     tester,
   ) async {
-    when(service.getUserConsent).thenThrow(Exception('offline'));
+    when(
+      () => service.readConsent(refresh: true),
+    ).thenThrow(Exception('offline'));
     await pump(tester);
 
     expect(find.text(sv.consentLoadFailed), findsOneWidget);
     expect(find.byType(Switch), findsNothing);
     expect(find.text(sv.consentSaveMyChoices), findsNothing);
 
-    when(service.getUserConsent).thenAnswer(
+    when(() => service.readConsent(refresh: true)).thenAnswer(
       (_) async => UserConsent(
         userId: 'u1',
         purposes: stored,
@@ -206,6 +208,27 @@ void main() {
     await tester.tap(find.text(sv.commonRetry));
     await tester.pumpAndSettle();
     expect(find.byType(Switch), findsNWidgets(5));
+  });
+
+  testWidgets('consents can be taken back when they could not be read', (
+    tester,
+  ) async {
+    when(
+      () => service.readConsent(refresh: true),
+    ).thenThrow(Exception('offline'));
+    await pump(tester);
+
+    await tester.tap(find.text(sv.consentRevokeAllOptional));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(Dialog),
+        matching: find.text(sv.consentRevokeAll),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    verify(service.revokeOptionalConsents).called(1);
   });
 
   testWidgets('leaving with a changed switch asks first, an unchanged page '

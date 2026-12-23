@@ -30,6 +30,7 @@ import { FieldValue, Firestore, getFirestore } from "firebase-admin/firestore";
 import { assertNotGuest } from "../shared/caller-eligibility";
 import { Collections } from "../shared/collections";
 import { isValidDocId } from "../shared/valid-doc-id";
+import { erasureUnderway } from "./hold-shares-on-block";
 
 const db = getFirestore();
 
@@ -152,6 +153,7 @@ export async function acceptFriendRequestWithDeps(
         .limit(MAX_CLOSED_DUPLICATES),
     );
     const blocks = database.collection(Collections.blocks);
+    const erasures = database.collection(Collections.erasuresInProgress);
     const [
       blockedByRecipient,
       blockedBySender,
@@ -159,6 +161,8 @@ export async function acceptFriendRequestWithDeps(
       toProfileSnap,
       sameWay,
       otherWay,
+      fromErasure,
+      toErasure,
     ] = await Promise.all([
       tx.get(blocks.doc(`${toUserId}_${fromUserId}`)),
       tx.get(blocks.doc(`${fromUserId}_${toUserId}`)),
@@ -166,9 +170,18 @@ export async function acceptFriendRequestWithDeps(
       tx.get(toProfileRef),
       unansweredBetween(fromUserId, toUserId),
       unansweredBetween(toUserId, fromUserId),
+      tx.get(erasures.doc(fromUserId)),
+      tx.get(erasures.doc(toUserId)),
     ]);
-    // Same answer as for a spent request: the reply must not reveal a block.
-    if (blockedByRecipient.exists || blockedBySender.exists) {
+    // Same answer as for a spent request: the reply must not reveal a block,
+    // nor that somebody's account is being erased. A friend row written during
+    // an erasure would outlive it (BUT-2661).
+    if (
+      blockedByRecipient.exists ||
+      blockedBySender.exists ||
+      erasureUnderway(fromErasure) ||
+      erasureUnderway(toErasure)
+    ) {
       throw notPending();
     }
 

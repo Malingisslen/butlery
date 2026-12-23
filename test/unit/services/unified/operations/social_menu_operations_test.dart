@@ -306,7 +306,7 @@ void main() {
         );
       });
 
-      /// BUT-1775, mirror of the `recipe_sharing_manager` case: the name
+      /// BUT-1775: the name
       /// persisted here lands on a document every recipient reads AND verbatim
       /// in their Article-15 export, so it must be the PROFILE name — the one
       /// `on-profile-updated.ts` renames and account deletion scrubs — not the

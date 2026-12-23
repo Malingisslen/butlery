@@ -440,15 +440,6 @@ void main() {
 
   group('the real consent store', () {
     late _MockConsentService consent;
-    final other = const ConsentPurposes(
-      essentialServices: true,
-      dataProcessing: true,
-      analytics: true,
-      marketing: true,
-      socialFeatures: false,
-      pushNotifications: true,
-    );
-
     setUp(() {
       vm
         ..hasAiConsentOverride = null
@@ -464,21 +455,14 @@ void main() {
       production.ServiceLocator.reset();
     });
 
-    test('accepting saves aiProcessing and keeps the other choices', () async {
+    test('accepting grants AI and saves no other choice', () async {
       TestServiceLocator.registerSingleton<ConsentService>(consent);
       when(
         () => consent.hasConsent(ConsentPurpose.aiProcessing),
       ).thenAnswer((_) async => false);
-      when(() => consent.getUserConsent()).thenAnswer(
-        (_) async => UserConsent(
-          userId: 'u',
-          purposes: other,
-          grantedAt: DateTime(2026),
-          consentVersion: '1',
-          deviceInfo: 'test',
-        ),
-      );
-      when(() => consent.saveConsent(any())).thenAnswer((_) async {
+      when(
+        () => consent.grantPurpose(ConsentPurpose.aiProcessing),
+      ).thenAnswer((_) async {
         events.add('save');
         return true;
       });
@@ -487,14 +471,7 @@ void main() {
 
       await vm.acceptAiOffer();
 
-      final saved =
-          verify(() => consent.saveConsent(captureAny())).captured.single
-              as ConsentPurposes;
-      expect(saved.aiProcessing, isTrue);
-      expect(saved.analytics, other.analytics);
-      expect(saved.marketing, other.marketing);
-      expect(saved.socialFeatures, other.socialFeatures);
-      expect(saved.pushNotifications, other.pushNotifications);
+      verifyNever(() => consent.saveConsent(any()));
       expect(events, ['save', 'vision']);
     });
 

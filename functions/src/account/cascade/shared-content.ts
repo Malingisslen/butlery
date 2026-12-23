@@ -14,13 +14,8 @@ export async function removeFromSharedContent(
   db: Firestore,
   uid: string,
 ): Promise<boolean> {
-  // BUT-1798 — the members-subcollection scrub below reaches ONLY content shared
-  // through BaseSharedContentRepository.addMember() (the group path). The three
-  // direct-share managers — recipe_sharing_manager, social_menu_operations and
-  // shopping_social_share_module — write the parent document only and have never
-  // written a members/{uid} row, so every recipient of an ad-hoc shared recipe,
-  // menu or list has been un-erasable since this collection existed. The Art. 15
-  // export now returns exactly those rows, so the gap has to close with it.
+  // BUT-1798: before the members-subcollection scrub below, since a menu or list
+  // share writes the parent document only and has no members/{uid} row.
   //
   // Single `array-contains` on the one membership field. This was a union of
   // two queries deduped by document id, because the collection carried the same

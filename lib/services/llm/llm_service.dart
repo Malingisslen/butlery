@@ -446,6 +446,10 @@ class LlmService extends BaseService {
         AppLogger.warning('LlmService: guest call limit reached');
         unawaited(_guestSession?.recordLimitReached());
       }
+      // The session's copy said yes, so the consent was withdrawn elsewhere.
+      if (error.code == LlmException.aiConsentRequiredCode) {
+        _consentService.forgetCachedConsent();
+      }
       if (error.code != LlmException.costCeilingCode &&
           error.code != LlmException.aiConsentRequiredCode &&
           error.code != LlmException.guestImportLimitCode &&

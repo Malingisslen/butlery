@@ -1,3 +1,4 @@
+import { probeFriendRows } from "./residual-probe-friends";
 import { probeRecipeInvitations } from "./recipe-invitations";
 import { Firestore } from "firebase-admin/firestore";
 import { DeletionResult } from "./core";
@@ -58,6 +59,8 @@ export async function probeResidualData(
   db: Firestore,
   uid: string,
   result: DeletionResult,
+  /** From `collectFriendIds`, before the erasure; null when that read failed. */
+  friendIds: readonly string[] | null = [],
 ): Promise<void> {
   /**
    * BUT-2046 follow-up. A lawful hold makes the probe's own house rule — the
@@ -118,6 +121,7 @@ export async function probeResidualData(
   residual += await probeRecipeGrants(db, uid);
   residual += await probeRecipeShares(db, uid);
   residual += await probeFamilyData(db, uid);
+  residual += await probeFriendRows(db, uid, friendIds);
 
   if (
     residual > 0 &&
