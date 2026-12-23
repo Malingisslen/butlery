@@ -33,7 +33,6 @@ import 'package:butlery/core/utils/log_sanitizer.dart';
 /// **What This Module Does NOT Handle:**
 /// - Content generation and message templating (handled by NotificationContentManager)
 /// - User preferences and quiet hours (handled by NotificationPreferenceManager)
-/// - Notification batching and spam prevention (handled by NotificationBatchManager)
 /// - Delivery analytics and tracking (handled by NotificationAnalyticsManager)
 /// **Token Lifecycle Management:**
 /// - Automatic token registration during app initialization with backend synchronization
@@ -45,10 +44,6 @@ import 'package:butlery/core/utils/log_sanitizer.dart';
 /// ```dart
 /// // Initialize token management
 /// await tokenManager.initialize();
-/// // Handle token refresh
-/// tokenManager.onTokenRefresh.listen((newToken) {
-///   print('Token refreshed: $newToken');
-/// });
 /// // Update topic subscriptions
 /// await tokenManager.updateTopicSubscriptions(preferences);
 /// ```
