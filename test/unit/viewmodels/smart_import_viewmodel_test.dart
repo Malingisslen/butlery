@@ -444,6 +444,50 @@ void main() {
       });
     });
 
+    test('leaving the page stops the time limit', () {
+      fakeAsync((async) {
+        when(
+          () => mockImportManager.autoImport(
+            any(),
+            options: any(named: 'options'),
+            onProgress: any(named: 'onProgress'),
+            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+          ),
+        ).thenAnswer((_) => Completer<ImportManagerResult>().future);
+        final leaving = SmartImportViewModel(
+          importManager: mockImportManager,
+          inputDetector: InputDetector(),
+        );
+        leaving.updateInput('https://example.com/r');
+        leaving.startImport();
+        async.flushMicrotasks();
+
+        leaving.dispose();
+
+        expect(async.pendingTimers, isEmpty);
+      });
+    });
+
+    test(
+      'an import that fails before the limit is reported as itself',
+      () async {
+        when(
+          () => mockImportManager.autoImport(
+            any(),
+            onProgress: any(named: 'onProgress'),
+            aiWhenNoIngredients: any(named: 'aiWhenNoIngredients'),
+          ),
+        ).thenAnswer((_) => Future.error(Exception('network timeout')));
+        viewModel.updateInput('https://example.com/r');
+
+        final result = await viewModel.startImport();
+
+        expect(result, isA<ImportFailed>());
+        expect(viewModel.phase, ImportPhase.error);
+        expect(viewModel.error, AppLocale.current.importErrorNotImported);
+      },
+    );
+
     test('the retry without AI and several pasted recipes give up too', () {
       fakeAsync((async) {
         when(

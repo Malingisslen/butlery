@@ -7,6 +7,8 @@
 /// - Result handling for all ImportResultV2 types
 library;
 
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 
 import 'package:butlery/services/auth/local_user_data_registry.dart';
@@ -483,10 +485,30 @@ class SmartImportViewModel extends BaseViewModel
   /// Longer than any single step: the AI call may take 60 s, a video fetch 30 s.
   static const Duration importTimeLimit = Duration(seconds: 150);
 
-  Future<T> _inTime<T>(Future<T> work) => work.timeout(
-    importTimeLimit,
-    onTimeout: () => throw const _ImportTimedOut(),
-  );
+  /// Running limits, held so that [dispose] can stop them.
+  final _limits = <Timer>{};
+
+  Future<T> _inTime<T>(Future<T> work) {
+    final done = Completer<T>();
+    final limit = Timer(importTimeLimit, () {
+      if (!done.isCompleted) done.completeError(const _ImportTimedOut());
+    });
+    _limits.add(limit);
+    work
+        .then(
+          (value) {
+            if (!done.isCompleted) done.complete(value);
+          },
+          onError: (Object e, StackTrace stack) {
+            if (!done.isCompleted) done.completeError(e, stack);
+          },
+        )
+        .whenComplete(() {
+          limit.cancel();
+          _limits.remove(limit);
+        });
+    return done.future;
+  }
 
   /// Like [cancelImport], whatever arrives later is thrown away.
   ImportFailed _giveUpWaiting() {
@@ -891,6 +913,10 @@ class SmartImportViewModel extends BaseViewModel
 
   @override
   void dispose() {
+    for (final limit in _limits) {
+      limit.cancel();
+    }
+    _limits.clear();
     _progressTracker.dispose();
     _connectivity?.removeListener(_onConnectivityChanged);
     _input = '';
