@@ -197,7 +197,6 @@ figcaption { font-size: 12.5px; font-weight: 600; margin-top: 8px; color: var(--
 
 .phone .re-bar { display: flex; align-items: center; gap: 8px; padding: 4px 24px 0 8px; flex: none; }
 .phone .re-bar .title { font-size: 14px; font-weight: 700; line-height: 1.4; }
-.phone .re-por { display: flex; align-items: center; gap: 16px; margin-top: 42px; font-size: 14.4px; font-weight: 700; color: var(--cs-on-surface-variant); }
 .phone .re-field { margin-top: 37px; gap: 8px; }
 .phone .re-field .b-input { min-height: 40px; padding: 8px 20px; }
 .phone .re-field .label { font-size: 13px; font-weight: 700; }
