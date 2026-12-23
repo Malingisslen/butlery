@@ -16,7 +16,8 @@ import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 enum ButleryFactButtonTone { neutral, rating, success }
 
 /// How the fact is drawn: a filled pill, plain text, or underlined text.
-enum ButleryFactButtonStyle { pill, text, link }
+/// [strong] is plain text in the heavier weight, for the line under a title.
+enum ButleryFactButtonStyle { pill, text, link, strong }
 
 class ButleryFactButton extends StatelessWidget {
   const ButleryFactButton({
@@ -63,12 +64,16 @@ class ButleryFactButton extends StatelessWidget {
         Flexible(
           child: Text(
             label,
-            style: AppTextStyles.bodySmall.copyWith(
-              color: enabled ? cs.onSurface : cs.onSurfaceVariant,
-              decoration: style == ButleryFactButtonStyle.link
-                  ? TextDecoration.underline
-                  : null,
-            ),
+            style:
+                (style == ButleryFactButtonStyle.strong
+                        ? AppTextStyles.bodyBold
+                        : AppTextStyles.bodySmall)
+                    .copyWith(
+                      color: enabled ? cs.onSurface : cs.onSurfaceVariant,
+                      decoration: style == ButleryFactButtonStyle.link
+                          ? TextDecoration.underline
+                          : null,
+                    ),
             overflow: TextOverflow.ellipsis,
           ),
         ),

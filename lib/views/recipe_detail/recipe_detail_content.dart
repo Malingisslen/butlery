@@ -3,8 +3,6 @@
 // Ingredients and instructions: text tabs on a phone, both at once where the
 // caller has the room ([RecipeDetailContent.tabbed] false).
 
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -26,7 +24,6 @@ import 'package:butlery/utils/text/swedish_character_normalizer.dart';
 import 'package:butlery/viewmodels/recipe/recipe_choice_reading.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
-import 'package:butlery/widgets/common/layout/word_fit.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/input/portion_scaler.dart';
@@ -48,8 +45,6 @@ import 'package:butlery/models/cooking/ingredient_substitution.dart';
 import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
 import 'package:butlery/widgets/common/navigation/underline_tabs.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
-
-const double _quantityColumnWidth = 70;
 
 enum _RecipeTab { ingredients, instructions }
 
@@ -218,30 +213,37 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if ((viewModel.recipe.portions ?? 0) > 0) ...[
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppDimensions.space12,
-                      vertical: AppDimensions.space8,
-                    ),
-                    child: Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: AppDimensions.space8,
-                      runSpacing: AppDimensions.space8,
-                      children: [
-                        Text(
-                          context.l10n.recipeAdjustAmount,
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppDimensions.space12,
+                    vertical: AppDimensions.space8,
+                  ),
+                  // A recipe that never named its portions says so here
+                  // rather than scaling from a made-up 1 (R-43).
+                  child: (viewModel.recipe.portions ?? 0) > 0
+                      ? Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: AppDimensions.space8,
+                          runSpacing: AppDimensions.space8,
+                          children: [
+                            Text(
+                              context.l10n.recipeAdjustAmount,
+                              style: AppTextStyles.bodyMedium.copyWith(
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
+                            _buildPortionScaler(context),
+                          ],
+                        )
+                      : Text(
+                          context.l10n.recipePortionsUnknown,
                           style: AppTextStyles.bodyMedium.copyWith(
                             color: cs.onSurfaceVariant,
                           ),
                         ),
-                        _buildPortionScaler(context),
-                      ],
-                    ),
-                  ),
-                  const ButleryDivider(spacing: 1),
-                ],
+                ),
+                const ButleryDivider(spacing: 1),
                 _buildIngredientsContent(context),
               ],
             ),
@@ -340,11 +342,6 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
     final allergen = _matchedAllergen(parsed.name);
     final isAllergen = allergen != null;
     final isChecked = _checkedIngredients.contains(index);
-    final quantityWidth = math.min(
-      MediaQuery.textScalerOf(context).scale(_quantityColumnWidth),
-      MediaQuery.sizeOf(context).width * 0.4,
-    );
-
     return Column(
       children: [
         if (showDivider)
@@ -389,12 +386,8 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
                       vertical: AppDimensions.space8,
                       horizontal: AppDimensions.space12,
                     ),
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        // At large text every row puts the amount above the name,
-                        // so the rows read the same instead of switching layout
-                        // from one ingredient to the next.
-                        final stacked = isLargeText(context);
+                    child: Builder(
+                      builder: (context) {
                         // "salt" parses as 1, but the recipe never said 1.
                         final hasAmount =
                             parsed.unit.isNotEmpty ||
@@ -408,62 +401,11 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
                         final quantity =
                             IngredientParser.writtenAmount(ingredient) ??
                             _formatQuantity(parsed.quantity);
-                        final amount = Text(
-                          !hasAmount
-                              ? ''
-                              : parsed.unit.isNotEmpty
-                              ? '$quantity ${parsed.unit}'
-                              : quantity,
-                          style: AppTextStyles.bodyBold.copyWith(
-                            color: cs.onSurface,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                          textAlign: stacked ? TextAlign.start : TextAlign.end,
-                        );
-                        final name = Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                if (isAllergen)
-                                  Padding(
-                                    padding: const EdgeInsetsDirectional.only(
-                                      end: AppDimensions.space4,
-                                    ),
-                                    child: ButleryIcon(
-                                      ButleryIcons.triangleAlert,
-                                      size: AppDimensions.iconSizeS,
-                                      color: cs.error,
-                                    ),
-                                  ),
-                                Expanded(
-                                  child: Text(
-                                    parsed.name,
-                                    style: AppTextStyles.bodyMedium.copyWith(
-                                      color: isAllergen
-                                          ? cs.error
-                                          : cs.onSurface,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            if (isAllergen)
-                              Text(
-                                context.l10n.allergenContainsLabel(allergen),
-                                style: AppTextStyles.bodySmall.copyWith(
-                                  color: cs.error,
-                                ),
-                              ),
-                            if (weekPick != null)
-                              Text(
-                                context.l10n.choiceChosenForWeek(weekPick),
-                                style: AppTextStyles.bodySmall.copyWith(
-                                  color: cs.onSurfaceVariant,
-                                ),
-                              ),
-                          ],
-                        );
+                        final amount = !hasAmount
+                            ? null
+                            : parsed.unit.isNotEmpty
+                            ? '$quantity ${parsed.unit}'
+                            : quantity;
                         return Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -471,21 +413,72 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
                               checked: isChecked,
                             ),
                             const SizedBox(width: AppDimensions.space12),
-                            if (stacked)
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    if (hasAmount) amount,
-                                    name,
-                                  ],
-                                ),
-                              )
-                            else ...[
-                              SizedBox(width: quantityWidth, child: amount),
-                              const SizedBox(width: AppDimensions.space32),
-                              Expanded(child: name),
-                            ],
+                            // R-57: amount and name on one line, the amount in
+                            // bold directly before the name.
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text.rich(
+                                    TextSpan(
+                                      children: [
+                                        if (isAllergen)
+                                          WidgetSpan(
+                                            alignment:
+                                                PlaceholderAlignment.middle,
+                                            child: Padding(
+                                              padding:
+                                                  const EdgeInsetsDirectional.only(
+                                                    end: AppDimensions.space4,
+                                                  ),
+                                              child: ButleryIcon(
+                                                ButleryIcons.triangleAlert,
+                                                size: AppDimensions.iconSizeS,
+                                                color: cs.error,
+                                              ),
+                                            ),
+                                          ),
+                                        if (amount != null)
+                                          TextSpan(
+                                            text: '$amount ',
+                                            style: AppTextStyles.bodyBold
+                                                .copyWith(
+                                                  color: cs.onSurface,
+                                                  fontFeatures: const [
+                                                    FontFeature.tabularFigures(),
+                                                  ],
+                                                ),
+                                          ),
+                                        TextSpan(text: parsed.name),
+                                      ],
+                                    ),
+                                    style: AppTextStyles.bodyMedium.copyWith(
+                                      color: isAllergen
+                                          ? cs.error
+                                          : cs.onSurface,
+                                    ),
+                                  ),
+                                  if (isAllergen)
+                                    Text(
+                                      context.l10n.allergenContainsLabel(
+                                        allergen,
+                                      ),
+                                      style: AppTextStyles.bodySmall.copyWith(
+                                        color: cs.error,
+                                      ),
+                                    ),
+                                  if (weekPick != null)
+                                    Text(
+                                      context.l10n.choiceChosenForWeek(
+                                        weekPick,
+                                      ),
+                                      style: AppTextStyles.bodySmall.copyWith(
+                                        color: cs.onSurfaceVariant,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
                           ],
                         );
                       },
@@ -743,7 +736,7 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
       onPortionChanged: onPortionChanged,
       minPortions: 1,
       maxPortions: 20,
-      compact: true,
+      boxed: true,
     );
   }
 }

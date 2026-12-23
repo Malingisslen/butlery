@@ -288,7 +288,8 @@ void main() {
 
       expect(find.text('Innehåller mjölk'), findsOneWidget);
       expect(find.textContaining('Blir mjölkfritt'), findsNothing);
-      expect(find.textContaining('förpackningen'), findsNothing);
+      // The choice line's own sentence; the allergen box's note differs.
+      expect(find.textContaining('Läs förpackningen'), findsNothing);
     });
 
     testWidgets('from a week without a stored choice it never falls back to '
@@ -383,7 +384,10 @@ void main() {
 
       expect(find.textContaining('Valt för veckan'), findsNothing);
       expect(find.text('innehåller mjölk'), findsNothing);
-      expect(find.text('mjölk eller havredryck'), findsOneWidget);
+      expect(
+        find.textContaining('mjölk eller havredryck'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('no line says "Läs förpackningen"', (tester) async {

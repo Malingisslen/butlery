@@ -178,7 +178,6 @@ void main() {
             body: RecipeDetailMetadata(
               viewModel: vm,
               currentPortions: 4,
-              isScaled: false,
             ),
           ),
         ),

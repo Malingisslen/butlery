@@ -48,6 +48,8 @@ import 'package:butlery/widgets/recipe/recipe_waiting_row.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/social_recipe_viewmodel.dart';
 import 'package:butlery/views/recipe_detail_view.dart';
+import 'package:butlery/widgets/recipe/recipe_hero_header.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:butlery/widgets/common/illustrations/vegetable_illustration.dart';
 import 'package:butlery/widgets/common/navigation/butlery_bottom_navigation.dart';
 import 'package:butlery/widgets/common/navigation/butlery_navigation_rail.dart';
@@ -464,7 +466,16 @@ void main() {
               button.style?.backgroundColor?.resolve(const {}) ==
               AppModeColors.actionPrimary(b),
         )
-        .map((button) => (button.child! as Text).data!)
+        .map(
+          (button) => tester
+              .widget<Text>(
+                find.descendant(
+                  of: find.byWidget(button),
+                  matching: find.byType(Text),
+                ),
+              )
+              .data!,
+        )
         .toList();
 
     for (final (mode, theme) in [
@@ -698,21 +709,25 @@ void main() {
       });
     }
 
-    testWidgets('the title stands under the hero, never on the image', (
+    testWidgets('the title stands on the head, not in the open bar', (
       tester,
     ) async {
       await pumpView(tester, RecipeDetailView(recipe: ownedRecipe));
 
-      final bar = tester.widget<SliverAppBar>(find.byType(SliverAppBar));
-      expect(bar.title, isA<SizedBox>());
       expect(
         find.descendant(
-          of: find.byType(SliverAppBar),
+          of: find.byType(RecipeHeroHeader),
           matching: find.text('Ägda Pannkakor'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(RecipeCollapsedTitle),
+          matching: find.byType(Text),
         ),
         findsNothing,
       );
-      expect(find.text('Ägda Pannkakor'), findsWidgets);
     });
 
     testWidgets('the back button is named after where it goes', (
@@ -762,17 +777,18 @@ void main() {
       expect(find.byType(ButleryNavigationRail), findsNothing);
     });
 
-    testWidgets('a recipe without a photo has no hero and no vegetable', (
+    testWidgets('a recipe without a photo has the dark head, no vegetable', (
       tester,
     ) async {
       await pumpAt(tester, const Size(400, 800), ownedRecipe);
 
       expect(ownedRecipe.imageUrls, isEmpty);
-      expect(find.byType(FlexibleSpaceBar), findsNothing);
+      expect(find.byKey(RecipeHeroHeader.areaKey), findsOneWidget);
+      expect(find.byType(CachedNetworkImage), findsNothing);
       expect(find.byType(VegetableIllustration), findsNothing);
     });
 
-    testWidgets('a recipe with a photo has the collapsing hero', (
+    testWidgets('a recipe with a photo has the photo in the head', (
       tester,
     ) async {
       await pumpAt(
@@ -786,7 +802,14 @@ void main() {
         ),
       );
 
-      expect(find.byType(FlexibleSpaceBar), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(RecipeHeroHeader),
+          matching: find.byType(CachedNetworkImage),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(RecipeHeroHeader.areaKey), findsNothing);
     });
   });
 

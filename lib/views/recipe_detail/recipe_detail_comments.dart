@@ -35,6 +35,7 @@ import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/list/butlery_disclosure_row.dart';
+import 'package:butlery/widgets/recipe/recipe_row_card.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 import 'package:butlery/core/utils/stored_display_name.dart';
 
@@ -135,8 +136,8 @@ class _RecipeDetailCommentsState extends State<RecipeDetailComments> {
     final summary = count > 0
         ? context.l10n.socialCommentsCount(count)
         : preview;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppDimensions.space16),
+    return RecipeRowCard(
+      margin: const EdgeInsets.symmetric(horizontal: AppDimensions.space16),
       child: ButleryDisclosureRow(
         title: context.l10n.socialComments,
         summary: summary,

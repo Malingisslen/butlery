@@ -8,8 +8,6 @@ import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/core/utils/common_dialog_actions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
-import 'package:butlery/viewmodels/nutrition_viewmodel.dart';
-import 'package:butlery/views/recipe_detail/nutrition/nutrition_sheet.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/star_rating_row.dart';
@@ -25,12 +23,15 @@ import 'package:butlery/services/analytics/analytics_events.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 import 'package:butlery/widgets/recipe/recipe_fact_row.dart';
 
-/// Recipe detail metadata widget — inline row with time, portions, rating,
-/// and "Lagat idag" chip. Source URL is shown as subtitle in the parent view.
+/// The facts line under the title, with the pooled rating above it.
 class RecipeDetailMetadata extends StatefulWidget {
   final RecipeDetailViewModel viewModel;
+
+  /// The portions "Lagat idag" records.
   final int currentPortions;
-  final bool isScaled;
+
+  /// "Från …", drawn to the right of the facts.
+  final Widget? source;
 
   /// A public copy: the owner's rating, cook count and household rating are
   /// not shown and nothing here writes.
@@ -41,7 +42,7 @@ class RecipeDetailMetadata extends StatefulWidget {
     this.publicCopy = false,
     required this.viewModel,
     required this.currentPortions,
-    required this.isScaled,
+    this.source,
   });
 
   @override
@@ -141,28 +142,13 @@ class _RecipeDetailMetadataState extends State<RecipeDetailMetadata> {
         ],
         RecipeFactRow(
           viewModel: widget.viewModel,
-          currentPortions: widget.currentPortions,
           publicCopy: widget.publicCopy,
-          onOpenNutrition: () => _openNutrition(context),
+          source: widget.source,
           onOpenRating: () => _openRatingSheet(context),
           onMarkCooked: () => _markAsCooked(context),
         ),
       ],
     );
-  }
-
-  Future<void> _openNutrition(BuildContext context) async {
-    final vm = NutritionViewModel(
-      recipe: widget.viewModel.recipe,
-      currentPortions: widget.currentPortions,
-    );
-    await vm.load();
-    if (!context.mounted) {
-      vm.dispose();
-      return;
-    }
-    await showNutritionSheet(context, viewModel: vm);
-    vm.dispose();
   }
 
   /// The two labelled pooled pills. Community (green, with count) leads; the

@@ -1826,12 +1826,6 @@ abstract class AppLocalizations {
   /// **'Markera som lagat'**
   String get recipeCookedToday;
 
-  /// No description provided for @recipeCookedCount.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{Lagat 1 gång} other{Lagat {count} gånger}}'**
-  String recipeCookedCount(int count);
-
   /// Under the heading of a recipe baked into a dish (BUT-2519): which recipe it came from.
   ///
   /// In sv, this message translates to:
@@ -35057,18 +35051,6 @@ abstract class AppLocalizations {
   /// **'Inköpslista'**
   String get recipeMenuShoppingList;
 
-  /// Grey meta line under the fact pills on a recipe: when it was last cooked.
-  ///
-  /// In sv, this message translates to:
-  /// **'Senast lagad {date}'**
-  String recipeLastCookedMeta(String date);
-
-  /// No description provided for @cookHistoryRecipeSummary.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 gång} other{{count} gånger}} · senast {date}'**
-  String cookHistoryRecipeSummary(int count, String date);
-
   /// No description provided for @cookHistoryEventRated.
   ///
   /// In sv, this message translates to:
@@ -37006,6 +36988,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Ej kontrollerat: {allergens}'**
   String recipeAllergenRowUnchecked(String allergens);
+
+  /// Malin 2026-12-22: the short note under the first allergen line at the head of the recipe page. The line opens the sheet that holds the full allergenDisclaimer.
+  ///
+  /// In sv, this message translates to:
+  /// **'Automatiskt bedömt, läs förpackningen'**
+  String get recipeAllergenRowNote;
 
   /// Spår B 3c: screen-reader action on the allergen row. Opens Om receptet.
   ///
@@ -38980,6 +38968,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Öppna videon på YouTube'**
   String get a11yOpenVideoOnYoutube;
+
+  /// Short cooked count beside the recipe facts
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{Lagat 1 gång} other{Lagat {count} ggr}}'**
+  String recipeCookedTimesShort(int count);
 }
 
 class _AppLocalizationsDelegate

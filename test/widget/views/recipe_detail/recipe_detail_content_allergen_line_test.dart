@@ -132,7 +132,7 @@ void main() {
 
     expect(find.textContaining('innehåller'), findsNothing);
     expect(
-      find.text('mjölk'),
+      find.textContaining('mjölk'),
       findsOneWidget,
       reason: 'the row is still shown',
     );

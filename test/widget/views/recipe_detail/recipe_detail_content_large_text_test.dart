@@ -1,5 +1,4 @@
-// At large text every ingredient row puts the amount above the name, so the
-// rows read the same; at normal size the amount stays beside the name.
+// An ingredient's amount and name are one line of text at any text size.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -26,12 +25,9 @@ Future<void> _pump(
   WidgetTester tester, {
   required double textScale,
 }) async {
-  tester.view.physicalSize = const Size(420, 2400);
+  tester.view.physicalSize = const Size(320, 1600);
   tester.view.devicePixelRatio = 1.0;
-  addTearDown(() {
-    tester.view.resetPhysicalSize();
-    tester.view.resetDevicePixelRatio();
-  });
+  addTearDown(tester.view.reset);
 
   final recipe = RecipeFactory.build(
     id: 'allergen-line-1',
@@ -96,23 +92,25 @@ void main() {
     await ViewTestHelpers.teardownViewTestEnvironment();
   });
 
-  testWidgets('the amount sits beside the name at normal text size', (
-    tester,
-  ) async {
-    await _pump(tester, textScale: 1);
+  // R-57: the amount is the bold start of the ingredient's own line, so it
+  // cannot be separated from its name by a column, at any text size.
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('amount and name are one line of text, the amount bold, at '
+        'text x$scale on 320 dp', (tester) async {
+      await _pump(tester, textScale: scale);
 
-    final amount = tester.getTopLeft(find.text('2 dl'));
-    final name = tester.getTopLeft(find.text('mjölk'));
-    expect(name.dx, greaterThan(amount.dx));
-    expect(name.dy, closeTo(amount.dy, 4));
-  });
-
-  testWidgets('the amount sits above the name at 200 % text', (tester) async {
-    await _pump(tester, textScale: 2);
-
-    final amount = tester.getBottomLeft(find.text('2 dl'));
-    final name = tester.getTopLeft(find.text('mjölk'));
-    expect(name.dx, tester.getTopLeft(find.text('2 dl')).dx);
-    expect(name.dy, greaterThanOrEqualTo(amount.dy));
-  });
+      final line = find.text('2 dl mjölk');
+      expect(line, findsOneWidget);
+      final spans = <TextSpan>[];
+      tester.widget<Text>(line).textSpan!.visitChildren((span) {
+        if (span is TextSpan && span.text != null) spans.add(span);
+        return true;
+      });
+      expect(spans.first.text, '2 dl ');
+      expect(spans.first.style?.fontWeight, FontWeight.w700);
+      expect(spans.last.text, 'mjölk');
+      expect(spans.last.style?.fontWeight, isNot(FontWeight.w700));
+      expect(tester.takeException(), isNull);
+    });
+  }
 }
