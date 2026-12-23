@@ -19,6 +19,12 @@ const _primitive = 'lib/core/utils/snackbar_utils.dart';
 const _weekListFollowNotice =
     'lib/views/unified_shopping/widgets/week_list_follow_notice_bar.dart';
 
+/// Not a snackbar either: the line under "Portioner" after "Räkna om" carries
+/// Ångra until an ingredient is typed in, with no window (Malin 2026-12-23,
+/// decision card "Ja, bygg så").
+const _portionAmountsRow =
+    'lib/widgets/recipe/recipe_form/portion_amounts_row.dart';
+
 // The week menu's 30 s conflict snackbar no longer reads `commonUndo`: its
 // action carries the drawn words "Behåll min"
 // so the primitive is the only reader left.
@@ -32,7 +38,9 @@ void main() {
       if (path.startsWith('lib/l10n/')) continue;
       // "Dölj delat innehåll" is no longer an exception: PQ-07 = A
       // (produktbeslut 2026-09-23) puts its Ångra on the primitive too.
-      if (path == _primitive || path == _weekListFollowNotice) {
+      if (path == _primitive ||
+          path == _weekListFollowNotice ||
+          path == _portionAmountsRow) {
         continue;
       }
       final lines = entity.readAsLinesSync();

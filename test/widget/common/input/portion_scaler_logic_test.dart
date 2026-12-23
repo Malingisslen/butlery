@@ -220,6 +220,37 @@ void main() {
     });
   });
 
+  group('PortionScalerLogic.scaleIngredients — lines without an amount', () {
+    const unstated = [
+      'Salt',
+      'Salt och peppar',
+      'Olivolja till stekning',
+      'Gul lök',
+      'Nypa salt',
+      'Salt  och peppar',
+      'Mjölk 3%',
+    ];
+
+    test('are returned as written', () {
+      expect(
+        PortionScalerLogic.scaleIngredients(unstated, 4, 8, false),
+        unstated,
+      );
+    });
+
+    test('a stated one is still scaled', () {
+      expect(
+        PortionScalerLogic.scaleIngredients(
+          const ['1 ägg', 'En gul lök', 'en nypa salt', '1,0 dl mjölk'],
+          4,
+          8,
+          false,
+        ),
+        everyElement(startsWith('2 ')),
+      );
+    });
+  });
+
   group('PortionScalerLogic.scaleIngredients — Swedish conversion', () {
     test('when portions unchanged but convertToSwedish=true, still converts '
         'American → Swedish units', () {
