@@ -30,6 +30,7 @@ import 'package:butlery/widgets/menu/calendar/calendar_household_cells.dart';
 import 'package:butlery/widgets/menu/household_week_line.dart';
 
 import '../../test_support/base_unit_test.dart';
+import '../../test_support/own_recipes_only.dart';
 
 class _MockService extends Mock implements WeeklyMenuPlanService {
   @override
@@ -39,7 +40,9 @@ class _MockService extends Mock implements WeeklyMenuPlanService {
   Stream<LateWeekConflict> get lateConflicts => const Stream.empty();
 }
 
-class _MockRecipes extends Mock implements UnifiedRecipeService {}
+class _MockRecipes extends Mock
+    with OwnRecipesOnly
+    implements UnifiedRecipeService {}
 
 class _MockShopping extends Mock implements MenuShoppingListGenerator {}
 

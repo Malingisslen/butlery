@@ -1,5 +1,6 @@
 // lib/services/unified/modules/cache_operations.dart
 
+import 'package:butlery/models/recipe/recipe_serialization.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/log_sanitizer.dart';
@@ -78,7 +79,7 @@ class CacheOperations {
     required Recipe recipe,
   }) async {
     try {
-      final recipeData = recipe.toJson();
+      final recipeData = RecipeSerialization.toCacheJson(recipe);
       await cacheHelper.saveJson(recipe.id, recipeData);
       AppLogger.debug('Recipe cached: ${recipe.title}');
     } catch (e) {

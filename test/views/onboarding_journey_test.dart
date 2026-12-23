@@ -33,6 +33,7 @@ import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/onboarding_viewmodel.dart';
+import '../test_support/own_recipes_only.dart';
 
 // Pure mocks — no concrete overrides so when()/verify() work cleanly.
 class _MockUserService extends Mock implements UserService {}
@@ -50,7 +51,9 @@ class _MockSocialEventsTracker extends Mock implements SocialEventsTracker {}
 
 class _MockImportEventsTracker extends Mock implements ImportEventsTracker {}
 
-class _MockUnifiedRecipeService extends Mock implements UnifiedRecipeService {}
+class _MockUnifiedRecipeService extends Mock
+    with OwnRecipesOnly
+    implements UnifiedRecipeService {}
 
 class _MockAgeVerificationService extends Mock
     implements AgeVerificationService {}

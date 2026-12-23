@@ -27,13 +27,16 @@ abstract final class StrictSafePool {
     required UnifiedRecipeService recipeService,
     required OwnProfileReader userService,
   }) async {
-    final generator = MenuGenerator(
-      menuService: menuService,
-      recipeService: recipeService,
-      userService: userService,
-      filterByAllergens: true,
-      filterByDietary: true,
-    )..includeHouseholdShared = true;
+    final generator =
+        MenuGenerator(
+            menuService: menuService,
+            recipeService: recipeService,
+            userService: userService,
+            filterByAllergens: true,
+            filterByDietary: true,
+          )
+          ..includeHouseholdShared = true
+          ..forOwnWeek = () => true;
     await generator.ensureRecipeServiceInitialized();
     final pool = await generator.getAvailableRecipesAsync();
     final unknownSoft = generator.lastPoolStats?.unknownSoftRecipeIds ?? {};

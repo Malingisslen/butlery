@@ -278,7 +278,9 @@ class SharedMenu extends BaseSharedContentModel<Map<String, List<Recipe>>>
   Map<String, dynamic> toFirestore() {
     final menuData = <String, dynamic>{};
     for (final entry in menuSnapshot.entries) {
-      menuData[entry.key] = entry.value.map((recipe) {
+      // A dish the sender is only invited to is not theirs to pass on.
+      final dishes = entry.value.where((r) => r.invitation == null);
+      menuData[entry.key] = dishes.map((recipe) {
         final recipeData = recipe.toMenuDish();
 
         if (recipeData['createdAt'] is DateTime) {

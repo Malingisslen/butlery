@@ -10,6 +10,7 @@ import 'package:butlery/models/tagging/recipe_personal_tag.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
 import 'package:butlery/repositories/firebase/invited_mine_write.dart';
 import 'package:butlery/repositories/firebase/invited_recipe_mapper.dart';
+import 'package:butlery/repositories/firebase/modules/recipe_tag_operations.dart';
 import 'package:butlery/repositories/firebase/queued_write.dart';
 import 'package:butlery/repositories/interfaces/invited_recipe_repository.dart';
 import 'package:butlery/services/feature_flags/recipe_invitations_gate.dart';
@@ -233,6 +234,36 @@ class FirebaseInvitedRecipeRepository extends BaseFirebaseRepository<Recipe>
     String copyId,
     List<RecipePersonalTag> tags,
   ) async => _writeMine(copyId, InvitedMineWrite.personalTags(tags));
+
+  late final RecipeTagOperations _tags = RecipeTagOperations(
+    firestore: firestore,
+    getCollectionForUser: getCollectionForUser,
+    field: 'mine',
+  );
+
+  @override
+  Future<int> renamePersonalTag(String tagId, String newName) async =>
+      _gate.isOn
+      ? _tags.renamePersonalTagInRecipes(currentUserId, tagId, newName)
+      : 0;
+
+  @override
+  Future<int> removePersonalTag(String tagId) async =>
+      _gate.isOn ? _tags.removePersonalTagFromRecipes(currentUserId, tagId) : 0;
+
+  @override
+  Future<int> replacePersonalTag(
+    String fromTagId,
+    String toTagId,
+    Map<String, dynamic> toTagRichEntry,
+  ) async => _gate.isOn
+      ? _tags.replaceTagInRecipes(
+          currentUserId,
+          fromTagId,
+          toTagId,
+          toTagRichEntry,
+        )
+      : 0;
 
   Future<void> _writeMine(String copyId, Map<String, Object?> fields) async {
     try {

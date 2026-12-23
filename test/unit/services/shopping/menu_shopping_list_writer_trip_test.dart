@@ -26,10 +26,13 @@ import '../../../infrastructure/factories/mock_factory.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../test_support/base_unit_test.dart';
 import 'personal_merge_stub.dart';
+import '../../../test_support/own_recipes_only.dart';
 
 class _MockPlans extends Mock implements WeeklyMenuPlanService {}
 
-class _MockRecipes extends Mock implements UnifiedRecipeService {}
+class _MockRecipes extends Mock
+    with OwnRecipesOnly
+    implements UnifiedRecipeService {}
 
 const _userId = 'erik';
 const _weekKey = '2026-W24';

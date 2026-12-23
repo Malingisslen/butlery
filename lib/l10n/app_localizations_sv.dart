@@ -24273,6 +24273,15 @@ class AppLocalizationsSv extends AppLocalizations {
   String get weeklyMealSheetSearchAll => 'Sök bland alla recept';
 
   @override
+  String get weeklyMealSheetOnlyYouCanOpen =>
+      'Bara du kan öppna det här receptet. De andra i hushållet ser namnet.';
+
+  @override
+  String weeklyMealSheetYouAndOwnerCanOpen(String name) {
+    return 'Bara du och $name kan öppna det här receptet. De andra i hushållet ser namnet.';
+  }
+
+  @override
   String weeklyMealSheetMinutes(int minutes) {
     return '$minutes min';
   }

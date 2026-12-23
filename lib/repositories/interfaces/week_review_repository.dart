@@ -63,7 +63,7 @@ class WeekReviewPantryTake {
 }
 
 /// A cook event the answer writes for a dinner, and, for the writer's own
-/// recipe, the count it raises.
+/// recipe or one they are invited to, the count it raises.
 class WeekReviewCook {
   /// Letters and digits only, the shape the recipe's undo rule accepts, and
   /// the same on a retry (K6).
@@ -71,9 +71,13 @@ class WeekReviewCook {
   final String recipeId;
   final DateTime cookedAt;
 
-  /// Whether the recipe is the writer's own and its count goes up by one
-  /// in this write. At most one cook per recipe does.
+  /// Whether the writer has a count of the recipe and it goes up by one in
+  /// this write. At most one cook per recipe does.
   final bool bumpsRecipe;
+
+  /// Set for a recipe the writer is invited to (BUT-2660): the count is on
+  /// their copy, and the owner's recipe is not touched.
+  final String? invitedCopyId;
 
   /// The recipe's `lastCookedAt` before, to set only a later one (P5).
   final DateTime? previousLastCookedAt;
@@ -84,7 +88,17 @@ class WeekReviewCook {
     required this.cookedAt,
     required this.bumpsRecipe,
     required this.previousLastCookedAt,
+    this.invitedCopyId,
   });
+
+  /// The same cook without the count.
+  WeekReviewCook get eventOnly => WeekReviewCook(
+    eventId: eventId,
+    recipeId: recipeId,
+    cookedAt: cookedAt,
+    bumpsRecipe: false,
+    previousLastCookedAt: previousLastCookedAt,
+  );
 }
 
 /// A recipe Ångra lowers again: the event it deletes with it (the rules
@@ -94,10 +108,14 @@ class WeekReviewUnbump {
   final String eventId;
   final DateTime? lastCookedAt;
 
+  /// As [WeekReviewCook.invitedCopyId].
+  final String? invitedCopyId;
+
   const WeekReviewUnbump({
     required this.recipeId,
     required this.eventId,
     required this.lastCookedAt,
+    this.invitedCopyId,
   });
 }
 
@@ -136,7 +154,7 @@ abstract class WeekReviewRepository {
 
   /// One batch: `review.undone` and a new revision on the week, every take
   /// put back (a row that is gone is made again), [eventIds] deleted and
-  /// [unbumps] lowered.
+  /// [unbumps] lowered. A copy that is gone has no count to lower.
   Future<void> undo({
     required String userId,
     required WeekReviewTarget week,

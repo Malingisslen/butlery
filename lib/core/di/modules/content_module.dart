@@ -47,6 +47,7 @@ import 'package:butlery/repositories/firestore_repository.dart';
 
 // Recipe repositories and interfaces
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
+import 'package:butlery/repositories/interfaces/invited_recipe_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_recipe_repository.dart';
 
 // Cook-event log (BUT-838)
@@ -343,6 +344,10 @@ class ContentModule implements DIModule {
         getAuditRepository: () =>
             container.isRegistered<FirebaseAuditRepository>()
             ? container<FirebaseAuditRepository>()
+            : null,
+        getInvitedRecipes: () =>
+            container.isRegistered<InvitedRecipeRepository>()
+            ? container<InvitedRecipeRepository>()
             : null,
         getNotificationService: () =>
             container.isRegistered<NotificationService>()
@@ -847,9 +852,8 @@ class ContentModule implements DIModule {
             readWeek: (monday) =>
                 container<WeeklyMenuPlanService>().readWeek(monday),
             ingredientNames: (id) {
-              final recipe = container<UnifiedRecipeService>().getRecipeById(
-                id,
-              );
+              final recipe = container<UnifiedRecipeService>()
+                  .libraryRecipeById(id);
               if (recipe == null) return null;
               return [for (final i in recipe.structuredIngredients) i.name];
             },
@@ -865,7 +869,7 @@ class ContentModule implements DIModule {
           repository: container<WeeklyMenuPlanRepository>(),
           userService: container<UserService>(),
           recipeById: (id) =>
-              container<UnifiedRecipeService>().getRecipeById(id),
+              container<UnifiedRecipeService>().libraryRecipeById(id),
         );
         // A week saved with dishes needs no planning reminder.
         if (container.isRegistered<LocalReminderService>()) {

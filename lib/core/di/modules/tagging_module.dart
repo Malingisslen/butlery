@@ -22,6 +22,7 @@ import 'package:butlery/services/storage_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/upload/image_upload_service.dart';
 import 'package:butlery/services/permission_service.dart';
+import 'package:butlery/repositories/interfaces/invited_recipe_repository.dart';
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
 import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_ingredient_repository.dart';
@@ -153,6 +154,10 @@ class TaggingModule implements DIModule {
         getRecipeRepository: () => app<RecipeRepository>(),
         storageService: () =>
             app.isRegistered<StorageService>() ? app<StorageService>() : null,
+        getInvitedRecipes: () =>
+            container.isRegistered<InvitedRecipeRepository>()
+            ? container<InvitedRecipeRepository>()
+            : null,
       ),
       // BUT-1055: run full dispose on user-scope teardown so the
       // `tagsMutated` broadcast controller is closed (onDispose). Without

@@ -1058,6 +1058,25 @@ class MockUnifiedRecipeService extends Mock
   @override
   List<Recipe> get recipes => List.unmodifiable(_recipes);
 
+  // Read through the getters, so a test that stubs or overrides those is
+  // answered the same here.
+  @override
+  List<Recipe> get libraryRecipes => _libraryRecipes ?? recipes;
+  List<Recipe>? _libraryRecipes;
+
+  /// Recipes the user reads beside their own, such as invited ones.
+  void setLibraryRecipes(List<Recipe>? all) => _libraryRecipes = all;
+
+  @override
+  Recipe? libraryRecipeById(String id) =>
+      getRecipeById(id) ??
+      _libraryRecipes?.where((r) => r.id == id).firstOrNull;
+
+  // As the service does for the user's own recipes. A test of an invited one
+  // uses the real service.
+  @override
+  Future<bool> savePersonalTags(Recipe updated) => updateRecipe(updated);
+
   @override
   List<Recipe> get personalRecipes =>
       _recipes.where((r) => r.isPersonal).toList();

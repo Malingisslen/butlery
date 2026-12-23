@@ -30,10 +30,13 @@ import 'package:butlery/widgets/common/menu_persistence/menu_save_dialog.dart';
 import 'package:butlery/widgets/common/permissions/permission_widgets.dart';
 import 'package:butlery/widgets/common/search_filter/search_stats_widget.dart';
 import 'package:butlery/widgets/common/service/service_widgets.dart';
+import '../../test_support/own_recipes_only.dart';
 
 class _FakeMenuViewModel extends Mock implements MenuViewModel {}
 
-class _FakeRecipeService extends Mock implements UnifiedRecipeService {}
+class _FakeRecipeService extends Mock
+    with OwnRecipesOnly
+    implements UnifiedRecipeService {}
 
 final AppLocalizations _sv = lookupAppLocalizations(const Locale('sv'));
 

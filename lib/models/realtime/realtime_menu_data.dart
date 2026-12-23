@@ -116,9 +116,11 @@ class RealtimeMenuData {
   Map<String, dynamic> serializeContent() {
     final menuData = <String, List<Map<String, dynamic>>>{};
     for (final entry in menuSnapshot.entries) {
-      menuData[entry.key] = entry.value
-          .map((recipe) => recipe.toMenuDish())
-          .toList();
+      menuData[entry.key] = [
+        for (final recipe in entry.value)
+          // A dish the sender is only invited to is not theirs to pass on.
+          if (recipe.invitation == null) recipe.toMenuDish(),
+      ];
     }
 
     return {

@@ -12,16 +12,19 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:butlery/core/exceptions/repository_exception.dart';
+import 'package:butlery/core/rate_limiting/rate_limiter.dart';
 import 'package:butlery/core/storage/drift/tables/sync_queue.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/realtime_sync_service.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
+import 'package:butlery/services/feature_flags/recipe_invitations_gate.dart';
 import 'package:butlery/services/ingredients/ingredient_id_resolver.dart';
 import 'package:butlery/services/tagging/tagging_service.dart';
 import 'package:butlery/services/unified/modules/personal_recipe_module.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/heirloom_metadata.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
+import 'package:butlery/models/recipe/recipe_origin.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
@@ -53,6 +56,8 @@ void main() {
 
     setUp(() async {
       await TestServiceLocator.initialize();
+      // Its bucket of ten creates is shared by the whole process.
+      RateLimiter().reset();
 
       mockRepository = MockRecipeRepository();
       mockCacheHelper = FakeJsonCacheHelper();
@@ -601,6 +606,57 @@ void main() {
           module.getSyncStatus('test-recipe-1'),
           RecipeSyncStatus.synced,
         );
+      });
+    });
+
+    group('whom a saved copy came from (BUT-2660)', () {
+      Future<Recipe> save(Recipe draft, {required bool gateOn}) async {
+        final flags = _MockFeatureFlagService();
+        when(() => flags.isEnabled(any())).thenReturn(gateOn);
+        final adapter = _RecordingAdapter();
+        module = PersonalRecipeModule(
+          recipeRepository: mockRepository,
+          getCacheHelper: () => mockCacheHelper,
+          getCurrentUserId: () => currentUserId,
+          getCurrentUserDisplayName: () => currentUserDisplayName,
+          setError: (error) => lastError = error,
+          notifyListeners: () => notifyListenersCalled++,
+          getServiceAdapter: () => adapter,
+          getFeatureFlags: () => null,
+          getRealtimeSync: () => null,
+          getAuditRepository: () => null,
+          invitationsGate: RecipeInvitationsGate(
+            featureFlags: () => flags,
+            complete: true,
+          ),
+        );
+        expect(await module.createPersonalRecipeFrom(draft), isNotNull);
+        return module.popLastCreatedRecipe()!;
+      }
+
+      Recipe copyOfAnnas() =>
+          testRecipe.copyWith()..core.origin = RecipeOrigin.copyFrom('anna');
+
+      test('is saved while the gate is on, and kept on the device', () async {
+        final saved = await save(copyOfAnnas(), gateOn: true);
+
+        expect(saved.core.origin?.toMap(), {'copiedFromUserId': 'anna'});
+        final cached = (await module.loadCachedPersonalRecipes()).single;
+        expect(cached.core.origin?.toMap(), {'copiedFromUserId': 'anna'});
+      });
+
+      test('is not saved while the gate is off', () async {
+        final saved = await save(copyOfAnnas(), gateOn: false);
+
+        expect(saved.title, 'Köttbullar', reason: 'premise: it was saved');
+        expect(saved.core.origin, isNull);
+      });
+
+      test('an edit keeps what the recipe has, gate or no gate', () async {
+        await module.updatePersonalRecipe(copyOfAnnas());
+
+        final cached = (await module.loadCachedPersonalRecipes()).single;
+        expect(cached.core.origin?.toMap(), {'copiedFromUserId': 'anna'});
       });
     });
 

@@ -12,6 +12,8 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/week_review_repository.dart';
 import 'package:butlery/services/menu/week_review/week_review_plan.dart';
 
+import '../../../../test_support/invited_recipes.dart';
+
 final _monday = DateTime(2026, 12, 14);
 
 WeeklyMenuPlanEntry _entry(
@@ -320,7 +322,7 @@ void main() {
       weekKey: '2026-W51',
       ticked: ticked,
       now: now ?? afterWeek,
-      ownRecipe: (id) => own[id],
+      libraryRecipe: (id) => own[id],
     );
 
     test('a cook is dated 18:00 on the dinner day', () {
@@ -328,6 +330,26 @@ void main() {
 
       expect(c.single.cookedAt, DateTime(2026, 12, 15, 18));
       expect(c.single.recipeId, 'r1');
+    });
+
+    test('an invited recipe is counted on the copy, and the one kept from it, '
+        'which has another id, on none', () {
+      final c = cooks(
+        [
+          _dinner('a', DayOfWeek.tue, 'r1'),
+          _dinner('b', DayOfWeek.wed, 'gone'),
+        ],
+        own: {
+          'r1': invitedRecipe('r1', lastCookedAt: DateTime(2026, 12, 1)),
+          'gone': invitedRecipe('kept'),
+        },
+      );
+
+      expect([for (final x in c) x.recipeId], ['r1', 'gone']);
+      expect([for (final x in c) x.bumpsRecipe], [true, false]);
+      expect([for (final x in c) x.invitedCopyId], ['anna_r1', null]);
+      expect(c.first.previousLastCookedAt, DateTime(2026, 12, 1));
+      expect(c.last.previousLastCookedAt, isNull);
     });
 
     test('never later than now: Sunday answered on Sunday afternoon is '

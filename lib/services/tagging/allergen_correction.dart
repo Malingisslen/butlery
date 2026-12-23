@@ -53,7 +53,10 @@ class AllergenCorrection {
     final overrides = recipe.tagOverrides?.allergenOverrides;
     if (overrides == null || overrides.isEmpty) return const [];
     final owns = CorrectionTrust.viewerOwns(recipe);
-    final ownerName = recipe.socialData?.ownerDisplayName?.trim();
+    final ownerName =
+        (recipe.invitation?.ownerDisplayName ??
+                recipe.socialData?.ownerDisplayName)
+            ?.trim();
     return [
       for (final MapEntry(:key, value: status) in overrides.entries)
         if (_shown(recipe, key, status))

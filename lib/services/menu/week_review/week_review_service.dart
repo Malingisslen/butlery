@@ -65,7 +65,7 @@ class WeekReviewService with ErrorHandlingMixin {
     required Future<String?> Function(String userId) weekHouseholdIdFor,
     required Future<String?> Function(String userId) pantryHouseholdIdFor,
     required Future<List<PantryItem>> Function(String userId) readPantry,
-    required Recipe? Function(String recipeId) ownRecipe,
+    required Recipe? Function(String recipeId) libraryRecipe,
     required Future<Recipe?> Function(String ownerId, String recipeId)
     otherRecipe,
     required bool Function() enabled,
@@ -76,7 +76,7 @@ class WeekReviewService with ErrorHandlingMixin {
        _weekHouseholdIdFor = weekHouseholdIdFor,
        _pantryHouseholdIdFor = pantryHouseholdIdFor,
        _readPantry = readPantry,
-       _ownRecipe = ownRecipe,
+       _libraryRecipe = libraryRecipe,
        _otherRecipe = otherRecipe,
        _store = store;
 
@@ -92,7 +92,7 @@ class WeekReviewService with ErrorHandlingMixin {
   final Future<String?> Function(String userId) _weekHouseholdIdFor;
   final Future<String?> Function(String userId) _pantryHouseholdIdFor;
   final Future<List<PantryItem>> Function(String userId) _readPantry;
-  final Recipe? Function(String recipeId) _ownRecipe;
+  final Recipe? Function(String recipeId) _libraryRecipe;
   final Future<Recipe?> Function(String ownerId, String recipeId) _otherRecipe;
   final WeekReviewStore _store;
 
@@ -275,7 +275,7 @@ class WeekReviewService with ErrorHandlingMixin {
             weekKey: weekKey,
             ticked: ticked,
             now: clock.now(),
-            ownRecipe: _ownRecipe,
+            libraryRecipe: _libraryRecipe,
           );
     final target = WeekReviewTarget(
       householdId: week.householdId,
@@ -297,6 +297,7 @@ class WeekReviewService with ErrorHandlingMixin {
             'recipeId': c.recipeId,
             'bumped': c.bumpsRecipe,
             'prev': c.previousLastCookedAt?.millisecondsSinceEpoch,
+            'copyId': ?c.invitedCopyId,
           },
       ],
     );
@@ -304,21 +305,21 @@ class WeekReviewService with ErrorHandlingMixin {
     try {
       await _write(uid, target, auto, pantryHouseholdId, takes, cooks);
     } on FirebaseException catch (e) {
-      if (e.code != 'not-found' || !cooks.any((c) => c.bumpsRecipe)) rethrow;
-      // A recipe deleted since it was loaded: settle without raising counts.
-      final unbumped = [
+      // A recipe deleted, or an invitation ended (refused, not not-found), since
+      // it was loaded: settle without raising those counts.
+      final lost = {
         for (final c in cooks)
-          WeekReviewCook(
-            eventId: c.eventId,
-            recipeId: c.recipeId,
-            cookedAt: c.cookedAt,
-            bumpsRecipe: false,
-            previousLastCookedAt: c.previousLastCookedAt,
-          ),
-      ];
-      await _write(uid, target, auto, pantryHouseholdId, takes, unbumped);
+          if (c.bumpsRecipe &&
+              (e.code == 'not-found' ||
+                  (e.code == 'permission-denied' && c.invitedCopyId != null)))
+            c.eventId,
+      };
+      if (lost.isEmpty) rethrow;
+      await _write(uid, target, auto, pantryHouseholdId, takes, [
+        for (final c in cooks) lost.contains(c.eventId) ? c.eventOnly : c,
+      ]);
       for (final c in undo.cooks) {
-        c['bumped'] = false;
+        if (lost.contains(c['eventId'])) c['bumped'] = false;
       }
     }
     await _store.markDone(uid, weekKey);
@@ -353,8 +354,8 @@ class WeekReviewService with ErrorHandlingMixin {
 
   Future<Recipe?> _recipeOf(String uid, WeeklyMenuPlanEntry entry) async {
     final recipeId = entry.recipeId;
-    final own = _ownRecipe(recipeId);
-    if (own != null) return own;
+    final known = _libraryRecipe(recipeId);
+    if (known != null) return known;
     final ownerId = entry.recipeOwnerId;
     if (ownerId == null || ownerId == uid) return null;
     try {
@@ -407,6 +408,7 @@ class WeekReviewService with ErrorHandlingMixin {
               lastCookedAt: c['prev'] is int
                   ? DateTime.fromMillisecondsSinceEpoch(c['prev'] as int)
                   : null,
+              invitedCopyId: c['copyId'] as String?,
             ),
       ],
     );

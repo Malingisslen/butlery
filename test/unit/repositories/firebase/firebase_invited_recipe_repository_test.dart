@@ -488,6 +488,117 @@ void main() {
     });
   });
 
+  group('a change of the user\'s tag', () {
+    Map<String, dynamic> tagged(String id, List<String> tags) {
+      final copy = _copy(id);
+      return {
+        ...copy,
+        'core': {
+          ...copy['core'] as Map<String, dynamic>,
+          'personalTagIds': ['a'],
+        },
+        'mine': {
+          ...copy['mine'] as Map<String, dynamic>,
+          'personalTagIds': tags,
+          'personalTags': [
+            for (final t in tags)
+              RecipePersonalTag.manual(tagId: t, name: t).toMap(),
+          ],
+        },
+      };
+    }
+
+    /// Ids and names per copy; lists, since a record compares its lists by
+    /// identity.
+    Future<List<List<Object?>>> tags(String uid) async => [
+      for (final doc
+          in (await firestore.collection('users/$uid/invited_recipes').get())
+              .docs)
+        [
+          doc.data()['mine']['personalTagIds'],
+          [
+            for (final t in doc.data()['mine']['personalTags'] as List)
+              (t as Map)['name'],
+          ],
+        ],
+    ];
+
+    setUp(() async {
+      final bobs = firestore.collection('users/bob/invited_recipes');
+      await bobs.doc('anna_r1').set(tagged('r1', ['a', 'b']));
+      await bobs.doc('anna_r2').set(tagged('r2', ['a']));
+      await bobs.doc('anna_r3').set(tagged('r3', ['b']));
+      await firestore
+          .doc('users/cia/invited_recipes/anna_r1')
+          .set(tagged('r1', ['a']));
+    });
+
+    test('renames it on the copies that have it', () async {
+      expect(await repo().renamePersonalTag('a', 'Fest'), 2);
+      expect(await tags('bob'), [
+        [
+          ['a', 'b'],
+          ['Fest', 'b'],
+        ],
+        [
+          ['a'],
+          ['Fest'],
+        ],
+        [
+          ['b'],
+          ['b'],
+        ],
+      ]);
+    });
+
+    test('takes it off, and leaves the content and the others as they '
+        'were', () async {
+      expect(await repo().removePersonalTag('a'), 2);
+      expect(await tags('bob'), [
+        [
+          ['b'],
+          ['b'],
+        ],
+        [isEmpty, isEmpty],
+        [
+          ['b'],
+          ['b'],
+        ],
+      ]);
+      expect(await tags('cia'), [
+        [
+          ['a'],
+          ['a'],
+        ],
+      ]);
+      final copy = (await firestore.doc(_copyPath).get()).data()!;
+      expect(copy['core'], tagged('r1', const [])['core']);
+      expect((copy['mine'] as Map).keys, hasLength(5));
+      expect((copy['mine'] as Map)['cookCount'], 2);
+    });
+
+    test('merges it into another, once', () async {
+      final to = RecipePersonalTag.manual(tagId: 'b', name: 'b').toMap();
+      expect(await repo().replacePersonalTag('a', 'b', to), 2);
+      expect(await tags('bob'), [
+        for (var i = 0; i < 3; i++)
+          [
+            ['b'],
+            ['b'],
+          ],
+      ]);
+    });
+
+    test('with the gate off reads and writes nothing', () async {
+      final store = _MockFirestore();
+      final off = repo(store: store, complete: false);
+      expect(await off.renamePersonalTag('a', 'Fest'), 0);
+      expect(await off.removePersonalTag('a'), 0);
+      expect(await off.replacePersonalTag('a', 'b', const {}), 0);
+      verifyZeroInteractions(store);
+    });
+  });
+
   test("the owner's recipe cannot be written through the base class", () async {
     await firestore.doc(_copyPath).set(_copy('r1'));
     final recipe = invitedRecipeFrom('anna_r1', _copy('r1'))!;

@@ -179,7 +179,7 @@ class WeekTemplateViewModel extends BaseViewModel {
     final uid = _currentUserId();
     final byId = <String, (Recipe?, TemplateDishState)>{};
     for (final id in entries.map((e) => e.recipeId).toSet()) {
-      final cached = _recipes.getRecipeById(id);
+      final cached = _recipes.libraryRecipeById(id);
       if (cached != null) {
         byId[id] = (cached, TemplateDishState.found);
         continue;
@@ -217,7 +217,7 @@ class WeekTemplateViewModel extends BaseViewModel {
     for (final dish in _dishes) {
       if (dish.recipe?.id == recipeId) return dish.recipe;
     }
-    return _recipes.getRecipeById(recipeId);
+    return _recipes.libraryRecipeById(recipeId);
   }
 
   /// Whether the target week already has a dish where the template has one,

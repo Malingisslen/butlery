@@ -121,7 +121,7 @@ class _SlotPickerDialogState extends State<SlotPickerDialog> {
     super.initState();
     _planService = ServiceLocator.get<WeeklyMenuPlanService>();
     final recipes = ServiceLocator.tryGet<UnifiedRecipeService>();
-    _recipeById = (id) => recipes?.getRecipeById(id);
+    _recipeById = (id) => recipes?.libraryRecipeById(id);
     _visibleWeekStart = IsoWeekUtils.weekStartOf(clock.now());
     _loadWeek();
   }

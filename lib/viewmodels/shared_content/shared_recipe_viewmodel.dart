@@ -27,8 +27,6 @@
 /// await recipeViewModel.joinSharedRecipe(sharedRecipe);
 /// ```
 
-// lib/viewmodels/shared_content/shared_recipe_viewmodel.dart
-
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/recipe_factory.dart';
@@ -290,6 +288,7 @@ class SharedRecipeViewModel extends BaseSharedContentViewModel<SharedRecipe> {
         ),
         ownerId: currentUserId.orEmpty(),
         id: copyId,
+        copiedFromUserId: sharedRecipe.sharedByUserId,
       ),
     );
     return saved.isSuccess ? copyId : null;

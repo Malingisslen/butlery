@@ -57,6 +57,7 @@ import '../../infrastructure/mocks/widget_mocks.dart';
 import '../../test_support/base_unit_test.dart';
 import '../golden/golden_helper.dart';
 import '../../test_support/semantics_announcement.dart';
+import '../../test_support/own_recipes_only.dart';
 
 class _MockWeeklyMenuPlanService extends Mock implements WeeklyMenuPlanService {
   // BUT-2215: the week menu listens from its constructor.
@@ -67,7 +68,9 @@ class _MockWeeklyMenuPlanService extends Mock implements WeeklyMenuPlanService {
   Stream<LateWeekConflict> get lateConflicts => const Stream.empty();
 }
 
-class _MockUnifiedRecipeService extends Mock implements UnifiedRecipeService {}
+class _MockUnifiedRecipeService extends Mock
+    with OwnRecipesOnly
+    implements UnifiedRecipeService {}
 
 class _MockMenuShoppingListGenerator extends Mock
     implements MenuShoppingListGenerator {}

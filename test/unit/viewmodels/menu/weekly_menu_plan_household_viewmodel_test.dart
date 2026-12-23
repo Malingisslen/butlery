@@ -24,11 +24,14 @@ import '../../../infrastructure/factories/recipe_factory.dart';
 import '../../../test_support/base_unit_test.dart';
 import '../../repositories/fake_week_plan_watcher.dart';
 import '../../services/menu/household_week_merge_fixtures.dart';
+import '../../../test_support/own_recipes_only.dart';
 
 class _MockWeeklyMenuPlanService extends Mock
     implements WeeklyMenuPlanService {}
 
-class _MockUnifiedRecipeService extends Mock implements UnifiedRecipeService {}
+class _MockUnifiedRecipeService extends Mock
+    with OwnRecipesOnly
+    implements UnifiedRecipeService {}
 
 class _MockMenuShoppingListGenerator extends Mock
     implements MenuShoppingListGenerator {}

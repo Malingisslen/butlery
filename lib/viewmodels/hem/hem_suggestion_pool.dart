@@ -4,6 +4,7 @@
 // preferences they are filtered for (HemViewModel).
 library;
 
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
@@ -13,6 +14,16 @@ import 'package:butlery/viewmodels/menu/menu_generator.dart';
 
 /// Dinners quicker than this are what a suggestion prefers ("snabblaga").
 const int hemQuickMinutes = 45;
+
+/// [library] for the week [plan]: on a household's week without the recipes the
+/// person is only invited to, which the other members cannot open (BUT-2660).
+List<Recipe> hemLibraryFor(WeeklyMenuPlan? plan, List<Recipe> library) =>
+    plan?.householdId == null || library.every((r) => r.invitation == null)
+    ? library
+    : [
+        for (final r in library)
+          if (r.invitation == null) r,
+      ];
 
 /// The household-safe recipes, in a stable order: those that pass the
 /// menu's allergen and dietary filter for [prefs] with an unknown status

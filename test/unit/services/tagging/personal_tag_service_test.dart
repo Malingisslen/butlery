@@ -22,6 +22,7 @@ import 'package:butlery/core/providers/application_provider.dart';
 
 import '../../../infrastructure/builders/personal_tag_builder.dart';
 import '../../../infrastructure/builders/recipe_builder.dart';
+import '../../../test_support/invited_recipes.dart';
 
 // Mocks
 class MockFirebasePersonalTagRepository extends Mock
@@ -1254,6 +1255,97 @@ void main() {
           () => mockTagRepository.addDeleteToBatch(mockBatch, 'tag-1'),
         ).called(1);
         verify(() => mockBatch.commit()).called(1);
+      });
+    });
+
+    group('the recipes the user is invited to (BUT-2660)', () {
+      late MockWriteBatch batch;
+      late FakeInvitedRecipes copies;
+      late PersonalTagCrudService crud;
+
+      setUp(() {
+        batch = MockWriteBatch();
+        registerFallbackValue(batch);
+        when(() => mockTagRepository.newWriteBatch()).thenReturn(batch);
+        when(() => batch.commit()).thenAnswer((_) async {
+          copies.writes.add('tag deleted');
+        });
+        when(
+          () => mockTagRepository.addDeleteToBatch(any(), any()),
+        ).thenReturn(null);
+        when(
+          () => mockTagRepository.nameExists(
+            any(),
+            excludeId: any(named: 'excludeId'),
+          ),
+        ).thenAnswer((_) async => false);
+        when(() => mockTagRepository.update(any())).thenAnswer(
+          (call) async => call.positionalArguments.single as PersonalTag,
+        );
+        for (final id in ['t1', 't2']) {
+          when(() => mockTagRepository.read(id)).thenAnswer(
+            (_) async => PersonalTagBuilder().withId(id).withName(id).build(),
+          );
+        }
+        when(
+          () => mockRecipeRepository.renamePersonalTagInRecipes(any(), any()),
+        ).thenAnswer((_) async => 0);
+        when(
+          () => mockRecipeRepository.removePersonalTagFromRecipes(any()),
+        ).thenAnswer((_) async => 0);
+        when(
+          () => mockRecipeRepository.addRemovePersonalTagFromRecipesToBatch(
+            any(),
+            any(),
+          ),
+        ).thenAnswer((_) async => 0);
+        when(
+          () => mockRecipeRepository.replaceTagInRecipes(any(), any(), any()),
+        ).thenAnswer((_) async => 2);
+        copies = FakeInvitedRecipes();
+        crud = PersonalTagCrudService(
+          tagRepository: mockTagRepository,
+          groupRepository: mockGroupRepository,
+          getRecipeRepository: () => mockRecipeRepository,
+          storageService: () => null,
+          getInvitedRecipes: () => copies,
+        );
+      });
+
+      test('are renamed, but not touched when the name is the same', () async {
+        final tag = PersonalTagBuilder().withId('t1');
+        await crud.updateTag(tag.withName('t1').build());
+        expect(copies.writes, isEmpty);
+
+        await crud.updateTag(tag.withName('Fest').build());
+        expect(copies.writes, ['rename t1 Fest']);
+      });
+
+      test('lose a deleted tag before it is gone', () async {
+        await crud.deleteTag('t1');
+        await crud.bulkDeleteTags(['t1', 't2']);
+        expect(copies.writes, [
+          'remove t1',
+          'tag deleted',
+          'remove t1',
+          'remove t2',
+          'tag deleted',
+        ]);
+      });
+
+      test('get the tag it is merged into, and count', () async {
+        expect(await crud.mergeTags('t1', 't2'), 3);
+        expect(copies.writes, ['replace t1 t2', 'tag deleted']);
+      });
+
+      test('keep the tag alive when they could not be written', () async {
+        copies.refusal = StateError('unavailable');
+        await crud.deleteTag('t1');
+        await crud.mergeTags('t1', 't2');
+        final bulk = await crud.bulkDeleteTags(['t1']);
+
+        expect(bulk.failedIds, ['t1']);
+        verifyNever(() => batch.commit());
       });
     });
 

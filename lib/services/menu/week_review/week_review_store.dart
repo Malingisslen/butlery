@@ -25,9 +25,9 @@ class WeekReviewUndo {
 
   final List<WeekReviewPantryTake> takes;
 
-  /// The cook events written: `eventId`, `recipeId`, `bumped` (the count of
-  /// the person's own recipe was raised with it) and `prev` (its
-  /// `lastCookedAt` before, millis or null).
+  /// The cook events written: `eventId`, `recipeId`, `bumped` (the person's
+  /// count of the recipe was raised with it), `prev` (its `lastCookedAt`
+  /// before, millis or null) and, for a recipe they are invited to, `copyId`.
   final List<Map<String, dynamic>> cooks;
 
   const WeekReviewUndo({

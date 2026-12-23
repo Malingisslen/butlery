@@ -35,10 +35,13 @@ class RecipeCookingService extends BaseService {
   /// defaults to empty, leaving the historical no-attendance behavior intact.
   /// [previousLastCookedAt] is the recipe's time as the caller showed it
   /// before the cook; the token carries it so Ångra can put it back.
+  /// [invitedCopyId] is set for a recipe the user is invited to, whose count is
+  /// kept on their copy of it (BUT-2660); the token carries that too.
   Future<CookUndoToken?> markAsCooked(
     String recipeId, {
     List<String> attendeeMemberIds = const [],
     DateTime? previousLastCookedAt,
+    String? invitedCopyId,
   }) async {
     if (recipeId.isEmpty) return null;
 
@@ -58,6 +61,7 @@ class RecipeCookingService extends BaseService {
       recipeId,
       now,
       attendeeMemberIds: attendeeMemberIds,
+      invitedCopyId: invitedCopyId,
     );
     if (receipt == null) return null;
     _cookedThisSession[key] = receipt.eventId;
@@ -66,6 +70,7 @@ class RecipeCookingService extends BaseService {
       recipeId: receipt.recipeId,
       cookedAt: receipt.cookedAt,
       previousLastCookedAt: previousLastCookedAt,
+      invitedCopyId: invitedCopyId,
     );
   }
 
@@ -77,6 +82,7 @@ class RecipeCookingService extends BaseService {
       token.eventId,
       token.recipeId,
       previousLastCookedAt: token.previousLastCookedAt,
+      invitedCopyId: token.invitedCopyId,
     );
     if (outcome.isUndone) {
       final key = _CookEventKey(token.recipeId, token.cookedAt);
@@ -119,11 +125,15 @@ class CookUndoToken {
   final DateTime cookedAt;
   final DateTime? previousLastCookedAt;
 
+  /// The user's copy the cook was counted on, for a recipe they are invited to.
+  final String? invitedCopyId;
+
   const CookUndoToken({
     required this.eventId,
     required this.recipeId,
     required this.cookedAt,
     this.previousLastCookedAt,
+    this.invitedCopyId,
   });
 }
 

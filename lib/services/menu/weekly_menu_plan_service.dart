@@ -1409,7 +1409,9 @@ class WeeklyMenuPlanService extends BaseService {
       recipeImageUrl: recipeImageUrl,
       previousRecipeId: back ? null : old.recipeId,
       previousRecipeTitle: back ? null : old.recipeTitle,
-      recipeOwnerId: plan.householdId == null ? null : _currentUserId,
+      recipeOwnerId: plan.householdId == null
+          ? null
+          : _recipeById?.call(recipeId)?.invitation?.ownerId ?? _currentUserId,
       // The cook cooks whatever the dish becomes (hushållet del 7).
       cookId: old.cookId,
     );
@@ -1497,7 +1499,9 @@ class WeeklyMenuPlanService extends BaseService {
   }
 
   /// Household weeks only. Every caller places a recipe from the user's own
-  /// cache, so a recipe that names no owner is the user's own.
+  /// cache, so a recipe that names no owner is the user's own. One they are
+  /// invited to names the person who invited them, who has not opened it to
+  /// the household.
   String? _recipeOwnerFor(WeeklyMenuPlan plan, Recipe recipe) {
     if (plan.householdId == null) return null;
     return recipe.ownerUid ?? _currentUserId;

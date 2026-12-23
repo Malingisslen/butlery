@@ -13,6 +13,7 @@ import 'package:butlery/services/unified/types/recipe_types.dart';
 
 import '../../../../infrastructure/factories/recipe_factory.dart';
 import '../../../../test_support/base_unit_test.dart';
+import '../../../../test_support/invited_recipes.dart';
 
 class _MockCacheModule extends Mock implements RecipeCacheModule {}
 
@@ -145,6 +146,16 @@ void main() {
       );
       expect(recipes.single, same(written));
       verify(() => cache.saveRecipeToCache(written)).called(1);
+    });
+
+    test('a recipe the user is only invited to is not saved', () async {
+      expect(
+        await withStored(
+          as(RecipeType.personal),
+        ).saveRecipeForSocialModule(invitedRecipe('r1')),
+        isFalse,
+      );
+      verifyNever(() => adapter.updateRecipe(any()));
     });
 
     test('startSharing refuses a recipe with an unsent edit', () async {

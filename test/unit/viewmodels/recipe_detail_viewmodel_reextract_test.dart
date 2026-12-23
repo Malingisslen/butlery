@@ -25,12 +25,15 @@ import '../../infrastructure/mocks/production_mocks.dart';
 import '../../infrastructure/builders/recipe_builder.dart';
 import '../../infrastructure/factories/mock_factory.dart';
 import '../../infrastructure/factories/recipe_factory.dart';
+import '../../test_support/own_recipes_only.dart';
 
 /// Pure mocktail mock so `updateRecipe` / `getRecipeById` / `stateStream` are
 /// all stubbable. The shared [MockUnifiedRecipeService] hardcodes
 /// `updateRecipe → true` (a concrete override mocktail can't intercept), so the
 /// persistence branches — and capturing the persisted recipe — need this.
-class _MockUnifiedRecipeService extends Mock implements UnifiedRecipeService {}
+class _MockUnifiedRecipeService extends Mock
+    with OwnRecipesOnly
+    implements UnifiedRecipeService {}
 
 void main() {
   group('RecipeDetailViewModel.reextractFromSource (BUT-1300)', () {

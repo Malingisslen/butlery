@@ -22,6 +22,8 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/week_review_repository.dart';
 import 'package:butlery/services/menu/week_review/week_review_service.dart';
 
+import '../test_support/invited_recipes.dart';
+
 class _MockRepo extends Mock implements WeekReviewRepository {}
 
 // 2026-12-21 is a Monday: the card asks about the week of 2026-12-14 (W51).
@@ -178,7 +180,7 @@ class _Harness {
         pantryReads++;
         return pantry;
       },
-      ownRecipe: (id) => ownRecipes[id],
+      libraryRecipe: (id) => ownRecipes[id],
       otherRecipe: (owner, id) async {
         if (otherThrows) throw StateError('no access');
         return otherRecipes['$owner/$id'];
@@ -669,6 +671,68 @@ void main() {
       expect(h.cooksOf(h.settles[1]).any((c) => c.bumpsRecipe), isFalse);
       expect(h.cooksOf(h.settles[1]), hasLength(2));
       expect(h.undos.single.get<List<WeekReviewUnbump>>(#unbumps), isEmpty);
+    });
+
+    group('a dish the person is invited to (BUT-2660)', () {
+      Future<void> answerThenUndo() => at(_monday, () async {
+        await h.service.answer(await h.card(), h.allIds);
+        h.serverWeek = _week(review: _review(_monday), revId: 'rev2');
+        await h.service.undo();
+      });
+
+      List<WeekReviewUnbump> unbumps() =>
+          h.undos.single.get<List<WeekReviewUnbump>>(#unbumps);
+
+      final refused = FirebaseException(
+        plugin: 'cloud_firestore',
+        code: 'permission-denied',
+      );
+
+      setUp(() {
+        h.ownRecipes['r2'] = invitedRecipe(
+          'r2',
+          lastCookedAt: DateTime(2026, 12, 2),
+        );
+      });
+
+      test('is counted on the copy, and Ångra finds the copy and the date '
+          'again', () async {
+        await answerThenUndo();
+
+        final cook = h.cooksOf(h.settles.single).last;
+        expect((cook.recipeId, cook.bumpsRecipe), ('r2', true));
+        expect(cook.invitedCopyId, 'anna_r2');
+        expect(
+          [for (final u in unbumps()) u.invitedCopyId],
+          [null, 'anna_r2'],
+        );
+        expect(unbumps().last.lastCookedAt, DateTime(2026, 12, 2));
+      });
+
+      test('settles without that count alone when the invitation has '
+          'ended', () async {
+        h.settleErrors.add(refused);
+        await answerThenUndo();
+
+        expect(h.settles, hasLength(2));
+        final again = h.cooksOf(h.settles.last);
+        expect([for (final c in again) c.recipeId], ['r1', 'r2']);
+        expect([for (final c in again) c.bumpsRecipe], [true, false]);
+        expect([for (final u in unbumps()) u.recipeId], ['r1']);
+      });
+
+      test('a week the server refuses for another reason is still '
+          'refused', () async {
+        h.settleErrors.addAll([refused, refused]);
+        await at(_monday, () async {
+          final card = await h.card();
+          await expectLater(
+            h.service.answer(card, h.allIds),
+            throwsA(refused),
+          );
+        });
+        expect(h.settles, hasLength(2));
+      });
     });
 
     test('any other refusal while waiting is thrown and nothing is marked '

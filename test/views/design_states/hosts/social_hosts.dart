@@ -32,6 +32,7 @@ import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
 import '../../../infrastructure/factories/recipe_factory.dart';
 import '../state_host.dart';
+import '../../../test_support/own_recipes_only.dart';
 
 class _MockFriends extends Mock implements UnifiedFriendsService {}
 
@@ -45,7 +46,9 @@ class _MockMatch extends Mock implements IngredientMatchService {}
 
 class _MockIngredients extends Mock implements IngredientRepository {}
 
-class _MockRecipes extends Mock implements UnifiedRecipeService {}
+class _MockRecipes extends Mock
+    with OwnRecipesOnly
+    implements UnifiedRecipeService {}
 
 class _MockAuthRepository extends Mock implements AuthRepository {}
 

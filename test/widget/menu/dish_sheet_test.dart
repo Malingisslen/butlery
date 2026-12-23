@@ -89,6 +89,39 @@ void main() {
     expect(result?.swapTo?.id, 'pasta');
   });
 
+  testWidgets('says who can open the recipe, and nothing when everyone '
+      'can', (tester) async {
+    const line = 'Bara du kan öppna receptet';
+    for (final whoCanOpen in [line, null]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('sv'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: DishSheet(
+              title: 'Annas lasagne',
+              subtitle: 'Mån · Middag',
+              showWhoEats: false,
+              whoCanOpen: whoCanOpen,
+              loadSuggestions: () async => const SwapOffer([]),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('dish-sheet-who-can-open')),
+        whoCanOpen == null ? findsNothing : findsOneWidget,
+      );
+      expect(
+        find.text(line),
+        whoCanOpen == null ? findsNothing : findsOneWidget,
+      );
+    }
+  });
+
   testWidgets('a failed suggestion read still leaves the search row', (
     tester,
   ) async {

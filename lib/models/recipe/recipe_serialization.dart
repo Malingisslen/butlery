@@ -2,6 +2,7 @@ import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe/meal_types.dart';
 import 'package:clock/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:butlery/models/recipe/recipe_origin.dart';
 import 'package:butlery/models/recipe/recipe_owner_fields.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
@@ -24,7 +25,8 @@ class RecipeSerialization {
   /// Deserialize recipe from JSON format
   static Recipe fromJson(Map<String, dynamic> json) {
     return Recipe(
-      core: RecipeCore.fromJson(json['core'] as Map<String, dynamic>? ?? json),
+      core: RecipeCore.fromJson(json['core'] as Map<String, dynamic>? ?? json)
+        ..origin = RecipeOrigin.fromStored(json),
       type: SerializationUtils.safeEnumByIndex(
         json['type'],
         RecipeType.values,
@@ -73,7 +75,7 @@ class RecipeSerialization {
   static Recipe fromMenuDish(String id, Map<String, dynamic> data) {
     final read = fromMap(id, data);
     return Recipe(
-      core: read.core,
+      core: read.core..origin = null,
       type: read.type,
       socialData: read.socialData,
       realtimeData: read.realtimeData,
@@ -90,12 +92,20 @@ class RecipeSerialization {
   /// function reads the same name.
   static const String removedPhotosKey = 'removedPhotoUrls';
 
-  /// The device's own copy of [recipe], the offline queue's row: [toJson]
+  /// [recipe] as the device keeps it between sessions: [toJson] plus where it
+  /// came from, read back with [fromJson]. A backup is built from [toJson] and
+  /// so does not say.
+  static Map<String, dynamic> toCacheJson(Recipe recipe) => {
+    ...toJson(recipe),
+    ...?recipe.core.origin?.toMap(),
+  };
+
+  /// The device's own copy of [recipe], the offline queue's row: [toCacheJson]
   /// plus the page text and the removed photos, which nothing else
   /// serializes. Read back with [fromDeviceJson] by the queue's sender, so a
   /// recipe saved offline still hands both over when it reaches the server.
   static Map<String, dynamic> toDeviceJson(Recipe recipe) {
-    final json = toJson(recipe);
+    final json = toCacheJson(recipe);
     final text = recipe.core.sourceText;
     if (text != null) json[deviceSourceTextKey] = text;
     final removed = recipe.core.removedPhotoUrls;
@@ -105,7 +115,7 @@ class RecipeSerialization {
 
   /// Carries over to [json], a new save's device row, what [unsent], the row
   /// it replaces, holds for the server and the save itself was read back
-  /// without: the page text and the removed photos.
+  /// without: the page text, the removed photos and where the recipe came from.
   static void keepUnsent(
     Map<String, dynamic> json,
     Map<String, dynamic> unsent,
@@ -117,6 +127,10 @@ class RecipeSerialization {
       ..._removedPhotos(json),
     };
     if (removed.isNotEmpty) json[removedPhotosKey] = removed.toList();
+    for (final key in RecipeOrigin.keys) {
+      final value = unsent[key];
+      if (value is String) json.putIfAbsent(key, () => value);
+    }
   }
 
   static List<String> _removedPhotos(Map<String, dynamic> json) {
@@ -150,7 +164,8 @@ class RecipeSerialization {
     final coreData = data['core'] as Map<String, dynamic>? ?? data;
 
     return Recipe(
-      core: RecipeCore.fromMap(id, coreData),
+      core: RecipeCore.fromMap(id, coreData)
+        ..origin = RecipeOrigin.fromStored(data),
       type: SerializationUtils.safeEnumByIndex(
         data['type'],
         RecipeType.values,
