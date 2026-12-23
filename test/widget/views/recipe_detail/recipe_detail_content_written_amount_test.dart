@@ -1,4 +1,4 @@
-// The amount column shows "2-3" and "ca 500 g" as the recipe wrote them,
+// An ingredient row shows "2-3" and "ca 500 g" as the recipe wrote them,
 // not only the number the parser reads from them, and nothing for a line
 // that names no amount.
 
@@ -103,31 +103,25 @@ void main() {
   ) async {
     await _pump(tester);
 
-    expect(find.text('2-3'), findsOneWidget);
-    expect(find.text('ca 500 g'), findsOneWidget);
-    expect(find.text('2 dl'), findsOneWidget);
+    // Each line starts with the amount as written (R-57).
+    expect(find.textContaining(RegExp('^2-3 ')), findsOneWidget);
+    expect(find.textContaining(RegExp('^ca 500 g ')), findsOneWidget);
+    expect(find.textContaining(RegExp('^2 dl ')), findsOneWidget);
   });
 
   testWidgets('a line without an amount shows no "1"', (tester) async {
     await _pump(tester, ingredients: ['salt', '1 ägg']);
 
-    Finder amountIn(String name) => find.descendant(
-      of: find
-          .ancestor(of: find.text(name), matching: find.byType(LayoutBuilder))
-          .first,
-      matching: find.text('1'),
-    );
-
+    // The whole line, so a "1" in front of "salt" would not match.
     expect(find.text('salt'), findsOneWidget);
-    expect(amountIn('salt'), findsNothing);
-    expect(amountIn('ägg'), findsOneWidget);
+    expect(find.text('1 ägg'), findsOneWidget);
   });
 
   testWidgets('a common fraction is shown as a fraction', (tester) async {
     await _pump(tester, ingredients: ['3/4 dl ströbröd', '1,5 dl mjölk']);
 
-    expect(find.text('¾ dl'), findsOneWidget);
-    expect(find.text('1 ½ dl'), findsOneWidget);
+    expect(find.text('¾ dl ströbröd'), findsOneWidget);
+    expect(find.text('1 ½ dl mjölk'), findsOneWidget);
     expect(find.textContaining('0,75'), findsNothing);
   });
 
@@ -137,17 +131,17 @@ void main() {
     // A shrink-wrapped list pads itself with the screen's system insets
     // unless told otherwise, which left a blank band under each heading.
     List<double> gaps() => [
-      tester.getTopLeft(find.text('tomater')).dy -
+      tester.getTopLeft(find.textContaining('tomater')).dy -
           tester.getBottomLeft(find.text('Ingredienser')).dy,
       tester
               .getBottomLeft(
                 find.ancestor(
-                  of: find.text('mjölk'),
+                  of: find.textContaining('mjölk'),
                   matching: find.byType(ButleryCardSurface),
                 ),
               )
               .dy -
-          tester.getBottomLeft(find.text('mjölk')).dy,
+          tester.getBottomLeft(find.textContaining('mjölk')).dy,
       tester.getTopLeft(find.text('Blanda.')).dy -
           tester.getBottomLeft(find.text('Instruktioner')).dy,
     ];

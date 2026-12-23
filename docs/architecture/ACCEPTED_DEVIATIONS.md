@@ -8980,3 +8980,19 @@ SUPERSEDES, in the BUT-1797 entry, `_grantAccessOnReshare` and its "Members alre
 SUPERSEDES, in the BUT-2642 entry of 2026-12-22, "Who can read it", "Not done" and "default taken, awaiting Malin". `firestore.rules` now allows a read of `shared_content/{id}/engagements/{uid}` to `uid` alone, for recipes, menus and shopping lists. No app code lists the marks of others. Views and dismissals keep their rule; they hold no recipe id.
 
 **What stands.** The create rules for reports, comments and ratings do not check that the writer can read the recipe, whatever the id's source.
+
+## SUPERSEDES the full disclaimer on the recipe page head (Malin 2026-12-22, R-61 and R-62)
+
+- Retires, in the "Om receptet" sheet entry (Malin 2026-12-20), "the page carries it only under the
+  head rows", and, in the entry after it (2026-12-21), "The page carries the disclaimer once, under
+  whichever head rows show".
+- Source: Malin 2026-12-22 23.21 on the picture `designglidning/svar-recept-topp-klar.png`, rows R-61
+  and R-62 in `docs/loften/receptsidan.md`.
+- Where the head rows can open the sheet (`RecipeAllergenRow.onOpenAssessment`; both recipe page
+  layouts pass `RecipeAboutScope.reveal`), the page shows "Automatiskt bedömt, läs förpackningen" once
+  in place of the full disclaimer: in the red row, else in the "Ej kontrollerat" row, else, with choice
+  rows only, in a line of its own (`RecipeAllergenRow.noteKey`). The row that holds it opens the sheet.
+- The sheet always carries the full disclaimer while allergens are shown on recipe pages, so it is one
+  tap away wherever a head row shows. Without `onOpenAssessment` the full disclaimer stays on the page.
+- "Innehåller …", "Ej kontrollerat: …" and "Blir … om du väljer …" are shown under the same conditions
+  as before. The picture shows a red row only; the note's place without one is a default taken.

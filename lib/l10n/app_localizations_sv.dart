@@ -24238,6 +24238,9 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get recipeAllergenRowNote => 'Automatiskt bedömt, läs förpackningen';
+
+  @override
   String get a11yRecipeAllergenRowOpen => 'Visa allergenbedömningen';
 
   @override
@@ -25589,4 +25592,15 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get a11yOpenVideoOnYoutube => 'Öppna videon på YouTube';
+
+  @override
+  String recipeCookedTimesShort(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Lagat $count ggr',
+      one: 'Lagat 1 gång',
+    );
+    return '$_temp0';
+  }
 }

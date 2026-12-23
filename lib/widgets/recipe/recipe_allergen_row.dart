@@ -1,6 +1,7 @@
 // lib/widgets/recipe/recipe_allergen_row.dart
 //
-// The allergen line under the recipe page's fact row (spår B 3c).
+// The allergen lines under the recipe page's fact row (spår B 3c), the top of
+// the card they share with the waiting row.
 library;
 
 import 'package:flutter/material.dart';
@@ -14,11 +15,11 @@ import 'package:butlery/services/tagging/allergen_verdict.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
-import 'package:butlery/theme/error_text_style.dart';
 import 'package:butlery/utils/allergen_label.dart';
 import 'package:butlery/widgets/common/butlery_tap_target.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart'
     show ButleryChevron;
 import 'package:butlery/widgets/common/press_fill.dart';
@@ -71,11 +72,17 @@ List<String> choiceTrackedAllergens(
 ];
 
 /// "Innehåller …" for the viewer's tracked allergens the recipe contains and
-/// "Ej kontrollerat: …" for those whose verdict is not known, with the
-/// allergen disclaimer under them; nothing when neither applies or allergens
-/// are hidden on recipe pages. An unchecked allergen must not be found only
-/// behind "Om receptet". The rest of the assessment is in that sheet, which
-/// [onOpenAssessment] opens; without it the lines are text only.
+/// "Ej kontrollerat: …" for those whose verdict is not known; nothing when
+/// neither applies or allergens are hidden on recipe pages. An unchecked
+/// allergen must not be found only behind "Om receptet".
+///
+/// The top of a card the caller draws and clips: the lines run edge to edge
+/// and have no corners or outer space of their own.
+///
+/// Says "Automatiskt bedömt, läs förpackningen" once, in a line that opens
+/// the sheet holding the rest of the assessment and [AllergenDisclaimer]
+/// ([onOpenAssessment]). Without that way to the full text the lines are text
+/// only, and the full disclaimer is drawn here instead (Malin 2026-12-22).
 class RecipeAllergenRow extends StatelessWidget {
   const RecipeAllergenRow({
     required this.recipe,
@@ -88,6 +95,9 @@ class RecipeAllergenRow extends StatelessWidget {
 
   static const containsKey = ValueKey('recipe-allergen-row');
   static const uncheckedKey = ValueKey('recipe-allergen-unchecked-row');
+
+  /// The line with the short note alone, drawn when only choice rows show.
+  static const noteKey = ValueKey('recipe-allergen-note-row');
 
   final Recipe recipe;
   final UserAllergenPreferences prefs;
@@ -121,86 +131,131 @@ class RecipeAllergenRow extends StatelessWidget {
     }
     final cs = Theme.of(context).colorScheme;
     final l10n = context.l10n;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (contained.isNotEmpty)
-          // The CONTAINS badge's pair: the danger tint under onErrorContainer.
-          _AllergenLine(
-            key: containsKey,
-            icon: ButleryIcons.triangleAlert,
-            text: context.l10n.recipeAllergenRowContains(contained.join(', ')),
-            fill: context.modeColors.surfaceTintDanger,
-            ink: cs.onErrorContainer,
-            style: errorTextStyle(cs, onRaised: true),
-            onTap: onOpenAssessment,
-          ),
-        for (final row in choices)
-          Padding(
-            padding: const EdgeInsets.only(top: AppDimensions.space8),
-            child: row,
-          ),
-        if (unchecked.isNotEmpty)
-          // The "Ej kontrollerat" badge's neutral pair, never a danger or
-          // success colour: the verdict is not known either way.
-          _AllergenLine(
-            key: uncheckedKey,
-            icon: ButleryIcons.info,
-            text: l10n.recipeAllergenRowUnchecked(
-              unchecked
-                  .map((key) => allergenLabel(l10n, key).toLowerCase())
-                  .join(', '),
-            ),
-            fill: cs.surfaceContainerHighest,
-            edge: cs.outlineVariant,
-            ink: cs.onSurfaceVariant,
-            style: AppTextStyles.bodySmall.copyWith(color: cs.onSurfaceVariant),
-            onTap: onOpenAssessment,
-          ),
-        const Padding(
-          padding: EdgeInsets.only(top: AppDimensions.space8),
-          child: AllergenDisclaimer(),
+    final open = onOpenAssessment;
+    final note = open == null ? null : l10n.recipeAllergenRowNote;
+
+    final lines = <Widget>[
+      if (contained.isNotEmpty)
+        // The CONTAINS badge's pair: the danger tint under onErrorContainer.
+        _AllergenLine(
+          key: containsKey,
+          icon: ButleryIcons.triangleAlert,
+          text: l10n.recipeAllergenRowContains(contained.join(', ')),
+          note: note,
+          fill: context.modeColors.surfaceTintDanger,
+          ink: cs.onErrorContainer,
+          style: AppTextStyles.titleBold,
+          onTap: open,
         ),
+      for (final row in choices)
+        Padding(
+          // The row brings space8 of its own at the top.
+          padding: const EdgeInsets.fromLTRB(
+            AppDimensions.space16,
+            AppDimensions.space4,
+            AppDimensions.space16,
+            AppDimensions.space12,
+          ),
+          child: row,
+        ),
+      if (unchecked.isNotEmpty)
+        // The "Ej kontrollerat" badge's neutral pair, never a danger or
+        // success colour: the verdict is not known either way.
+        _AllergenLine(
+          key: uncheckedKey,
+          icon: ButleryIcons.info,
+          text: l10n.recipeAllergenRowUnchecked(
+            unchecked
+                .map((key) => allergenLabel(l10n, key).toLowerCase())
+                .join(', '),
+          ),
+          note: contained.isEmpty ? note : null,
+          fill: cs.surfaceContainerHighest,
+          ink: cs.onSurfaceVariant,
+          style: AppTextStyles.titleMedium,
+          onTap: open,
+        ),
+      if (note == null)
+        const Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: AppDimensions.space16,
+            vertical: AppDimensions.space12,
+          ),
+          child: AllergenDisclaimer(),
+        )
+      else if (contained.isEmpty && unchecked.isEmpty)
+        // A choice row is no button, so the note is the way to the sheet.
+        _AllergenLine(
+          key: noteKey,
+          icon: ButleryIcons.info,
+          text: note,
+          ink: cs.onSurfaceVariant,
+          style: AppTextStyles.labelMedium,
+          onTap: open,
+        ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (i, line) in lines.indexed) ...[
+          // In dark mode the fills are too close to tell two lines apart.
+          if (i > 0) const ButleryDivider(spacing: 1),
+          line,
+        ],
       ],
     );
   }
 }
 
-/// One line: icon, text and, when it opens the assessment, a chevron.
+/// One line: icon, text with the short note under it, and, when it opens the
+/// assessment, a chevron.
 class _AllergenLine extends StatelessWidget {
   const _AllergenLine({
     required this.icon,
     required this.text,
-    required this.fill,
     required this.ink,
     required this.style,
-    this.edge,
+    this.note,
+    this.fill,
     this.onTap,
     super.key,
   });
 
   final IconData icon;
   final String text;
-  final Color fill;
-  final Color? edge;
+  final String? note;
+  final Color? fill;
   final Color ink;
   final TextStyle style;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(AppDimensions.radiusControl);
     final open = onTap;
     final content = Padding(
       padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.space12,
-        vertical: AppDimensions.space8,
+        horizontal: AppDimensions.space16,
+        vertical: AppDimensions.space12,
       ),
       child: Row(
         children: [
           ButleryIcon(icon, size: AppDimensions.iconSize18, color: ink),
-          const SizedBox(width: AppDimensions.space8),
-          Expanded(child: Text(text, style: style)),
+          const SizedBox(width: AppDimensions.space12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(text, style: style.copyWith(color: ink)),
+                if (note case final note?)
+                  Text(
+                    note,
+                    style: AppTextStyles.captionBase.copyWith(color: ink),
+                  ),
+              ],
+            ),
+          ),
           if (open != null) ...[
             const SizedBox(width: AppDimensions.space8),
             ButleryChevron(color: ink),
@@ -209,23 +264,18 @@ class _AllergenLine extends StatelessWidget {
       ),
     );
 
-    return Padding(
-      padding: const EdgeInsets.only(top: AppDimensions.space8),
-      child: ButleryOutlinedBox(
-        paintOnly: true,
-        color: fill,
-        borderColor: edge,
-        radius: AppDimensions.radiusControl,
-        child: open == null
-            ? Semantics(container: true, child: content)
-            : ButleryTapTarget(
-                semanticLabel: context.l10n.a11yRecipeAllergenRowOpen,
-                onTap: open,
-                borderRadius: radius,
-                surface: PressSurface.raised,
-                child: content,
-              ),
-      ),
+    return ButleryOutlinedBox(
+      paintOnly: true,
+      color: fill,
+      radius: 0,
+      child: open == null
+          ? Semantics(container: true, child: content)
+          : ButleryTapTarget(
+              semanticLabel: context.l10n.a11yRecipeAllergenRowOpen,
+              onTap: open,
+              surface: PressSurface.raised,
+              child: content,
+            ),
     );
   }
 }

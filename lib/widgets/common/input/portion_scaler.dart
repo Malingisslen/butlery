@@ -35,6 +35,10 @@ class PortionScaler extends StatefulWidget {
   /// Draws the steppers' buttons smaller; their hit area stays 48 dp.
   final bool compact;
 
+  /// R-50: minus, "4 port." and plus in one soft box, with no label of its
+  /// own, for a caller that already names the row.
+  final bool boxed;
+
   const PortionScaler({
     super.key,
     required this.originalPortions,
@@ -45,6 +49,7 @@ class PortionScaler extends StatefulWidget {
     this.maxPortions = 20,
     this.initialPortions,
     this.compact = false,
+    this.boxed = false,
   });
 
   @override
@@ -202,6 +207,7 @@ class _PortionScalerState extends State<PortionScaler>
       onUpdatePortions: _updatePortions,
       onToggleUnitConversion: _toggleUnitConversion,
       compact: widget.compact,
+      boxed: widget.boxed,
     );
   }
 }

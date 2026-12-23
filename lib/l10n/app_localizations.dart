@@ -36923,6 +36923,12 @@ abstract class AppLocalizations {
   /// **'Ej kontrollerat: {allergens}'**
   String recipeAllergenRowUnchecked(String allergens);
 
+  /// Malin 2026-12-22: the short note under the first allergen line at the head of the recipe page. The line opens the sheet that holds the full allergenDisclaimer.
+  ///
+  /// In sv, this message translates to:
+  /// **'Automatiskt bedömt, läs förpackningen'**
+  String get recipeAllergenRowNote;
+
   /// Spår B 3c: screen-reader action on the allergen row. Opens Om receptet.
   ///
   /// In sv, this message translates to:
@@ -38854,6 +38860,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Öppna videon på YouTube'**
   String get a11yOpenVideoOnYoutube;
+
+  /// Short cooked count beside the recipe facts
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{Lagat 1 gång} other{Lagat {count} ggr}}'**
+  String recipeCookedTimesShort(int count);
 }
 
 class _AppLocalizationsDelegate

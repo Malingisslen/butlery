@@ -40347,3 +40347,14 @@ Trigger: a new `canSaveSwap` owner check turned the swap suite red. The fixtures
 
 ## 2026-12-22 — push token sign-out tests [testWidgets, fakeAsync, stream cancel]
 Two FCMTokenManager.cleanup timeout tests stayed `done == false` under pump after `initialize()` had subscribed to `onTokenRefresh`; registering through `refreshToken()` instead made them pass. A `StreamController` with no listener hung `tearDown` for 30 s on `close()`; `broadcast()` fixed it.
+
+### 2026-12-23 — recipe page redesign (R-50..R-62) test update
+Triggers: ButleryExpandedHitArea, Text.rich, head layout.
+Moving the facts row to the first child of its Column killed the 8 dp reach above it (Column bounds); the title-section tap test caught it, the metadata-only harness (40 dp padding) did not. Ingredient rows became one Text.rich.
+
+Retired from widgets-ui to hold the cap, verbatim:
+- **A "resolves through the l10n key, not a literal" test whose BOTH sides resolve the SAME locale
+  cannot kill a same-text revert** — pin routing by switching the accessor
+  (`AppLocale.initialize(const Locale('en'))`, restored in `addTearDown`) and asserting the OTHER
+  locale's text (BUT-1984).
+- **A label-only `Semantics` (no `container`) inside a `container: true` parent does NOT get its own node: its label is MERGED into the parent's, one `\n`-joined line each, and an inner `header: true` makes the WHOLE merged node a header** (seven day cells + title + meta = one node, BUT-2157). `getSemantics(find.bySemanticsLabel("cell"))` throws "no matching elements" for the exact form; find the merged node with a RegExp and assert `label.split('\n')` contains the exact lines.

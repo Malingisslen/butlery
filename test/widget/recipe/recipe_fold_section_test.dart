@@ -49,19 +49,29 @@ void main() {
   testWidgets('rowPadding insets the row but not the opened content', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      createLocalizedTestApp(
-        child: const RecipeFoldSection(
-          title: 'Lagade detta',
-          initiallyExpanded: true,
-          rowPadding: EdgeInsets.symmetric(horizontal: 16),
-          child: Text('innehåll'),
+    Future<(double, double)> lefts(EdgeInsets rowPadding) async {
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: RecipeFoldSection(
+            title: 'Lagade detta',
+            initiallyExpanded: true,
+            rowPadding: rowPadding,
+            child: const Text('innehåll'),
+          ),
         ),
-      ),
+      );
+      await tester.pumpAndSettle();
+      return (
+        tester.getTopLeft(find.text('Lagade detta')).dx,
+        tester.getTopLeft(find.text('innehåll')).dx,
+      );
+    }
+
+    final (title, content) = await lefts(EdgeInsets.zero);
+    final (insetTitle, insetContent) = await lefts(
+      const EdgeInsets.symmetric(horizontal: 16),
     );
-    await tester.pumpAndSettle();
-    final title = tester.getTopLeft(find.text('Lagade detta')).dx;
-    final content = tester.getTopLeft(find.text('innehåll')).dx;
-    expect(title - content, 16);
+    expect(insetTitle - title, 16);
+    expect(insetContent, content);
   });
 }

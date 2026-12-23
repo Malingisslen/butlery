@@ -158,7 +158,8 @@ void main() {
   }
 
   Future<void> openSheet(WidgetTester tester) async {
-    await tester.tap(find.widgetWithText(TextButton, sv.nutritionButton));
+    // With a strip drawn it is the way to the sheet; there is no button too.
+    await tester.tap(find.byKey(const ValueKey('nutrition-strip')));
     await tester.pumpAndSettle();
   }
 
@@ -321,7 +322,10 @@ void main() {
       current = () =>
           const NutritionSummary(total: _total, basePortions: 4, lines: []);
       await pumpSection(tester);
-      await openSheet(tester);
+      // No strip to draw, so the button is the way to the sheet.
+      expect(find.byKey(const ValueKey('nutrition-strip')), findsNothing);
+      await tester.tap(find.widgetWithText(TextButton, sv.nutritionButton));
+      await tester.pumpAndSettle();
 
       expect(find.text(sv.nutritionUnreliableTitle), findsOneWidget);
       expect(find.text(sv.nutritionFillInHeading), findsNothing);

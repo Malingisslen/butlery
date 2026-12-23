@@ -106,7 +106,6 @@
   does not own. If severity is a contract it earns ONE test in `snackbar_utils_test.dart`. **The
   narrower surviving rule (BUT-1971, same ticket): what is banned is pinning a THEME TOKEN a screen
   does not own; an ICON IDENTITY is stable and does kill the swap, so that assertion stands.**
-- **A label-only `Semantics` (no `container`) inside a `container: true` parent does NOT get its own node: its label is MERGED into the parent's, one `\n`-joined line each, and an inner `header: true` makes the WHOLE merged node a header** (seven day cells + title + meta = one node, BUT-2157). `getSemantics(find.bySemanticsLabel("cell"))` throws "no matching elements" for the exact form; find the merged node with a RegExp and assert `label.split('\n')` contains the exact lines.
 - **A source lint over an unmountable VIEW is the right instrument, and "can its bounded gap match
   the wrong thing" is SETTLED BY MEASURING OFFSETS, never by eyeballing the bound.** Collapse the
   file the way the lint does, then print every occurrence of each token as an offset from the
@@ -124,10 +123,6 @@
   `error isNull` (log-and-rethrow satisfies the count alone). The FAILED-write variant is NOT a
   second branch: the two catches share no state — unless one starts setting state the other reads
   (BUT-2124).
-- **A "resolves through the l10n key, not a literal" test whose BOTH sides resolve the SAME locale
-  cannot kill a same-text revert** — pin routing by switching the accessor
-  (`AppLocale.initialize(const Locale('en'))`, restored in `addTearDown`) and asserting the OTHER
-  locale's text (BUT-1984).
 - **A "renders identically for a foreign/other-user row" case is vacuous when its fixture omits the
   callback the real call site passes UNCONDITIONALLY** — build the "should not occur" fixture with
   the PRODUCTION wiring, or the identity claim is about the harness (BUT-1904).
@@ -206,3 +201,4 @@ the wrong belief and has been corrected in place):**
 - **A gate that WAITS with the same loading text the app branch also shows makes "the app opens" unfalsifiable** — `PendingDeletionGate` and `AuthWrapper` both draw `loadingProfileBusy`, so a gate stuck waiting passed "no claim goes into the app". Assert an observable only the opened branch draws (the profile-load retry view, `commonRetry`) and keep the waiting text its own test (BUT-950).
 - **A behaviour moved to a new surface keeps the OLD test's intent, not its harness.** A route in `Routes.requiresAuth` cannot be built by `AppRouter.generateRoute` in a widget host (Firebase check): pin the gate on `requiresAuth`, drive the view directly. A back arrow exists only on a PUSHED page (BUT-2363).
 - A `Completer` gating a widget load is made in the `testWidgets` body; from `setUp` it never resumed (V-74).
+- **A `Text.rich` line is found by its whole plain text**: a `textContaining('5 dl')` also matches an unscaled "ca 2,5 dl", so match the whole line; assert the bold run through `textSpan.visitChildren`. **Hit reach past a child only exists if the parent has room there**: host the production section, not a padded harness, and tap the margin.

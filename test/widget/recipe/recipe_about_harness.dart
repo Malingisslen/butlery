@@ -235,10 +235,12 @@ Finder get disclaimerOnPage => find.descendant(
   skipOffstage: false,
 );
 
-/// The disclaimer under the allergen lines at the head of the page.
-Finder get disclaimerAtHead => find.descendant(
-  of: find.byType(RecipeAllergenRow),
-  matching: find.byType(AllergenDisclaimer),
+/// The short note in the allergen lines at the head of the page, also behind
+/// a sheet.
+Finder get noteAtHead => find.descendant(
+  of: find.byType(RecipeAllergenRow, skipOffstage: false),
+  matching: find.text(sv.recipeAllergenRowNote, skipOffstage: false),
+  skipOffstage: false,
 );
 
 /// The disclaimer in the "Om receptet" sheet.

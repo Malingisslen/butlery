@@ -4,10 +4,9 @@
 // Eliminates ~170 lines of duplication between recipe_detail_view.dart and
 // recipe_detail_tablet_content.dart.
 
+import 'package:butlery/widgets/common/butlery_expanded_hit_area.dart';
 import 'package:butlery/widgets/recipe/recipe_add_photo_row.dart';
 import 'package:butlery/widgets/recipe/recipe_hero_photo_flow.dart';
-import 'package:butlery/widgets/common/butlery_expanded_hit_area.dart';
-import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/core/utils/external_link.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +14,9 @@ import 'package:butlery/widgets/recipe/missing_part_view_band.dart';
 import 'package:butlery/widgets/recipe/recipe_about_section.dart';
 import 'package:butlery/widgets/recipe/recipe_allergen_row.dart';
 import 'package:butlery/widgets/recipe/recipe_source_card.dart';
+import 'package:butlery/widgets/recipe/recipe_source_link.dart';
+import 'package:butlery/widgets/recipe/recipe_head_card.dart';
+import 'package:butlery/services/import/youtube/youtube_link.dart';
 import 'package:provider/provider.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/recipe_completeness.dart';
@@ -27,14 +29,12 @@ import 'package:butlery/views/recipe_detail/recipe_detail_metadata.dart';
 import 'package:butlery/views/recipe_detail/recipe_profile_visibility.dart';
 import 'package:butlery/views/family/family_rating_breakdown.dart';
 import 'package:butlery/views/recipe_detail/fullscreen_image_viewer.dart';
-import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_opacity.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/widgets/common/badges/unified_badge.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
-import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/services/user_service.dart';
@@ -75,34 +75,31 @@ abstract final class RecipeDetailSharedWidgets {
       // Plain text: no link semantics, no tap target, no icon, and NOT wrapped
       // in `recipeSourceFrom` — the raw value already reads as a sentence, and
       // that wrapper is what produced "Från ".
-      return Padding(
-        padding: const EdgeInsets.only(top: AppDimensions.space4),
-        child: Text(
-          url,
-          style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurfaceVariant),
-        ),
+      return Text(
+        url,
+        style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurfaceVariant),
       );
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(top: AppDimensions.space12),
-      child: RecipeSourceCard(
-        sourceUrl: url,
-        sourceAuthor: recipe.sourceAuthor,
-      ),
+    return RecipeSourceLink(
+      sourceUrl: url,
+      sourceAuthor: recipe.sourceAuthor,
     );
   }
 
-  /// How far past the facts a touch still reaches them. The gap above is 8 dp
-  /// and the allergen row sits directly below, so more would take touches from
-  /// the source card's edge or overlap the allergen row.
+  /// YouTube's own logo and "Öppna videon" keep their card (R-48); every other
+  /// source is the line beside the facts.
+  static bool _isVideoCard(Recipe recipe) =>
+      isSafeExternalUrl(recipe.sourceUrl) &&
+      YouTubeLink.isYouTube(recipe.sourceUrl!);
+
+  /// How far past the facts a touch still reaches them.
   static const EdgeInsets metadataReach = EdgeInsets.symmetric(
     vertical: AppDimensions.space8,
   );
 
-  /// Title section: title, source URL, metadata row, the waiting row when there
-  /// is one, and the allergen row.
-  /// Wrapped in a decorated container with green bottom border.
+  /// The block under the head: facts and source, nutrition, then the card with
+  /// the allergen box and the waiting row.
   static Widget buildTitleSection({
     required BuildContext context,
     required Recipe recipe,
@@ -112,56 +109,40 @@ abstract final class RecipeDetailSharedWidgets {
     bool publicCopy = false,
     Widget? waitingRow,
   }) {
-    final cs = Theme.of(context).colorScheme;
-    // Without a photo the head is a typographic composition on paper, not a
-    // tinted band under a picture (B-04).
-    final hasPhoto = recipe.imageUrls.isNotEmpty;
+    final videoCard = _isVideoCard(recipe);
+    final hasSource = recipe.sourceUrl?.isNotEmpty ?? false;
 
     return Container(
       width: double.infinity,
       padding: AppDimensions.responsiveContentPadding(
         context,
       ).copyWith(bottom: 0),
-      decoration: hasPhoto
-          ? BoxDecoration(
-              color: cs.surfaceContainerHighest,
-              border: Border(
-                bottom: BorderSide(
-                  color: cs.secondary,
-                  width: AppDimensions.borderWidthAccentEdge,
-                ),
-              ),
-            )
-          : BoxDecoration(color: cs.surface),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Where the hero image would otherwise sit.
-          if (!hasPhoto && canAddPhoto) ...[
+          if (recipe.imageUrls.isEmpty && canAddPhoto) ...[
             RecipeAddPhotoRow(
               onPressed: () => RecipeHeroPhotoFlow.run(context),
             ),
             const SizedBox(height: AppDimensions.space16),
-          ],
-          if (!hasPhoto) ..._typographicHeadLead(context, recipe),
-          // text.primary so
-          // it reads on surface.raised in dark mode too; primary is ink in
-          // both modes.
-          Semantics(
-            header: true,
-            headingLevel: 1,
-            child: Text(
-              recipe.title,
-              style: hasPhoto
-                  ? AppTextStyles.headlineSmall.copyWith(
-                      color: cs.onSurface,
-                      letterSpacing: 1,
-                    )
-                  : AppTextStyles.displaySmall.copyWith(
-                      color: cs.onSurface,
-                      height: 1.12,
-                    ),
+          ] else
+            // Room for the facts' touch reach.
+            const SizedBox(height: AppDimensions.space8),
+          ButleryExpandedHitArea(
+            reach: metadataReach,
+            child: RecipeDetailMetadata(
+              publicCopy: publicCopy,
+              viewModel: viewModel,
+              currentPortions: actions.currentPortions,
+              source: hasSource && !videoCard
+                  ? buildSourceRow(context, recipe)
+                  : null,
             ),
+          ),
+          // BUT-643: the nutrition line, or the button to the full values.
+          RecipeNutritionSection(
+            recipe: recipe,
+            portions: actions.currentPortions,
           ),
           if (recipe.isOwnerCopy)
             Padding(
@@ -171,38 +152,37 @@ abstract final class RecipeDetailSharedWidgets {
               ),
             ),
           RecipeProfileVisibilityPill(recipe: recipe),
-          buildSourceRow(context, recipe),
-          const SizedBox(height: AppDimensions.space8),
-          // The facts are drawn tight; the touch target above and below them
-          // is hit area.
-          ButleryExpandedHitArea(
-            reach: metadataReach,
-            child: RecipeDetailMetadata(
-              publicCopy: publicCopy,
-              viewModel: viewModel,
-              currentPortions: actions.currentPortions,
-              isScaled: actions.currentPortions != (recipe.portions ?? 1),
+          if (videoCard)
+            Padding(
+              padding: const EdgeInsets.only(top: AppDimensions.space12),
+              child: RecipeSourceCard(
+                sourceUrl: recipe.sourceUrl!,
+                sourceAuthor: recipe.sourceAuthor,
+              ),
             ),
-          ),
-          ?waitingRow,
-          Selector<UserService, UserAllergenPreferences>(
-            selector: (_, svc) => svc.allergenPreferences,
-            builder: (context, allergenPrefs, _) {
-              final about = RecipeAboutScope.maybeOf(context);
-              final reading = _choiceReading(recipe, viewModel, allergenPrefs);
-              return RecipeAllergenRow(
-                recipe: recipe,
-                prefs: allergenPrefs,
-                onOpenAssessment: about?.reveal,
-                freeWithChoice: reading?.allergensFreeWithChoice ?? const {},
-                choiceOf: reading?.choiceOf,
-              );
-            },
-          ),
-          // BUT-643: nutrition strip (setting) and the always-present button.
-          RecipeNutritionSection(
-            recipe: recipe,
-            portions: actions.currentPortions,
+          RecipeHeadCard(
+            children: [
+              Selector<UserService, UserAllergenPreferences>(
+                selector: (_, svc) => svc.allergenPreferences,
+                builder: (context, allergenPrefs, _) {
+                  final about = RecipeAboutScope.maybeOf(context);
+                  final reading = _choiceReading(
+                    recipe,
+                    viewModel,
+                    allergenPrefs,
+                  );
+                  return RecipeAllergenRow(
+                    recipe: recipe,
+                    prefs: allergenPrefs,
+                    onOpenAssessment: about?.reveal,
+                    freeWithChoice:
+                        reading?.allergensFreeWithChoice ?? const {},
+                    choiceOf: reading?.choiceOf,
+                  );
+                },
+              ),
+              ?waitingRow,
+            ],
           ),
           if (!publicCopy) FamilyRatingBreakdown(recipe: recipe),
           if (canAddPhoto && recipe.hasMissingParts)
@@ -298,37 +278,6 @@ abstract final class RecipeDetailSharedWidgets {
         },
       ),
       buildAboutSection(recipe: recipe, viewModel: viewModel),
-    ];
-  }
-
-  /// The brand line and the category heading above the title of a recipe
-  /// without a photo ("Utan foto · typografiskt huvud").
-  static List<Widget> _typographicHeadLead(
-    BuildContext context,
-    Recipe recipe,
-  ) {
-    final category = recipe.mealType.trim();
-    return [
-      Row(
-        children: [
-          Container(
-            key: const ValueKey('recipe-detail-brand-line'),
-            width: 22,
-            height: 4,
-            decoration: BoxDecoration(
-              color: context.modeColors.progressIndicator,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          const SizedBox(width: AppDimensions.space12),
-          const Expanded(child: ButleryDivider(spacing: 1)),
-        ],
-      ),
-      if (category.isNotEmpty) ...[
-        const SizedBox(height: AppDimensions.space16),
-        SectionHeading(category, tone: SectionHeadingTone.warning),
-      ],
-      const SizedBox(height: AppDimensions.space8),
     ];
   }
 

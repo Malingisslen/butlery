@@ -182,7 +182,8 @@ void main() {
   }
 
   Future<void> openSheet(WidgetTester tester) async {
-    await tester.tap(find.widgetWithText(TextButton, sv.nutritionButton));
+    // With a strip drawn it is the way to the sheet; there is no button too.
+    await tester.tap(find.byKey(const ValueKey('nutrition-strip')));
     await tester.pumpAndSettle();
   }
 

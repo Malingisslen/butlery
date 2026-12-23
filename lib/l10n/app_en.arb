@@ -20543,6 +20543,10 @@
       }
     }
   },
+  "recipeAllergenRowNote": "Assessed automatically, read the packaging",
+  "@recipeAllergenRowNote": {
+    "description": "Malin 2026-12-22: the short note under the first allergen line at the head of the recipe page. The line opens the sheet that holds the full allergenDisclaimer."
+  },
   "a11yRecipeAllergenRowOpen": "Show the allergen assessment",
   "@a11yRecipeAllergenRowOpen": {
     "description": "Spår B 3c: screen-reader action on the allergen row. Opens About the recipe."
@@ -21579,5 +21583,10 @@
   "recipeSourceOpenVideo": "Open the video",
   "@recipeSourceOpenVideo": {"description": "Button on the source card of a recipe read from a YouTube video"},
   "a11yOpenVideoOnYoutube": "Open the video on YouTube",
-  "@a11yOpenVideoOnYoutube": {"description": "What a screen reader says for the YouTube logo, which is a link"}
+  "@a11yOpenVideoOnYoutube": {"description": "What a screen reader says for the YouTube logo, which is a link"},
+  "recipeCookedTimesShort": "{count, plural, =1{Cooked once} other{Cooked {count}×}}",
+  "@recipeCookedTimesShort": {
+    "description": "Short cooked count beside the recipe facts",
+    "placeholders": {"count": {"type": "int"}}
+  }
 }
