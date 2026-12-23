@@ -427,6 +427,7 @@ class _ShoppingListContentWidgetState extends State<ShoppingListContentWidget> {
     BuildContext context,
     UnifiedShoppingItem item,
   ) async {
+    final listId = widget.viewModel.activeList?.id;
     final selected = await CategoryPickerSheet.show(
       context,
       currentCategory: item.category,
@@ -435,6 +436,7 @@ class _ShoppingListContentWidgetState extends State<ShoppingListContentWidget> {
       final moved = await widget.viewModel.moveItemToCategory(
         item.id,
         selected,
+        listId: listId,
       );
       if (moved && context.mounted) {
         ShoppingListContentWidget.showCategoryMoveReceipt(context, selected);

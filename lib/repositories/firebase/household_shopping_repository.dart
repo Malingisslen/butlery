@@ -206,7 +206,7 @@ class FirebaseHouseholdShoppingRepository
         batch.set(
           _rows.doc(item.id),
           HouseholdListRowPayload.added(
-            item,
+            _stored.containsKey(item.id) ? item : _asNewRow(item, writer),
             writer: writer,
             writerName: _currentUserDisplayName(),
             exists: _stored.containsKey(item.id),
@@ -220,6 +220,22 @@ class FirebaseHouseholdShoppingRepository
       rethrow;
     }
   }
+
+  /// Ångra after a delete writes a row that other members may have ticked or
+  /// edited. `firestore.rules` refuses another person's uid as buyer or last
+  /// editor on a new row, so those stamps go; the row stays ticked.
+  UnifiedShoppingItem _asNewRow(UnifiedShoppingItem item, String writer) =>
+      HouseholdListRowPayload.withFields(item, {
+        if (item.purchasedByUserId != writer) ...{
+          'purchasedByUserId': null,
+          'purchasedByDisplayName': null,
+        },
+        if (item.lastModifiedByUserId != writer) ...{
+          'lastModifiedByUserId': null,
+          'lastModifiedByDisplayName': null,
+          'lastModifiedAt': null,
+        },
+      });
 
   /// An edit or a tick. A tick of a row the server holds unticked goes as a
   /// transaction when the phone is online ([tookTick] then says whether this

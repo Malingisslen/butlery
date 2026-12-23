@@ -62,7 +62,8 @@ void main() {
     await TestServiceLocator.initialize();
     shopping = _MockShopping();
     when(
-      () => shopping.addItemsBatch(any(), source: any(named: 'source')),
+      () =>
+          shopping.addItemsBatchTo(any(), any(), source: any(named: 'source')),
     ).thenAnswer((_) async => true);
     TestServiceLocator.registerMock<UnifiedShoppingService>(shopping);
   });
@@ -114,7 +115,8 @@ void main() {
     await tester.pumpAndSettle();
 
     final captured = verify(
-      () => shopping.addItemsBatch(
+      () => shopping.addItemsBatchTo(
+        'active',
         captureAny(),
         source: captureAny(named: 'source'),
       ),
@@ -152,7 +154,8 @@ void main() {
       findsOneWidget,
     );
     verifyNever(
-      () => shopping.addItemsBatch(any(), source: any(named: 'source')),
+      () =>
+          shopping.addItemsBatchTo(any(), any(), source: any(named: 'source')),
     );
   });
 }

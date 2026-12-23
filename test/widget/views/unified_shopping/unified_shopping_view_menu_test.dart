@@ -59,7 +59,7 @@ Future<MockUnifiedShoppingService> _mountService({ShoppingStore? store}) async {
     ..setShoppingState(lists: [list], activeListId: list.id);
   when(service.loadLists).thenAnswer((_) async {});
   when(service.initialize).thenAnswer((_) async {});
-  when(service.uncheckAllItems).thenAnswer((_) async => true);
+  when(() => service.uncheckAllItemsIn(any())).thenAnswer((_) async => true);
   final repository = _MockCategoryPreferences();
   when(repository.getPreferences).thenAnswer(
     (_) async => store == null
@@ -111,13 +111,13 @@ void main() {
 
       expect(find.text(_sv.shoppingSortCategories), findsOneWidget);
       expect(find.text(_sv.shoppingUncheckAll), findsOneWidget);
-      verifyNever(service.uncheckAllItems);
+      verifyNever(() => service.uncheckAllItemsIn(any()));
 
       await tester.tap(find.text(_sv.shoppingUncheckAll));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
-      verify(service.uncheckAllItems).called(1);
+      verify(() => service.uncheckAllItemsIn(any())).called(1);
       expect(find.text(_sv.shoppingAllUnchecked), findsOneWidget);
     },
   );
@@ -212,18 +212,18 @@ void main() {
 
   testWidgets('Ta bort köpta varor asks first and clears only after '
       'confirming', (tester) async {
-    when(service.clearBoughtItems).thenAnswer((_) async => true);
+    when(() => service.clearBoughtItemsIn(any())).thenAnswer((_) async => true);
     await _openMoreMenu(tester);
 
     await tester.tap(find.text(_sv.shoppingClearBought));
     await tester.pumpAndSettle();
     expect(find.text(_sv.shoppingClearPurchasedTitle), findsOneWidget);
-    verifyNever(service.clearBoughtItems);
+    verifyNever(() => service.clearBoughtItemsIn(any()));
 
     await tester.tap(find.text(_sv.shoppingClear));
     await tester.pumpAndSettle();
 
-    verify(service.clearBoughtItems).called(1);
+    verify(() => service.clearBoughtItemsIn(any())).called(1);
     expect(find.text(_sv.shoppingPurchasedCleared), findsOneWidget);
   });
 

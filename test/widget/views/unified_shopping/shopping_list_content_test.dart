@@ -158,7 +158,11 @@ void main() {
       when(() => vm.boughtItems).thenReturn(0);
       when(() => vm.canEditActiveList).thenReturn(true);
       when(
-        () => vm.moveItemToCategory(any(), any()),
+        () => vm.moveItemToCategory(
+          any(),
+          any(),
+          listId: any(named: 'listId'),
+        ),
       ).thenAnswer((_) async => moveSucceeds);
       return vm;
     }
@@ -197,7 +201,11 @@ void main() {
       await moveViaMenu(tester, vm);
 
       verify(
-        () => vm.moveItemToCategory('m1', ShoppingCategory.frozen),
+        () => vm.moveItemToCategory(
+          'm1',
+          ShoppingCategory.frozen,
+          listId: 'list',
+        ),
       ).called(1);
       final name = ShoppingCategory.displayName(ShoppingCategory.frozen);
       expect(find.text('Flyttade till $name'), findsOneWidget);
@@ -208,7 +216,11 @@ void main() {
       await moveViaMenu(tester, vm);
 
       verify(
-        () => vm.moveItemToCategory('m1', ShoppingCategory.frozen),
+        () => vm.moveItemToCategory(
+          'm1',
+          ShoppingCategory.frozen,
+          listId: 'list',
+        ),
       ).called(1);
       expect(find.textContaining('Flyttade till'), findsNothing);
     });

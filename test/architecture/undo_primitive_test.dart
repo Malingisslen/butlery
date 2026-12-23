@@ -90,7 +90,8 @@ void main() {
   test('an add to the shopping list is undone by its row id', () {
     // P4-U11: add is class 1 with a 7 s "Ångra". The
     // add dialog asks for the new row's id and hands Ångra a removal of
-    // exactly that row, through the primitive, never by name or position.
+    // exactly that row, on the list it was added to, through the primitive,
+    // never by name or position.
     final source = File(
       'lib/views/unified_shopping/widgets/dialogs/shopping_item_dialogs.dart',
     ).readAsStringSync();
@@ -98,7 +99,7 @@ void main() {
     expect(source, contains('SnackBarUtils.showUndo('));
     expect(
       RegExp(
-        r'onUndo:\s*\(\)\s*=>\s*unawaited\(viewModel\.removeItem\(id\)\)',
+        r'onUndo:\s*\(\)\s*=>\s*unawaited\(\s*viewModel\.removeItem\(id, listId: listId\)',
       ).hasMatch(source),
       isTrue,
     );

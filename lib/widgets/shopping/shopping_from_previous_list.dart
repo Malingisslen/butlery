@@ -51,7 +51,9 @@ Future<void> copyPreviousListToEmptyList(
   BuildContext context,
   UnifiedShoppingViewModel viewModel,
 ) async {
-  if (!viewModel.canEditActiveList) {
+  // Held while the sheet is open: this is the list the rows are for.
+  final list = viewModel.activeList;
+  if (list == null || !viewModel.canEditActiveList) {
     SnackBarUtils.showFailure(
       context,
       what: context.l10n.shoppingNoEditPermission,
@@ -60,7 +62,7 @@ Future<void> copyPreviousListToEmptyList(
   }
   final candidates = previousListCandidates(
     viewModel.lists,
-    viewModel.activeList?.id,
+    list.id,
   );
   final source = await showButlerySheet<UnifiedShoppingList>(
     context: context,
@@ -69,7 +71,8 @@ Future<void> copyPreviousListToEmptyList(
   if (source == null || !context.mounted) return;
 
   final items = freshCopyOf(source);
-  final ok = await ServiceLocator.get<UnifiedShoppingService>().addItemsBatch(
+  final ok = await ServiceLocator.get<UnifiedShoppingService>().addItemsBatchTo(
+    list.id,
     items,
     source: 'previous_list',
   );
@@ -79,7 +82,7 @@ Future<void> copyPreviousListToEmptyList(
       context,
       context.l10n.shoppingItemsAddedToListSnack(
         items.length,
-        viewModel.activeList?.name ?? context.l10n.shoppingYourList,
+        list.name,
       ),
     );
   } else {

@@ -12,6 +12,8 @@ import 'package:butlery/views/unified_shopping/widgets/restore_items_sheet.dart'
 import '../../../infrastructure/factories/shopping_list_factory.dart';
 import '../../../infrastructure/helpers/widget_test_app.dart';
 
+const _listId = 'open-list';
+
 class _MockViewModel extends Mock implements UnifiedShoppingViewModel {}
 
 class _FakeSnapshot extends Fake implements ShoppingRowSnapshot {}
@@ -26,7 +28,11 @@ Future<void> _openSheet(
       child: Builder(
         builder: (context) => Scaffold(
           body: TextButton(
-            onPressed: () => RestoreItemsSheet.show(context, viewModel),
+            onPressed: () => RestoreItemsSheet.show(
+              context,
+              viewModel,
+              listId: _listId,
+            ),
             child: const Text('open'),
           ),
         ),
@@ -70,18 +76,21 @@ void main() {
             at: now.subtract(const Duration(days: 3)),
           ),
         );
-    when(() => viewModel.activeList).thenReturn(
+    when(() => viewModel.listById(_listId)).thenReturn(
       ShoppingListFactory.build(
+        id: _listId,
         items: [eggs],
       ).copyWith(recentlyRemoved: [removed]),
     );
     when(
-      () => viewModel.restoreRemovedRow(any()),
+      () => viewModel.restoreRemovedRow(any(), any()),
     ).thenAnswer((_) async => true);
     when(
-      () => viewModel.restoreChangedRow(any()),
+      () => viewModel.restoreChangedRow(any(), any()),
     ).thenAnswer((_) async => true);
-    when(() => viewModel.removeItem(any())).thenAnswer((_) async => true);
+    when(
+      () => viewModel.removeItem(any(), listId: any(named: 'listId')),
+    ).thenAnswer((_) async => true);
   });
 
   testWidgets('shows Borttagna and Ändrade with the current value', (
@@ -110,7 +119,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    verify(() => viewModel.restoreRemovedRow(removed)).called(1);
+    verify(() => viewModel.restoreRemovedRow(_listId, removed)).called(1);
     expect(find.text('Mjölk är tillbaka på listan.'), findsOneWidget);
   });
 
@@ -129,7 +138,7 @@ void main() {
     await tester.tap(find.text('Ångra'));
     await tester.pumpAndSettle();
 
-    verify(() => viewModel.removeItem('milk')).called(1);
+    verify(() => viewModel.removeItem('milk', listId: _listId)).called(1);
   });
 
   testWidgets('Återställ then Ångra on a changed row swaps it twice', (
@@ -144,17 +153,17 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    verify(() => viewModel.restoreChangedRow('egg')).called(1);
+    verify(() => viewModel.restoreChangedRow(_listId, 'egg')).called(1);
 
     await tester.tap(find.text('Ångra'));
     await tester.pumpAndSettle();
 
-    verify(() => viewModel.restoreChangedRow('egg')).called(1);
+    verify(() => viewModel.restoreChangedRow(_listId, 'egg')).called(1);
   });
 
   testWidgets('a failed restore says so and offers no Ångra', (tester) async {
     when(
-      () => viewModel.restoreRemovedRow(any()),
+      () => viewModel.restoreRemovedRow(any(), any()),
     ).thenAnswer((_) async => false);
     when(() => viewModel.consumeMutationError()).thenReturn(null);
     await _openSheet(tester, viewModel);

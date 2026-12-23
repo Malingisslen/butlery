@@ -195,18 +195,8 @@ void main() {
       () => mockShoppingService.deleteList(any()),
     ).thenAnswer((_) async => true);
     when(
-      () => mockShoppingService.addItemToActiveList(
-        name: any(named: 'name'),
-        amount: any(named: 'amount'),
-        unit: any(named: 'unit'),
-        category: any(named: 'category'),
-        note: any(named: 'note'),
-        estimatedPrice: any(named: 'estimatedPrice'),
-        priority: any(named: 'priority'),
-      ),
-    ).thenAnswer((_) async => true);
-    when(
-      () => mockShoppingService.addItemToActiveListWithId(
+      () => mockShoppingService.addItemTo(
+        any(),
         name: any(named: 'name'),
         amount: any(named: 'amount'),
         unit: any(named: 'unit'),
@@ -217,13 +207,17 @@ void main() {
       ),
     ).thenAnswer((_) async => 'new-row-1');
     when(
-      () => mockShoppingService.toggleItemBought(any()),
+      () => mockShoppingService.toggleItemBoughtIn(any(), any()),
     ).thenAnswer((_) async => true);
     when(
-      () => mockShoppingService.removeItemFromActiveList(any()),
+      () => mockShoppingService.removeItemsFrom(any(), any()),
     ).thenAnswer((_) async => true);
     when(
-      () => mockShoppingService.updateItemInActiveList(
+      () => mockShoppingService.restoreItemsTo(any(), any()),
+    ).thenAnswer((_) async => true);
+    when(
+      () => mockShoppingService.updateItemIn(
+        any(),
         itemId: any(named: 'itemId'),
         name: any(named: 'name'),
         quantity: any(named: 'quantity'),
@@ -235,16 +229,14 @@ void main() {
       ),
     ).thenAnswer((_) async => true);
     when(
-      () => mockShoppingService.clearBoughtItems(),
+      () => mockShoppingService.clearBoughtItemsIn(any()),
     ).thenAnswer((_) async => true);
     when(
-      () => mockShoppingService.uncheckAllItems(),
+      () => mockShoppingService.uncheckAllItemsIn(any()),
     ).thenAnswer((_) async => true);
     when(
-      () => mockShoppingService.addItemsBatch(any()),
-    ).thenAnswer((_) async => true);
-    when(
-      () => mockShoppingService.addItemsBatch(
+      () => mockShoppingService.addItemsBatchTo(
+        any(),
         any(),
         source: any(named: 'source'),
       ),
@@ -433,7 +425,9 @@ void main() {
     test('toggleItemBought delegates to service', () async {
       final result = await viewModel.toggleItemBought('item-1');
       expect(result, isTrue);
-      verify(() => mockShoppingService.toggleItemBought('item-1')).called(1);
+      verify(
+        () => mockShoppingService.toggleItemBoughtIn(testListId, 'item-1'),
+      ).called(1);
     });
 
     test('removeItem delegates to service', () async {
@@ -491,7 +485,7 @@ void main() {
   group('Add-source attribution', () {
     // BUT-1681: `addItemsToList` is the weekly-menu "add to an existing list"
     // path. Before it took a required source it fell through to
-    // `addItemsBatch`'s `manual` default, so every menu add was logged as a
+    // `addItemsBatchTo`'s `manual` default, so every menu add was logged as a
     // manual one — a wrong tag carrying an item count, which is worse than the
     // silence it replaced.
     test(
@@ -502,13 +496,18 @@ void main() {
         ], source: 'menu_generated');
 
         verify(
-          () => mockShoppingService.addItemsBatch(
+          () => mockShoppingService.addItemsBatchTo(
+            testListId,
             any(),
             source: 'menu_generated',
           ),
         ).called(1);
         verifyNever(
-          () => mockShoppingService.addItemsBatch(any(), source: 'manual'),
+          () => mockShoppingService.addItemsBatchTo(
+            any(),
+            any(),
+            source: 'manual',
+          ),
         );
       },
     );
@@ -1156,12 +1155,12 @@ void main() {
         final undo = viewModel.undoPantryAdd(added);
         await pumpEventQueue();
         verify(() => mockCheckoff.takeBack(testUserId, receipt)).called(1);
-        verifyNever(() => mockShoppingService.toggleItemBought(any()));
+        verifyNever(() => mockShoppingService.toggleItemBoughtIn(any(), any()));
 
         takenBack.complete();
         expect(await undo, PantryUndoOutcome.done);
         verify(
-          () => mockShoppingService.toggleItemBought('item-1'),
+          () => mockShoppingService.toggleItemBoughtIn(testListId, 'item-1'),
         ).called(1);
       });
 
@@ -1172,7 +1171,9 @@ void main() {
 
           expect(await viewModel.undoPantryAdd(added), PantryUndoOutcome.done);
 
-          verifyNever(() => mockShoppingService.toggleItemBought(any()));
+          verifyNever(
+            () => mockShoppingService.toggleItemBoughtIn(any(), any()),
+          );
           verify(() => mockCheckoff.takeBack(testUserId, receipt)).called(1);
         },
       );
@@ -1186,7 +1187,7 @@ void main() {
         expect(await viewModel.undoPantryAdd(added), PantryUndoOutcome.done);
 
         verify(() => mockCheckoff.takeBack(testUserId, receipt)).called(1);
-        verifyNever(() => mockShoppingService.toggleItemBought(any()));
+        verifyNever(() => mockShoppingService.toggleItemBoughtIn(any(), any()));
       });
 
       for (final (what, error, outcome) in [
@@ -1210,22 +1211,24 @@ void main() {
 
           expect(await viewModel.undoPantryAdd(added), outcome);
 
-          verifyNever(() => mockShoppingService.toggleItemBought(any()));
+          verifyNever(
+            () => mockShoppingService.toggleItemBoughtIn(any(), any()),
+          );
         });
       }
     });
   });
 
   // BUT-948: multi-select bulk delete + undo. Intent: bulkRemoveItems removes
-  // exactly the selected ids and reports success; restoreItems re-adds each.
+  // exactly the selected ids and reports success; restoreItems puts them back.
   group('Bulk multi-select delete (BUT-948)', () {
-    test('bulkRemoveItems removes each selected id and returns true', () async {
+    test('bulkRemoveItems removes the selected ids in one write', () async {
       final ok = await viewModel.bulkRemoveItems({'a', 'b', 'c'});
 
       expect(ok, isTrue);
-      verify(() => mockShoppingService.removeItemFromActiveList('a')).called(1);
-      verify(() => mockShoppingService.removeItemFromActiveList('b')).called(1);
-      verify(() => mockShoppingService.removeItemFromActiveList('c')).called(1);
+      verify(
+        () => mockShoppingService.removeItemsFrom(testListId, ['a', 'b', 'c']),
+      ).called(1);
     });
 
     test(
@@ -1245,13 +1248,13 @@ void main() {
           isFalse,
           reason: 'permission gate must block bulk delete entirely',
         );
-        verifyNever(() => mockShoppingService.removeItemFromActiveList(any()));
+        verifyNever(() => mockShoppingService.removeItemsFrom(any(), any()));
       },
     );
 
-    test('bulkRemoveItems returns false if any single removal fails', () async {
+    test('bulkRemoveItems returns false when the removal fails', () async {
       when(
-        () => mockShoppingService.removeItemFromActiveList('b'),
+        () => mockShoppingService.removeItemsFrom(any(), any()),
       ).thenAnswer((_) async => false);
 
       final ok = await viewModel.bulkRemoveItems({'a', 'b'});
@@ -1260,37 +1263,20 @@ void main() {
         ok,
         isFalse,
         reason:
-            'a partial failure must be reported so the caller can skip '
-            'offering an undo that would double-add the survivors',
+            'a failure must be reported so the caller can skip offering an '
+            'undo for rows that are still there',
       );
     });
 
-    test('restoreItems re-adds every removed item', () async {
+    test('restoreItems puts the rows themselves back on their list', () async {
       final a = ShoppingListFactory.buildItem(id: 'a', name: 'Salt');
       final b = ShoppingListFactory.buildItem(id: 'b', name: 'Peppar');
 
-      final ok = await viewModel.restoreItems([a, b]);
+      final ok = await viewModel.restoreItems('other-list', [a, b]);
 
       expect(ok, isTrue);
       verify(
-        () => mockShoppingService.addItemToActiveList(
-          name: 'Salt',
-          amount: any(named: 'amount'),
-          unit: any(named: 'unit'),
-          category: any(named: 'category'),
-          note: any(named: 'note'),
-          priority: any(named: 'priority'),
-        ),
-      ).called(1);
-      verify(
-        () => mockShoppingService.addItemToActiveList(
-          name: 'Peppar',
-          amount: any(named: 'amount'),
-          unit: any(named: 'unit'),
-          category: any(named: 'category'),
-          note: any(named: 'note'),
-          priority: any(named: 'priority'),
-        ),
+        () => mockShoppingService.restoreItemsTo('other-list', [a, b]),
       ).called(1);
     });
   });
@@ -1626,7 +1612,7 @@ void main() {
         currentUserId: testUserId,
       );
       when(
-        () => mockShoppingService.uncheckAllItems(),
+        () => mockShoppingService.uncheckAllItemsIn(any()),
       ).thenAnswer((_) async => true);
       viewModel.dispose();
       viewModel = UnifiedShoppingViewModel(orderLearner: learner);
@@ -1707,7 +1693,7 @@ void main() {
 
     test('clearing the bought items starts a new visit', () async {
       when(
-        () => mockShoppingService.clearBoughtItems(),
+        () => mockShoppingService.clearBoughtItemsIn(any()),
       ).thenAnswer((_) async => true);
       await viewModel.addStoreAndSelect('ICA');
       await viewModel.toggleItemBought(meatItem.id);

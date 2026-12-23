@@ -6,131 +6,28 @@
 /// tests see which list a row ends up in, not which method was called.
 library;
 
-import 'dart:async';
-
-import 'package:butlery/core/cache/cache_dao_interface.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
-import 'package:butlery/core/storage/drift/app_database.dart';
-import 'package:butlery/models/category_preferences.dart';
-import 'package:butlery/models/list_category_order.dart';
-import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
 import 'package:butlery/models/unified/shopping_row_snapshot.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
-import 'package:butlery/repositories/interfaces/auth_repository.dart';
-import 'package:butlery/repositories/interfaces/category_preferences_repository.dart';
-import 'package:butlery/repositories/interfaces/shopping_repository.dart';
-import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/permission_service.dart';
-import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
 import 'package:butlery/services/unified/unified_shopping_service.dart';
-import 'package:butlery/services/user_service.dart';
 import 'package:butlery/viewmodels/collaborative_shopping_viewmodel.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
+import '../../../infrastructure/helpers/shopping_memory_service.dart';
 import '../../../infrastructure/mocks/production_mocks.dart'
-    show FakeFirestoreRepository, FakePermissionService;
+    show FakePermissionService;
 import '../../../test_support/base_unit_test.dart';
 
 const _me = 'test-user-123';
 const _shown = 'shown-list';
 const _active = 'active-list';
 
-/// Keeps the rows per list, as the server would.
-class _MemoryRepository extends Fake implements ShoppingRepository {
-  final Map<String, UnifiedShoppingList> stored = {};
-  bool refuseWrites = false;
-
-  List<UnifiedShoppingItem> rows(String listId) => stored[listId]!.items;
-
-  void _change(
-    String listId,
-    List<UnifiedShoppingItem> Function(List<UnifiedShoppingItem>) change,
-  ) {
-    if (refuseWrites) throw StateError('refused');
-    final list = stored[listId]!;
-    stored[listId] = list.copyWith(items: change(list.items));
-  }
-
-  @override
-  Future<List<UnifiedShoppingList>> readAll() async => stored.values.toList();
-
-  @override
-  Stream<List<UnifiedShoppingList>> collaborativeListsStream() =>
-      const Stream.empty();
-
-  @override
-  Future<void> addItem(String listId, UnifiedShoppingItem item) async =>
-      _change(listId, (rows) => [...rows, item]);
-
-  @override
-  Future<void> addItemsBatch(
-    String listId,
-    List<UnifiedShoppingItem> items,
-  ) async => _change(listId, (rows) => [...rows, ...items]);
-
-  @override
-  Future<void> updateItem(
-    String listId,
-    UnifiedShoppingItem item, {
-    UnifiedShoppingItem? before,
-  }) async => _change(
-    listId,
-    (rows) => [for (final r in rows) r.id == item.id ? item : r],
-  );
-
-  @override
-  Future<void> removeItem(
-    String listId,
-    String itemId, {
-    UnifiedShoppingItem? removed,
-  }) => removeItemsBatch(listId, [itemId]);
-
-  @override
-  Future<void> removeItemsBatch(
-    String listId,
-    List<String> itemIds, {
-    List<UnifiedShoppingItem> removed = const [],
-  }) async => _change(
-    listId,
-    (rows) => rows.where((r) => !itemIds.contains(r.id)).toList(),
-  );
-
-  @override
-  Future<UnifiedShoppingList> mutateCollaborativeList(
-    String listId,
-    UnifiedShoppingList Function(UnifiedShoppingList live) mutate,
-  ) async {
-    if (refuseWrites) throw StateError('refused');
-    return stored[listId] = mutate(stored[listId]!);
-  }
-}
-
-class _NoPreferences extends Fake implements CategoryPreferencesRepository {
-  @override
-  Future<CategoryPreferences?> getPreferences() async => CategoryPreferences();
-
-  @override
-  Future<ListCategoryOrder?> getListCategoryOrder(String listId) async => null;
-}
-
-class _MockLookup extends Mock implements IngredientLookupService {}
-
-class _MockAuth extends Mock implements AuthRepository {}
-
-class _MockUserService extends Mock implements UserService {}
-
-class _MockOffline extends Mock implements OfflineService {}
-
-class _MockDatabase extends Mock implements AppDatabase {}
-
-class _MockCacheDao extends Mock implements CacheDao {}
-
 void main() {
-  late _MemoryRepository repository;
+  late MemoryShoppingRepository repository;
   late UnifiedShoppingService service;
   late CollaborativeShoppingViewModel viewModel;
 
@@ -186,7 +83,7 @@ void main() {
       ..setPermissionState(currentUserId: _me, defaultHasPermission: true);
     TestServiceLocator.registerMock<PermissionService>(permissions);
 
-    repository = _MemoryRepository();
+    repository = MemoryShoppingRepository();
     repository.stored[_shown] = shared(_shown, [
       row('milk', 'Mjölk'),
       row('butter', 'Smör', bought: true),
@@ -197,35 +94,9 @@ void main() {
       row('paint', 'Färg', bought: true),
     ]);
 
-    final auth = _MockAuth();
-    when(() => auth.currentUser).thenReturn(null);
-    when(() => auth.getCurrentUser()).thenReturn(null);
-    final lookup = _MockLookup();
-    when(() => lookup.lookupFromRaw(any())).thenAnswer(
-      (_) async => IngredientLookupResult.fromLists(
-        matched: const [],
-        unmatched: const [],
-      ),
-    );
-    final user = _MockUserService();
-    when(() => user.profileDisplayName).thenReturn('Jag');
-    final database = _MockDatabase();
-    when(() => database.cacheDao).thenReturn(_MockCacheDao());
-    final offline = _MockOffline();
-    when(() => offline.database).thenReturn(database);
-
-    service = UnifiedShoppingService(
-      firestoreRepository: FakeFirestoreRepository(),
-      authRepository: auth,
-      shoppingRepository: repository,
-      permissionService: permissions,
-      categoryPreferencesRepository: _NoPreferences(),
-      userService: user,
-      getFriendsService: () => throw StateError('no invitations here'),
-      getOfflineService: () => offline,
-      getLookupService: () => lookup,
-      generateShortUrl: (url) async => url,
-      filterShareRecipients: (ids) async => ids,
+    service = memoryShoppingService(
+      repository: repository,
+      permissions: permissions,
     );
     await service.loadLists();
     expect(await service.setActiveList(_active), isTrue);

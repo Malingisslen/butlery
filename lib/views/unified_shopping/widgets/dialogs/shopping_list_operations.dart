@@ -98,16 +98,20 @@ class ShoppingListOperations {
     BuildContext context,
     UnifiedShoppingViewModel viewModel,
     Function(String) onSuccess,
-    Function(String) onError,
-  ) async {
-    if (viewModel.boughtItems == 0) return;
+    Function(String) onError, {
+    String? listId,
+  }) async {
+    // The list the count in the question is about: rows are deleted for good,
+    // so a list that opened meanwhile must not be the one cleared.
+    final list = listId == null
+        ? viewModel.activeList
+        : viewModel.listById(listId);
+    if (list == null || list.boughtItems == 0) return;
 
     final confirmed = await DialogFactory.showConfirmation(
       context,
       title: context.l10n.shoppingClearPurchasedTitle,
-      message: context.l10n.shoppingClearPurchasedMessage(
-        viewModel.boughtItems,
-      ),
+      message: context.l10n.shoppingClearPurchasedMessage(list.boughtItems),
       confirmText: context.l10n.shoppingClear,
       isDangerous: true,
     );
@@ -118,7 +122,7 @@ class ShoppingListOperations {
       // trigger), so discarding it and always saying "Rensat" told the user a
       // destructive action succeeded while the rows reappeared. Consume the
       // reason before the mounted check — the read is what clears it.
-      final success = await viewModel.clearBoughtItems();
+      final success = await viewModel.clearBoughtItems(listId: list.id);
       final reason = success ? null : viewModel.consumeMutationError();
       if (!context.mounted) return;
       if (success) {

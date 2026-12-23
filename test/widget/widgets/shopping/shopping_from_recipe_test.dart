@@ -14,6 +14,7 @@ import 'package:butlery/widgets/shopping/shopping_from_recipe.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/recipe_factory.dart';
+import '../../../infrastructure/factories/shopping_list_factory.dart';
 import '../../../infrastructure/helpers/widget_test_app.dart';
 
 class _MockRecipes extends Mock implements UnifiedRecipeService {}
@@ -31,7 +32,8 @@ void main() {
     await TestServiceLocator.initialize();
     shopping = _MockShopping();
     when(
-      () => shopping.addItemsBatch(any(), source: any(named: 'source')),
+      () =>
+          shopping.addItemsBatchTo(any(), any(), source: any(named: 'source')),
     ).thenAnswer((_) async => true);
     TestServiceLocator.registerMock<UnifiedShoppingService>(shopping);
     final recipes = _MockRecipes();
@@ -54,7 +56,9 @@ void main() {
 
   Future<void> open(WidgetTester tester, {bool canEdit = true}) async {
     final vm = _MockVm();
-    when(() => vm.activeList).thenReturn(null);
+    when(
+      () => vm.activeList,
+    ).thenReturn(ShoppingListFactory.build(id: 'open', items: const []));
     when(() => vm.canEditActiveList).thenReturn(canEdit);
     await tester.pumpWidget(
       createLocalizedTestApp(
@@ -87,7 +91,8 @@ void main() {
     await tester.pumpAndSettle();
 
     final added = verify(
-      () => shopping.addItemsBatch(
+      () => shopping.addItemsBatchTo(
+        'open',
         captureAny(),
         source: captureAny(named: 'source'),
       ),
@@ -107,7 +112,8 @@ void main() {
       findsOneWidget,
     );
     verifyNever(
-      () => shopping.addItemsBatch(any(), source: any(named: 'source')),
+      () =>
+          shopping.addItemsBatchTo(any(), any(), source: any(named: 'source')),
     );
   });
 }

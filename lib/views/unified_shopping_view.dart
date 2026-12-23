@@ -152,6 +152,9 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
         : (_pantryViewModel?.items.length ?? 0);
 
     final activeList = viewModel.activeList;
+    // The menu's choices are for the list it was opened over, so they carry
+    // its id: another list can open while the menu is up.
+    final listId = activeList?.id;
     final pantryCount = _pantryViewModel?.items.length ?? 0;
     final String? countLine = !isShoppingTab
         // V-168: the pantry is headed by its own name and its count.
@@ -208,24 +211,25 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
                 context,
                 viewModel,
                 _showCreateListDialog,
-                _showShoppingShareDialog,
-                _shareListExternally,
-                () => _showSharingStatus(viewModel),
-                onSortCategories: () => _showCategoryOrderSheet(viewModel),
-                onUncheckAll: () => _uncheckAllItems(viewModel),
+                () => _showShoppingShareDialog(listId),
+                () => _shareListExternally(listId),
+                () => _showSharingStatus(viewModel, listId),
+                onSortCategories: () =>
+                    _showCategoryOrderSheet(viewModel, listId),
+                onUncheckAll: () => _uncheckAllItems(viewModel, listId),
                 onRestoreItems: () =>
-                    RestoreItemsSheet.show(context, viewModel),
+                    RestoreItemsSheet.show(context, viewModel, listId: listId),
                 onClearBought: () =>
-                    _clearBoughtItemsWithConfirmation(viewModel),
+                    _clearBoughtItemsWithConfirmation(viewModel, listId),
                 onRenameList: activeList?.isHousehold == true
                     ? null
-                    : () => _showRenameListDialog(viewModel),
+                    : () => _showRenameListDialog(viewModel, listId),
                 onConvertList: _canConvertActiveList(viewModel)
-                    ? () => _convertActiveList(viewModel)
+                    ? () => _convertList(viewModel, listId)
                     : null,
                 onDeleteList: activeList?.isHousehold == true
                     ? null
-                    : () => _showDeleteListConfirmation(viewModel),
+                    : () => _showDeleteListConfirmation(viewModel, listId),
               ),
           ];
     final twoPanes = useDetailPane(MediaQuery.sizeOf(context));
@@ -461,34 +465,42 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
     final removedMsg = context.l10n.shoppingItemRemoved(item.name);
     final errorMsg = context.l10n.shoppingItemRemoveError(item.name);
 
-    final success = await _viewModel.removeItemFromActiveList(item.id);
-    if (!success) {
+    // Held for the undo: another list can be open by then.
+    final listId = _viewModel.activeList?.id;
+
+    final success = await _viewModel.removeItem(item.id, listId: listId);
+    if (!success || listId == null) {
       _showErrorSnackBar(errorMsg);
       return;
     }
 
     if (!mounted) return;
+    _offerRestore(listId, [item], removedMsg);
+  }
 
+  /// Ångra after a delete: the rows go back as they were to [listId], the
+  /// list they were deleted from, whichever list is open by then.
+  void _offerRestore(
+    String listId,
+    List<UnifiedShoppingItem> removed,
+    String message,
+  ) {
+    final notices = CapturedSnackBars.capture(context);
+    final failure = context.l10n.pantryRestoreItemsFailed;
     SnackBarUtils.showUndo(
       context,
-      removedMsg,
-      onUndo: () {
-        _viewModel.addItemToActiveList(
-          name: item.name,
-          amount: item.amount,
-          unit: item.unit,
-          category: item.category,
-          note: item.note,
-          estimatedPrice: item.estimatedPrice,
-          priority: item.priority,
-        );
-      },
+      message,
+      onUndo: () => unawaited(
+        _viewModel.restoreItems(listId, removed).then((ok) {
+          if (!ok) notices.showFailure(what: failure);
+        }),
+      ),
     );
   }
 
   /// BUT-948: bulk delete the selected items with a single undo snackbar.
-  /// Captures the removed items + strings before the await so undo can re-add
-  /// them; a failed delete keeps the selection and says so instead of offering undo.
+  /// Captures the list, the removed items and the strings before the await so
+  /// undo can put them back; a failed delete keeps the selection and says so instead of offering undo.
   Future<void> _deleteSelectedShopping(
     ShoppingSelectionManager selection,
   ) async {
@@ -498,12 +510,15 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
     if (ids.isEmpty) return;
     final removed = _viewModel.items.where((i) => ids.contains(i.id)).toList();
     // Items may have vanished via real-time sync between selecting and deleting.
-    if (removed.isEmpty) return;
+    final listId = _viewModel.activeList?.id;
+    if (removed.isEmpty || listId == null) return;
     final removedMsg = context.l10n.shoppingItemsRemovedUndoMessage(
       removed.length,
     );
 
-    final ok = await _viewModel.bulkRemoveItems(ids);
+    final ok = await _viewModel.bulkRemoveItems([
+      for (final item in removed) item.id,
+    ], listId: listId);
     if (!mounted) return;
     if (!ok) {
       SnackBarUtils.showFailure(
@@ -515,11 +530,7 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
     }
 
     selection.clearSelection();
-    SnackBarUtils.showUndo(
-      context,
-      removedMsg,
-      onUndo: () => _viewModel.restoreItems(removed),
-    );
+    _offerRestore(listId, removed, removedMsg);
   }
 
   /// Comprehensive item addition dialog with form validation and user feedback coordination.
@@ -546,8 +557,8 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
   /// - Collaborative sharing with friend selection and permission management
   /// - Social integration with sharing status tracking and delivery coordination
   /// - Comprehensive sharing options with real-time collaboration and synchronization
-  Future<void> _showShoppingShareDialog() async {
-    await ShoppingDialogs.showShareDialog(context, _viewModel);
+  Future<void> _showShoppingShareDialog(String? listId) async {
+    await ShoppingDialogs.showShareDialog(context, _viewModel, listId: listId);
   }
 
   /// External shopping list sharing with system integration and content distribution coordination.
@@ -558,11 +569,12 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
   /// - System share dialog integration with platform-specific sharing capabilities
   /// - Content formatting with readable shopping list presentation and user-friendly format
   /// - Platform integration with comprehensive sharing options and distribution coordination
-  void _shareListExternally() {
-    if (_viewModel.activeList == null) return;
+  void _shareListExternally(String? listId) {
+    final list = _viewModel.listById(listId);
+    if (list == null) return;
 
     final shareService = ServiceLocator.get<ShareService>();
-    shareService.shareShoppingList(_viewModel.items);
+    shareService.shareShoppingList(list.items);
   }
 
   /// Comprehensive sharing status dialog with collaborative information and permission coordination.
@@ -574,8 +586,11 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
   /// - Collaborative sharing status with member information and permission level tracking
   /// - Real-time sharing information with member activity and permission management display
   /// - Permission management with user roles and collaborative coordination
-  Future<void> _showSharingStatus(UnifiedShoppingViewModel viewModel) async {
-    await ShoppingDialogs.showSharingStatus(context, viewModel);
+  Future<void> _showSharingStatus(
+    UnifiedShoppingViewModel viewModel,
+    String? listId,
+  ) async {
+    await ShoppingDialogs.showSharingStatus(context, viewModel, listId: listId);
   }
 
   Future<void> _showListPicker(UnifiedShoppingViewModel viewModel) {
@@ -618,12 +633,14 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
   /// - Success feedback with operation summary and user experience optimization
   Future<void> _clearBoughtItemsWithConfirmation(
     UnifiedShoppingViewModel viewModel,
+    String? listId,
   ) async {
     await ShoppingDialogs.showClearCompletedConfirmation(
       context,
       viewModel,
       _showSuccessSnackBar,
       _showErrorSnackBar,
+      listId: listId,
     );
   }
 
@@ -636,9 +653,12 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
   /// - Comprehensive status reset with all items unchecking and state synchronization
   /// - Collaborative coordination with real-time synchronization and multi-user support
   /// - Success feedback with Swedish localized messaging and user experience optimization
-  Future<void> _uncheckAllItems(UnifiedShoppingViewModel viewModel) async {
+  Future<void> _uncheckAllItems(
+    UnifiedShoppingViewModel viewModel,
+    String? listId,
+  ) async {
     final msg = context.l10n.shoppingAllUnchecked;
-    final success = await viewModel.uncheckAllItems();
+    final success = await viewModel.uncheckAllItems(listId: listId);
 
     if (!success) {
       // BUT-1696/BUT-1697: same defect class as the single checkbox in
@@ -661,16 +681,19 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
   }
 
   /// Show rename list dialog with text input and validation
-  Future<void> _showRenameListDialog(UnifiedShoppingViewModel viewModel) async {
-    final activeList = viewModel.activeList;
-    if (activeList == null) {
+  Future<void> _showRenameListDialog(
+    UnifiedShoppingViewModel viewModel,
+    String? listId,
+  ) async {
+    final list = viewModel.listById(listId);
+    if (list == null) {
       _showErrorSnackBar(context.l10n.shoppingNoListForRename);
       return;
     }
 
     await ShoppingDialogs.showRenameListDialog(
       context,
-      activeList,
+      list,
       viewModel,
       _showSuccessSnackBar,
       _showErrorSnackBar,
@@ -680,16 +703,17 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
   /// Show delete list confirmation dialog with item count warning
   Future<void> _showDeleteListConfirmation(
     UnifiedShoppingViewModel viewModel,
+    String? listId,
   ) async {
-    final activeList = viewModel.activeList;
-    if (activeList == null) {
+    final list = viewModel.listById(listId);
+    if (list == null) {
       _showErrorSnackBar(context.l10n.shoppingNoListForDelete);
       return;
     }
 
     await ShoppingDialogs.showDeleteListConfirmationDialog(
       context,
-      activeList,
+      list,
       viewModel,
       _showSuccessSnackBar,
       _showErrorSnackBar,
@@ -712,8 +736,11 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
   }
 
   /// Dispatches to the appropriate conversion dialog based on current list type
-  Future<void> _convertActiveList(UnifiedShoppingViewModel viewModel) async {
-    final list = viewModel.activeList;
+  Future<void> _convertList(
+    UnifiedShoppingViewModel viewModel,
+    String? listId,
+  ) async {
+    final list = viewModel.listById(listId);
     if (list == null) return;
 
     if (list.isPersonal) {
@@ -745,19 +772,23 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
     SnackBarUtils.showSuccess(context, message);
   }
 
-  void _showCategoryOrderSheet(UnifiedShoppingViewModel viewModel) {
+  void _showCategoryOrderSheet(
+    UnifiedShoppingViewModel viewModel,
+    String? listId,
+  ) {
+    final store = viewModel.storeFor(listId);
     CategoryOrderSheet.show(
       context,
-      title: viewModel.activeStore == null
+      title: store == null
           ? null
-          : context.l10n.shoppingStoreOrderTitle(viewModel.activeStore!.name),
-      storeName: viewModel.activeStore?.name,
-      currentOrder: viewModel.categoryOrder,
+          : context.l10n.shoppingStoreOrderTitle(store.name),
+      storeName: store?.name,
+      currentOrder: viewModel.categoryOrderFor(listId),
       onSave: (order) async {
-        await viewModel.saveCategoryOrder(order);
+        await viewModel.saveCategoryOrder(order, listId: listId);
       },
       onReset: () async {
-        await viewModel.resetListCategoryOrder();
+        await viewModel.resetListCategoryOrder(listId: listId);
       },
     );
   }

@@ -16,6 +16,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
 
+import '../../../infrastructure/factories/shopping_list_factory.dart';
 import '../../../infrastructure/helpers/shopping_item_dialog_harness.dart';
 
 void main() {
@@ -46,13 +47,19 @@ void main() {
         note: any(named: 'note'),
         estimatedPrice: any(named: 'estimatedPrice'),
         priority: any(named: 'priority'),
+        listId: any(named: 'listId'),
       ),
     ).thenAnswer((invocation) async {
       saves.add(invocation);
       return 'new-row-1';
     });
-    when(() => viewModel.removeItem(any())).thenAnswer((_) async => true);
+    when(
+      () => viewModel.removeItem(any(), listId: any(named: 'listId')),
+    ).thenAnswer((_) async => true);
     when(() => viewModel.lists).thenReturn(const []);
+    when(
+      () => viewModel.activeList,
+    ).thenReturn(ShoppingListFactory.build(id: 'open-list'));
 
     when(
       () => viewModel.updateItem(
@@ -64,6 +71,7 @@ void main() {
         notes: any(named: 'notes'),
         estimatedPrice: any(named: 'estimatedPrice'),
         priority: any(named: 'priority'),
+        listId: any(named: 'listId'),
       ),
     ).thenAnswer((invocation) async {
       saves.add(invocation);
@@ -120,7 +128,9 @@ void main() {
       await tester.tap(find.text('Ångra'));
       await tester.pump();
 
-      verify(() => viewModel.removeItem('new-row-1')).called(1);
+      verify(
+        () => viewModel.removeItem('new-row-1', listId: 'open-list'),
+      ).called(1);
     });
 
     testWidgets('a failed add offers no undo', (tester) async {
@@ -133,6 +143,7 @@ void main() {
           note: any(named: 'note'),
           estimatedPrice: any(named: 'estimatedPrice'),
           priority: any(named: 'priority'),
+          listId: any(named: 'listId'),
         ),
       ).thenAnswer((_) async => null);
       await openAdd(tester);
@@ -143,7 +154,9 @@ void main() {
 
       expect(find.text('Ångra'), findsNothing);
       expect(errors, hasLength(1));
-      verifyNever(() => viewModel.removeItem(any()));
+      verifyNever(
+        () => viewModel.removeItem(any(), listId: any(named: 'listId')),
+      );
     });
 
     testWidgets(
@@ -160,6 +173,7 @@ void main() {
             note: any(named: 'note'),
             estimatedPrice: any(named: 'estimatedPrice'),
             priority: any(named: 'priority'),
+            listId: any(named: 'listId'),
           ),
         ).thenAnswer((_) async => null);
         await openAdd(tester);
@@ -185,6 +199,7 @@ void main() {
           note: any(named: 'note'),
           estimatedPrice: any(named: 'estimatedPrice'),
           priority: any(named: 'priority'),
+          listId: any(named: 'listId'),
         ),
       ).thenAnswer((_) async => throw Exception('boom'));
       await openAdd(tester);
@@ -554,6 +569,7 @@ void main() {
           notes: any(named: 'notes'),
           estimatedPrice: any(named: 'estimatedPrice'),
           priority: any(named: 'priority'),
+          listId: any(named: 'listId'),
         ),
       ).thenAnswer((_) async => false);
       await openEdit(tester, existing());
@@ -663,6 +679,7 @@ void main() {
           notes: any(named: 'notes'),
           estimatedPrice: any(named: 'estimatedPrice'),
           priority: any(named: 'priority'),
+          listId: any(named: 'listId'),
         ),
       ).thenAnswer((_) async => false);
       await openEdit(tester, existing());
@@ -684,6 +701,7 @@ void main() {
           notes: any(named: 'notes'),
           estimatedPrice: any(named: 'estimatedPrice'),
           priority: any(named: 'priority'),
+          listId: any(named: 'listId'),
         ),
       ).thenAnswer((_) async => throw Exception('boom'));
       await openEdit(tester, existing());

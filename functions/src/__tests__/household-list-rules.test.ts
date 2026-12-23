@@ -412,6 +412,25 @@ test("rows: setting another person's `purchasedByUserId` is denied (control: own
   await assertSucceeds(itemAs(ADULT, STORED_ITEM).update({ bought: true, purchasedByUserId: ADULT }));
 });
 
+// Ångra after a delete writes the row again as a new document. The app names
+// the restorer as creator and drops the buyer and last editor when they are
+// someone else; `previous` is not sent.
+test("rows: another member's Ångra restores a deleted ticked row without its buyer (control: with the buyer's uid)", async () => {
+  await seed();
+  const row = itemAs(ADULT, STORED_ITEM);
+  await assertSucceeds(row.delete());
+  const { previous: _previous, ...restored } = itemBody(STORED_ITEM, ADULT, {
+    bought: true,
+    purchasedAt: ts("2026-12-15T09:00:00Z"),
+  });
+  await assertFails(row.set({
+    ...restored,
+    purchasedByUserId: OWNER,
+    purchasedByDisplayName: "Ägaren",
+  }));
+  await assertSucceeds(row.set(restored));
+});
+
 test("rows: a whole-row set that leaves out a stored purchase is an untick, a forged one is denied", async () => {
   await seed();
   await assertFails(itemAs(ADULT, STORED_ITEM).set(itemBody(STORED_ITEM, OWNER, {

@@ -108,8 +108,8 @@ Already modular services or well-organized modules within service facades. Furth
 | `fcm_token_manager.dart` | | FCM token lifecycle management |
 | `deep_link_service.dart` | 566 | Deep link routing service |
 | `llm_tier.dart` | 732 | LLM-based recipe parsing tier |
-| `unified_shopping_service.dart` | 1009 | Shopping service facade. BUT-2140 added the restore module's wiring and two delegates; the restore logic lives in `shopping_restore_module.dart`. BUT-2561 del 4 added the household list's wiring and one delegate; that logic lives in `shopping_household_list_module.dart`. V-170 added the delegates that act on a list by id. |
-| `shopping_item_management_module.dart` | 617 | Per-item facade over the active list (add, merge-add, edit, remove, tick), each with its optimistic local change and rollback. Was 556 with no row when BUT-2140 PR 3 added the two copies the repository needs for the 30-day restore (`before`, `removed`); the bulk actions already went to `shopping_bulk_item_module.dart`. V-170: add and tick also work on a named list. |
+| `unified_shopping_service.dart` | 1000 | Shopping service facade. BUT-2140 added the restore module's wiring and two delegates; the restore logic lives in `shopping_restore_module.dart`. BUT-2561 del 4 added the household list's wiring and one delegate; that logic lives in `shopping_household_list_module.dart`. V-170 added the delegates that act on a list by id. |
+| `shopping_item_management_module.dart` | 647 | Per-item facade over the active list (add, merge-add, edit, remove, tick), each with its optimistic local change and rollback. Was 556 with no row when BUT-2140 PR 3 added the two copies the repository needs for the 30-day restore (`before`, `removed`); the bulk actions already went to `shopping_bulk_item_module.dart`. V-170: add and tick also work on a named list, and so do edit and merge-add. |
 | `realtime_menu_service.dart` | 534 | Explicit facade; delegates to MenuOperations + MenuParticipants modules |
 | `search_service.dart` | 538 | Recipe/content search service |
 | `social_recipe_operations.dart` | 512 | Social recipe sharing/rating ops |
@@ -212,7 +212,7 @@ UI files that are already extracted or represent cohesive single-screen implemen
 | `smart_import_viewmodel.dart` | 866 | Smart import pipeline VM — delegates to ImportManager |
 | `shopping_list_content.dart` | 461 | Shopping list UI — drag/reorder, categories, collaborative |
 | `cooking_mode_view.dart` | 1453 | Full cooking mode screen — timer, steps, landscape layout (drifted +103 from 585 — BUT-550 reconciled 2026-05-28) |
-| `unified_shopping_viewmodel.dart` | 895 | Shopping list VM — personal + collaborative, sync |
+| `unified_shopping_viewmodel.dart` | 1023 | Shopping list VM — personal + collaborative, sync |
 | `recipe_query_viewmodel.dart` | 636 | Recipe search/filter/sort VM with history |
 | `menu_content_widgets.dart` | 313 | **candidate**: multiple static widget builders for distinct menu sections — splittable by section type |
 | `image_gallery_widget.dart` | 507 | Image gallery widget |
@@ -222,12 +222,12 @@ UI files that are already extracted or represent cohesive single-screen implemen
 | `shared_content_actions.dart` | 483 | Static action helper with one responsibility: import/dismiss shared content |
 | `upload_progress_widgets.dart` | 490 | Focused static widget for upload progress UI |
 | `family_member_form_view.dart` | 534 | Form view with two-tier GDPR consent; consent + allergen logic tightly coupled by legal design. BUT-2494 added the shopping-list consent renewal tick |
-| `unified_shopping_view.dart` | 853 | Facade pattern per doc comment; delegates to focused sub-widgets (AppBar, Header, Content, Dialogs) |
+| `unified_shopping_view.dart` | 849 | Facade pattern per doc comment; delegates to focused sub-widgets (AppBar, Header, Content, Dialogs) |
 | `recipe_detail_comments.dart` | 529 | Extracted sub-widget for comments section; single cohesive concern |
 | `collection_stats_view.dart` | 185 | **candidate**: stats view splittable into section sub-widgets (_HeroBanner, _SectionHeader, etc.) |
 | `user_profile_viewmodel.dart` | — | Profile form VM: fields, avatar upload, privacy settings and live Swedish validation share one form-state object |
 | `recipe_detail_metadata.dart` | 541 | Inline metadata row (time, portions, rating, badges) — one cohesive widget plus its state |
-| `shopping_list_operations.dart` | 513 | Static dialog builders for shopping-list management on a namespace class with no state, plus the private `_ConvertToCollaborativeDialog` widget and its state. The two conversion dialogs share `_warnConversionIncomplete` |
+| `shopping_list_operations.dart` | 515 | Static dialog builders for shopping-list management on a namespace class with no state, plus the private `_ConvertToCollaborativeDialog` widget and its state. The two conversion dialogs share `_warnConversionIncomplete` |
 
 ## Extraction Candidates (follow-up)
 

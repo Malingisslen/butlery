@@ -20,43 +20,54 @@ import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 /// Restoring swaps versions, so what is replaced becomes the new `previous`
 /// and Ångra is always possible: class 1 per BUT-954, no dialog.
 class RestoreItemsSheet extends StatelessWidget {
-  const RestoreItemsSheet({super.key, required this.viewModel});
+  const RestoreItemsSheet({
+    super.key,
+    required this.viewModel,
+    required this.listId,
+  });
 
   final UnifiedShoppingViewModel viewModel;
+
+  /// The list the sheet was opened for. Restore and Ångra act on it, whichever
+  /// list is open by then.
+  final String listId;
 
   /// Opens the sheet; a tap on a line closes it and restores that line from
   /// [context], so the snackbar with Ångra is not hidden behind the sheet.
   static Future<void> show(
     BuildContext context,
-    UnifiedShoppingViewModel viewModel,
-  ) async {
+    UnifiedShoppingViewModel viewModel, {
+    required String? listId,
+  }) async {
+    if (listId == null) return;
     final choice = await showButlerySheet<Object>(
       context: context,
-      builder: (_) => RestoreItemsSheet(viewModel: viewModel),
+      builder: (_) => RestoreItemsSheet(viewModel: viewModel, listId: listId),
     );
     if (choice == null || !context.mounted) return;
     if (choice is ShoppingRowSnapshot) {
-      await _restoreRemoved(context, viewModel, choice);
+      await _restoreRemoved(context, viewModel, listId, choice);
     } else if (choice is UnifiedShoppingItem) {
-      await _restoreChanged(context, viewModel, choice);
+      await _restoreChanged(context, viewModel, listId, choice);
     }
   }
 
   static Future<void> _restoreRemoved(
     BuildContext context,
     UnifiedShoppingViewModel viewModel,
+    String listId,
     ShoppingRowSnapshot entry,
   ) async {
     final l = context.l10n;
     final message = l.shoppingRestoredRemoved(entry.name);
-    final ok = await viewModel.restoreRemovedRow(entry);
+    final ok = await viewModel.restoreRemovedRow(listId, entry);
     if (!context.mounted) return;
     if (!ok) return _fail(context, viewModel);
     SnackBarUtils.showUndo(
       context,
       message,
       onUndo: () async {
-        final undone = await viewModel.removeItem(entry.id);
+        final undone = await viewModel.removeItem(entry.id, listId: listId);
         if (!undone && context.mounted) _fail(context, viewModel);
       },
     );
@@ -65,18 +76,19 @@ class RestoreItemsSheet extends StatelessWidget {
   static Future<void> _restoreChanged(
     BuildContext context,
     UnifiedShoppingViewModel viewModel,
+    String listId,
     UnifiedShoppingItem item,
   ) async {
     final l = context.l10n;
     final message = l.shoppingRestoredChanged(item.previous?.name ?? item.name);
-    final ok = await viewModel.restoreChangedRow(item.id);
+    final ok = await viewModel.restoreChangedRow(listId, item.id);
     if (!context.mounted) return;
     if (!ok) return _fail(context, viewModel);
     SnackBarUtils.showUndo(
       context,
       message,
       onUndo: () async {
-        final undone = await viewModel.restoreChangedRow(item.id);
+        final undone = await viewModel.restoreChangedRow(listId, item.id);
         if (!undone && context.mounted) _fail(context, viewModel);
       },
     );
@@ -96,7 +108,7 @@ class RestoreItemsSheet extends StatelessWidget {
       listenable: viewModel,
       builder: (context, _) {
         final l = context.l10n;
-        final list = viewModel.activeList;
+        final list = viewModel.listById(listId);
         final now = DateTime.now();
         final removed = list == null
             ? const <ShoppingRowSnapshot>[]

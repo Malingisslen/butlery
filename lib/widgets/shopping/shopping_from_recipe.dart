@@ -22,7 +22,9 @@ Future<void> addRecipeToEmptyShoppingList(
   BuildContext context,
   UnifiedShoppingViewModel viewModel,
 ) async {
-  if (!viewModel.canEditActiveList) {
+  // Held while the sheet is open: this is the list the rows are for.
+  final list = viewModel.activeList;
+  if (list == null || !viewModel.canEditActiveList) {
     SnackBarUtils.showFailure(
       context,
       what: context.l10n.shoppingNoEditPermission,
@@ -51,7 +53,8 @@ Future<void> addRecipeToEmptyShoppingList(
     return;
   }
 
-  final ok = await ServiceLocator.get<UnifiedShoppingService>().addItemsBatch(
+  final ok = await ServiceLocator.get<UnifiedShoppingService>().addItemsBatchTo(
+    list.id,
     toBuy,
     source: 'recipe',
   );
@@ -61,7 +64,7 @@ Future<void> addRecipeToEmptyShoppingList(
       context,
       context.l10n.shoppingItemsAddedToListSnack(
         toBuy.length,
-        viewModel.activeList?.name ?? context.l10n.shoppingYourList,
+        list.name,
       ),
     );
   } else {

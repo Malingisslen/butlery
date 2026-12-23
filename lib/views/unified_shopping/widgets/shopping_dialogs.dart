@@ -64,13 +64,15 @@ class ShoppingDialogs {
     BuildContext context,
     UnifiedShoppingViewModel viewModel,
     Function(String) onSuccess,
-    Function(String) onError,
-  ) async {
+    Function(String) onError, {
+    String? listId,
+  }) async {
     return ShoppingListOperations.showClearCompletedConfirmation(
       context,
       viewModel,
       onSuccess,
       onError,
+      listId: listId,
     );
   }
 
@@ -138,9 +140,15 @@ class ShoppingDialogs {
   // Sharing dialogs - coordinated here
   static Future<void> showShareDialog(
     BuildContext context,
-    UnifiedShoppingViewModel viewModel,
-  ) async {
-    if (viewModel.activeList == null) return;
+    UnifiedShoppingViewModel viewModel, {
+    String? listId,
+  }) async {
+    // Held across the load below: another list can open while it runs, and
+    // must not be the one shared.
+    final list = listId == null
+        ? viewModel.activeList
+        : viewModel.listById(listId);
+    if (list == null) return;
 
     try {
       final friendsService = ServiceLocator.get<UnifiedFriendsService>();
@@ -158,13 +166,11 @@ class ShoppingDialogs {
       final shareViewModel =
           ServiceLocator.get<UniversalShareDialogViewModel>();
       if (context.mounted) {
-        AppLogger.info(
-          'Showing share dialog for list: ${viewModel.activeList!.name}',
-        );
+        AppLogger.info('Showing share dialog for list: ${list.name}');
         await showUniversalShareSheet(
           context,
           builder: (context) => UniversalShareDialog.shoppingList(
-            shoppingList: viewModel.activeList!,
+            shoppingList: viewModel.listById(list.id) ?? list,
             viewModel: shareViewModel,
             availableFriends: availableFriends,
           ),
@@ -187,9 +193,12 @@ class ShoppingDialogs {
 
   static Future<void> showSharingStatus(
     BuildContext context,
-    UnifiedShoppingViewModel viewModel,
-  ) async {
-    final activeList = viewModel.activeList;
+    UnifiedShoppingViewModel viewModel, {
+    String? listId,
+  }) async {
+    final activeList = listId == null
+        ? viewModel.activeList
+        : viewModel.listById(listId);
     if (activeList == null) return;
 
     final Map<String, String> userDisplayNames = {};

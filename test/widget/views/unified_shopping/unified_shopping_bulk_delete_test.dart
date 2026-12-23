@@ -98,13 +98,12 @@ void main() {
   testWidgets('a failed mass delete says so, keeps the selection and offers '
       'no undo', (tester) async {
     when(
-      () => service.removeItemFromActiveList(any()),
+      () => service.removeItemsFrom(any(), any()),
     ).thenAnswer((_) async => false);
 
     await selectBothAndDelete(tester);
 
-    verify(() => service.removeItemFromActiveList('i1')).called(1);
-    verify(() => service.removeItemFromActiveList('i2')).called(1);
+    verify(() => service.removeItemsFrom(_listId, ['i1', 'i2'])).called(1);
     expect(find.textContaining(_sv.shoppingBulkRemoveFailed), findsOneWidget);
     expect(
       find.textContaining(_sv.shoppingBulkRemoveFailedKept),
@@ -123,7 +122,7 @@ void main() {
     tester,
   ) async {
     when(
-      () => service.removeItemFromActiveList(any()),
+      () => service.removeItemsFrom(any(), any()),
     ).thenAnswer((_) async => true);
 
     await selectBothAndDelete(tester);
