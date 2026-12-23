@@ -24,6 +24,7 @@ import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/menu/calendar/meal_actions.dart';
 import 'package:butlery/widgets/menu/calendar_weekly_menu_widget.dart';
 import 'package:butlery/widgets/menu/household_week_line.dart';
+import '../../test_support/own_recipes_only.dart';
 
 /// The service the week menu listens to: [writes] is what another device's
 /// save of a week looks like from here.
@@ -37,7 +38,9 @@ class HouseholdWeekService extends Mock implements WeeklyMenuPlanService {
   Stream<LateWeekConflict> get lateConflicts => const Stream.empty();
 }
 
-class MockRecipes extends Mock implements UnifiedRecipeService {}
+class MockRecipes extends Mock
+    with OwnRecipesOnly
+    implements UnifiedRecipeService {}
 
 class MockShopping extends Mock implements MenuShoppingListGenerator {}
 

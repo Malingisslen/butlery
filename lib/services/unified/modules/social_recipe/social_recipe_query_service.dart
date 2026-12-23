@@ -1,6 +1,7 @@
 // lib/services/unified/modules/social_recipe/social_recipe_query_service.dart
 
 import 'dart:async';
+import 'package:butlery/models/recipe/recipe_serialization.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -229,7 +230,7 @@ class SocialRecipeQueryService extends BaseService with UserContextMixin {
   /// Save collaborative recipe to cache
   Future<void> saveToCache(Recipe recipe) async {
     try {
-      final recipeData = recipe.toJson();
+      final recipeData = RecipeSerialization.toCacheJson(recipe);
       await _cacheHelper.saveJson(recipe.id, recipeData);
       AppLogger.debug('Collaborative recipe cached: ${recipe.title}');
     } catch (e) {

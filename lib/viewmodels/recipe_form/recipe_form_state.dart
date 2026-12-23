@@ -11,6 +11,7 @@ import 'package:butlery/models/recipe/meal_types.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
+import 'package:butlery/models/recipe/recipe_origin.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/models/recipe/embedded_part.dart';
@@ -101,6 +102,11 @@ class RecipeFormState extends ChangeNotifier {
   /// The signed-in person, when the form was opened as a copy of their own
   /// recipe.
   String? _templateOwnerId;
+
+  /// Whose recipe the form was opened from, when it is someone else's: a copy
+  /// saved from here says so (BUT-2660). A draft does not keep it, since an
+  /// erasure cannot reach the device.
+  String? _copiedFromUserId;
   // No field shows it, but an import's provenance stamp (voice, photo, link)
   // must reach the saved recipe, and an edit must not erase it.
   SourceArtefact? _sourceArtefact;
@@ -336,6 +342,10 @@ class RecipeFormState extends ChangeNotifier {
     _templateOwnerId = isTemplate && recipe.createdBy == viewerId
         ? viewerId
         : null;
+    // A menu's dish names a creator who may not have agreed to be shown.
+    _copiedFromUserId = recipe.isMenuDish || recipe.createdBy == viewerId
+        ? null
+        : recipe.createdBy;
     _sourceArtefact = recipe.core.sourceArtefact;
     _sourceAuthor = recipe.core.sourceAuthor;
     _sourceText = recipe.core.sourceText;
@@ -933,6 +943,7 @@ class RecipeFormState extends ChangeNotifier {
         (draftData['imageUrls'] as List?).orEmpty(),
       );
       _templateOwnerId = null;
+      _copiedFromUserId = null;
       _tagOverrides = draftData['tagOverrides'] != null
           ? TagOverrides.fromJson(draftData['tagOverrides'])
           : null;
@@ -1136,6 +1147,9 @@ class RecipeFormState extends ChangeNotifier {
         lastRatedAt: storedCore?.lastRatedAt,
         familyAverage: storedCore?.familyAverage,
         familyRatingCount: storedCore?.familyRatingCount,
+        origin: storedCore != null
+            ? storedCore.origin
+            : RecipeOrigin.copyFrom(_copiedFromUserId),
       ),
       type: stored?.type ?? RecipeType.personal,
       socialData: stored?.socialData,
@@ -1162,6 +1176,7 @@ class RecipeFormState extends ChangeNotifier {
     _sourceUrl = null;
     _tagOverrides = null;
     _templateOwnerId = null;
+    _copiedFromUserId = null;
     _sourceArtefact = null;
     _parts.clear();
     _sourceAuthor = null;

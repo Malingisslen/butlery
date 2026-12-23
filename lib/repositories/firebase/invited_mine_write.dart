@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/models/tagging/recipe_personal_tag.dart';
 
 /// The updates an invited person may make to their copy of someone else's
@@ -13,6 +14,17 @@ import 'package:butlery/models/tagging/recipe_personal_tag.dart';
 abstract final class InvitedMineWrite {
   /// As the rule counts them.
   static const int maxPersonalTags = 100;
+
+  /// [userId]'s copy, for a batch that writes to it beside something else.
+  static DocumentReference<Map<String, dynamic>> copyOf(
+    FirebaseFirestore firestore,
+    String userId,
+    String copyId,
+  ) => firestore
+      .collection(FirestoreCollections.users)
+      .doc(userId)
+      .collection(FirestoreCollections.invitedRecipes)
+      .doc(copyId);
 
   static Map<String, Object?> favorite({required bool isFavorite}) => {
     'mine.isFavorite': isFavorite,
@@ -41,11 +53,16 @@ abstract final class InvitedMineWrite {
       'mine.lastCookedAt': Timestamp.fromDate(lastCookedAt),
   };
 
-  /// Undoes [cooked]; [lastCookedAt] is the date that stood before it.
-  static Map<String, Object?> uncooked({required DateTime? lastCookedAt}) => {
+  /// Undoes [cooked]; [lastCookedAt] is the date that stood before it. With
+  /// [restoreLastCookedAt] false the date stays: a later cook has set it.
+  static Map<String, Object?> uncooked({
+    required DateTime? lastCookedAt,
+    bool restoreLastCookedAt = true,
+  }) => {
     'mine.cookCount': FieldValue.increment(-1),
-    'mine.lastCookedAt': lastCookedAt == null
-        ? null
-        : Timestamp.fromDate(lastCookedAt),
+    if (restoreLastCookedAt)
+      'mine.lastCookedAt': lastCookedAt == null
+          ? null
+          : Timestamp.fromDate(lastCookedAt),
   };
 }

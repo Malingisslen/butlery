@@ -161,7 +161,7 @@ extension TrayDishActions on WeeklyMenuPlanViewModel {
       recipeTitle: recipeTitle,
       recipeImageUrl:
           recipeImageUrl ??
-          _recipeService.getRecipeById(recipeId)?.primaryImageUrl,
+          _recipeService.libraryRecipeById(recipeId)?.primaryImageUrl,
     );
     if (identical(replaced, current)) return current;
     return replaced.copyWith(

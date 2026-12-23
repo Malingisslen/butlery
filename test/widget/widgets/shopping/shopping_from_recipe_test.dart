@@ -16,8 +16,11 @@ import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/recipe_factory.dart';
 import '../../../infrastructure/factories/shopping_list_factory.dart';
 import '../../../infrastructure/helpers/widget_test_app.dart';
+import '../../../test_support/own_recipes_only.dart';
 
-class _MockRecipes extends Mock implements UnifiedRecipeService {}
+class _MockRecipes extends Mock
+    with OwnRecipesOnly
+    implements UnifiedRecipeService {}
 
 class _MockShopping extends Mock implements UnifiedShoppingService {}
 

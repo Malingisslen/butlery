@@ -30,6 +30,7 @@ import 'package:butlery/widgets/menu/templates/week_template_preview_sheet.dart'
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../test_support/base_unit_test.dart';
+import '../../../test_support/own_recipes_only.dart';
 
 class _FakeWeeklyMenuPlan extends Fake implements WeeklyMenuPlan {}
 
@@ -41,7 +42,9 @@ class _MockUserService extends Mock implements UserService {}
 
 class _MockProfiles extends Mock implements OwnProfileReader {}
 
-class _MockRecipes extends Mock implements UnifiedRecipeService {}
+class _MockRecipes extends Mock
+    with OwnRecipesOnly
+    implements UnifiedRecipeService {}
 
 class _MockShopping extends Mock implements MenuShoppingListGenerator {}
 

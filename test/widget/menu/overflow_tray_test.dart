@@ -32,6 +32,7 @@ import 'package:butlery/widgets/menu/calendar_weekly_menu_widget.dart';
 
 import '../../infrastructure/factories/recipe_factory.dart';
 import '../../test_support/base_unit_test.dart';
+import '../../test_support/own_recipes_only.dart';
 
 class _MockService extends Mock implements WeeklyMenuPlanService {
   // BUT-2215: the week menu listens from its constructor.
@@ -42,7 +43,9 @@ class _MockService extends Mock implements WeeklyMenuPlanService {
   Stream<LateWeekConflict> get lateConflicts => const Stream.empty();
 }
 
-class _MockRecipes extends Mock implements UnifiedRecipeService {
+class _MockRecipes extends Mock
+    with OwnRecipesOnly
+    implements UnifiedRecipeService {
   void quiet() {
     when(() => stateStream).thenAnswer((_) => const Stream.empty());
   }

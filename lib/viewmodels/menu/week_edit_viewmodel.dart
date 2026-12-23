@@ -48,7 +48,6 @@ import 'package:butlery/services/menu/parser/week_edit_reader.dart';
 import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/services/menu_service.dart';
-import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/week_edit_applied.dart';
@@ -70,9 +69,7 @@ class WeekEditViewModel extends BaseViewModel {
        _loadLexicon =
            loadLexicon ??
            (() => ServiceLocator.get<MenuService>().loadLexicon()),
-       _recipes =
-           recipes ??
-           (() => ServiceLocator.get<UnifiedRecipeService>().recipes),
+       _recipes = recipes ?? (() => week.weekLibrary),
        _scope = scope ?? (() => week.allergenScopeNow),
        _wishes = wishes ?? ServiceLocator.tryGet<WeekWishes>(),
        _random = random ?? Random.new {

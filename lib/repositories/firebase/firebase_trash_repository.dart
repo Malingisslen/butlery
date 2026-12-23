@@ -190,7 +190,12 @@ class FirebaseTrashRepository extends BaseFirebaseRepository<TrashItem>
       isLegacy,
       (r) => r.ownerUid.orEmpty(),
     );
-    await _require(canDelete, uid, recipe.id, 'delete');
+    await _require(
+      canDelete && recipe.invitation == null,
+      uid,
+      recipe.id,
+      'delete',
+    );
 
     // BUT-2607: the trash is the owner's alone, so a shared recipe goes there
     // whole, with what was kept from its members.
@@ -277,6 +282,7 @@ class FirebaseTrashRepository extends BaseFirebaseRepository<TrashItem>
         ..set(recipeRef, {
           ...RecipeSerialization.toFirestore(restored),
           'rev': restored.rev,
+          ...?restored.core.origin?.toMap(),
         })
         ..delete(trashRef);
       // Only once its fields are on the recipe: it can be their only copy.

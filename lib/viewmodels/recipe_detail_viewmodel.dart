@@ -203,12 +203,26 @@ class RecipeDetailViewModel extends BaseViewModel {
   /// for consistent user experience and real-time recipe status coordination.
   void _onRecipeServiceUpdate() {
     // Update our recipe if it has changed in service
-    final updatedRecipe = _recipeService.getRecipeById(_recipe.id);
-    if (updatedRecipe != null && updatedRecipe.updatedAt != _recipe.updatedAt) {
+    final updatedRecipe = _recipeNow();
+    if (updatedRecipe != null && _hasChanged(updatedRecipe)) {
       _recipe = updatedRecipe;
       notifyListeners();
     }
   }
+
+  /// The recipe on the page as it is now. An invited one follows its owner, and
+  /// the one kept from it takes its place when the invitation ends. Anyone
+  /// else's recipe must not: a kept recipe answers for the original's id too,
+  /// and would replace the original on the page.
+  Recipe? _recipeNow() => _recipe.invitation == null
+      ? _recipeService.getRecipeById(_recipe.id)
+      : _recipeService.libraryRecipeById(_recipe.id);
+
+  /// What the user keeps for themselves on an invited recipe does not move the
+  /// owner's `updatedAt`, but every change to the copy is a new object.
+  bool _hasChanged(Recipe now) => _recipe.invitation == null
+      ? now.updatedAt != _recipe.updatedAt
+      : !identical(now, _recipe);
 
   /// Current recipe data with real-time synchronization and comprehensive detail access.
   /// Provides access to current recipe state with automatic synchronization from service updates
@@ -225,7 +239,7 @@ class RecipeDetailViewModel extends BaseViewModel {
     final ids = _recipe.core.relatedRecipeIds;
     if (ids == null || ids.isEmpty) return const [];
     return ids
-        .map((id) => _recipeService.getRecipeById(id))
+        .map(_recipeService.libraryRecipeById)
         .whereType<Recipe>()
         .toList();
   }
@@ -235,14 +249,14 @@ class RecipeDetailViewModel extends BaseViewModel {
   Recipe? partSource(EmbeddedPart part) {
     final id = part.sourceRecipeId;
     if (id == null || id == _recipe.id) return null;
-    return _recipeService.getRecipeById(id);
+    return _recipeService.libraryRecipeById(id);
   }
 
   /// BUT-1057: recipes that link TO this one ("Används i").
   /// O(n) scan over the in-memory list; acceptable at current collection sizes
   /// (a reverse-index follow-up is tracked separately).
   List<Recipe> get usedInRecipes {
-    return _recipeService.recipes
+    return _recipeService.libraryRecipes
         .where((r) => r.core.relatedRecipeIds?.contains(_recipe.id) ?? false)
         .toList();
   }
@@ -372,7 +386,9 @@ class RecipeDetailViewModel extends BaseViewModel {
       rating: rating,
       note: note,
     );
-    if (rating != null) {
+    // On a recipe the user is invited to the star stays on their own cook
+    // record: such a recipe shows no ratings (BUT-2660).
+    if (rating != null && _recipe.invitation == null) {
       try {
         await _recipeService.social.rateRecipe(
           recipeId: _recipe.id,

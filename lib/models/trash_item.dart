@@ -18,6 +18,7 @@ import 'package:clock/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'package:butlery/core/utils/serialization_utils.dart';
+import 'package:butlery/models/recipe/recipe_origin.dart';
 import 'package:butlery/models/recipe/recipe_serialization.dart';
 import 'package:butlery/models/recipe_unified.dart';
 
@@ -55,8 +56,15 @@ class TrashItem {
   static const int maxTitleLength = 200;
 
   /// The recipe's top-level Firestore keys a trash copy keeps. `rev` is the
-  /// recipe's revision (BUT-2213), which a restore raises by one.
-  static const Set<String> payloadKeys = {'core', 'type', 'rev'};
+  /// recipe's revision (BUT-2213), which a restore raises by one. Where a kept
+  /// recipe came from goes with it (BUT-2660): `copiedFromUserId` is a uid,
+  /// which that person's erasure removes from here too.
+  static const Set<String> payloadKeys = {
+    'core',
+    'type',
+    'rev',
+    ...RecipeOrigin.keys,
+  };
 
   /// Document id, equal to [sourceId].
   final String id;
@@ -88,6 +96,7 @@ class TrashItem {
       // A restored recipe is private (F7), so it comes back as a personal one.
       'type': RecipeType.personal.index,
       'rev': ?recipe.rev,
+      ...?recipe.core.origin?.toMap(),
     };
     return TrashItem(
       id: recipe.id,

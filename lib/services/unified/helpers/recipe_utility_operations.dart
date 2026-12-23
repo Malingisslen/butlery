@@ -72,6 +72,7 @@ class RecipeUtilityOperations {
 
   /// Save a recipe from the social module (handles both create and update).
   Future<bool> saveRecipeForSocialModule(Recipe recipe) async {
+    if (recipe.invitation != null) return false;
     try {
       final serviceAdapter = getServiceAdapter();
 

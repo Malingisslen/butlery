@@ -18,10 +18,23 @@ import 'package:butlery/services/upload/upload_models.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../test_support/base_unit_test.dart';
 import '../../../test_support/cookbook_fixtures.dart';
+import '../../../test_support/invited_recipes.dart';
+import '../../../test_support/own_recipes_only.dart';
 
 class _MockTagService extends Mock implements PersonalTagService {}
 
-class _MockRecipeService extends Mock implements UnifiedRecipeService {}
+class _MockRecipeService extends Mock
+    with OwnRecipesOnly
+    implements UnifiedRecipeService {
+  /// The inherited forward to `updateRecipe` hides which of the two was used.
+  final tagSaves = <String>[];
+
+  @override
+  Future<bool> savePersonalTags(Recipe updated) {
+    tagSaves.add(updated.id);
+    return super.savePersonalTags(updated);
+  }
+}
 
 class _MockStorage extends Mock implements StorageService {}
 
@@ -109,6 +122,17 @@ void main() {
         expect(added.sources, ['manual']);
       },
     );
+
+    test('a recipe the user is invited to is still one when it is '
+        'saved', () async {
+      final tag = cookbookTag(cookbook: const CookbookDetails());
+      await service.addRecipes(tag, [invitedRecipe('r1')]);
+
+      final written = writtenRecipes().single;
+      expect(written.invitation?.copyId, 'anna_r1');
+      expect(written.core.personalTagIds, ['book']);
+      expect(recipes.tagSaves, ['r1']);
+    });
 
     test('a book with its own order gets only the recipes that were actually '
         'tagged appended, last', () async {

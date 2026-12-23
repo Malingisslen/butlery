@@ -20518,6 +20518,15 @@
   "@weeklyMealSheetSwapHeading": {"description": "Dish sheet: heading over the suggested swaps"},
   "weeklyMealSheetSearchAll": "Search all recipes",
   "@weeklyMealSheetSearchAll": {"description": "Dish sheet: opens the full recipe picker to swap the dish"},
+  "weeklyMealSheetOnlyYouCanOpen": "Only you can open this recipe. The others in the household see its name.",
+  "@weeklyMealSheetOnlyYouCanOpen": {
+    "description": "BUT-2660: in a dish's sheet on a household week, for a recipe the reader is invited to"
+  },
+  "weeklyMealSheetYouAndOwnerCanOpen": "Only you and {name} can open this recipe. The others in the household see its name.",
+  "@weeklyMealSheetYouAndOwnerCanOpen": {
+    "description": "BUT-2660: as weeklyMealSheetOnlyYouCanOpen, when the person who invited the reader lives in the household",
+    "placeholders": {"name": {"type": "String"}}
+  },
   "weeklyMealSheetMinutes": "{minutes} min",
   "@weeklyMealSheetMinutes": {"description": "Dish sheet: cooking time on a suggestion", "placeholders": {"minutes": {"type": "int"}}},
   "dishShortfallWhy": "Why not more? {parts}.",

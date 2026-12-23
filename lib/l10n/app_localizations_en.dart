@@ -24436,6 +24436,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weeklyMealSheetSearchAll => 'Search all recipes';
 
   @override
+  String get weeklyMealSheetOnlyYouCanOpen =>
+      'Only you can open this recipe. The others in the household see its name.';
+
+  @override
+  String weeklyMealSheetYouAndOwnerCanOpen(String name) {
+    return 'Only you and $name can open this recipe. The others in the household see its name.';
+  }
+
+  @override
   String weeklyMealSheetMinutes(int minutes) {
     return '$minutes min';
   }

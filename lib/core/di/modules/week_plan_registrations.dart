@@ -163,8 +163,8 @@ abstract final class WeekPlanRegistrations {
             ? container<HouseholdPantryScope>().householdIdFor(userId)
             : null,
         readPantry: (userId) => container<PantryService>().getAll(userId),
-        ownRecipe: (recipeId) =>
-            container<UnifiedRecipeService>().getRecipeById(recipeId),
+        libraryRecipe: (recipeId) =>
+            container<UnifiedRecipeService>().libraryRecipeById(recipeId),
         otherRecipe: (ownerId, recipeId) => container<UnifiedRecipeService>()
             .fetchFriendRecipe(ownerId: ownerId, recipeId: recipeId),
       ),

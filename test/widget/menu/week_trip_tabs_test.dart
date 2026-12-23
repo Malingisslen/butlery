@@ -28,10 +28,13 @@ import 'package:butlery/widgets/menu/week_trip_tabs.dart';
 
 import '../../test_support/base_unit_test.dart';
 import '../../unit/repositories/fake_week_plan_watcher.dart';
+import '../../test_support/own_recipes_only.dart';
 
 class _MockService extends Mock implements WeeklyMenuPlanService {}
 
-class _MockRecipes extends Mock implements UnifiedRecipeService {}
+class _MockRecipes extends Mock
+    with OwnRecipesOnly
+    implements UnifiedRecipeService {}
 
 class _MockShopping extends Mock implements MenuShoppingListGenerator {}
 

@@ -46,7 +46,7 @@ class CookbookService extends BaseService {
   @override
   String get serviceName => 'CookbookService';
 
-  List<Recipe> get libraryRecipes => _recipes.recipes;
+  List<Recipe> get libraryRecipes => _recipes.libraryRecipes;
 
   /// Fires whenever the library changes, so a book can re-order its recipes.
   Stream<void> get libraryChanges => _recipes.stateStream;
@@ -104,22 +104,15 @@ class CookbookService extends BaseService {
     for (final recipe in recipes) {
       final ids = recipe.core.personalTagIds ?? const <String>[];
       if (ids.contains(tag.id)) continue;
-      final updated = Recipe(
-        core: recipe.core.copyWith(
-          personalTagIds: [...ids, tag.id],
-          personalTags: [
-            ...?recipe.core.personalTags,
-            RecipePersonalTag.manual(tagId: tag.id, name: tag.name),
-          ],
-        ),
-        type: recipe.type,
-        socialData: recipe.socialData,
-        realtimeData: recipe.realtimeData,
-        offlineData: recipe.offlineData,
-        rev: recipe.rev,
+      final updated = recipe.copyWith(
+        personalTagIds: [...ids, tag.id],
+        personalTags: [
+          ...?recipe.core.personalTags,
+          RecipePersonalTag.manual(tagId: tag.id, name: tag.name),
+        ],
       );
       final ok = await executeServiceOperation<bool>(
-        () => _recipes.updateRecipe(updated),
+        () => _recipes.savePersonalTags(updated),
         operationName: 'Add recipe to cookbook',
         defaultValue: false,
       );

@@ -14,13 +14,16 @@ import 'package:butlery/services/ingredient_match_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/unified/operations/social_recipe_operations.dart';
 import 'package:butlery/viewmodels/ingredient_search_viewmodel.dart';
+import '../../test_support/own_recipes_only.dart';
 
 class MockIngredientMatchService extends Mock
     implements IngredientMatchService {}
 
 class MockIngredientRepository extends Mock implements IngredientRepository {}
 
-class MockUnifiedRecipeService extends Mock implements UnifiedRecipeService {}
+class MockUnifiedRecipeService extends Mock
+    with OwnRecipesOnly
+    implements UnifiedRecipeService {}
 
 class FakeSocialRecipeOperations extends Mock
     implements SocialRecipeOperations {}

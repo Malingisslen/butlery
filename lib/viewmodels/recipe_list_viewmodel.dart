@@ -72,7 +72,7 @@ class RecipeListViewModel extends BaseViewModel {
   bool get canLoadMore => _displayLimit < matchingCount;
 
   /// Everything the library holds, regardless of search, filters and paging.
-  int get libraryTotal => _recipeService.recipes.length;
+  int get libraryTotal => _recipeService.libraryRecipes.length;
 
   /// Recipes matching the current search and filters, before paging.
   int get matchingCount {
@@ -405,7 +405,7 @@ class RecipeListViewModel extends BaseViewModel {
     final statusDiets = _activeDietaryFilters.where(
       (id) => !RecipeFilters.tagBackedDietaryFilterIds.contains(id),
     );
-    return _recipeService.recipes.where((r) {
+    return _recipeService.libraryRecipes.where((r) {
       if (r.tagResult == null && _isSeedRecipe(r)) return false;
       final statuses = [
         for (final id in _activeAllergenFilters)
@@ -638,7 +638,7 @@ class RecipeListViewModel extends BaseViewModel {
       final service = ServiceLocator.get<PantryService>();
       final matches = await service.getMatchingRecipes(
         userId,
-        _recipeService.recipes,
+        _recipeService.libraryRecipes,
       );
       _pantryMatches = {
         for (final m in matches) m.recipe.id: m.matchPercent,
@@ -749,8 +749,11 @@ class RecipeListViewModel extends BaseViewModel {
 
   /// Immediate UI response on slow connections — the service stream
   /// listener handles rebuilds, so no explicit notifyListeners needed here.
+  /// On a recipe the user is invited to the service writes their copy, whose
+  /// listener answers at once; [UnifiedRecipeService.optimisticUpdate] leaves
+  /// it alone.
   Future<void> toggleFavorite(String recipeId) async {
-    final recipe = _recipeService.getRecipeById(recipeId);
+    final recipe = _recipeService.libraryRecipeById(recipeId);
     if (recipe == null) return;
     final newValue = !recipe.isFavorite;
 
@@ -759,7 +762,7 @@ class RecipeListViewModel extends BaseViewModel {
     final success = await _recipeService.toggleFavorite(recipeId, newValue);
     if (!success) {
       // Re-read current state to avoid overwriting concurrent changes
-      final current = _recipeService.getRecipeById(recipeId);
+      final current = _recipeService.libraryRecipeById(recipeId);
       if (current != null) {
         _recipeService.optimisticUpdate(
           current.copyWith(isFavorite: !newValue),
@@ -848,7 +851,10 @@ class RecipeListViewModel extends BaseViewModel {
     required String tagName,
   }) async {
     if (_isDisposed) return 0;
-    final targets = selectedRecipes;
+    final targets = [
+      for (final id in _selectionManager.selectedIds)
+        ?_recipeService.libraryRecipeById(id),
+    ];
     if (targets.isEmpty) return 0;
 
     final snapshot = <String, _RecipeTagSnapshot>{};
@@ -871,19 +877,12 @@ class RecipeListViewModel extends BaseViewModel {
         ...?recipe.core.personalTags,
         RecipePersonalTag.manual(tagId: tagId, name: tagName),
       ];
-      final updated = Recipe(
-        core: recipe.core.copyWith(
-          personalTagIds: newIds,
-          personalTags: newTags,
-        ),
-        type: recipe.type,
-        socialData: recipe.socialData,
-        realtimeData: recipe.realtimeData,
-        offlineData: recipe.offlineData,
-        rev: recipe.rev,
+      final updated = recipe.copyWith(
+        personalTagIds: newIds,
+        personalTags: newTags,
       );
       try {
-        if (await _recipeService.updateRecipe(updated)) {
+        if (await _recipeService.savePersonalTags(updated)) {
           modified++;
         } else {
           snapshot.remove(recipe.id);
@@ -908,21 +907,14 @@ class RecipeListViewModel extends BaseViewModel {
     if (snapshot == null || snapshot.isEmpty) return;
 
     for (final entry in snapshot.entries) {
-      final recipe = _recipeService.getRecipeById(entry.key);
+      final recipe = _recipeService.libraryRecipeById(entry.key);
       if (recipe == null) continue;
-      final restored = Recipe(
-        core: recipe.core.copyWith(
-          personalTagIds: entry.value.personalTagIds,
-          personalTags: entry.value.personalTags,
-        ),
-        type: recipe.type,
-        socialData: recipe.socialData,
-        realtimeData: recipe.realtimeData,
-        offlineData: recipe.offlineData,
-        rev: recipe.rev,
+      final restored = recipe.copyWith(
+        personalTagIds: entry.value.personalTagIds,
+        personalTags: entry.value.personalTags,
       );
       try {
-        await _recipeService.updateRecipe(restored);
+        await _recipeService.savePersonalTags(restored);
       } catch (_) {
         // Best-effort restore: skip recipes that fail.
       }
@@ -989,7 +981,7 @@ class RecipeListViewModel extends BaseViewModel {
       return _cachedFilteredRecipes!.take(_displayLimit).toList();
     }
 
-    var filtered = List<Recipe>.from(_recipeService.recipes);
+    var filtered = List<Recipe>.from(_recipeService.libraryRecipes);
 
     // Applicera tidsfilter
     if (_activeTimeFilters.isNotEmpty) {

@@ -2,6 +2,7 @@ import 'package:clock/clock.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe/recipe_owner_fields.dart';
+import 'package:butlery/models/recipe/recipe_origin.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
 
@@ -270,11 +271,13 @@ class RecipeFactory {
   /// state, and an heirloom someone else added. A draft another user created
   /// also leaves behind their tag corrections other than the allergen ones,
   /// their source capture and their related-recipe links. [id] replaces the
-  /// draft's id, for a copy that must not share an id with its source.
+  /// draft's id, for a copy that must not share an id with its source; such a
+  /// copy says it came from [copiedFromUserId] when given (BUT-2660).
   static Recipe newPersonalFrom(
     Recipe draft, {
     required String ownerId,
     String? id,
+    String? copiedFromUserId,
   }) {
     final core = draft.core;
     final heirloom = core.heirloom;
@@ -301,6 +304,12 @@ class RecipeFactory {
         // A first save tried again still names the photos removed since; a
         // copy under a new id never had them (BUT-2640).
         removedPhotoUrls: foreign || id != null ? null : core.removedPhotoUrls,
+        origin: id != null
+            ? RecipeOrigin.copyFrom(copiedFromUserId)
+            : core.origin?.forNewRecipe(
+                ownerId: ownerId,
+                draftCreator: core.createdBy,
+              ),
         instructionSections: core.instructionSections,
         // A part's status always travels, so a missing part stays missing;
         // its link to someone else's recipe does not.

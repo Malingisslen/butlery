@@ -53,6 +53,7 @@ class CookRecordManager {
         before.id,
         attendeeMemberIds: attendeeMemberIds,
         previousLastCookedAt: before.lastCookedAt,
+        invitedCopyId: before.invitation?.copyId,
       ),
       row.show,
     );

@@ -35,6 +35,7 @@ import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
 
 import '../infrastructure/factories/recipe_factory.dart';
+import '../test_support/own_recipes_only.dart';
 
 /// The week menu's own computation in list mode: the menu's dishes at their
 /// authored amounts, merged, with no pantry.
@@ -48,7 +49,9 @@ List<UnifiedShoppingItem> _itemsForMenu(Map<String, List<Recipe>> menu) => [
 ];
 
 // Pure mocks — no concrete overrides so when()/verify() work cleanly.
-class _MockUnifiedRecipeService extends Mock implements UnifiedRecipeService {}
+class _MockUnifiedRecipeService extends Mock
+    with OwnRecipesOnly
+    implements UnifiedRecipeService {}
 
 class _MockUserService extends Mock implements UserService {}
 

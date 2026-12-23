@@ -7,6 +7,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/cook_event.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_recipe_repository.dart';
+import 'package:butlery/repositories/firebase/invited_mine_write.dart';
 import 'package:butlery/repositories/interfaces/cook_event_repository.dart';
 
 /// Firebase implementation of the per-user cook-event log (BUT-838).
@@ -120,6 +121,7 @@ class FirebaseCookEventRepository extends BaseFirebaseRepository<CookEvent>
     String recipeId,
     DateTime cookedAt, {
     List<String> attendeeMemberIds = const [],
+    String? invitedCopyId,
   }) async {
     if (recipeId.isEmpty) return null;
 
@@ -149,16 +151,23 @@ class FirebaseCookEventRepository extends BaseFirebaseRepository<CookEvent>
       );
       if (!canCreate) return null;
 
-      // One batch: event doc + recipe counter bump. Either both land or
-      // neither — the event log and core.cookCount can never drift.
+      // One batch: event doc + counter bump. Either both land or neither, so
+      // the event log and the count can never drift.
       final batch = firestore.batch();
       batch.set(eventRef, toFirestore(event));
-      _recipeRepository.addIncrementCookCountToBatch(
-        batch,
-        userId,
-        recipeId,
-        cookedAt,
-      );
+      if (invitedCopyId == null) {
+        _recipeRepository.addIncrementCookCountToBatch(
+          batch,
+          userId,
+          recipeId,
+          cookedAt,
+        );
+      } else {
+        batch.update(
+          InvitedMineWrite.copyOf(firestore, userId, invitedCopyId),
+          InvitedMineWrite.cooked(lastCookedAt: cookedAt),
+        );
+      }
       await batch.commit();
       _lastLoggedEventId = eventRef.id;
 
@@ -179,6 +188,7 @@ class FirebaseCookEventRepository extends BaseFirebaseRepository<CookEvent>
     String eventId,
     String recipeId, {
     DateTime? previousLastCookedAt,
+    String? invitedCopyId,
   }) async {
     if (eventId.isEmpty || recipeId.isEmpty) return CookUndoOutcome.failed;
     final userId = currentUserId;
@@ -189,9 +199,9 @@ class FirebaseCookEventRepository extends BaseFirebaseRepository<CookEvent>
 
     try {
       final eventRef = eventsCollectionForUser(userId).doc(eventId);
-      final recipeRef = _recipeRepository
-          .getCollectionForUser(userId)
-          .doc(recipeId);
+      final recipeRef = invitedCopyId == null
+          ? _recipeRepository.getCollectionForUser(userId).doc(recipeId)
+          : InvitedMineWrite.copyOf(firestore, userId, invitedCopyId);
       final reads = await Future.wait([eventRef.get(), recipeRef.get()]);
       final eventSnap = reads[0];
       final recipeSnap = reads[1];
@@ -216,28 +226,40 @@ class FirebaseCookEventRepository extends BaseFirebaseRepository<CookEvent>
 
       final batch = firestore.batch();
       batch.delete(eventRef);
-      final core = recipeSnap.data()?['core'];
-      final count = core is Map ? core['cookCount'] : null;
+      final counted = recipeSnap
+          .data()?[invitedCopyId == null ? 'core' : 'mine'];
+      final count = counted is Map ? counted['cookCount'] : null;
       // The rules refuse a decrement from 0 or a legacy null, so then the
       // event goes alone.
       if (recipeSnap.exists && count is int && count >= 1) {
-        final shown = core is Map ? core['lastCookedAt'] : null;
+        final shown = counted is Map ? counted['lastCookedAt'] : null;
         final stillThisCook =
             shown is Timestamp &&
             shown.toDate().microsecondsSinceEpoch ==
                 event.cookedAt.microsecondsSinceEpoch;
         final previous = previousLastCookedAt;
-        _recipeRepository.addDecrementCookCountToBatch(
-          batch,
-          userId,
-          recipeId,
-          undoneEventId: eventId,
-          updatedAt: clock.now(),
-          restoreLastCookedAt:
-              stillThisCook &&
-              (previous == null || !previous.isAfter(event.cookedAt)),
-          previousLastCookedAt: previous,
-        );
+        final restore =
+            stillThisCook &&
+            (previous == null || !previous.isAfter(event.cookedAt));
+        if (invitedCopyId == null) {
+          _recipeRepository.addDecrementCookCountToBatch(
+            batch,
+            userId,
+            recipeId,
+            undoneEventId: eventId,
+            updatedAt: clock.now(),
+            restoreLastCookedAt: restore,
+            previousLastCookedAt: previous,
+          );
+        } else {
+          batch.update(
+            recipeRef,
+            InvitedMineWrite.uncooked(
+              lastCookedAt: previous,
+              restoreLastCookedAt: restore,
+            ),
+          );
+        }
       }
       await batch.commit();
       _forgetLoggedEvent(eventId);

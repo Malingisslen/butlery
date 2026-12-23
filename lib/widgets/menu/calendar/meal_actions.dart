@@ -11,6 +11,7 @@ import 'package:intl/intl.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -98,6 +99,7 @@ Future<void> showEntryActions(
       cookValue: cookValue,
       allergenLine: mealAllergenLine(context, vm, entry),
       swapBackTitle: _swapBackTitle(vm, entry),
+      whoCanOpen: _whoCanOpen(l10n, vm, entry, household),
       loadSuggestions: swapSuggestions == null
           ? () => _swapSuggestions(vm, day, slot, entry, household)
           : () async => SwapOffer(await swapSuggestions()),
@@ -125,6 +127,24 @@ Future<void> showEntryActions(
     case DishAction.remove:
       await _removeDish(context, vm, entry, title);
   }
+}
+
+/// A recipe the person is invited to stands in the household's week by name
+/// only (BUT-2660): the owner can open it, when they live here, and nobody else.
+String? _whoCanOpen(
+  AppLocalizations l10n,
+  WeeklyMenuPlanViewModel vm,
+  WeeklyMenuPlanEntry entry,
+  HouseholdWeekViewModel? household,
+) {
+  final ownerId = vm.invitedOwnerIdOf(entry);
+  if (ownerId == null) return null;
+  for (final m in household?.roster ?? const <HouseholdRosterMember>[]) {
+    if (m.isUser && m.memberId == ownerId && m.displayName.trim().isNotEmpty) {
+      return l10n.weeklyMealSheetYouAndOwnerCanOpen(m.displayName.trim());
+    }
+  }
+  return l10n.weeklyMealSheetOnlyYouCanOpen;
 }
 
 /// The dish "Byt tillbaka" would restore; null when the entry replaced none or

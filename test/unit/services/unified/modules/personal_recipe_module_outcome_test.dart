@@ -22,6 +22,7 @@ import '../../../../test_support/base_unit_test.dart';
 import '../../../../infrastructure/factories/recipe_factory.dart';
 import '../../../../infrastructure/mocks/production_mocks.dart';
 import '../../../../infrastructure/di/test_service_locator.dart';
+import '../../../../test_support/invited_recipes.dart';
 
 class _MockOfflineQueue extends Mock implements OfflineService {}
 
@@ -118,6 +119,9 @@ void main() {
   Recipe dish() =>
       Recipe(core: recipe.core, type: recipe.type, rev: Recipe.menuDishRev);
 
+  /// Marked the user's own, so only the invitation tells it from one.
+  Recipe invited() => invitedRecipe('r1').copyWith(createdBy: 'user-1');
+
   group('saved', () {
     test('the own shared recipe', () async {
       expect(
@@ -176,6 +180,14 @@ void main() {
     test('for a menu dish of the own recipe', () async {
       expect(
         await module().updatePersonalRecipeOutcome(dish()),
+        RecipeUpdateOutcome.refusedBeforeWrite,
+      );
+      expect(await cached(), isFalse);
+    });
+
+    test('for a recipe the user is only invited to', () async {
+      expect(
+        await module().updatePersonalRecipeOutcome(invited()),
         RecipeUpdateOutcome.refusedBeforeWrite,
       );
       expect(await cached(), isFalse);
@@ -286,6 +298,11 @@ void main() {
 
   test('a raw save of a menu dish throws and caches nothing', () async {
     await expectLater(module().saveRecipeRaw(dish()), throwsStateError);
+    expect(await cached(), isFalse);
+  });
+
+  test('a raw save of an invited recipe throws and caches nothing', () async {
+    await expectLater(module().saveRecipeRaw(invited()), throwsStateError);
     expect(await cached(), isFalse);
   });
 

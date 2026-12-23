@@ -26,12 +26,15 @@ import 'package:butlery/widgets/common/state_widget.dart';
 
 import '../../../infrastructure/helpers/widget_test_app.dart';
 import '../../../infrastructure/helpers/offline_banner_support.dart';
+import '../../../test_support/own_recipes_only.dart';
 
 class _MockMatchService extends Mock implements IngredientMatchService {}
 
 class _MockIngredientRepository extends Mock implements IngredientRepository {}
 
-class _MockRecipeService extends Mock implements UnifiedRecipeService {}
+class _MockRecipeService extends Mock
+    with OwnRecipesOnly
+    implements UnifiedRecipeService {}
 
 class _MockAuthRepository extends Mock implements AuthRepository {}
 

@@ -38,7 +38,7 @@ class _PantryRecipesSectionState extends State<PantryRecipesSection>
   bool get wantKeepAlive => _matches != null;
 
   List<PantryRecipeMatch> _match() => matchRecipesToPantry(
-    ServiceLocator.get<UnifiedRecipeService>().recipes,
+    ServiceLocator.get<UnifiedRecipeService>().libraryRecipes,
     widget.items,
     expiring: widget.expiring,
   );

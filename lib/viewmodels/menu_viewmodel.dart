@@ -38,6 +38,7 @@ import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/services/household_service.dart';
 
 // Focused modules
+import 'package:butlery/viewmodels/menu/menu_generator/own_week_library.dart';
 import 'package:butlery/viewmodels/menu/menu_state_manager.dart';
 import 'package:butlery/viewmodels/menu/menu_generator.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/dish_wish_placement.dart';
@@ -223,21 +224,25 @@ class MenuViewModel extends BaseViewModel {
            analyticsService ?? ServiceLocator.get<AnalyticsService>() {
     // Initialize focused modules
     _stateManager = MenuStateManager();
-    _generator = MenuGenerator(
-      menuService: _menuService,
-      recipeService: _recipeService,
-      userService: ServiceLocator.get<OwnProfileReader>(),
-      // BUT-1318: reuse the registered plan service to down-weight recipes
-      // used in the last 1-2 weeks. tryGet keeps construction safe in tests
-      // that don't register it (recent-use dedup is simply skipped then).
-      weeklyMenuPlanService: ServiceLocator.tryGet<WeeklyMenuPlanService>(),
-      // BUT-1317 (safety): personal weekly-menu generation must respect the
-      // user's tracked allergens/dietary prefs by default, mirroring the group
-      // flow. Filtering honors includeUnknownInMenu; the household toggle and
-      // prompt-inline constraints still layer on top.
-      filterByAllergens: true,
-      filterByDietary: true,
-    )..includeHouseholdShared = true;
+    _generator =
+        MenuGenerator(
+            menuService: _menuService,
+            recipeService: _recipeService,
+            userService: ServiceLocator.get<OwnProfileReader>(),
+            // BUT-1318: reuse the registered plan service to down-weight recipes
+            // used in the last 1-2 weeks. tryGet keeps construction safe in tests
+            // that don't register it (recent-use dedup is simply skipped then).
+            weeklyMenuPlanService:
+                ServiceLocator.tryGet<WeeklyMenuPlanService>(),
+            // BUT-1317 (safety): personal weekly-menu generation must respect the
+            // user's tracked allergens/dietary prefs by default, mirroring the group
+            // flow. Filtering honors includeUnknownInMenu; the household toggle and
+            // prompt-inline constraints still layer on top.
+            filterByAllergens: true,
+            filterByDietary: true,
+          )
+          ..includeHouseholdShared = true
+          ..forOwnWeek = () => !isLiveMenu;
     _storage = MenuStorage();
     _drafts = MenuDraftManager(
       safePool: () async {
@@ -1095,9 +1100,12 @@ class MenuViewModel extends BaseViewModel {
       return false;
     }
 
-    // Another adult's household-shared recipe stays in the household week;
-    // a saved or shared menu leaves it out.
-    final ownMenu = SharedHouseholdPool.withoutShared(menu);
+    // Another adult's household-shared recipe stays in the household week, and
+    // one the person is only invited to is not theirs to pass on; a saved or
+    // shared menu leaves both out.
+    final ownMenu = SharedHouseholdPool.withoutShared(
+      OwnWeekLibrary.withoutInvited(menu),
+    );
     try {
       // Save to Firestore
       final menuId = await _storage.saveMenu(

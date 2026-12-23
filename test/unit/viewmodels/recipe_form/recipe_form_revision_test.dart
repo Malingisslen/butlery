@@ -83,6 +83,56 @@ void main() {
     });
   });
 
+  group('where the recipe came from (BUT-2660)', () {
+    setUp(() => readRecipesAs('me'));
+
+    Recipe from(String owner, {int? rev}) => Recipe.fromMap('r1', {
+      ...RecipeFactory.build(id: 'r1', createdBy: owner).toFirestore(),
+      'rev': rev,
+      'invitedFromId': 'malins-recipe',
+      'copiedFromUserId': 'malin',
+    });
+
+    Map<String, dynamic>? originOf(
+      Recipe opened, {
+      bool isTemplate = false,
+      bool saving = false,
+    }) {
+      final state = RecipeFormState(
+        initialRecipe: opened,
+        isTemplate: isTemplate,
+      )..setTitle('Ny');
+      addTearDown(state.dispose);
+      return state.createRecipe(saving: saving).core.origin?.toMap();
+    }
+
+    test('an edit keeps it', () {
+      expect(originOf(from('me'), saving: true), {
+        'invitedFromId': 'malins-recipe',
+        'copiedFromUserId': 'malin',
+      });
+    });
+
+    test('a copy of someone else\'s recipe names them, not whom they got it '
+        'from', () {
+      for (final isTemplate in [true, false]) {
+        expect(originOf(from('anna'), isTemplate: isTemplate), {
+          'copiedFromUserId': 'anna',
+        });
+      }
+    });
+
+    test('a copy of one\'s own recipe names nobody', () {
+      expect(originOf(from('me'), isTemplate: true), isNull);
+    });
+
+    test('a copy of a menu\'s dish names nobody', () {
+      final dish = from('anna', rev: Recipe.menuDishRev);
+      expect(dish.isMenuDish, isTrue, reason: 'premise');
+      expect(originOf(dish, isTemplate: true), isNull);
+    });
+  });
+
   test('editing an owner copy keeps it marked as one', () {
     final built = RecipeFactory.build(id: 'r1', title: 'Linsgryta');
     final copy = Recipe(

@@ -36,6 +36,7 @@ import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 
 import '../../../infrastructure/factories/recipe_factory.dart';
 import '../../../test_support/base_unit_test.dart';
+import '../../../test_support/own_recipes_only.dart';
 
 /// BUT-1939: the viewmodels read through `readWeek`, which carries the
 /// `readFailed` bit beside the plan. Every stub here answers a SUCCESSFUL
@@ -46,7 +47,9 @@ WeeklyMenuPlanRead _read(WeeklyMenuPlan plan) =>
 class _MockWeeklyMenuPlanService extends Mock
     implements WeeklyMenuPlanService {}
 
-class _MockUnifiedRecipeService extends Mock implements UnifiedRecipeService {}
+class _MockUnifiedRecipeService extends Mock
+    with OwnRecipesOnly
+    implements UnifiedRecipeService {}
 
 class _MockMenuShoppingListGenerator extends Mock
     implements MenuShoppingListGenerator {}

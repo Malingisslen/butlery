@@ -5,8 +5,9 @@
 /// remove variant for callers that orchestrate cross-document tag deletion in
 /// their own batches.
 ///
-/// All paths read-modify-write the `core.personalTags` rich-object array;
-/// `core.personalTagIds` (UUID array) is mutated on remove and replace.
+/// All paths read-modify-write the `personalTags` rich-object array under
+/// [RecipeTagOperations.field]; `personalTagIds` (UUID array) beside it is
+/// mutated on remove and replace.
 /// No CRUD `read`/`update` calls are needed — operations work directly on
 /// the user-scoped collection reference, so this class only depends on
 /// the repository's `firestore` handle and a `getCollectionForUser`
@@ -22,11 +23,16 @@ class RecipeTagOperations {
   RecipeTagOperations({
     required this.firestore,
     required this.getCollectionForUser,
+    this.field = 'core',
   });
 
   final FirebaseFirestore firestore;
   final CollectionReference<Map<String, dynamic>> Function(String userId)
   getCollectionForUser;
+
+  /// The map on the document that holds the user's tags: `core` on their own
+  /// recipe, `mine` on their copy of one they are invited to (BUT-2660).
+  final String field;
 
   /// Renames a personal tag across all user recipes that contain it.
   ///
@@ -58,7 +64,7 @@ class RecipeTagOperations {
     try {
       final snap = await getCollectionForUser(
         userId,
-      ).where('core.personalTagIds', arrayContains: tagId).get();
+      ).where('$field.personalTagIds', arrayContains: tagId).get();
 
       if (snap.docs.isEmpty) return 0;
 
@@ -70,8 +76,8 @@ class RecipeTagOperations {
 
         for (final doc in chunk) {
           final data = doc.data();
-          final coreData = data['core'] as Map<String, dynamic>? ?? {};
-          final personalTags = coreData['personalTags'] as List?;
+          final tagged = data[field] as Map<String, dynamic>? ?? {};
+          final personalTags = tagged['personalTags'] as List?;
 
           if (personalTags != null) {
             final updatedTags = personalTags.map((entry) {
@@ -82,7 +88,7 @@ class RecipeTagOperations {
             }).toList();
 
             batch.update(doc.reference, {
-              'core.personalTags': updatedTags,
+              '$field.personalTags': updatedTags,
             });
           }
         }
@@ -122,7 +128,7 @@ class RecipeTagOperations {
     try {
       final snap = await getCollectionForUser(
         userId,
-      ).where('core.personalTagIds', arrayContains: tagId).get();
+      ).where('$field.personalTagIds', arrayContains: tagId).get();
 
       if (snap.docs.isEmpty) return 0;
 
@@ -175,7 +181,7 @@ class RecipeTagOperations {
 
     final snap = await getCollectionForUser(
       userId,
-    ).where('core.personalTagIds', arrayContains: tagId).get();
+    ).where('$field.personalTagIds', arrayContains: tagId).get();
 
     if (snap.docs.isEmpty) return 0;
 
@@ -194,7 +200,7 @@ class RecipeTagOperations {
   /// 500-op-per-batch limit. Returns the number of recipes updated.
   ///
   /// [toTagRichEntry] is the `{tagId, name, sources}` map appended to a
-  /// recipe's rich `core.personalTags` array when that recipe didn't already
+  /// recipe's rich `personalTags` array when that recipe didn't already
   /// carry [toTagId] — the caller resolves it from the destination tag.
   ///
   /// **Why SET, not FieldValue transforms** — Firestore rejects two
@@ -232,7 +238,7 @@ class RecipeTagOperations {
     try {
       final snap = await getCollectionForUser(
         userId,
-      ).where('core.personalTagIds', arrayContains: fromTagId).get();
+      ).where('$field.personalTagIds', arrayContains: fromTagId).get();
 
       if (snap.docs.isEmpty) return 0;
 
@@ -276,15 +282,15 @@ class RecipeTagOperations {
     Map<String, dynamic> data,
     String tagId,
   ) {
-    final coreData = data['core'] as Map<String, dynamic>? ?? {};
-    final personalTags = coreData['personalTags'] as List?;
+    final tagged = data[field] as Map<String, dynamic>? ?? {};
+    final personalTags = tagged['personalTags'] as List?;
 
     final updates = <String, dynamic>{
-      'core.personalTagIds': FieldValue.arrayRemove([tagId]),
+      '$field.personalTagIds': FieldValue.arrayRemove([tagId]),
     };
 
     if (personalTags != null) {
-      updates['core.personalTags'] = personalTags
+      updates['$field.personalTags'] = personalTags
           .where((entry) => entry is Map && entry['tagId'] != tagId)
           .toList();
     }
@@ -303,10 +309,10 @@ class RecipeTagOperations {
     String toTagId,
     Map<String, dynamic> toTagRichEntry,
   ) {
-    final coreData = data['core'] as Map<String, dynamic>? ?? {};
+    final tagged = data[field] as Map<String, dynamic>? ?? {};
 
     final ids =
-        (coreData['personalTagIds'] as List?)
+        (tagged['personalTagIds'] as List?)
             ?.where((id) => id != fromTagId)
             .toList() ??
         <dynamic>[];
@@ -315,10 +321,10 @@ class RecipeTagOperations {
     }
 
     final updates = <String, dynamic>{
-      'core.personalTagIds': ids,
+      '$field.personalTagIds': ids,
     };
 
-    final personalTags = coreData['personalTags'] as List?;
+    final personalTags = tagged['personalTags'] as List?;
     if (personalTags != null) {
       final richTags = personalTags
           .where((entry) => entry is Map && entry['tagId'] != fromTagId)
@@ -329,7 +335,7 @@ class RecipeTagOperations {
       if (!hasTo) {
         richTags.add(toTagRichEntry);
       }
-      updates['core.personalTags'] = richTags;
+      updates['$field.personalTags'] = richTags;
     }
 
     return updates;

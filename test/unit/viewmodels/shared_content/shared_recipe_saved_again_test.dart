@@ -146,6 +146,15 @@ void main() {
     expect(myRecipes, hasLength(1));
   });
 
+  // Whether it is stored is the gate's to say (PersonalRecipeModule).
+  test('the copy says whose recipe it is, by id', () async {
+    await startAppAndSave();
+
+    expect(myRecipes.single.core.origin?.toMap(), {
+      'copiedFromUserId': _sharer,
+    });
+  });
+
   test('a copy deleted since then is saved again', () async {
     await startAppAndSave();
     final first = myRecipes.single.id;

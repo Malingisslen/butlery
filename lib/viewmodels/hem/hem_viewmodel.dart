@@ -98,14 +98,14 @@ class HemViewModel extends BaseViewModel {
   factory HemViewModel.fromServices() {
     final offline = ServiceLocator.tryGet<OfflineService>();
     final weeks = ServiceLocator.get<WeeklyMenuPlanService>();
-    final recipeById = ServiceLocator.get<UnifiedRecipeService>().getRecipeById;
+    final recipes = ServiceLocator.get<UnifiedRecipeService>();
+    final recipeById = recipes.libraryRecipeById;
     return HemViewModel(
       readWeek: weeks.readWeek,
       recipeById: recipeById,
       pantry: HemPantryRead.fromServices().items,
       isOnline: () => offline?.isOnline ?? true,
-      library: () =>
-          ServiceLocator.tryGet<UnifiedRecipeService>()?.recipes ?? const [],
+      library: () => recipes.libraryRecipes,
       householdPrefs: () =>
           hemHouseholdPrefs(ServiceLocator.get<UserService>()),
       currentUserId: () =>
@@ -412,7 +412,7 @@ class HemViewModel extends BaseViewModel {
         _suggesting) {
       return;
     }
-    final recipes = library();
+    final recipes = hemLibraryFor(_plan, library());
     if (recipes.isEmpty || recipes.length == _suggestionLibrarySize) return;
     final generation = _generation;
     _suggesting = true;

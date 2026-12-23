@@ -74,7 +74,7 @@ class MenuShoppingSourceReader {
     };
     final recipeById = <String, Recipe>{};
     for (final id in distinctIds) {
-      final resolved = recipeService.getRecipeById(id);
+      final resolved = recipeService.libraryRecipeById(id);
       if (resolved != null) recipeById[id] = resolved;
     }
     // BUT-2561: a household week holds other members' dishes, which are

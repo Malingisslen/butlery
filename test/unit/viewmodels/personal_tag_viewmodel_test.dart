@@ -7,14 +7,17 @@ import 'package:butlery/services/tagging/personal_tag_service.dart';
 import 'package:butlery/models/tagging/personal_tag.dart';
 import 'package:butlery/models/tagging/personal_tag_group.dart';
 import 'package:butlery/models/tagging/personal_tag_rule.dart';
+import 'package:butlery/models/tagging/recipe_personal_tag.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
 import 'package:butlery/services/permission_service.dart';
+import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart'
     as prod_locator;
 
 import '../../test_support/base_unit_test.dart';
+import '../../test_support/invited_recipes.dart';
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/factories/recipe_factory.dart';
 import '../../infrastructure/mocks/production_mocks.dart';
@@ -769,6 +772,36 @@ void main() {
 
         expect(viewModel.tagUsageCounts['Favoriter'], 2);
         expect(viewModel.tagUsageCounts['Snabbt'], 1);
+      });
+
+      test('a tag used only on a recipe the user is invited to is not '
+          'unused', () async {
+        when(
+          () => mockService.getAllTags(),
+        ).thenAnswer((_) async => [testTag1, testTag2]);
+        when(() => mockService.getAllGroups()).thenAnswer((_) async => []);
+        await viewModel.initialize();
+        mockPermissionService.setPermissionState(currentUserId: 'user-1');
+        when(
+          () => mockRecipeRepo.fetchAllUserRecipes('user-1'),
+        ).thenAnswer((_) async => []);
+        final own = _createMockRecipe('own', personalTagIds: ['tag-2']);
+        TestServiceLocator.registerMock<UnifiedRecipeService>(
+          MockUnifiedRecipeService()..setLibraryRecipes([
+            own,
+            invitedRecipe('r1').copyWith(
+              personalTagIds: ['tag-1'],
+              personalTags: [
+                RecipePersonalTag.manual(tagId: 'tag-1', name: 'Favoriter'),
+              ],
+            ),
+          ]),
+        );
+
+        await viewModel.loadTagStatistics();
+
+        // The own ones are counted from the server's answer, never twice.
+        expect(viewModel.unusedTags.map((t) => t.id), ['tag-2']);
       });
 
       test('should skip loadTagStatistics when no tags', () async {

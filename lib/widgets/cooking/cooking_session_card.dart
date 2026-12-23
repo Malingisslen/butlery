@@ -168,7 +168,7 @@ class CookingSessionCard extends StatelessWidget {
 /// recipe the viewer cannot see opens nothing.
 void openCookingSessionRecipe(BuildContext context, CookingSession session) {
   final service = ServiceLocator.tryGet<UnifiedRecipeService>();
-  final recipe = service?.getRecipeById(session.recipeId);
+  final recipe = service?.libraryRecipeById(session.recipeId);
   if (recipe == null) return;
   Navigator.pushNamed(context, Routes.recipeDetail, arguments: recipe);
 }

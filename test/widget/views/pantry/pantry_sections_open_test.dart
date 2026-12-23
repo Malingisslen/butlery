@@ -20,10 +20,13 @@ import '../../../infrastructure/factories/recipe_factory.dart';
 import '../../../infrastructure/helpers/offline_banner_support.dart';
 import '../../../infrastructure/helpers/widget_test_app.dart';
 import '../../../test_support/base_unit_test.dart';
+import '../../../test_support/own_recipes_only.dart';
 
 class _MockPantryViewModel extends Mock implements PantryViewModel {}
 
-class _MockRecipes extends Mock implements UnifiedRecipeService {}
+class _MockRecipes extends Mock
+    with OwnRecipesOnly
+    implements UnifiedRecipeService {}
 
 PantryItem _item(String id, String name, PantryLocation location) => PantryItem(
   id: id,
