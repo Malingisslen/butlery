@@ -198,4 +198,56 @@ Insta @kock99 och TikTok @kock99
     PostTextCleaner.clean('${'#a' * 20000}!\n${'1:1' * 10000}');
     expect(clock.elapsed, lessThan(const Duration(seconds: 5)));
   });
+
+  test('talk above the list goes only when the steps have their own heading', () {
+    const talk = 'Den här rätten lagade min mormor varje söndag hemma.';
+    const list = 'Ingredienser:\n2 dl mjölk';
+    expect(cleaned('Gröt\n$talk\n$list\nGör så här:\nKoka upp.'), [
+      'Gröt',
+      'Ingredienser:',
+      '2 dl mjölk',
+      'Gör så här:',
+      'Koka upp.',
+    ]);
+    expect(cleaned('Gröt\n$talk\n$list'), contains(talk));
+    expect(
+      cleaned(
+        'Gröt\nDu tar 2 dl grädde och lite av osten först.\n$list\nGör så här:',
+      ),
+      contains('Du tar 2 dl grädde och lite av osten först.'),
+      reason: 'an amount may be a row',
+    );
+    expect(
+      cleaned(
+        'Gröt\n3 stora ägg från hönorna hos min granne\n$list\nGör så här:',
+      ),
+      contains('3 stora ägg från hönorna hos min granne'),
+      reason: 'a number may be a row too',
+    );
+  });
+
+  test('advice under "Tips" goes, an amount row and what follows stay', () {
+    expect(
+      cleaned(
+        'Tips för att lyckas :\n*Använd rumsvarmt smör.\n1 dl mjölk\n\n'
+        'Stek i smör.\nTips! Byt smöret mot olja.',
+      ),
+      ['1 dl mjölk', 'Stek i smör.', 'Tips! Byt smöret mot olja.'],
+    );
+  });
+
+  test('a group of the list under "Tips" ends the advice', () {
+    expect(cleaned('Tips:\nLåt vila.\nSås:\nJordnötssmör\nSesamolja'), [
+      'Sås:',
+      'Jordnötssmör',
+      'Sesamolja',
+    ]);
+  });
+
+  test('a place and half an emoji go, a food under a pin stays', () {
+    expect(cleaned('📍 Malmö, Sverige 🇸🇪\n📍 Jordnötter\nsalt\uD83C'), [
+      '📍 Jordnötter',
+      'salt',
+    ]);
+  });
 }

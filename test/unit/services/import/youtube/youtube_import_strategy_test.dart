@@ -197,6 +197,20 @@ void main() {
       expect(llm.asked, isEmpty, reason: 'the AI would present half of it');
     });
 
+    test('a whole list of ingredients is read when the page it links to '
+        'cannot be', () async {
+      describe(
+        'Till receptet: $_page\n\nIngredienser (ca 8 bitar)\nsmör till formen\n'
+        '100 g smör\n2 st ägg\n2 1/2 dl socker\n3 msk kakao',
+      );
+      page = (_) async => throw StateError('nere');
+
+      final found = await strategy().importV2(_watch) as ImportSuccess;
+
+      expect(pages, [_page]);
+      expect(found.method, 'description-llm');
+    });
+
     test('at most one link is tried', () async {
       describe('Recept: $_page\nRecept: $_page-2\n$_loose');
       await strategy().importV2(_watch);
@@ -358,6 +372,20 @@ void main() {
     );
     expect(YouTubeImportStrategy.titleOf('#pannkakor'), 'pannkakor');
     expect(YouTubeImportStrategy.titleOf('🍝 Krämig pasta 😋'), 'Krämig pasta');
+    expect(
+      YouTubeImportStrategy.titleOf(
+        'Krämig gryta😍 Ingredienser: - 500 g kött - 1 msk soja',
+      ),
+      'Krämig gryta',
+    );
+    expect(
+      YouTubeImportStrategy.titleOf('Mousse med 2 ingredienser - så enkelt'),
+      'Mousse med 2 ingredienser - så enkelt',
+    );
+    expect(
+      YouTubeImportStrategy.titleOf('Pasta med tre ingredienser'),
+      'Pasta med tre ingredienser',
+    );
   });
 
   group('the other answers', () {

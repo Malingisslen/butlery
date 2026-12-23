@@ -166,8 +166,9 @@ abstract class PostCaptionPipeline extends ImportStrategy
     // AI would present the part as the whole.
     // The phrases are looked for in the unsplit caption, since they run over
     // "Full recipe: link in bio" and "Hela receptet? Länk i bio".
-    if (caption.split('\n').any(RecipePlacePhrases.isElsewhere) ||
-        RecipeLinkFinder.saysRecipeIsElsewhere(sentences)) {
+    if (!CaptionRulesReader.listsIngredients(caption) &&
+        (caption.split('\n').any(RecipePlacePhrases.isElsewhere) ||
+            RecipeLinkFinder.saysRecipeIsElsewhere(sentences))) {
       return _screenshot(input, post, const {});
     }
 
@@ -249,7 +250,8 @@ abstract class PostCaptionPipeline extends ImportStrategy
   }
 
   /// Tier 4: the caption for the user to mark up, or a screenshot request when
-  /// it is too short to hold a recipe. [llmUse] is the model call already made.
+  /// there is nothing in it to mark up. [llmUse] is the model call already
+  /// made.
   ImportResultV2 _withoutRecipe(
     String caption,
     String input,
@@ -257,7 +259,13 @@ abstract class PostCaptionPipeline extends ImportStrategy
     Map<String, dynamic> llmUse, {
     AiNotRead? notRead,
   }) {
-    if (caption.length > 50) {
+    // Hashtags and a sentence about the dish are no recipe, and marking them
+    // up gives none. Without the AI's own answer the user may know better.
+    final nothingToMark =
+        llmUse['usedLlm'] == true &&
+        notRead == null &&
+        !CaptionRulesReader.mayHoldRows(caption);
+    if (caption.length > 50 && !nothingToMark) {
       return ImportNeedsAssistance(
         extractedText: caption,
         suggestedTitle: titleOf(caption),

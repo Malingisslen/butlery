@@ -32,7 +32,7 @@ import {
 } from "./gemini-sdk";
 
 /** Prompt version — bump on any prompt change for traceability */
-export const PROMPT_VERSION = "4.2.0";
+export const PROMPT_VERSION = "4.3.0";
 
 /**
  * Vertex AI region — EU data residency (BUT-607).
@@ -392,7 +392,11 @@ export const POST_TEXT_SYSTEM_PROMPT_RULES = `TEXTEN STÅR UNDER EN VIDEO ELLER 
 - En ingrediens är mat som receptet använder. Rubriker ("Recept", "Ingredienser", "Gör så här") är aldrig ingredienser, och mat som texten bara varnar för eller pratar om är det inte heller. En ingrediens med varumärke är fortfarande en ingrediens
 - Ta inte med personliga berättelser, frågor till tittaren, länkar, hashtaggar, reklam, rabattkoder, uppmaningar att följa eller gilla, eller copyright-rader, varken bland ingredienserna eller stegen
 - title: rättens namn utan emojis och hashtaggar. Står inget namn i texten: ett kort namn på rätten utifrån maten i receptet
-- portions, prepTimeMinutes och cookTimeMinutes: null om de inte står i texten`;
+- Behåll måttet som det står. "1 sked" är inte "1 msk", och en okänd enhet skrivs som den är
+- Det som står inom parentes om en ingrediens (vikt, alternativ) skrivs i preparation: "1 påse spenat (70 g)" ger preparation="70 g", "smör (eller margarin)" ger preparation="eller margarin"
+- Ett intervall skrivs helt i preparation, och amount är mitten även för bråk: "1/2-1 dl" ger amount=0.75 och preparation="1/2-1 dl"
+- description: null
+- portions, prepTimeMinutes och cookTimeMinutes: null om texten inte anger dem för hela receptet. Räkna aldrig ihop tider ur stegen`;
 
 export const RECIPE_EXTRACTION_SYSTEM_PROMPT = `${INJECTION_DEFENSE}Du är expert på att extrahera recept från svensk text.
 

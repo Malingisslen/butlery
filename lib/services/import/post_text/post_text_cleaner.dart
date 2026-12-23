@@ -11,7 +11,11 @@ import 'package:butlery/services/import/post_text/post_food_words.dart';
 /// to the allergen check without anyone seeing it.
 abstract final class PostTextCleaner {
   static String clean(String text) {
-    final lines = text.split(RegExp(r'\r\n?|\n'));
+    final lines = _withoutTips(
+      _withoutIntro(
+        text.replaceAll(_invisible, '').split(RegExp(r'\r\n?|\n')),
+      ),
+    );
     final chapters = {
       for (var i = 0; i < lines.length; i++)
         if (_chapterLabel(lines[i]) != null) i,
@@ -39,6 +43,98 @@ abstract final class PostTextCleaner {
       for (var i = 0; i < lines.length; i++) ?kept[i],
     ].join('\n');
   }
+
+  // Zero-width signs some apps put on empty lines, and half an emoji.
+  static final _invisible = RegExp(
+    r'[\u200B\u200C\u2060\uFEFF\uFFFD]|'
+    r'[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]',
+  );
+
+  static bool _isHeading(String line) {
+    final lower = line.trim().toLowerCase();
+    return lower.length < _headingLength &&
+        (RecipeSectionDetector.isIngredientHeader(_letters(lower)) ||
+            RecipeSectionDetector.isInstructionHeader(lower));
+  }
+
+  static const _headingLength = 45;
+
+  static String _letters(String line) =>
+      line.replaceFirst(RegExp(r'^[^\p{L}\p{N}]+', unicode: true), '');
+
+  /// The writer's talk between the title and the "Ingredienser" heading. Only
+  /// in a text that also has a heading over its steps, since the talk could
+  /// otherwise be the steps, and only sentences without a number.
+  static List<String> _withoutIntro(List<String> lines) {
+    final list = lines.indexWhere(
+      (l) =>
+          _isHeading(l) &&
+          RecipeSectionDetector.isIngredientHeader(
+            _letters(l.trim().toLowerCase()),
+          ),
+    );
+    if (list < 0) return lines;
+    final stepsBelow = lines
+        .skip(list + 1)
+        .any(
+          (l) =>
+              l.trim().length < _headingLength &&
+              RecipeSectionDetector.isInstructionHeader(l.toLowerCase()),
+        );
+    final stepsAbove = lines
+        .take(list)
+        .any((l) => RecipeSectionDetector.isInstructionHeader(l.toLowerCase()));
+    if (!stepsBelow || stepsAbove) return lines;
+    final title = lines.indexWhere((l) => l.trim().isNotEmpty);
+    return [
+      for (var i = 0; i < lines.length; i++)
+        if (i > title &&
+            i < list &&
+            !_digit.hasMatch(lines[i]) &&
+            PostFoodWords.wordsOf(lines[i]).length >= _wordsInASentence)
+          ''
+        else
+          lines[i],
+    ];
+  }
+
+  static const _wordsInASentence = 6;
+
+  static final _tipsHeading = RegExp(
+    r'^[^\p{L}]*(?:(?:mina|våra|bästa|extra|några)\s+)*(?:tips|tricks)'
+    r'(?:\s+(?:för|till|på|for|to)(?:\s+[^\s:.!?]+){1,4}|\s+(?:&|och|and)\s+tric?ks)?'
+    r'\s*[:!]?[^\p{L}\p{N}]*$',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// The advice under a "Tips" heading, up to the next blank line or heading,
+  /// a group's ("Sås:") included.
+  /// It talks about foods and temperatures, and the rules took it for rows
+  /// and steps. A row that opens with an amount stays.
+  static List<String> _withoutTips(List<String> lines) {
+    final kept = <String>[];
+    var inTips = false;
+    for (final line in lines) {
+      if (_tipsHeading.hasMatch(line)) {
+        inTips = true;
+        kept.add('');
+        continue;
+      }
+      if (line.trim().isEmpty ||
+          line.trim().endsWith(':') ||
+          _isHeading(line)) {
+        inTips = false;
+      }
+      if (!inTips || _opensWithAmount.hasMatch(line)) kept.add(line);
+    }
+    return kept;
+  }
+
+  static final _opensWithAmount = RegExp(
+    r'^[^\p{L}\p{N}]*\p{N}',
+    unicode: true,
+  );
 
   /// [title] without emojis, or as it was when nothing else is left of it.
   static String cleanTitle(String title) {
@@ -134,7 +230,7 @@ abstract final class PostTextCleaner {
   static bool _isJunk(String line) {
     final text = line.trim();
     if (text.isEmpty) return false;
-    if (_isOnlyHashtags(text)) return true;
+    if (_isOnlyHashtags(text) || _isPlace(text)) return true;
     // Read without its links and account names: neither is an ingredient.
     final words = text.replaceAll(_linkOrAccount, ' ').trim();
     // "200 g @oatly" is an amount of something sold under that name.
@@ -152,6 +248,12 @@ abstract final class PostTextCleaner {
         !_namesUnknownGoods(text) &&
         !_isSaidLikeAStep(text);
   }
+
+  // "📍 Malmö, Sverige". A pin over an amount or a food may be a row.
+  static bool _isPlace(String text) =>
+      text.startsWith('\u{1F4CD}') &&
+      !_digit.hasMatch(text) &&
+      !PostFoodWords.namesFood(text);
 
   static final _copyright = RegExp(
     r'^[^\wåäö]*(?:©|copyright(?![a-zåäö])|all\s+rights\s+reserved)',
@@ -235,11 +337,11 @@ abstract final class PostTextCleaner {
   ).every((w) => w.length < 2 || _accountWords.contains(w));
 
   static final _follow = RegExp(
-    r'(?<![a-zåäö])(?:följ\s+(?:mig|oss|med|gärna|kanalen|@)|prenumerera|'
+    r'(?<![a-zåäö])(?:följ\s+(?:mig|oss|med|gärna|kanalen|@|\S+\s+för\s+(?:fler|mer|nya))|prenumerera|'
     r'glöm\s+inte\s+att\s+(?:följa|gilla|prenumerera|spara|dela)|'
     r'gilla\s+(?:och|videon|inlägget)|tagga\s+(?:mig|oss|en\s+vän)|'
     r'spara\s+(?:inlägget|receptet|videon)|tryck\s+på\s+(?:klockan|gilla)|'
-    r'follow\s+(?:me|us|for|along|@)|subscribe|like\s+(?:and|this\s+video)|'
+    r'follow\s+(?:me|us|for|along|@|\S+\s+for\s+(?:more|a\s+new|new|daily))|subscribe|like\s+(?:and|this\s+video)|'
     r'hit\s+(?:the\s+)?(?:bell|like)|turn\s+on\s+notifications|'
     r'tag\s+(?:me|us|a\s+friend)|save\s+this\s+(?:post|video|recipe))'
     r'(?![a-zåäö])',
