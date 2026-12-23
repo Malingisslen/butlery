@@ -77,13 +77,17 @@ abstract final class RestorableRows {
   ];
 
   /// The entries of [list] a user can still restore at [now], newest first.
+  /// A row that stands on the list is not one, whatever the history says.
   static List<ShoppingRowSnapshot> restorableAt(
     UnifiedShoppingList list,
     DateTime now,
-  ) => [
-    for (final s in list.recentlyRemoved)
-      if (s.restorableAt(now)) s,
-  ]..sort((a, b) => b.at.compareTo(a.at));
+  ) {
+    final onList = {for (final item in list.items) item.id};
+    return [
+      for (final s in list.recentlyRemoved)
+        if (s.restorableAt(now) && !onList.contains(s.id)) s,
+    ]..sort((a, b) => b.at.compareTo(a.at));
+  }
 
   /// The rows of [list] whose `previous` is still within 30 days at [now] and
   /// differs from what the row says now, newest first.

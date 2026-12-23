@@ -137,6 +137,7 @@ class ShoppingBulkItemModule {
   }
 
   /// Puts [items] back on [listId] as they were: same ids, tick and claim.
+  /// They leave the 30-day removed history, as the repository's write does.
   /// A shared list goes through `ListItemOperations.restoreItems` instead,
   /// which checks the live document for rows another member put back first.
   Future<bool> restoreItemsTo(
@@ -155,11 +156,16 @@ class ShoppingBulkItemModule {
     final index = _reindex(listId);
     if (index != null) {
       final current = lists[index].items;
+      final restored = {for (final item in items) item.id};
       lists[index] = lists[index].copyWith(
         items: [
           ...current,
           for (final item in items)
             if (!current.any((i) => i.id == item.id)) item,
+        ],
+        recentlyRemoved: [
+          for (final snapshot in lists[index].recentlyRemoved)
+            if (!restored.contains(snapshot.id)) snapshot,
         ],
       );
       notifyListeners();

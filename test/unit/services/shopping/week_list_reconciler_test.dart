@@ -231,6 +231,26 @@ void main() {
       expect(result.remove, isEmpty, reason: 'the user\'s version stays');
     });
 
+    // BUT-2639: a dish written "2 st ägg" turns the week's "3 ägg" into
+    // "5 st ägg". It is the same row.
+    test('a count with and without "st" is one row', () {
+      final untouched = run(
+        [_written('keep', 'ägg', amount: 3, unit: '')],
+        [_item('new', 'ägg', amount: 5)],
+      );
+      expect(untouched.add, isEmpty);
+      expect(untouched.remove, isEmpty);
+      expect(untouched.update.single.id, 'keep');
+      expect(untouched.update.single.amount, 5);
+      expect(untouched.update.single.unit, 'st');
+
+      final bought = run(
+        [_written('keep', 'ägg', amount: 3, unit: '', bought: true)],
+        [_item('new', 'ägg', amount: 5)],
+      );
+      expect(bought.isEmpty, isTrue);
+    });
+
     test('a bought row is never updated and never removed', () {
       final bought = _written(
         'a',

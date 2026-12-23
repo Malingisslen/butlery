@@ -42,6 +42,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/viewmodels/unified_shopping_viewmodel.dart';
+import 'package:butlery/core/constants/routes.dart';
+import 'package:butlery/views/unified_shopping/widgets/list_picker_sheet.dart';
 import 'package:butlery/views/social/collaborative_shopping_view.dart';
 import 'package:butlery/views/social/collaborative_shopping/collaborative_shopping_items.dart';
 import 'package:butlery/viewmodels/collaborative_shopping_viewmodel.dart';
@@ -337,6 +340,155 @@ void main() {
 
       // Not the empty-items state.
       expect(find.text(_noItemsTitle), findsNothing);
+    });
+
+    testWidgets('V-170: tapping a category heading folds its rows away, and '
+        'tapping again brings them back', (tester) async {
+      shoppingService.setShoppingState(
+        lists: [
+          listWith([item('Mjölk'), item('Gurka', category: 'Grönsaker')]),
+        ],
+        isInitialized: true,
+      );
+      final vm = await loadedViewModel(tester);
+      await pumpItems(tester, vm, (_) {});
+
+      final dairy = find.byKey(
+        const ValueKey('collaborativeShopping.band.Mejeri'),
+      );
+      await tester.tap(dairy);
+      await tester.pump();
+
+      expect(find.text('Mjölk'), findsNothing);
+      expect(find.text('Gurka'), findsOneWidget);
+
+      await tester.tap(dairy);
+      await tester.pump();
+
+      expect(find.text('Mjölk'), findsOneWidget);
+    });
+
+    testWidgets('V-170: the list name opens the lists, with "Ny lista" last', (
+      tester,
+    ) async {
+      shoppingService.setShoppingState(
+        lists: [
+          listWith([item('Mjölk')]),
+          ShoppingListFactory.build(
+            id: 'other',
+            name: 'Stugan',
+            type: ListType.collaborative,
+            items: const [],
+          ),
+        ],
+        isInitialized: true,
+      );
+      tester.view.physicalSize = const Size(800, 2000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        localize(const CollaborativeShoppingView(listId: _testListId)),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const ValueKey('butleryTopBar.titleAction')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ShoppingListPickerSheet), findsOneWidget);
+      expect(find.text('Stugan'), findsOneWidget);
+      expect(find.text('Ny lista'), findsOneWidget);
+    });
+
+    testWidgets('V-170: picking a personal list makes it the open one and '
+        'goes to Inköp; picking a shared one takes this page\'s place', (
+      tester,
+    ) async {
+      shoppingService.setShoppingState(
+        lists: [
+          listWith([item('Mjölk')]),
+          ShoppingListFactory.build(id: 'own', name: 'Hemma', items: const []),
+          ShoppingListFactory.build(
+            id: 'other',
+            name: 'Stugan',
+            type: ListType.collaborative,
+            items: const [],
+          ),
+        ],
+        isInitialized: true,
+      );
+      when(
+        () => shoppingService.setActiveList(any()),
+      ).thenAnswer((_) async => true);
+      tester.view.physicalSize = const Size(800, 2000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final pushed = <RouteSettings>[];
+      Future<void> pick(String name) async {
+        pushed.clear();
+        await tester.pumpWidget(
+          MaterialApp(
+            key: UniqueKey(),
+            locale: const Locale('sv', 'SE'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            theme: AppTheme.lightTheme,
+            home: const CollaborativeShoppingView(listId: _testListId),
+            onGenerateRoute: (settings) {
+              pushed.add(settings);
+              return MaterialPageRoute<void>(
+                builder: (_) => const SizedBox(),
+              );
+            },
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('butleryTopBar.titleAction')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(name));
+        await tester.pumpAndSettle();
+      }
+
+      await pick('Stugan');
+      expect(pushed.single.name, Routes.collaborativeShopping);
+      expect(pushed.single.arguments, 'other');
+      verifyNever(() => shoppingService.setActiveList(any()));
+
+      await pick('Hemma');
+      expect(pushed.single.name, Routes.shoppingList);
+      verify(() => shoppingService.setActiveList('own')).called(1);
+
+      // "Ny lista": the created list is made the open one, then Inköp.
+      when(() => shoppingService.initialize()).thenAnswer((_) async {});
+      when(() => shoppingService.createPersonalList('Fest')).thenAnswer((
+        _,
+      ) async {
+        shoppingService.setShoppingState(
+          lists: [
+            ...shoppingService.lists,
+            ShoppingListFactory.build(id: 'new', name: 'Fest', items: const []),
+          ],
+          isInitialized: true,
+        );
+        return 'new';
+      });
+      TestServiceLocator.registerMock<UnifiedShoppingViewModel>(
+        UnifiedShoppingViewModel(),
+      );
+      await pick('Ny lista');
+      await tester.enterText(find.byType(TextField), 'Fest');
+      await tester.tap(find.text('Skapa'));
+      await tester.pumpAndSettle();
+      expect(pushed.single.name, Routes.shoppingList);
+      verify(() => shoppingService.setActiveList('new')).called(1);
     });
 
     testWidgets(
