@@ -11,6 +11,7 @@ import 'package:butlery/services/search/plain_wish.dart';
 import 'package:butlery/services/search/plain_words.dart';
 import 'package:butlery/services/search/refusal_reader.dart';
 import 'package:butlery/services/search/refusal_words.dart';
+import 'package:butlery/services/search/risk_slip.dart';
 import 'package:butlery/services/search/side_food.dart';
 import 'package:butlery/services/search/wish_text.dart';
 
@@ -25,7 +26,9 @@ final _wordsRe = RegExp(r'[a-zåäö]+');
 ///   beside it ("smör, nötallergi"),
 /// - a food with a word beside it that may say no ("räkor utgår"),
 /// - a misspelled food among those [leftOut], which matches no ingredient as
-///   it is written ("utan räkkor").
+///   it is written ("utan räkkor"),
+/// - a word a slip hides the allergy or the no in ("glutefnritt",
+///   "utannötter").
 ///
 /// An allergen with none of them ("3 middagar med fisk") is a wish the app
 /// cannot read yet, not a doubt.
@@ -40,14 +43,22 @@ void addUnreadRefusals(
 }) {
   final nouns = lexicon.of(LexiconCategory.allergenNounStems);
   final folded = DeniedFood.allergenNouns(lexicon);
+  final slip = RiskSlip(lexicon);
   final beside = {if (keepsOut) ..._rarelyWishedIn(text, lexicon, folded)};
   for (final entry in notUnderstood) {
     for (final m in _wordsRe.allMatches(entry)) {
       final word = m.group(0)!;
       final allergen = nouns[word] ?? inflectedAllergenNoun(word, lexicon);
+      final glued = slip.gluedNo(WishText.fold(word));
+      final slipped = slip.nearAllergyWord(WishText.fold(word));
       final doubted =
+          glued != null ||
+          slipped != null ||
           looksLikeAllergyWord(word) ||
-          (allergen != null && afterNo(word)) ||
+          ((allergen != null || slip.near(WishText.fold(word)).isNotEmpty) &&
+              afterNo(word)) ||
+          (RiskSlip.isYoungNo(text, word) &&
+              PlainWish.isRiskFood(WishText.fold(word), folded)) ||
           beside.contains(word);
       if (!doubted) continue;
       if (doubts.any((d) => d.phrase.contains(word))) continue;
@@ -57,6 +68,8 @@ void addUnreadRefusals(
           suggestedAllergen:
               allergen ??
               allergenFreeKey(word, lexicon) ??
+              (glued == null ? null : slip.allergenOf([glued])) ??
+              slipped ??
               suggestAllergen(word, lexicon),
         ),
       );
@@ -64,13 +77,70 @@ void addUnreadRefusals(
   }
 
   for (final word in leftOut) {
-    if (!PlainWish.isNearRiskFood(WishText.fold(word))) continue;
+    final typed = WishText.fold(word);
+    // "utan mandl" already keeps the nuts out.
+    final kept = DeniedFood.allergenNamed(typed, folded);
+    if (kept != null && !DeniedFood.isNoAllergen(kept)) continue;
+    final foods = {...slip.near(typed), ?slip.startOf(typed)};
+    // "utan ägg och glutefnritt".
+    final slipped = slip.nearAllergyWord(typed);
+    if (slipped == null && foods.isEmpty && !PlainWish.isNearRiskFood(typed)) {
+      continue;
+    }
     if (doubts.any((d) => d.phrase.contains(word))) continue;
-    doubts.add(AllergyDoubt(phrase: word));
+    doubts.add(
+      AllergyDoubt(
+        phrase: word,
+        suggestedAllergen: slipped ?? slip.allergenOf(foods),
+      ),
+    );
   }
 
   bool isRisk(String word) => PlainWish.isRiskFood(WishText.fold(word), folded);
   bool isFood(String word) => PlainWish.isFood(WishText.fold(word), folded);
+  // "jprdnötter är förbjudet" is asked about as the same words with the food
+  // it slipped from would be.
+  final slips = {
+    for (final word in WishText.tokens(text))
+      if (!isFood(word)) word: slip.near(WishText.fold(word)),
+  }..removeWhere((_, near) => near.isEmpty);
+  final before = doubts.length;
+  for (final entry in notUnderstood) {
+    for (final MapEntry(key: word, value: near) in slips.entries) {
+      // Three letters lie near too much to ask about on their own.
+      if (word.length < 4 || !WishText.tokens(entry).contains(word)) continue;
+      if (doubts.any(
+        (d) => entry.contains(d.phrase) || d.phrase.contains(entry),
+      )) {
+        break;
+      }
+      // The no can stand in another part: "5 middagar tan mjökl".
+      final meant = notUnderstood.join(' ').replaceAll(word, near.first);
+      if (!_mayRefuse(meant, lexicon)) continue;
+      // A yes puts "utan soja" in place of the whole entry, so another food in
+      // it would be forgotten.
+      final only = slips.length == 1 && !WishText.tokens(text).any(isFood);
+      doubts.add(
+        AllergyDoubt(
+          phrase: entry,
+          suggestedAllergen: only ? slip.allergenOf(near) : null,
+        ),
+      );
+    }
+  }
+  // "fsik och sohja ger mig besvär" is read in two parts, and only the last
+  // one says no.
+  if (doubts.length > before) {
+    final unread = notUnderstood.expand(WishText.tokens).toSet();
+    for (final MapEntry(key: word, value: near) in slips.entries) {
+      if (!unread.contains(word)) continue;
+      if (doubts.any((d) => d.phrase.contains(word))) continue;
+      doubts.add(
+        AllergyDoubt(phrase: word, suggestedAllergen: slip.allergenOf(near)),
+      );
+    }
+  }
+
   final foods = WishText.tokens(text).where(isFood).toSet();
   if (foods.isEmpty) return;
   // "Räkor, ta bort dem" leaves out "dem", which no recipe holds, and the
@@ -109,7 +179,8 @@ void addUnreadRefusals(
     }
     // "nötter ger utslag" becomes "utan nötter" when the user says yes, so
     // the guess is made only when the wish names that one food.
-    final only = foods.length == 1 && entry.contains(foods.single)
+    final only =
+        foods.length == 1 && slips.isEmpty && entry.contains(foods.single)
         ? foods.single
         : null;
     doubts.add(

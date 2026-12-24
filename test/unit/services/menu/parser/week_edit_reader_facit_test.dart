@@ -105,6 +105,31 @@ void main() {
     }
   });
 
+  // A yes would keep out the guess alone and forget the other food.
+  test('no allergen is guessed when the sentence refuses another food', () {
+    for (final text in [
+      'utan nötter och mjökl',
+      'vi tål inte nötter och mjökl',
+      'utan lax och mjökl',
+      'utan sohja och räkfritt',
+      'byt tisdag till pasta utan mjökl och nötter',
+      'ätg och nötter ger mig besvär',
+      'byt tisdag till pasta, utan ägg och glutefnritt',
+      'vi tål inte tahini och fsik',
+      'byt tisdag till tacos, vi tål inte nötter och fsik',
+    ]) {
+      final read = WeekEditReader.read(text, lexicon);
+      expect(read, isA<AllergyQuestion>(), reason: text);
+      expect(
+        (read! as AllergyQuestion).doubt.suggestedAllergen,
+        isNull,
+        reason: text,
+      );
+    }
+    final one = WeekEditReader.read('utan mjökl', lexicon)! as AllergyQuestion;
+    expect(one.doubt.suggestedAllergen, 'mjölk');
+  });
+
   // Split or not, a sentence says no to the same foods as its rest alone.
   test('what a swap says of the week is what the rest says alone', () {
     var split = 0;

@@ -85,6 +85,7 @@
 ### Import & correction-capture pipeline
 - SSRF host-filtering and decompression-bomb caps are running invariants across every import surface.
   A CTA/UI test proves the LABEL, not the ACTION — assert wire-level dispatch separately.
+- `ImportManager` builds `HttpContentFetcher` with no `dnsLookup`, so a `MockClient` through `ImportLinks.httpClient` still resolves the host for real: a fetch made by the manager itself has no network-free test without a seam. Test the pure step with a fake fetch and report the routing line as unpinned (BUT-2484).
 - Correction-snapshot/parse-cache keys sharing a placeholder across unrelated imports silently
   collide — test two same-kind imports in sequence.
 - A wizard rebuilding an editable buffer from a prior step loses edits on back-then-forward.
@@ -140,3 +141,4 @@
 - **A guard that reads punctuation runs AFTER `normalize()`, which turns `.!?` and newlines into spaces** — grade a clause-break rule with a fixture per break character through the public reader, never only comma (BUT-2671).
 - **Measuring import quality:** score the raw row AND `structuredIngredients` separately (`_parseAmount` nulls "1/2" and ranges while the row reads right); compose NFD å/ä/ö first; before blaming the app or the answer key, check the page's JSON-LD against its visible text (`test/corpus/url_import_baseline_test.dart`).
 - **A "lines are taken as they are" text reader owes a fixture just across each heuristic that reroutes it** (two amount rows plus one full-stop line; rows above the asked heading; numbered steps without full stops), asserting every input row comes back — a dropped ingredient row is an allergen not checked (BUT-2484).
+- **A character added to a locating regex's class is not read until the number helper behind it reads it** — test each new glyph through the VALUE (`⅓‒⅔` must give the middle); `NutritionLineShapes.number` knows only ½¼¾ (BUT-2685).

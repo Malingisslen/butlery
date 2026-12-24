@@ -27,6 +27,14 @@ class WishText {
     '${_l}utan(?!för|på|till|om)(?=[a-zåäö]{3,})',
   );
   static final _shortUtan = RegExp('$_l(?:utn|uta)$_r');
+  // Only before another word, since "ing" may be the start of "ingefära".
+  static final _cutNo = RegExp('$_l(?:tan|ing|ite)(?= +[a-zåäö])');
+
+  /// [prepare] for a text whose no is read here: "tan mandel" is a no. The
+  /// week's wish is read by the menu's own parser, which does not take it for
+  /// one, so there "tan" has to stay an unknown word that is asked about.
+  static String prepareNo(String text) =>
+      prepare(text).replaceAll(_cutNo, 'utan');
 
   /// [text] in lower case, with the usual slips in a no written as meant and
   /// every sign but the comma gone.

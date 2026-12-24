@@ -51,6 +51,7 @@ import 'package:butlery/services/import/input_detector.dart';
 import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
+import 'package:butlery/services/import/post_text/social_site.dart';
 import 'package:butlery/services/import/waiting_links_store.dart';
 import 'package:butlery/services/connectivity_monitoring_service.dart';
 import 'package:butlery/viewmodels/import_progress_tracker.dart';
@@ -1191,6 +1192,140 @@ Blanda allt och rulla till bollar.''';
         expect(help.likelyIngredientLines, isEmpty);
       },
     );
+  });
+
+  group('postWithoutRecipe (BUT-2484)', () {
+    const instagram = 'https://www.instagram.com/p/abc/';
+    const tiktok = 'https://www.tiktok.com/@a/video/1';
+    const facebook = 'https://www.facebook.com/a/posts/1';
+
+    Future<void> importing(String link, ImportManagerResult answer) async {
+      when(
+        () => mockImportManager.autoImport(
+          any(),
+          onProgress: any(named: 'onProgress'),
+          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
+        ),
+      ).thenAnswer((_) async => answer);
+      viewModel.updateInput(link);
+      await viewModel.startImport();
+    }
+
+    ImportManagerResult help(String text, String link, {bool shot = false}) =>
+        ImportManagerResult.assistance(
+          extractedText: text,
+          sourceUrl: link,
+          metadata: {if (shot) 'needsScreenshot': true},
+        );
+
+    test('a post with nothing to read names the post and its site', () async {
+      await importing(instagram, help('  ', instagram));
+
+      expect(viewModel.postWithoutRecipe, (
+        url: instagram,
+        given: instagram,
+        site: SocialSite.instagram,
+      ));
+    });
+
+    test(
+      'the link as given is kept beside the address the import read',
+      () async {
+        await importing('$instagram?igsh=x', help('', instagram));
+
+        expect(viewModel.postWithoutRecipe?.url, instagram);
+        expect(viewModel.postWithoutRecipe?.given, '$instagram?igsh=x');
+      },
+    );
+
+    test('a post that asks for a screenshot counts, caption or not', () async {
+      await importing(tiktok, help('#mat', tiktok, shot: true));
+
+      expect(viewModel.postWithoutRecipe?.site, SocialSite.tiktok);
+    });
+
+    test('a TikTok caption with text to mark up does not', () async {
+      await importing(tiktok, help('Pasta\n2 dl grädde', tiktok));
+
+      expect(viewModel.postWithoutRecipe, isNull);
+    });
+
+    test('a YouTube video has its own page', () async {
+      const video = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+      await importing(video, help('', video, shot: true));
+
+      expect(viewModel.postWithoutRecipe, isNull);
+    });
+
+    test('an ordinary web page does not', () async {
+      await importing('https://a.se/1', help('', 'https://a.se/1'));
+
+      expect(viewModel.postWithoutRecipe, isNull);
+    });
+
+    test('Facebook counts whatever text it gave', () async {
+      await importing(facebook, help('Logga in på Facebook', facebook));
+
+      expect(viewModel.postWithoutRecipe?.site, SocialSite.facebook);
+    });
+
+    test('a failed Facebook link counts, until the input changes', () async {
+      await importing(
+        facebook,
+        ImportManagerResult.failure(
+          'x',
+          errorCode: ImportErrorCode.platformBlocked,
+        ),
+      );
+      expect(viewModel.postWithoutRecipe?.url, facebook);
+
+      viewModel.updateInput('$facebook?x');
+      expect(viewModel.postWithoutRecipe, isNull);
+    });
+
+    for (final code in [ImportErrorCode.network, null]) {
+      test('a Facebook failure that says nothing about the post '
+          '(${code?.name ?? 'no cause'}) keeps the error in the box', () async {
+        await importing(
+          facebook,
+          ImportManagerResult.failure('x', errorCode: code),
+        );
+
+        expect(viewModel.phase, ImportPhase.error);
+        expect(viewModel.postWithoutRecipe, isNull);
+      });
+    }
+
+    test('a Facebook link that timed out keeps the error in the box', () {
+      fakeAsync((async) {
+        when(
+          () => mockImportManager.autoImport(
+            any(),
+            onProgress: any(named: 'onProgress'),
+            aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
+          ),
+        ).thenAnswer((_) => Completer<ImportManagerResult>().future);
+        viewModel.updateInput(facebook);
+        unawaited(viewModel.startImport());
+
+        async.elapse(SmartImportViewModel.importTimeLimit);
+
+        expect(viewModel.error, AppLocale.current.errorImportTimeout);
+        expect(viewModel.postWithoutRecipe, isNull);
+      });
+    });
+
+    test('a failed Instagram link keeps the error in the box', () async {
+      await importing(
+        instagram,
+        ImportManagerResult.failure(
+          'x',
+          errorCode: ImportErrorCode.platformBlocked,
+        ),
+      );
+
+      expect(viewModel.postWithoutRecipe, isNull);
+    });
   });
 
   group('startImport — rate-limit branch', () {

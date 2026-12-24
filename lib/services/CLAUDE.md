@@ -73,7 +73,7 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/menu/week_wish.dart` (pure function — whether a recipe follows what a week
   was asked to be; no async, no Firebase)
 - `lib/services/search/typed_wish.dart`, `refusal_reader.dart`, `refusal_words.dart`, `wish_text.dart`, `denied_food.dart`,
-  `plain_wish.dart`, `plain_words.dart`, `said_of_food.dart`, `refusal_rewrites.dart` and `side_food.dart` beside it (pure functions — what a typed text about recipes demands and what it looks for; no
+  `plain_wish.dart`, `plain_words.dart`, `said_of_food.dart`, `refusal_rewrites.dart`, `risk_slip.dart` and `side_food.dart` beside it (pure functions — what a typed text about recipes demands and what it looks for; no
   async, no Firebase)
 - `lib/services/menu/parser/week_edit_places.dart`, `week_edit_dish.dart`,
   `week_edit_apart.dart` and `week_edit_refusal.dart` beside `week_edit_reader.dart` (pure
@@ -125,6 +125,7 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/import/source_text_capture.dart` (pure function — the page text a link
   import keeps, personal details scrubbed and length capped; no async,
   no Firebase)
+- `lib/services/import/pinterest_link.dart` (pure functions — the source page a Pinterest pin names)
 - `lib/services/import/youtube/youtube_link.dart` (pure function — whether a link is
   YouTube's and which video it names; no async, no Firebase)
 - `lib/services/import/post_text/post_text_cleaner.dart`, `post_food_words.dart` and
