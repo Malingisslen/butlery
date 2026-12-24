@@ -24,6 +24,7 @@ import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/providers/application_provider.dart'
     as app_provider;
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/user_service.dart';
@@ -517,6 +518,18 @@ void main() {
       ]);
       verifyNever(() => mockState.setError(any()));
     });
+
+    // The recipe page opened after the save reads this object: without an
+    // owner it treats the maker as a visitor.
+    test(
+      'a new recipe comes back with the one who saved it as owner',
+      () async {
+        final result = await save();
+
+        expect(result!.core.createdBy, 'u1');
+        expect(result.ownerUid, 'u1');
+      },
+    );
 
     test(
       'a failed save keeps the image in the form and queues nothing',

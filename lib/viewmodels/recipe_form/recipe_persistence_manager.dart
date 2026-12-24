@@ -270,6 +270,7 @@ class RecipePersistenceManager with ErrorHandlingMixin {
               recipe,
             );
             if (result.isSuccess) {
+              _stampOwner(recipe);
               savedRecipe = await _applyNewRecipeProfileDefault(recipe);
               _logRecipeCreated(validImageUrls, recipe);
             } else {
@@ -558,6 +559,11 @@ class RecipePersistenceManager with ErrorHandlingMixin {
       );
     }
   }
+
+  /// The stored copy is stamped with the owner and the draft is not, and the
+  /// recipe page opened after the save reads the draft.
+  void _stampOwner(Recipe created) =>
+      created.core.createdBy = _recipeService.currentUserId;
 
   /// A second write after the create, so a refusal by the rules (an account
   /// not yet verified) costs the profile entry and never the recipe.
