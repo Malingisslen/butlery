@@ -57,7 +57,12 @@ const _notStored = {
   'dataIntegrityStatus',
 };
 
-/// Every stored field set to something other than its default.
+/// [_fullCore] for a recipe that says what it makes: never beside portions.
+RecipeCore _makesCore() =>
+    _fullCore().copyWith(portions: null, yieldText: '20 bullar');
+
+/// Every stored field set to something other than its default, but for
+/// `yieldText`, which is in [_makesCore].
 RecipeCore _fullCore() => RecipeCore(
   id: 'r1',
   title: 'Farmors gryta',
@@ -244,7 +249,10 @@ void main() {
           .toSet();
       expect(names, containsAll(['id', 'title', 'imageUrls', 'heirloom']));
 
-      final stored = _fullCore().toFirestore();
+      final stored = {
+        ..._fullCore().toFirestore(),
+        'yieldText': _makesCore().toFirestore()['yieldText'],
+      };
       for (final name in names.difference(_notStored)) {
         final value = stored[name];
         expect(
@@ -261,26 +269,31 @@ void main() {
       }
     });
 
-    test('is the same after on and then off', () async {
-      await seed(_fullCore());
-      await own('recipe_source_texts', 'r1').set({'text': 'Sidans text'});
-      final before = await storedCore();
+    for (final (name, core) in [
+      ('portions', _fullCore),
+      ('what it makes', _makesCore),
+    ]) {
+      test('is the same after on and then off, with $name', () async {
+        await seed(core());
+        await own('recipe_source_texts', 'r1').set({'text': 'Sidans text'});
+        final before = await storedCore();
 
-      await turnOn();
-      await turnOff();
+        await turnOn();
+        await turnOff();
 
-      final after = await storedCore();
-      expect(after.keys.toSet(), before.keys.toSet());
-      for (final key in before.keys.toSet().difference(_notTheSame)) {
-        expect(after[key], before[key], reason: key);
-      }
+        final after = await storedCore();
+        expect(after.keys.toSet(), before.keys.toSet());
+        for (final key in before.keys.toSet().difference(_notTheSame)) {
+          expect(after[key], before[key], reason: key);
+        }
 
-      final data = (await recipeDoc().get()).data()!;
-      expect(data['type'], RecipeType.personal.index);
-      expect(data['socialData'], isNull);
-      expect(data['rev'], 5);
-      expect((await own('recipe_source_texts', 'r1').get()).exists, isTrue);
-    });
+        final data = (await recipeDoc().get()).data()!;
+        expect(data['type'], RecipeType.personal.index);
+        expect(data['socialData'], isNull);
+        expect(data['rev'], 5);
+        expect((await own('recipe_source_texts', 'r1').get()).exists, isTrue);
+      });
+    }
   });
 
   test('on: the recipe keeps its id and photos, and nothing is copied or '
