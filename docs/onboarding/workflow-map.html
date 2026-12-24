@@ -3863,6 +3863,13 @@
           "verified": true
         },
         {
+          "from": "cf-send-recipe-invitations",
+          "to": "ds-social",
+          "payload": "recipeInviteMembers/{ägare}_{recept}: groupInvites[gruppId].count räknar varje person en gång. Den som redan ryms i gruppens tal läggs inte till igen; en person som flyttas från en annan gruppens tal dras av där. Talet är det enda ägaren ser av en gruppinbjudan",
+          "transport": "Firestore transaction (Admin SDK)",
+          "verified": true
+        },
+        {
           "from": "vm-recipe-share",
           "to": "svc-recipe-copy-sender",
           "payload": "AV bakom grinden: \"Dela en kopia\" → UniversalShareDialogViewModel.shareRecipe → send(recipeId, friendIds, groupIds, message). Grova ord och andras recept stoppas här. Gruppsidans delning av ett recept går samma väg. Är grinden av delas som i väg A",
@@ -4033,7 +4040,7 @@
         {
           "from": "cf-end-recipe-invitation",
           "to": "ds-social",
-          "payload": "väntande inbjudan tas bort; den som tackat ja får en egen kopia och en notis",
+          "payload": "väntande inbjudan tas bort; den som tackat ja får en egen kopia och en notis. Tas en gruppinbjudan tillbaka tas också gruppens tal i recipeInviteMembers bort",
           "transport": "Firestore write (Admin SDK)",
           "verified": true
         }
