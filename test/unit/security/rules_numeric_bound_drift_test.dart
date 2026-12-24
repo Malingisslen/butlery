@@ -14,8 +14,10 @@ library;
 
 import 'dart:io';
 
+import 'package:butlery/models/ingredient_meanings.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/group_weekly_menu_plan.dart';
+import 'package:butlery/models/tagging/household_tag_result.dart';
 import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -121,7 +123,9 @@ void main() {
 
       int capOf(String body, String field) {
         final match = RegExp(
-          r"\.get\('" + field + r"',\s*\[\]\)\.size\(\)\s*<=\s*(\d+)",
+          r"\.get\('" +
+              field +
+              r"',\s*\[\]\)(?:\.concat\(\[\]\))?\.size\(\)\s*<=\s*(\d+)",
         ).firstMatch(body);
         expect(match, isNotNull, reason: 'no `<=` bound on $field');
         return int.parse(match!.group(1)!);
@@ -131,14 +135,33 @@ void main() {
         final b = body('_isValidLineChoices');
         expect(capOf(b, 'lines'), kMaxChoosableLines);
         // Rules cannot loop, so every index the cap admits needs its own check.
-        final checked = RegExp(
-          r"_choiceLineOk\(choices\.get\('lines',\s*\[\]\),\s*(\d+)\)",
-        ).allMatches(b).map((m) => int.parse(m.group(1)!)).toSet();
+        expect(b, contains("_choiceLinesOk(choices.get('lines', []))"));
+        final checked = RegExp(r'_choiceLineOk\(lines,\s*(\d+)\)')
+            .allMatches(body('_choiceLinesOk'))
+            .map((m) => int.parse(m.group(1)!))
+            .toSet();
         expect(
           checked,
           {for (var i = 0; i < kMaxChoosableLines; i++) i},
           reason: 'a line index the count cap admits is never checked',
         );
+      });
+
+      test('household answers on a tag result', () {
+        final cap = RegExp(
+          r'household\.answers\.size\(\)\s*<=\s*(\d+)',
+        ).firstMatch(body('_isValidHouseholdTags'));
+        expect(cap, isNotNull, reason: 'no `<=` bound on answers');
+        expect(int.parse(cap!.group(1)!), kMaxHouseholdAnswers);
+      });
+
+      test('household ingredient meanings', () {
+        final from = rules.indexOf('function ingredientMeaningWriteValid');
+        expect(from, isNot(-1));
+        final cap = RegExp(
+          r'after\.size\(\)\s*<=\s*(\d+)',
+        ).firstMatch(rules.substring(from));
+        expect(int.parse(cap!.group(1)!), IngredientMeanings.maxEntries);
       });
 
       test('alternatives', () {

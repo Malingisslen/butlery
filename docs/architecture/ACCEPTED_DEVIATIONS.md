@@ -9281,6 +9281,67 @@ SUPERSEDES "default taken, awaiting Malin" in the BUT-2649 entry of 2026-12-22 a
 - **Sharing again keeps an editor (BUT-2649).** Card "Ska en vän som får ändra ett recept behålla det när du delar om det?", answer "Ja, som i dag".
 - **Friends' copies stay out of the owner's export (BUT-2651).** Card "Ska vännernas kopior av dina delade recept vara med i din dataexport?", answer "Nej, bara originalet".
 
+## BUT-2660 — the group's number counts a person once (2026-12-24)
+
+Asked by the coordinator, not a new Malin decision. Her "Bara antalet" (2026-12-23) stands: the owner sees a number, never whom the group reached.
+
+- A yes takes the person off the group's number, since they are then shown by name. A no never changes it, and sending to the group again adds nobody whose invitation through it is still on file.
+- A block replaces a group's waiting invitation with a trace neither person can read. It holds no `toUserId`, names or recipe content. After an unblock, a group round skips the person until the old invitation would have expired (at most 7 days), so that "1 sent" with an unchanged number cannot tell the owner that someone had blocked them.
+- Left as it is: someone waiting through a group whom the owner also picks by name stays in the number after their yes. Removing them would show the owner whom the group reached.
+- If the blocked person erases their account, the trace stays until the owner's account is erased. It holds no uid of theirs; its document id is a hash built partly from it.
+- Deleting the recipe or taking the group back does not remove the trace.
+- When someone's expired invitation is renewed through another group, one number goes down and the other up, which the owner can see.
+
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.10" in the BUT-2483 entry of 2026-12-22: the household says what an unknown ingredient is (BUT-2483 PR 1, 2026-12-24)
+
+Malin approved the plan (`tasks/but-2483-b-plan.md`) on 2026-12-24. No screen uses it yet.
+
+- **Version.** `kTagGeneratorVersion` is 2.4.12.
+- **What is stored.** `households/{hid}.ingredientMeanings`, an ingredient line's key to an id in `ingredients`, at most
+  300. One write changes one key, named in `ingredientMeaningKey`; the id must be a live registry row.
+- **Who writes.** Every adult member, `view` included, since all adults in a household are equal and a member who joins
+  gets `view`. A teen, a guest and an account without a readable birth year or `isMinor: false` are refused. The admin's
+  ordinary household update is refused the fields, so there is one way in.
+- **No author.** Neither who gave an answer nor when each was given is stored, as for the nutrition food choices
+  (BUT-643). The last writer wins. An answer stays after the member who gave it leaves or erases their account, until
+  someone changes it or the household is deleted. The Art. 15 export gives the whole map to a member of the household.
+- **Two readings.** The recipe's ordinary `tagResult` keeps the line unknown, with coverage and unknown names as before,
+  and gains what the chosen ingredient contains. That CONTAINS is for everyone who reads the recipe. What becomes free
+  is in `tagResult.household` only.
+- **When the second reading counts.** Over an UNKNOWN, never over a CONTAINS; while the reader's own household gives every
+  one of the answers it rests on, with the same ingredient and the same properties; with every name in the recipe known;
+  and not on tags that need redoing or with a baked-in part missing. Corrections by people stand as before. A shared
+  text is written without it.
+- **Lines without an answer.** A line that gives several parts, a choice, a run-together row, a line with a comma, a
+  parenthesis, "+" or "/", one with a function word in its name (`HouseholdMeaningKey`: "och", "eller", "med", "i",
+  "för", "istället", "respektive", "with"), since the text then says more than one food's name, a line that says vegan,
+  plant-based, optional or free of something, one whose key would lose letters or pass 60 characters, and any line the
+  registry knows. Compounds the lookup reads as two foods
+  ("kexchoklad" as "kex" and the whole word) are among them. The cost is a line the household cannot explain.
+- **Never free by an answer.** A food made of several others (`CompositeFood`): dishes, sauces, mixtures, spice mixes,
+  stock, breaded, filled and marinated food, in any inflection ("räksalladen", "skagenröror"). It gains what the
+  ingredient contains and stays unknown. Read from the line's key alone, so two lines under one key are always treated
+  alike. A line that names a registry food neither the lookup nor the answer holds ("nötter mandel cashew") stays
+  unknown too, and so does what an ingredient in `kPackageCheckIngredients` may carry by brand. The cost is an unknown
+  sauce the household cannot settle. Not in the class: a dish known only by a proper name the list lacks, and bread,
+  sausage and cheese, which are bought as one food and have registry rows of their own.
+- **In no copy made for someone else.** The block is taken off the member, invited and sent copies on the server
+  (`member-recipe-copy.ts`), and off menu dishes, live recipes, suggestions and copies someone else saves in the app. The
+  public copy never held tags. The household recipe index (`recipe_household_index`) is one document per owner, and its
+  readers can be in two households, so its rows never hold the block: a dish there that rests on an answer reads as not
+  checked.
+- **Where it can be read.** In the recipe document. The owner reads it, and so does whoever a household week lets open
+  the whole recipe, who can be a member of another household of the owner's. It shows them which ingredient a line was
+  said to be. It counts for a reader only when their own household gives the same answers. The user's own backup file
+  keeps it under the same condition.
+- **Nothing stored rests on it.** A personal tag rule reads a diet without the household's answers, since the tag is
+  stored on the recipe and follows it to other people.
+- **Freshness.** The app listens to the user's own household documents while signed in, one read per household at start
+  and one per change. Another adult's change retags the user's own recipes at most a hundred times in a session, beside
+  the hundred for each answer the user saves and the scheduler's own hundred.
+- **Rules cost.** `_isValidLineChoices` was rewritten to spend less without checking less: with ten choice lines and the
+  household block, undoing a cook passed the 1000-expression limit (emulator test).
+
 ## BUT-2674 — the week remembers a food taken away, beside its seven wishes (2026-12-24, default taken, awaiting Malin)
 
 SUPERSEDES "at most seven" in the BUT-2628 entry of 2026-12-22 ("the week's wish lives on the phone that made the week"),

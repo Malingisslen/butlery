@@ -3,7 +3,8 @@
 /// klick smör". The parser reads one amount and one name, so the rest of the
 /// row would go unseen (BUT-2608).
 abstract final class MergedRow {
-  static const _units =
+  /// The unit words a row's amount may end in, as a regex group.
+  static const units =
       r'(?:kg|hg|g|gram|dl|cl|ml|l|liter|msk|tsk|krm|st|stycken|klick|klickar|'
       r'nypa|nypor|burk|burkar|paket|pkt|förp|påse|påsar|klyfta|klyftor|kruka|'
       r'krukor|knippe|näve|skiva|skivor|cups?|tbsp|tsp|tablespoons?|teaspoons?|'
@@ -16,7 +17,7 @@ abstract final class MergedRow {
       '$_digits(?:\\s+\\d/\\d|\\s*[½¼¾⅓⅔⅛])?(?:\\s*[–-]\\s*$_digits)?';
 
   /// "1 lök" and "1 gädda" are not a litre and a gram.
-  static const _unit = '$_units(?![a-zåäöéèü])';
+  static const _unit = '$units(?![a-zåäöéèü])';
 
   static final _amount = RegExp(
     '(?<![\\d½¼¾⅓⅔⅛.,/–-])$_number\\s*(?:$_unit)?',

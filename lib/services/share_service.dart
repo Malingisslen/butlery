@@ -7,7 +7,6 @@ import 'package:share_plus/share_plus.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
-import 'package:butlery/services/menu/menu_allergen_trust.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
 import 'package:butlery/core/base/base_service.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
@@ -50,6 +49,11 @@ class ShareService extends BaseService {
   static String get _minutesLabel => AppLocale.current.shareMinutesUnit;
   static const String _star = '★';
 
+  /// The text leaves the household, so what the household has answered about
+  /// its unknown ingredients stays out of it (BUT-2483).
+  static AllergenVerdict _outsiderVerdict(Recipe recipe, String key) =>
+      AllergenVerdict.forAllergen(recipe, key, forOutsiders: true);
+
   /// What a shared text says about allergens: the ones the recipe contains and,
   /// when any allergen is unsettled, that nobody has checked it. A text with no
   /// allergen line would read as "nothing to flag" to the person it reaches.
@@ -57,22 +61,18 @@ class ShareService extends BaseService {
     final keys = recipe.tagResult?.allergenStatus.keys ?? const <String>[];
     final contains = [
       for (final key in keys)
-        if (MenuAllergenTrust.effectiveAllergenStatus(recipe, key) ==
-            TriState.contains)
-          key,
+        if (_outsiderVerdict(recipe, key).effective == TriState.contains) key,
     ];
     // An allergen the tagger found but the owner marked ok is still said out
     // loud, so the text never reads cleaner than what the app itself found.
     final overridden = [
       for (final key in keys)
-        if (AllergenVerdict.forAllergen(recipe, key).overrideHidesContains) key,
+        if (_outsiderVerdict(recipe, key).overrideHidesContains) key,
     ];
     final unchecked =
         keys.isEmpty ||
         keys.any(
-          (key) =>
-              MenuAllergenTrust.effectiveAllergenStatus(recipe, key) ==
-              TriState.unknown,
+          (key) => _outsiderVerdict(recipe, key).effective == TriState.unknown,
         );
     final lines = [
       if (contains.isNotEmpty)

@@ -28,6 +28,7 @@ import 'package:butlery/viewmodels/recipe_form/ingredient_section_state.dart';
 import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
@@ -65,6 +66,7 @@ class _RowLookup implements IngredientLookupService {
   Future<IngredientLookupResult> lookupFromRaw(
     List<String> rawIngredients, {
     String? userId,
+    Map<String, IngredientData> meanings = const {},
   }) async => TaggingTestHelper.createLookup([
     for (final raw in rawIngredients)
       raw.contains('äggul')

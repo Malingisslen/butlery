@@ -128,6 +128,9 @@ Map<String, dynamic> ownCopyOfRecipeJson(
     ..['isPublic'] = false
     ..['createdAt'] = now
     ..['updatedAt'] = now;
+  if (foreign) {
+    core['tagResult'] = recipe.core.tagResult?.withoutHousehold().toJson();
+  }
   if (copyTitle != null) core['title'] = copyTitle(recipe.title);
   // Someone else's part keeps its heading and status, not the link to their
   // own recipe or its row copy (BUT-2519, as `RecipeFactory.newPersonalFrom`).

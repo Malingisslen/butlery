@@ -28,7 +28,7 @@ Domain models with serialization, factory methods, schema migration. Splitting f
 | File | Lines | Reason |
 |------|-------|--------|
 | `recipe_unified.dart` | 2023 | Core recipe model — serialization, factories, copyWith, type variants. Cohesive growth from family-rating fields; future option is to extract `recipe_unified_serialization.dart` if drift exceeds +25%. |
-| `tag_result.dart` | 947 | Auto-tagging result — serialization, schema migration, 20+ query helpers |
+| `tag_result.dart` | 1009 | Auto-tagging result — serialization, schema migration, 20+ query helpers |
 | `unified_shopping_list.dart` | 906 | Shopping list model — serialization, member permissions, sync status |
 | `conversation.dart` | 510 | Conversation model — serialization, participant and read-status tracking, plus the BUT-1838 history cut-off the list row and search filter both go through. Sat at exactly 500 until BUT-1854 (2026-09-11) made the cut-off's comparison shared with the Art. 15 export; that comparison was moved OUT to `history_cutoff.dart` rather than kept here, so what remains over the limit is the delegation and its import. Splitting further would separate `canReadMessageAt`, `historyQueryStartFor` and `joinedLaterAt` — three questions about one stamp that are only correct read together. |
 | `recipe_form_state.dart` | 1333 | Recipe form state — validation, field tracking, error handler extracted. Row refreshed 2026-08-14: recorded 802, measured 935 before BUT-1845 touched it (+133 pre-existing drift, not this change) and 989 after it added `mealTypeOptions`. Refreshed 2026-10-08: measured 1011 before BUT-2158 and 1021 after it added `importReviewRows`. Refreshed 2026-12-05: 1170 before BUT-2518 del 4 and 1218 after it moved baked-in parts to `EmbeddedPartFormState`. Refreshed 2026-12-09: 1251 before the källtext follow-ups and 1264 after they added `storedSourceText` and `forgetSourceText`. Refreshed 2026-12-21: 1362 before the save-blocker change and 1312 after it moved the save check to `recipe_save_blockers.dart`. Refreshed 2026-12-21: 1332 measured with `wc -l` after the text check also covers a recipe shared with someone else. |
@@ -88,7 +88,7 @@ Already modular services or well-organized modules within service facades. Furth
 
 | File | Lines | Reason |
 |------|-------|--------|
-| `ingredient_lookup_service.dart` (`lib/services/tagging/`) | 550 | One lookup pipeline over one LRU cache; the judging of a match is already split out (`certified_lookup.dart`, `match_certainty.dart`, `rival_name.dart`, `free_of_claim.dart`). 493 before BUT-2608. 2026-12-22 |
+| `ingredient_lookup_service.dart` (`lib/services/tagging/`) | 555 | One lookup pipeline over one LRU cache; the judging of a match is already split out (`certified_lookup.dart`, `match_certainty.dart`, `rival_name.dart`, `free_of_claim.dart`). 493 before BUT-2608. 2026-12-22 |
 | `personal_recipe_module.dart` | 1,063 | Recipe CRUD + tagging + sync — methods deeply coupled via shared state |
 | `unified_recipe_service.dart` | 1227 | Service facade coordinating 4 modules. Refreshed 2026-12-09: 1194 before the källtext follow-ups and 1212 after they added `deleteSourceText` and the read event. |
 | `import_manager.dart` | 1287 | Import pipeline orchestrator — multi-format, multi-tier |
@@ -135,7 +135,7 @@ Already modular services or well-organized modules within service facades. Furth
 | `personal_tag_crud_service.dart` | 750 | CRUD service extracted from PersonalTagService to keep each service under 500 lines | <!-- claim-lint:ok the 500 is the file-size limit, not a repo count; only the Lines figure was recounted -->
 | `universal_share_dialog_viewmodel.dart` | 566 | Dialog VM for multi-content sharing (recipes, menus, lists); single dialog scope |
 | `recipe_detail_viewmodel.dart` | 677 | Detail VM with explicit "does not handle" SRP doc comment; analytics+display only |
-| `tag_generator.dart` | 556 | Orchestrator for the five tagging phases, which already live in their own files under `phases/`. Resolves config once per run and invokes the phases in order with a per-phase failure fallback; `TagResult` is constructed at the end of a run, not accumulated across phases |
+| `tag_generator.dart` | 623 | Orchestrator for the five tagging phases, which already live in their own files under `phases/`. Resolves config once per run and invokes the phases in order with a per-phase failure fallback; `TagResult` is constructed at the end of a run, not accumulated across phases |
 | `feature_flag_service.dart` | 563 | Remote Config wrapper holding `FeatureFlagService` and the `FeatureFlags` constant roster: per-flag defaults, typed accessors, a rollout hash, per-session analytics dedup and a real-time config listener |
 | `schema_org_tier.dart` | 593 | Tier 1 of the parsing ladder — normalises the JSON-LD and Microdata output of `recipe_scraper.dart` into one contract; the two formats share every normaliser below them, with no format branch in the file |
 | `optimized_image_loader.dart` | 531 | A widget (`OptimizedImageLoader`) plus its ~280-line State, with `ImageOptimizationParams`, `ImageMemoryCacheManager` and `ImageLoadCacheRecorder` helpers and one extension. The State is over half the file and is the split candidate if this is ever revisited |

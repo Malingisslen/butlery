@@ -16,6 +16,7 @@ import { EndSeatDeps, LastVersion, defaultEndSeatDeps, endSeat } from "./end-inv
 import { Data, buildInvitedCore, isData } from "./invited-recipe-copy";
 import {
   RECIPE_INVITATION,
+  blockedTrace,
   copyRef,
   invitationRefs,
   seatedIds,
@@ -148,6 +149,8 @@ export interface PendingFilter {
   groupId?: string;
   /** Only invitations to a person picked by name. */
   namedOnly?: boolean;
+  /** One has blocked the other: a group's row leaves a [blockedTrace]. */
+  blocked?: boolean;
 }
 
 /**
@@ -182,7 +185,11 @@ export async function deletePendingInvitations(
       if (sentAt instanceof Timestamp && seen instanceof Timestamp && !sentAt.isEqual(seen)) {
         return false;
       }
-      tx.delete(row.ref);
+      if (filter.blocked === true && typeof now.get("viaGroupId") === "string") {
+        tx.set(row.ref, blockedTrace(now.data() as Data));
+      } else {
+        tx.delete(row.ref);
+      }
       return true;
     });
     if (gone) deleted++;

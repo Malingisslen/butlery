@@ -10,6 +10,7 @@ import 'package:butlery/core/di/modules/tagging_module.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/services/parsing/ingredient_registry_service.dart';
+import 'package:butlery/services/tagging/household_meaning_service.dart';
 import 'package:butlery/services/tagging/tagging_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 
@@ -119,6 +120,8 @@ class ContentStage implements BootstrapStage {
           // Update the recipe with new tags
           await recipeService.personal.updateRecipe(recipe);
         },
+        answerCheck:
+            ServiceLocator.tryGet<HouseholdMeaningService>()?.answerCheck,
       );
 
       // Schedule initial retagging check (runs after 30 second delay)

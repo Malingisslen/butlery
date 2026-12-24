@@ -5,6 +5,7 @@ import 'package:butlery/models/tagging/firebase_tag_config.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
+import 'package:butlery/services/tagging/household_statuses.dart';
 import 'package:butlery/services/tagging/tag_config_service.dart';
 import 'package:butlery/services/tagging/phases/tag_phase1_base.dart';
 import 'package:butlery/services/tagging/phases/tag_phase2_derived.dart';
@@ -66,7 +67,9 @@ typedef ConfigBackedPhases = ({
 /// decides prove less free (BUT-2483).
 /// 2.4.11: a spice never counts as premium, and risotto, lasagne, pytt and
 /// biff are dish types (BUT-2559, BUT-2528).
-const String kTagGeneratorVersion = '2.4.11';
+/// 2.4.12: what the household says an unknown ingredient is adds what it
+/// contains, and gives the household a reading of its own (BUT-2483).
+const String kTagGeneratorVersion = '2.4.12';
 
 /// Orchestrates the 5-phase tag generation process.
 ///
@@ -247,6 +250,7 @@ class TagGenerator {
     Phase5ResultPartial? phase5PartialResult,
     required bool isPartial,
     required int? configVersion,
+    TagPhase1Base? phase1,
   }) {
     final allTags = <String>{
       ...phase1Result.tags,
@@ -285,6 +289,11 @@ class TagGenerator {
       // revision. Threading the run's own version avoids that mid-run swap.
       configRevision: configVersion,
       lineChoices: phase1Result.lineChoices,
+      household: HouseholdStatuses.read(
+        ingredients.household,
+        recipe,
+        phase1 ?? _phase1,
+      ),
       decisions: phase1Result.decisions.isNotEmpty
           ? phase1Result.decisions
           : null,
@@ -515,6 +524,11 @@ class TagGenerator {
       // BUT-1482: stamp the config revision resolved once for this run.
       configRevision: cfgPhases.configVersion,
       lineChoices: phase1Result.lineChoices,
+      household: HouseholdStatuses.read(
+        ingredients.household,
+        recipe,
+        cfgPhases.phase1,
+      ),
       // H3: Include decision logs from Phase 1
       decisions: phase1Result.decisions.isNotEmpty
           ? phase1Result.decisions

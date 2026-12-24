@@ -13,6 +13,7 @@ import 'package:get_it/get_it.dart';
 
 import 'package:butlery/core/di/interfaces/di_module.dart';
 import 'package:butlery/core/di/interfaces/service_health.dart';
+import 'package:butlery/core/di/home_household_from_locator.dart';
 import 'package:butlery/core/di/modules/core_module.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 
@@ -22,9 +23,12 @@ import 'package:butlery/services/storage_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/upload/image_upload_service.dart';
 import 'package:butlery/services/permission_service.dart';
+import 'package:butlery/repositories/interfaces/household_meaning_repository.dart';
+import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/repositories/interfaces/invited_recipe_repository.dart';
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
 import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
+import 'package:butlery/repositories/firebase/firebase_household_meaning_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_ingredient_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_user_ingredient_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_personal_tag_repository.dart';
@@ -45,6 +49,7 @@ import 'package:butlery/services/tagging/personal_tag_service.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/tagging/tag_config_service.dart';
 import 'package:butlery/services/tagging/allergen_confirmation_service.dart';
+import 'package:butlery/services/tagging/household_meaning_service.dart';
 import 'package:butlery/services/tagging/tag_editing_service.dart';
 import 'package:butlery/services/tagging/tag_resolution_service.dart';
 import 'package:butlery/services/tagging/tagging_events_tracker.dart';
@@ -93,6 +98,8 @@ class TaggingModule implements DIModule {
     TagOverridesLogRepository,
     AllergenConfirmationRepository,
     AllergenConfirmationService,
+    HouseholdMeaningRepository,
+    HouseholdMeaningService,
   ];
 
   @override
@@ -136,6 +143,10 @@ class TaggingModule implements DIModule {
         featureFlags: container.isRegistered<FeatureFlagService>()
             ? container<FeatureFlagService>()
             : null,
+        householdMeanings: () async =>
+            await ServiceLocator.tryGet<HouseholdMeaningService>()
+                ?.meaningsForTagging() ??
+            const {},
       ),
     );
 
@@ -254,6 +265,36 @@ class TaggingModule implements DIModule {
         dispose: (service) => service.dispose(),
       );
 
+      container.registerLazySingleton<HouseholdMeaningRepository>(
+        () => FirebaseHouseholdMeaningRepository(
+          firestore: container<FirestoreRepository>().firestore,
+          authRepository: container<AuthRepository>(),
+        ),
+      );
+      // Follows the account rather than living in its scope, so the answers
+      // are dropped at sign-out before the next account reads a recipe.
+      container.registerLazySingleton<HouseholdMeaningService>(
+        () => HouseholdMeaningService(
+          repository: container<HouseholdMeaningRepository>(),
+          ingredients: container<IngredientRepository>(),
+          homeHouseholdFor: homeHouseholdFromProfile(container),
+          ensureHousehold: (userId) async =>
+              (await container<HouseholdRepository>().ensureForUser(userId)).id,
+          currentUserId: () => container<AuthRepository>().currentUserId,
+          accountChanges: container<AuthRepository>().authStateChanges().map(
+            (user) => user?.uid,
+          ),
+          lookup: ServiceLocator.tryGet<IngredientLookupService>,
+          tagging: ServiceLocator.tryGet<TaggingService>,
+          ownRecipes: () =>
+              ServiceLocator.tryGet<UnifiedRecipeService>()?.personalRecipes ??
+              const [],
+          saveRecipe: (recipe) =>
+              container<UnifiedRecipeService>().personal.updateRecipe(recipe),
+        ),
+        dispose: (service) => service.dispose(),
+      );
+
       // Tag editing service for user-driven tag overrides
       container.registerLazySingleton<TagEditingService>(
         () => TagEditingService(
@@ -285,6 +326,7 @@ class TaggingModule implements DIModule {
       // Before anything that can fail below: until it runs, the user's own
       // "free from" corrections do not count either (BUT-2607).
       await container<AllergenConfirmationService>().initialize();
+      await container<HouseholdMeaningService>().initialize();
 
       // Initialize TagConfigService first (loads tag configs from Firebase)
       final tagConfigService = container<TagConfigService>();
