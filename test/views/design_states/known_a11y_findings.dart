@@ -52,7 +52,11 @@ const Map<String, String> knownA11yFindingsWindowsOnly = {};
 ///
 /// start: the "Integritetspolicy" link measures under its floor on Linux
 /// (PR #661); Malin accepted it 2026-10-10.
+///
+/// import-av-recept: the row "Från fil" in the import box (BUT-2484); Malin
+/// accepted it 2026-12-24.
 const Map<String, String> acceptedA11yFindingsLinuxOnly = {
+  'import-av-recept::DEFAULT::light::360::1.0::TEXT_CONTRAST': 'BUT-2196',
   'veckomeny::DEFAULT::dark::360::1.0::TEXT_CONTRAST': 'BUT-2196',
   'chatt::DEFAULT::light::360::1.0::TEXT_CONTRAST': 'BUT-2196',
   'chatt::DEFAULT::dark::360::1.0::TEXT_CONTRAST': 'BUT-2196',
@@ -91,4 +95,4 @@ const int knownA11yFindingsCeiling = 0;
 
 /// The most entries the three accepted lists may hold together. Lower it when
 /// an entry goes; an accepted failure is never added without Malin's decision.
-const int acceptedA11yFindingsCeiling = 10;
+const int acceptedA11yFindingsCeiling = 11;
