@@ -1,21 +1,8 @@
-/// BUT-1819: what the two source-URL TAP HANDLERS do when a link will not open.
-///
-/// The plan named the first explicitly — "`handleSourceUrlClick` testas, inte
-/// bara hjälparen" — because a unit test of `openExternalLink` proves nothing
-/// about a wrapper that has to decide what to do with a `false`. `launchSourceUrl`
-/// joined it after review: it is the row's own handler, and it used to swallow
-/// every failure.
-///
-/// No test here opens a real browser. The
-/// message assertions are on WHICH string, so the refuse-the-scheme branch
-/// stays distinguishable from the cannot-parse-it branch.
-///
-/// The overflow-menu entry is a third site and is NOT covered here — see the
-/// note at the end of the file for why.
+/// BUT-1819: what the source URL's own tap handler does when a link will not
+/// open. No test here opens a real browser.
 library;
 
 import 'package:butlery/l10n/app_localizations.dart';
-import 'package:butlery/views/recipe_detail/recipe_detail_actions.dart';
 import 'package:butlery/widgets/recipe/recipe_source_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -56,21 +43,6 @@ class _RefusingUrlLauncher extends UrlLauncherPlatform
   Future<bool> launchUrl(String url, LaunchOptions options) async => false;
 }
 
-/// Accepts every link and records how it was asked to open it.
-class _RecordingUrlLauncher extends UrlLauncherPlatform
-    with MockPlatformInterfaceMixin {
-  final launches = <(String, PreferredLaunchMode)>[];
-
-  @override
-  LinkDelegate? get linkDelegate => null;
-
-  @override
-  Future<bool> launchUrl(String url, LaunchOptions options) async {
-    launches.add((url, options.mode));
-    return true;
-  }
-}
-
 void main() {
   setUpAll(() async {
     await BaseUnitTest.setupUnit();
@@ -98,92 +70,6 @@ void main() {
       ),
     );
   }
-
-  group('handleSourceUrlClick', () {
-    testWidgets('a javascript: source shows an error instead of opening', (
-      tester,
-    ) async {
-      // The wrapper's whole job on a refusal. Before BUT-1819 it called
-      // `launchUrl` directly with no scheme check at all.
-      final actions = RecipeDetailActions();
-
-      await pumpTapper(
-        tester,
-        (context) =>
-            actions.handleSourceUrlClick(context, 'javascript:alert(1)'),
-      );
-      await tester.tap(find.text('tap'));
-      await tester.pump();
-
-      expect(find.byType(SnackBar), findsOneWidget);
-      // The REFUSAL message, not the malformed-input one — the string parses
-      // fine, it is the scheme that is rejected, and telling those apart is the
-      // difference between the guard working and `Uri.parse` throwing.
-      //
-      // WHY THIS CAN FAIL AT ALL: no url_launcher channel is bound in unit
-      // tests. With the guard present, `openExternalLink` returns false before
-      // reaching the plugin. Remove it and `launchUrl` reaches the unstubbed
-      // method channel and throws `MissingPluginException` — which is not a
-      // `PlatformException`, so it escapes the helper's catch and the handler's
-      // own catch turns it into the OTHER message — so the mutant dies on this line. A future shared `setUp`
-      // that mocks the channel changes this, but only in one direction: a mock
-      // answering FALSE blinds this assertion (both paths then produce
-      // `errorCouldNotOpenLink`), while a permissive one reddens the
-      // `findsOneWidget` above instead, because the mutant would open the URL
-      // and show no snackbar at all.
-      final l10n = await AppLocalizations.delegate.load(const Locale('sv'));
-      expect(find.text(l10n.errorCouldNotOpenLink), findsOneWidget);
-    });
-
-    testWidgets('a provenance sentence shows the invalid-link message', (
-      tester,
-    ) async {
-      // `Uri.parse` THROWS on this one — not because of the colon, but because
-      // a SPACE precedes it, which is an illegal scheme character. A colon with
-      // a legal prefix parses fine and dies on the scheme line instead. So
-      // it takes the catch branch rather than the refusal branch. Both end in a
-      // message; asserting which proves the two paths are still distinct.
-      final actions = RecipeDetailActions();
-
-      await pumpTapper(
-        tester,
-        (context) =>
-            actions.handleSourceUrlClick(context, 'Kopierat från: Pannkakor'),
-      );
-      await tester.tap(find.text('tap'));
-      await tester.pump();
-
-      final l10n = await AppLocalizations.delegate.load(const Locale('sv'));
-      expect(find.text(l10n.errorInvalidLink), findsOneWidget);
-    });
-
-    testWidgets('a source opens in the in-app browser', (tester) async {
-      // BUT-2603: "Visa källa" keeps the user in the app, like the source link.
-      final original = UrlLauncherPlatform.instance;
-      final launcher = _RecordingUrlLauncher();
-      UrlLauncherPlatform.instance = launcher;
-      addTearDown(() => UrlLauncherPlatform.instance = original);
-      final actions = RecipeDetailActions();
-
-      await pumpTapper(
-        tester,
-        (context) => actions.handleSourceUrlClick(
-          context,
-          'https://ica.se/recept/pannkakor',
-        ),
-      );
-      await tester.tap(find.text('tap'));
-      await tester.pump();
-
-      expect(launcher.launches, [
-        (
-          'https://ica.se/recept/pannkakor',
-          PreferredLaunchMode.inAppBrowserView,
-        ),
-      ]);
-      expect(find.byType(SnackBar), findsNothing);
-    });
-  });
 
   group('launchSourceUrl', () {
     testWidgets('a refused link says so instead of doing nothing', (
@@ -261,11 +147,4 @@ void main() {
       expect(find.byType(SnackBar), findsNothing);
     });
   });
-
-  // The overflow-menu entry is NOT pinned here, and deliberately not by a
-  // duplicate. `recipe_detail_view.dart:690` gates its `PopupMenuItem` on the
-  // same `isSafeExternalUrl`, but asserting the predicate again would only
-  // restate `external_link_test.dart` under a name that promises a rendered
-  // outcome. A real test of that entry costs the whole detail-view DI stack;
-  // saying so is more honest than a green test that cannot observe the wiring.
 }

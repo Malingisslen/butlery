@@ -1611,21 +1611,156 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeUpdateTags => 'Uppdatera taggar';
 
   @override
-  String get recipeViewSource => 'Visa källa';
+  String get recipeCompareMenu => 'Jämför med originalet';
 
   @override
-  String get recipeViewCapturedSource => 'Visa källtext';
+  String get recipeCompareTabMine => 'Mitt recept';
 
   @override
-  String get recipeSourceSheetTitle => 'Källtext';
+  String get recipeCompareTabRecipe => 'Receptet';
+
+  @override
+  String get recipeCompareTabOriginal => 'Originalet';
+
+  @override
+  String get recipeCompareOpenInBrowser => 'Öppna i webbläsaren';
+
+  @override
+  String get recipeCompareShowDifferences => 'Visa skillnader';
+
+  @override
+  String get recipeCompareRereading => 'Läser originalet …';
+
+  @override
+  String get recipeCompareLoadingPage => 'Hämtar originalet …';
+
+  @override
+  String get recipeCompareLoadingText => 'Hämtar den sparade texten …';
+
+  @override
+  String get recipeComparePageGone =>
+      'Sidan går inte att visa just nu. Det här är texten som sparades när receptet importerades.';
+
+  @override
+  String get recipeComparePageGoneNoText => 'Sidan går inte att visa just nu.';
+
+  @override
+  String get recipeCompareNotShownHere =>
+      'Originalet visas inte i Butlery. Öppna det i webbläsaren.';
+
+  @override
+  String get recipeCompareRereadFailed => 'Originalet gick inte att läsa.';
+
+  @override
+  String get recipeCompareUnchanged => 'Ditt recept är oförändrat.';
+
+  @override
+  String get recipeCompareNoDifferences => 'Inget skiljer sig från originalet.';
+
+  @override
+  String get recipeDiffTitle => 'Skillnader mot originalet';
+
+  @override
+  String recipeDiffIntro(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count skillnader',
+      one: '1 skillnad',
+    );
+    return '$_temp0. Välj det du vill hämta.';
+  }
+
+  @override
+  String get recipeDiffInOriginal => 'Finns i originalet';
+
+  @override
+  String recipeDiffOriginal(String text) {
+    return 'Originalet: $text';
+  }
+
+  @override
+  String get recipeDiffSwap => 'Byt';
+
+  @override
+  String get recipeDiffWillBeSwapped => 'Byts mot originalets';
+
+  @override
+  String get recipeDiffAbout => 'Om receptet';
+
+  @override
+  String a11yRecipeDiffSwap(String mine, String original) {
+    return 'Byt $mine mot $original';
+  }
+
+  @override
+  String a11yRecipeDiffAdd(String row) {
+    return 'Lägg till $row';
+  }
+
+  @override
+  String a11yRecipeDiffUndo(String row) {
+    return 'Ångra valet av $row';
+  }
+
+  @override
+  String get recipeDiffWillBeAdded => 'Läggs till';
+
+  @override
+  String get recipeDiffUpdate => 'Uppdatera';
+
+  @override
+  String get recipeDiffChangedMeanwhile =>
+      'Receptet har ändrats under tiden. Skillnaderna är uträknade på nytt.';
+
+  @override
+  String get recipeDiffSaveFailed => 'Receptet kunde inte uppdateras.';
+
+  @override
+  String get recipeDiffSaved => 'Receptet är uppdaterat';
+
+  @override
+  String get recipeDiffUndoFailed => 'Det gick inte att ångra.';
+
+  @override
+  String get recipeDiffUndoPreserved =>
+      'Receptet har ändrats sedan dess eller kunde inte sparas.';
+
+  @override
+  String recipeDiffTitleRow(String title) {
+    return 'Titel: $title';
+  }
+
+  @override
+  String recipeDiffDescriptionRow(String text) {
+    return 'Beskrivning: $text';
+  }
+
+  @override
+  String recipeDiffUpdateRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Uppdatera $count rader',
+      one: 'Uppdatera 1 rad',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String a11yRecipeSourceCompare(String site) {
+    return 'Receptet är hämtat från $site. Jämför med originalet';
+  }
+
+  @override
+  String a11yRecipeSourceCompareWithAuthor(String site, String author) {
+    return 'Receptet är hämtat från $site, av $author. Jämför med originalet';
+  }
 
   @override
   String recipeSourceCapturedAt(String time) {
     return 'Sparad $time';
   }
-
-  @override
-  String get recipeSourceTypeUrl => 'Käll-URL';
 
   @override
   String get recipeSourceTypeYoutube => 'YouTube-transkript';
@@ -1644,34 +1779,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get recipeSourceTypeVoiceDictation => 'Intalat recept';
-
-  @override
-  String get recipeSourceReextract => 'Återhämta från källa';
-
-  @override
-  String get recipeSourceReextractConfirmTitle => 'Återhämta receptet?';
-
-  @override
-  String get recipeSourceReextractConfirmMessage =>
-      'Det här skriver över receptets nuvarande innehåll med en ny extrahering från källan. Det går inte att ångra.';
-
-  @override
-  String get recipeSourceReextractConfirmAction => 'Återhämta';
-
-  @override
-  String get recipeSourceReextractInProgress => 'Återhämtar från källan …';
-
-  @override
-  String get recipeSourceReextractSuccess =>
-      'Receptet återhämtades från källan';
-
-  @override
-  String get recipeSourceReextractFailed =>
-      'Kunde inte återhämta från källan. Receptet är oförändrat.';
-
-  @override
-  String get recipeSourceStaleBanner =>
-      'Källan sparades för länge sedan – en ny extrahering kan skilja sig från originalet.';
 
   @override
   String get recipeShareWithFriends => 'Dela med vänner';

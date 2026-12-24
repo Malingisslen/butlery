@@ -138,6 +138,10 @@ const Map<String, (Color, Color)> _expected = {
     AppColors.surfaceTintWarning,
     AppColorsDark.surfaceTintWarning,
   ),
+  'surfaceTintAccent': (
+    AppColors.surfaceTintAccent,
+    AppColorsDark.surfaceTintAccent,
+  ),
   'surfaceTintDanger': (
     AppColors.surfaceTintDanger,
     AppColorsDark.surfaceTintDanger,
@@ -202,6 +206,7 @@ final Map<String, Color Function(ModeColors)> _mode = {
   'onActionDanger': (ModeColors c) => c.onActionDanger,
   'overlayPaperCard': (ModeColors c) => c.overlayPaperCard,
   'surfaceTintWarning': (ModeColors c) => c.surfaceTintWarning,
+  'surfaceTintAccent': (ModeColors c) => c.surfaceTintAccent,
   'surfaceTintDanger': (ModeColors c) => c.surfaceTintDanger,
   'surfaceTintSuccess': (ModeColors c) => c.surfaceTintSuccess,
 };
@@ -212,7 +217,7 @@ void main() {
         .allMatches(File('lib/theme/app_mode_colors.dart').readAsStringSync())
         .map((m) => m.group(1)!)
         .toSet();
-    expect(modeGetters, hasLength(55));
+    expect(modeGetters, hasLength(56));
     expect(_expected.keys.toSet(), modeGetters);
     expect(_mode.keys.toSet(), modeGetters);
   });

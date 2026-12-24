@@ -2510,35 +2510,233 @@ abstract class AppLocalizations {
   /// **'Uppdatera taggar'**
   String get recipeUpdateTags;
 
-  /// No description provided for @recipeViewSource.
+  /// No description provided for @recipeCompareMenu.
   ///
   /// In sv, this message translates to:
-  /// **'Visa källa'**
-  String get recipeViewSource;
+  /// **'Jämför med originalet'**
+  String get recipeCompareMenu;
 
-  /// No description provided for @recipeViewCapturedSource.
+  /// No description provided for @recipeCompareTabMine.
   ///
   /// In sv, this message translates to:
-  /// **'Visa källtext'**
-  String get recipeViewCapturedSource;
+  /// **'Mitt recept'**
+  String get recipeCompareTabMine;
 
-  /// No description provided for @recipeSourceSheetTitle.
+  /// No description provided for @recipeCompareTabRecipe.
   ///
   /// In sv, this message translates to:
-  /// **'Källtext'**
-  String get recipeSourceSheetTitle;
+  /// **'Receptet'**
+  String get recipeCompareTabRecipe;
+
+  /// No description provided for @recipeCompareTabOriginal.
+  ///
+  /// In sv, this message translates to:
+  /// **'Originalet'**
+  String get recipeCompareTabOriginal;
+
+  /// No description provided for @recipeCompareOpenInBrowser.
+  ///
+  /// In sv, this message translates to:
+  /// **'Öppna i webbläsaren'**
+  String get recipeCompareOpenInBrowser;
+
+  /// No description provided for @recipeCompareShowDifferences.
+  ///
+  /// In sv, this message translates to:
+  /// **'Visa skillnader'**
+  String get recipeCompareShowDifferences;
+
+  /// No description provided for @recipeCompareRereading.
+  ///
+  /// In sv, this message translates to:
+  /// **'Läser originalet …'**
+  String get recipeCompareRereading;
+
+  /// No description provided for @recipeCompareLoadingPage.
+  ///
+  /// In sv, this message translates to:
+  /// **'Hämtar originalet …'**
+  String get recipeCompareLoadingPage;
+
+  /// No description provided for @recipeCompareLoadingText.
+  ///
+  /// In sv, this message translates to:
+  /// **'Hämtar den sparade texten …'**
+  String get recipeCompareLoadingText;
+
+  /// No description provided for @recipeComparePageGone.
+  ///
+  /// In sv, this message translates to:
+  /// **'Sidan går inte att visa just nu. Det här är texten som sparades när receptet importerades.'**
+  String get recipeComparePageGone;
+
+  /// No description provided for @recipeComparePageGoneNoText.
+  ///
+  /// In sv, this message translates to:
+  /// **'Sidan går inte att visa just nu.'**
+  String get recipeComparePageGoneNoText;
+
+  /// No description provided for @recipeCompareNotShownHere.
+  ///
+  /// In sv, this message translates to:
+  /// **'Originalet visas inte i Butlery. Öppna det i webbläsaren.'**
+  String get recipeCompareNotShownHere;
+
+  /// No description provided for @recipeCompareRereadFailed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Originalet gick inte att läsa.'**
+  String get recipeCompareRereadFailed;
+
+  /// No description provided for @recipeCompareUnchanged.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ditt recept är oförändrat.'**
+  String get recipeCompareUnchanged;
+
+  /// No description provided for @recipeCompareNoDifferences.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inget skiljer sig från originalet.'**
+  String get recipeCompareNoDifferences;
+
+  /// No description provided for @recipeDiffTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skillnader mot originalet'**
+  String get recipeDiffTitle;
+
+  /// No description provided for @recipeDiffIntro.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 skillnad} other{{count} skillnader}}. Välj det du vill hämta.'**
+  String recipeDiffIntro(int count);
+
+  /// No description provided for @recipeDiffInOriginal.
+  ///
+  /// In sv, this message translates to:
+  /// **'Finns i originalet'**
+  String get recipeDiffInOriginal;
+
+  /// No description provided for @recipeDiffOriginal.
+  ///
+  /// In sv, this message translates to:
+  /// **'Originalet: {text}'**
+  String recipeDiffOriginal(String text);
+
+  /// No description provided for @recipeDiffSwap.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt'**
+  String get recipeDiffSwap;
+
+  /// No description provided for @recipeDiffWillBeSwapped.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byts mot originalets'**
+  String get recipeDiffWillBeSwapped;
+
+  /// No description provided for @recipeDiffAbout.
+  ///
+  /// In sv, this message translates to:
+  /// **'Om receptet'**
+  String get recipeDiffAbout;
+
+  /// No description provided for @a11yRecipeDiffSwap.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt {mine} mot {original}'**
+  String a11yRecipeDiffSwap(String mine, String original);
+
+  /// No description provided for @a11yRecipeDiffAdd.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till {row}'**
+  String a11yRecipeDiffAdd(String row);
+
+  /// No description provided for @a11yRecipeDiffUndo.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ångra valet av {row}'**
+  String a11yRecipeDiffUndo(String row);
+
+  /// No description provided for @recipeDiffWillBeAdded.
+  ///
+  /// In sv, this message translates to:
+  /// **'Läggs till'**
+  String get recipeDiffWillBeAdded;
+
+  /// No description provided for @recipeDiffUpdate.
+  ///
+  /// In sv, this message translates to:
+  /// **'Uppdatera'**
+  String get recipeDiffUpdate;
+
+  /// No description provided for @recipeDiffChangedMeanwhile.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet har ändrats under tiden. Skillnaderna är uträknade på nytt.'**
+  String get recipeDiffChangedMeanwhile;
+
+  /// No description provided for @recipeDiffSaveFailed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet kunde inte uppdateras.'**
+  String get recipeDiffSaveFailed;
+
+  /// No description provided for @recipeDiffSaved.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet är uppdaterat'**
+  String get recipeDiffSaved;
+
+  /// No description provided for @recipeDiffUndoFailed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att ångra.'**
+  String get recipeDiffUndoFailed;
+
+  /// No description provided for @recipeDiffUndoPreserved.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet har ändrats sedan dess eller kunde inte sparas.'**
+  String get recipeDiffUndoPreserved;
+
+  /// No description provided for @recipeDiffTitleRow.
+  ///
+  /// In sv, this message translates to:
+  /// **'Titel: {title}'**
+  String recipeDiffTitleRow(String title);
+
+  /// No description provided for @recipeDiffDescriptionRow.
+  ///
+  /// In sv, this message translates to:
+  /// **'Beskrivning: {text}'**
+  String recipeDiffDescriptionRow(String text);
+
+  /// No description provided for @recipeDiffUpdateRows.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{Uppdatera 1 rad} other{Uppdatera {count} rader}}'**
+  String recipeDiffUpdateRows(int count);
+
+  /// No description provided for @a11yRecipeSourceCompare.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet är hämtat från {site}. Jämför med originalet'**
+  String a11yRecipeSourceCompare(String site);
+
+  /// No description provided for @a11yRecipeSourceCompareWithAuthor.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet är hämtat från {site}, av {author}. Jämför med originalet'**
+  String a11yRecipeSourceCompareWithAuthor(String site, String author);
 
   /// No description provided for @recipeSourceCapturedAt.
   ///
   /// In sv, this message translates to:
   /// **'Sparad {time}'**
   String recipeSourceCapturedAt(String time);
-
-  /// No description provided for @recipeSourceTypeUrl.
-  ///
-  /// In sv, this message translates to:
-  /// **'Käll-URL'**
-  String get recipeSourceTypeUrl;
 
   /// No description provided for @recipeSourceTypeYoutube.
   ///
@@ -2575,54 +2773,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Intalat recept'**
   String get recipeSourceTypeVoiceDictation;
-
-  /// No description provided for @recipeSourceReextract.
-  ///
-  /// In sv, this message translates to:
-  /// **'Återhämta från källa'**
-  String get recipeSourceReextract;
-
-  /// No description provided for @recipeSourceReextractConfirmTitle.
-  ///
-  /// In sv, this message translates to:
-  /// **'Återhämta receptet?'**
-  String get recipeSourceReextractConfirmTitle;
-
-  /// No description provided for @recipeSourceReextractConfirmMessage.
-  ///
-  /// In sv, this message translates to:
-  /// **'Det här skriver över receptets nuvarande innehåll med en ny extrahering från källan. Det går inte att ångra.'**
-  String get recipeSourceReextractConfirmMessage;
-
-  /// No description provided for @recipeSourceReextractConfirmAction.
-  ///
-  /// In sv, this message translates to:
-  /// **'Återhämta'**
-  String get recipeSourceReextractConfirmAction;
-
-  /// No description provided for @recipeSourceReextractInProgress.
-  ///
-  /// In sv, this message translates to:
-  /// **'Återhämtar från källan …'**
-  String get recipeSourceReextractInProgress;
-
-  /// No description provided for @recipeSourceReextractSuccess.
-  ///
-  /// In sv, this message translates to:
-  /// **'Receptet återhämtades från källan'**
-  String get recipeSourceReextractSuccess;
-
-  /// No description provided for @recipeSourceReextractFailed.
-  ///
-  /// In sv, this message translates to:
-  /// **'Kunde inte återhämta från källan. Receptet är oförändrat.'**
-  String get recipeSourceReextractFailed;
-
-  /// No description provided for @recipeSourceStaleBanner.
-  ///
-  /// In sv, this message translates to:
-  /// **'Källan sparades för länge sedan – en ny extrahering kan skilja sig från originalet.'**
-  String get recipeSourceStaleBanner;
 
   /// No description provided for @recipeShareWithFriends.
   ///

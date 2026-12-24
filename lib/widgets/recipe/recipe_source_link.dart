@@ -1,6 +1,6 @@
 // lib/widgets/recipe/recipe_source_link.dart
 //
-// "Från ica.se" to the right of the recipe's facts: the way back to the page.
+// "Från ica.se" to the right of the recipe's facts: the way to the original.
 library;
 
 import 'package:flutter/material.dart';
@@ -9,11 +9,11 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/borrowed_image.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/butlery_tap_target.dart';
-import 'package:butlery/widgets/recipe/recipe_source_card.dart';
 
 class RecipeSourceLink extends StatelessWidget {
   const RecipeSourceLink({
     required this.sourceUrl,
+    required this.onTap,
     this.sourceAuthor,
     super.key,
   });
@@ -26,6 +26,9 @@ class RecipeSourceLink extends StatelessWidget {
   /// Read out with the site; the line itself names the site only (R-59).
   final String? sourceAuthor;
 
+  /// Opens the recipe beside its original.
+  final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -35,13 +38,9 @@ class RecipeSourceLink extends StatelessWidget {
       key: linkKey,
       tight: true,
       semanticLabel: author != null && author.isNotEmpty
-          ? context.l10n.a11yRecipeSourceCardWithAuthor(site, author)
-          : context.l10n.a11yRecipeSourceCard(site),
-      onTap: () => RecipeSourceCard.launchSourceUrl(
-        context,
-        sourceUrl,
-        inAppBrowser: true,
-      ),
+          ? context.l10n.a11yRecipeSourceCompareWithAuthor(site, author)
+          : context.l10n.a11yRecipeSourceCompare(site),
+      onTap: onTap,
       child: ExcludeSemantics(
         child: Text(
           context.l10n.recipeSourceFrom(site),

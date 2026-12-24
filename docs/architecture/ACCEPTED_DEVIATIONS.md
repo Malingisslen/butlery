@@ -9393,3 +9393,20 @@ when someone leaves or stops sharing.
   or changed diner profile starts no server run; the next calendar save takes those choices, as before.
 - **Cost.** Three queries per removal, and the household's weeks only when a key is gone. `onHouseholdWeekWritten` runs
   for each week changed.
+
+## BUT-2598 — the original's web page inside the app (2026-12-24)
+
+"Från {sajt}" opens the original's own page inside the app (`OriginalWebPage`). Only ordinary https sites with a name are
+opened (`OriginalPagePolicy`); social sites, local addresses and other apps are refused, and the browser keeps nothing.
+Four things are left as they are:
+
+- **The plugin's script bridge.** `flutter_inappwebview` puts its own object in every page and has no switch for it. The
+  app registers no handler, so a page that calls it gets no answer.
+- **The file chooser.** A page with an upload button can open the phone's chooser when the user taps it. The user picks
+  the file; the page cannot.
+- **What is not a page change.** Pictures, scripts and, on Android, POSTs do not pass the navigation check. Mixed content
+  is refused by the browser.
+- **An app killed with a page open.** Its cookies stay until the next original is opened, which empties the store first.
+  The privacy policy says so (section 3.3, version 1.74, text approved by Malin 2026-12-24).
+
+Default taken after the security review of the plan; none of it reaches the recipe or the account.

@@ -63,9 +63,7 @@ import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/embedded_part.dart';
-import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
-import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/tagging/allergen_confirmation_service.dart';
 import 'package:butlery/services/tagging/correction_trust.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
@@ -80,10 +78,6 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
-
-/// BUT-1205: result of [RecipeDetailViewModel.reextractFromSource] — the View
-/// maps this to a success/error snackbar without knowing the import internals.
-enum ReextractOutcome { success, failure }
 
 /// Comprehensive recipe detail ViewModel providing advanced recipe interaction and management for Flutter applications.
 /// Serves as the presentation layer coordinator for individual recipe operations, providing detailed display coordination,
@@ -100,11 +94,6 @@ class RecipeDetailViewModel extends BaseViewModel {
   /// because ServiceLocator may not have it in degraded modes (tests,
   /// cold-start race) — the post-cook analytics path degrades gracefully.
   final CookEventRepository? _cookEventRepository;
-
-  /// BUT-2279: re-extraction goes through the import pipeline's one way in,
-  /// so it takes the import quota and records an import event. Looked up only
-  /// when re-extracting, so building the screen needs no [ImportManager].
-  final ImportManager? _injectedImportManager;
 
   /// Current recipe data with real-time synchronization and state coordination.
   Recipe _recipe;
@@ -129,7 +118,6 @@ class RecipeDetailViewModel extends BaseViewModel {
     AnalyticsService? analyticsService,
     RecipeCookingService? cookingService,
     CookEventRepository? cookEventRepository,
-    ImportManager? importManager,
     bool logView = true,
     this.weekVariants,
   }) : _recipe = recipe,
@@ -140,8 +128,7 @@ class RecipeDetailViewModel extends BaseViewModel {
        _cookingService =
            cookingService ?? ServiceLocator.get<RecipeCookingService>(),
        _cookEventRepository =
-           cookEventRepository ?? ServiceLocator.tryGet<CookEventRepository>(),
-       _injectedImportManager = importManager {
+           cookEventRepository ?? ServiceLocator.tryGet<CookEventRepository>() {
     _recipeServiceSubscription = _recipeService.stateStream.listen(
       (_) => _onRecipeServiceUpdate(),
     );
@@ -669,78 +656,6 @@ class RecipeDetailViewModel extends BaseViewModel {
   void updateRecipe(Recipe updatedRecipe) {
     _recipe = updatedRecipe;
     notifyListeners();
-  }
-
-  /// BUT-1205: re-run the import pipeline on the stored source payload and
-  /// overwrite the recipe's parsed fields, persisting the result. This is
-  /// business logic (import, copyWith assembly,
-  /// persistence) — it lives here, not in the View, which only drives the
-  /// confirm dialog + feedback from the returned [ReextractOutcome].
-  ///
-  /// Identity is preserved: [Recipe.copyWith] never overwrites `id` /
-  /// `createdAt`, and the ORIGINAL [artefact] is re-passed so comments,
-  /// cook-snaps and history stay attached and the capture metadata survives.
-  /// On any failure (import error or persistence failure) the existing recipe
-  /// is left untouched.
-  Future<ReextractOutcome> reextractFromSource(SourceArtefact artefact) async {
-    ImportManagerResult result;
-    try {
-      result =
-          await (_injectedImportManager ?? ServiceLocator.get<ImportManager>())
-              .reimportFromArtefact(artefact, sourceUrl: _recipe.sourceUrl);
-    } catch (e) {
-      return ReextractOutcome.failure;
-    }
-
-    final extracted = result.recipe;
-    if (!result.isSuccess || extracted == null) {
-      return ReextractOutcome.failure;
-    }
-    // A pasted text the AI read is re-read by the rules alone, which found few
-    // or no ingredients in it then either.
-    final reread = extracted.ingredients.length;
-    if (reread <= ImportManager.fewIngredients &&
-        reread < _recipe.ingredients.length) {
-      return ReextractOutcome.failure;
-    }
-
-    // A source whose text and pictures may not be kept, as YouTube's, reads
-    // back without them. What is there now is the owner's own.
-    final description = extracted.description.trim().isEmpty
-        ? _recipe.description
-        : extracted.description;
-    final imageUrls = extracted.imageUrls.isEmpty
-        ? _recipe.imageUrls
-        : extracted.imageUrls;
-    // A post's text can name the ingredients only.
-    final keepSteps =
-        extracted.instructions.isEmpty && _recipe.instructions.isNotEmpty;
-
-    // Overwrite only the parsed fields; copyWith keeps id + createdAt, and we
-    // re-pass the ORIGINAL sourceArtefact so the capture metadata is preserved.
-    final updated = _recipe.copyWith(
-      title: extracted.title,
-      description: description,
-      ingredients: extracted.ingredients,
-      structuredIngredients: extracted.core.structuredIngredients,
-      instructions: keepSteps ? _recipe.instructions : extracted.instructions,
-      instructionSections: keepSteps
-          ? _recipe.core.instructionSections
-          : extracted.core.instructionSections,
-      portions: extracted.core.portions,
-      timeMinutes: extracted.core.timeMinutes,
-      imageUrls: imageUrls,
-      sourceArtefact: artefact,
-    );
-
-    try {
-      final success = await _recipeService.updateRecipe(updated);
-      if (!success) return ReextractOutcome.failure;
-      updateRecipe(updated);
-      return ReextractOutcome.success;
-    } catch (e) {
-      return ReextractOutcome.failure;
-    }
   }
 
   /// Clears error state with comprehensive state management and UI synchronization.

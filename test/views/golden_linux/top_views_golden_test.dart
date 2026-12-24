@@ -29,6 +29,9 @@ class _TopView {
 
 const _views = <_TopView>[
   _TopView('faq', hostKey: 'FaqView'),
+  _TopView('jamfor_mitt_recept', hostKey: 'RecipeCompareView'),
+  _TopView('jamfor_originalet', hostKey: 'RecipeCompareOriginal'),
+  _TopView('skillnader_mot_originalet', hostKey: 'OriginalDiffView'),
   _TopView('importera_fil', hostKey: 'FileImportView'),
   _TopView('importera_fran_arkiv', hostKey: 'ImporteraFranArkivView'),
   _TopView('egna_taggar', hostKey: 'PersonalTagsView'),

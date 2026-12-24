@@ -20,6 +20,7 @@ import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_actions.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_shared_widgets.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/input/portion_scaler.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
@@ -185,5 +186,23 @@ void main() {
     expect(find.textContaining('2 dl grädde'), findsOneWidget);
     expect(find.textContaining('1 ½ dl havregrädde'), findsNothing);
     expect(offer, findsOneWidget);
+  });
+
+  testWidgets('a new portion count on the recipe is the one the page shows', (
+    tester,
+  ) async {
+    await _pump(tester);
+    Finder shown(String count) => find.descendant(
+      of: find.byType(PortionScaler),
+      matching: find.textContaining(RegExp('^$count( |\$)')),
+    );
+    expect(shown('4'), findsOneWidget);
+
+    await _service.updateRecipe(_service.stored.copyWith(portions: 6));
+    await tester.pumpAndSettle();
+
+    expect(shown('6'), findsOneWidget);
+    expect(shown('4'), findsNothing);
+    expect(find.textContaining('2 dl grädde'), findsOneWidget);
   });
 }
