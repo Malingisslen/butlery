@@ -13299,61 +13299,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get seasonalForgottenFavorites => 'Glömda favoriter';
 
   @override
-  String get seasonalShelfTab => 'I säsong';
-
-  @override
-  String seasonalHeroTitle(String month) {
-    return 'just nu i säsong · $month';
-  }
-
-  @override
-  String seasonalHeroRecipeCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count recept',
-      one: '1 recept',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get seasonalMonthJanuary => 'januari';
-
-  @override
-  String get seasonalMonthFebruary => 'februari';
-
-  @override
-  String get seasonalMonthMarch => 'mars';
-
-  @override
-  String get seasonalMonthApril => 'april';
-
-  @override
-  String get seasonalMonthMay => 'maj';
-
-  @override
-  String get seasonalMonthJune => 'juni';
-
-  @override
-  String get seasonalMonthJuly => 'juli';
-
-  @override
-  String get seasonalMonthAugust => 'augusti';
-
-  @override
-  String get seasonalMonthSeptember => 'september';
-
-  @override
-  String get seasonalMonthOctober => 'oktober';
-
-  @override
-  String get seasonalMonthNovember => 'november';
-
-  @override
-  String get seasonalMonthDecember => 'december';
-
-  @override
   String get dormantRecipesTitle => 'Prova något du sparat';
 
   @override

@@ -87,8 +87,6 @@ import 'package:butlery/theme/app_dimensions.dart';
 
 // Core services and utilities
 import 'package:butlery/core/providers/application_provider.dart';
-import 'package:butlery/models/seasonal/seasonal_month.dart';
-import 'package:butlery/services/seasonal/seasonal_hero_service.dart';
 import 'package:butlery/services/persistence_service.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
@@ -215,11 +213,6 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
     setState(() => _showCookbooks = show);
   }
 
-  /// BUT-409: cached seasonal month future. Resolved once in initState so the
-  /// hero header's FutureBuilder doesn't rebuild a new future each frame.
-  late final Future<SeasonalMonth?> _seasonalMonthFuture;
-  late final SeasonalHeroService _seasonalHeroService;
-
   /// BUT-1028: scroll-offset persistence for the recipe list. The offset is
   /// read from the library's scroll notifications and restored through the
   /// NestedScrollView's inner controller.
@@ -312,10 +305,6 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
   @override
   void initState() {
     super.initState();
-
-    // BUT-409: seasonal data loads once from bundled asset.
-    _seasonalHeroService = ServiceLocator.get<SeasonalHeroService>();
-    _seasonalMonthFuture = _seasonalHeroService.getCurrentMonth();
 
     // BUT-1028: scroll-offset persistence.
     _persistence = ServiceLocator.get<PersistenceService>();
@@ -835,8 +824,6 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
             SliverToBoxAdapter(
               child: MinaReceptDiscoveryShelves(
                 queryVm: context.read<RecipeQueryViewModel>(),
-                seasonalMonthFuture: _seasonalMonthFuture,
-                seasonalHeroService: _seasonalHeroService,
               ),
             ),
           SliverToBoxAdapter(child: SearchNoteRow(viewModel.searchQuery)),

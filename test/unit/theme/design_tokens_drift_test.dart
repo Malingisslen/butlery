@@ -323,7 +323,6 @@ const _allowedList = <String>[
   'ratingEntryAvatarSize',
   'familyAvatarCompactSize',
   'messagingAvatarSize',
-  'seasonalIllustrationSize',
   'splashClocheSize',
   'uploadStateCircleSize',
   'importStepDiscSize',
