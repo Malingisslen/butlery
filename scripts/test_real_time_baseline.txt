@@ -82,7 +82,6 @@ test/unit/services/pantry/pantry_service_test.dart
 test/unit/services/parsing/recipe_parser_service_test.dart
 test/unit/services/persistence_service_test.dart
 test/unit/services/realtime/realtime_menu_service_test.dart
-test/unit/services/seasonal/seasonal_hero_service_test.dart
 test/unit/services/share_service_test.dart
 test/unit/services/shopping/shopping_presence_module_test.dart
 test/unit/services/tagging/retagging_scheduler_test.dart
