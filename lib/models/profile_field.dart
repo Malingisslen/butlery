@@ -10,7 +10,9 @@
 /// [alwaysWrittenPublicKeys] and [lastActiveAtKey]. `profile_field_test.dart` fails when a new key
 /// is not listed.
 enum ProfileField {
-  displayName(publicKeys: ['displayName', 'displayNameLower']),
+  displayName(
+    publicKeys: ['displayName', 'displayNameLower', 'displayNameWordPrefixes'],
+  ),
   avatarUrl(publicKeys: ['avatarUrl']),
   isSearchable(publicKeys: ['isSearchable']),
   allowEmailSearch(publicKeys: ['allowEmailSearch']),
