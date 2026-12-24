@@ -303,11 +303,13 @@ void main() {
       await tester.tap(action('shoppingList'));
       await tester.pumpAndSettle();
 
-      final items = tester
-          .widget<RecipeAddToListDialog>(find.byType(RecipeAddToListDialog))
-          .items;
-      expect(items.single.amount, 3);
-      expect(items.single.unit, 'dl');
+      expect(
+        find.descendant(
+          of: find.byType(RecipeAddToListDialog),
+          matching: find.textContaining('3 dl'),
+        ),
+        findsOneWidget,
+      );
     });
   }
 }
