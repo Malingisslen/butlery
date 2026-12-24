@@ -46,6 +46,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
   `search_foods.dart`, `search_words.dart`, `search_note.dart`, `free_words.dart`, `word_forms.dart` and
   `recipe_text.dart` beside it (pure functions and data — what the typed words mean and
   whether a recipe has it; no async, no Firebase)
+- `lib/services/ingredients/name_slip.dart` and `words_near_food.dart` beside it (pure functions — the
+  food name a typed word is one slip away from; no I/O)
 - `lib/services/ingredients/product_marks.dart` (pure function — which words in a name say it
   is not the ordinary product, as the recipe match reads them; no async, no Firebase)
 - `lib/services/shopping/ingredient_categorizer.dart` (pure-compute rule engine — no async, no Firebase)

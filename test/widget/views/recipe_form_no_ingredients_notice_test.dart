@@ -1,11 +1,13 @@
 // BUT-2285, BUT-2484: an import that found no ingredients marks the gap.
 // The same harness pins that both recipe editors name what is missing when
-// Spara is tapped on an unfinished recipe.
+// Spara is tapped on an unfinished recipe, and that a misspelled ingredient
+// row is asked about (FO-59).
 
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -14,6 +16,7 @@ import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/offline_service.dart';
+import 'package:butlery/services/parsing/ingredient_registry_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/social_recipe_service.dart';
 import 'package:butlery/services/tagging/personal_tag_service.dart';
@@ -32,6 +35,8 @@ import '../../infrastructure/helpers/widget_test_app.dart';
 import '../../infrastructure/mocks/production_mocks.dart' as mocks;
 import '../../test_support/base_unit_test.dart';
 import '../../infrastructure/helpers/image_upload_service_from_get_it.dart';
+
+class _MockRegistry extends Mock implements IngredientRegistryService {}
 
 void main() {
   group('BUT-2285 no-ingredients gap', () {
@@ -141,6 +146,27 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(notice, findsNothing);
+    });
+
+    testWidgets('a misspelled ingredient is asked about when the row is left', (
+      tester,
+    ) async {
+      final registry = _MockRegistry();
+      when(() => registry.allIngredients).thenReturn({'mjölk'});
+      TestServiceLocator.registerMock<IngredientRegistryService>(registry);
+      await pump(tester, importedWithoutIngredients: true);
+      await tester.tap(
+        find.byKey(const ValueKey('importGap.ingredients.write')),
+      );
+      await tester.pumpAndSettle();
+      final row = find.widgetWithText(TextFormField, 'Ingrediens 1');
+      await tester.tap(row);
+      await tester.pump();
+      await tester.enterText(row, '6 dl mjökl');
+      await tester.pump();
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      expect(find.text('Menade du mjölk?'), findsOneWidget);
     });
 
     group('save-blocked hint', () {

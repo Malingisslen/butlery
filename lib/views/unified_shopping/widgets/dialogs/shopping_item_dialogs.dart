@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/shopping/added_item_notice.dart';
 import 'package:butlery/widgets/shopping/shopping_add_item_sheet.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -21,7 +22,6 @@ import 'package:butlery/core/utils/swedish_decimal_input.dart';
 import 'package:butlery/core/utils/validation_utils.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
-import 'package:butlery/core/utils/captured_snackbars.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 
@@ -29,12 +29,12 @@ import 'package:butlery/models/unified/unified_shopping_list.dart';
 class ShoppingItemDialogs {
   /// The add sheet itself, for the personal and the shared list alike. Null
   /// when it was closed without adding.
-  static Future<UnifiedShoppingItem?> showAddItemSheet(
+  static Future<AddedShoppingItem?> showAddItemSheet(
     BuildContext context, {
     required String? userId,
     required List<UnifiedShoppingList> lists,
     required String? Function(String name) savedCategoryFor,
-  }) => showButlerySheet<UnifiedShoppingItem>(
+  }) => showButlerySheet<AddedShoppingItem>(
     context: context,
     builder: (context) => ShoppingAddItemSheet(
       suggester: _loadSuggester(userId, lists),
@@ -52,14 +52,15 @@ class ShoppingItemDialogs {
   ) async {
     // The list the sheet was opened over; another can be open when it closes.
     final listId = viewModel.activeList?.id;
-    final result = await showAddItemSheet(
+    final added = await showAddItemSheet(
       context,
       userId: viewModel.currentUserId,
       lists: viewModel.lists,
       savedCategoryFor: viewModel.savedCategoryFor,
     );
 
-    if (result != null && context.mounted) {
+    if (added != null && context.mounted) {
+      final result = added.item;
       try {
         final id = await viewModel.addItemWithId(
           name: result.name,
@@ -78,15 +79,15 @@ class ShoppingItemDialogs {
             // (content-style-guide.md:96). Ångra
             // removes the row by the id the service returned, so it takes
             // away exactly this row, on a personal list and a shared one.
-            final notices = CapturedSnackBars.capture(context);
-            final failure = context.l10n.shoppingItemRemoveError(result.name);
-            SnackBarUtils.showUndo(
+            AddedItemNotice.show(
               context,
-              context.l10n.shoppingItemAdded(result.name),
-              onUndo: () => unawaited(
-                viewModel.removeItem(id, listId: listId).then((ok) {
-                  if (!ok) notices.showFailure(what: failure);
-                }),
+              added,
+              remove: () => viewModel.removeItem(id, listId: listId),
+              putBack: (typed) => viewModel.updateItem(
+                itemId: id,
+                name: typed.name,
+                category: typed.category,
+                listId: listId,
               ),
             );
           } else {
@@ -129,6 +130,10 @@ class ShoppingItemDialogs {
         for (final list in lists)
           for (final item in list.items)
             if (item.bought) (name: item.name, at: item.purchasedAt),
+      ],
+      listNames: [
+        for (final list in lists)
+          for (final item in list.items) item.name,
       ],
       registryNames: registryNames,
     );

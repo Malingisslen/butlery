@@ -4832,6 +4832,31 @@
       }
     }
   },
+  "itemNameCorrected": "“{typed}” became {name}",
+  "@itemNameCorrected": {
+    "description": "Receipt after the app put a slip in an added item's name right",
+    "placeholders": {
+      "typed": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ingredientSlipQuestion": "Did you mean {name}?",
+  "@ingredientSlipQuestion": {
+    "description": "Under an ingredient row in the recipe form whose food looks misspelled",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ingredientSlipKeep": "Keep",
+  "@ingredientSlipKeep": {
+    "description": "Keeps the ingredient row as it is written"
+  },
   "shoppingItemAdded": "Added “{itemName}”",
   "@shoppingItemAdded": {
     "placeholders": {

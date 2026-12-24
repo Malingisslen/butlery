@@ -3,6 +3,10 @@ library;
 
 import 'package:clock/clock.dart';
 
+import 'package:butlery/models/unified/unified_shopping_list.dart';
+import 'package:butlery/services/ingredients/name_slip.dart';
+import 'package:butlery/services/parsing/ingredient_registry_service.dart';
+import 'package:butlery/services/unified/unified_shopping_service.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/mixins/debounce_mixin.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -146,7 +150,8 @@ class PantryViewModel extends BaseViewModel with DebounceMixin {
     }
   }
 
-  Future<void> addItemFromIngredient(
+  /// The row that was added, or null when it could not be ([hasError]).
+  Future<PantryItem?> addItemFromIngredient(
     IngredientData ingredient, {
     double? quantity = 1,
     String? unit,
@@ -156,8 +161,9 @@ class PantryViewModel extends BaseViewModel with DebounceMixin {
     bool isStaple = false,
   }) async {
     final userId = _currentUserId();
-    if (userId == null) return;
+    if (userId == null) return null;
 
+    PantryItem? row;
     await executeAsyncVoid(
       () async {
         final added = await _pantryService.addFromIngredient(
@@ -171,12 +177,14 @@ class PantryViewModel extends BaseViewModel with DebounceMixin {
           isStaple: isStaple,
         );
         _items = [..._items, added];
+        row = added;
       },
       errorPrefix: AppLocale.current.pantryAddFailed,
     );
+    return row;
   }
 
-  Future<void> addItemFromText(
+  Future<PantryItem?> addItemFromText(
     String rawText, {
     double? quantity = 1,
     String? unit,
@@ -186,8 +194,9 @@ class PantryViewModel extends BaseViewModel with DebounceMixin {
     bool isStaple = false,
   }) async {
     final userId = _currentUserId();
-    if (userId == null) return;
+    if (userId == null) return null;
 
+    PantryItem? row;
     await executeAsyncVoid(
       () async {
         final added = await _pantryService.addFromText(
@@ -201,9 +210,49 @@ class PantryViewModel extends BaseViewModel with DebounceMixin {
           isStaple: isStaple,
         );
         _items = [..._items, added];
+        row = added;
       },
       errorPrefix: AppLocale.current.pantryAddFailed,
     );
+    return row;
+  }
+
+  /// The name meant when [typed] is a clear slip ("mjökl" is "Mjölk"), or
+  /// null. A name already in the pantry or on a list is left as it is.
+  String? correctedName(String typed) {
+    final lists = ServiceLocator.tryGet<UnifiedShoppingService>()?.lists;
+    return NameSlip(
+      known:
+          ServiceLocator.tryGet<IngredientRegistryService>()?.allIngredients ??
+          const {},
+      own: [
+        for (final item in _items) item.ingredientName,
+        for (final list in lists ?? const <UnifiedShoppingList>[])
+          for (final item in list.items) item.name,
+      ],
+    ).correctItem(typed);
+  }
+
+  /// "Ångra" after an add. False when the row could not be removed.
+  Future<bool> undoAdd(PantryItem item) async {
+    await removeItem(item.id);
+    return !hasError;
+  }
+
+  /// "Ångra" after a corrected name: a new row with what was [typed] takes
+  /// the place of [corrected], since that row is linked to the ingredient the
+  /// app guessed. [corrected] stays when the new one could not be saved.
+  Future<bool> putBackName(PantryItem corrected, String typed) async {
+    final row = await addItemFromText(
+      typed,
+      quantity: corrected.quantity,
+      unit: corrected.unit,
+      location: corrected.location,
+      expiryDate: corrected.expiryDate,
+      note: corrected.note,
+      isStaple: corrected.isStaple,
+    );
+    return row != null && await undoAdd(corrected);
   }
 
   Future<void> removeItem(String itemId) async {

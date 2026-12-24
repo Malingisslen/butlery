@@ -11270,6 +11270,24 @@ abstract class AppLocalizations {
   /// **'Varan kunde inte uppdateras. Försök igen.'**
   String shoppingErrorUpdating(String error);
 
+  /// Receipt after the app put a slip in an added item's name right
+  ///
+  /// In sv, this message translates to:
+  /// **'”{typed}” blev {name}'**
+  String itemNameCorrected(String typed, String name);
+
+  /// Under an ingredient row in the recipe form whose food looks misspelled
+  ///
+  /// In sv, this message translates to:
+  /// **'Menade du {name}?'**
+  String ingredientSlipQuestion(String name);
+
+  /// Keeps the ingredient row as it is written
+  ///
+  /// In sv, this message translates to:
+  /// **'Behåll'**
+  String get ingredientSlipKeep;
+
   /// No description provided for @shoppingItemAdded.
   ///
   /// In sv, this message translates to:
