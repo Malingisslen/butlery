@@ -406,6 +406,24 @@ class NotificationService extends BaseService {
   static void Function(String route, Map<String, String?> data)?
   onNotificationTapped;
 
+  /// A tap read before [onNotificationTapped] is set. Static like the callback,
+  /// since the service itself is replaced at every sign-in.
+  static ({String userId, String route, Map<String, String?> data})? _heldTap;
+
+  static bool get hasHeldTap => _heldTap != null;
+
+  /// Hands the held tap to the router, once, or drops it when [userId] is not
+  /// the account it was read for.
+  static void deliverHeldTap(String userId) {
+    final tap = _heldTap;
+    final onTapped = onNotificationTapped;
+    if (tap == null || onTapped == null) return;
+    _heldTap = null;
+    if (tap.userId == userId) onTapped(tap.route, tap.data);
+  }
+
+  static void dropHeldTap() => _heldTap = null;
+
   /// Handle message opened app
   void _handleMessageOpened(RemoteMessage message) {
     try {
@@ -430,16 +448,17 @@ class NotificationService extends BaseService {
       // Legacy in-flight notifications that pre-date BUT-641 stamp
       // neither route nor notificationType — that's fine, the router
       // tolerates missing fields.
-      if (onNotificationTapped != null) {
-        final data = message.data;
-        final route = data['route'] as String?;
-        final targetId = data['targetId'] as String?;
-        final notificationType = data['notificationType'] as String?;
-        onNotificationTapped!(route.orEmpty(), <String, String?>{
-          'id': targetId,
-          'notificationType': notificationType,
-          'notificationId': notificationId,
-        });
+      final route = (message.data['route'] as String?).orEmpty();
+      final data = <String, String?>{
+        'id': message.data['targetId'] as String?,
+        'notificationType': message.data['notificationType'] as String?,
+        'notificationId': notificationId,
+      };
+      final onTapped = onNotificationTapped;
+      if (onTapped != null) {
+        onTapped(route, data);
+      } else {
+        _heldTap = (userId: _userId, route: route, data: data);
       }
     } catch (e) {
       AppLogger.error('❌ Failed to handle message opened', e);
@@ -720,6 +739,7 @@ class NotificationService extends BaseService {
   Future<void> resetForLogout() async {
     // Before the awaits below, so a start-up that resumes meanwhile is dropped.
     _generation++;
+    dropHeldTap();
     try {
       await _fcmService.unbindUser();
       // Guard on _modulesCreated (not _isInitialized) because modules may have
