@@ -37,6 +37,24 @@ Future<bool> openReceivedCopy(BuildContext context, SharedRecipe shared) async {
   return true;
 }
 
+/// Opens the newest copy of [recipeId] its owner has sent the user. False when
+/// there is none.
+///
+/// A copy the user has hidden in "Delat med mig" opens too: a yes to a new
+/// request for an unchanged recipe gives the same row, still hidden and
+/// without a notice.
+Future<bool> openReceivedCopyOf(
+  BuildContext context, {
+  required String ownerId,
+  required String recipeId,
+}) async {
+  final copies = await ServiceLocator.get<SocialRecipeCoordinator>()
+      .receivedCopiesOf(ownerId: ownerId, recipeId: recipeId);
+  if (copies.isEmpty) return false;
+  if (!context.mounted) return true;
+  return openReceivedCopy(context, copies.first);
+}
+
 /// "Spara" on a received copy: straight into the user's own recipes, without
 /// the editor, and their own recipe takes the page's place.
 Future<void> saveReceivedCopy(BuildContext context, SharedRecipe shared) async {
