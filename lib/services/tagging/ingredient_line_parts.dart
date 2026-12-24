@@ -2,6 +2,7 @@ import 'package:butlery/constants/grocery_brands.dart';
 import 'package:butlery/constants/known_ingredients.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/tagging/ingredient_line.dart';
+import 'package:butlery/services/tagging/foods_beside.dart';
 import 'package:butlery/services/tagging/match_certainty.dart';
 import 'package:butlery/services/tagging/merged_row.dart';
 import 'package:butlery/utils/text/ingredient_alternatives.dart';
@@ -63,12 +64,11 @@ abstract final class IngredientLineParts {
 
   /// [withAlternatives]' names, and for a line that offers its alternatives
   /// in place of one another ([IngredientAlternatives.choices]) each
-  /// alternative's name and a label for it, in the order written. Both come out of the same
-  /// reading, so a choice never names a food the line's verdict did not see.
-  /// [choice] is null when the line offers no choice, when an alternative
-  /// does not read as exactly one food, or when a name the verdict sees
-  /// belongs to no alternative: such a line is never narrowed to one of its
-  /// parts.
+  /// alternative's name and a label for it, in the order written. Both come
+  /// out of the same reading, so a choice never names a food the line's verdict
+  /// did not see. [choice] is null when the line offers no choice, when an
+  /// alternative does not read as exactly one food, or when a name the verdict
+  /// sees belongs to no alternative: such a line is never narrowed to one part.
   static ({
     List<({String parsed, String normalized})> names,
     List<ChoiceNames>? choice,
@@ -77,15 +77,17 @@ abstract final class IngredientLineParts {
     raw = _withoutEnglishTail(raw.replaceAll(_fullStop, ', '))
         .replaceAllMapped(_pure, (m) => m[1]!)
         .replaceAllMapped(_garlicClove, (m) => m[1]!);
-    final pieces = MergedRow.pieces(raw);
-    if (pieces.length > 1) {
-      return (names: _namesOfMerged(pieces, additionalKnown), choice: null);
-    }
     final known = additionalKnown ?? KnownIngredients.all;
     bool isKnown(String name) => known.contains(name.toLowerCase());
     List<({String parsed, String normalized})> partsOf(String text) =>
         of(text, additionalKnown: additionalKnown);
-
+    bool isRead(String word) => partsOf(word).any((p) => _names(p, isKnown));
+    final written = raw;
+    raw = FoodsBeside.plain(raw);
+    final pieces = MergedRow.pieces(raw);
+    if (pieces.length > 1) {
+      return (names: _namesOfMerged(pieces, additionalKnown), choice: null);
+    }
     final alternatives = IngredientAlternatives.split(raw, isKnown: isKnown);
     final seen = <String>{};
     // The saved name can be cut out of another word. Out of a describing word
@@ -216,18 +218,48 @@ abstract final class IngredientLineParts {
       }
     }
     final before = parts.length;
-    for (final m in _parenthesis.allMatches(raw.toLowerCase())) {
-      for (final whole in m[1]!.replaceAll(_forExample, ' ').split(_either)) {
+    var namesAfterLink = false;
+    for (final (text, link) in [
+      for (final aside in FoodsBeside.asides(raw)) (aside.text, aside),
+      for (final m in _parenthesis.allMatches(raw.toLowerCase())) (m[1]!, null),
+    ]) {
+      for (final whole in text.replaceAll(_forExample, ' ').split(_either)) {
         // An alternative ("smör (eller margarin)") is read above.
         if (_or.hasMatch(whole)) continue;
         // "smör till stekning", "mjölk utan laktos": the food stands before
         // the word, so only what follows it goes.
         final without = whole.split(_leftOut);
         final piece = without.first.split(_aboutTheUse).first;
-        add(_foodsAfterComma(',$piece', partsOf, isKnown));
+        final foods = _foodsAfterComma(',$piece', partsOf, isKnown);
+        if (link != null) {
+          foods.addAll(
+            FoodsBeside.unreadIn(
+              piece,
+              link,
+              isRead: isRead,
+              isKnown: isKnown,
+            ),
+          );
+          namesAfterLink = namesAfterLink || foods.isNotEmpty;
+        }
+        add(foods);
         // "utan ägg, soja" goes on; "olja utan smak, smör" does not.
         if (without.length > 1 && piece.trim().isEmpty) break;
       }
+    }
+    // The lookup finds the food before "med" when it is a Swedish name the
+    // registry has ("ris med räkor"); otherwise it finds the one after it.
+    final own = parts.take(before).map((p) => p.normalized).toList();
+    for (final a in alternatives.where((_) => namesAfterLink)) {
+      final food = FoodsBeside.beforeLink(a, isKnown);
+      if (food == null) continue;
+      add([
+        for (final p in namesIn(partsOf(food)))
+          if (!_names(p, isKnown) ||
+              a.contains(' with ') ||
+              !own.any((o) => o.contains(p.normalized)))
+            p,
+      ]);
     }
     // "fisk (gös, torsk eller kolja)": split at that "eller", the row lost the
     // food before the parenthesis. What the split did find stays.
@@ -236,6 +268,9 @@ abstract final class IngredientLineParts {
         .any((m) => !_or.hasMatch(m[1]!) && _eitherWord.hasMatch(m[1]!))) {
       add(partsOf(raw.replaceAll(_parenthesis, ' ').trim()));
     }
+    add(
+      FoodsBeside.namedApart(written, isRead: isRead, isKnown: isKnown),
+    );
     if (parts.length > before) choice = null;
     // A line never drops out of the lookup: one that found no name would
     // stop counting against coverage.
