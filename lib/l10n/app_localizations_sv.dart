@@ -18040,10 +18040,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get shoppingAddToListHeading => 'Lägg i lista';
 
   @override
-  String get recipeImportNoIngredientsNotice =>
-      'Vi hittade inga ingredienser. Lägg till dem själv nedan.';
-
-  @override
   String get trashTitle => 'Papperskorgen';
 
   @override
@@ -26221,4 +26217,123 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get backgroundImportOpen => 'Visa';
+
+  @override
+  String get importGapTitleHeading => 'Titeln saknas';
+
+  @override
+  String get importGapIngredientsHeading => 'Ingredienserna saknas';
+
+  @override
+  String get importGapStepsHeading => 'Stegen saknas';
+
+  @override
+  String get importGapPortionsHeading => 'Portioner saknas';
+
+  @override
+  String get importGapTitleBody => 'Vi hittade ingen titel.';
+
+  @override
+  String get importGapIngredientsBody => 'Vi hittade inga ingredienser.';
+
+  @override
+  String get importGapIngredientsBodyWithSteps =>
+      'Vi hittade stegen men inga ingredienser.';
+
+  @override
+  String get importGapStepsBody => 'Vi hittade inga steg.';
+
+  @override
+  String get importGapStepsBodyText =>
+      'Vi hittade ingredienserna men inga steg.';
+
+  @override
+  String get importGapStepsBodyPage =>
+      'Vi hittade ingredienserna men inga steg på sidan.';
+
+  @override
+  String get importGapPortionsBody =>
+      'Vi hittade inget antal portioner, och vi gissar inte.';
+
+  @override
+  String get importGapPhoto => 'Fota';
+
+  @override
+  String get importGapPartTitle => 'titeln';
+
+  @override
+  String get importGapPartIngredients => 'ingredienserna';
+
+  @override
+  String get importGapPartSteps => 'stegen';
+
+  @override
+  String get importGapPartPortions => 'portionerna';
+
+  @override
+  String a11yImportGapPhoto(String part) {
+    return 'Fota $part';
+  }
+
+  @override
+  String a11yImportGapPaste(String part) {
+    return 'Klistra in $part';
+  }
+
+  @override
+  String a11yImportGapWrite(String part) {
+    return 'Skriv $part själv';
+  }
+
+  @override
+  String importGapPasteSheetTitle(String part) {
+    return 'Klistra in $part';
+  }
+
+  @override
+  String get importGapPortionsSheetTitle => 'Hur många portioner?';
+
+  @override
+  String get importGapAdd => 'Lägg till';
+
+  @override
+  String get importGapNotFoundTitle => 'Vi hittade ingen titel i texten.';
+
+  @override
+  String get importGapNotFoundIngredients =>
+      'Vi hittade inga ingredienser i texten.';
+
+  @override
+  String get importGapNotFoundSteps => 'Vi hittade inga steg i texten.';
+
+  @override
+  String get importGapNotFoundPortions => 'Skriv ett antal mellan 1 och 100.';
+
+  @override
+  String get importGapTitleAdded => 'Titeln är tillagd';
+
+  @override
+  String get importGapIngredientsAdded => 'Ingredienserna är tillagda';
+
+  @override
+  String get importGapStepsAdded => 'Stegen är tillagda';
+
+  @override
+  String get importGapPortionsAdded => 'Portionerna är tillagda';
+
+  @override
+  String get importGapAddedPartly => 'Allt fick inte plats i receptet.';
+
+  @override
+  String importGapPhotoExplain(String part) {
+    return 'Bilden läses, och bara $part läggs till i receptet.';
+  }
+
+  @override
+  String get importGapPhotoUse => 'Lägg till i receptet';
+
+  @override
+  String importGapPhotoWhich(String part) {
+    return 'Vilket recept ska $part hämtas från?';
+  }
 }

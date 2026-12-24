@@ -12,15 +12,13 @@ import 'package:butlery/widgets/recipe/recipe_source_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/core/validators/form_validators.dart';
+import 'package:butlery/services/import/gap_text_reader.dart';
 import 'package:butlery/models/recipe/recipe_line_limits.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/recipe_form/portion_amounts.dart';
 import 'package:butlery/viewmodels/recipe_form_viewmodel.dart';
-import 'package:butlery/widgets/common/feedback/inline_warning.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/common/navigation/underline_tabs.dart';
@@ -28,6 +26,7 @@ import 'package:butlery/widgets/image/universal_image_manager.dart';
 import 'package:butlery/widgets/import/import_original_panel.dart';
 import 'package:butlery/widgets/import/import_review_summary.dart';
 import 'package:butlery/widgets/recipe/recipe_form/embedded_part_sheets.dart';
+import 'package:butlery/widgets/recipe/recipe_form/import_gap_section.dart';
 import 'package:butlery/widgets/recipe/recipe_form/missing_part_banners.dart';
 import 'package:butlery/widgets/recipe/recipe_form/portion_amounts_row.dart';
 import 'package:butlery/widgets/recipe/recipe_form/recipe_dictation_button.dart';
@@ -100,6 +99,23 @@ class RecipeFormFields extends StatelessWidget {
   final bool moreDetailsOpen;
   final VoidCallback onToggleMoreDetails;
 
+  // Only a review of an import marks gaps, never a recipe written from scratch
+  // or an edit.
+  bool get _marksGaps =>
+      !isEdit && (viewModel.isImportReview || importedWithoutIngredients);
+
+  Widget _gap(ImportGap gap, Widget child, {String? heading}) =>
+      ImportGapSection(
+        key: ValueKey('importGapSection.${gap.name}'),
+        gap: gap,
+        viewModel: viewModel,
+        active: _marksGaps,
+        heading: heading,
+        titleController: titleController,
+        titleFocusNode: titleFocusNode,
+        child: child,
+      );
+
   bool get _hasOriginal =>
       viewModel.isImportReview &&
       (viewModel.originalSourceText?.trim().isNotEmpty ?? false);
@@ -170,31 +186,36 @@ class RecipeFormFields extends StatelessWidget {
         if (!showingOriginal) ...[
           KeyedSubtree(
             key: titleKey,
-            child: StyledInput(
-              focusNode: titleFocusNode,
-              controller: titleController,
-              label: l10n.recipeTitle,
-              textInputAction: TextInputAction.next,
-              suffixIcon: isVoice
-                  ? RecipeTitleDictationButton(
-                      viewModel: viewModel,
-                      controller: titleController,
-                    )
-                  : null,
-              onChanged: viewModel.setTitle,
-              showWarning: viewModel.fieldsNeedingImprovement.contains('title'),
-              validator: FormValidators.combine([
-                FormValidators.required(l10n.recipeTitle),
-                FormValidators.minLength(
-                  RecipeLineLimits.titleMin,
-                  l10n.recipeTitle,
+            child: _gap(
+              ImportGap.title,
+              StyledInput(
+                focusNode: titleFocusNode,
+                controller: titleController,
+                label: l10n.recipeTitle,
+                textInputAction: TextInputAction.next,
+                suffixIcon: isVoice
+                    ? RecipeTitleDictationButton(
+                        viewModel: viewModel,
+                        controller: titleController,
+                      )
+                    : null,
+                onChanged: viewModel.setTitle,
+                showWarning: viewModel.fieldsNeedingImprovement.contains(
+                  'title',
                 ),
-                FormValidators.maxLength(
-                  RecipeLineLimits.title,
-                  l10n.recipeTitle,
-                ),
-                viewModel.state.recipeTextCheck(l10n.recipeTitle),
-              ]),
+                validator: FormValidators.combine([
+                  FormValidators.required(l10n.recipeTitle),
+                  FormValidators.minLength(
+                    RecipeLineLimits.titleMin,
+                    l10n.recipeTitle,
+                  ),
+                  FormValidators.maxLength(
+                    RecipeLineLimits.title,
+                    l10n.recipeTitle,
+                  ),
+                  viewModel.state.recipeTextCheck(l10n.recipeTitle),
+                ]),
+              ),
             ),
           ),
           const SizedBox(height: AppDimensions.formBlockGap),
@@ -205,7 +226,8 @@ class RecipeFormFields extends StatelessWidget {
           ],
           if (invited != null) SuggestionPhotoField(suggestion: invited),
           if (!suggests) ..._imageSection(context),
-          _portionsAndTime(context),
+          // The box for missing servings takes the whole width, below the row.
+          _gap(ImportGap.portions, _portionsAndTime(context)),
           if (isEdit) ..._portionAmounts(),
           const SizedBox(height: AppDimensions.formBlockGap),
           ButleryDropdown<String>(
@@ -235,22 +257,24 @@ class RecipeFormFields extends StatelessWidget {
             ]),
           ),
           const SizedBox(height: AppDimensions.formBlockGap),
-          // Explains the empty list and the greyed-out save button; gone as
-          // soon as one ingredient exists.
-          if (importedWithoutIngredients &&
-              !viewModel.ingredients.any((i) => i.trim().isNotEmpty)) ...[
-            InlineWarning(
-              key: const ValueKey('importNoIngredientsNotice'),
-              icon: ButleryIcons.info,
-              color: context.modeColors.info,
-              text: l10n.recipeImportNoIngredientsNotice,
+          KeyedSubtree(
+            key: ingredientsKey,
+            child: _gap(
+              ImportGap.ingredients,
+              _ingredients(context),
+              heading: l10n.recipeIngredient,
             ),
-            const SizedBox(height: AppDimensions.space8),
-          ],
-          KeyedSubtree(key: ingredientsKey, child: _ingredients(context)),
+          ),
           if (invited != null) const SuggestionNutritionNote(),
           const SizedBox(height: AppDimensions.formBlockGap),
-          KeyedSubtree(key: stepsKey, child: _steps(context)),
+          KeyedSubtree(
+            key: stepsKey,
+            child: _gap(
+              ImportGap.steps,
+              _steps(context),
+              heading: l10n.recipeMethodHeading,
+            ),
+          ),
           const SizedBox(height: AppDimensions.formBlockGap),
           if (invited != null)
             SuggestionSourceAndTags(

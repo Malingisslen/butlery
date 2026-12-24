@@ -198,6 +198,7 @@ void main() {
           bottomNavigationBar: PhotoImportBottomBar(
             viewModel: both,
             part: null,
+            gap: null,
             onProceed: () => proceeded++,
             onPickRecipes: () {},
           ),

@@ -6,6 +6,7 @@
 
 // lib/viewmodels/recipe_form_viewmodel.dart
 
+import 'package:butlery/services/import/gap_text_reader.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/utils/borrowed_image.dart';
 import 'dart:async';
@@ -282,6 +283,10 @@ class RecipeFormViewModel extends BaseViewModel
         _isImportReview = true;
         _state.applyImportFractions();
       }
+      _importGaps = importGapsOf(initialRecipe);
+      if (_isImportReview && _importGaps.contains(ImportGap.title)) {
+        _state.clearPlaceholderTitle();
+      }
     }
   }
 
@@ -467,6 +472,11 @@ class RecipeFormViewModel extends BaseViewModel
 
   List<String> get fieldsNeedingImprovement =>
       _state.originalParsedRecipe?.fieldsNeedingImprovement ?? [];
+
+  Set<ImportGap> _importGaps = const {};
+
+  /// What the recipe lacked when it was opened from an import.
+  Set<ImportGap> get importGaps => _importGaps;
 
   bool _isImportReview = false;
 

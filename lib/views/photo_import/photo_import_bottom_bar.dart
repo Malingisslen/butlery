@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/router/photo_part_route.dart';
+import 'package:butlery/services/import/gap_text_reader.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/photo_import_viewmodel.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
@@ -19,12 +20,14 @@ class PhotoImportBottomBar extends StatelessWidget {
     super.key,
     required this.viewModel,
     required this.part,
+    required this.gap,
     required this.onProceed,
     required this.onPickRecipes,
   });
 
   final PhotoImportViewModel viewModel;
   final PhotoPartRouteArgs? part;
+  final ImportGap? gap;
   final VoidCallback onProceed;
   final VoidCallback onPickRecipes;
 
@@ -61,12 +64,14 @@ class PhotoImportBottomBar extends StatelessWidget {
   /// Steps back to a secondary look while pages wait, since reading them is
   /// then the view's primary action.
   Widget _nextStep(BuildContext context, {required bool secondary}) {
-    final several = viewModel.hasMultipleRecipes;
+    final several = viewModel.hasMultipleRecipes && gap == null;
     final part = this.part;
     final label = several
         ? context.l10n.importMultipleRecipesFound(
             viewModel.parsedRecipes.length,
           )
+        : gap != null
+        ? context.l10n.importGapPhotoUse
         : part != null
         ? context.l10n.missingPartPhotoPutIn(part.dish)
         : context.l10n.importProceedToEdit;

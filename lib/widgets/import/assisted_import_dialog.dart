@@ -13,6 +13,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/services/import/youtube/youtube_link.dart';
 import 'package:butlery/widgets/import/youtube_logo_link.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog_frame.dart';
@@ -263,7 +264,9 @@ class _ReviewEditStepState extends State<_ReviewEditStep> {
     super.initState();
     _title = TextEditingController(text: viewModel.title);
     _description = TextEditingController(text: viewModel.description);
-    _portions = TextEditingController(text: viewModel.portions.toString());
+    _portions = TextEditingController(
+      text: (viewModel.portions?.toString()).orEmpty(),
+    );
     _time = TextEditingController(text: viewModel.timeMinutes.toString());
   }
 
@@ -312,8 +315,7 @@ class _ReviewEditStepState extends State<_ReviewEditStep> {
                   suffixText: 'st',
                   keyboardType: TextInputType.number,
                   onChanged: (value) {
-                    final parsed = int.tryParse(value);
-                    if (parsed != null) viewModel.setPortions(parsed);
+                    viewModel.setPortions(int.tryParse(value));
                   },
                 ),
               ),

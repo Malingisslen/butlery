@@ -40406,3 +40406,10 @@ Trigger: writing tests for the "Väntar" list (`WaitingLinksStore`). Its default
 
 ### 2026-12-24 — BUT-2484 part 3: reopened import box wiped the shared view model (trigger: authoring widget tests)
 SmartImportView took the background outcome from didChangeDependencies post-frame before _open finished awaiting; _open then saw isOccupied == false and called viewModel.clearInput(), so the AI question "Försök igen" did nothing. A first-render test passed; only driving the follow-up action went red. Also: resume() offline kept an ImportSavedForLater outcome, leaving the controller occupied so the waiting link was never fetched on reconnect.
+
+### 2026-12-24 — BUT-2484 del 4 gap reader drops pasted rows [parsing, import-gap, allergens]
+Scratch probe over `GapTextReader.lines` with the real `TextImportStrategy` as `readWholeRecipe`. The reader suite was green: its fake reader returned a fixed recipe, so no fixture could show a row going missing.
+- ingredients '2 dl ris / 1 msk soja / Rostade sesamfrön. / Jordnötter.' -> [2 dl ris, 1 msk soja]
+- steps '1. Koka pastan / 2. Stek löken / 3. Blanda allt och servera.' -> [Stek löken., Blanda allt och servera.]
+- steps 'Koka 2 dl ris / 2 msk smör smälts i pannan / 1 dl grädde vispas / Servera direkt.' -> [Servera direkt.]
+- no parser, ingredients '600 g lax / Ingredienser till såsen: / 2 dl grädde' -> [2 dl grädde]

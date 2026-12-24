@@ -71,8 +71,9 @@ class AssistedImportViewModel extends BaseViewModel {
   String _description = '';
   String get description => _description;
 
-  int _portions = 4;
-  int get portions => _portions;
+  // Null until the user writes it: a number is never made up.
+  int? _portions;
+  int? get portions => _portions;
 
   int _timeMinutes = 0;
   int get timeMinutes => _timeMinutes;
@@ -231,8 +232,8 @@ class AssistedImportViewModel extends BaseViewModel {
     notifyListeners();
   }
 
-  void setPortions(int value) {
-    _portions = value.clamp(1, 100);
+  void setPortions(int? value) {
+    _portions = value?.clamp(1, 100);
     notifyListeners();
   }
 
