@@ -7,6 +7,8 @@ import 'package:mocktail/mocktail.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/models/nutrition/nutrition_amount_choice.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/analytics/analytics_events.dart';
+import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/nutrition/nutrient_values.dart';
 import 'package:butlery/services/nutrition/nutrition_calculator.dart';
 import 'package:butlery/services/nutrition/nutrition_service.dart';
@@ -16,6 +18,8 @@ import 'package:butlery/viewmodels/nutrition_viewmodel.dart';
 import '../../test_support/base_unit_test.dart';
 
 class _MockNutritionService extends Mock implements NutritionService {}
+
+class _MockAnalytics extends Mock implements AnalyticsService {}
 
 Recipe _recipe(String title, {int? portions = 4}) => Recipe(
   type: RecipeType.personal,
@@ -484,6 +488,49 @@ void main() {
         verify(() => service.setAmount('kyckling', null)).called(1);
       },
     );
+  });
+
+  group('the filled-in event', () {
+    late List<(String, Map<String, Object>?)> logged;
+
+    setUp(() {
+      final analytics = _MockAnalytics();
+      logged = [];
+      when(
+        () => analytics.logEvent(
+          name: any(named: 'name'),
+          parameters: any(named: 'parameters'),
+        ),
+      ).thenAnswer((call) async {
+        logged.add((
+          call.namedArguments[#name] as String,
+          call.namedArguments[#parameters] as Map<String, Object>?,
+        ));
+      });
+      AnalyticsService.bindTryLog(() => analytics);
+    });
+
+    tearDown(AnalyticsService.unbindTryLog);
+
+    test('a saved amount is counted, without the amount or the food', () async {
+      await viewModel.saveAmount(_pickable, 600, 'g', thisRecipeOnly: true);
+
+      expect(logged.single.$1, AnalyticsEvents.nutritionRowFilled);
+      expect(logged.single.$2, {'kind': 'amount'});
+    });
+
+    test('a failed save and a removal are not counted', () async {
+      when(() => service.setChoice('kyckling', 2)).thenThrow(Exception('x'));
+      when(() => service.setAmount(any(), any())).thenThrow(Exception('x'));
+      await viewModel.pickFood(_pickable, 2);
+      await viewModel.saveAmount(_pickable, 600, 'g', thisRecipeOnly: true);
+
+      when(() => service.setAmount(any(), any())).thenAnswer((_) async {});
+      expect(await viewModel.clearFood(_pickable), isTrue);
+      expect(await viewModel.clearAmount(_pickable), isTrue);
+
+      expect(logged, isEmpty);
+    });
   });
 
   group('an every-recipe amount is stored per four portions of the recipe', () {

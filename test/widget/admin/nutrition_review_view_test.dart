@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/tagging/ingredient_change_request.dart';
 import 'package:butlery/models/tagging/nutrition_review.dart';
 import 'package:butlery/models/tagging/nutrition_verdict.dart';
@@ -144,6 +145,14 @@ void main() {
       );
     },
   );
+
+  testWidgets('the sources and their licences are on the page', (tester) async {
+    await pump(tester, [_row('havre')]);
+    expect(
+      find.text(AppLocalizationsSv().adminNutritionSources),
+      findsOneWidget,
+    );
+  });
 
   testWidgets('Stämmer queues an ok verdict and marks the row', (tester) async {
     await pump(tester, [_row('havre')]);

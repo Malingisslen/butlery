@@ -256,6 +256,12 @@ void main() {
         'rest': report['rest'],
       }),
     );
+    // Plan BUT-2499: under this, Malin is asked about the next step.
+    expect(
+      (report['heldOut'] as Map<String, dynamic>)['newPctAtLeast90Broad'],
+      greaterThanOrEqualTo(60),
+      reason: 'held-out recipes under 60 %: ask Malin before building on',
+    );
   });
 }
 

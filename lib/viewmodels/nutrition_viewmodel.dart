@@ -3,6 +3,8 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/nutrition/nutrition_amount_choice.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/analytics/analytics_events.dart';
+import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/nutrition/nutrient_values.dart';
 import 'package:butlery/services/nutrition/nutrition_calculator.dart';
 import 'package:butlery/services/nutrition/nutrition_service.dart';
@@ -14,7 +16,8 @@ enum NutritionBasis { perPortion, wholeRecipe }
 /// Nutrition values for one recipe on screen: the summary, which basis the
 /// table shows, and the household's food choices.
 ///
-/// Values are computed on the device and never logged or sent to analytics.
+/// Values are computed on the device and never logged or sent to analytics;
+/// the two events here say only that something happened.
 class NutritionViewModel extends BaseViewModel {
   NutritionViewModel({
     required Recipe recipe,
@@ -33,6 +36,7 @@ class NutritionViewModel extends BaseViewModel {
   NutritionBasis _basis = NutritionBasis.perPortion;
   String? _saveError;
   bool _isSaving = false;
+  bool _unreliableLogged = false;
 
   Recipe get recipe => _recipe;
   int get currentPortions => _currentPortions;
@@ -48,6 +52,26 @@ class NutritionViewModel extends BaseViewModel {
     if (_saveError == null) return;
     _saveError = null;
     notifyListeners();
+  }
+
+  /// Called by whatever says "could not calculate"; logged once per opened
+  /// recipe.
+  void noteUnreliableShown() {
+    final summary = _summary;
+    if (summary == null || _unreliableLogged) return;
+    _unreliableLogged = true;
+    final countable = summary.countableLines;
+    final share = countable == 0 ? 0 : summary.countedLines / countable;
+    AnalyticsService.tryLog(
+      AnalyticsEvents.nutritionUnreliableShown,
+      parameters: {
+        'coverage': share < 0.5
+            ? 'under_half'
+            : share < 0.8
+            ? 'half_to_80'
+            : '80_or_more',
+      },
+    );
   }
 
   bool get hasPerPortion => _summary?.perPortion != null;
@@ -122,8 +146,24 @@ class NutritionViewModel extends BaseViewModel {
   }
 
   /// Saves [foodId] as the household's food for [line]; true when it was saved.
-  Future<bool> pickFood(NutritionLine line, int foodId) =>
-      _saveChoice(line, foodId);
+  Future<bool> pickFood(NutritionLine line, int foodId) async {
+    final saved = await _saveChoice(line, foodId);
+    if (saved) _logFilled(line, 'food');
+    return saved;
+  }
+
+  /// Only a row that was missing counts as filled in; changing one that was
+  /// already counted does not.
+  void _logFilled(NutritionLine line, String kind) {
+    if (line.status != NutritionLineStatus.noMatch &&
+        line.status != NutritionLineStatus.noAmount) {
+      return;
+    }
+    AnalyticsService.tryLog(
+      AnalyticsEvents.nutritionRowFilled,
+      parameters: {'kind': kind},
+    );
+  }
 
   /// Removes the household's pick for [line], back to the default match.
   Future<bool> clearFood(NutritionLine line) => _saveChoice(line, null);
@@ -161,7 +201,10 @@ class NutritionViewModel extends BaseViewModel {
     return _save(
       () => _service.setAmount(key, choice),
       failure: AppLocale.current.nutritionAmountSaveFailed,
-    );
+    ).then((saved) {
+      if (saved) _logFilled(line, 'amount');
+      return saved;
+    });
   }
 
   /// Removes the amount [line] is counted from, back to the usual amount or
