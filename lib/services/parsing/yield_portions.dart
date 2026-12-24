@@ -23,3 +23,26 @@ final RegExp _pieces = RegExp(
   r'\d\s*(?:[–-]\s*\d+\s*)?(?:st|styck|stycken|bitar|pcs|pieces)(?![a-zåäö])',
   caseSensitive: false,
 );
+
+/// The servings a free text states ("4 portioner", "för 6 personer"), or null
+/// when it states none. "4-5 portioner" reads as the range's lower bound.
+int? portionsInText(String text) {
+  final lower = text.toLowerCase();
+  for (final pattern in _statedPortions) {
+    final match = pattern.firstMatch(lower);
+    if (match != null) return int.tryParse(match.group(1)!);
+  }
+  return null;
+}
+
+const _range = r'(\d+)(?:\s*[-–]\s*\d+)?';
+// "2 persiljekvistar" is an ingredient, not two servings.
+const _persons = r'pers(?:on(?:er)?|\.)?(?![a-zåäö])';
+final _statedPortions = [
+  RegExp('portioner?\\s*:\\s*$_range'),
+  RegExp('servings?\\s*:\\s*$_range'),
+  RegExp('$_range\\s*port(?:ion[a-zåäö]*)?(?![a-zåäö])'),
+  // A unit after the number, so a shop offer ("betala för 2") is not a yield.
+  RegExp('för\\s*$_range\\s*(?:$_persons|port)'),
+  RegExp('$_range\\s*$_persons'),
+];

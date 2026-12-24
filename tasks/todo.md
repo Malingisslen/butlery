@@ -6,6 +6,10 @@ Se `tasks/but-2537-sakra-kort-plan.md`.
 
 Se `tasks/terms-renewal-new-account-plan.md`.
 
+# Aktiv plan (2026-12-24): importens luckor (BUT-2484 del 4)
+
+Se `tasks/but-2484-del4-plan.md`.
+
 # Aktiv plan (2026-12-24): vänsökning på alla namn, och Spara som sparar (BUT-2614)
 
 Se `tasks/friend-search-save-copy-plan.md`.

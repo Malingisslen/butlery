@@ -18173,10 +18173,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingAddToListHeading => 'Add to list';
 
   @override
-  String get recipeImportNoIngredientsNotice =>
-      'We found no ingredients. Add them yourself below.';
-
-  @override
   String get trashTitle => 'Trash';
 
   @override
@@ -26480,4 +26476,122 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backgroundImportOpen => 'Show';
+
+  @override
+  String get importGapTitleHeading => 'Title is missing';
+
+  @override
+  String get importGapIngredientsHeading => 'Ingredients are missing';
+
+  @override
+  String get importGapStepsHeading => 'Steps are missing';
+
+  @override
+  String get importGapPortionsHeading => 'Servings are missing';
+
+  @override
+  String get importGapTitleBody => 'We found no title.';
+
+  @override
+  String get importGapIngredientsBody => 'We found no ingredients.';
+
+  @override
+  String get importGapIngredientsBodyWithSteps =>
+      'We found the steps but no ingredients.';
+
+  @override
+  String get importGapStepsBody => 'We found no steps.';
+
+  @override
+  String get importGapStepsBodyText => 'We found the ingredients but no steps.';
+
+  @override
+  String get importGapStepsBodyPage =>
+      'We found the ingredients but no steps on the page.';
+
+  @override
+  String get importGapPortionsBody =>
+      'We found no number of servings, and we do not guess.';
+
+  @override
+  String get importGapPhoto => 'Photo';
+
+  @override
+  String get importGapPartTitle => 'the title';
+
+  @override
+  String get importGapPartIngredients => 'the ingredients';
+
+  @override
+  String get importGapPartSteps => 'the steps';
+
+  @override
+  String get importGapPartPortions => 'the servings';
+
+  @override
+  String a11yImportGapPhoto(String part) {
+    return 'Photograph $part';
+  }
+
+  @override
+  String a11yImportGapPaste(String part) {
+    return 'Paste $part';
+  }
+
+  @override
+  String a11yImportGapWrite(String part) {
+    return 'Write $part yourself';
+  }
+
+  @override
+  String importGapPasteSheetTitle(String part) {
+    return 'Paste $part';
+  }
+
+  @override
+  String get importGapPortionsSheetTitle => 'How many servings?';
+
+  @override
+  String get importGapAdd => 'Add';
+
+  @override
+  String get importGapNotFoundTitle => 'We found no title in the text.';
+
+  @override
+  String get importGapNotFoundIngredients =>
+      'We found no ingredients in the text.';
+
+  @override
+  String get importGapNotFoundSteps => 'We found no steps in the text.';
+
+  @override
+  String get importGapNotFoundPortions => 'Write a number from 1 to 100.';
+
+  @override
+  String get importGapTitleAdded => 'Title added';
+
+  @override
+  String get importGapIngredientsAdded => 'Ingredients added';
+
+  @override
+  String get importGapStepsAdded => 'Steps added';
+
+  @override
+  String get importGapPortionsAdded => 'Servings added';
+
+  @override
+  String get importGapAddedPartly => 'Not everything fit in the recipe.';
+
+  @override
+  String importGapPhotoExplain(String part) {
+    return 'The picture is read, and only $part is added to the recipe.';
+  }
+
+  @override
+  String get importGapPhotoUse => 'Add to the recipe';
+
+  @override
+  String importGapPhotoWhich(String part) {
+    return 'Which recipe should $part come from?';
+  }
 }
