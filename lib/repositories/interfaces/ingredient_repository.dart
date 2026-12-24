@@ -27,6 +27,11 @@ abstract class IngredientRepository {
   /// both beef and lamb); [findByName] and [findByAlias] still return one.
   Future<Set<String>> idsForKey(String name);
 
+  /// The ids of the ingredients with an allergen or an animal in them that have
+  /// the name [name], or one that is one slip of the keys away; spaces are left
+  /// out of both.
+  Future<Set<String>> idsNear(String name);
+
   /// Get all ingredients in a group.
   ///
   /// Example: getByGroup('protein/meat') returns all meats.

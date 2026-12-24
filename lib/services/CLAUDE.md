@@ -29,6 +29,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
   `lib/services/tagging/rival_name.dart` (pure functions — what of the match a line says it is
   free of, which ingredients a run-together row holds, and whether the row names another
   registry food; no async, no Firebase)
+- `lib/services/tagging/unshown_food.dart` (stateless — whether a row names a misspelled or unread
+  food; it asks the registry through functions it is handed, no Firebase handle)
 - `lib/services/tagging/household_meaning_key.dart`, `household_lookup_reader.dart` and
   `household_statuses.dart` beside it (pure functions — which line the household may answer for
   and under which key, and what its answers make of a lookup and of the statuses; no async, no

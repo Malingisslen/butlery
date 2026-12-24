@@ -69,6 +69,7 @@ void main() {
     );
     when(() => repository.findByAlias(any())).thenAnswer((_) async => []);
     when(() => repository.idsForKey(any())).thenAnswer((_) async => {});
+    when(() => repository.idsNear(any())).thenAnswer((_) async => {});
     when(
       () => repository.searchIngredients(any(), limit: any(named: 'limit')),
     ).thenAnswer((_) async => []);
