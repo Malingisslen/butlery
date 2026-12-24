@@ -11,7 +11,7 @@ import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/butlery_tap_target.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/list/butlery_chevron.dart';
 
 /// Which colour the glyph takes. The words always stay on the ink colour.
 enum ButleryFactButtonTone { neutral, rating, success }
@@ -87,11 +87,7 @@ class ButleryFactButton extends StatelessWidget {
         ),
         if (opens) ...[
           const SizedBox(width: AppDimensions.space4),
-          ButleryIcon(
-            ButleryIcons.chevronRight,
-            size: AppDimensions.iconSizeS,
-            color: modeColors.textLink,
-          ),
+          ButleryChevron(color: modeColors.textLink),
         ],
       ],
     );
