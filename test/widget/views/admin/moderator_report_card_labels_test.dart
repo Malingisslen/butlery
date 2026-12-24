@@ -54,6 +54,7 @@ void main() {
     ContentType.cookSnap => sv.moderatorContentTypeCookSnap,
     ContentType.group => sv.moderatorContentTypeGroup,
     ContentType.menuDish => sv.moderatorContentTypeMenuDish,
+    ContentType.recipeSuggestion => sv.moderatorContentTypeRecipeSuggestion,
     ContentType.image => sv.moderatorContentTypeImage,
   };
 
@@ -162,6 +163,16 @@ void main() {
     expect(find.text(sv.moderatorActionAdvance), findsNothing);
     expect(find.byTooltip(sv.moderatorCloseTooltip), findsNothing);
     expect(find.text(sv.moderatorActionDelete), findsOneWidget);
+  });
+
+  testWidgets('a suggestion report can be closed, never deleted', (
+    tester,
+  ) async {
+    await pump(tester, report(ContentType.recipeSuggestion));
+
+    expect(find.byTooltip(sv.moderatorCloseTooltip), findsOneWidget);
+    expect(find.text(sv.moderatorActionDelete), findsNothing);
+    expect(find.text(sv.moderatorActionHide), findsNothing);
   });
 
   testWidgets('a profile report is hidden, never deleted', (tester) async {

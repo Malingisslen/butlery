@@ -61,6 +61,8 @@ const _allowlist = <String, String>{
       'reader: comment author name shown in the recipe view',
   'lib/views/realtime/recipe_suggestion_view.dart':
       'reader: suggester name in the suggestion sentence',
+  'lib/widgets/recipe/recipe_suggestion_sheet.dart':
+      'reader: suggester name in the suggestion sheet',
   'lib/views/social/menu_preview_view.dart': 'reader: shared-by line',
   'lib/views/social/shared_with_me/shared_content_actions.dart':
       'reader: hide-confirmation text',

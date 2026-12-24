@@ -119,6 +119,9 @@ class ReportEvidence {
     'bio',
     'ingredients',
     'instructions',
+    'sourceUrl',
+    'tagsAdded',
+    'tagsRemoved',
     'text',
     'content',
     'caption',
@@ -141,6 +144,10 @@ class ReportEvidence {
   /// as its creator when the report came in. Null when the server wrote none.
   final bool? claimedCreatorIsReporter;
 
+  /// Whether a reported recipe suggestion held a photo (BUT-2660). The photo
+  /// itself is never copied.
+  final bool suggestedPhoto;
+
   /// Captured fields in reading order; a list value is joined with newlines.
   /// Empty unless [outcome] is [EvidenceOutcome.captured].
   final List<(String field, String value)> text;
@@ -153,6 +160,7 @@ class ReportEvidence {
     this.contentType,
     this.frozen,
     this.claimedCreatorIsReporter,
+    this.suggestedPhoto = false,
     this.text = const [],
   });
 
@@ -194,6 +202,7 @@ class ReportEvidence {
       claimedCreatorIsReporter: data['claimedCreatorIsReporter'] is bool
           ? data['claimedCreatorIsReporter'] as bool
           : null,
+      suggestedPhoto: SerializationUtils.safeBool(data, 'suggestedPhoto'),
       text: fields,
     );
   }

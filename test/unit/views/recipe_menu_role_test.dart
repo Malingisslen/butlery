@@ -9,6 +9,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/views/recipe_detail/recipe_menu_role.dart';
 
 import '../../infrastructure/factories/recipe_factory.dart';
+import '../../test_support/invited_recipes.dart';
 
 void main() {
   const me = 'me';
@@ -114,5 +115,9 @@ void main() {
       recipeMenuRole(recipe(createdBy: '', ownerId: ''), me),
       RecipeMenuRole.owner,
     );
+  });
+
+  test('a recipe I am invited to: I may suggest a change (BUT-2660)', () {
+    expect(recipeMenuRole(invitedRecipe('r1'), me), RecipeMenuRole.member);
   });
 }

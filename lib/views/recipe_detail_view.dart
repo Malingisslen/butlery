@@ -1051,9 +1051,10 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
 
   /// The one notice row under the facts: a version conflict, and for the
   /// owner the suggestions, the share request and new comments. A public copy
-  /// is someone else's data, so nothing about it is watched.
+  /// is someone else's data, so nothing about it is watched. On a recipe the
+  /// user is invited to it holds their own suggestion.
   Widget? _buildWaitingRow(Recipe recipe) {
-    if (widget.publicCopy || recipe.invitation != null) return null;
+    if (widget.publicCopy) return null;
     final me = ServiceLocator.get<PermissionService>().currentUserId;
     return RecipeWaitingRowHost(
       recipeId: recipe.id,

@@ -12918,6 +12918,133 @@
   "@recipeSuggestionChangedSinceOpened": {
     "description": "Q6-12 = B: the owner's decision was not made because the suggester replaced the suggestion while it was open; followed by Stäng."
   },
+  "recipeSuggestionOwnerDecides": "{name} väljer om den tas in.",
+  "@recipeSuggestionOwnerDecides": {
+    "description": "BUT-2660: body of the suggestion note in the editor on a recipe the user is invited to; name = the recipe's owner.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeSuggestionOwnerDecidesUnnamed": "Ägaren väljer om den tas in.",
+  "@recipeSuggestionOwnerDecidesUnnamed": {
+    "description": "recipeSuggestionOwnerDecides when the owner's name is unknown."
+  },
+  "recipeSuggestionPhotoAction": "Föreslå en bild",
+  "@recipeSuggestionPhotoAction": {
+    "description": "Text button in the suggestion editor that picks a photo to suggest."
+  },
+  "recipeSuggestionPhotoSemantics": "Bilden du föreslår",
+  "@recipeSuggestionPhotoSemantics": {
+    "description": "Accessibility label of the photo picked for a suggestion."
+  },
+  "recipeSuggestionPhotoFailed": "Bilden kunde inte läsas. Välj en annan bild.",
+  "@recipeSuggestionPhotoFailed": {
+    "description": "The picked photo could not be opened."
+  },
+  "recipeSuggestionPhotoNotSent": "Bilden kunde inte skickas, så förslaget är inte skickat.",
+  "@recipeSuggestionPhotoNotSent": {
+    "description": "The suggested photo's upload failed; followed by what was kept and Försök igen."
+  },
+  "recipeSuggestionNothingChanged": "Du har inte ändrat något i receptet.",
+  "@recipeSuggestionNothingChanged": {
+    "description": "Skicka förslaget was pressed with nothing changed."
+  },
+  "recipeSuggestionNutritionNote": "Näringsvärdena räknas om när ingredienser eller portioner ändras.",
+  "@recipeSuggestionNutritionNote": {
+    "description": "Muted line under the ingredients in the suggestion editor."
+  },
+  "recipeSuggestionSource": "Källa",
+  "@recipeSuggestionSource": {
+    "description": "Field label for the recipe's source in the suggestion editor and in the comparison."
+  },
+  "recipeSuggestionNoSource": "Ingen källa",
+  "@recipeSuggestionNoSource": {
+    "description": "Hint in the source field of a recipe without a source."
+  },
+  "recipeSuggestionTagRefused": "Taggar om allergener och kost kan bara ägaren ändra.",
+  "@recipeSuggestionTagRefused": {
+    "description": "The typed tag names an allergen or a diet and is not added."
+  },
+  "recipeSuggestionTagTooLong": "Taggen är för lång.",
+  "@recipeSuggestionTagTooLong": {
+    "description": "The typed tag is longer than a suggested tag may be."
+  },
+  "recipeSuggestionTagNotAdded": "Lägg till taggen eller töm fältet.",
+  "@recipeSuggestionTagNotAdded": {
+    "description": "Skicka förslaget was pressed with a tag typed but not added."
+  },
+  "recipeSuggestionTagLimit": "Du kan föreslå högst 20 taggar åt gången.",
+  "@recipeSuggestionTagLimit": {
+    "description": "The suggestion already adds as many tags as it may."
+  },
+  "recipeSuggestionPhotoNotCopied": "Bilden kunde inte sparas hos dig, så förslaget är inte använt. Kontrollera anslutningen.",
+  "@recipeSuggestionPhotoNotCopied": {
+    "description": "The owner used a suggestion whose photo could not be copied; nothing was changed; followed by Försök igen."
+  },
+  "recipeSuggestionRemoved": "Tas bort",
+  "@recipeSuggestionRemoved": {
+    "description": "In the comparison: the suggestion empties the field."
+  },
+  "recipeSuggestionLineRemoved": "Tas bort: {line}",
+  "@recipeSuggestionLineRemoved": {
+    "description": "In the comparison: an ingredient or a step the suggestion takes away.",
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeSuggestionHeadingRemoved": "Tas bort rubriken {heading}",
+  "@recipeSuggestionHeadingRemoved": {
+    "description": "In the comparison: ingredients or steps stay, but the heading above them goes.",
+    "placeholders": {
+      "heading": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeSuggestionNotThere": "Finns inte i receptet",
+  "@recipeSuggestionNotThere": {
+    "description": "In the comparison, for the recipe now: the suggested ingredients or steps are new."
+  },
+  "moderatorEvidenceTagsAdded": "Föreslagna taggar",
+  "@moderatorEvidenceTagsAdded": {
+    "description": "Before the tags a reported recipe suggestion wanted to add."
+  },
+  "moderatorEvidenceSuggestedPhoto": "Förslaget hade en bild",
+  "@moderatorEvidenceSuggestedPhoto": {
+    "description": "In the saved copy of a reported recipe suggestion; the photo itself is not saved."
+  },
+  "recipeSuggestionNoPhoto": "Ingen bild",
+  "@recipeSuggestionNoPhoto": {
+    "description": "In the comparison: the recipe has no photo now."
+  },
+  "a11yRecipeSuggestionPhotoNow": "Receptets bild nu",
+  "@a11yRecipeSuggestionPhotoNow": {
+    "description": "Accessibility label of the recipe's photo in the comparison."
+  },
+  "a11yRecipeSuggestionPhotoNew": "Den föreslagna bilden",
+  "@a11yRecipeSuggestionPhotoNew": {
+    "description": "Accessibility label of the suggested photo in the comparison."
+  },
+  "a11yRecipeSuggestionMoreActions": "Fler val för förslaget",
+  "@a11yRecipeSuggestionMoreActions": {
+    "description": "Accessibility label of the three-dot button on a suggestion from someone who is not a friend."
+  },
+  "recipeInvitationEndedTitle": "Du är inte längre inbjuden till receptet",
+  "@recipeInvitationEndedTitle": {
+    "description": "Dialog title when an invitation ended while a suggestion was being written."
+  },
+  "recipeInvitationEndedBody": "Förslaget kan inte skickas längre. Du kan spara det du har skrivit som en egen kopia.",
+  "@recipeInvitationEndedBody": {
+    "description": "Dialog body when an invitation ended while a suggestion was being written."
+  },
+  "recipeInvitationEndedClosed": "Du är inte längre inbjuden till receptet, så det går inte att föreslå ändringar.",
+  "@recipeInvitationEndedClosed": {
+    "description": "Snackbar when an invitation ended while the suggestion editor was open with nothing changed."
+  },
   "cookingNoStepsSaveCopy": "Spara min kopia",
   "@cookingNoStepsSaveCopy": {
     "description": "Q6-05 = C: the empty cooking mode's first action on someone else's recipe; it saves the user's own copy."
@@ -13778,6 +13905,7 @@
   "@notMyDishSubmitted": {
     "description": "BUT-2339: success snackbar after a misattribution report is filed."
   },
+  "moderatorContentTypeRecipeSuggestion": "Förslag till recept",
   "moderatorContentTypeMenuDish": "Rätt i delad meny",
   "@moderatorContentTypeMenuDish": {
     "description": "BUT-2339: content-type label on the moderator card for a menu_dish report."
@@ -15780,6 +15908,15 @@
   "decisionSubjectGroup": "{who, select, owner{Din grupp} other{En grupp}}",
   "@decisionSubjectGroup": {
     "description": "BUT-2353: what a decision is about; who is owner or reporter",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "decisionSubjectRecipeSuggestion": "{who, select, owner{Ditt förslag till ett recept} other{Ett förslag till ditt recept}}",
+  "@decisionSubjectRecipeSuggestion": {
+    "description": "The reported thing in a decision: a suggestion to a recipe",
     "placeholders": {
       "who": {
         "type": "String"

@@ -21,7 +21,11 @@ enum ContentType {
 
   // contentId is the shared_content id and dishId names the dish;
   // contentOwnerId is the sharer, never the named creator.
-  menuDish('menu_dish');
+  menuDish('menu_dish'),
+
+  // contentId is the recipe_suggestions id; contentOwnerId is who suggested
+  // the change, not the recipe's owner.
+  recipeSuggestion('recipe_suggestion');
 
   const ContentType(this.wireName);
 

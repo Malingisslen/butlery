@@ -28,18 +28,24 @@
 /// writes nothing to the recipe.
 library;
 
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 
+import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/models/realtime/realtime_recipe.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/realtime/realtime_resource.dart';
 import 'package:butlery/models/recipe_suggestion.dart';
+import 'package:butlery/models/recipe_suggestion_changes.dart';
+import 'package:butlery/models/tagging/allergen_diet_tag.dart';
 import 'package:butlery/repositories/interfaces/recipe_suggestion_repository.dart';
 import 'package:butlery/services/realtime/overwritten_version_service.dart';
 import 'package:butlery/services/realtime/realtime_types.dart';
 import 'package:butlery/services/realtime_sync_service.dart';
+import 'package:butlery/services/recipe/recipe_photo_copier.dart';
+import 'package:butlery/services/recipe_suggestion_content.dart';
 import 'package:butlery/services/unified/friends/friends_service_roles.dart';
-import 'package:butlery/utils/text/structured_ingredient_deriver.dart';
 
 /// Thrown when the recipe a suggestion is for no longer exists or is no
 /// longer shared, so there is nothing to accept it into. The suggestion is
@@ -66,6 +72,23 @@ class RecipeSuggestionChanged implements Exception {
   String toString() => 'RecipeSuggestionChanged($suggestionId)';
 }
 
+/// The suggestion was made with nothing changed, so there is nothing to send.
+class RecipeSuggestionEmpty implements Exception {
+  const RecipeSuggestionEmpty();
+}
+
+/// A suggestion may not add or remove a tag about an allergen or a diet: only
+/// the owner's own judgement of the recipe counts there.
+class RecipeSuggestionTagRefused implements Exception {
+  const RecipeSuggestionTagRefused();
+}
+
+/// The suggested photo could not be copied to the owner, so nothing was taken
+/// in: its file goes when the suggestion does, and the recipe would lose it.
+class RecipeSuggestionPhotoFailed implements Exception {
+  const RecipeSuggestionPhotoFailed();
+}
+
 /// Reads the signed-in owner's own recipe [recipeId] from their library, or
 /// null when they do not have it.
 typedef OwnRecipeReader = Future<Recipe?> Function(String recipeId);
@@ -90,17 +113,36 @@ class RecipeSuggestionService {
     OwnRecipeReader? readOwnRecipe,
     OwnRecipeWriter? writeOwnRecipe,
     SharedRecipeReader? readSharedRecipe,
+    bool Function()? invitationsOn,
+    RecipePhotoCopier? Function()? photoCopier,
   }) : _repository = repository,
        _sync = syncService,
        _readOwn = readOwnRecipe,
        _writeOwn = writeOwnRecipe,
-       _readShared = readSharedRecipe;
+       _readShared = readSharedRecipe,
+       _invitationsOn = invitationsOn,
+       _photoCopier = photoCopier;
 
   final RecipeSuggestionRepository _repository;
   final RealtimeSyncService _sync;
   final OwnRecipeReader? _readOwn;
   final OwnRecipeWriter? _writeOwn;
   final SharedRecipeReader? _readShared;
+  final bool Function()? _invitationsOn;
+  final RecipePhotoCopier? Function()? _photoCopier;
+
+  /// Copies made for a suggestion that was not marked as used, so that trying
+  /// again adds no second photo. Keyed on the photo too: a suggestion keeps its
+  /// id when its maker replaces it with another photo.
+  final Map<(String, String), String> _photoCopies = {};
+
+  /// Whether suggestions list what they change (BUT-2660).
+  bool get listsChanges => _invitationsOn?.call() ?? false;
+
+  /// What [suggestion] lists as changed, or null when it carries the whole
+  /// text of the recipe, as every suggestion does while invitations are off.
+  RecipeSuggestionChanges? changesOf(RecipeSuggestion suggestion) =>
+      listsChanges ? RecipeSuggestionChanges.of(suggestion.suggestion) : null;
 
   /// The fields a suggestion carries into the owner's library recipe, and
   /// the ones the suggestion view compares, in the order it shows them.
@@ -116,29 +158,27 @@ class RecipeSuggestionService {
     'mealType',
   ];
 
-  static Map<String, Object?> _content(Recipe r) => {
-    'title': r.title,
-    'description': r.description,
-    'ingredients': r.ingredients,
-    'instructions': r.instructions,
-    'portions': r.portions,
-    'timeMinutes': r.timeMinutes,
-    'mealType': r.mealType,
-  };
-
   /// Q6-08 = A: [suggesterId]'s edit of [ownerId]'s recipe, saved from the
   /// recipe editor, becomes a pending suggestion; nothing is written to the
   /// recipe. When the member already has one waiting for this recipe, the
   /// edit replaces it (Q6-12 = B) and the result says so
   /// ([RecipeSuggestion.wasReplaced]). Throws whatever the store throws when
   /// it cannot be kept.
+  ///
+  /// With [original], the invited copy the form was opened with, the
+  /// suggestion says what it changes and carries nothing the suggester keeps
+  /// for themselves.
   Future<RecipeSuggestion> suggestEdit({
     required Recipe edited,
     required String ownerId,
     required String suggesterId,
+    Recipe? original,
   }) async {
+    final changes = original == null ? null : _changesToSend(original, edited);
     final shaped = RealtimeRecipe.fromRecipe(
-      recipe: edited,
+      recipe: changes == null
+          ? edited
+          : RecipeSuggestionContent.forOwner(edited),
       ownerId: ownerId,
       ownerDisplayName: '',
     ).copyWithMetadata(lastEditedBy: suggesterId);
@@ -146,8 +186,23 @@ class RecipeSuggestionService {
       recipeId: edited.id,
       ownerId: ownerId,
       suggesterId: suggesterId,
-      suggestion: shaped.toFirestore(),
+      suggestion: {...shaped.toFirestore(), ...?changes?.toMap()},
     );
+  }
+
+  RecipeSuggestionChanges _changesToSend(Recipe original, Recipe edited) {
+    // The invitations went off with the form open; without a list the owner
+    // would take in every field.
+    if (!listsChanges) throw StateError('Recipe invitations are off');
+    final changes = RecipeSuggestionChanges.between(original, edited);
+    if ([
+      ...changes.tagsAdded,
+      ...changes.tagsRemoved,
+    ].any(isAllergenOrDietTag)) {
+      throw const RecipeSuggestionTagRefused();
+    }
+    if (changes.isEmpty) throw const RecipeSuggestionEmpty();
+    return changes;
   }
 
   /// The suggestions the signed-in user made to [recipeId] that are still
@@ -208,6 +263,17 @@ class RecipeSuggestionService {
       suggestion.recipeId,
       sharedBy: suggestion.ownerId,
     );
+    final changes = changesOf(suggestion);
+    if (changes != null) {
+      final own = target.own;
+      if (own == null) throw RecipeSuggestionTargetMissing(suggestion.recipeId);
+      return RecipeSuggestionContent.diff(
+        own,
+        _suggested(suggestion),
+        changes,
+        photo: suggestedPhoto(suggestion),
+      );
+    }
     final current = target.own ?? _recipeOf(target.live!);
     if (current == null) {
       return ConflictDiff.fromMaps(
@@ -215,10 +281,31 @@ class RecipeSuggestionService {
         target.live!.toFirestore(),
       );
     }
-    return ConflictDiff.fromMaps(
-      _content(_suggested(suggestion)),
-      _content(current),
+    final suggested = _suggested(suggestion);
+    return RecipeSuggestionContent.textDiff(
+      current,
+      // As accepting writes each: the library recipe keeps what is not text.
+      target.own == null
+          ? suggested
+          : RecipeSuggestionContent.taken(current, suggested, null),
     );
+  }
+
+  /// The photo [suggestion] suggests: a file its maker uploaded for a
+  /// suggestion, never any other link that may stand in the row.
+  String? suggestedPhoto(RecipeSuggestion suggestion) {
+    if (changesOf(suggestion)?.fields.contains(RecipeSuggestionChanges.photo) !=
+        true) {
+      return null;
+    }
+    return _suggested(suggestion).imageUrls
+        .where(
+          (url) => RecipePhotoCopier.isSuggestionPhotoOf(
+            url,
+            suggestion.suggesterId,
+          ),
+        )
+        .firstOrNull;
   }
 
   /// Q6-12 = B: refuses a decision on [suggestion] when the suggester has
@@ -239,41 +326,11 @@ class RecipeSuggestionService {
     await _ensureUnchanged(suggestion);
     final target = await _target(suggestion.recipeId);
     final own = target.own;
+    final changes = changesOf(suggestion);
     if (own != null) {
-      final s = _suggested(suggestion);
-      await _writeOwn!(
-        own.copyWith(
-          title: s.title,
-          description: s.description,
-          ingredients: s.ingredients,
-          // The structured list must line up with the new ingredient lines,
-          // or Recipe.structuredIngredients falls back to raw lines and the
-          // owner loses section headings and parsed amounts (portion scaling,
-          // shopping aggregation). Rebuilt from the final lines the way the
-          // owner's own editor does (RecipeFormState.createRecipe, BUT-1232):
-          // an unchanged line keeps its entry, the suggester's entries first
-          // (their form derived them, sections included), then the owner's.
-          structuredIngredients: s.ingredients.isEmpty
-              ? null
-              : StructuredIngredientDeriver.deriveAll(
-                  s.ingredients,
-                  reuse: [
-                    ...?s.core.structuredIngredients,
-                    ...?own.core.structuredIngredients,
-                  ],
-                ),
-          // Cleared so the recipe repository normalises the new lines on
-          // write (IngredientProcessor.needsNormalization).
-          ingredientsNormalized: null,
-          instructions: s.instructions,
-          // The step headings belong to the new steps; the owner's would sit
-          // on whichever steps now have their positions (BUT-2518).
-          instructionSections: s.core.instructionSections,
-          portions: s.portions,
-          timeMinutes: s.timeMinutes,
-          mealType: s.mealType,
-        ),
-      );
+      await _takeIn(suggestion, own, changes);
+    } else if (changes != null) {
+      throw RecipeSuggestionTargetMissing(suggestion.recipeId);
     } else {
       final suggested = RealtimeRecipe.fromMap(
         suggestion.recipeId,
@@ -284,6 +341,56 @@ class RecipeSuggestionService {
       );
     }
     await _repository.decide(suggestion.id, RecipeSuggestionStatus.accepted);
+    _photoCopies.removeWhere((key, _) => key.$1 == suggestion.id);
+  }
+
+  Future<void> _takeIn(
+    RecipeSuggestion suggestion,
+    Recipe own,
+    RecipeSuggestionChanges? changes,
+  ) async {
+    var taken = RecipeSuggestionContent.taken(
+      own,
+      _suggested(suggestion),
+      changes,
+    );
+    final photo = suggestedPhoto(suggestion);
+    final copyKey = (suggestion.id, photo.orEmpty());
+    final copy = photo == null
+        ? null
+        : _photoCopies[copyKey] ??= await _copyPhoto(photo, suggestion.ownerId);
+    final isNewPhoto = copy != null && !own.imageUrls.contains(copy);
+    if (isNewPhoto) {
+      taken = Recipe(
+        // Without a thumbnail the app shows the first photo, now the new one.
+        core: taken.core.copyWith(
+          imageUrls: [copy, ...own.imageUrls],
+          thumbnailUrl: null,
+        ),
+        type: taken.type,
+        socialData: taken.socialData,
+        realtimeData: taken.realtimeData,
+        offlineData: taken.offlineData,
+        rev: taken.rev,
+      );
+    }
+    try {
+      await _writeOwn!(taken);
+    } catch (_) {
+      // A copy the recipe already shows, from a try whose decision was not
+      // recorded, is the owner's photo.
+      if (isNewPhoto) {
+        _photoCopies.remove(copyKey);
+        unawaited(_photoCopier?.call()?.discardPhoto(copy));
+      }
+      rethrow;
+    }
+  }
+
+  Future<String> _copyPhoto(String photo, String ownerId) async {
+    final copy = await _photoCopier?.call()?.copyPhoto(photo, userId: ownerId);
+    if (copy == null) throw const RecipeSuggestionPhotoFailed();
+    return copy;
   }
 
   /// The owner dismisses [suggestion]. Nothing is written to the recipe.
@@ -298,6 +405,10 @@ class RecipeSuggestionService {
 
   static Recipe _suggested(RecipeSuggestion suggestion) =>
       RealtimeRecipe.fromMap(suggestion.recipeId, suggestion.suggestion).recipe;
+
+  /// The title [suggestion] gives the recipe.
+  static String titleOf(RecipeSuggestion suggestion) =>
+      _suggested(suggestion).title;
 
   static Recipe? _recipeOf(RealtimeResource live) =>
       live is RealtimeRecipe ? live.recipe : null;

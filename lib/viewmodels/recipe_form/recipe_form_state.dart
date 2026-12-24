@@ -226,6 +226,8 @@ class RecipeFormState extends ChangeNotifier {
     final recipe = _originalRecipe;
     if (recipe == null) return false;
     if (recipe.core.showOnProfile) return true;
+    // The owner reads what is suggested to a recipe one is invited to.
+    if (recipe.invitation != null) return true;
     final ownerId = recipe.ownerUid;
     final members = recipe.socialData?.memberPermissions?.keys ?? const [];
     return members.any((uid) => uid != ownerId);

@@ -31,12 +31,14 @@ import 'package:butlery/services/recipe_suggestion_service.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
+import 'package:butlery/views/mina_recept/invited_recipe_actions.dart';
 import 'package:butlery/views/realtime/conflict_field_label.dart';
 import 'package:butlery/widgets/common/bold_in_text.dart';
 import 'package:butlery/widgets/common/diff_field_row.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
+import 'package:butlery/widgets/recipe/recipe_suggestion_sheet.dart';
 
 class RecipeSuggestionView extends StatefulWidget {
   const RecipeSuggestionView({
@@ -51,12 +53,16 @@ class RecipeSuggestionView extends StatefulWidget {
   /// only looks.
   final bool asOwner;
 
-  /// Pushes the view as a full-screen route, as the conflict view is.
+  /// Pushes the view as a full-screen route, as the conflict view is. With
+  /// recipe invitations on, the suggestion is a sheet instead (BUT-2660).
   static Future<void> show(
     BuildContext context,
     RecipeSuggestion suggestion, {
     required bool asOwner,
   }) {
+    if (recipeInvitationsOn()) {
+      return RecipeSuggestionSheet.show(context, suggestion, asOwner: asOwner);
+    }
     return Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         fullscreenDialog: true,

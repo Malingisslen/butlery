@@ -123,6 +123,34 @@ void main() {
     expect(find.text(sv.moderatorEvidenceNone), findsNothing);
   });
 
+  testWidgets('a suggestion names its source, tags and photo', (tester) async {
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        child: const ModeratorEvidenceSection(
+          state: ReportEvidenceLoaded(
+            ReportEvidence(
+              reportId: 'r1',
+              outcome: EvidenceOutcome.captured,
+              suggestedPhoto: true,
+              text: [
+                ('title', 'Gryta'),
+                ('sourceUrl', 'https://a.example'),
+                ('tagsAdded', 'Snabbt\nBilligt'),
+                ('tagsRemoved', 'Fredag'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Gryta'), findsOneWidget);
+    expect(find.text('Källa: https://a.example'), findsOneWidget);
+    expect(find.text('Föreslagna taggar: Snabbt, Billigt'), findsOneWidget);
+    expect(find.text('Borttagna taggar: Fredag'), findsOneWidget);
+    expect(find.text('Förslaget hade en bild'), findsOneWidget);
+    expect(find.text(sv.moderatorEvidenceTextOnly), findsOneWidget);
+  });
+
   group('reopened case', () {
     Future<void> pumpSection(WidgetTester tester, ReportEvidence e) =>
         tester.pumpWidget(

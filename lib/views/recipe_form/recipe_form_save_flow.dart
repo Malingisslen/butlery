@@ -317,10 +317,15 @@ extension RecipeFormSaveFlow on RecipeFormPageState {
           what: switch (failure) {
             RecipeSaveFailure.incomplete => l10n.recipeSaveIncomplete,
             RecipeSaveFailure.noPermission => l10n.recipeSaveNoPermission,
+            RecipeSaveFailure.nothingChanged =>
+              l10n.recipeSuggestionNothingChanged,
+            RecipeSaveFailure.photoNotSent => l10n.recipeSuggestionPhotoNotSent,
             _ when viewModel.suggestsChange => l10n.recipeSuggestionSendFailed,
             _ => l10n.recipeSaveFailed,
           },
-          preserved: l10n.errorPreservedRecipeEdits,
+          preserved: failure == RecipeSaveFailure.nothingChanged
+              ? null
+              : l10n.errorPreservedRecipeEdits,
           action: _canRetry(failure)
               ? FailureAction.retry(() => editSaveRecipe(context))
               : null,
@@ -338,7 +343,9 @@ extension RecipeFormSaveFlow on RecipeFormPageState {
   /// Försök igen only where trying again can help: not for an incomplete
   /// recipe, a missing permission or nothing to copy.
   bool _canRetry(RecipeSaveFailure? failure) =>
-      failure == null || failure == RecipeSaveFailure.failed;
+      failure == null ||
+      failure == RecipeSaveFailure.failed ||
+      failure == RecipeSaveFailure.photoNotSent;
 
   Future<void> editForkRecipe(BuildContext context) async {
     if (await blockSaveOnMoreDetailsProblem()) return;
