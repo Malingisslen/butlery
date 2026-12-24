@@ -13,6 +13,12 @@ export const Collections = {
   // BUT-2651: `users/{uid}/member_recipes`, what the people a recipe is shared
   // with read of it. The Dart reader is `FirestoreCollections.userMemberRecipes`.
   memberRecipes: "member_recipes",
+  // BUT-2525: `users/{uid}/public_recipe_stats/saves`, how many people have
+  // saved each recipe on the owner's profile. Server-written, owner-read.
+  publicRecipeStats: "public_recipe_stats",
+  // BUT-2525: the social feed. The app writes `cooked` and `shared` rows, the
+  // server the `published` ones.
+  activityEvents: "activity_events",
   // `users/{uid}/invited_recipes/{ownerId}_{recipeId}`: the reading copy an
   // invited person holds. Server-written, except the holder's own `mine`.
   invitedRecipes: "invited_recipes",

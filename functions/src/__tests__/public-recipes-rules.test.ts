@@ -132,6 +132,26 @@ test("signed out, nothing is readable", async () => {
   await assertFails(env.unauthenticatedContext().firestore().doc(copyDoc(OWNER, "kb")).get());
 });
 
+// ── How many have saved it (BUT-2525) ──
+
+test("only the owner reads how many have saved their recipes", async () => {
+  const saves = `users/${OWNER}/public_recipe_stats/saves`;
+  await assertSucceeds(as(OWNER).doc(saves).get());
+  await assertFails(as(READER).doc(saves).get());
+  await assertFails(env.unauthenticatedContext().firestore().doc(saves).get());
+});
+
+test("nobody writes the number, the owner included", async () => {
+  const saves = `users/${OWNER}/public_recipe_stats/saves`;
+  await assertFails(as(OWNER).doc(saves).set({ kb: 99 }));
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(saves).set({ kb: 1 });
+  });
+  await assertFails(as(OWNER).doc(saves).update({ kb: 99 }));
+  await assertFails(as(OWNER).doc(saves).delete());
+  await assertFails(as(READER).doc(saves).set({ kb: 99 }));
+});
+
 test("the source recipe stays closed to a reader", async () => {
   await env.withSecurityRulesDisabled(async (ctx) => {
     await ctx.firestore().doc(recipeDoc(OWNER, "kb")).set(recipeMap(OWNER, { showOnProfile: true }));

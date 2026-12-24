@@ -15,7 +15,7 @@ import {
   buildMemberCopy,
   memberCopyChanged,
 } from "../recipes/member-recipe-copy";
-import { InvitedCopiesFailedError, MemberCopyFailedError, handleRecipeWritten } from "../recipes/sync-public-recipe";
+import { InvitedCopiesFailedError, MemberCopyFailedError, SaveCountFailedError, handleRecipeWritten } from "../recipes/sync-public-recipe";
 
 type Data = Record<string, unknown>;
 
@@ -175,7 +175,7 @@ function changes(): void {
 }
 
 async function trigger(): Promise<void> {
-  const go = async (opts: { member?: boolean; public?: boolean; gone?: boolean; seats?: boolean }, before: Data | null, after: Data | null) => {
+  const go = async (opts: { member?: boolean; public?: boolean; gone?: boolean; seats?: boolean; saves?: boolean }, before: Data | null, after: Data | null) => {
     const order: string[] = [];
     let error: unknown = null;
     try {
@@ -195,6 +195,10 @@ async function trigger(): Promise<void> {
           order.push(`end:${String((last.core as Data).title)}`);
           if (opts.seats) throw new Error("down");
         },
+        recountSaves: async (from) => {
+          order.push(`saves:${from.ownerId}/${from.recipeId}`);
+          if (opts.saves) throw new Error("down");
+        },
       }, "o", "r1", before, after);
     } catch (e) {
       error = e;
@@ -208,6 +212,10 @@ async function trigger(): Promise<void> {
   const both = await go({ public: true }, null, recipe());
   check("a throwing profile copy does not stop the member copy",
     both.order === "member,public" && (both.error as Error).message === "photos pending", both);
+  const savedCopy = { ...recipe(), copiedFromUserId: "anna", copiedFromRecipeId: "r9" };
+  const uncounted = await go({ saves: true }, null, savedCopy);
+  check("a failed count of saves comes after the profile copy, then rejects for a retry",
+    uncounted.order === "member,public,saves:anna/r9" && uncounted.error instanceof SaveCountFailedError, uncounted);
   const rated = await go({}, recipe({ showOnProfile: false }), recipe({ showOnProfile: false, rating: 5 }));
   const last = recipe({ title: "Sista", showOnProfile: false }, null);
   const deleted = await go({ gone: true }, last, null);
