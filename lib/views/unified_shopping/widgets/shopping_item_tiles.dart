@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:provider/provider.dart';
+import 'package:butlery/widgets/shopping/shopping_claim_trailing.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -19,6 +20,22 @@ import 'package:butlery/widgets/shopping/shopping_origins_sheet.dart';
 import 'package:butlery/widgets/shopping/shopping_row.dart';
 import 'package:butlery/widgets/shopping/shopping_row_extras.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_disc.dart';
+
+/// What a row on a shared list needs to say and change who takes it.
+class ShoppingRowClaim {
+  const ShoppingRowClaim({
+    required this.currentUserId,
+    this.onClaim,
+    this.onRelease,
+  });
+
+  final String? currentUserId;
+  final VoidCallback? onClaim;
+
+  /// Set only on a row the person takes; offered in the long-press sheet,
+  /// since a swipe on this tab edits or deletes.
+  final VoidCallback? onRelease;
+}
 
 /// Static API surface for shopping item tiles.
 ///
@@ -39,6 +56,7 @@ class ShoppingItemTiles {
     VoidCallback? onMoveToCategory,
     int? visualIndex,
     bool showBoughtBy = false,
+    ShoppingRowClaim? claim,
   }) {
     return ShoppingItemTile(
       key: ValueKey('shopping-item-${item.id}'),
@@ -50,6 +68,7 @@ class ShoppingItemTiles {
       onMoveToCategory: onMoveToCategory,
       visualIndex: visualIndex,
       showBoughtBy: showBoughtBy,
+      claim: claim,
     );
   }
 
@@ -105,6 +124,7 @@ class ShoppingItemTile extends StatelessWidget {
     this.onMoveToCategory,
     this.visualIndex,
     this.showBoughtBy = false,
+    this.claim,
   });
 
   final UnifiedShoppingItem item;
@@ -120,6 +140,9 @@ class ShoppingItemTile extends StatelessWidget {
 
   /// The household list names who bought a ticked row, last in the grey line.
   final bool showBoughtBy;
+
+  /// Null on lists where nobody takes rows.
+  final ShoppingRowClaim? claim;
 
   @override
   Widget build(BuildContext context) {
@@ -160,9 +183,7 @@ class ShoppingItemTile extends StatelessWidget {
           ? () => selection!.toggleSelection(item.id)
           : () => onItemTap(item),
       onLongPress: selectionMode ? null : () => _openActions(context, extras),
-      trailing: selectionMode || item.priority <= 3
-          ? null
-          : _PriorityDot(priority: item.priority),
+      trailing: _trailing(context, selectionMode),
     );
     return Dismissible(
       key: ValueKey('shopping-swipe-${item.id}'),
@@ -203,6 +224,30 @@ class ShoppingItemTile extends StatelessWidget {
     );
   }
 
+  Widget? _trailing(BuildContext context, bool selectionMode) {
+    final claim = this.claim;
+    final who = claim == null
+        ? null
+        : shoppingClaimTrailing(
+            context,
+            item,
+            currentUserId: claim.currentUserId,
+            onClaim: selectionMode ? null : claim.onClaim,
+          );
+    final dot = selectionMode || item.priority <= 3
+        ? null
+        : _PriorityDot(priority: item.priority);
+    if (who == null || dot == null) return who ?? dot;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        dot,
+        const SizedBox(width: AppDimensions.space8),
+        who,
+      ],
+    );
+  }
+
   Future<void> _openActions(
     BuildContext context,
     ShoppingRowExtras? extras,
@@ -212,11 +257,14 @@ class ShoppingItemTile extends StatelessWidget {
       itemName: item.name,
       canMove: onMoveToCategory != null && !isCompleted,
       hasOrigins: item.origins?.entries.isNotEmpty == true,
+      canRelease: claim?.onRelease != null,
     );
     if (action == null || !context.mounted) return;
     switch (action) {
       case ShoppingItemAction.showOrigins:
         await showShoppingOriginsSheet(context, item);
+      case ShoppingItemAction.release:
+        claim?.onRelease?.call();
       case ShoppingItemAction.edit:
         onEditItem(item);
       case ShoppingItemAction.move:

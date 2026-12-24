@@ -32,6 +32,8 @@ import 'package:butlery/repositories/interfaces/pantry_repository.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:butlery/viewmodels/collaborative_shopping/updated_by_notice.dart';
+import 'package:butlery/viewmodels/collaborative_shopping/shopping_item_operations_manager.dart'
+    as claims;
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/viewmodels/shopping/shopping_analytics_manager.dart';
@@ -916,6 +918,32 @@ class UnifiedShoppingViewModel extends BaseViewModel {
 
     return canEdit;
   }
+
+  /// "Tar jag" on the Inköp tab, by the same rules as the shared list's own
+  /// view.
+  Future<claims.ClaimResult> claimItem(
+    String itemId, {
+    required String listId,
+  }) =>
+      claims.ShoppingItemOperationsManager(_shoppingService, listId).claimItem(
+        itemId,
+        listById(listId),
+        canEditList(listId),
+        () async {},
+        (_, _) {},
+      );
+
+  Future<claims.ClaimResult> unclaimItem(
+    String itemId, {
+    required String listId,
+  }) => claims.ShoppingItemOperationsManager(_shoppingService, listId)
+      .unclaimItem(
+        itemId,
+        listById(listId),
+        canEditList(listId),
+        () async {},
+        (_, _) {},
+      );
 
   /// Check if the user can manage the active list
   bool get canManageActiveList {

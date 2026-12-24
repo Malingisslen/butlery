@@ -1,13 +1,9 @@
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
-import 'package:butlery/core/utils/snackbar_utils.dart';
-import 'package:butlery/core/utils/stored_display_name.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/theme/app_text_styles.dart';
-import 'package:butlery/viewmodels/collaborative_shopping/shopping_item_operations_manager.dart'
-    show ClaimOutcome, ClaimResult;
+import 'package:butlery/widgets/shopping/shopping_claim_trailing.dart';
 import 'package:butlery/viewmodels/collaborative_shopping_viewmodel.dart';
-import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/shopping/shopping_dietary_hints_scope.dart';
 import 'package:butlery/widgets/shopping/shopping_origins_sheet.dart';
 import 'package:butlery/widgets/shopping/shopping_row.dart';
@@ -115,60 +111,21 @@ class CollaborativeItemCard extends StatelessWidget {
     );
   }
 
-  /// Who takes the row, or the offer to. A bought row names who bought it.
-  Widget? _buildTrailing(BuildContext context) {
-    final l10n = context.l10n;
-    final String? who;
-    if (item.bought) {
-      who = knownStoredName(item.purchasedByDisplayName);
-    } else if (item.assignedToUserId == null) {
-      return viewModel.canEdit && !selectionMode
-          ? ButleryTextButton(
-              onPressed: () => _handleClaimAction(context, release: false),
-              label: l10n.tarJag,
-            )
-          : null;
-    } else if (item.assignedToUserId == viewModel.currentUserId) {
-      who = l10n.shoppingRowYouTake;
-    } else {
-      who = l10n.shoppingRowTakes(
-        storedNameOr(item.assignedToDisplayName, l10n.shoppingUnknownUser),
-      );
-    }
-    if (who == null) return null;
-    // A long name wraps instead of squeezing the item's own name away.
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        maxWidth: MediaQuery.sizeOf(context).width / 3,
-      ),
-      child: Text(
-        who,
-        textAlign: TextAlign.end,
-        style: AppTextStyles.bodySmall.copyWith(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
-      ),
-    );
-  }
+  Widget? _buildTrailing(BuildContext context) => shoppingClaimTrailing(
+    context,
+    item,
+    currentUserId: viewModel.currentUserId,
+    onClaim: viewModel.canEdit && !selectionMode
+        ? () => _handleClaimAction(context, release: false)
+        : null,
+  );
 
   Future<void> _handleClaimAction(
     BuildContext context, {
     required bool release,
-  }) async {
-    final result = release
-        ? await viewModel.unclaimItem(item.id)
-        : await viewModel.claimItem(item.id);
-    if (!context.mounted) return;
-    _maybeShowSnackBar(context, result);
-  }
-
-  void _maybeShowSnackBar(BuildContext context, ClaimResult result) {
-    if (result.outcome != ClaimOutcome.conflict) return;
-    final name = storedNameOr(
-      result.conflictingDisplayName,
-      context.l10n.shoppingUnknownUser,
-    );
-    // Informs, never Ångra.
-    SnackBarUtils.showInfo(context, context.l10n.nagonAnnanTogDen(name));
-  }
+  }) => runShoppingClaim(
+    context,
+    () =>
+        release ? viewModel.unclaimItem(item.id) : viewModel.claimItem(item.id),
+  );
 }
