@@ -9271,3 +9271,9 @@ condition as "Dela en kopia"; with invitations off it grants read access to the 
   7 days. The owner is told that the recipe could not be shared, never why.
 - **Not undone.** Read access given by an earlier yes, or by an app without this change, stays until the owner takes it
   back.
+## BUT-2649 and BUT-2651 — two defaults confirmed by Malin (2026-12-24)
+
+SUPERSEDES "default taken, awaiting Malin" in the BUT-2649 entry of 2026-12-22 and in the BUT-2651 members' copy entry of 2026-12-23. No behaviour changes.
+
+- **Sharing again keeps an editor (BUT-2649).** Card "Ska en vän som får ändra ett recept behålla det när du delar om det?", answer "Ja, som i dag".
+- **Friends' copies stay out of the owner's export (BUT-2651).** Card "Ska vännernas kopior av dina delade recept vara med i din dataexport?", answer "Nej, bara originalet".
