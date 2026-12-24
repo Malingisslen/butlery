@@ -33,6 +33,9 @@ void main() {
   Future<List<String>> stored(String user, [DateTime? week]) =>
       const WeekWishStore().read(user, week ?? _week);
 
+  Future<List<String>> storedFoods(String user, [DateTime? week]) =>
+      const WeekWishStore().readFoods(user, week ?? _week);
+
   Future<T> onMonday<T>(Future<T> Function() body) =>
       withClock(Clock.fixed(DateTime(2026, 12, 21, 9)), body);
 
@@ -190,9 +193,147 @@ void main() {
     });
   });
 
+  group('a food taken away from the week (BUT-2674)', () {
+    final salmon = wishRecipe('salmon', ingredients: const ['400 g lax']);
+
+    Future<void> takeAway(
+      WeekWishes w,
+      Set<String> foods, [
+      String wish = '',
+    ]) => onMonday(
+      () => w.record(
+        _week,
+        wish,
+        adds: true,
+        undoable: false,
+        foods: foods,
+      ),
+    );
+
+    Future<bool> offersSalmon(WeekWishes w, [DateTime? week]) async =>
+        (await w.of(week ?? _week)).fits(salmon, MealSlot.middag);
+
+    test('is read back in a week that had no wish', () async {
+      final w = wishes();
+      expect(await offersSalmon(w), isTrue, reason: 'premise');
+
+      await takeAway(w, {'laxen'});
+
+      expect((await w.of(_week)).foods, {'laxen'});
+      expect(await offersSalmon(w), isFalse);
+      expect(await offersSalmon(w, _next), isTrue, reason: 'another week');
+      uid = 'bob';
+      expect(await offersSalmon(w), isTrue, reason: 'another account');
+    });
+
+    test('stays when the rest is filled with no wish, goes with a '
+        'replan', () async {
+      final w = wishes();
+      await takeAway(w, {'laxen'});
+
+      await onMonday(() => w.record(_week, '', adds: true));
+      expect(await offersSalmon(w), isFalse);
+
+      await onMonday(() => w.record(_week, '', adds: false));
+      expect(await offersSalmon(w), isTrue);
+    });
+
+    test('Ångra on a replan puts it back, though the week had no '
+        'wish', () async {
+      final w = wishes();
+      await takeAway(w, {'laxen'});
+      await onMonday(() => w.record(_week, 'vegetariskt', adds: false));
+      expect(await storedFoods('alice'), isEmpty);
+
+      await onMonday(() => w.undo(_week));
+
+      expect(await stored('alice'), isEmpty);
+      expect(await storedFoods('alice'), ['laxen']);
+      expect(await offersSalmon(w), isFalse);
+    });
+
+    test('taken away after a placement it stays through its Ångra', () async {
+      final w = wishes();
+      await onMonday(() => w.record(_week, 'vegetariskt', adds: false));
+      await takeAway(w, {'laxen'});
+
+      await onMonday(() => w.undo(_week));
+
+      expect(await stored('alice'), isEmpty);
+      expect(await storedFoods('alice'), ['laxen']);
+    });
+
+    test('Ångra with nothing to take back leaves it', () async {
+      final w = wishes();
+      await takeAway(w, {'laxen'});
+
+      await onMonday(() => w.undo(_week));
+
+      expect(await offersSalmon(w), isFalse);
+    });
+
+    test('ten foods leave "utan nötter" in place', () async {
+      final w = wishes();
+      await takeAway(w, const {}, 'utan nötter');
+      for (final food in const [
+        'laxen', 'ansjovisen', 'tahinin', 'hummusen', 'brödet', //
+        'nudlarna', 'korven', 'peston', 'tofun', 'ansjovisen', 'glassen',
+      ]) {
+        await takeAway(w, {food});
+      }
+
+      expect(await stored('alice'), ['utan nötter']);
+      expect(await storedFoods('alice'), hasLength(10), reason: 'one per food');
+      expect(await offersCashew(w), isFalse);
+    });
+
+    test('a lexicon that cannot be loaded still keeps it out', () async {
+      final w = wishes(lexicon: () async => throw StateError('offline'));
+      await takeAway(w, {'laxen'});
+
+      expect(await offersSalmon(w), isFalse);
+    });
+
+    test('last week\'s are dropped also when a food is all that is written, '
+        'not other accounts\' or later ones', () async {
+      final past = DateTime(2026, 12, 14);
+      SharedPreferences.setMockInitialValues({
+        '${WeekWishStore.keyPrefix}alice_2026-12-14_foods': ['laxen'],
+        '${WeekWishStore.keyPrefix}alice_2026-12-14': ['utan nötter'],
+        '${WeekWishStore.keyPrefix}bob_2026-12-14_foods': ['laxen'],
+        '${WeekWishStore.keyPrefix}alice_2026-12-28_foods': ['korven'],
+      });
+
+      await onMonday(
+        () => const WeekWishStore().writeFoods('alice', _week, [
+          'tahinin',
+        ], now: _week),
+      );
+
+      expect(await storedFoods('alice', past), isEmpty);
+      expect(await stored('alice', past), isEmpty);
+      expect(await storedFoods('bob', past), ['laxen']);
+      expect(await storedFoods('alice', _next), ['korven']);
+      expect(await storedFoods('alice'), ['tahinin']);
+    });
+  });
+
+  test('a week that has passed keeps its wish when its food is '
+      'written', () async {
+    final w = wishes();
+    await withClock(
+      Clock.fixed(DateTime(2026, 12, 29)),
+      () => w.record(_week, 'utan nötter', adds: false, foods: {'laxen'}),
+    );
+
+    expect(await stored('alice'), ['utan nötter']);
+    expect(await storedFoods('alice'), ['laxen']);
+  });
+
   test('clearAll removes every account and nothing else', () async {
     SharedPreferences.setMockInitialValues({
       '${WeekWishStore.keyPrefix}alice_2026-12-21': ['utan nötter'],
+      '${WeekWishStore.keyPrefix}alice_2026-12-21_foods': ['laxen'],
       '${WeekWishStore.keyPrefix}bob_2026-12-21': ['vegetariskt'],
       'unrelated': 'kept',
     });

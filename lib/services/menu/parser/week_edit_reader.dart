@@ -14,6 +14,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/menu_constraint_parser.dart';
 import 'package:butlery/services/menu/parser/text_normalizer.dart';
+import 'package:butlery/services/menu/parser/week_edit_apart.dart';
 import 'package:butlery/services/menu/parser/week_edit_dish.dart';
 import 'package:butlery/services/menu/parser/week_edit_places.dart';
 import 'package:butlery/services/menu/parser/week_edit_refusal.dart';
@@ -32,8 +33,14 @@ abstract final class WeekEditReader {
   /// Longer text is cut here before any pattern runs, the wish field's cap.
   static const int maxLength = MenuWishes.maxTextLength;
 
-  /// Null for empty text.
-  static WeekEditRequest? read(String text, Lexicon lexicon) {
+  /// Null for empty text. [isOwnTitle] tells whether a dish as typed is the
+  /// name of one of the user's recipes: "Pannkakor (mjölkfria)" is one dish,
+  /// and says nothing of the week.
+  static WeekEditRequest? read(
+    String text,
+    Lexicon lexicon, {
+    bool Function(String dish)? isOwnTitle,
+  }) {
     final clipped = text.length > maxLength
         ? text.substring(0, maxLength)
         : text;
@@ -45,21 +52,28 @@ abstract final class WeekEditReader {
 
     final (head, corrected) = _trailingDayCorrection(s, words);
     final goes = _takesFoodAway(head, corrected, lexicon, words);
-    if (goes is AvoidRequest) {
-      // [normalize] drops the end of a sentence, so "byt räkorna mot kyckling.
-      // Utan nötter." came out as one dish. With the ends kept as commas it
-      // must still be the same single change.
-      final parted = _clean(
-        clipped.replaceAll(_sentenceEnd, ', '),
-        lexicon,
-        words,
-      );
-      final (partedHead, day) = _trailingDayCorrection(parted, words);
-      if (_takesFoodAway(partedHead, day, lexicon, words) is! AvoidRequest) {
-        return const OneAtATime();
-      }
+    // [normalize] drops the end of a sentence, so "byt räkorna mot kyckling.
+    // Utan nötter." came out as one dish. Here the ends are kept as commas.
+    final (partedHead, partedDay) = _trailingDayCorrection(
+      _clean(clipped.replaceAll(_sentenceEnd, ', '), lexicon, words),
+      words,
+    );
+    if (goes is AvoidRequest &&
+        _takesFoodAway(partedHead, partedDay, lexicon, words)
+            is! AvoidRequest) {
+      return const OneAtATime();
     }
     if (goes != null) return goes;
+
+    final apart = _swapAndMore(
+      partedHead,
+      partedDay,
+      head,
+      lexicon,
+      words,
+      isOwnTitle,
+    );
+    if (apart != null) return apart;
 
     // An allergy word anywhere stops the sentence, whatever else it says.
     final whole = MenuConstraintParser.parse(s, lexicon);
@@ -116,6 +130,53 @@ abstract final class WeekEditReader {
       places,
       isSwap: swap != null,
       withMeansTo: head.startsWith('ers'),
+    );
+  }
+
+  // "Byt tisdag till pasta. Vi tål inte nötter." [asOne] is [head] with its
+  // sentence ends dropped.
+  static WeekEditRequest? _swapAndMore(
+    String head,
+    DayOfWeek? corrected,
+    String asOne,
+    Lexicon lexicon,
+    WeekEditPlaces words,
+    bool Function(String dish)? isOwnTitle,
+  ) {
+    final whole = _dishOfSwap(asOne, words);
+    if (whole == null) return null;
+    // "Lunch. På onsdag till pasta" names its day once the end is dropped.
+    final (place, text) = _dishOfSwap(head, words) ?? whole;
+    if (words.namesADay(text) || (isOwnTitle?.call(text) ?? false)) return null;
+    return WeekEditApart.read(
+      text,
+      asOne: whole.$2,
+      day: corrected ?? place.day,
+      slot: place.slot,
+      lexicon: lexicon,
+      readAlone: (part) => read(part, lexicon),
+    );
+  }
+
+  // What stands after the day of a swap, with the signs before it.
+  static (WeekEditPlace, String)? _dishOfSwap(
+    String head,
+    WeekEditPlaces words,
+  ) {
+    final verb = _swapVerbRe.firstMatch(head);
+    if (verb == null) return null;
+    final place = words.placeAt(
+      head.substring(verb.end).replaceFirst(_edgePunctRe, ''),
+    );
+    if (place == null) return null;
+    final prep = _dishPrepRe.firstMatch(
+      place.rest.replaceAll(_edgePunctRe, ''),
+    );
+    return (
+      place,
+      prep == null
+          ? place.rest
+          : place.rest.substring(place.rest.indexOf(prep.input) + prep.end),
     );
   }
 

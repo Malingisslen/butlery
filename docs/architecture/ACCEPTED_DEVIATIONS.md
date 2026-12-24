@@ -9280,3 +9280,24 @@ SUPERSEDES "default taken, awaiting Malin" in the BUT-2649 entry of 2026-12-22 a
 
 - **Sharing again keeps an editor (BUT-2649).** Card "Ska en vän som får ändra ett recept behålla det när du delar om det?", answer "Ja, som i dag".
 - **Friends' copies stay out of the owner's export (BUT-2651).** Card "Ska vännernas kopior av dina delade recept vara med i din dataexport?", answer "Nej, bara originalet".
+
+## BUT-2674 — the week remembers a food taken away, beside its seven wishes (2026-12-24, default taken, awaiting Malin)
+
+SUPERSEDES "at most seven" in the BUT-2628 entry of 2026-12-22 ("the week's wish lives on the phone that made the week"),
+for a food taken away in "Vad vill du ändra?". That a dish the person names follows what the week is to be without stands.
+
+- **What is kept.** A food that may be an allergy but is no allergen the app follows: "ta bort laxen", ansjovis, tahini,
+  hummus, bread. Two lists say what is left out: the harmless foods a named day may narrow (`_noAllergen`: lök, potatis,
+  kyckling) and the dishes (`_dishes`: tacos, pasta, pizza, soppa, köttbullar), both in `week_edit_refusal.dart`. A food on
+  neither list is kept. When the sentence says someone cannot eat it, or is allergic, all it names is kept, lök and pasta included.
+- **Where.** `WeekWishStore.writeFoods`, a list of its own under the week's key with the suffix `_foods`, so that ten foods
+  cannot push out "utan nötter". The same phone, the same account key and the same cleanup as the wishes: earlier weeks are
+  dropped at a write, all of it goes on an explicit sign-out, and a week made anew starts empty (Ångra puts it back).
+- **It holds for what the person types too.** After "ta bort laxen", "byt fredag till laxpasta" finds no salmon that week, and
+  neither does "lax" on an empty day. The app cannot know whether salmon went for taste or for an allergy. The recipe
+  picker shows every recipe and is the way around, as is making the week anew.
+- **Not shown.** No screen says what a week remembers, as none shows the week's wishes. That needs a design of its own.
+- **A swap that says more.** "Byt tisdag till pasta, vi tål inte nötter" is read as two sentences: the no holds for the whole
+  week, and Tuesday's swap comes last. A no after a comma may be meant for the dish alone; the cost is a few extra cards,
+  where the other reading could miss an allergy. A sentence that cannot be parted safely is asked about.
+- **A recipe with no ingredient rows** is held out only if its title or tags name the food.
