@@ -237,8 +237,8 @@ function httpsUrl(value: unknown): string | null {
 
 /**
  * The copy's fields. `updatedAt`/`createdAt` are the source's timestamps so
- * the copy sorts like the recipe; `syncedAt` is set by the
- * caller. `imageUrls` and `thumbnailUrl` here are still the owner's own photo
+ * the copy sorts like the recipe; `syncedAt` and `publishedAt` (when the
+ * recipe was put on the profile) are set by the caller. `imageUrls` and `thumbnailUrl` here are still the owner's own photo
  * URLs: the caller swaps each for its public copy (public-recipe-images.ts)
  * and drops any it could not copy.
  */
@@ -307,4 +307,5 @@ export const PUBLIC_COPY_KEYS = [
   "createdAt",
   "updatedAt",
   "syncedAt",
+  "publishedAt",
 ] as const;

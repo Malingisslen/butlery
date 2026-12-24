@@ -76,7 +76,10 @@ typedef ConfigBackedPhases = ({
 /// 2.4.14: a row that also names a food one slip of the keys from one with an
 /// allergen or an animal in it ("jordnltssmör"), or a known one nothing was read
 /// from, proves nothing free (BUT-2678).
-const String kTagGeneratorVersion = '2.4.14';
+/// 2.4.15: a row that leaves open what is in it ("sås", "kryddmix", "marinerad
+/// kyckling", "ris, zhoug") proves nothing free, and a cut that does not say its
+/// animal ("rökt bog") is never free of pork or beef (BUT-2683).
+const String kTagGeneratorVersion = '2.4.15';
 
 /// Orchestrates the 5-phase tag generation process.
 ///

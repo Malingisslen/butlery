@@ -264,7 +264,7 @@ void main() {
       'stuvade makaroner',
       'risotto ris',
       '3 dl ris till risotto',
-      'marinerad lax',
+      'marinerad i olja',
       'fylld med ris',
       'ris med curry',
       'ris med lök, finfördelad',
@@ -378,5 +378,12 @@ void main() {
 
     expect(read('ris eller potatis').choice, isTrue);
     expect(read('ris eller potatis med räkor').choice, isFalse);
+  });
+
+  test('a word for how a food is prepared is no food', () {
+    expect(FoodsBeside.saysNoFood('marinerad'), isTrue);
+    expect(FoodsBeside.saysNoFood('tillbehör'), isTrue);
+    expect(FoodsBeside.saysNoFood('kyckling'), isFalse);
+    expect(FoodsBeside.saysNoFood('marinerad kyckling'), isFalse);
   });
 }

@@ -998,6 +998,7 @@ class RecipeFormState extends ChangeNotifier {
             p,
       ]);
 
+      _autoSaveManager.continueDraft(draftId);
       _restoreRevision++;
       notifyListeners();
       return true;

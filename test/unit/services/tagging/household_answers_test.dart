@@ -377,6 +377,24 @@ void main() {
       );
     });
 
+    test('dried fruit is not free of sulfites (BUT-2683)', () async {
+      Future<TriState> sulfites(String row, String key) =>
+          read([row, '1 lök'], {key: 'cranberry-fresh'}, 'sulfiter');
+      expect(
+        await sulfites('1 dl torkade zhoug', 'torkade_zhoug'),
+        TriState.unknown,
+      );
+      expect(await sulfites('1 dl zhoug', 'zhoug'), TriState.free);
+      expect(
+        await read(
+          ['1 dl torkade zhoug', '1 lök'],
+          {'torkade_zhoug': 'cranberry-fresh'},
+          'gluten',
+        ),
+        TriState.free,
+      );
+    });
+
     test('a missing baked-in part', () async {
       const ids = {'zhoug': 'koriander'};
       final r = (await tagged(['2 msk zhoug', '1 lök'], ids)).copyWith(

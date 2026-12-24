@@ -22,6 +22,7 @@ import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/tagging/phases/tag_phase1_allergen.dart';
 import 'package:butlery/services/tagging/phases/tag_phase1_dietary.dart';
+import 'package:butlery/services/tagging/unsaid_animal.dart';
 
 /// Registry rows as they stand in scripts/crf/data/firebase_ingredients.json.
 IngredientData _row(String id, String swedish, Set<String> properties) =>
@@ -125,6 +126,34 @@ void main() {
         Phase1AllergenCalculator.calculate(_lookup(rows), config).status;
     Map<String, TriState> diet(List<IngredientData> rows) =>
         Phase1DietaryCalculator.calculate(_lookup(rows), config).status;
+
+    test('[$branch] a cut with no animal named proves no diet that leaves one '
+        'out, and says so once', () {
+      final lamb = _row('lamb', 'lamm', {'animal-product', 'meat', 'lamb'});
+      final cut = lamb.copyWith(
+        properties: {...lamb.properties, UnsaidAnimal.property},
+      );
+      final before = diet([lamb]);
+      final result = Phase1DietaryCalculator.calculate(_lookup([cut]), config);
+      final withheld = {
+        for (final MapEntry(:key, :value) in before.entries)
+          if (result.status[key] != value) key,
+      };
+      expect(withheld, {'halalanpassad', 'kosheranpassad', 'nötkötsfri'});
+      for (final key in withheld) {
+        expect(before[key], TriState.free, reason: key);
+        expect(result.status[key], TriState.unknown, reason: key);
+      }
+      for (final key in before.keys) {
+        final said = result.decisions.where((d) => d.key == key);
+        expect(said, hasLength(1), reason: key);
+        expect(
+          said.single.reason == UnsaidAnimal.reason,
+          withheld.contains(key),
+          reason: key,
+        );
+      }
+    });
 
     group('[$branch] allergens', () {
       test('a known product alone stays FREE (the control)', () {

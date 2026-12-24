@@ -636,13 +636,14 @@ void main() {
         ),
       ).thenAnswer((_) async => null);
 
-      Future<Recipe> save(Recipe source) async {
+      Future<Recipe> save(Recipe source, {bool household = false}) async {
         await pumpView(
           tester,
           RecipeDetailView(
             key: UniqueKey(),
             recipe: source,
             readOnly: true,
+            householdRecipe: household,
           ),
         );
         await tester.tap(
@@ -658,6 +659,13 @@ void main() {
 
       final fromRecipe = await save(friendRecipe);
       expect(fromRecipe.core.origin?.copiedFromUserId, _friendUserId);
+      // Not saved from the profile, so nobody's count includes it.
+      expect(fromRecipe.core.origin?.copiedFromRecipeId, isNull);
+
+      // A household week's recipe is drawn as a profile copy is, but is none.
+      final fromWeek = await save(friendRecipe, household: true);
+      expect(fromWeek.core.origin?.copiedFromUserId, _friendUserId);
+      expect(fromWeek.core.origin?.copiedFromRecipeId, isNull);
 
       // The dish names a creator who may not have agreed to be shown.
       final fromDish = await save(
@@ -713,6 +721,9 @@ void main() {
                   as Recipe;
           expect(copy.imageUrls, isEmpty);
           expect(copy.core.thumbnailUrl, isNull);
+          // BUT-2525: both ids, so the owner's count includes this copy.
+          expect(copy.core.origin?.copiedFromUserId, _friendUserId);
+          expect(copy.core.origin?.copiedFromRecipeId, 'public-1');
           expect(pushedRoutes, isEmpty);
           expect(
             find.text(AppLocalizationsSv().recipeReceivedCopySaved),

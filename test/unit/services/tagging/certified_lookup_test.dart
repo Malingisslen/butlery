@@ -2,6 +2,7 @@ import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/models/tagging/ingredient_line.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
 import 'package:butlery/services/tagging/certified_lookup.dart';
+import 'package:butlery/services/tagging/dried_fruit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -135,7 +136,7 @@ void main() {
       swedish: 'kex',
       english: '',
       group: 'protein/meat',
-      properties: {'dairy', 'meat'},
+      properties: {'dairy', 'meat', 'pork'},
     );
     IngredientLookupResult looked(IngredientData hit, List<String> rows) =>
         certifiedLookup(
@@ -169,7 +170,10 @@ void main() {
     // Each row takes a part of its own; together they keep all of it.
     final two = looked(pastry, ['mjölkfria kex', 'äggfria kex']);
     expect(two.matched.single.properties, pastry.properties);
-    expect(looked(ham, ['mjölkfria kex']).matched.single.properties, {'meat'});
+    expect(looked(ham, ['mjölkfria kex']).matched.single.properties, {
+      'meat',
+      'pork',
+    });
   });
 
   test('a name that is another food with an allergen proves nothing', () {
@@ -268,5 +272,57 @@ void main() {
     test('is a gap when the other is read by its last word', () {
       expect(read(entry('pasta')).lines.single.known, isFalse);
     });
+  });
+
+  test('the drying of another food on the row is not the fruit\'s', () {
+    const orange = IngredientData(
+      id: 'orange',
+      swedish: 'apelsin',
+      english: 'orange',
+      group: 'fruit/citrus',
+      properties: {'plant-based'},
+    );
+    const thyme = IngredientData(
+      id: 'thyme',
+      swedish: 'timjan',
+      english: 'thyme',
+      group: 'spice/herb-dried',
+      properties: {'plant-based'},
+    );
+    final found = IngredientLookupResult(
+      matched: const [orange, thyme],
+      unmatched: const [],
+      coverage: 1,
+      lines: const [
+        IngredientLine(names: ['apelsin'], ingredients: [orange], known: true),
+        IngredientLine(names: ['timjan'], ingredients: [thyme], known: true),
+      ],
+    );
+    List<IngredientData> read(String raw, String fruit, String herb) =>
+        certifiedLookup(
+          found,
+          [
+            (
+              raw: raw,
+              names: [
+                (parsed: fruit, normalized: 'apelsin'),
+                (parsed: herb, normalized: 'timjan'),
+              ],
+              choice: null,
+            ),
+          ],
+          const {'apelsin', 'timjan'},
+        ).lines.single.ingredients;
+
+    bool dried(List<IngredientData> foods) =>
+        foods.any((f) => f.hasProperty(DriedFruit.property));
+    expect(
+      dried(read('apelsin och torkad timjan', 'apelsin', 'torkad timjan')),
+      isFalse,
+    );
+    expect(
+      dried(read('torkad apelsin och timjan', 'torkad apelsin', 'timjan')),
+      isTrue,
+    );
   });
 }

@@ -463,6 +463,26 @@ Follow USER for a new recipe every day!''');
       expect(recipe?.timeMinutes, isNull);
     });
 
+    test('a method in one paragraph gets a step per sentence', () async {
+      const list = 'Pannkakor\n\nIngredienser:\n3 dl vetemjöl\n6 dl mjölk\n\n';
+      final recipe = await read(
+        '${list}Gör så här:\nVispa mjöl och ca. 3 dl mjölk, t.ex. Arlas. Rör i resten av '
+        'mjölken. Stek tunna pannkakor i smör. Servera varma.',
+      );
+      expect(recipe?.instructions, [
+        'Vispa mjöl och ca. 3 dl mjölk, t.ex. Arlas.',
+        'Rör i resten av mjölken.',
+        'Stek tunna pannkakor i smör.',
+        'Servera varma.',
+      ]);
+
+      final chosen = await read(
+        '${list}Gör så här:\nVispa mjöl och mjölk. Låt vila. Rör om.\n'
+        'Stek tunna pannkakor i smör.',
+      );
+      expect(chosen?.instructions, hasLength(2));
+    });
+
     test('rows with the amount last are rows, not steps', () async {
       final recipe = await read(
         'Pannkakor\n\nVetemjöl, 0,75 dl (mer efter smak)\n'
