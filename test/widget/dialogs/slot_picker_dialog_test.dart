@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/core/utils/iso_week_utils.dart';
@@ -29,7 +30,7 @@ import 'package:butlery/theme/app_mode_colors.dart';
 import '../../infrastructure/helpers/ink_fill.dart';
 import '../../infrastructure/helpers/word_break_finder.dart';
 import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
+import 'package:butlery/widgets/menu/calendar/calendar_cell_frame.dart';
 
 class _MockPlanService extends Mock implements WeeklyMenuPlanService {}
 
@@ -106,14 +107,8 @@ void main() {
           onResult: (r) => result = r as MultiSlotSelection?,
         );
 
-        // U-13: the rows stand in the sheet's white card.
-        expect(
-          find.ancestor(
-            of: find.text('mån').first,
-            matching: find.byType(ButlerySheetListCard),
-          ),
-          findsOneWidget,
-        );
+        // The cells are the week calendar's plates, not rows in a card.
+        expect(find.byType(CalendarCellFrame), findsNWidgets(21));
 
         // Rows render in MealSlot.values order (lunch, middag, övrigt), so
         // the Nth occurrence of a day label addresses a specific slot row.
@@ -123,6 +118,20 @@ void main() {
         await tester.pump();
         await tester.tap(find.text('ons').at(2)); // (wed, övrigt)
         await tester.pump();
+
+        bool ticked(String day, int row) => tester
+            .widget<ButleryCheckboxMark>(
+              find.descendant(
+                of: find.ancestor(
+                  of: find.text(day).at(row),
+                  matching: find.byType(CalendarCellFrame),
+                ),
+                matching: find.byType(ButleryCheckboxMark),
+              ),
+            )
+            .checked;
+        expect(ticked('mån', 0), isTrue);
+        expect(ticked('mån', 1), isFalse);
 
         expect(
           find.textContaining('(3)'),

@@ -83,7 +83,11 @@ class FiltersPanelWidget extends StatelessWidget {
     this.onManagePersonalTags,
     this.personalTagsLoading = false,
     this.scrollsInternally = true,
+    this.surface = true,
   });
+
+  /// Off where the panel sits in a sheet, which is its surface already.
+  final bool surface;
 
   @override
   Widget build(BuildContext context) {
@@ -97,8 +101,8 @@ class FiltersPanelWidget extends StatelessWidget {
       child: showFilters
           ? DecoratedBox(
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surface,
-                boxShadow: AppShadows.subtle(context),
+                color: surface ? Theme.of(context).colorScheme.surface : null,
+                boxShadow: surface ? AppShadows.subtle(context) : null,
               ),
               child: _wrap(
                 maxFilterHeight,

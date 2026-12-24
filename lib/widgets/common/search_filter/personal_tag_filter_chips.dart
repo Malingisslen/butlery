@@ -213,7 +213,7 @@ class _PersonalTagFilterChip extends StatelessWidget {
     return ButleryControlFocus(
       borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
       child: PressFill(
-        surface: isSelected ? PressSurface.ink : PressSurface.base,
+        surface: isSelected ? PressSurface.ink : PressSurface.raised,
         child: FilterChip(
           label: Text(
             tag.name,
@@ -232,7 +232,7 @@ class _PersonalTagFilterChip extends StatelessWidget {
                 ),
           selected: isSelected,
           onSelected: (_) => onSelected(),
-          backgroundColor: colorScheme.surface,
+          backgroundColor: colorScheme.surfaceContainerHighest,
           // Chosen is the drawn chip: an ink fill with paper text and check,
           // never an ink tint. The text.primary edge is the paper
           // edge of the dark drawing.
@@ -277,7 +277,7 @@ class _PersonalTagExcludeChip extends StatelessWidget {
     return ButleryControlFocus(
       borderRadius: BorderRadius.circular(AppDimensions.radiusPill),
       child: PressFill(
-        surface: PressSurface.base,
+        surface: isExcluded ? PressSurface.base : PressSurface.raised,
         child: FilterChip(
           label: Text(
             tag.name,
@@ -289,10 +289,10 @@ class _PersonalTagExcludeChip extends StatelessWidget {
           // State is never opacity.
           selected: isExcluded,
           onSelected: (_) => onSelected(),
-          backgroundColor: colorScheme.surface,
+          backgroundColor: colorScheme.surfaceContainerHighest,
           selectedColor: colorScheme.surface,
           side: BorderSide(
-            color: isExcluded ? colorScheme.error : colorScheme.outlineVariant,
+            color: isExcluded ? colorScheme.error : colorScheme.outline,
             width: isExcluded
                 ? AppDimensions.borderWidthOutlinedEdge
                 : AppDimensions.borderWidthStandard,

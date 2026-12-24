@@ -86,8 +86,9 @@ class _EaterChip extends StatelessWidget {
     final edge = conflict
         ? cs.error
         : selected
-        ? cs.primary
-        : cs.outlineVariant;
+        ? cs.onSurface
+        : cs.outline;
+    final ink = selected ? cs.onPrimary : cs.onSurface;
     return Semantics(
       button: !away,
       toggled: away ? null : selected,
@@ -95,14 +96,20 @@ class _EaterChip extends StatelessWidget {
       child: Material(
         type: MaterialType.transparency,
         child: PressFill(
-          surface: PressSurface.base,
+          surface: selected ? PressSurface.ink : PressSurface.raised,
           child: InkWell(
             onTap: onTap,
             borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
             child: ButleryOutlinedBox(
-              color: selected ? cs.surfaceContainerLow : null,
+              // The chip colours (U-05): light green, ink when chosen.
+              color: selected ? cs.primary : cs.surfaceContainerHighest,
               borderColor: edge,
-              borderWidth: conflict ? 2 : 1,
+              // The ring is what sets a chosen chip apart in dark mode.
+              borderWidth: conflict
+                  ? AppDimensions.borderWidthThick
+                  : selected
+                  ? AppDimensions.borderWidthEmphasis
+                  : AppDimensions.borderWidthStandard,
               constraints: const BoxConstraints(
                 minHeight: AppDimensions.minTouchTarget,
               ),
@@ -124,7 +131,7 @@ class _EaterChip extends StatelessWidget {
                   Text(
                     member.displayName,
                     style: AppTextStyles.labelLargeBold.copyWith(
-                      color: selected ? cs.onSurface : cs.onSurfaceVariant,
+                      color: ink,
                     ),
                   ),
                   if (away) ...[
@@ -142,7 +149,7 @@ class _EaterChip extends StatelessWidget {
                       child: ButleryIcon(
                         ButleryIcons.triangleAlert,
                         size: AppDimensions.iconSize18,
-                        color: cs.error,
+                        color: selected ? ink : cs.error,
                       ),
                     ),
                   ],

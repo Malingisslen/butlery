@@ -1,8 +1,9 @@
 // lib/widgets/common/share_dialog/share_target_selection_enhanced.dart
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/butlery_segment_switch.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/butlery_search_box.dart';
-import 'package:butlery/widgets/common/buttons/animated_pressable.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_text_styles.dart';
@@ -64,29 +65,31 @@ class ShareTargetSelectionEnhanced {
             minHeight: AppDimensions.shareTargetsMinHeight,
             maxHeight: AppDimensions.shareTargetsMaxHeight,
           ),
-          decoration: BoxDecoration(
-            border: Border.all(
-              color: Theme.of(context).colorScheme.outline,
+          // The rows in the white card (U-13), not tinted by the list tile
+          // theme.
+          child: ButlerySheetListCard(
+            margin: false,
+            child: ListTileTheme.merge(
+              tileColor: Colors.transparent,
+              child: selectedTab == ShareTargetType.friends
+                  ? _buildFriendsList(
+                      context,
+                      friends,
+                      selectedFriendIds,
+                      searchQuery,
+                      onFriendToggled,
+                      existingCollaborators:
+                          existingCollaborators, // PHASE 2: Pass collaborator info
+                    )
+                  : _buildGroupsList(
+                      context,
+                      groups,
+                      selectedGroupIds,
+                      searchQuery,
+                      onGroupToggled,
+                    ),
             ),
-            borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
           ),
-          child: selectedTab == ShareTargetType.friends
-              ? _buildFriendsList(
-                  context,
-                  friends,
-                  selectedFriendIds,
-                  searchQuery,
-                  onFriendToggled,
-                  existingCollaborators:
-                      existingCollaborators, // PHASE 2: Pass collaborator info
-                )
-              : _buildGroupsList(
-                  context,
-                  groups,
-                  selectedGroupIds,
-                  searchQuery,
-                  onGroupToggled,
-                ),
         ),
 
         const SizedBox(height: AppDimensions.space32),
@@ -99,92 +102,17 @@ class ShareTargetSelectionEnhanced {
     ShareTargetType selectedTab,
     Function(ShareTargetType) onTabChanged,
   ) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _buildTabButton(
-              context,
-              context.l10n.shareTabFriends,
-              ButleryIcons.users,
-              ShareTargetType.friends,
-              selectedTab,
-              onTabChanged,
-            ),
-          ),
-          Expanded(
-            child: _buildTabButton(
-              context,
-              context.l10n.shareTabGroups,
-              ButleryIcons.users,
-              ShareTargetType.groups,
-              selectedTab,
-              onTabChanged,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  static Widget _buildTabButton(
-    BuildContext context,
-    String label,
-    IconData icon,
-    ShareTargetType type,
-    ShareTargetType selectedTab,
-    Function(ShareTargetType) onTabChanged,
-  ) {
-    final isSelected = selectedTab == type;
-
     return Semantics(
+      container: true,
+      explicitChildNodes: true,
       label: context.l10n.a11yShareTabSwitch,
-      button: true,
-      selected: isSelected,
-      child: AnimatedPressable(
-        enableHapticFeedback: false,
-        child: GestureDetector(
-          onTap: () => onTabChanged(type),
-          child: Container(
-            padding: const EdgeInsets.symmetric(
-              vertical: AppDimensions.space12,
-              horizontal: AppDimensions.space16,
-            ),
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? Theme.of(context).colorScheme.primary
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                ButleryIcon(
-                  icon,
-                  size: AppDimensions.iconSizeM,
-                  color: isSelected
-                      ? Theme.of(context).colorScheme.onPrimary
-                      : Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: AppDimensions.space4),
-                Text(
-                  label,
-                  style: isSelected
-                      ? AppTextStyles.bodyBold.copyWith(
-                          color: Theme.of(context).colorScheme.onPrimary,
-                        )
-                      : AppTextStyles.contentLabel.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                ),
-              ],
-            ),
-          ),
-        ),
+      child: ButlerySegmentSwitch<ShareTargetType>(
+        choices: [
+          (ShareTargetType.friends, context.l10n.shareTabFriends),
+          (ShareTargetType.groups, context.l10n.shareTabGroups),
+        ],
+        selected: selectedTab,
+        onChanged: onTabChanged,
       ),
     );
   }

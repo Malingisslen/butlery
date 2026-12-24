@@ -66,9 +66,13 @@ class _LeaveHouseholdRowState extends State<LeaveHouseholdRow> {
   );
 
   @override
-  Widget build(BuildContext context) => ButleryListRow.danger(
-    label: context.l10n.householdLeaveRow,
-    identifier: 'household-leave',
-    onTap: _leave,
+  Widget build(BuildContext context) => ButleryListSection(
+    rows: [
+      ButleryListRow.danger(
+        label: context.l10n.householdLeaveRow,
+        identifier: 'household-leave',
+        onTap: _leave,
+      ),
+    ],
   );
 }

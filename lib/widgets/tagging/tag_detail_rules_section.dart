@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/tagging/personal_tag.dart';
 import 'package:butlery/models/tagging/personal_tag_rule.dart';
@@ -39,7 +40,6 @@ class TagDetailRulesSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final cs = Theme.of(context).colorScheme;
     final newRule = ButleryTextButton(
       onPressed: onAddRule,
       label: l10n.tagDetailNewRule,
@@ -48,37 +48,33 @@ class TagDetailRulesSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+        if (isLargeText(context)) ...[
+          // Large text: the link sits under the heading, so the heading keeps
+          // its words whole.
+          SectionHeading(l10n.tagDetailRulesHeading),
+          Align(alignment: AlignmentDirectional.centerStart, child: newRule),
+        ] else
+          Row(
+            children: [
+              Expanded(child: SectionHeading(l10n.tagDetailRulesHeading)),
+              newRule,
+            ],
           ),
-          child: isLargeText(context)
-              // Large text: the link sits under the heading, so the heading
-              // keeps its words whole.
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SectionHeading(l10n.tagDetailRulesHeading),
-                    newRule,
-                  ],
-                )
-              : Row(
-                  children: [
-                    Expanded(child: SectionHeading(l10n.tagDetailRulesHeading)),
-                    newRule,
-                  ],
-                ),
+        ButlerySheetCard(
+          margin: false,
+          rows: [
+            for (final rule in tag.rules)
+              _RuleRow(
+                key: ValueKey(rule.id),
+                rule: rule,
+                subtitle: _subtitle(context, rule),
+                onToggle: () => onToggleRule(rule),
+                // A rule can be edited and deleted, so its words open a sheet
+                // of those; the switch beside them is the on/off.
+                onOpen: () => _openRuleSheet(context, rule),
+              ),
+          ],
         ),
-        for (final rule in tag.rules)
-          _RuleRow(
-            key: ValueKey(rule.id),
-            rule: rule,
-            subtitle: _subtitle(context, rule),
-            onToggle: () => onToggleRule(rule),
-            // A rule can be edited and deleted, so its words open a sheet of
-            // those; the switch beside them is the on/off.
-            onOpen: () => _openRuleSheet(context, rule),
-          ),
       ],
     );
   }
@@ -160,56 +156,51 @@ class _RuleRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Semantics(
-              button: true,
-              child: PressFill(
-                surface: PressSurface.base,
-                child: InkWell(
-                  onTap: onOpen,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: AppDimensions.space16,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          rule.name,
-                          style: AppTextStyles.bodySmallBold.copyWith(
-                            color: cs.onSurface,
-                          ),
+    return Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            button: true,
+            child: PressFill(
+              surface: PressSurface.base,
+              child: InkWell(
+                onTap: onOpen,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: AppDimensions.space16,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        rule.name,
+                        style: AppTextStyles.bodySmallBold.copyWith(
+                          color: cs.onSurface,
                         ),
-                        const SizedBox(height: AppDimensions.space4),
-                        Text(
-                          subtitle,
-                          style: AppTextStyles.captionText.copyWith(
-                            color: cs.onSurfaceVariant,
-                          ),
+                      ),
+                      const SizedBox(height: AppDimensions.space4),
+                      Text(
+                        subtitle,
+                        style: AppTextStyles.captionText.copyWith(
+                          color: cs.onSurfaceVariant,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
           ),
-          const SizedBox(width: AppDimensions.space8),
-          Semantics(
-            label: rule.name,
-            child: ButlerySwitch(
-              value: rule.isEnabled,
-              onChanged: (_) => onToggle(),
-            ),
+        ),
+        const SizedBox(width: AppDimensions.space8),
+        Semantics(
+          label: rule.name,
+          child: ButlerySwitch(
+            value: rule.isEnabled,
+            onChanged: (_) => onToggle(),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

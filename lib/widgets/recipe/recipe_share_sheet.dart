@@ -7,8 +7,10 @@ import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/widgets/common/buttons/action_buttons.dart';
+import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 
 /// [onFriends] is null where the recipe is not the viewer's to share inside
 /// the app, such as a public copy; the row is then left out.
@@ -20,45 +22,39 @@ Future<void> showRecipeShareSheet(
 }) {
   return showButlerySheet<void>(
     context: context,
-    builder: (sheetContext) => Padding(
-      padding: const EdgeInsets.all(AppDimensions.space16),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (onFriends != null) ...[
-            ActionButtons.outlinedButton(
-              sheetContext,
-              label: sheetContext.l10n.recipeShareWithFriends,
-              isExpanded: true,
-              onPressed: () {
-                Navigator.of(sheetContext).pop();
-                onFriends();
-              },
+    builder: (sheetContext) {
+      ButleryItemRow row(String label, IconData icon, VoidCallback action) =>
+          ButleryItemRow(
+            title: label,
+            leadingIcon: icon,
+            onTap: () {
+              Navigator.of(sheetContext).pop();
+              action();
+            },
+          );
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppDimensions.space16),
+        child: ButlerySheetCard(
+          rows: [
+            if (onFriends != null)
+              row(
+                sheetContext.l10n.recipeShareWithFriends,
+                ButleryIcons.users,
+                onFriends,
+              ),
+            row(
+              sheetContext.l10n.recipeShareExternal,
+              ButleryIcons.share2,
+              onExternal,
             ),
-            const SizedBox(height: AppDimensions.space8),
+            row(
+              sheetContext.l10n.recipeCopyLink,
+              ButleryIcons.link,
+              onCopyLink,
+            ),
           ],
-          ActionButtons.outlinedButton(
-            sheetContext,
-            label: sheetContext.l10n.recipeShareExternal,
-            isExpanded: true,
-            onPressed: () {
-              Navigator.of(sheetContext).pop();
-              onExternal();
-            },
-          ),
-          const SizedBox(height: AppDimensions.space8),
-          ActionButtons.outlinedButton(
-            sheetContext,
-            label: sheetContext.l10n.recipeCopyLink,
-            isExpanded: true,
-            onPressed: () {
-              Navigator.of(sheetContext).pop();
-              onCopyLink();
-            },
-          ),
-        ],
-      ),
-    ),
+        ),
+      );
+    },
   );
 }

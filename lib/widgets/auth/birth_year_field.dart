@@ -71,7 +71,6 @@ class _BirthYearFieldState extends State<BirthYearField> {
         const SizedBox(height: AppDimensions.space8),
         StyledInput(
           key: widget.fieldKey,
-          square: true,
           semanticLabel: label,
           hint: l10n.onboardingAgeGateBirthYearPlaceholder,
           controller: _controller,

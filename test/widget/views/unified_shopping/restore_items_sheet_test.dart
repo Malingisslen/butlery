@@ -98,8 +98,8 @@ void main() {
   ) async {
     await _openSheet(tester, viewModel);
 
-    expect(find.text('Borttagna'), findsOneWidget);
-    expect(find.text('Ändrade'), findsOneWidget);
+    expect(find.text('BORTTAGNA'), findsOneWidget);
+    expect(find.text('ÄNDRADE'), findsOneWidget);
     expect(find.text('Mjölk 1 l'), findsOneWidget);
     expect(find.text('Ägg 12 st (nu: 6 st)'), findsOneWidget);
     expect(find.text('i går'), findsOneWidget);

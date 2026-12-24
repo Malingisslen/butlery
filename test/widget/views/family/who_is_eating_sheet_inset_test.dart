@@ -4,18 +4,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/models/family_rating.dart' show HouseholdMemberType;
 import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/widgets/common/layout/detail_pane.dart';
 import 'package:butlery/widgets/menu/calendar/eater_chip_row.dart';
 import 'package:butlery/widgets/menu/calendar/eaters_sheet.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 
 import '../../../infrastructure/helpers/widget_test_app.dart';
-
-// Mirrors FeedbackFAB's right offset; the FAB is positioned from the right.
-const double _feedbackFabRightOffset = 16;
 
 void main() {
   const surface = Size(420, 900);
 
-  testWidgets('roster chips stay left of the feedback button', (
+  testWidgets('the count and the roster use the full sheet width', (
     tester,
   ) async {
     tester.view.physicalSize = surface;
@@ -64,17 +63,79 @@ void main() {
     );
     expect(find.text('Ester'), findsOneWidget);
 
-    final feedbackButtonLeft =
-        surface.width - _feedbackFabRightOffset - AppDimensions.minTouchTarget;
-    // The width the sheet hands the row, not where its chips end: a Wrap is
-    // only as wide as its widest run, so two short chips end far left of the
-    // button whatever the inset.
-    final row = find.byType(EaterChipRow);
-    final box = tester.renderObject<RenderBox>(row);
+    // The feedback button is hidden while a sheet is up
+    // (feedback_fab_visibility_test), so nothing is kept free at the end.
+    for (final part in [
+      find.byType(ButlerySheetCard),
+      find.byType(EaterChipRow),
+    ]) {
+      final box = tester.renderObject<RenderBox>(part);
+      expect(
+        box.constraints.maxWidth,
+        surface.width - 2 * AppDimensions.layoutMargin,
+      );
+    }
+  });
+
+  // The right side of the two-pane has its own navigator, which the feedback
+  // button does not watch, so it floats over a sheet opened there.
+  testWidgets('beside a list the roster keeps clear of the feedback button', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        child: DetailPaneHost(
+          master: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => openDetail(context, '/week'),
+              child: const Text('week'),
+            ),
+          ),
+          onGenerateRoute: (settings) => MaterialPageRoute<void>(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => showEatersSheet(
+                  context,
+                  roster: const [
+                    HouseholdRosterMember(
+                      memberId: 'test-user-123',
+                      type: HouseholdMemberType.user,
+                      displayName: 'Malin',
+                      isMinor: false,
+                    ),
+                  ],
+                  subtitle: 'Lunch på måndag',
+                  presentIds: const ['test-user-123'],
+                  count: null,
+                  perMealAllergens: false,
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('week'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    final list = tester.widget<ListView>(
+      find.ancestor(
+        of: find.byType(EaterChipRow),
+        matching: find.byType(ListView),
+      ),
+    );
     expect(
-      tester.getRect(row).left + box.constraints.maxWidth,
-      lessThanOrEqualTo(feedbackButtonLeft),
-      reason: 'a person chip under the feedback button cannot be tapped',
+      list.padding,
+      const EdgeInsetsDirectional.only(
+        end: AppDimensions.minTouchTarget + AppDimensions.space8,
+      ),
     );
   });
 }

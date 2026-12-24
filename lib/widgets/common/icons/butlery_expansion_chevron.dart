@@ -28,7 +28,13 @@ class ButleryExpansionChevron extends StatelessWidget {
         curve: AppMotion.curve,
         child: child,
       ),
-      child: const ButleryIcon(ButleryIcons.chevronDown),
+      // The tile's own open colour is ink, which is lost on a dark surface.
+      child: ButleryIcon(
+        ButleryIcons.chevronDown,
+        color: controller.isExpanded
+            ? Theme.of(context).colorScheme.onSurface
+            : null,
+      ),
     );
   }
 }

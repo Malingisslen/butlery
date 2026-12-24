@@ -241,6 +241,7 @@ class _CookbookDetailViewState extends State<CookbookDetailView> {
                         hasCustomOrder: cookbook.hasCustomOrder,
                         onSort: () => _sortAlphabetically(tag),
                       ),
+                      const SizedBox(height: AppDimensions.space8),
                       if (recipes.isEmpty)
                         StateWidget.empty(
                           title: l10n.cookbookEmpty,
@@ -298,9 +299,12 @@ class _Toolbar extends StatelessWidget {
     final l10n = context.l10n;
     final cs = Theme.of(context).colorScheme;
     final accent = context.modeColors.textAccent;
-    final hintText = Text(
-      hint,
-      style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurfaceVariant),
+    final hintText = Padding(
+      padding: const EdgeInsets.only(top: AppDimensions.space8),
+      child: Text(
+        hint,
+        style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurfaceVariant),
+      ),
     );
     final actions = [
       if (hasCustomOrder)

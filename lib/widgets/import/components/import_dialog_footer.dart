@@ -77,41 +77,44 @@ class ImportDialogFooter extends StatelessWidget {
             ),
             const SizedBox(height: AppDimensions.space12),
           ],
-          // Buttons
-          Row(
-            children: [
-              // Back button
-              // The FilledButton theme asks for the full row width; beside a
-              // Spacer that is an infinite minimum, so the buttons size to
-              // their labels here.
-              if (canGoBack)
-                ButleryTextButton(
-                  label: context.l10n.commonBack,
-                  icon: ButleryIcons.arrowLeft,
-                  onPressed: onBack,
-                )
-              else
-                ButleryTextButton(
-                  label: context.l10n.commonCancel,
-                  onPressed: onCancel,
-                ),
-              const Spacer(),
-              // Next/Save button
-              if (currentStep == AssistedImportStep.reviewEdit)
-                ActionButtons.primaryButton(
-                  context,
-                  label: context.l10n.importSaveRecipe,
-                  icon: ButleryIcons.save,
-                  onPressed: canProceed ? onSave : null,
-                )
-              else
-                ActionButtons.primaryButton(
-                  context,
-                  label: context.l10n.commonNext,
-                  icon: ButleryIcons.arrowRight,
-                  onPressed: canProceed ? onNext : null,
-                ),
-            ],
+          // Buttons. They wrap when a narrow dialog or large text leaves
+          // no room for both on one line.
+          SizedBox(
+            width: double.infinity,
+            child: OverflowBar(
+              alignment: MainAxisAlignment.spaceBetween,
+              overflowAlignment: OverflowBarAlignment.end,
+              overflowSpacing: AppDimensions.space8,
+              children: [
+                // Back button
+                if (canGoBack)
+                  ButleryTextButton(
+                    label: context.l10n.commonBack,
+                    icon: ButleryIcons.arrowLeft,
+                    onPressed: onBack,
+                  )
+                else
+                  ButleryTextButton(
+                    label: context.l10n.commonCancel,
+                    onPressed: onCancel,
+                  ),
+                // Next/Save button
+                if (currentStep == AssistedImportStep.reviewEdit)
+                  ActionButtons.primaryButton(
+                    context,
+                    label: context.l10n.importSaveRecipe,
+                    icon: ButleryIcons.save,
+                    onPressed: canProceed ? onSave : null,
+                  )
+                else
+                  ActionButtons.primaryButton(
+                    context,
+                    label: context.l10n.commonNext,
+                    icon: ButleryIcons.arrowRight,
+                    onPressed: canProceed ? onNext : null,
+                  ),
+              ],
+            ),
           ),
         ],
       ),

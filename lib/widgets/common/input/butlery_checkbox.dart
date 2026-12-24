@@ -97,8 +97,12 @@ class _TokenBox extends StatelessWidget {
       // Resolved per state: copyWith on the theme's state-dependent side
       // gives a plain black one.
       side: WidgetStateBorderSide.resolveWith((states) {
-        // A ticked box carries no edge, its fill is the mark.
-        if (states.contains(WidgetState.selected)) return null;
+        // A ticked box carries no edge, its fill is the mark. In dark the ink
+        // fill is lost in the surface, so the ring stays.
+        if (states.contains(WidgetState.selected) &&
+            theme.brightness == Brightness.light) {
+          return null;
+        }
         final resolved = WidgetStateProperty.resolveAs<BorderSide?>(
           side,
           states,
