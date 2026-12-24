@@ -3,13 +3,14 @@
 /// headless browser technology with timeout management and proper resource cleanup.
 
 import 'package:clock/clock.dart';
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show VoidCallback, visibleForTesting;
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'dart:async';
 import 'package:butlery/core/constants/http_constants.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/services/extraction/bot_challenge_page.dart';
 import 'package:butlery/services/extraction/platform_detector.dart' as pd;
+import 'package:butlery/services/extraction/web_page_data.dart';
 import 'package:butlery/services/import/import_cancel.dart';
 import 'package:butlery/services/social_media_extractor.dart';
 
@@ -32,6 +33,10 @@ typedef WebPage = ({String html, String? text});
 class WebScraper {
   HeadlessInAppWebView? _headlessWebView;
   bool _isDisposed = false;
+
+  /// Ends the hold that keeps the app from emptying the browser's store while
+  /// this page is being read.
+  VoidCallback? _releaseWebData;
   Completer<void>? _pendingCleanup;
 
   static const Duration _extractionTimeout = Duration(seconds: 15);
@@ -83,6 +88,8 @@ class WebScraper {
       }
       _headlessWebView = null;
     }
+    _releaseWebData?.call();
+    _releaseWebData = WebPageData.hold();
 
     final completer = Completer<ExtractionResult>();
     bool hasExtracted = false;
@@ -350,9 +357,11 @@ class WebScraper {
           } catch (e) {
             // Ignore dispose errors
           }
+          _releaseWebData?.call();
           cleanupCompleter.complete();
         });
       } else {
+        _releaseWebData?.call();
         cleanupCompleter.complete();
       }
     }
@@ -407,6 +416,8 @@ class WebScraper {
       }
       _headlessWebView = null;
     }
+    _releaseWebData?.call();
+    _releaseWebData = WebPageData.hold();
 
     final completer = Completer<String?>();
     bool hasCompleted = false;

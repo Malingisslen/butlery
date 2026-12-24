@@ -6,10 +6,10 @@ import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:flutter/semantics.dart';
-import 'package:butlery/models/recipe/source_artefact.dart';
-import 'package:butlery/views/recipe_detail/recipe_source_artefact_sheet.dart';
+import 'package:butlery/views/recipe_detail/recipe_compare_view.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:butlery/core/utils/firebase_url_utils.dart';
+import 'package:butlery/core/utils/captured_snackbars.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:provider/provider.dart';
 import 'package:butlery/models/recipe/recipe_ownership.dart';
@@ -103,9 +103,8 @@ enum _MenuAction {
   profileVisibility,
   delete,
   toggleCollaboration,
-  source,
   leave,
-  viewSourceArtefact,
+  compareWithOriginal,
   printRecipe,
   restoreVersion,
   report,
@@ -407,6 +406,8 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
         }
 
         final recipe = viewModel.recipe;
+        // Before anything below reads the portion count.
+        _actions.syncWithRecipe(recipe);
         // Someone else's recipe the user is invited to (BUT-2660): it is read,
         // cooked and left, and only what the user keeps for themselves is
         // written.
@@ -840,24 +841,18 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                                     ? context.l10n.recipeCollaborationDisable
                                     : context.l10n.recipeCollaborationEnable,
                               ),
-                            // BUT-1819: hidden unless the value is a real
-                            // link. Otherwise the menu offers an action that
-                            // can only produce an error — the same dead
-                            // affordance the source ROW just stopped drawing.
-                            if (isSafeExternalUrl(recipe.sourceUrl))
+                            // "Från {site}" on the page is the way in; only a
+                            // recipe without that line needs a menu row.
+                            if (!RecipeDetailSharedWidgets.hasSourceLink(
+                                  recipe,
+                                ) &&
+                                (recipe.core.sourceArtefact != null ||
+                                    (ownsMenu &&
+                                        isSafeExternalUrl(recipe.sourceUrl))))
                               ButleryMenuChoice(
-                                value: _MenuAction.source,
-                                icon: ButleryIcons.link,
-                                label: context.l10n.recipeViewSource,
-                              ),
-                            // BUT-1079: the captured source artefact (OCR text,
-                            // transcript, pasted text) — distinct from the URL
-                            // open above.
-                            if (recipe.core.sourceArtefact != null)
-                              ButleryMenuChoice(
-                                value: _MenuAction.viewSourceArtefact,
+                                value: _MenuAction.compareWithOriginal,
                                 icon: ButleryIcons.file,
-                                label: context.l10n.recipeViewCapturedSource,
+                                label: context.l10n.recipeCompareMenu,
                               ),
                             if (kIsWeb)
                               ButleryMenuChoice(
@@ -956,6 +951,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                               viewModel: viewModel,
                               scrollToComments: widget.scrollToComments,
                               actions: _actions,
+                              onCompare: () => _compareWithOriginal(recipe),
                               canAddPhoto: _canAddPhoto(recipe),
                               commentsKey: _commentsKey,
                               waitingRow: _buildWaitingRow(recipe),
@@ -1034,6 +1030,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
               recipe: recipe,
               viewModel: viewModel,
               actions: _actions,
+              onCompare: () => _compareWithOriginal(recipe),
               canAddPhoto: _canAddPhoto(recipe),
               publicCopy: widget.publicCopy,
               waitingRow: _buildWaitingRow(recipe),
@@ -1277,28 +1274,11 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
         await _actions.deleteRecipe(context);
       case _MenuAction.toggleCollaboration:
         await _actions.toggleCollaboration(context);
-      case _MenuAction.source:
-        // BUT-1819: the SAME predicate the menu item is gated on. It
-        // used to be `isNotEmpty` here, which is weaker — harmless, since a
-        // hidden item cannot be dispatched, but it is the version a future
-        // editor reads as the rule.
-        if (isSafeExternalUrl(recipe.sourceUrl)) {
-          _actions.handleSourceUrlClick(context, recipe.sourceUrl!);
-        }
       case _MenuAction.leave:
         final left = await confirmAndLeaveRecipes(context, [recipe]);
         if (left && context.mounted) Navigator.of(context).maybePop();
-      case _MenuAction.viewSourceArtefact:
-        final artefact = recipe.core.sourceArtefact;
-        if (artefact != null) {
-          showSourceArtefactSheet(
-            context: context,
-            artefact: artefact,
-            onReextract: recipe.invitation != null
-                ? null
-                : () => _reextractFromSource(context, artefact, viewModel),
-          );
-        }
+      case _MenuAction.compareWithOriginal:
+        await _compareWithOriginal(viewModel.recipe);
       case _MenuAction.printRecipe:
         _printRecipe(recipe);
       case _MenuAction.restoreVersion:
@@ -1320,46 +1300,33 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
     }
   }
 
-  /// BUT-1205: confirm + drive the re-extract. All business logic (strategy
-  /// selection, import, copyWith assembly, persistence, id/createdAt/
-  /// sourceArtefact preservation) lives in
-  /// [RecipeDetailViewModel.reextractFromSource]; the View only gates it behind
-  /// a confirmation dialog (it discards manual edits) and maps the returned
-  /// outcome to snackbar feedback. The source sheet UI itself lives in
-  /// recipe_detail/recipe_source_artefact_sheet.dart.
-  Future<void> _reextractFromSource(
-    BuildContext context,
-    SourceArtefact artefact,
-    RecipeDetailViewModel viewModel,
-  ) async {
-    final confirmed = await CommonDialogActions.showActionConfirmation(
-      context: context,
-      title: context.l10n.recipeSourceReextractConfirmTitle,
-      message: context.l10n.recipeSourceReextractConfirmMessage,
-      confirmText: context.l10n.recipeSourceReextractConfirmAction,
-      isDangerous: true,
-    );
-    if (confirmed != true || !context.mounted) return;
-
-    SnackBarUtils.showInfo(
+  /// The recipe beside its original. Rows taken over from it are saved there;
+  /// the way back is offered here, where the result is seen.
+  Future<void> _compareWithOriginal(Recipe recipe) async {
+    final undo = await RecipeCompareView.open(
       context,
-      context.l10n.recipeSourceReextractInProgress,
+      recipe: recipe,
+      canEdit:
+          !widget.readOnly &&
+          recipeMenuRole(
+                recipe,
+                ServiceLocator.get<PermissionService>().currentUserId,
+              ) ==
+              RecipeMenuRole.owner,
     );
-
-    final outcome = await viewModel.reextractFromSource(artefact);
-    if (!context.mounted) return;
-
-    if (outcome == ReextractOutcome.success) {
-      SnackBarUtils.showSuccess(
-        context,
-        context.l10n.recipeSourceReextractSuccess,
-      );
-    } else {
-      SnackBarUtils.showFailure(
-        context,
-        what: context.l10n.recipeSourceReextractFailed,
-      );
-    }
+    if (undo == null || !mounted) return;
+    final snackBars = CapturedSnackBars.capture(context);
+    final what = context.l10n.recipeDiffUndoFailed;
+    final preserved = context.l10n.recipeDiffUndoPreserved;
+    SnackBarUtils.showUndo(
+      context,
+      context.l10n.recipeDiffSaved,
+      onUndo: () async {
+        if (!await undo()) {
+          snackBars.showFailure(what: what, preserved: preserved);
+        }
+      },
+    );
   }
 }
 

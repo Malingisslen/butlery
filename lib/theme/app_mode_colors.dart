@@ -345,6 +345,11 @@ final class ModeColors {
   Color get surfaceTintWarning =>
       _isDark ? AppColorsDark.surfaceTintWarning : AppColors.surfaceTintWarning;
 
+  /// semantic surface.tint.accent: what the user is asked to look at.
+  /// #F7E8D2 light, #2F4437 dark.
+  Color get surfaceTintAccent =>
+      _isDark ? AppColorsDark.surfaceTintAccent : AppColors.surfaceTintAccent;
+
   /// semantic surface.tint.danger: the error surface. #F2DDD6 light, #2F4437
   /// dark, so in dark mode the glyph and text carry the kind.
   Color get surfaceTintDanger =>

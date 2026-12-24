@@ -95,6 +95,39 @@ void main() {
     return mock;
   }
 
+  group('syncWithRecipe, when the recipe\'s own portion count changes', () {
+    test('shows the new count beside its amounts, and the old one after '
+        'Ångra', () {
+      final actions = RecipeDetailActions()..initializeScaling(testRecipe);
+
+      actions.syncWithRecipe(testRecipe.copyWith(portions: 6));
+      expect(actions.currentPortions, 6);
+      expect(actions.scaledIngredients, testRecipe.ingredients);
+
+      actions.syncWithRecipe(testRecipe);
+      expect(actions.currentPortions, 4);
+      expect(actions.scaledIngredients, testRecipe.ingredients);
+    });
+
+    test('a recipe that had none gets its first count', () {
+      final before = testRecipe.copyWith(portions: 0);
+      final actions = RecipeDetailActions()..initializeScaling(before);
+      actions.syncWithRecipe(testRecipe);
+      expect(actions.currentPortions, 4);
+      expect(actions.scaledIngredients, testRecipe.ingredients);
+    });
+
+    test('a count the user chose is kept, scaled from the new one', () {
+      registerAnalytics();
+      final actions = RecipeDetailActions()..initializeScaling(testRecipe);
+      actions.onPortionChanged(8, const ['x']);
+      actions.syncWithRecipe(testRecipe.copyWith(portions: 2));
+      expect(actions.currentPortions, 8);
+      // 2 dl for 2 portions is 8 dl for 8.
+      expect(actions.scaledIngredients.first, contains('8 dl'));
+    });
+  });
+
   group('RecipeDetailActions.initializeScaling (BUT-1322)', () {
     test('household default pre-scales the initial state that feeds '
         'add-to-shopping, and logs it as household_default', () {

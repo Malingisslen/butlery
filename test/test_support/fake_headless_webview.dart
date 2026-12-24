@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -36,6 +37,72 @@ class FakeWebViewPlatform extends InAppWebViewPlatform {
     created.add(view);
     return view;
   }
+
+  /// The pages asked for on screen. A rebuild asks again; the last one holds.
+  final List<FakePageView> shown = [];
+
+  /// Where the app itself sent a page on screen.
+  final List<String> loaded = [];
+
+  @override
+  PlatformInAppWebViewWidget createPlatformInAppWebViewWidget(
+    PlatformInAppWebViewWidgetCreationParams params,
+  ) {
+    final view = FakePageView(params, this);
+    shown.add(view);
+    return view;
+  }
+}
+
+/// A web page on screen, driven by the test.
+class FakePageView extends PlatformInAppWebViewWidget {
+  FakePageView(super.params, this._platform) : super.implementation();
+
+  final FakeWebViewPlatform _platform;
+
+  late final dynamic controller = params.controllerFromPlatform!(
+    _FakeController(_platform),
+  );
+
+  Future<NavigationActionPolicy?> navigate(
+    String url, {
+    bool mainFrame = true,
+  }) async => await params.shouldOverrideUrlLoading!(
+    controller,
+    NavigationAction(
+      isForMainFrame: mainFrame,
+      request: URLRequest(url: WebUri(url)),
+    ),
+  );
+
+  WebResourceRequest _request(bool mainFrame) => WebResourceRequest(
+    url: WebUri('https://example.com/x'),
+    isForMainFrame: mainFrame,
+  );
+
+  void answerWith(int status, {bool mainFrame = true}) =>
+      params.onReceivedHttpError!(
+        controller,
+        _request(mainFrame),
+        WebResourceResponse(statusCode: status),
+      );
+
+  void failWith(WebResourceErrorType type, {bool mainFrame = true}) =>
+      params.onReceivedError!(
+        controller,
+        _request(mainFrame),
+        WebResourceError(description: 'failed', type: type),
+      );
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.expand();
+
+  @override
+  T controllerFromPlatform<T>(PlatformInAppWebViewController controller) =>
+      params.controllerFromPlatform!(controller) as T;
+
+  @override
+  void dispose() {}
 }
 
 class FakeHeadlessWebView extends PlatformHeadlessInAppWebView {
@@ -85,6 +152,14 @@ class _FakeController extends Fake implements PlatformInAppWebViewController {
   _FakeController(this._platform);
 
   final FakeWebViewPlatform _platform;
+
+  @override
+  Future<void> loadUrl({
+    required URLRequest urlRequest,
+    @Deprecated('Use allowingReadAccessTo instead')
+    Uri? iosAllowingReadAccessTo,
+    WebUri? allowingReadAccessTo,
+  }) async => _platform.loaded.add('${urlRequest.url}');
 
   @override
   Future<dynamic> evaluateJavascript({

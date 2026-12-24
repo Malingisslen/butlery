@@ -24,7 +24,6 @@ library;
 
 import 'dart:io';
 
-import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,20 +34,20 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/cook_snap.dart';
 import 'package:butlery/widgets/common/butlery_tap_target.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
-import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/models/recipe_comment.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/cook_snap_service.dart';
-import 'package:butlery/services/import/import_manager.dart';
-import 'package:butlery/services/import/text_import_strategy.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/recipe/recipe_cooking_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/social_recipe_viewmodel.dart';
+import 'package:butlery/viewmodels/recipe_compare_viewmodel.dart';
+import 'package:butlery/views/recipe_detail/recipe_compare_view.dart';
 import 'package:butlery/views/recipe_detail_view.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/input/portion_scaler.dart';
@@ -127,7 +126,6 @@ void main() {
 
   setUpAll(() {
     production.ServiceLocator.initialize(DIContainer());
-    // Re-extract captures the recipe passed to updateRecipe via captureAny().
     registerFallbackValue(RecipeFactory.build(id: 'fallback'));
   });
 
@@ -376,6 +374,79 @@ void main() {
       expect(drawn.right, lessThanOrEqualTo(cellRect.right + 0.5));
     });
   });
+
+  group(
+    'RecipeDetailView — the original is always within reach (BUT-2598)',
+    () {
+      Future<void> openMenu(WidgetTester tester) async {
+        await tester.tap(find.byKey(const ValueKey('test-recipe-detail-more')));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets(
+        '"Från {sajt}" opens it, and the menu does not say it twice',
+        (
+          tester,
+        ) async {
+          recipe = recipe.copyWith(sourceUrl: 'https://www.matbloggen.se/a');
+          await pumpDetailView(tester);
+          await openMenu(tester);
+          expect(find.text(l10nOf(tester).recipeCompareMenu), findsNothing);
+          Navigator.of(tester.element(find.byType(RecipeDetailView))).pop();
+          await tester.pumpAndSettle();
+
+          final link = find.textContaining('matbloggen.se');
+          await tester.ensureVisible(link);
+          await tester.tap(link);
+          await tester.pumpAndSettle();
+          expect(find.byType(RecipeCompareView), findsOneWidget);
+        },
+      );
+
+      testWidgets('a pasted recipe has no link and gets the menu row', (
+        tester,
+      ) async {
+        recipe = recipe.copyWith(
+          sourceArtefact: SourceArtefact(
+            type: SourceArtefactType.textPaste,
+            payload: 'Klistrat',
+            fetchedAt: DateTime(2026, 11, 2),
+          ),
+        );
+        await pumpDetailView(tester);
+        await openMenu(tester);
+        await tester.tap(find.text(l10nOf(tester).recipeCompareMenu));
+        await tester.pumpAndSettle();
+        expect(find.byType(RecipeCompareView), findsOneWidget);
+      });
+
+      testWidgets('after an update Ångra is offered on the recipe, and says so '
+          'when it could not be done', (tester) async {
+        recipe = recipe.copyWith(sourceUrl: 'https://www.matbloggen.se/a');
+        await pumpDetailView(tester);
+        final l10n = l10nOf(tester);
+        final link = find.textContaining('matbloggen.se');
+        await tester.ensureVisible(link);
+        await tester.tap(link);
+        await tester.pumpAndSettle();
+
+        var undone = 0;
+        Navigator.of(
+          tester.element(find.byType(RecipeCompareView)),
+        ).pop<OriginalUndo>(() async {
+          undone++;
+          return false;
+        });
+        await tester.pumpAndSettle();
+        expect(find.text(l10n.recipeDiffSaved), findsOneWidget);
+        await tester.tap(find.text(l10n.commonUndo));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(undone, 1);
+        expect(find.textContaining(l10n.recipeDiffUndoFailed), findsOneWidget);
+      });
+    },
+  );
 
   group('RecipeDetailView — favorite-toggle announce (BUT-905/BUT-1212)', () {
     testWidgets('favoriting announces a11yRecipeFavorited to screen readers', (
@@ -901,290 +972,5 @@ void main() {
         findsNothing,
       );
     });
-  });
-
-  group('RecipeDetailView — re-extract from source (BUT-1205)', () {
-    // A parseable Swedish payload: TextImportStrategy is fully hermetic (no DI,
-    // no network), so a textPaste-type re-extract runs end to end in the widget
-    // test. The exact parse (title/ingredient split) is brittle, so the
-    // assertions below pin the BEHAVIOURAL invariants — id/createdAt survive,
-    // parsed fields are replaced, the original artefact metadata is kept —
-    // never the literal parser output.
-    const sourcePayload = '''Recept: Morotssoppa
-
-Ingredienser:
-500 g morötter
-1 gul lök
-1 liter grönsaksbuljong
-2 dl grädde
-
-Gör så här:
-1. Skala och skär morötterna i bitar.
-2. Fräs löken mjuk i en kastrull.
-3. Tillsätt morötter och buljong, koka tills mjuka.
-4. Mixa slätt, rör i grädden och servera.''';
-
-    final originalCreatedAt = DateTime(2024, 1, 2, 9, 30);
-
-    // BUT-2279: the re-extract runs through ImportManager; give it the real
-    // text strategy so the payload is parsed end to end.
-    setUp(() {
-      TestServiceLocator.registerMock<ImportManager>(
-        ImportManager.withStrategies(MockPersonalRecipeOperations(), [
-          TextImportStrategy(),
-        ]),
-      );
-    });
-
-    /// Rebuilds the outer-setUp recipe with a [SourceArtefact] of [type]
-    /// captured [age] ago, an explicit createdAt, and deliberately sparse
-    /// parsed content so a successful re-extract is observable.
-    void seedRecipeWithArtefact({
-      required SourceArtefactType type,
-      required String payload,
-      required Duration age,
-    }) {
-      final base = RecipeFactory.build(
-        id: 'recipe-reextract-1',
-        title: 'Stale Title',
-        createdBy: _testUserId,
-        createdAt: originalCreatedAt,
-        ingredients: ['old placeholder ingredient'],
-        instructions: ['old placeholder step'],
-      );
-      recipe = Recipe(
-        core: base.core.copyWith(
-          sourceArtefact: SourceArtefact(
-            type: type,
-            payload: payload,
-            fetchedAt: clock.now().subtract(age),
-          ),
-        ),
-        type: RecipeType.personal,
-      );
-      recipeService.setRecipeState(recipes: [recipe], isInitialized: true);
-    }
-
-    /// Opens the overflow menu and taps "view source artefact" to surface the
-    /// source bottom sheet.
-    Future<void> openSourceSheet(WidgetTester tester) async {
-      final previousOnError = FlutterError.onError;
-      FlutterError.onError = (details) {
-        final text = details.exceptionAsString();
-        if (text.contains('A RenderFlex overflowed')) return;
-        previousOnError?.call(details);
-      };
-      try {
-        await tester.tap(find.byIcon(ButleryIcons.moreVertical));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        final l10n = l10nOf(tester);
-        await tester.tap(find.text(l10n.recipeViewCapturedSource));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-      } finally {
-        FlutterError.onError = previousOnError;
-      }
-    }
-
-    testWidgets(
-      'a source older than 30 days shows the stale-source banner in the sheet',
-      (tester) async {
-        // Proves: the >30-day staleness check drives a user-visible warning. The
-        // banner is the only signal that a fresh extraction might diverge from
-        // the captured source; if the boundary regresses, the user re-extracts
-        // blind.
-        await withClock(Clock.fixed(DateTime(2024, 6, 1)), () async {
-          seedRecipeWithArtefact(
-            type: SourceArtefactType.textPaste,
-            payload: sourcePayload,
-            age: const Duration(days: 31),
-          );
-          await pumpDetailView(tester);
-          await openSourceSheet(tester);
-
-          final l10n = l10nOf(tester);
-          expect(
-            find.text(l10n.recipeSourceStaleBanner),
-            findsOneWidget,
-            reason: 'a 31-day-old source must warn before re-extract',
-          );
-        });
-      },
-    );
-
-    testWidgets('a source captured within 30 days shows no stale banner', (
-      tester,
-    ) async {
-      // Proves: the banner is gated, not always-on — a recent capture must not
-      // nag. Pairs with the test above to pin both sides of the boundary
-      // (29 days quiet / 31 days warned) so a flipped comparison can't pass.
-      await withClock(Clock.fixed(DateTime(2024, 6, 1)), () async {
-        seedRecipeWithArtefact(
-          type: SourceArtefactType.textPaste,
-          payload: sourcePayload,
-          age: const Duration(days: 29),
-        );
-        await pumpDetailView(tester);
-        await openSourceSheet(tester);
-
-        final l10n = l10nOf(tester);
-        expect(
-          find.text(l10n.recipeSourceStaleBanner),
-          findsNothing,
-          reason: 'a 29-day-old source is fresh enough — no warning',
-        );
-      });
-    });
-
-    testWidgets(
-      're-extract preserves id + createdAt while replacing parsed fields',
-      (tester) async {
-        // Proves the core BUT-1205 invariant: re-running the import pipeline on
-        // the stored payload overwrites the recipe content but keeps identity.
-        // copyWith has no id/createdAt params, so they ride along inside core;
-        // a regression that rebuilt the recipe from the extraction (new id /
-        // today's createdAt) would orphan comments/cook-snaps and reset history.
-        // The original sourceArtefact is re-passed explicitly so capture
-        // metadata isn't lost on re-extract.
-        final captured = <Recipe>[];
-        when(() => recipeService.updateRecipe(captureAny())).thenAnswer((inv) {
-          captured.add(inv.positionalArguments.first as Recipe);
-          return Future.value(true);
-        });
-
-        await withClock(Clock.fixed(DateTime(2024, 6, 1)), () async {
-          seedRecipeWithArtefact(
-            type: SourceArtefactType.textPaste,
-            payload: sourcePayload,
-            age: const Duration(days: 1),
-          );
-          await pumpDetailView(tester);
-          await openSourceSheet(tester);
-
-          final l10n = l10nOf(tester);
-          // Tap the re-extract button in the sheet, then confirm the danger
-          // dialog.
-          await tester.tap(find.text(l10n.recipeSourceReextract));
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 300));
-          await tester.tap(
-            find.text(l10n.recipeSourceReextractConfirmAction).last,
-          );
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 300));
-        });
-
-        expect(
-          captured,
-          hasLength(1),
-          reason: 'confirmed re-extract must persist exactly one update',
-        );
-        final updated = captured.single;
-        expect(
-          updated.id,
-          'recipe-reextract-1',
-          reason: 're-extract must not mint a new recipe id',
-        );
-        expect(
-          updated.createdAt,
-          originalCreatedAt,
-          reason: 're-extract must preserve the original createdAt',
-        );
-        expect(
-          updated.core.sourceArtefact?.payload,
-          sourcePayload,
-          reason: 'the original source artefact must be re-passed, not dropped',
-        );
-        expect(
-          updated.ingredients,
-          isNot(['old placeholder ingredient']),
-          reason: 'parsed fields must be replaced by the fresh extraction',
-        );
-        expect(updated.ingredients, isNotEmpty);
-      },
-    );
-
-    testWidgets('cancelling the re-extract confirmation persists nothing', (
-      tester,
-    ) async {
-      // Proves: the danger dialog is a real gate. The copy says "cannot be
-      // undone" — backing out must not fall through to updateRecipe, otherwise
-      // the warning is a lie and manual edits are silently destroyed.
-      when(
-        () => recipeService.updateRecipe(any()),
-      ).thenAnswer((_) async => true);
-
-      await withClock(Clock.fixed(DateTime(2024, 6, 1)), () async {
-        seedRecipeWithArtefact(
-          type: SourceArtefactType.textPaste,
-          payload: sourcePayload,
-          age: const Duration(days: 1),
-        );
-        await pumpDetailView(tester);
-        await openSourceSheet(tester);
-
-        final l10n = l10nOf(tester);
-        await tester.tap(find.text(l10n.recipeSourceReextract));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        await tester.tap(find.text(l10n.commonCancel));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-      });
-
-      verifyNever(() => recipeService.updateRecipe(any()));
-    });
-
-    testWidgets(
-      'a failed persistence keeps the old content (no optimistic mutation)',
-      (tester) async {
-        // Proves the fail-soft contract: when updateRecipe returns false the
-        // in-memory recipe is NOT mutated to the extraction — the detail view
-        // still shows the original title, not the re-extracted one. A regression
-        // that called viewModel.updateRecipe before confirming the write would
-        // show content the backend never stored. (The "unchanged" error snackbar
-        // is queued behind the still-visible in-progress info toast, so this pins
-        // the durable state outcome rather than the transient toast order.)
-        when(
-          () => recipeService.updateRecipe(any()),
-        ).thenAnswer((_) async => false);
-
-        await withClock(Clock.fixed(DateTime(2024, 6, 1)), () async {
-          seedRecipeWithArtefact(
-            type: SourceArtefactType.textPaste,
-            payload: sourcePayload,
-            age: const Duration(days: 1),
-          );
-          await pumpDetailView(tester);
-          await openSourceSheet(tester);
-
-          final l10n = l10nOf(tester);
-          await tester.tap(find.text(l10n.recipeSourceReextract));
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 300));
-          await tester.tap(
-            find.text(l10n.recipeSourceReextractConfirmAction).last,
-          );
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 300));
-
-          // P4-U05: the title is shown as written.
-          expect(
-            find.text('Stale Title'),
-            findsOneWidget,
-            reason: 'a failed write must leave the original title visible',
-          );
-          expect(
-            find.text('recept: morotssoppa'),
-            findsNothing,
-            reason:
-                'the extracted content must not appear when the write '
-                'failed — no optimistic mutation',
-          );
-        });
-        verify(() => recipeService.updateRecipe(any())).called(1);
-      },
-    );
   });
 }

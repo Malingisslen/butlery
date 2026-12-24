@@ -4,9 +4,6 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:plugin_platform_interface/plugin_platform_interface.dart';
-import 'package:url_launcher_platform_interface/link.dart';
-import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
 import 'package:butlery/views/recipe_detail/recipe_detail_shared_widgets.dart';
 import 'package:butlery/widgets/common/butlery_tap_target.dart';
@@ -17,33 +14,18 @@ import '../../infrastructure/helpers/widget_test_app.dart';
 
 const _source = 'https://www.ica.se/recept/pannkakor';
 
-class _RecordingUrlLauncher extends UrlLauncherPlatform
-    with MockPlatformInterfaceMixin {
-  final List<String> launched = [];
-
-  @override
-  LinkDelegate? get linkDelegate => null;
-
-  @override
-  Future<bool> launchUrl(String url, LaunchOptions options) async {
-    launched.add(url);
-    return true;
-  }
-}
-
 void main() {
-  testWidgets('shows "Från {host}" as a control that opens the page', (
+  testWidgets('shows "Från {host}" as a control that opens the comparison', (
     tester,
   ) async {
-    final original = UrlLauncherPlatform.instance;
-    final launcher = _RecordingUrlLauncher();
-    UrlLauncherPlatform.instance = launcher;
-    addTearDown(() => UrlLauncherPlatform.instance = original);
+    var taps = 0;
     final handle = tester.ensureSemantics();
     try {
       await tester.pumpWidget(
         createLocalizedTestApp(
-          child: const Center(child: RecipeSourceLink(sourceUrl: _source)),
+          child: Center(
+            child: RecipeSourceLink(sourceUrl: _source, onTap: () => taps++),
+          ),
         ),
       );
 
@@ -55,7 +37,7 @@ void main() {
       await tester.tap(find.text('Från ica.se'));
       await tester.pump();
 
-      expect(launcher.launched, [_source]);
+      expect(taps, 1);
     } finally {
       handle.dispose();
     }
@@ -68,8 +50,11 @@ void main() {
     await tester.pumpWidget(
       createLocalizedTestApp(
         child: Builder(
-          builder: (context) =>
-              RecipeDetailSharedWidgets.buildSourceRow(context, recipe),
+          builder: (context) => RecipeDetailSharedWidgets.buildSourceRow(
+            context,
+            recipe,
+            onCompare: () {},
+          ),
         ),
       ),
     );
