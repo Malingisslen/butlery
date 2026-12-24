@@ -28,8 +28,7 @@ const List<String> kProposableStatuses = [
 
 /// Price classes, from the rough price per kilo in `avg_price_sek`:
 /// budget up to 40 kr; standard and medium are one step, the ordinary shop
-/// price up to 180 kr; premium above 180 kr. A few luxuries stay premium
-/// whatever the price says (`price_category_registry_test.dart`).
+/// price up to 180 kr; premium above 180 kr (`price_category_registry_test.dart`).
 const List<String> kProposablePriceCategories = [
   'budget',
   'standard',
