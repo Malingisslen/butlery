@@ -1346,6 +1346,23 @@ void main() {
         );
       });
 
+      test('a draft that is opened and then saved is removed', () async {
+        const draftId = 'draft-1';
+        SharedPreferences.setMockInitialValues({
+          'recipe_draft_$draftId': jsonEncode({
+            'title': 'Köttbullar',
+            'ingredients': ['500 g köttfärs'],
+            'instructions': ['Stek'],
+          }),
+        });
+        expect(await formState.loadFromDraft(draftId), isTrue);
+
+        await formState.clearCurrentDraft();
+
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getString('recipe_draft_$draftId'), isNull);
+      });
+
       test(
         'loadFromDraft re-seeds the section sidecar to the restored line '
         'count (Finding A: draft restore must not hide ingredients)',

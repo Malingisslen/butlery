@@ -366,6 +366,28 @@ void main() {
     });
   });
 
+  test('what sells the video is no part of the title', () {
+    for (final (video, title) in [
+      (
+        'Perfekta Pannkakor Varje gång! | Det enda Recept du behöver!',
+        'Perfekta Pannkakor Varje gång!',
+      ),
+      ('Chokladbollar - recept på hur de blir bra', 'Chokladbollar'),
+      ('Linssoppa – Recept', 'Linssoppa'),
+      ('Julbak | Lussekatter', 'Julbak | Lussekatter'),
+      ('Recept | Pannkakor', 'Recept | Pannkakor'),
+      (
+        'Enkel middag - recept på kycklinggryta',
+        'Enkel middag - recept på kycklinggryta',
+      ),
+      ('Pasta - receptfri och god', 'Pasta - receptfri och god'),
+      ('Lax- och räkgryta', 'Lax- och räkgryta'),
+      ('| Pannkakor', 'Pannkakor'),
+    ]) {
+      expect(YouTubeImportStrategy.titleOf(video), title, reason: video);
+    }
+  });
+
   test('the title is the video\'s, without its hashtags', () {
     expect(
       YouTubeImportStrategy.titleOf('Krämig pasta #pasta #15min'),

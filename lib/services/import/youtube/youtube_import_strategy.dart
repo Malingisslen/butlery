@@ -24,6 +24,7 @@ import 'package:butlery/services/import/import_strategy.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
 import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
+import 'package:butlery/services/import/post_text/post_food_words.dart';
 import 'package:butlery/services/import/post_text/post_text_cleaner.dart';
 import 'package:butlery/services/import/post_text/recipe_link_finder.dart';
 import 'package:butlery/services/import/recipe_title_picker.dart';
@@ -253,12 +254,26 @@ class YouTubeImportStrategy extends ImportStrategy with ImportValidationMixin {
     dotAll: true,
   );
 
+  // "Amerikanska pannkakor | Receptet du behöver!", "Chokladbollar -
+  // recept på hur de blir perfekta": what follows talks to the viewer.
+  // Any other tail, or one that names a food, may be the dish itself.
+  static final _sloganInTitle = RegExp(
+    r'(?<=[a-zåäöé]{3}[^|]*)(?:\s+\|(?=.*\s(?:recept|receptet|du|jag|vi)(?![a-zåäöé]))\s.*'
+    r'|\s+[-–—]\s+recept(?:et)?(?:\s.*)?)$',
+    caseSensitive: false,
+    dotAll: true,
+  );
+
   /// The recipe's title from the video's. Never a line of the description.
   @visibleForTesting
   static String titleOf(String videoTitle) {
     final untagged = videoTitle
         .replaceAll(_hashtag, '')
         .replaceFirst(_listInTitle, '')
+        .replaceFirstMapped(
+          _sloganInTitle,
+          (m) => PostFoodWords.namesFood(m[0]!) ? m[0]! : '',
+        )
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
     final title = untagged.isEmpty
