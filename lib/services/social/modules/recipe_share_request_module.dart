@@ -109,6 +109,10 @@ class RecipeShareRequestModule {
   /// request accepted. Returns false if the request carries no recipeId or if
   /// the share itself fails (in which case the status is NOT flipped — we never
   /// claim accepted on a failed share).
+  ///
+  /// While recipes are shared as copies the requester gets a copy of their own
+  /// and never the original (Malin 2026-12-24), so a copy that does not arrive
+  /// must not fall back to granting access.
   Future<bool> acceptRecipeShareRequest(SocialRequest request) async {
     _error = null;
     final recipeId = request.recipeId;
@@ -118,23 +122,32 @@ class RecipeShareRequestModule {
     if (me == null || me != request.toUserId) return false;
 
     try {
-      // Share in place: add the requester to the ORIGINAL recipe's
-      // memberPermissions. The read path (fetchFriendRecipe) and the firestore
-      // rule both key off the original doc, so a new collaborative copy would
-      // leave the requester unable to open the recipe.
-      final shareResult = await _getRecipeCoordinator().shareRecipeWithUsers(
-        recipeId,
-        [
-          request.fromUserId,
-        ],
-        ResourcePermission.viewer,
-      );
-      // BUT-1503: accept once access was actually granted (the primary
-      // memberPermissions write succeeded — the requester can open the recipe).
-      // A failed secondary discovery-doc write (accessGranted but not
-      // fullyShared) must NOT leave the request stuck pending forever, since
-      // the requester already has access; the discovery doc self-heals.
-      if (!shareResult.accessGranted) return false;
+      final coordinator = _getRecipeCoordinator();
+      if (coordinator.copies case final copies?) {
+        final (sent, _) = await copies.send(
+          recipeId: recipeId,
+          friendIds: [request.fromUserId],
+        );
+        if (sent == null) return false;
+      } else {
+        // Share in place: add the requester to the ORIGINAL recipe's
+        // memberPermissions. The read path (fetchFriendRecipe) and the firestore
+        // rule both key off the original doc, so a new collaborative copy would
+        // leave the requester unable to open the recipe.
+        final shareResult = await coordinator.shareRecipeWithUsers(
+          recipeId,
+          [
+            request.fromUserId,
+          ],
+          ResourcePermission.viewer,
+        );
+        // BUT-1503: accept once access was actually granted (the primary
+        // memberPermissions write succeeded — the requester can open the recipe).
+        // A failed secondary discovery-doc write (accessGranted but not
+        // fullyShared) must NOT leave the request stuck pending forever, since
+        // the requester already has access; the discovery doc self-heals.
+        if (!shareResult.accessGranted) return false;
+      }
 
       await socialRequestRepository.updateRequestStatus(
         request.id,
