@@ -85,6 +85,7 @@
 ### Import & correction-capture pipeline
 - SSRF host-filtering and decompression-bomb caps are running invariants across every import surface.
   A CTA/UI test proves the LABEL, not the ACTION — assert wire-level dispatch separately.
+- `ImportManager` builds `HttpContentFetcher` with no `dnsLookup`, so a `MockClient` through `ImportLinks.httpClient` still resolves the host for real: a fetch made by the manager itself has no network-free test without a seam. Test the pure step with a fake fetch and report the routing line as unpinned (BUT-2484).
 - Correction-snapshot/parse-cache keys sharing a placeholder across unrelated imports silently
   collide — test two same-kind imports in sequence.
 - A wizard rebuilding an editable buffer from a prior step loses edits on back-then-forward.

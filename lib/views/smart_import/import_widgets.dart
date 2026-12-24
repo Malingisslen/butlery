@@ -1,12 +1,15 @@
 // The parts of the import box (smart_import_view.dart). Presentational only.
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/services/import/waiting_links_store.dart';
 import 'package:butlery/services/import/youtube/youtube_link.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/smart_import_viewmodel.dart';
+import 'package:butlery/views/smart_import/import_flows.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/feedback/inline_error.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
@@ -99,7 +102,7 @@ class ImportQuickButtons extends StatelessWidget {
 
 /// "Väntar": the links saved on the device until they can be fetched.
 class ImportWaitingSection extends StatelessWidget {
-  final List<String> links;
+  final List<WaitingLink> links;
   final bool online;
   final ValueChanged<String> onOpen;
   final ValueChanged<String> onRemove;
@@ -119,26 +122,36 @@ class ImportWaitingSection extends StatelessWidget {
     return host.startsWith('www.') ? host.substring(4) : host;
   }
 
+  static String _savedOn(BuildContext context, DateTime savedAt) {
+    return DateUtils.isSameDay(savedAt, clock.now())
+        ? context.l10n.importWaitingSavedToday
+        : context.l10n.importWaitingSavedOn(
+            MaterialLocalizations.of(context).formatShortMonthDay(savedAt),
+          );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return ButleryListSection(
       title: l10n.importWaitingTitle,
       rows: [
-        for (final link in links)
+        for (final WaitingLink(:url, :savedAt, :held) in links)
           ButleryListRow(
-            key: ValueKey('import-waiting:$link'),
-            label: siteOf(link),
-            subtitle: online
+            key: ValueKey('import-waiting:$url'),
+            label: siteOf(url),
+            subtitle: held
+                ? _savedOn(context, savedAt)
+                : online
                 ? l10n.importWaitingReady
                 : l10n.importWaitingOffline,
-            leading: online ? ButleryIcons.link : ButleryIcons.wifiOff,
+            leading: held || online ? ButleryIcons.link : ButleryIcons.wifiOff,
             trailing: AppIconButton(
               icon: ButleryIcons.x,
-              semanticLabel: l10n.importWaitingRemove(siteOf(link)),
-              onPressed: () => onRemove(link),
+              semanticLabel: l10n.importWaitingRemove(siteOf(url)),
+              onPressed: () => onRemove(url),
             ),
-            onTap: () => onOpen(link),
+            onTap: () => onOpen(url),
           ),
       ],
     );
@@ -174,6 +187,50 @@ class ImportMoreWaysSection extends StatelessWidget {
           leading: ButleryIcons.file,
           onTap: onFile,
         ),
+      ],
+    );
+  }
+}
+
+/// What went wrong with the link or the text in the field, if anything did.
+class ImportErrors extends StatelessWidget {
+  const ImportErrors({
+    super.key,
+    required this.viewModel,
+    required this.textError,
+    required this.onPaste,
+  });
+
+  final SmartImportViewModel viewModel;
+  final String? textError;
+  final VoidCallback onPaste;
+
+  @override
+  Widget build(BuildContext context) {
+    final linkError = viewModel.phase == ImportPhase.error
+        ? viewModel.error
+        : null;
+    final text = textError;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (linkError != null) ...[
+          const SizedBox(height: AppDimensions.space16),
+          ImportErrorMessage(
+            message: linkError,
+            preserved: viewModel.failurePreserved,
+            routes: viewModel.failureRoutes,
+            onRoute: (route) =>
+                LinkImportFlow.openRoute(context, route, onPaste: onPaste),
+          ),
+        ],
+        if (text != null) ...[
+          const SizedBox(height: AppDimensions.space16),
+          InlineError(
+            what: text,
+            preserved: context.l10n.importFailurePreservedText,
+          ),
+        ],
       ],
     );
   }
