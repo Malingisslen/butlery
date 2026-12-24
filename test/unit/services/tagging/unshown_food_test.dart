@@ -139,4 +139,9 @@ void main() {
     expect(await unshown('ris v n', [rice]), isNull);
     expect(await unshown('1 dl ris du kan ha', [rice]), isNull);
   });
+
+  test('two letters nobody knows are no food', () async {
+    expect(await unshown('ris, zq', [rice]), isNull);
+    expect(await unshown('ris, zqx', [rice]), 'zqx');
+  });
 }
