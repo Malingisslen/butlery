@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/models/menu/week_edit_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/common/butlery_expanded_hit_area.dart';
@@ -252,7 +253,11 @@ class WeekEditPreviewCard extends StatelessWidget {
     Widget Function() okay,
   ) {
     final l10n = context.l10n;
-    final allergen = context.weekEditAllergens(preview.allergens);
+    final AvoidRequest(:allergens, :words, :day, :meal) = preview.request;
+    final allergen = [
+      if (allergens.isNotEmpty) context.weekEditAllergens(allergens),
+      ...words,
+    ].join(', ');
     Widget dishes(List<WeeklyMenuPlanEntry> entries) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -265,7 +270,19 @@ class WeekEditPreviewCard extends StatelessWidget {
     );
     if (preview.allFree) {
       return card(
-        title: l10n.weekEditAvoidAllFree(allergen),
+        // Never wider than the dishes looked at.
+        title: switch ((day, meal)) {
+          (null, _) => l10n.weekEditAvoidAllFree(allergen),
+          (final day?, null) => l10n.weekEditAvoidDayFree(
+            context.weekEditDayInSentence(day),
+            allergen,
+          ),
+          (final day?, final meal?) => l10n.weekEditAvoidMealFree(
+            meal.displayLabel,
+            context.weekEditDayInSentence(day),
+            allergen,
+          ),
+        },
         actions: [okay()],
       );
     }

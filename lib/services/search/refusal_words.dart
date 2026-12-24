@@ -33,6 +33,23 @@ class RefusalWords {
       if (!name.contains(' ') && name.length > 3) DeniedFood.stem(name),
   };
 
+  /// Every food and dish the app has a name for, without its ending: "riset"
+  /// is "ris".
+  static final Set<String> _names = {
+    for (final name in KnownIngredients.all.followedBy(known))
+      if (!name.contains(' ')) DeniedFood.stem(WishText.fold(name)),
+    for (final dish in dishes)
+      if (!const {'middag', 'lunch', 'frukost'}.contains(dish))
+        DeniedFood.stem(dish),
+  };
+
+  /// Whether the folded [word] names a food or a dish, in any form. Wider than
+  /// [isFood], so it is for a word that already stands after a no.
+  static bool isNamed(String word) {
+    final stem = DeniedFood.stem(word);
+    return !fillers.contains(stem) && _names.contains(stem);
+  }
+
   /// Whether the folded [word] is a food, however it is known.
   static bool isFood(String word, Map<String, String> nouns) =>
       known.contains(word) ||

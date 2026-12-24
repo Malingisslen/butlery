@@ -1,3 +1,4 @@
+// claude:large-file-ok — one suite for WeekEditViewModel: every group shares the mocked week set up in main().
 /// The "Vad vill du ändra?" field's state (V-53): a sentence becomes a
 /// preview and nothing is written until apply; apply and Ångra go through
 /// the week view model's own writes. The service is mocked for its I/O
@@ -328,6 +329,82 @@ void main() {
       field.answerQuestion(yes: false);
 
       expect(field.preview, isA<NotUnderstoodPreview>());
+    });
+  });
+
+  group('a food taken away (BUT-2666)', () {
+    test('"ta bort nötterna" swaps the dish with nuts first', () async {
+      await load(standard);
+      await field.submit('ta bort nötterna');
+
+      expect((field.preview as SwapPreview).entry.id, 'e-tue');
+      expect(field.avoidQueue!.total, 2);
+      expect(saved, isEmpty, reason: 'nothing changes before the tap');
+    });
+
+    test(
+      '"byt ut nötterna mot pasta" offers pasta, and none with nuts',
+      () async {
+        await load(standard);
+        await field.submit('byt ut nötterna mot pasta');
+
+        final swap = field.preview as SwapPreview;
+        expect(swap.entry.id, 'e-tue');
+        expect(swap.candidates.map((c) => c.recipe.id), ['Laxpasta']);
+      },
+    );
+
+    for (final text in [
+      'inga nötter på onsdag',
+      'utan nötter på onsdag',
+      'ta bort nötterna på onsdag',
+    ]) {
+      test('"$text" shows every dish with nuts, whatever its day, and holds '
+          'for later swaps', () async {
+        await load(standard);
+        await field.submit(text);
+
+        expect((field.preview as SwapPreview).entry.id, 'e-tue');
+        expect(field.avoidQueue!.total, 2);
+        expect((await wishes.of(_monday)).keepsOut(nutty), isFalse);
+      });
+    }
+
+    test('a day without a dish says so', () async {
+      await load(standard);
+      await field.submit('ta bort löken på söndag');
+
+      expect(field.preview, isA<EmptyDayPreview>());
+      expect(field.avoidQueue, isNull);
+    });
+
+    test('only an allergen becomes a wish for the week', () async {
+      await load(standard);
+      await field.submit('ta bort nötterna och löken');
+
+      final onion = _recipe(
+        'Lökpaj',
+        allergens: {'nötter': TriState.free},
+      ).copyWith(ingredients: ['1 gul lök']);
+      final wish = await wishes.of(_monday);
+      expect(wish.keepsOut(nutty), isFalse);
+      expect(wish.keepsOut(onion), isTrue);
+    });
+
+    test('foods that are no allergen never push "utan nötter" out', () async {
+      await load(standard);
+      await field.submit('utan nötter');
+      for (final food in [
+        'löken', 'pastan', 'riset', 'korven', 'svampen', 'potatisen', //
+        'kycklingen', 'tacos',
+      ]) {
+        await field.submit('ta bort $food');
+        expect(field.preview, isNot(isA<NotUnderstoodPreview>()), reason: food);
+      }
+
+      final wish = await wishes.of(_monday);
+      expect(wish.requests, hasLength(1));
+      expect(wish.keepsOut(nutty), isFalse);
     });
   });
 

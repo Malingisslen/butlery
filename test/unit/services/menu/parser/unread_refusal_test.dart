@@ -328,6 +328,9 @@ void main() {
       'räkor inte lår',
       'räkor till alla utom mig',
       'lax till alla förutom mamma',
+      'broccoli gasar',
+      'räkor när barnen är hos sin pappa',
+      'fisk när pappa är borta',
       // Only an opinion is read as a wish for the food.
       'räkor som inte är säkra',
       // Two noes are not read as one.
@@ -335,7 +338,13 @@ void main() {
     ]) {
       expect(asks(wish), isTrue, reason: wish);
     }
-    for (final wish in ['kyckling, inget krångel', 'kyckling inte friterad']) {
+    for (final wish in [
+      'kyckling, inget krångel',
+      'kyckling inte friterad',
+      'fiskpinnar när barnen är hemma',
+      'kyckling kokar vi på tisdag',
+      'mamma är borta på fredag, 3 middagar med fisk',
+    ]) {
       expect(asks(wish), isFalse, reason: wish);
     }
   });
