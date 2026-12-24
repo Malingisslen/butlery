@@ -35,4 +35,37 @@ void main() {
     expect(picked, 1);
     handle.dispose();
   });
+
+  testWidgets('a resting pill is tinted and its press shows on the tint', (
+    tester,
+  ) async {
+    for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+      for (final selected in [false, true]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            themeAnimationDuration: Duration.zero,
+            home: Scaffold(
+              body: ChoiceOption(
+                label: 'Middag',
+                selected: selected,
+                onSelected: () {},
+              ),
+            ),
+          ),
+        );
+
+        final ink = find.byType(InkWell);
+        final rest = tester
+            .widget<Material>(
+              find.ancestor(of: ink, matching: find.byType(Material)).first,
+            )
+            .color;
+        final pressed = Theme.of(tester.element(ink)).highlightColor;
+        final cs = theme.colorScheme;
+        expect(rest, selected ? cs.primary : cs.surfaceContainerHighest);
+        expect(pressed, isNot(rest));
+      }
+    }
+  });
 }

@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:clock/clock.dart';
 import 'package:firebase_auth/firebase_auth.dart' show User;
 
@@ -375,6 +377,7 @@ class OwnProfileLoader with ErrorHandlingMixin {
       if (switched()) return;
       if (_port.profile != null) {
         _port.cacheProfile(user.uid, _port.profile!);
+        unawaited(_fillOwnNameWordPrefixes(user.uid));
         AppLogger.info(
           '👤 Nuvarande profil laddad: ${_port.profile!.displayName}',
         );
@@ -445,6 +448,14 @@ class OwnProfileLoader with ErrorHandlingMixin {
     _port.clearError();
     _port.notifyListeners();
     await loadCurrentUserProfile();
+  }
+
+  Future<void> _fillOwnNameWordPrefixes(String userId) async {
+    try {
+      await _repository.fillOwnNameWordPrefixes(userId);
+    } catch (e) {
+      AppLogger.warning('Could not fill the name search words: $e');
+    }
   }
 
   /// Ensures base user document exists in 'users' collection for friends system

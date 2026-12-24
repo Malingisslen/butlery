@@ -43,7 +43,7 @@ class ButleryRemovableChip extends StatelessWidget {
     final chip = ChipPressShell(
       enabled: onRemove != null,
       child: PressFill(
-        surface: PressSurface.base,
+        surface: PressSurface.raised,
         child: Chip(
           label: Text(label),
           avatar: icon == null

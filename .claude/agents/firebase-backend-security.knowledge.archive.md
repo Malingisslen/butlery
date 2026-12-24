@@ -12031,3 +12031,12 @@ follows `allSettings`, not "any settings key written", so the allergen floor sti
 settings were not read. `completeOnboardingWithPreferences` leaves `isSearchable` out for an
 anonymous user, as the `public_profiles` create and update limbs refuse it. No new principle: the
 PROVENANCE flag bullet in reads-cache-offline covers it.
+
+## 2026-12-24 - BUT-2614, friend search on later names: backfill from a stale cache (gate review, fail)
+
+`fillOwnNameWordPrefixes` read `public_profiles/{uid}` with `Source.cache` and wrote prefixes of the
+cached `displayName`. The own profile loads cache-first and is not refreshed, so a device that cached
+the profile before a rename made elsewhere writes the former name's words to a document every
+signed-in account can read. Filed High; proposed a `Source.server` read after the cached check.
+Search itself was clean: same `isSearchable` filter, hidden and self dropped, at most 20 documents
+over both queries, name re-checked. By code reading; no suite run.

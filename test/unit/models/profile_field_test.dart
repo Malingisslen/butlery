@@ -26,6 +26,7 @@ void main() {
         {
             ...profile.toFirestoreEditable().keys,
             'displayNameLower',
+            'displayNameWordPrefixes',
           }
           ..removeAll(ProfileField.alwaysWrittenPublicKeys)
           ..remove(ProfileField.lastActiveAtKey);

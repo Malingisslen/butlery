@@ -155,7 +155,7 @@ class _MessageBubbleState extends State<MessageBubble> {
                 offset: Offset(_dragExtent / 2, 0),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: AppDimensions.space12,
+                    horizontal: AppDimensions.space16,
                     vertical: AppDimensions.space4,
                   ),
                   child: Stack(
