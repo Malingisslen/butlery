@@ -21711,5 +21711,121 @@
               "type": "int"
           }
       }
-  }
+  },
+  "recipeShareModeCopy": "Dela en kopia",
+  "recipeShareModeCopyHint": "Vännen får ett eget recept att spara och ändra. Dina senare ändringar följer inte med.",
+  "recipeShareModeInvite": "Bjud in till receptet",
+  "recipeShareModeInviteHint": "Receptet är fortfarande ditt. Vännen ser alltid din senaste version och kan föreslå ändringar.",
+  "recipeShareGroupNoteInvite": "Alla i gruppen får inbjudan, även de du inte är vän med, utom tonåringar du inte är vän med. Ett meddelande når bara dina vänner.",
+  "recipeShareGroupNoteCopy": "Alla i gruppen får receptet, även de du inte är vän med, utom tonåringar du inte är vän med. Ett meddelande når bara dina vänner.",
+  "recipeShareCopyAction": "Dela kopia",
+  "recipeInviteAction": "Bjud in",
+  "recipeInviteGroupAction": "Bjud in gruppen",
+  "recipeInviteAllAction": "Bjud in alla valda",
+  "recipeInviteCountAction": "{count, plural, =1{Bjud in 1 vän} other{Bjud in {count} vänner}}",
+  "@recipeInviteCountAction": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeInviteSentOne": "Inbjudan är skickad till {name}.",
+  "@recipeInviteSentOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeInviteSentMany": "{count, plural, =1{Inbjudan är skickad till 1 vän.} other{Inbjudan är skickad till {count} vänner.}}",
+  "@recipeInviteSentMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeInviteGroupCount": "{count} har fått inbjudan",
+  "@recipeInviteGroupCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeInviteFull": "{count} fick inte plats.",
+  "@recipeInviteFull": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeInviteSkipped": "Inbjudan gick inte till {names}.",
+  "@recipeInviteSkipped": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeInviteGroupLimit": "{count, plural, =1{Du kan bjuda in högst 1 grupp åt gången.} other{Du kan bjuda in högst {count} grupper åt gången.}}",
+  "@recipeInviteGroupLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeInvitePeopleLimit": "{count, plural, =1{Du kan bjuda in högst 1 vän åt gången.} other{Du kan bjuda in högst {count} vänner åt gången.}}",
+  "@recipeInvitePeopleLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeInviteOffline": "Du är offline. Anslut och försök igen.",
+  "recipeInviteSendFailed": "Inbjudan kunde inte skickas.",
+  "recipeInviteSince": "Med sedan {date}",
+  "@recipeInviteSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeInviteSinceToday": "Med sedan i dag",
+  "recipeInviteMember": "Med",
+  "recipeInviteWaiting": "Inbjuden, har inte svarat",
+  "recipeInviteTakeBack": "Ta tillbaka",
+  "recipeInviteTakeBackTitle": "Ta tillbaka inbjudan?",
+  "recipeInviteTakeBackBody": "{name} får en notis och behåller receptet som en egen kopia. Dina senare ändringar syns inte där.",
+  "@recipeInviteTakeBackBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeInviteTakeBackWaitingBody": "{name} kan inte längre tacka ja.",
+  "@recipeInviteTakeBackWaitingBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeInviteTakeBackGroupBody": "De i gruppen som inte har svarat kan inte längre tacka ja. De som redan har tackat ja påverkas inte.",
+  "recipeInviteTakenBack": "Inbjudan är tillbakadragen.",
+  "recipeInviteTakeBackFailed": "Inbjudan kunde inte tas tillbaka.",
+  "recipeInviteUnreadable": "Kunde inte läsa vilka du har bjudit in.",
+  "recipeInviteUnreadableShort": "Kunde inte läsa",
+  "recipeInviteUnknownPerson": "Okänt namn",
+  "recipeInviteUnknownGroup": "En grupp",
+  "recipeSharingStopOlder": "Ta bort äldre delningar",
+  "recipeSharingStopOlderConfirm": "De som fick receptet genom en äldre delning tas bort. Inbjudningarna påverkas inte.",
+  "recipeSharingStopOlderSuccess": "De äldre delningarna är borttagna",
+  "recipeInviteNoneNew": "Ingen ny inbjudan skickades."
 }

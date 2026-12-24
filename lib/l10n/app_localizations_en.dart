@@ -26014,4 +26014,180 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get recipeShareModeCopy => 'Share a copy';
+
+  @override
+  String get recipeShareModeCopyHint =>
+      'Your friend gets their own recipe to save and change. Your later changes do not follow.';
+
+  @override
+  String get recipeShareModeInvite => 'Invite to the recipe';
+
+  @override
+  String get recipeShareModeInviteHint =>
+      'The recipe is still yours. Your friend always sees your latest version and can suggest changes.';
+
+  @override
+  String get recipeShareGroupNoteInvite =>
+      'Everyone in the group gets the invitation, also those you are not friends with, except teenagers you are not friends with. A message only reaches your friends.';
+
+  @override
+  String get recipeShareGroupNoteCopy =>
+      'Everyone in the group gets the recipe, also those you are not friends with, except teenagers you are not friends with. A message only reaches your friends.';
+
+  @override
+  String get recipeShareCopyAction => 'Share copy';
+
+  @override
+  String get recipeInviteAction => 'Invite';
+
+  @override
+  String get recipeInviteGroupAction => 'Invite the group';
+
+  @override
+  String get recipeInviteAllAction => 'Invite all selected';
+
+  @override
+  String recipeInviteCountAction(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Invite $count friends',
+      one: 'Invite 1 friend',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeInviteSentOne(String name) {
+    return 'The invitation is sent to $name.';
+  }
+
+  @override
+  String recipeInviteSentMany(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The invitation is sent to $count friends.',
+      one: 'The invitation is sent to 1 friend.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeInviteGroupCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count have got the invitation',
+      one: '1 has got the invitation',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeInviteFull(int count) {
+    return '$count did not fit.';
+  }
+
+  @override
+  String recipeInviteSkipped(String names) {
+    return 'The invitation did not go to $names.';
+  }
+
+  @override
+  String recipeInviteGroupLimit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You can invite at most $count groups at a time.',
+      one: 'You can invite at most 1 group at a time.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeInvitePeopleLimit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You can invite at most $count friends at a time.',
+      one: 'You can invite at most 1 friend at a time.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recipeInviteOffline => 'You are offline. Connect and try again.';
+
+  @override
+  String get recipeInviteSendFailed => 'The invitation could not be sent.';
+
+  @override
+  String recipeInviteSince(String date) {
+    return 'Joined $date';
+  }
+
+  @override
+  String get recipeInviteSinceToday => 'Joined today';
+
+  @override
+  String get recipeInviteMember => 'Joined';
+
+  @override
+  String get recipeInviteWaiting => 'Invited, has not answered';
+
+  @override
+  String get recipeInviteTakeBack => 'Take back';
+
+  @override
+  String get recipeInviteTakeBackTitle => 'Take back the invitation?';
+
+  @override
+  String recipeInviteTakeBackBody(String name) {
+    return '$name gets a notification and keeps the recipe as their own copy. Your later changes will not show there.';
+  }
+
+  @override
+  String recipeInviteTakeBackWaitingBody(String name) {
+    return '$name can no longer accept.';
+  }
+
+  @override
+  String get recipeInviteTakeBackGroupBody =>
+      'Those in the group who have not answered can no longer accept. Those who already accepted are not affected.';
+
+  @override
+  String get recipeInviteTakenBack => 'The invitation is taken back.';
+
+  @override
+  String get recipeInviteTakeBackFailed =>
+      'The invitation could not be taken back.';
+
+  @override
+  String get recipeInviteUnreadable => 'Could not read whom you have invited.';
+
+  @override
+  String get recipeInviteUnreadableShort => 'Could not read';
+
+  @override
+  String get recipeInviteUnknownPerson => 'Unknown name';
+
+  @override
+  String get recipeInviteUnknownGroup => 'A group';
+
+  @override
+  String get recipeSharingStopOlder => 'Remove older shares';
+
+  @override
+  String get recipeSharingStopOlderConfirm =>
+      'Those who got the recipe through an older share are removed. The invitations are not affected.';
+
+  @override
+  String get recipeSharingStopOlderSuccess => 'The older shares are removed';
+
+  @override
+  String get recipeInviteNoneNew => 'No new invitation was sent.';
 }

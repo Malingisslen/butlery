@@ -21699,5 +21699,121 @@
               "type": "int"
           }
       }
-  }
+  },
+  "recipeShareModeCopy": "Share a copy",
+  "recipeShareModeCopyHint": "Your friend gets their own recipe to save and change. Your later changes do not follow.",
+  "recipeShareModeInvite": "Invite to the recipe",
+  "recipeShareModeInviteHint": "The recipe is still yours. Your friend always sees your latest version and can suggest changes.",
+  "recipeShareGroupNoteInvite": "Everyone in the group gets the invitation, also those you are not friends with, except teenagers you are not friends with. A message only reaches your friends.",
+  "recipeShareGroupNoteCopy": "Everyone in the group gets the recipe, also those you are not friends with, except teenagers you are not friends with. A message only reaches your friends.",
+  "recipeShareCopyAction": "Share copy",
+  "recipeInviteAction": "Invite",
+  "recipeInviteGroupAction": "Invite the group",
+  "recipeInviteAllAction": "Invite all selected",
+  "recipeInviteCountAction": "{count, plural, =1{Invite 1 friend} other{Invite {count} friends}}",
+  "@recipeInviteCountAction": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeInviteSentOne": "The invitation is sent to {name}.",
+  "@recipeInviteSentOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeInviteSentMany": "{count, plural, =1{The invitation is sent to 1 friend.} other{The invitation is sent to {count} friends.}}",
+  "@recipeInviteSentMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeInviteGroupCount": "{count, plural, =1{1 has got the invitation} other{{count} have got the invitation}}",
+  "@recipeInviteGroupCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeInviteFull": "{count} did not fit.",
+  "@recipeInviteFull": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeInviteSkipped": "The invitation did not go to {names}.",
+  "@recipeInviteSkipped": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeInviteGroupLimit": "{count, plural, =1{You can invite at most 1 group at a time.} other{You can invite at most {count} groups at a time.}}",
+  "@recipeInviteGroupLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeInvitePeopleLimit": "{count, plural, =1{You can invite at most 1 friend at a time.} other{You can invite at most {count} friends at a time.}}",
+  "@recipeInvitePeopleLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeInviteOffline": "You are offline. Connect and try again.",
+  "recipeInviteSendFailed": "The invitation could not be sent.",
+  "recipeInviteSince": "Joined {date}",
+  "@recipeInviteSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeInviteSinceToday": "Joined today",
+  "recipeInviteMember": "Joined",
+  "recipeInviteWaiting": "Invited, has not answered",
+  "recipeInviteTakeBack": "Take back",
+  "recipeInviteTakeBackTitle": "Take back the invitation?",
+  "recipeInviteTakeBackBody": "{name} gets a notification and keeps the recipe as their own copy. Your later changes will not show there.",
+  "@recipeInviteTakeBackBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeInviteTakeBackWaitingBody": "{name} can no longer accept.",
+  "@recipeInviteTakeBackWaitingBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeInviteTakeBackGroupBody": "Those in the group who have not answered can no longer accept. Those who already accepted are not affected.",
+  "recipeInviteTakenBack": "The invitation is taken back.",
+  "recipeInviteTakeBackFailed": "The invitation could not be taken back.",
+  "recipeInviteUnreadable": "Could not read whom you have invited.",
+  "recipeInviteUnreadableShort": "Could not read",
+  "recipeInviteUnknownPerson": "Unknown name",
+  "recipeInviteUnknownGroup": "A group",
+  "recipeSharingStopOlder": "Remove older shares",
+  "recipeSharingStopOlderConfirm": "Those who got the recipe through an older share are removed. The invitations are not affected.",
+  "recipeSharingStopOlderSuccess": "The older shares are removed",
+  "recipeInviteNoneNew": "No new invitation was sent."
 }

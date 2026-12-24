@@ -39082,6 +39082,240 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{count, plural, =1{1 inbjudet recept hoppas över, det är någon annans} other{{count} inbjudna recept hoppas över, de är någon annans}}'**
   String bulkInvitedSkipped(int count);
+
+  /// No description provided for @recipeShareModeCopy.
+  ///
+  /// In sv, this message translates to:
+  /// **'Dela en kopia'**
+  String get recipeShareModeCopy;
+
+  /// No description provided for @recipeShareModeCopyHint.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vännen får ett eget recept att spara och ändra. Dina senare ändringar följer inte med.'**
+  String get recipeShareModeCopyHint;
+
+  /// No description provided for @recipeShareModeInvite.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bjud in till receptet'**
+  String get recipeShareModeInvite;
+
+  /// No description provided for @recipeShareModeInviteHint.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet är fortfarande ditt. Vännen ser alltid din senaste version och kan föreslå ändringar.'**
+  String get recipeShareModeInviteHint;
+
+  /// No description provided for @recipeShareGroupNoteInvite.
+  ///
+  /// In sv, this message translates to:
+  /// **'Alla i gruppen får inbjudan, även de du inte är vän med, utom tonåringar du inte är vän med. Ett meddelande når bara dina vänner.'**
+  String get recipeShareGroupNoteInvite;
+
+  /// No description provided for @recipeShareGroupNoteCopy.
+  ///
+  /// In sv, this message translates to:
+  /// **'Alla i gruppen får receptet, även de du inte är vän med, utom tonåringar du inte är vän med. Ett meddelande når bara dina vänner.'**
+  String get recipeShareGroupNoteCopy;
+
+  /// No description provided for @recipeShareCopyAction.
+  ///
+  /// In sv, this message translates to:
+  /// **'Dela kopia'**
+  String get recipeShareCopyAction;
+
+  /// No description provided for @recipeInviteAction.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bjud in'**
+  String get recipeInviteAction;
+
+  /// No description provided for @recipeInviteGroupAction.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bjud in gruppen'**
+  String get recipeInviteGroupAction;
+
+  /// No description provided for @recipeInviteAllAction.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bjud in alla valda'**
+  String get recipeInviteAllAction;
+
+  /// No description provided for @recipeInviteCountAction.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{Bjud in 1 vän} other{Bjud in {count} vänner}}'**
+  String recipeInviteCountAction(int count);
+
+  /// No description provided for @recipeInviteSentOne.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inbjudan är skickad till {name}.'**
+  String recipeInviteSentOne(String name);
+
+  /// No description provided for @recipeInviteSentMany.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{Inbjudan är skickad till 1 vän.} other{Inbjudan är skickad till {count} vänner.}}'**
+  String recipeInviteSentMany(int count);
+
+  /// No description provided for @recipeInviteGroupCount.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count} har fått inbjudan'**
+  String recipeInviteGroupCount(int count);
+
+  /// No description provided for @recipeInviteFull.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count} fick inte plats.'**
+  String recipeInviteFull(int count);
+
+  /// No description provided for @recipeInviteSkipped.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inbjudan gick inte till {names}.'**
+  String recipeInviteSkipped(String names);
+
+  /// No description provided for @recipeInviteGroupLimit.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{Du kan bjuda in högst 1 grupp åt gången.} other{Du kan bjuda in högst {count} grupper åt gången.}}'**
+  String recipeInviteGroupLimit(int count);
+
+  /// No description provided for @recipeInvitePeopleLimit.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{Du kan bjuda in högst 1 vän åt gången.} other{Du kan bjuda in högst {count} vänner åt gången.}}'**
+  String recipeInvitePeopleLimit(int count);
+
+  /// No description provided for @recipeInviteOffline.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du är offline. Anslut och försök igen.'**
+  String get recipeInviteOffline;
+
+  /// No description provided for @recipeInviteSendFailed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inbjudan kunde inte skickas.'**
+  String get recipeInviteSendFailed;
+
+  /// No description provided for @recipeInviteSince.
+  ///
+  /// In sv, this message translates to:
+  /// **'Med sedan {date}'**
+  String recipeInviteSince(String date);
+
+  /// No description provided for @recipeInviteSinceToday.
+  ///
+  /// In sv, this message translates to:
+  /// **'Med sedan i dag'**
+  String get recipeInviteSinceToday;
+
+  /// No description provided for @recipeInviteMember.
+  ///
+  /// In sv, this message translates to:
+  /// **'Med'**
+  String get recipeInviteMember;
+
+  /// No description provided for @recipeInviteWaiting.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inbjuden, har inte svarat'**
+  String get recipeInviteWaiting;
+
+  /// No description provided for @recipeInviteTakeBack.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta tillbaka'**
+  String get recipeInviteTakeBack;
+
+  /// No description provided for @recipeInviteTakeBackTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta tillbaka inbjudan?'**
+  String get recipeInviteTakeBackTitle;
+
+  /// No description provided for @recipeInviteTakeBackBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} får en notis och behåller receptet som en egen kopia. Dina senare ändringar syns inte där.'**
+  String recipeInviteTakeBackBody(String name);
+
+  /// No description provided for @recipeInviteTakeBackWaitingBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} kan inte längre tacka ja.'**
+  String recipeInviteTakeBackWaitingBody(String name);
+
+  /// No description provided for @recipeInviteTakeBackGroupBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'De i gruppen som inte har svarat kan inte längre tacka ja. De som redan har tackat ja påverkas inte.'**
+  String get recipeInviteTakeBackGroupBody;
+
+  /// No description provided for @recipeInviteTakenBack.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inbjudan är tillbakadragen.'**
+  String get recipeInviteTakenBack;
+
+  /// No description provided for @recipeInviteTakeBackFailed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inbjudan kunde inte tas tillbaka.'**
+  String get recipeInviteTakeBackFailed;
+
+  /// No description provided for @recipeInviteUnreadable.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kunde inte läsa vilka du har bjudit in.'**
+  String get recipeInviteUnreadable;
+
+  /// No description provided for @recipeInviteUnreadableShort.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kunde inte läsa'**
+  String get recipeInviteUnreadableShort;
+
+  /// No description provided for @recipeInviteUnknownPerson.
+  ///
+  /// In sv, this message translates to:
+  /// **'Okänt namn'**
+  String get recipeInviteUnknownPerson;
+
+  /// No description provided for @recipeInviteUnknownGroup.
+  ///
+  /// In sv, this message translates to:
+  /// **'En grupp'**
+  String get recipeInviteUnknownGroup;
+
+  /// No description provided for @recipeSharingStopOlder.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort äldre delningar'**
+  String get recipeSharingStopOlder;
+
+  /// No description provided for @recipeSharingStopOlderConfirm.
+  ///
+  /// In sv, this message translates to:
+  /// **'De som fick receptet genom en äldre delning tas bort. Inbjudningarna påverkas inte.'**
+  String get recipeSharingStopOlderConfirm;
+
+  /// No description provided for @recipeSharingStopOlderSuccess.
+  ///
+  /// In sv, this message translates to:
+  /// **'De äldre delningarna är borttagna'**
+  String get recipeSharingStopOlderSuccess;
+
+  /// No description provided for @recipeInviteNoneNew.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ingen ny inbjudan skickades.'**
+  String get recipeInviteNoneNew;
 }
 
 class _AppLocalizationsDelegate
