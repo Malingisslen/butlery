@@ -6032,6 +6032,24 @@ abstract class AppLocalizations {
   /// **'Senare'**
   String get consentRenewalLater;
 
+  /// No description provided for @termsRenewalBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Läs igenom de nya villkoren innan du godkänner.'**
+  String get termsRenewalBody;
+
+  /// No description provided for @termsRenewalRead.
+  ///
+  /// In sv, this message translates to:
+  /// **'Läs användarvillkoren'**
+  String get termsRenewalRead;
+
+  /// No description provided for @termsRenewalSaveFailed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Godkännandet kunde inte sparas. Försök igen.'**
+  String get termsRenewalSaveFailed;
+
   /// No description provided for @dataExportTitle.
   ///
   /// In sv, this message translates to:
