@@ -1,6 +1,7 @@
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/widgets/common/dialogs/share_selection/menu_week_selection_dialog.dart';
 
@@ -41,6 +42,13 @@ void main() {
       expect(find.byType(RadioListTile<DateTime>), findsNWidgets(4));
       // Exactly one option carries the "(denna vecka)" suffix.
       expect(find.textContaining('denna vecka'), findsOneWidget);
+      expect(
+        find.ancestor(
+          of: find.textContaining('denna vecka'),
+          matching: find.byType(ButlerySheetCard),
+        ),
+        findsOneWidget,
+      );
     });
   });
 

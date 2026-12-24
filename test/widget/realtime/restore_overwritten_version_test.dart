@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/content_time_labels.dart';
@@ -192,6 +193,13 @@ void main() {
       expect(find.text(l.overwrittenPickTitle), findsOneWidget);
       expect(
         find.byKey(RestoreOverwrittenVersion.pickerRowKey('newer')),
+        findsOneWidget,
+      );
+      expect(
+        find.ancestor(
+          of: find.byKey(RestoreOverwrittenVersion.pickerRowKey('newer')),
+          matching: find.byType(ButlerySheetListCard),
+        ),
         findsOneWidget,
       );
       await tester.tap(

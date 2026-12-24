@@ -21,6 +21,7 @@ import 'package:butlery/services/voice/voice_capture_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/services/cooking/cooking_step_memory.dart';
 import 'package:butlery/views/cooking_mode_view.dart';
+import 'package:butlery/widgets/common/input/boxed_stepper.dart';
 
 import '../infrastructure/factories/recipe_factory.dart';
 import '../infrastructure/mocks/production_mocks.dart';
@@ -123,13 +124,17 @@ void main() {
     timers.dispose();
   });
 
-  Future<void> pumpCooking(WidgetTester tester, List<String>? sections) async {
+  Future<void> pumpCooking(
+    WidgetTester tester,
+    List<String>? sections, {
+    int? portions = 4,
+  }) async {
     final recipe = RecipeFactory.build(
       id: 'r1',
       title: 'Biffar med sås',
       ingredients: ['500 g färs'],
       instructions: ['Forma biffarna', 'Koka upp grädden', 'Servera'],
-      portions: 4,
+      portions: portions,
     ).copyWith(instructionSections: sections);
     await tester.pumpWidget(
       MaterialApp(
@@ -172,5 +177,21 @@ void main() {
 
     expect(find.textContaining('Forma biffarna'), findsWidgets); // anchor
     expect(find.text('SÅS'), findsNothing);
+  });
+
+  testWidgets('the portion stepper gives way to "Portioner saknas" when the '
+      'recipe names no portions', (tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await pumpCooking(tester, null);
+    expect(find.byType(BoxedStepper), findsOneWidget); // control
+    expect(find.text('Portioner saknas'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await pumpCooking(tester, null, portions: null);
+    expect(find.byType(BoxedStepper), findsNothing);
+    expect(find.text('Portioner saknas'), findsOneWidget);
   });
 }

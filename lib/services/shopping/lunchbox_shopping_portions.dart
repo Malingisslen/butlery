@@ -54,6 +54,7 @@ class LunchboxShoppingPortions {
     final extra = <DayOfWeek, int>{};
     final placements = <ScaledRecipe>[];
     final days = <DayOfWeek>[];
+    final boughtAsWritten = <String>{};
     var portions = 0;
     for (final MapEntry(key: at, value: box) in plan.lunchboxes.entries) {
       if (box.followsMiddag) {
@@ -69,11 +70,17 @@ class LunchboxShoppingPortions {
       } else if (_buysOwnDish(box)) {
         final id = box.recipeIdIn(plan);
         final recipe = id == null ? null : recipeFor(id);
-        final authored = _portionsOf(recipe);
-        if (authored == null) continue;
-        placements.add((recipe: recipe!, factor: box.portions / authored));
-        days.add(at.day);
+        if (recipe == null) continue;
         portions += box.portions;
+        final authored = _portionsOf(recipe);
+        // Without a portion count the recipe is bought as written, once for
+        // all its boxes: how many boxes one batch fills is not known.
+        if (authored == null && !boughtAsWritten.add(recipe.id)) continue;
+        placements.add((
+          recipe: recipe,
+          factor: authored == null ? 1.0 : box.portions / authored,
+        ));
+        days.add(at.day);
       }
       // Leftovers from the previous week were cooked then: nothing to buy.
     }

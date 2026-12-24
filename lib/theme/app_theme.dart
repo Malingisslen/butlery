@@ -88,6 +88,7 @@ class AppTheme {
         textSelectionTheme: ComponentThemes.textSelectionTheme(colorScheme),
         tooltipTheme: ComponentThemes.tooltipTheme(colorScheme),
         popupMenuTheme: ComponentThemes.popupMenuTheme(colorScheme),
+        datePickerTheme: ComponentThemes.datePickerTheme(colorScheme),
         timePickerTheme: ComponentThemes.timePickerTheme(colorScheme),
 
         scaffoldBackgroundColor: colorScheme.surface,
