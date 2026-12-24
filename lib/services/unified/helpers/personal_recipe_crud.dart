@@ -119,9 +119,13 @@ class PersonalRecipeCrud {
     // withRetry repeats only an attempt that threw, and a thrown attempt
     // tells nothing about what it wrote, so a later refusal cannot clear it.
     var anAttemptThrew = false;
+    Recipe? saved;
     var outcome = await withRetry(() async {
       try {
-        return await personalModule.updatePersonalRecipeOutcome(updatedRecipe);
+        return await personalModule.updatePersonalRecipeOutcome(
+          updatedRecipe,
+          onSaved: (recipe) => saved = recipe,
+        );
       } catch (_) {
         anAttemptThrew = true;
         rethrow;
@@ -137,6 +141,7 @@ class PersonalRecipeCrud {
       if (index != -1) {
         recipes[index] =
             personalModule.takeConflictWinner(updatedRecipe.id) ??
+            saved ??
             updatedRecipe;
         notifyListeners();
       }

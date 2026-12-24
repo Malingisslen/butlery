@@ -50,8 +50,11 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: Builder(
-            builder: (context) =>
-                RecipeDetailSharedWidgets.buildSourceRow(context, recipe),
+            builder: (context) => RecipeDetailSharedWidgets.buildSourceRow(
+              context,
+              recipe,
+              onCompare: () {},
+            ),
           ),
         ),
       ),

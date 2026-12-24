@@ -436,6 +436,7 @@ void main() {
                 recipe: recipe,
                 viewModel: vm,
                 actions: actions,
+                onCompare: () {},
               ),
             ),
           ),

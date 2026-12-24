@@ -128,10 +128,38 @@ class WeekTripOverlayManager {
     };
   }
 
+  /// [eaters] at [slot] on [day] without the other members whose trip covers
+  /// that meal, among the trips last read; none are read for this. A member
+  /// comes off only when the count held them: on [rosterIds] and ticked as
+  /// home. A count set in "Vilka äter?" stands, as the recipe's portions and
+  /// the shopping list take it. The signed-in person's own trip is
+  /// [eatersWithoutOwnTrip]'s.
+  int eatersWithoutOtherTravellers(
+    WeeklyMenuPlan plan,
+    DayOfWeek day,
+    MealSlot slot,
+    int eaters,
+    List<String> rosterIds,
+  ) {
+    if (plan.eaterCountFor(day, slot) != null) return eaters;
+    final mine = ownTrip(plan)?.uid;
+    final ticked = plan.presentMemberIdsFor(day, slot);
+    final away = travellersOn(plan, day, slot)
+        .where(
+          (id) =>
+              id != mine &&
+              rosterIds.contains(id) &&
+              (ticked == null || ticked.contains(id)),
+        )
+        .length;
+    return eaters > away ? eaters - away : 0;
+  }
+
   /// [eaters] at [slot] on [day] without the signed-in person, when their
   /// own trip (the device copy) covers that meal of [plan]'s household week;
   /// null when it does not. They come off only when the count held them: on
-  /// [rosterIds] and ticked as home. Nobody else's trip is read for this.
+  /// [rosterIds] and ticked as home; a count set in "Vilka äter?" stands.
+  /// Nobody else's trip is read for this.
   int? eatersWithoutOwnTrip(
     WeeklyMenuPlan plan,
     DayOfWeek day,
@@ -144,6 +172,7 @@ class WeekTripOverlayManager {
     if (mine == null || !mine.daysInWeek(plan.weekStartDate).contains(day)) {
       return null;
     }
+    if (plan.eaterCountFor(day, slot) != null) return eaters;
     final ticked = plan.presentMemberIdsFor(day, slot);
     final held =
         rosterIds.contains(mine.uid) &&

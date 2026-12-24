@@ -1647,21 +1647,157 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeUpdateTags => 'Update tags';
 
   @override
-  String get recipeViewSource => 'View source';
+  String get recipeCompareMenu => 'Compare with the original';
 
   @override
-  String get recipeViewCapturedSource => 'View captured source';
+  String get recipeCompareTabMine => 'My recipe';
 
   @override
-  String get recipeSourceSheetTitle => 'Source text';
+  String get recipeCompareTabRecipe => 'The recipe';
+
+  @override
+  String get recipeCompareTabOriginal => 'The original';
+
+  @override
+  String get recipeCompareOpenInBrowser => 'Open in the browser';
+
+  @override
+  String get recipeCompareShowDifferences => 'Show differences';
+
+  @override
+  String get recipeCompareRereading => 'Reading the original …';
+
+  @override
+  String get recipeCompareLoadingPage => 'Getting the original …';
+
+  @override
+  String get recipeCompareLoadingText => 'Getting the saved text …';
+
+  @override
+  String get recipeComparePageGone =>
+      'The page cannot be shown right now. This is the text saved when the recipe was imported.';
+
+  @override
+  String get recipeComparePageGoneNoText =>
+      'The page cannot be shown right now.';
+
+  @override
+  String get recipeCompareNotShownHere =>
+      'The original is not shown in Butlery. Open it in the browser.';
+
+  @override
+  String get recipeCompareRereadFailed => 'The original could not be read.';
+
+  @override
+  String get recipeCompareUnchanged => 'Your recipe is unchanged.';
+
+  @override
+  String get recipeCompareNoDifferences => 'Nothing differs from the original.';
+
+  @override
+  String get recipeDiffTitle => 'Differences from the original';
+
+  @override
+  String recipeDiffIntro(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count differences',
+      one: '1 difference',
+    );
+    return '$_temp0. Choose what to take.';
+  }
+
+  @override
+  String get recipeDiffInOriginal => 'In the original';
+
+  @override
+  String recipeDiffOriginal(String text) {
+    return 'The original: $text';
+  }
+
+  @override
+  String get recipeDiffSwap => 'Swap';
+
+  @override
+  String get recipeDiffWillBeSwapped => 'Will be swapped for the original\'s';
+
+  @override
+  String get recipeDiffAbout => 'About the recipe';
+
+  @override
+  String a11yRecipeDiffSwap(String mine, String original) {
+    return 'Swap $mine for $original';
+  }
+
+  @override
+  String a11yRecipeDiffAdd(String row) {
+    return 'Add $row';
+  }
+
+  @override
+  String a11yRecipeDiffUndo(String row) {
+    return 'Undo choosing $row';
+  }
+
+  @override
+  String get recipeDiffWillBeAdded => 'Will be added';
+
+  @override
+  String get recipeDiffUpdate => 'Update';
+
+  @override
+  String get recipeDiffChangedMeanwhile =>
+      'The recipe was changed in the meantime. The differences have been worked out again.';
+
+  @override
+  String get recipeDiffSaveFailed => 'The recipe could not be updated.';
+
+  @override
+  String get recipeDiffSaved => 'The recipe is updated';
+
+  @override
+  String get recipeDiffUndoFailed => 'It could not be undone.';
+
+  @override
+  String get recipeDiffUndoPreserved =>
+      'The recipe has been changed since, or could not be saved.';
+
+  @override
+  String recipeDiffTitleRow(String title) {
+    return 'Title: $title';
+  }
+
+  @override
+  String recipeDiffDescriptionRow(String text) {
+    return 'Description: $text';
+  }
+
+  @override
+  String recipeDiffUpdateRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Update $count rows',
+      one: 'Update 1 row',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String a11yRecipeSourceCompare(String site) {
+    return 'Recipe from $site. Compare with the original';
+  }
+
+  @override
+  String a11yRecipeSourceCompareWithAuthor(String site, String author) {
+    return 'Recipe from $site, by $author. Compare with the original';
+  }
 
   @override
   String recipeSourceCapturedAt(String time) {
     return 'Captured $time';
   }
-
-  @override
-  String get recipeSourceTypeUrl => 'Source URL';
 
   @override
   String get recipeSourceTypeYoutube => 'YouTube transcript';
@@ -1680,33 +1816,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeSourceTypeVoiceDictation => 'Spoken recipe';
-
-  @override
-  String get recipeSourceReextract => 'Re-extract from source';
-
-  @override
-  String get recipeSourceReextractConfirmTitle => 'Re-extract recipe?';
-
-  @override
-  String get recipeSourceReextractConfirmMessage =>
-      'This overwrites the recipe\'s current content with a fresh extraction from the source. This cannot be undone.';
-
-  @override
-  String get recipeSourceReextractConfirmAction => 'Re-extract';
-
-  @override
-  String get recipeSourceReextractInProgress => 'Re-extracting from source …';
-
-  @override
-  String get recipeSourceReextractSuccess => 'Recipe re-extracted from source';
-
-  @override
-  String get recipeSourceReextractFailed =>
-      'Could not re-extract from source. The recipe is unchanged.';
-
-  @override
-  String get recipeSourceStaleBanner =>
-      'The source was saved a long time ago – a fresh extraction may differ from the original.';
 
   @override
   String get recipeShareWithFriends => 'Share with friends';
@@ -12662,6 +12771,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String groupLeaveMessage(String name) {
     return 'Do you really want to leave the group “$name”?';
   }
+
+  @override
+  String get householdLeaveRow => 'Leave the household';
+
+  @override
+  String get householdLeaveTitle => 'Leave the household?';
+
+  @override
+  String householdLeaveMessage(String name) {
+    return 'You also leave the group “$name”.';
+  }
+
+  @override
+  String get householdYouLeft => 'You have left the household';
+
+  @override
+  String get householdLeaveFailed => 'Couldn\'t leave the household.';
 
   @override
   String get householdLeaveWeekCopyNote =>

@@ -123,6 +123,37 @@ void main() {
   Recipe invited() => invitedRecipe('r1').copyWith(createdBy: 'user-1');
 
   group('saved', () {
+    test('hands back what it wrote, never what it was given', () async {
+      final given = recipe.copyWith(ingredients: ['2 dl vetemjöl']);
+      Recipe? saved;
+
+      await module().updatePersonalRecipeOutcome(
+        given,
+        onSaved: (r) => saved = r,
+      );
+
+      final written = await cache.loadJson('r1');
+      expect(saved!.ingredients, ['2 dl vetemjöl']);
+      expect(saved, isNot(same(given)));
+      expect(
+        saved!.core.tagResult?.toJson(),
+        (written!['core'] as Map?)?['tagResult'] ?? written['tagResult'],
+      );
+    });
+
+    test('hands back nothing when the save was refused', () async {
+      Recipe? saved;
+
+      final outcome = await module().updatePersonalRecipeOutcome(
+        dish(),
+        onSaved: (r) => saved = r,
+      );
+
+      expect(outcome, RecipeUpdateOutcome.refusedBeforeWrite);
+
+      expect(saved, isNull);
+    });
+
     test('the own shared recipe', () async {
       expect(
         await module().updatePersonalRecipeOutcome(shared('user-1')),

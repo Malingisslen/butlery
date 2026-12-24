@@ -9370,3 +9370,43 @@ SUPERSEDES, in the TikTok caption entry of 2026-12-22, the rule that such a text
 - **What it does.** With the Remote Config flag `enable_own_text_split` on, `RunTogetherSplitter` cuts the caption into rows. The recipe is used without AI only when the split shows no sign of doubt, every food named in the list is among the ingredients, and the text parser reads as many ingredients as the split has rows. Everything else goes to the AI, as before. When the AI could not read (quota used, unavailable), the check of the named foods is not made.
 - **Cost.** A split that is wrong without showing it would give a wrong row. Seven real captions gave three whole recipes, four handed to the AI and none wrong.
 - **Whose choice.** The coordinator's, not Malin's; she asked for the splitter to be improved first (2026-12-23). It is measured again in the next phone trial, and the flag turns it off without a new app version.
+
+## A leaver's choices leave the household's week at once (H-84, 2026-12-24)
+
+SUPERSEDES, in "Household week choices in the app (H-56/H-57, 2026-12-20)", "so a leaver's or a non-sharer's swap
+stays on the week until then", and, in "Household weeks accept allergy choices without a person (H-56/H-57,
+2026-12-20)", that the rows stay after a member leaves or is erased. For household weeks it also
+retires BUT-2569's "until the week is deleted"; a person's own week is unchanged. Malin decided on 2026-12-06 that the swaps go
+when someone leaves or stops sharing.
+
+- **What.** `onHouseholdAllergenShareWritten` runs on every write to `household_allergen_shares`. A write that takes no
+  key away reads nothing. Every way out of a household deletes the share, so one trigger covers leaving too.
+- **Whose key counts.** A key is kept when a current member's share or a diner profile holds it, whatever consent
+  version the share carries: a choice kept too long is a smaller fault than another person's choice taken away.
+- **One choice, several people.** A row stores the first key it was made for. When that key goes and the same
+  alternative still serves another held key, the row stays under that key: the server reads the dish's recipe, only
+  when its stated owner is a current member; the app (`EntryChoiceWriter.withoutUnexplained`) uses the recipe in memory.
+  When the recipe cannot show it the row goes, and the calendar marks the dish as it does without a choice.
+- **Ten seconds.** A renewed consent is `revoke()` followed by `create()`, so a deleted share is given ten seconds.
+- **What stays possible.** A phone whose sources are up to five minutes old, or a dish edited on two phones at once
+  (`HouseholdWeekMerge` keeps the whole dish), can write a removed choice back until the next calendar save. A deleted
+  or changed diner profile starts no server run; the next calendar save takes those choices, as before.
+- **Cost.** Three queries per removal, and the household's weeks only when a key is gone. `onHouseholdWeekWritten` runs
+  for each week changed.
+
+## BUT-2598 — the original's web page inside the app (2026-12-24)
+
+"Från {sajt}" opens the original's own page inside the app (`OriginalWebPage`). Only ordinary https sites with a name are
+opened (`OriginalPagePolicy`); social sites, local addresses and other apps are refused, and the browser keeps nothing.
+Four things are left as they are:
+
+- **The plugin's script bridge.** `flutter_inappwebview` puts its own object in every page and has no switch for it. The
+  app registers no handler, so a page that calls it gets no answer.
+- **The file chooser.** A page with an upload button can open the phone's chooser when the user taps it. The user picks
+  the file; the page cannot.
+- **What is not a page change.** Pictures, scripts and, on Android, POSTs do not pass the navigation check. Mixed content
+  is refused by the browser.
+- **An app killed with a page open.** Its cookies stay until the next original is opened, which empties the store first.
+  The privacy policy says so (section 3.3, version 1.74, text approved by Malin 2026-12-24).
+
+Default taken after the security review of the plan; none of it reaches the recipe or the account.

@@ -2,6 +2,10 @@
 
 Se `tasks/friend-search-save-copy-plan.md`.
 
+# Aktiv plan (2026-12-24): hushållets sista löften (BUT-2561)
+
+Se `tasks/hushallet-sista-rester-plan.md`.
+
 # Aktiv plan (2026-12-24): ja till "vill se ditt recept" skickar en kopia (BUT-2660)
 
 Se `tasks/recipe-share-request-copy-plan.md`.

@@ -67,6 +67,7 @@ export const Collections = {
   // `FirestoreCollections.householdAllergenShares`.
   households: "households",
   householdAllergenShares: "household_allergen_shares",
+  dinerProfiles: "diner_profiles",
   // Hushållet del 1: a household's shared weekly menu, at
   // `households/{hid}/weeks/{YYYY-Www}`.
   householdWeeks: "weeks",

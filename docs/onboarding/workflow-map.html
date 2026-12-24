@@ -3012,6 +3012,12 @@
       "path": "Firestore"
     },
     {
+      "id": "cf-household-allergen-share-written",
+      "label": "onHouseholdAllergenShareWritten: byten i hushållets vecka när en delning tas bort eller krymper",
+      "context": "cloud-function",
+      "path": "functions/src/family/on-household-allergen-share-written.ts"
+    },
+    {
       "id": "cf-household-away",
       "label": "Resorna på servern: lämnande (onHouseholdWritten), söndagsstädningen och kaskadsteget household_away",
       "context": "cloud-function",
@@ -4977,6 +4983,20 @@
           "verified": true
         },
         {
+          "from": "ds-household-allergen-shares",
+          "to": "cf-household-allergen-share-written",
+          "payload": "en raderad eller krympt delning startar funktionen; efter 10 sekunder läses medlemmarnas delningar och matprofilerna igen",
+          "transport": "Firestore trigger",
+          "verified": true
+        },
+        {
+          "from": "cf-household-allergen-share-written",
+          "to": "ds-household-weeks",
+          "payload": "byten för en allergi eller kost som ingen kvar har tas bort ur hushållets veckor; ett byte som någon annan också behöver står kvar under den personens nyckel",
+          "transport": "Firestore transaction",
+          "verified": true
+        },
+        {
           "from": "svc-user",
           "to": "repo-user",
           "payload": "därefter updateAllergenPreferences med tomma listor, replaces: null (skriver över vad som än är lagrat); consent_revoked auditloggas om ett samtycke fanns",
@@ -5213,7 +5233,7 @@
     {
       "id": "flow-rec-4",
       "label": "receptdetalj",
-      "description": "Cook-snap-galleriet är en egen liveström filtrerad på vänskap, separat från receptets huvuddata. Källåterextraktion (BUT-1205) hoppar över hela 7-stegsvattenfallet i importManager och skriver över endast de tolkade fälten, med recept-id, skapad-datum och käll-metadata bevarade.",
+      "description": "Cook-snap-galleriet är en egen liveström filtrerad på vänskap, separat från receptets huvuddata. ”Från {sajt}” och ”Jämför med originalet” öppnar originalet bredvid receptet (BUT-2598); ”Visa skillnader” räknar ut skillnaderna och skriver bara de rader man valt, med Ångra.",
       "features": [
         "REC-11",
         "REC-12",
@@ -5279,28 +5299,28 @@
         {
           "from": "v-recipe-detail",
           "to": "vm-recipe-detail",
-          "payload": "översiktsmeny “Visa källa” → bekräftelsedialog → reextractFromSource(artefact)",
+          "payload": "”Från {sajt}” eller ”Jämför med originalet” → RecipeCompareView.open(recipe, canEdit); originalets sida visas i appen (OriginalWebPage), annars den sparade texten, som läses först då; svaret är Ångra (OriginalUndo) när något sparats",
           "transport": "method call",
           "verified": true
         },
         {
-          "from": "vm-recipe-detail",
+          "from": "v-recipe-detail",
           "to": "svc-import-manager",
-          "payload": "reimportFromArtefact(artefact, sourceUrl) — importkvot och importhändelse som en vanlig import; UrlImportStrategy för URL, YouTubeImportStrategy för en YouTube-länk, TextImportStrategy för transkript/bildtext/inklistrad/OCR-text; transkript/bildtext utan recept enligt reglerna läses om med AI (extractFromTranscript)",
+          "payload": "”Visa skillnader” i RecipeCompareViewModel: reimportFromArtefact(artefact, sourceUrl) — importkvot och importhändelse som en vanlig import; UrlImportStrategy för URL, YouTubeImportStrategy för en YouTube-länk, TextImportStrategy för transkript/bildtext/inklistrad/OCR-text; transkript/bildtext utan recept enligt reglerna läses om med AI (extractFromTranscript)",
           "transport": "method call",
           "verified": true
         },
         {
-          "from": "vm-recipe-detail",
+          "from": "v-recipe-detail",
           "to": "svc-unified-recipe",
-          "payload": "updateRecipe(updated) — copyWith skriver bara över tolkade fält, id/createdAt/sourceArtefact bevaras; en omläsning utan beskrivning, bilder eller steg lämnar receptets egna kvar",
+          "payload": "RecipeCompareViewModel.saveChosen → updateRecipe(updated): OriginalDiff.apply ändrar bara valda rader i det recept som är sparat nu; har innehållet ändrats under tiden sparas inget. Ångra lägger tillbaka innehållet om receptet inte ändrats sedan dess",
           "transport": "method call",
           "verified": true
         },
         {
           "from": "svc-unified-recipe",
           "to": "repo-recipe",
-          "payload": "persisterar det omextraherade receptet",
+          "payload": "persisterar receptet med de valda raderna; allergimärkningen räknas om",
           "transport": "method call",
           "verified": true
         },
@@ -7936,7 +7956,7 @@
         {
           "from": "vm-social-group-detail",
           "to": "svc-unified-friends",
-          "payload": "removeFriendFromCategory (lämna grupp); i en hushållsgrupp med hushållets vecka på säger bekräftelsen att veckans och kommande veckors rätter blir egna veckor (onHouseholdWritten → handOverHouseholdWeek) och att listan, skafferiet och matlådorna stannar",
+          "payload": "removeFriendFromCategory (lämna grupp), från gruppsidan eller raden Lämna hushållet i Mitt hushåll (LeaveGroupFlow); i en hushållsgrupp med hushållets vecka på säger bekräftelsen att veckans och kommande veckors rätter blir egna veckor (onHouseholdWritten → handOverHouseholdWeek) och att listan, skafferiet och matlådorna stannar",
           "transport": "call",
           "verified": true
         },

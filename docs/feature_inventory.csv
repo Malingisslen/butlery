@@ -24,7 +24,7 @@ REC-09,Manual recipe entry (create),Recipe Management,Partial,"Home cook writes 
 REC-10,Edit recipe,Recipe Management,Partial,"Recipe owner edits any field of an existing recipe","No EditRecipeView widget test"
 REC-11,Recipe detail view,Recipe Management,Partial,"Home cook sees a full recipe page with image, steps and actions","Reasonably covered"
 REC-12,Cook-snap gallery (recipe surface),Recipe Management,Untested,"Cook attaches photos of the cooked dish on the recipe page","Same feature as SOC-16; untested at this surface"
-REC-13,Re-extract recipe from source,Recipe Management,Verified,"Cook re-parses a recipe from its captured source after a bad parse",
+REC-13,Compare recipe with its original,Recipe Management,Verified,"Cook sees the recipe beside its original and takes over single rows",
 REC-14,Personal tags & collections,Recipe Management,Partial,"Home cook creates and automates personal tags (collections)","View untested"
 REC-15,Tag detail + automation rules,Recipe Management,Partial,"Home cook defines rules that auto-apply a tag to matching recipes","View untested"
 REC-16,Voice recipe search (Tala in din sökning),Recipe Management,Verified,"User speaks a search query; on-device Swedish transcription lands in the search box as typed text","voice plan Phase 2a, shipped 2026-07-14; widget-tested (transcript → onSearchChanged, opt-in default off); reuses VoicePromptButton + on-device KB-Whisper, audio never uploaded"
