@@ -52,7 +52,7 @@ class ButleryActionChip extends StatelessWidget {
     final chip = ChipPressShell(
       enabled: onPressed != null,
       child: PressFill(
-        surface: PressSurface.base,
+        surface: PressSurface.raised,
         child: ActionChip(
           label: Text(
             label,
@@ -106,7 +106,7 @@ class ButleryChoiceChip extends StatelessWidget {
     return ChipPressShell(
       enabled: onSelected != null,
       child: PressFill(
-        surface: selected ? PressSurface.ink : PressSurface.base,
+        surface: selected ? PressSurface.ink : PressSurface.raised,
         child: ChoiceChip(
           label: Text(label),
           selected: selected,

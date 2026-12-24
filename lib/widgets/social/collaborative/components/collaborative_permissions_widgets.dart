@@ -23,7 +23,10 @@ class CollaborativePermissionsWidgets {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(AppDimensions.space12),
-      margin: const EdgeInsets.all(AppDimensions.space4),
+      margin: const EdgeInsets.symmetric(
+        horizontal: AppDimensions.space16,
+        vertical: AppDimensions.space4,
+      ),
       decoration: BoxDecoration(
         color: fill,
         borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
