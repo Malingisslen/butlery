@@ -20,6 +20,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/menu/week_template_entry.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -158,6 +159,20 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Inga vänner tillgängliga'), findsOneWidget);
+        expect(
+          find.ancestor(
+            of: find.text('Inga vänner tillgängliga'),
+            matching: find.byType(ButlerySheetListCard),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.ancestor(
+            of: find.byType(Switch),
+            matching: find.byType(ButlerySheetCard),
+          ),
+          findsOneWidget,
+        );
       },
     );
 

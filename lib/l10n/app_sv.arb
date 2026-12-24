@@ -2617,7 +2617,7 @@
   "consentRenewalDescription": "Vi har gjort ändringar i hur vi behandlar dina uppgifter. Granska och bekräfta dina samtycken för att fortsätta.",
   "consentRenewalReview": "Granska samtycken",
   "consentRenewalLater": "Senare",
-  "termsRenewalBody": "Läs igenom de nya villkoren innan du godkänner.",
+  "termsRenewalBody": "Läs igenom villkoren. Du behöver godkänna dem för att fortsätta använda Butlery.",
   "termsRenewalRead": "Läs användarvillkoren",
   "termsRenewalSaveFailed": "Godkännandet kunde inte sparas. Försök igen.",
   "dataExportTitle": "Exportera mina data",

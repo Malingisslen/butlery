@@ -2611,7 +2611,7 @@
   "consentRenewalDescription": "We've made changes to how we process your data. Please review and confirm your consents to continue.",
   "consentRenewalReview": "Review consents",
   "consentRenewalLater": "Later",
-  "termsRenewalBody": "Read the new terms before you agree.",
+  "termsRenewalBody": "Read the terms. You need to agree to them to keep using Butlery.",
   "termsRenewalRead": "Read the terms",
   "termsRenewalSaveFailed": "Your answer could not be saved. Try again.",
   "dataExportTitle": "Export my data",

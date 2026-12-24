@@ -27,6 +27,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations.dart';
@@ -157,6 +158,13 @@ void main() {
 
       // The seeded recipe should appear as a ListTile.
       expect(find.text('Pastasås'), findsOneWidget);
+      expect(
+        find.ancestor(
+          of: find.text('Pastasås'),
+          matching: find.byType(ButlerySheetListCard),
+        ),
+        findsOneWidget,
+      );
 
       // Select it — tapping the ListTile calls onSelectionChanged(true) via
       // the internal _RecipePickerItem.onTap callback.

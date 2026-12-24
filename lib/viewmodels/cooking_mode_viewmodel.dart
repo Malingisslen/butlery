@@ -224,6 +224,9 @@ class CookingModeViewModel extends ChangeNotifier {
 
   int get currentPortions => _currentPortions;
   int get originalPortions => recipe.portions ?? 1;
+
+  /// Whether the recipe names a portion count to scale from (R-43).
+  bool get canScalePortions => (recipe.portions ?? 0) > 0;
   double get scaleFactor =>
       originalPortions > 0 ? _currentPortions / originalPortions : 1.0;
   List<String> get scaledIngredients => _scaledIngredients;
@@ -377,6 +380,7 @@ class CookingModeViewModel extends ChangeNotifier {
   bool _manualOverrideLogged = false;
 
   void updatePortions(int newPortions) {
+    if (!canScalePortions) return;
     if (newPortions < minPortions || newPortions > maxPortions) return;
     if (newPortions == _currentPortions) return;
 

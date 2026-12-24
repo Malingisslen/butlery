@@ -67,6 +67,40 @@ class OverlayThemes {
     );
   }
 
+  // The primary button's fill, which is ink light and green dark. ColorScheme
+  // .primary is ink in both and disappears into the dark card.
+  static Color _chosenFill(ColorScheme cs) =>
+      AppModeColors.actionFill(cs.brightness);
+  static Color _onChosenFill(ColorScheme cs) =>
+      AppModeColors.onActionFill(cs.brightness);
+
+  /// The calendar (U-20). Light keeps the framework's look; dark gets a chosen
+  /// day and a today that can be seen on the card.
+  static DatePickerThemeData datePickerTheme(ColorScheme cs) {
+    if (cs.brightness != Brightness.dark) return const DatePickerThemeData();
+    final fill = WidgetStateProperty.resolveWith<Color?>(
+      (states) =>
+          states.contains(WidgetState.selected) ? _chosenFill(cs) : null,
+    );
+    final day = WidgetStateProperty.resolveWith<Color?>(
+      (states) =>
+          states.contains(WidgetState.selected) ? _onChosenFill(cs) : null,
+    );
+    final today = WidgetStateProperty.resolveWith<Color?>((states) {
+      if (states.contains(WidgetState.selected)) return _onChosenFill(cs);
+      if (states.contains(WidgetState.disabled)) return null;
+      return cs.onSurface;
+    });
+    return DatePickerThemeData(
+      dayBackgroundColor: fill,
+      dayForegroundColor: day,
+      todayBackgroundColor: fill,
+      todayForegroundColor: today,
+      yearBackgroundColor: fill,
+      yearForegroundColor: day,
+    );
+  }
+
   /// The clock face (U-21): a white dial in a box that looks like every other
   /// dialog.
   static TimePickerThemeData timePickerTheme(ColorScheme cs) {
@@ -74,9 +108,10 @@ class OverlayThemes {
     Color selected(Set<WidgetState> states, Color on, Color off) =>
         states.contains(WidgetState.selected) ? on : off;
     final dark = cs.brightness == Brightness.dark;
-    // Dark mode's selected container is the card colour, so the chosen number
-    // box takes the ink fill there.
-    final chosenBox = dark ? cs.primary : cs.primaryContainer;
+    final mark = _chosenFill(cs);
+    final onMark = _onChosenFill(cs);
+    final chosenBox = dark ? mark : cs.primaryContainer;
+    final digits = AppTextStyles.statNumber;
     return TimePickerThemeData(
       backgroundColor: cs.surface,
       elevation: 12,
@@ -87,9 +122,9 @@ class OverlayThemes {
       ),
       helpTextStyle: AppTextStyles.dialogTitle.copyWith(color: cs.onSurface),
       dialBackgroundColor: card,
-      dialHandColor: cs.primary,
+      dialHandColor: mark,
       dialTextColor: WidgetStateColor.resolveWith(
-        (states) => selected(states, cs.onPrimary, cs.onSurface),
+        (states) => selected(states, onMark, cs.onSurface),
       ),
       hourMinuteColor: WidgetStateColor.resolveWith(
         (states) => selected(states, chosenBox, Colors.transparent),
@@ -97,7 +132,7 @@ class OverlayThemes {
       hourMinuteTextColor: WidgetStateColor.resolveWith(
         (states) => selected(
           states,
-          dark ? cs.onPrimary : cs.onSurface,
+          dark ? onMark : cs.onSurface,
           cs.onSurfaceVariant,
         ),
       ),
@@ -106,6 +141,8 @@ class OverlayThemes {
           Radius.circular(AppDimensions.radiusField),
         ),
       ),
+      hourMinuteTextStyle: digits,
+      timeSelectorSeparatorTextStyle: WidgetStatePropertyAll(digits),
       entryModeIconColor: cs.onSurface,
     );
   }

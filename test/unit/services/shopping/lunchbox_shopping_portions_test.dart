@@ -159,13 +159,38 @@ void main() {
       expect(result.extraMiddagPortions, isEmpty);
     });
 
-    test('an unresolved recipe or one with no portions is skipped', () {
+    test('a recipe with no or zero portions is bought as written, once for '
+        'all its boxes', () {
+      for (final id in ['noportions', 'zero']) {
+        final plan = _plan()
+            .withLunchbox(
+              DayOfWeek.tue,
+              _own(LunchboxSource.prepDay, id, portions: 2),
+            )
+            .withLunchbox(DayOfWeek.wed, _own(LunchboxSource.prepDay, id))
+            .withLunchbox(
+              DayOfWeek.thu,
+              _own(LunchboxSource.suggestion, 'soppa'),
+            );
+
+        final result = LunchboxShoppingPortions.of(plan, lookup);
+
+        expect(result.placements.map((p) => p.recipe.id), [
+          id,
+          'soppa',
+        ], reason: id);
+        expect(result.placements.map((p) => p.factor), [1.0, 0.5], reason: id);
+        expect(result.placementDays, [
+          DayOfWeek.tue,
+          DayOfWeek.thu,
+        ], reason: id);
+        expect(result.portions, 4, reason: id);
+      }
+    });
+
+    test('an unresolved recipe is skipped', () {
       final plan = _plan()
           .withLunchbox(DayOfWeek.tue, _own(LunchboxSource.prepDay, 'missing'))
-          .withLunchbox(
-            DayOfWeek.wed,
-            _own(LunchboxSource.suggestion, 'noportions'),
-          )
           .withLunchbox(DayOfWeek.thu, _own(LunchboxSource.suggestion, null));
 
       final result = LunchboxShoppingPortions.of(plan, lookup);

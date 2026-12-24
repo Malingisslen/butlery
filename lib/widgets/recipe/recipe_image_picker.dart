@@ -6,12 +6,13 @@ import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/recipe_form_viewmodel.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 
 /// Handles image picker UI and logic for recipe forms.
 class RecipeImagePicker {
@@ -60,13 +61,8 @@ class RecipeImagePicker {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Padding(
-              padding: AppDimensions.paddingAll16,
-              child: Text(
-                context.l10n.imageAddImage,
-                style: AppTextStyles.titleMedium,
-              ),
-            ),
+            ButlerySheetHeader(title: context.l10n.imageAddImage),
+            const SizedBox(height: AppDimensions.space16),
             ButlerySheetCard(
               rows: [
                 ButleryItemRow(
@@ -88,11 +84,11 @@ class RecipeImagePicker {
                 ),
               ],
             ),
-            ButleryItemRow(
-              leadingIcon: ButleryIcons.x,
-              title: context.l10n.commonCancel,
-              onTap: () => Navigator.pop(context),
+            ButleryTextButton(
+              label: context.l10n.commonCancel,
+              onPressed: () => Navigator.pop(context),
             ),
+            const SizedBox(height: AppDimensions.space16),
           ],
         ),
       ),
