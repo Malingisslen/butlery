@@ -441,7 +441,7 @@
       "id": "svc-menu",
       "label": "MenuService — sv. NLP + viktad poäng",
       "context": "service",
-      "path": "lib/services/menu_service.dart"
+      "path": "lib/services/menu_service.dart, lib/services/menu/menu_draw.dart, lib/services/menu/dish_familiarity.dart, lib/services/menu/parser/novelty_reader.dart"
     },
     {
       "id": "v-week-edit",
@@ -777,7 +777,7 @@
       "id": "cf-household-week-written",
       "label": "onHouseholdWeekWritten · onHouseholdDishWishCreated · activateHouseholdRecipeAccess — läsrätt till hushållsmedlemmens recept",
       "context": "cloud-function",
-      "path": "functions/src/family/on-household-week-written.ts, functions/src/family/on-household-dish-wish-created.ts, functions/src/family/activate-household-recipe-access.ts"
+      "path": "functions/src/family/on-household-week-written.ts, functions/src/family/household-week-cooked.ts, functions/src/family/on-household-dish-wish-created.ts, functions/src/family/activate-household-recipe-access.ts"
     },
     {
       "id": "ds-recipe-household-access",
@@ -3445,7 +3445,7 @@
         {
           "from": "svc-menu",
           "to": "vm-menu-generator",
-          "payload": "MenuConstraintParser (lexikon, ej LLM) → viktad dragning: recency × säsong 1.5 × betyg × skafferi × poolat betyg (BUT-1516, vilande bakom flagga) → köksdiversitetstak (post-urval spärr på kök+proteinkategori, BUT-359/1324 — oförändrad, skild från den borttagna kök-viktningen) → Map<String, List<Recipe>>",
+          "payload": "MenuConstraintParser (lexikon, ej LLM) → viktad dragning (BUT-2537: MenuDraw tar högst två rätter ingen lagat, räknat med veckans egna, om inte önskemålet säger annat via novelty_reader; ”säkra kort” tar lagade rätter ingen gett lågt betyg så långt de räcker): recency × säsong 1.5 × betyg × skafferi × poolat betyg (BUT-1516, vilande bakom flagga) → köksdiversitetstak (post-urval spärr på kök+proteinkategori, BUT-359/1324 — oförändrad, skild från den borttagna kök-viktningen) → Map<String, List<Recipe>>",
           "transport": "in-memory return",
           "verified": true
         },
@@ -4203,6 +4203,13 @@
           "to": "cf-rating-trig",
           "payload": "trigger — endast memberType == profile",
           "transport": "Firestore trigger",
+          "verified": true
+        },
+        {
+          "from": "cf-rating-trig",
+          "to": "ds-recipes",
+          "payload": "BUT-2537: refreshFamilyCard läser hushållets betyg och skriver core.familyAverage, familyRatingCount och familyLowest på medlemmarnas egna recept, vilken medlem som än betygsatte (family-card-sync.ts)",
+          "transport": "Firestore transaction",
           "verified": true
         },
         {
@@ -6534,8 +6541,15 @@
         {
           "from": "ds-household-weeks",
           "to": "cf-household-week-written",
-          "payload": "onHouseholdWeekWritten: ger hushållets andra medlemmar läsrätt till receptet; veckor långt fram öppnas av måndagsfunktionen activateHouseholdRecipeAccess (måndagar 03:00 Stockholm: öppnar veckor långt fram, rensar avslutade veckor och kontrollerar läsarna mot hushållets medlemmar); ändras hushållets medlemmar (onHouseholdWritten) synkas läsarna också; en skrivning som bara ändrar review, cooked och revisionen (Hur gick veckan, del 8) hoppas över utan läsning",
+          "payload": "onHouseholdWeekWritten: ger hushållets andra medlemmar läsrätt till receptet; veckor långt fram öppnas av måndagsfunktionen activateHouseholdRecipeAccess (måndagar 03:00 Stockholm: öppnar veckor långt fram, rensar avslutade veckor och kontrollerar läsarna mot hushållets medlemmar); ändras hushållets medlemmar (onHouseholdWritten) synkas läsarna också; en skrivning som bara ändrar review, cooked och revisionen (Hur gick veckan, del 8) ändrar inga läsrätter",
           "transport": "Firestore trigger",
+          "verified": true
+        },
+        {
+          "from": "cf-household-week-written",
+          "to": "ds-recipes",
+          "payload": "BUT-2537: en ny lagad-markering från en annan medlem räknas på ägarens recept (cookCount, lastCookedAt), högst en gång per dag (household-week-cooked.ts)",
+          "transport": "Firestore transaction",
           "verified": true
         },
         {

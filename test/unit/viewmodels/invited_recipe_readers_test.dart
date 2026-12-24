@@ -419,6 +419,7 @@ void main() {
           attendeeMemberIds: any(named: 'attendeeMemberIds'),
           previousLastCookedAt: any(named: 'previousLastCookedAt'),
           invitedCopyId: 'anna_r1',
+          ownsRecipe: false,
         ),
       ).thenAnswer((_) async => cookUndoTokenForTest(recipeId: 'r1'));
       when(
@@ -436,6 +437,7 @@ void main() {
           attendeeMemberIds: any(named: 'attendeeMemberIds'),
           previousLastCookedAt: any(named: 'previousLastCookedAt'),
           invitedCopyId: 'anna_r1',
+          ownsRecipe: false,
         ),
       ).called(1);
       expect(page.recipe.cookCount, 1);

@@ -104,8 +104,25 @@ const cases: UnitCase[] = [
       assertEqual(json(share.INDEX_ROW_CORE_KEYS), json([
         "title", "ingredients", "mealType", "timeMinutes", "imageUrls", "thumbnailUrl",
         "tagResult", "tagOverrides", "embeddedParts", "ratingPoolKey", "rating",
-        "ratingCount", "familyAverage", "familyRatingCount", "lastCookedAt", "isFavorite",
+        "ratingCount", "familyAverage", "familyRatingCount", "familyLowest",
+        "lastCookedAt", "isFavorite",
       ]), "keys");
+    },
+  },
+  {
+    name: "index row: a low rating is a mark only, whoever gave it, and absent otherwise",
+    fn: () => {
+      const lowest = (extra: Record<string, unknown>) => {
+        const core = (share.indexRowOf(recipe(extra)) as { core: Record<string, unknown> }).core;
+        assertEqual("ownLatestStars" in core, false, "the owner's own stars never leave");
+        return core.familyLowest;
+      };
+      assertEqual(json([
+        lowest({ familyLowest: 1 }), lowest({ ownLatestStars: 1 }), lowest({ familyLowest: 2, ownLatestStars: 5 }),
+      ]), json([2, 2, 2]), "under three is always the same mark");
+      for (const extra of [{}, { familyLowest: 3 }, { familyLowest: null, ownLatestStars: 5 }, { familyLowest: "1" }]) {
+        assertEqual(lowest(extra), undefined, `no mark for ${json(extra)}`);
+      }
     },
   },
   {

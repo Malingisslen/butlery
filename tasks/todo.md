@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-24): säkra kort och nya rätter i veckoförslaget (BUT-2537)
+
+Se `tasks/but-2537-sakra-kort-plan.md`.
+
 # Aktiv plan (2026-12-24): nya konton får inte frågan om uppdaterade villkor (BUT-2680)
 
 Se `tasks/terms-renewal-new-account-plan.md`.

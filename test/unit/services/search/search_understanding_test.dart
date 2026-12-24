@@ -100,6 +100,30 @@ void main() {
       expect(titles('leverpastej', dishes), ['Smörgås']);
     });
 
+    test('"säkra kort" is what was cooked and not rated under three '
+        '(BUT-2537)', () {
+      Recipe dish(String title, {DateTime? cooked, int? ownStars}) {
+        final base = RecipeFactory.build(
+          id: title,
+          title: title,
+          description: '',
+          instructions: const [],
+          lastCookedAt: cooked,
+        );
+        return base.copyWith(ownLatestStars: ownStars);
+      }
+
+      final cooked = DateTime(2026, 11);
+      final dishes = [
+        dish('Lagad', cooked: cooked),
+        dish('Ny'),
+        dish('Ogillad', cooked: cooked, ownStars: 2),
+      ];
+      for (final query in ['säkra kort', 'beprövade recept']) {
+        expect(titles(query, dishes), ['Lagad'], reason: query);
+      }
+    });
+
     test('"färs" is not "färsk"', () {
       expect(titles('färs'), isNot(contains('Grön smoothie')));
       expect(titles('färs'), contains('Köttfärssås'));

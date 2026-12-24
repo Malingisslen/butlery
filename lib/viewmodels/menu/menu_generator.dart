@@ -1,35 +1,32 @@
 // lib/viewmodels/menu/menu_generator.dart
 
 import 'package:butlery/models/menu/menu_week_scope.dart';
+import 'package:butlery/models/menu/novelty_wish.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/analytics/analytics_events.dart';
 import 'package:butlery/services/menu_service.dart';
-import 'package:butlery/services/menu/meal_slot_mapper.dart';
+import 'package:butlery/services/menu/dish_familiarity.dart';
+import 'package:butlery/services/menu/menu_scoring.dart';
 import 'package:butlery/services/menu/recurring_rule_pins.dart';
 import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
-import 'package:butlery/core/utils/logger.dart';
-import 'package:butlery/core/l10n/app_locale.dart';
-import 'package:butlery/models/user_allergen_preferences.dart';
-import 'package:butlery/services/household_service.dart';
-import 'package:butlery/viewmodels/menu/menu_generator/own_week_library.dart';
 import 'package:butlery/viewmodels/menu/menu_generation_run.dart';
 import 'package:butlery/viewmodels/menu/menu_quality_analyzer.dart';
 import 'package:butlery/services/menu/menu_pick_reasons.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/dish_wish_placement.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/menu_pool_models.dart';
+import 'package:butlery/viewmodels/menu/menu_generator/menu_pool_reader.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/menu_pool_prefs.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/menu_scoring_reads.dart';
-import 'package:butlery/viewmodels/menu/menu_generator/prompt_keyword_filter.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/recent_plan_reader.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/section_recheck.dart';
-import 'package:butlery/viewmodels/menu/menu_generator/shared_household_pool.dart';
-import 'package:butlery/viewmodels/menu/menu_generator/swap_candidates.dart';
+import 'package:butlery/viewmodels/menu/menu_generator/recipe_swap.dart';
+import 'package:butlery/viewmodels/menu/menu_generator/section_reroll.dart';
 
 export 'package:butlery/viewmodels/menu/menu_generator/menu_pool_models.dart';
 
@@ -40,90 +37,14 @@ export 'package:butlery/viewmodels/menu/menu_generator/menu_pool_models.dart';
 /// - Generation error handling
 /// - Allergen-safe recipe filtering
 /// ❌ DOES NOT CONTAIN: State management, persistence, social features
-class MenuGenerator {
+class MenuGenerator extends MenuPoolReader {
   final MenuService _menuService;
-  final UnifiedRecipeService _recipeService;
-  final OwnProfileReader _userService;
-
-  /// Whether to filter out recipes containing user's tracked allergens.
-  bool filterByAllergens;
-
-  /// Whether to filter out recipes that don't match user's dietary preferences.
-  bool filterByDietary;
 
   /// Whether to use smart swap (cuisine/category/season scoring) vs random.
   bool useSmartSwap;
 
-  /// BUT-2561 del 3b: the person's own week, which is the household's week
-  /// when they plan in one, also draws on recipes other adults share with
-  /// the household. Off for a group's vote, whose members may not be able
-  /// to open them.
-  bool includeHouseholdShared = false;
-
-  /// Whether the pool may hold recipes the person is only invited to
-  /// (BUT-2660): on their own week, never for a household's, a group's or a
-  /// shared menu ([OwnWeekLibrary]). Asked at each pool read. Null means no.
-  bool Function()? forOwnWeek;
-
   /// Hushållet del 6b: the dish wishes the last generation placed.
   DishWishPlacementResult lastDishWishes = DishWishPlacementResult.none;
-
-  /// Whether to use aggregated household allergens instead of single-user.
-  ///
-  /// Defaults to TRUE (safety-by-default, BUT-1464): once a household exists,
-  /// one member's allergy keeps those recipes out of everyone's menus without
-  /// any setup step. With no household this is a no-op.
-  ///
-  /// BUT-1465: now driven by the persisted per-user opt-out — read live from the
-  /// profile so the settings toggle takes effect immediately. A missing/unreadable value reads as `true`
-  /// (fail-safe: never silently stop filtering a household member's allergens).
-  bool get useHouseholdAllergens =>
-      _userService.currentUserProfile?.useHouseholdAllergens ?? true;
-
-  /// Present-aware allergen filtering (family Phase 4, opt-in). When set, the
-  /// async menu pool is filtered against the UNION of just these present
-  /// diners' allergens (resolved from the family roster — accounts AND diner
-  /// profiles, so a present child's allergens count), instead of the whole
-  /// household. Null = the default whole-household union behaviour. The present
-  /// set is supplied by the caller (e.g. the who's-eating pick); this is the
-  /// generator-side capability the per-night UI will drive.
-  List<String>? presentMemberIds;
-
-  /// BUT-1625: asked once per generation, re-roll and swap, AFTER the
-  /// allergen-safe pool exists, for the ids in that pool that no meal this
-  /// week could take without someone at home disliking them. Those are
-  /// down-weighted or tried last; the pool itself never changes. Null, or a
-  /// call that throws, means no dislikes.
-  Future<Set<String>> Function(List<Recipe> pool)? unplaceableIds;
-
-  Future<Set<String>> _unplaceableIn(List<Recipe> pool) async {
-    final provider = unplaceableIds;
-    if (provider == null || pool.isEmpty) return const {};
-    try {
-      return await provider(pool);
-    } catch (e) {
-      AppLogger.warning('Menu dislikes skipped (${e.runtimeType})');
-      return const {};
-    }
-  }
-
-  /// BUT-2362: asked on every generation, re-roll and swap with the dishes
-  /// the household allergen filter removed, for the ids among them some
-  /// lunch or middag this week can still take because the person who reacts
-  /// is away. Those stay in the pool; placement then puts them only on such
-  /// a meal. Null, or a call that throws, adds nothing.
-  Future<Set<String>> Function(List<Recipe> removed)? mealScopedIds;
-
-  Future<Set<String>> _mealScopedIn(List<Recipe> removed) async {
-    final provider = mealScopedIds;
-    if (provider == null || removed.isEmpty) return const {};
-    try {
-      return await provider(removed);
-    } catch (e) {
-      AppLogger.warning('Meal allergen scope skipped (${e.runtimeType})');
-      return const {};
-    }
-  }
 
   /// Optional source of recent weekly plans for cross-week dedup (BUT-1318).
   /// When null (e.g. group flow, tests without the service registered) the
@@ -133,16 +54,17 @@ class MenuGenerator {
 
   MenuGenerator({
     required MenuService menuService,
-    required UnifiedRecipeService recipeService,
-    required OwnProfileReader userService,
+    required super.recipeService,
+    required super.userService,
     WeeklyMenuPlanService? weeklyMenuPlanService,
-    this.filterByAllergens = false,
-    this.filterByDietary = false,
+    super.filterByAllergens,
+    super.filterByDietary,
     this.useSmartSwap = true,
   }) : _menuService = menuService,
-       _recipeService = recipeService,
-       _userService = userService,
        _weeklyMenuPlanService = weeklyMenuPlanService;
+
+  static const resolveHouseholdPrefs = MenuPoolPrefs.resolveHousehold;
+  static const filterByPrefs = MenuPoolPrefs.filterByPrefs;
 
   /// BUT-2345: the allergen-safe household pool for a caller with no
   /// generator of its own (the overflow-tray restore). Filters allergens and
@@ -165,24 +87,6 @@ class MenuGenerator {
     await generator.ensureRecipeServiceInitialized();
     return generator.getAvailableRecipesAsync();
   }
-
-  List<Recipe> get availableRecipes {
-    if (!_recipeService.isInitialized) {
-      return [];
-    }
-    var recipes = _recipeService.recipes;
-    if (filterByAllergens) {
-      recipes = _filterByAllergenPreferences(recipes);
-    }
-    if (filterByDietary) {
-      recipes = _filterByDietaryPreferences(recipes);
-    }
-    return recipes;
-  }
-
-  /// Stats from the most recent [getAvailableRecipesAsync] run, so the UI
-  /// can explain a shrunken pool (hint row) and mark UNKNOWN-soft recipes.
-  MenuPoolStats? lastPoolStats;
 
   /// P6-U01: how many recipes the last [generateMenuFromPrompt] could choose
   /// from (the allergen-safe pool), so a result with no matches can say
@@ -208,7 +112,7 @@ class MenuGenerator {
 
   List<RecurringDayRule> get _activeRules => [
     for (final rule
-        in _userService.currentUserProfile?.recurringDayRules ??
+        in userService.currentUserProfile?.recurringDayRules ??
             const <RecurringDayRule>[])
       if (rule.isActive) rule,
   ];
@@ -234,111 +138,7 @@ class MenuGenerator {
   /// choice line frees it ([MenuPoolPrefs.admittedByChoice] and the week
   /// wish), for the week to keep only where that choice is saved.
   ChoiceAdmitted? lastChoiceAdmitted;
-  ChoicePool? _choicePool;
 
-  /// A run cancelled while the preferences are read leaves [lastPoolStats]
-  /// alone, since the screen has gone back to the suggestion they describe.
-  /// [admitByChoice] (the suggested week only) also takes the dishes
-  /// [MenuPoolPrefs.admittedByChoice] lets in.
-  Future<List<Recipe>> getAvailableRecipesAsync({
-    bool Function()? isCancelled,
-    bool admitByChoice = false,
-  }) async {
-    if (!_recipeService.isInitialized) return [];
-
-    var recipes = await OwnWeekLibrary.read(
-      _recipeService,
-      forOwnWeek: forOwnWeek?.call() ?? false,
-    );
-
-    if (!filterByAllergens && !filterByDietary) {
-      lastPoolStats = MenuPoolStats.empty;
-      return recipes;
-    }
-
-    final (prefs, prefSource) = await MenuPoolPrefs.resolveActive(
-      _userService,
-      presentMemberIds,
-    );
-    final before = recipes;
-    final unknownSoft = <String>{};
-    if (filterByAllergens) {
-      final safe = MenuPoolPrefs.filterByPrefs(
-        recipes,
-        prefs,
-        allergens: true,
-        unknownSoftCollector: unknownSoft,
-      );
-      final safeIds = {for (final r in safe) r.id};
-      final removed = [
-        for (final r in recipes)
-          if (!safeIds.contains(r.id)) r,
-      ];
-      final scoped = await _mealScopedIn(removed);
-      final byChoice = admitByChoice ? ChoicePool.of(removed, prefs) : null;
-      if (byChoice != null) _choicePool = byChoice;
-      final kept = {...safeIds, ...scoped, ...?byChoice?.ids};
-      recipes = [
-        for (final r in recipes)
-          if (kept.contains(r.id)) r,
-      ];
-    }
-    if (filterByDietary) {
-      recipes = MenuPoolPrefs.filterByPrefs(recipes, prefs, allergens: false);
-    }
-    if (isCancelled?.call() ?? false) return recipes;
-    final left = {for (final r in recipes) r.id};
-    final hidden = [
-      for (final r in before)
-        if (!left.contains(r.id)) r,
-    ];
-    lastPoolStats = MenuPoolStats(
-      hiddenByAllergenFilter: hidden.length,
-      hiddenRecipes: hidden,
-      unknownSoftRecipeIds: unknownSoft,
-      prefSource: prefSource,
-    );
-    if (!filterByAllergens || !includeHouseholdShared) return recipes;
-    return SharedHouseholdPool.merge(
-      recipes,
-      prefs,
-      _userService,
-      presentScoped: presentMemberIds != null,
-    );
-  }
-
-  /// Single-user allergen filtering (sync pool only) — same trust-guarded
-  /// filter as the async paths, fed by the user's own preferences.
-  List<Recipe> _filterByAllergenPreferences(List<Recipe> recipes) =>
-      MenuPoolPrefs.filterByPrefs(recipes, _ownPrefs, allergens: true);
-
-  /// Single-user dietary filtering (sync pool only) — see
-  /// [_filterByAllergenPreferences].
-  List<Recipe> _filterByDietaryPreferences(List<Recipe> recipes) =>
-      MenuPoolPrefs.filterByPrefs(recipes, _ownPrefs, allergens: false);
-
-  /// The signed-in user's own preferences as the MENU filters by them —
-  /// see [HouseholdService.ownMenuPreferences] (BUT-2085, BUT-1694).
-  UserAllergenPreferences get _ownPrefs =>
-      HouseholdService.ownMenuPreferences(_userService.currentUserProfile);
-
-  static const resolveHouseholdPrefs = MenuPoolPrefs.resolveHousehold;
-  static const filterByPrefs = MenuPoolPrefs.filterByPrefs;
-
-  bool get hasAvailableRecipes => availableRecipes.isNotEmpty;
-
-  Future<void> ensureRecipeServiceInitialized() async {
-    if (!_recipeService.isInitialized) {
-      AppLogger.info('🔄 Initialiserar recept-service för meny-generering...');
-      await _recipeService.initialize();
-    }
-  }
-
-  /// Supports keyword filtering:
-  /// - "favoriter" / "favourites" -> prefer favorites
-  /// - "senaste" / "recent" -> prefer recently cooked (last 30 days)
-  /// Falls back to full pool with boost if filtered pool is too small.
-  ///
   /// Throws when the library is empty (errorNoRecipesAvailable). Returns an
   /// empty map when the library has recipes but none matched (P6-U01).
   ///
@@ -357,15 +157,13 @@ class MenuGenerator {
   }) async {
     // A failed or cancelled run must not repeat the last run's misses.
     lastUnmatchedRules = const [];
-    lastChoiceAdmitted = _choicePool = null;
+    lastChoiceAdmitted = choicePool = null;
     lastDishWishes = DishWishPlacementResult.none;
     await ensureRecipeServiceInitialized();
     _stopIfCancelled(isCancelled);
 
     // BUT-1464: the async pool is THE allergen-safe pool (household union +
-    // trust guards). Computed once — both the emptiness check and the
-    // keyword filter must see the same filtered pool, never the sync
-    // single-user one.
+    // trust guards), never the sync single-user one.
     final available = await getAvailableRecipesAsync(
       isCancelled: isCancelled,
       admitByChoice: admitByChoice && scope != null,
@@ -378,17 +176,17 @@ class MenuGenerator {
       );
     }
 
-    final pool = PromptKeywordFilter.apply(prompt, available);
-
-    final recent = await recentlyUsedRecipeIds(_weeklyMenuPlanService);
+    final recent = await readRecentPlans(_weeklyMenuPlanService);
     _stopIfCancelled(isCancelled);
     lastRecencyReadFailed = recent.readFailed;
     final recentIds = recent.ids;
     final scoringContext = await MenuScoringReads.context(
-      _userService,
-      pool,
-      _unplaceableIn(pool),
+      userService,
+      available,
+      unplaceableIn(available),
       pantryFocus: pantryFocus,
+      eatenIds: recent.eatenIds,
+      freshInWeek: _freshInWeek(scope, available),
     );
     _stopIfCancelled(isCancelled);
     lastPantryFocusFoundNothing =
@@ -396,23 +194,24 @@ class MenuGenerator {
 
     final drawn = await _menuService.generateMenuFromPrompt(
       prompt,
-      pool,
+      available,
       recentlyUsedRecipeIds: recentIds,
       scoringContext: scoringContext,
-      scope: _choicePool?.widen(scope) ?? scope,
+      scope: choicePool?.widen(scope) ?? scope,
     );
     final wished = await DishWishPlacement.fromLocator(
-      users: _userService,
+      users: userService,
       menuService: _menuService,
-      recipeService: _recipeService,
+      recipeService: recipeService,
       prompt: prompt,
       scope: scope,
       ownWeek: includeHouseholdShared,
+      eatenIds: recent.eatenIds,
     ).place(drawn, scope: scope);
     _stopIfCancelled(isCancelled);
     lastDishWishes = wished.result;
     final generatedMenu = wished.menu;
-    lastChoiceAdmitted = _choicePool?.withWish(_menuService.lastChoiceAdmitted);
+    lastChoiceAdmitted = choicePool?.withWish(_menuService.lastChoiceAdmitted);
     final rules = _activeRules;
     lastUnmatchedRules = rules.isEmpty
         ? const []
@@ -425,11 +224,23 @@ class MenuGenerator {
       recentIds: recentIds,
       recentKnown: !recent.readFailed,
       context: scoringContext,
+      novelty: _menuService.lastNovelty ?? NoveltyWish.none,
     );
 
     // P6-U01: nothing matched is an outcome, not an error.
     // An empty LIBRARY is still the error above.
     return generatedMenu;
+  }
+
+  /// Brand new dishes the week already holds. A dish planned earlier this
+  /// week still counts, so filling the rest does not add two more to it.
+  int _freshInWeek(MenuWeekScope? scope, List<Recipe> available) {
+    final inWeek = scope?.excludeRecipeIds ?? const <String>{};
+    if (inWeek.isEmpty) return 0;
+    return DishFamiliarities.countFresh([
+      for (final r in [...recipeService.libraryRecipes, ...available])
+        if (inWeek.contains(r.id)) r,
+    ]);
   }
 
   static void _stopIfCancelled(bool Function()? isCancelled) {
@@ -466,48 +277,37 @@ class MenuGenerator {
     final prompt = originalPrompt ?? '$currentCount $section';
 
     // BUT-1329: a re-roll gets the same cross-week freshness down-weighting.
-    final recent = await recentlyUsedRecipeIds(_weeklyMenuPlanService);
+    final recent = await readRecentPlans(_weeklyMenuPlanService);
     _stopIfCancelled(isCancelled);
     if (recent.readFailed) lastRecencyReadFailed = true;
-    final recentIds = recent.ids;
     // BUT-1464: re-rolls draw from the same allergen-safe pool as generation.
     final available = await getAvailableRecipesAsync(isCancelled: isCancelled);
     _stopIfCancelled(isCancelled);
-    // A re-roll that dropped a "favoriter"/"senaste" keyword would bring back
-    // dishes the prompt excluded; the scope keeps out dishes already in the week.
-    final keyworded = PromptKeywordFilter.apply(prompt, available);
-    final pool = scope?.poolOf(keyworded) ?? keyworded;
-    // A re-roll rebuilds the scoring context from scratch so it scores against
-    // the LIVE pantry + pooled stats (founder decision 2026-07-12, reverting the
-    // BUT-1455 within-session cache): if the cook marked ingredients used since
-    // generating, the swap reflects it.
-    final scoringContext = await MenuScoringReads.context(
-      _userService,
-      pool,
-      _unplaceableIn(pool),
-    );
-    _stopIfCancelled(isCancelled);
 
-    // With no active rule the two calls draw the same menu.
-    final withRules =
-        (applyRecurringRules && originalPrompt != null) || _activeRules.isEmpty;
-    final newRecipes = withRules
-        ? await _menuService.generateMenuFromPrompt(
-            prompt,
-            pool,
-            recentlyUsedRecipeIds: recentIds,
-            scoringContext: scoringContext,
-          )
-        : await _menuService.generateMenuFromPromptWithoutRules(
-            prompt,
-            pool,
-            recentlyUsedRecipeIds: recentIds,
-            scoringContext: scoringContext,
-          );
-    final drawn = [
-      for (final MapEntry(:key, :value) in newRecipes.entries)
-        if (key.toLowerCase() == section.toLowerCase()) ...value,
-    ];
+    final drawn = await SectionReroll.draw(
+      _menuService,
+      section: section,
+      prompt: prompt,
+      available: available,
+      recentIds: recent.ids,
+      // With no active rule the two calls draw the same menu.
+      withRules:
+          (applyRecurringRules && originalPrompt != null) ||
+          _activeRules.isEmpty,
+      contextFor: (pool) => MenuScoringReads.context(
+        userService,
+        pool,
+        unplaceableIn(pool),
+        eatenIds: recent.eatenIds,
+        freshInWeek: _freshInWeek(scope, available),
+        freshInMenu: DishFamiliarities.countFresh([
+          for (final MapEntry(:key, :value) in currentMenu.entries)
+            if (key != section) ...value,
+        ], eatenIds: recent.eatenIds),
+      ),
+      scope: scope,
+      stopIfCancelled: () => _stopIfCancelled(isCancelled),
+    );
     if (drawn.isNotEmpty) {
       drawnRecipeIds.addAll(drawn.map((r) => r.id));
       return drawn;
@@ -518,9 +318,9 @@ class MenuGenerator {
       currentMenu[section] ?? const [],
       section: section,
       pool: available,
-      library: _recipeService.libraryRecipes,
+      library: recipeService.libraryRecipes,
       wish: keptFollowWish ? await _wishOf(originalPrompt) : WeekWish.none,
-      userService: _userService,
+      userService: userService,
       presentMemberIds: presentMemberIds,
       allergens: filterByAllergens,
       diets: filterByDietary,
@@ -551,64 +351,34 @@ class MenuGenerator {
     MenuWeekScope? scope,
     String prompt = '',
   }) async {
-    final currentMenuRecipeIds = <String>{
-      for (final recipes in currentMenu.values) ...recipes.map((r) => r.id),
-      ...?scope?.excludeRecipeIds,
-    };
-
-    // A swap keeps the wish the menu was made from (BUT-2628).
-    final wish = await _wishOf(prompt);
-    final meal = mapMealTypeToSlot(category);
-    final allEligible =
-        SwapCandidates.filterEligible(
-              await getAvailableRecipesAsync(),
-              currentMenuRecipeIds,
-              category,
-            )
-            .where(
-              (r) => wish.fits(r, meal) && (scope?.admits?.call(r) ?? true),
-            )
-            .toList();
-    var eligibleRecipes = allEligible;
-    // BUT-1625: a replacement nobody at home dislikes comes first; the rest
-    // stay as the fallback so a dislike never exhausts the swap.
-    final disliked = await _unplaceableIn(allEligible);
-    if (disliked.isNotEmpty) {
-      final liked = eligibleRecipes
-          .where((r) => !disliked.contains(r.id))
-          .toList();
-      if (liked.isNotEmpty) eligibleRecipes = liked;
-    }
-
-    // Same intent as generation's repeat down-weighting: prefer a dish not
-    // used in the last two weeks, but never run out of swaps because of it.
-    final recent = await recentlyUsedRecipeIds(_weeklyMenuPlanService);
+    final swap = RecipeSwap(
+      current: currentRecipe,
+      category: category,
+      menu: currentMenu,
+      wish: await _wishOf(prompt),
+      scope: scope,
+    );
+    final available = await getAvailableRecipesAsync();
+    final eligible = swap.eligible(available);
+    final disliked = await unplaceableIn(eligible);
+    final recent = await readRecentPlans(_weeklyMenuPlanService);
     if (recent.readFailed) lastRecencyReadFailed = true;
-    if (recent.ids.isNotEmpty) {
-      final fresh = eligibleRecipes
-          .where((r) => !recent.ids.contains(r.id))
-          .toList();
-      if (fresh.isNotEmpty) eligibleRecipes = fresh;
-    }
 
-    if (eligibleRecipes.isEmpty) {
-      AppLogger.warning(
-        'No eligible recipes found for swap in category: $category',
-      );
-      return SwapResult(
-        recipe: null,
-        alternativesRemaining: 0,
-        exhaustedMessage: AppLocale.current.menuSwapExhausted,
-      );
-    }
-
-    final Recipe chosen;
-    if (useSmartSwap) {
-      chosen = SwapCandidates.scoreAndPickBest(eligibleRecipes, currentRecipe);
-    } else {
-      eligibleRecipes.shuffle();
-      chosen = eligibleRecipes.first;
-    }
+    final result = swap.pick(
+      eligible,
+      recentIds: recent.ids,
+      context: MenuScoringContext(
+        dislikedRecipeIds: disliked,
+        eatenIds: recent.eatenIds,
+        freshInWeek: _freshInWeek(scope, available),
+        freshInMenu: DishFamiliarities.countFresh(
+          swap.others,
+          eatenIds: recent.eatenIds,
+        ),
+      ),
+      smart: useSmartSwap,
+    );
+    if (result.recipe == null) return result;
 
     // BUT-1474: a swap actually produced a replacement — this is the single
     // chokepoint for every user-initiated recipe swap (MenuViewModel.swapRecipe
@@ -619,10 +389,7 @@ class MenuGenerator {
       parameters: {'category': category},
     );
 
-    return SwapResult(
-      recipe: chosen,
-      alternativesRemaining: allEligible.length - 1,
-    );
+    return result;
   }
 
   /// Analyze generated menu quality (delegates to [MenuQualityAnalyzer]).

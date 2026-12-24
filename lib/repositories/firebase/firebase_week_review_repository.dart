@@ -188,12 +188,16 @@ class FirebaseWeekReviewRepository
     required String? pantryHouseholdId,
     required List<WeekReviewPantryTake> takes,
     required List<WeekReviewCook> cooks,
+    List<String> marks = const [],
     required void Function(Object error) onLateRefusal,
   }) async {
     final uid = _writer(userId, 'update');
     final batch = firestore.batch();
     batch.update(_weekRef(week), {
       'review': {'at': FieldValue.serverTimestamp(), 'auto': auto},
+      if (week.householdId != null)
+        for (final id in marks)
+          FieldPath(['cooked', id]): FieldValue.serverTimestamp(),
       ..._revision(week),
     });
     final pantry = _pantry(uid, pantryHouseholdId);
@@ -248,11 +252,17 @@ class FirebaseWeekReviewRepository
     required List<WeekReviewPantryTake> takes,
     required List<String> eventIds,
     required List<WeekReviewUnbump> unbumps,
+    List<String> marks = const [],
   }) async {
     final uid = _writer(userId, 'update');
     final countedCopies = await _countedCopies(uid, unbumps);
     final batch = firestore.batch();
-    batch.update(_weekRef(week), {'review.undone': true, ..._revision(week)});
+    batch.update(_weekRef(week), {
+      'review.undone': true,
+      if (week.householdId != null)
+        for (final id in marks) FieldPath(['cooked', id]): FieldValue.delete(),
+      ..._revision(week),
+    });
     final pantry = _pantry(uid, pantryHouseholdId);
     for (final take in takes) {
       // A merge with an increment puts the amount back on the row, and makes

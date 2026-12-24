@@ -515,6 +515,8 @@ void main() {
         mealType: 'middag',
         familyAverage: 4.2,
         familyRatingCount: 4,
+        familyLowest: 2,
+        ownLatestStars: 3,
       );
 
       test(
@@ -526,6 +528,8 @@ void main() {
           );
           expect(restored.familyAverage, 4.2);
           expect(restored.familyRatingCount, 4);
+          expect(restored.familyLowest, 2);
+          expect(restored.ownLatestStars, 3);
         },
       );
 
@@ -533,6 +537,8 @@ void main() {
         final restored = RecipeCore.fromJson(familyCore().toJson());
         expect(restored.familyAverage, 4.2);
         expect(restored.familyRatingCount, 4);
+        expect(restored.familyLowest, 2);
+        expect(restored.ownLatestStars, 3);
       });
 
       test('absent on a legacy doc → null (lazy-compat, no backfill)', () {
@@ -546,6 +552,8 @@ void main() {
         });
         expect(legacy.familyAverage, isNull);
         expect(legacy.familyRatingCount, isNull);
+        expect(legacy.familyLowest, isNull);
+        expect(legacy.ownLatestStars, isNull);
       });
 
       test(

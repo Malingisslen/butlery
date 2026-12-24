@@ -18,6 +18,7 @@ import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/menu/dish_shortfall.dart';
+import 'package:butlery/services/menu/wish_tally.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
@@ -64,14 +65,19 @@ class _HostState extends State<_Host>
 
   @override
   Widget build(BuildContext context) => TextButton(
-    onPressed: () =>
-        showAutoPlacedToast(_placed, base: _base, partial: _partial),
+    onPressed: () => showAutoPlacedToast(
+      _placed,
+      base: _base,
+      partial: _partial,
+      tally: _tally,
+    ),
     child: const Text('visa'),
   );
 }
 
 int _placed = 0;
 MenuPartialOutcome? _partial;
+WishTally? _tally;
 WeeklyMenuPlan? _base;
 
 final _before = WeeklyMenuPlan(
@@ -119,9 +125,11 @@ void main() {
     required int placed,
     WeeklyMenuPlan? base,
     MenuPartialOutcome? partial,
+    WishTally? tally,
   }) async {
     _placed = placed;
     _partial = partial;
+    _tally = tally;
     _base = base;
     await tester.pumpWidget(
       createLocalizedTestApp(
@@ -142,6 +150,21 @@ void main() {
 
     expect(text(_sv.menuAutoPlacedToast(3)), findsOneWidget);
     expect(text(_sv.menuStockLunchesUnreadable), findsNothing);
+  });
+
+  testWidgets('a wish for safe cards that fell short is said in the receipt', (
+    tester,
+  ) async {
+    await announce(
+      tester,
+      placed: 5,
+      tally: const WishTally(met: 3, of: 5),
+    );
+
+    expect(
+      text('5 recept placerade i kalendern. 3 av 5 är säkra kort.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('dishes and boxes: one receipt naming both counts', (

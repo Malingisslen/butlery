@@ -8,6 +8,9 @@
  * (`authId` equals `recipeOwnerId`, `authType` not a server's). `recipeOwnerId`
  * is client-written and never grants anything on its own.
  *
+ * A dish newly marked cooked is also counted on its owner's recipe
+ * (`household-week-cooked.ts`).
+ *
  * Retries are safe: the transaction re-reads the week, the household and the
  * grants, and writes only what differs.
  *
@@ -20,6 +23,7 @@ import { DocumentData, Firestore, getFirestore } from "firebase-admin/firestore"
 import { Collections } from "../shared/collections";
 import { dishPairsOf, weekMondayMs } from "./household-recipe-access";
 import { syncWeekGrants } from "./household-recipe-access-store";
+import { countCookedForOwners, newlyCooked } from "./household-week-cooked";
 import { isPersonAuth } from "../moderation/report-decision";
 
 /** The writer's uid when [auth] can be a person's own write, else null. */
@@ -79,8 +83,25 @@ export async function handleHouseholdWeekWritten(
   now: Date,
 ): Promise<void> {
   if (weekMondayMs(params.weekKey) === null) return;
-  if (onlyReviewKeysChanged(before, after)) return;
   const personUid = writerUid(auth);
+  if (!onlyReviewKeysChanged(before, after)) {
+    await syncGrants(db, params, before, after, auth, personUid, now);
+  }
+  if (personUid !== null) {
+    await countCookedForOwners(db, params.householdId,
+      newlyCooked(before, after, params.weekKey, personUid, now.getTime()));
+  }
+}
+
+async function syncGrants(
+  db: Firestore,
+  params: { householdId: string; weekKey: string },
+  before: DocumentData | undefined,
+  after: DocumentData | undefined,
+  auth: { authType: string | undefined; authId: string | undefined },
+  personUid: string | null,
+  now: Date,
+): Promise<void> {
   const { pairs, written } = await syncWeekGrants(db, {
     householdId: params.householdId,
     weekKey: params.weekKey,

@@ -39,8 +39,8 @@ export const INDEX_BYTE_BUDGET = 700_000;
  * word and dislike exclusions (`ingredients`), slot fit and swaps
  * (`mealType`), time limits (`timeMinutes`), scoring (`lastCookedAt`,
  * `rating`, `ratingCount`, `familyAverage`, `familyRatingCount`,
- * `ratingPoolKey`, `isFavorite`) and the dish as shown (`title`, `imageUrls`,
- * `thumbnailUrl`). Cuisine is read from `tagResult.tags`, not `cuisine`.
+ * `familyLowest` as [lowRatingMark] writes it, `ratingPoolKey`,
+ * `isFavorite`) and the dish as shown (`title`, `imageUrls`, `thumbnailUrl`). Cuisine is read from `tagResult.tags`, not `cuisine`.
  * Locked by `household-recipe-share.test.ts`.
  */
 export const INDEX_ROW_CORE_KEYS = [
@@ -58,9 +58,26 @@ export const INDEX_ROW_CORE_KEYS = [
   "ratingCount",
   "familyAverage",
   "familyRatingCount",
+  "familyLowest",
   "lastCookedAt",
   "isFavorite",
 ] as const;
+
+/**
+ * What a row's `familyLowest` holds when someone gave the dish under three
+ * stars: always this number, so the readers learn that the dish was not liked
+ * and never who gave how much. Left out otherwise.
+ *
+ * Added without raising [INDEX_SCHEMA_VERSION]: a row without it reads as "not
+ * known", and the first write of either field changes the recipe's row.
+ */
+export const LOW_RATING_MARK = 2;
+
+/** [LOW_RATING_MARK] when the family's lowest or the owner's own latest is under three. */
+function lowRatingMark(core: Data): number | null {
+  const isLow = (v: unknown) => typeof v === "number" && v >= 1 && v < 3;
+  return isLow(core.familyLowest) || isLow(core.ownLatestStars) ? LOW_RATING_MARK : null;
+}
 
 type Data = Record<string, unknown>;
 
@@ -99,6 +116,11 @@ export function indexRowOf(doc: DocumentData | null | undefined): Data | null {
   const core = coreOf(doc);
   const out: Data = {};
   for (const key of INDEX_ROW_CORE_KEYS) {
+    if (key === "familyLowest") {
+      const mark = lowRatingMark(core);
+      if (mark !== null) out[key] = mark;
+      continue;
+    }
     if (!(key in core) || core[key] === undefined) continue;
     out[key] = indexValue(key, core[key]);
   }

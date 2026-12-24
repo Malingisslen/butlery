@@ -75,6 +75,8 @@ class MenuContentWidgets {
       children: [
         MenuListTitle(viewModel: viewModel),
         if (viewModel.unmetSoftWishCount > 0) const MenuUnmetWishNote(),
+        if (viewModel.wishTally case final tally?)
+          MenuWishTallyNote(tally: tally),
         // BUT-1685: a run built on a household roster we could not fully read
         // was filtered by a widened safety floor, not by the family's real
         // allergies — saying "hushållets allergier" would claim a precision

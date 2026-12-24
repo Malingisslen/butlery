@@ -9,6 +9,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/models/menu/menu_week_scope.dart';
+import 'package:butlery/models/menu/novelty_wish.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
 import 'package:butlery/models/menu/parsed_menu_request.dart';
@@ -18,6 +19,7 @@ import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/menu/menu_pick_reasons.dart';
 import 'package:butlery/services/menu/menu_scoring.dart';
+import 'package:butlery/services/menu/wish_tally.dart';
 import 'package:butlery/services/menu_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
@@ -37,6 +39,10 @@ class _FakeMenuService extends Fake implements MenuService {
   @override
   Set<String>? lastRuleDishIds = const {};
   int softFallbacks = 0;
+  @override
+  NoveltyWish? lastNovelty = NoveltyWish.none;
+  NoveltyWish wish = NoveltyWish.none;
+  void Function()? onParse;
 
   @override
   Future<Map<String, List<Recipe>>> generateMenuFromPrompt(
@@ -47,6 +53,7 @@ class _FakeMenuService extends Fake implements MenuService {
     MenuWeekScope? scope,
   }) async {
     lastSoftFallbackCount = softFallbacks;
+    lastNovelty = wish;
     return next;
   }
 
@@ -54,7 +61,10 @@ class _FakeMenuService extends Fake implements MenuService {
   Future<ParsedMenuRequest?> parsePrompt(
     String input, {
     MenuWeekScope? scope,
-  }) async => null;
+  }) async {
+    onParse?.call();
+    return null;
+  }
 }
 
 class _FakeAnalytics extends Fake implements AnalyticsService {
@@ -156,6 +166,46 @@ void main() {
       vm.pickReasonsFor(plain),
       isNot(contains(MenuPickReason.familyFavourite)),
     );
+  });
+
+  test('the safe-card count follows the dishes on screen and goes with the '
+      'menu', () async {
+    await generate();
+    expect(vm.wishTally, isNull, reason: 'the wish did not ask');
+
+    menuService.wish = const NoveltyWish(safeOnly: true);
+    await generate();
+    expect(vm.wishTally, const WishTally(met: 0, of: 2));
+
+    favourite.core.cookCount = 1;
+    addTearDown(() => favourite.core.cookCount = null);
+    expect(vm.wishTally, const WishTally(met: 1, of: 2));
+
+    vm.clearMenu();
+    expect(vm.wishTally, isNull);
+  });
+
+  test('a cancelled run gives the earlier suggestion its own count and '
+      'reasons back', () async {
+    await generate();
+    expect(vm.wishTally, isNull);
+
+    menuService.wish = const NoveltyWish(safeOnly: true);
+    menuService.next = {
+      'Middag': [other],
+    };
+    // The dishes are drawn; the wish is read once more before they show.
+    var reads = 0;
+    menuService.onParse = () {
+      if (++reads == 2) vm.cancelGeneration();
+    };
+    await vm.generateMenu('säkra kort');
+
+    expect(reads, 2);
+    expect(vm.menu['Middag'], [favourite, plain]);
+    expect(vm.wishTally, isNull);
+    expect(vm.canExplainPick(favourite), isTrue);
+    expect(vm.canExplainPick(other), isFalse);
   });
 
   test('clearing the menu forgets what the run knew', () async {

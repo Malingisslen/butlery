@@ -1965,6 +1965,7 @@ class MockRecipeCookingService extends Mock implements RecipeCookingService {
         any(),
         attendeeMemberIds: any(named: 'attendeeMemberIds'),
         previousLastCookedAt: any(named: 'previousLastCookedAt'),
+        ownsRecipe: any(named: 'ownsRecipe'),
       ),
     ).thenAnswer((_) async => result ? cookUndoTokenForTest() : null);
   }

@@ -116,6 +116,32 @@ void main() {
       ]);
     });
 
+    testWidgets('Säkra kort stands right after Snabb vecka and asks for the '
+        'open middagar', (tester) async {
+      final picks = await pump(tester);
+      final fast = tester.getTopLeft(find.text('Snabb vecka')).dx;
+      final safe = tester.getTopLeft(find.text('Säkra kort')).dx;
+      final pantry = tester
+          .getTopLeft(find.text('Använd det jag har hemma'))
+          .dx;
+      expect(fast < safe && safe < pantry, isTrue);
+
+      await tester.tap(find.text('Säkra kort'));
+      expect(picks, [
+        const MenuWishFill(
+          text: '5 middagar säkra kort',
+          pantryFocus: false,
+          sourceId: VeckomenyQuickPicks.safeSourceId,
+        ),
+      ]);
+      final lexicon = await tester.runAsync(
+        () => const CodeLexiconProvider().load(),
+      );
+      final parsed = MenuConstraintParser.parse(picks.single.text, lexicon!);
+      expect(parsed.novelty.safeOnly, isTrue);
+      expect(parsed.slotRequests.single.totalCount, 5);
+    });
+
     testWidgets('on a Sunday both chips ask for one dinner, in the singular', (
       tester,
     ) async {

@@ -30,6 +30,9 @@ import {
   isProfileRating,
   shouldRecomputeOnFamilyRatingUpdate,
 } from "./ratings/family-rating-recompute";
+import type { DocumentData } from "firebase-admin/firestore";
+import { isValidDocId } from "./shared/valid-doc-id";
+import { changesFamilyCard, refreshFamilyCard } from "./family/family-card-sync";
 
 // `maxInstances` here is not performance tuning — it is what makes the project
 // deployable at all. Leaving the ceiling unset does not mean "no reservation":
@@ -505,48 +508,50 @@ export const onRatingDeleted = onDocumentDeleted(
 // public counter — adults go via recipe_ratings) don't spend a recompute.
 // `isProfileRating` / `shouldRecomputeOnFamilyRatingUpdate` live in
 // ./ratings/family-rating-recompute so the update-gate is unit-testable.
+//
+// BUT-2537: besides that gate, every row also puts the household's verdict on
+// the members' own copy of the recipe (`refreshFamilyCard`), so a rating given on
+// one member's phone reaches the recipe's owner.
 
-export const onFamilyRatingCreated = onDocumentCreated(
-  "family_ratings/{id}",
-  async (event) => {
-    const data = event.data?.data();
-    if (!data || !isProfileRating(data)) return;
-    const recipeId = data.recipeId as string;
-    if (!recipeId) return;
-    logger.info(`Family-diner rating created for recipe ${recipeId}`);
+/** The marker first, so that a card tried again never holds the average back. */
+async function onFamilyRating(
+  data: DocumentData | undefined,
+  what: { card: boolean; average: boolean },
+): Promise<void> {
+  // The rules do not check the id, and a bad one would fail on every retry.
+  const recipeId: unknown = data?.recipeId;
+  if (what.average && isValidDocId(recipeId)) {
+    logger.info(`Family-diner rating changed for recipe ${recipeId}`);
     await scheduleRatingAggregation(recipeId);
   }
-);
+  if (what.card) await refreshFamilyCard(data);
+}
 
-export const onFamilyRatingUpdated = onDocumentUpdated(
-  "family_ratings/{id}",
-  async (event) => {
-    const before = event.data!.before.data();
-    const after = event.data!.after.data();
-    // Recompute when the star value changed OR the memberType flips in EITHER
-    // direction — promotion INTO `profile` (BUT-1511) or demotion OUT OF
-    // `profile` (BUT-1592) — because either flip changes whether the row counts
-    // toward the public average, even with unchanged stars. The direction-aware
-    // gate lives inside the helper.
-    if (!shouldRecomputeOnFamilyRatingUpdate(before, after)) return;
-    const recipeId = after.recipeId as string;
-    if (!recipeId) return;
-    logger.info(`Family-diner rating updated for recipe ${recipeId}`);
-    await scheduleRatingAggregation(recipeId);
-  }
-);
+const FAMILY_RATING = { document: "family_ratings/{id}", retry: true } as const;
 
-export const onFamilyRatingDeleted = onDocumentDeleted(
-  "family_ratings/{id}",
-  async (event) => {
-    const data = event.data?.data();
-    if (!data || !isProfileRating(data)) return;
-    const recipeId = data.recipeId as string;
-    if (!recipeId) return;
-    logger.info(`Family-diner rating deleted for recipe ${recipeId}`);
-    await scheduleRatingAggregation(recipeId);
-  }
-);
+export const onFamilyRatingCreated = onDocumentCreated(FAMILY_RATING, (event) => {
+  const data = event.data?.data();
+  return onFamilyRating(data, { card: true, average: data !== undefined && isProfileRating(data) });
+});
+
+export const onFamilyRatingUpdated = onDocumentUpdated(FAMILY_RATING, (event) => {
+  const before = event.data!.before.data();
+  const after = event.data!.after.data();
+  // Recompute when the star value changed OR the memberType flips in EITHER
+  // direction — promotion INTO `profile` (BUT-1511) or demotion OUT OF
+  // `profile` (BUT-1592) — because either flip changes whether the row counts
+  // toward the public average, even with unchanged stars. The direction-aware
+  // gate lives inside the helper.
+  return onFamilyRating(after, {
+    card: changesFamilyCard(before, after),
+    average: shouldRecomputeOnFamilyRatingUpdate(before, after),
+  });
+});
+
+export const onFamilyRatingDeleted = onDocumentDeleted(FAMILY_RATING, (event) => {
+  const data = event.data?.data();
+  return onFamilyRating(data, { card: true, average: data !== undefined && isProfileRating(data) });
+});
 
 /**
  * BUT-482: pending rating-aggregation markers are drained every minute by

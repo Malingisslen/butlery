@@ -50,11 +50,16 @@ abstract class CookEventRepository extends Repository<CookEvent> {
   /// [invitedCopyId] is set for a recipe the user is invited to (BUT-2660):
   /// the count is then the user's own on that copy, and the owner's recipe is
   /// not touched. The event names [recipeId] as for any recipe.
+  ///
+  /// [ownsRecipe] is false for a recipe another household member owns: only
+  /// the event is written here, and the owner's count follows the household
+  /// week's mark on the server.
   Future<CookEventReceipt?> logCookEvent(
     String recipeId,
     DateTime cookedAt, {
     List<String> attendeeMemberIds = const [],
     String? invitedCopyId,
+    bool ownsRecipe = true,
   });
 
   /// Document id of the event the latest successful [logCookEvent] on this
@@ -84,11 +89,16 @@ abstract class CookEventRepository extends Repository<CookEvent> {
   /// Adds the after-cook details to the signed-in user's own event
   /// [eventId]. Only the fields passed are written; the rules refuse any
   /// other key. Returns false on a write failure or an out-of-range value.
+  ///
+  /// With [ownRecipeId], the user's own recipe the event belongs to, [rating]
+  /// also becomes that recipe's `core.ownLatestStars` in the same write. A
+  /// recipe that is gone does not cost the event its details.
   Future<bool> updateCookEventDetails(
     String eventId, {
     int? rating,
     String? note,
     String? snapId,
+    String? ownRecipeId,
   });
 
   /// The signed-in user's newest cook events, newest first, one page.
