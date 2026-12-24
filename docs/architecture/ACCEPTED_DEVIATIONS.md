@@ -9495,3 +9495,9 @@ of a name unread proves nothing free.
 - **Not covered.** Two slips in one word, a slip that makes another real word ("lax" as "max"), the words in `_plain`, and
   what follows "till", "för", "att", "se", "utan", "ej" and "inte".
 - **The household's answer** for such a row counts for that household as for any unknown row: they say what the food is.
+
+## Pinterest links are followed to the source page (BUT-2484, 2026-12-24)
+
+A Pinterest link is followed on the phone: the app reads the pin's public page and imports the source page its `og:see_also` or `pinterestapp:source` tag names, otherwise reads the link as before; Pinterest's terms forbid automated reading and are taken up again before open launch; no remote flag (BUT-2484, Malin 2026-12-24, card "Ja, för testgruppen"; not tried against a real pin)
+
+Asked because Pinterest's terms (read 2026-12-24) forbid automated access without permission. Malin chose to build it for the test group, as for TikTok and Instagram. Policy 1.77 names it.

@@ -24,6 +24,7 @@ import 'package:butlery/services/import/input_detector.dart';
 import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
+import 'package:butlery/services/import/pinterest_link.dart';
 import 'package:butlery/services/import/youtube/youtube_link.dart';
 import 'package:butlery/viewmodels/import/ai_consent_mixin.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
@@ -520,6 +521,8 @@ class SmartImportViewModel extends BaseViewModel
     final webPage =
         detection != null &&
         detection.isUrl &&
+        // A pin's source may be a video, so it gets the longer limit.
+        !PinterestLink.isPinterest(_input) &&
         (detection.platform == Platform.website ||
             detection.platform == Platform.unknown);
     return webPage ? linkTimeLimit : importTimeLimit;
