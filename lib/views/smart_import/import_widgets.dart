@@ -1,82 +1,33 @@
-// Sub-widgets extracted from smart_import_view.dart to keep the parent under
-// the 620-line baseline. Pure presentational — no logic changes.
+// The parts of the import box (smart_import_view.dart). Presentational only.
 
 import 'package:flutter/material.dart';
-import 'package:butlery/widgets/common/buttons/action_buttons.dart';
-import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
+import 'package:flutter/services.dart';
+import 'package:butlery/core/extensions/default_value_extensions.dart';
+import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/smart_import_viewmodel.dart';
+import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/feedback/inline_error.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/theme/app_text_styles.dart';
-import 'package:butlery/core/extensions/localization_extension.dart';
-import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
+import 'package:butlery/widgets/common/list/butlery_list.dart';
+import 'package:butlery/widgets/common/section_heading.dart';
 
-/// Banner shown when a previous import is pending retry.
-class PendingImportBanner extends StatelessWidget {
-  final VoidCallback onRetry;
-  final VoidCallback onDismiss;
-
-  const PendingImportBanner({
-    super.key,
-    required this.onRetry,
-    required this.onDismiss,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: AppDimensions.space16),
-      padding: const EdgeInsets.all(AppDimensions.space16),
-      color: cs.primaryContainer,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            context.l10n.importPendingRetryPrompt,
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: cs.onPrimaryContainer,
-            ),
-          ),
-          const SizedBox(height: AppDimensions.space8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              ButleryTextButton(
-                label: context.l10n.importPendingDismiss,
-                onPressed: onDismiss,
-              ),
-              const SizedBox(width: AppDimensions.space8),
-              ActionButtons.primaryButton(
-                context,
-                label: context.l10n.importPendingRetry,
-                onPressed: onRetry,
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Text input section with clear button.
+/// The one field: a link or a whole recipe text.
 class ImportInputSection extends StatelessWidget {
   final TextEditingController controller;
   final FocusNode focusNode;
-  final SmartImportViewModel viewModel;
+  final bool enabled;
   final ValueChanged<String> onChanged;
+  final VoidCallback onClear;
 
   const ImportInputSection({
     super.key,
     required this.controller,
     required this.focusNode,
-    required this.viewModel,
+    required this.enabled,
     required this.onChanged,
+    required this.onClear,
   });
 
   @override
@@ -85,21 +36,143 @@ class ImportInputSection extends StatelessWidget {
       controller: controller,
       focusNode: focusNode,
       onChanged: onChanged,
-      enabled: !viewModel.isImporting,
-      maxLines: 5,
+      enabled: enabled,
       minLines: 3,
-      hint: context.l10n.importPasteLinkOrText,
+      maxLines: 10,
+      // A limit without the counter line under the field.
+      inputFormatters: [LengthLimitingTextInputFormatter(10000)],
+      hint: context.l10n.importBoxHint,
       keyboardType: TextInputType.multiline,
-      suffixIcon: controller.text.isNotEmpty
+      suffixIcon: controller.text.isNotEmpty && enabled
           ? AppIconButton(
               icon: ButleryIcons.x,
               semanticLabel: context.l10n.commonClear,
-              onPressed: () {
-                controller.clear();
-                viewModel.clearInput();
-              },
+              onPressed: onClear,
             )
           : null,
+    );
+  }
+}
+
+/// Foto and Tala in, side by side under an empty field.
+class ImportQuickButtons extends StatelessWidget {
+  final VoidCallback onPhoto;
+  final VoidCallback onVoice;
+
+  const ImportQuickButtons({
+    super.key,
+    required this.onPhoto,
+    required this.onVoice,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: ActionButtons.outlinedButton(
+            context,
+            key: const ValueKey('test-import-box-photo'),
+            onPressed: onPhoto,
+            icon: ButleryIcons.camera,
+            label: context.l10n.importBoxPhoto,
+            isExpanded: true,
+          ),
+        ),
+        const SizedBox(width: AppDimensions.space8),
+        Expanded(
+          child: ActionButtons.outlinedButton(
+            context,
+            key: const ValueKey('test-import-box-voice'),
+            onPressed: onVoice,
+            icon: ButleryIcons.mic,
+            label: context.l10n.importBoxVoice,
+            isExpanded: true,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// "Väntar": the links saved on the device until they can be fetched.
+class ImportWaitingSection extends StatelessWidget {
+  final List<String> links;
+  final bool online;
+  final ValueChanged<String> onOpen;
+  final ValueChanged<String> onRemove;
+
+  const ImportWaitingSection({
+    super.key,
+    required this.links,
+    required this.online,
+    required this.onOpen,
+    required this.onRemove,
+  });
+
+  /// The site's name, or the whole link when there is none to read.
+  static String siteOf(String link) {
+    final host = (Uri.tryParse(link)?.host).orEmpty();
+    if (host.isEmpty) return link;
+    return host.startsWith('www.') ? host.substring(4) : host;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return ButleryListSection(
+      title: l10n.importWaitingTitle,
+      rows: [
+        for (final link in links)
+          ButleryListRow(
+            key: ValueKey('import-waiting:$link'),
+            label: siteOf(link),
+            subtitle: online
+                ? l10n.importWaitingReady
+                : l10n.importWaitingOffline,
+            leading: online ? ButleryIcons.link : ButleryIcons.wifiOff,
+            trailing: AppIconButton(
+              icon: ButleryIcons.x,
+              semanticLabel: l10n.importWaitingRemove(siteOf(link)),
+              onPressed: () => onRemove(link),
+            ),
+            onTap: () => onOpen(link),
+          ),
+      ],
+    );
+  }
+}
+
+/// "Fler sätt": the routes that are not the field, a photo or speech.
+class ImportMoreWaysSection extends StatelessWidget {
+  final VoidCallback onArchive;
+  final VoidCallback onFile;
+
+  const ImportMoreWaysSection({
+    super.key,
+    required this.onArchive,
+    required this.onFile,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return ButleryListSection(
+      title: l10n.addSheetMoreWays,
+      rows: [
+        ButleryListRow(
+          identifier: 'btn-archive-import',
+          label: l10n.addSheetButlerysRecipes,
+          leading: ButleryIcons.archive,
+          onTap: onArchive,
+        ),
+        ButleryListRow(
+          identifier: 'btn-file-import',
+          label: l10n.recipeFromFile,
+          leading: ButleryIcons.file,
+          onTap: onFile,
+        ),
+      ],
     );
   }
 }
@@ -208,67 +281,52 @@ class _RouteButton extends StatelessWidget {
   }
 }
 
-/// Import / paste / manual-import action buttons.
-class ImportActionSection extends StatelessWidget {
-  final SmartImportViewModel viewModel;
-  final VoidCallback onImport;
-  final VoidCallback onManualImport;
+/// The box's one main button: paste while the field is empty, import after.
+class ImportFooter extends StatelessWidget {
+  final bool empty;
+  final bool busy;
+  final bool canImport;
   final VoidCallback onPaste;
+  final VoidCallback onImport;
 
-  const ImportActionSection({
+  const ImportFooter({
     super.key,
-    required this.viewModel,
-    required this.onImport,
-    required this.onManualImport,
+    required this.empty,
+    required this.busy,
+    required this.canImport,
     required this.onPaste,
+    required this.onImport,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // Paste button (shown when input is empty)
-        if (viewModel.input.isEmpty) ...[
-          ActionButtons.outlinedButton(
-            context,
-            onPressed: onPaste,
-            icon: ButleryIcons.clipboard,
-            label: context.l10n.importPasteFromClipboard,
-            isExpanded: true,
-          ),
-          const SizedBox(height: AppDimensions.space12),
-        ],
-
-        // Import button.
-        // BUT-403: `btn-import-url` identifier for browser a11y tree.
-        Semantics(
-          identifier: 'btn-import-url',
-          button: true,
-          enabled: viewModel.canImport && !viewModel.isImporting,
-          label: context.l10n.importImport,
-          child: ActionButtons.primaryButton(
-            context,
-            key: const ValueKey('test-smart-import-url'),
-            onPressed: viewModel.canImport ? onImport : null,
-            icon: ButleryIcons.download,
-            label: context.l10n.importImport,
-            isLoading: viewModel.isImporting,
-            loadingText: context.l10n.importFetchingRecipe,
-            isExpanded: true,
-          ),
-        ),
-
-        const SizedBox(height: AppDimensions.space8),
-
-        // Manual import link
-        ButleryTextButton(
-          label: context.l10n.importManually,
-          onPressed: viewModel.canImport && !viewModel.isImporting
-              ? onManualImport
-              : null,
-        ),
-      ],
+    final l10n = context.l10n;
+    if (empty) {
+      return ActionButtons.primaryButton(
+        context,
+        key: const ValueKey('test-import-box-paste'),
+        onPressed: onPaste,
+        icon: ButleryIcons.clipboard,
+        label: l10n.importBoxPaste,
+        isExpanded: true,
+      );
+    }
+    // BUT-403: `btn-import-url` identifier for browser a11y tree.
+    return Semantics(
+      identifier: 'btn-import-url',
+      button: true,
+      enabled: canImport && !busy,
+      label: l10n.importImport,
+      child: ActionButtons.primaryButton(
+        context,
+        key: const ValueKey('test-smart-import-url'),
+        onPressed: canImport && !busy ? onImport : null,
+        icon: ButleryIcons.download,
+        label: l10n.importImport,
+        isLoading: busy,
+        loadingText: l10n.importFetchingRecipe,
+        isExpanded: true,
+      ),
     );
   }
 }

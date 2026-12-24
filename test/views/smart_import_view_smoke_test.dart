@@ -96,7 +96,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      app(view: const SmartImportView(initialUrl: link, autoStart: true)),
+      app(view: const SmartImportView(initialText: link, autoStart: true)),
     );
     await tester.pumpAndSettle();
 
@@ -109,7 +109,9 @@ void main() {
   testWidgets('a prefilled link without autoStart waits for the button', (
     tester,
   ) async {
-    await tester.pumpWidget(app(view: const SmartImportView(initialUrl: link)));
+    await tester.pumpWidget(
+      app(view: const SmartImportView(initialText: link)),
+    );
     await tester.pumpAndSettle();
 
     verifyNever(

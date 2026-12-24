@@ -12,6 +12,7 @@ import 'package:butlery/services/account/consent_service.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/extraction/web_scraper.dart';
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/guest/guest_import_session.dart';
 import 'package:butlery/services/guest/guest_status.dart';
 import 'package:butlery/services/import/models/ai_not_read.dart';
@@ -53,6 +54,9 @@ abstract final class ImportRegistrations {
     text: TextImportStrategy(
       ingredientStrategy: links(container).ingredientStrategy,
       parsedRecipeCache: links(container).parsedRecipeCache,
+    ),
+    splitsRunTogether: () => container<FeatureFlagService>().isEnabled(
+      FeatureFlags.enableOwnTextSplit,
     ),
   );
 

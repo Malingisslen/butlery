@@ -99,7 +99,7 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('sv'),
-        home: const SmartImportView(initialUrl: _link),
+        home: const SmartImportView(initialText: _link),
         onGenerateRoute: (settings) {
           pushed.add(settings);
           return MaterialPageRoute<void>(
@@ -121,8 +121,19 @@ void main() {
     // The wizard has its own tests; closing it with a recipe is all the view
     // sees of it.
     Future<void> finishByHand(WidgetTester tester) async {
+      when(
+        () => importManager.autoImport(
+          any(),
+          onProgress: any(named: 'onProgress'),
+        ),
+      ).thenAnswer(
+        (_) async => ImportManagerResult.assistance(
+          extractedText: '3 ägg\nStek.',
+          sourceUrl: _link,
+        ),
+      );
       await open(tester);
-      await tester.tap(find.text(_sv.importManually));
+      await tester.tap(find.byKey(const ValueKey('test-smart-import-url')));
       await tester.pumpAndSettle();
       Navigator.of(
         tester.element(find.byType(AssistedImportDialog)),

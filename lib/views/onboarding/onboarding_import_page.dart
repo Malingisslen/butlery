@@ -22,6 +22,7 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
+import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 import 'package:butlery/widgets/import/ai_not_read_dialog.dart';
 import 'package:butlery/widgets/onboarding/onboarding_parts.dart';
@@ -274,7 +275,11 @@ class _OnboardingImportContentState extends State<_OnboardingImportContent> {
     }
     if (!mounted) return;
 
-    if (result is ImportSucceeded) {
+    if (result is ImportSavedForLater) {
+      _urlController.clear();
+      setState(() => _fromClipboard = false);
+      SnackBarUtils.showInfo(context, context.l10n.importWaitingSaved);
+    } else if (result is ImportSucceeded) {
       AnalyticsService.tryLog(
         AnalyticsEvents.onboardingImportSucceeded,
         parameters: {'recipe_title_length': result.recipe.title.length},

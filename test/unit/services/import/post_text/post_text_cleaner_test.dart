@@ -77,7 +77,6 @@ Insta @kock99 och TikTok @kock99
       'Har du ingen grädde? Ta 2 dl mjölk.',
       'Vad behövs: ägg, mjölk?',
       'Receptet: 2 ägg',
-      'Recept från www.zorbino.example',
       '© Testkocken, smör',
       'Smaklig måltid med parmesan',
       'Hoppas att det smakar, grädda i 20 min',
@@ -99,6 +98,13 @@ Insta @kock99 och TikTok @kock99
     ]) {
       test(row, () => expect(cleaned('Pasta\n$row\nSalt'), contains(row)));
     }
+  });
+
+  test('a row that only says where the recipe is from goes', () {
+    expect(cleaned('Pasta\nRecept från www.zorbino.example\nSalt'), [
+      'Pasta',
+      'Salt',
+    ]);
   });
 
   test('a chapter that names something the text does not say keeps its name '
@@ -249,5 +255,61 @@ Insta @kock99 och TikTok @kock99
       '📍 Jordnötter',
       'salt',
     ]);
+  });
+
+  group('BUT-2609: links, adverts and styled letters', () {
+    test('letters from the mathematical alphabets are read plain', () {
+      expect(cleaned('𝐈𝐧𝐠𝐫𝐞𝐝𝐢𝐞𝐧𝐬𝐞𝐫\n𝟐 𝐝𝐥 grädde'), [
+        'Ingredienser',
+        '2 dl grädde',
+      ]);
+    });
+
+    test('a row that only sells a tool goes, with the heading over it', () {
+      expect(
+        cleaned(
+          '2 dl grädde\nMin köksutrustning:\n'
+          'Stekpanna: https://butik.example/a\n'
+          'Smörkniv: https://butik.example/b',
+        ),
+        ['2 dl grädde'],
+      );
+    });
+
+    test('a food named only on a link row stays', () {
+      expect(
+        cleaned('Kaka\nMandelmjöl: https://butik.example/c'),
+        contains('Mandelmjöl: https://butik.example/c'),
+      );
+    });
+
+    test('an amount and a food stay, also with a link', () {
+      expect(
+        cleaned('Gröt\n2 dl havregryn https://butik.example/d'),
+        contains('2 dl havregryn https://butik.example/d'),
+      );
+    });
+
+    test('a count of pieces after the portions is no row', () {
+      expect(cleaned('Ca 2 portioner - 8 st små pannkakor'), ['2 portioner']);
+    });
+
+    test('a food after the portions and a comma stays', () {
+      expect(cleaned('4 portioner, 2 st mandelkubb'), [
+        '4 portioner, 2 st mandelkubb',
+      ]);
+    });
+
+    test('a handle for another service goes', () {
+      expect(cleaned('2 ägg\nMitt PS4-handle: anna.lagar'), ['2 ägg']);
+    });
+
+    test('a list heading that names a group becomes two headings', () {
+      expect(cleaned('Ingredienser - Köttfärssås\n400 g färs'), [
+        'Ingredienser:',
+        'Köttfärssås:',
+        '400 g färs',
+      ]);
+    });
   });
 }

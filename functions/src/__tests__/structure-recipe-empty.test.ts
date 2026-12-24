@@ -24,14 +24,15 @@ process.env.GOOGLE_CLOUD_PROJECT = "structure-recipe-empty-test";
 /** The answer and the request when the AI finds ingredients and no steps. */
 async function readWithoutSteps(
   mode: StructureRecipeRequest["mode"],
-  instructions: string[] = []
+  instructions: string[] = [],
+  text = "Kladdkaka: 2 ägg, 3 dl socker, 100 g smör"
 ) {
   stubGeminiAuth(getGeminiClient());
   let answer: Awaited<ReturnType<typeof runStructureRecipe>> | undefined;
   const sent = await captureRequests(
     async () => {
       answer = await runStructureRecipe(
-        { text: "Kladdkaka: 2 ägg, 3 dl socker, 100 g smör", mode },
+        { text, mode },
         "test-hash",
         { loadKillSwitch: async () => ({}), captureSample: async () => {} }
       );
@@ -196,6 +197,17 @@ const cases: UnitCase[] = [
       assertEqual(post.answer?.recipe?.instructions.length, 0, "post drops them");
       const page = await readWithoutSteps("extract", invented);
       assertEqual(page.answer?.recipe?.instructions.length, 1, "extract keeps them");
+    },
+  },
+  {
+    name: "BUT-2609: a recipe made up for a post without one is refused, in post mode only",
+    fn: async () => {
+      const text = "Bästa kladdkakan till helgen 😍 Länk i min profil";
+      const post = await readWithoutSteps("post", [], text);
+      assertEqual(post.answer?.success, false, "post refuses");
+      assertEqual(post.answer?.recipe, undefined, "and hands over nothing");
+      const page = await readWithoutSteps("extract", ["Vispa äggen."], text);
+      assertEqual(page.answer?.success, true, "extract is unchanged");
     },
   },
 ];

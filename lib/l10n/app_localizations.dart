@@ -7334,12 +7334,6 @@ abstract class AppLocalizations {
   /// **'Importera recept från CSV eller Excel'**
   String get importFromFileTitle;
 
-  /// No description provided for @importFromSocialMedia.
-  ///
-  /// In sv, this message translates to:
-  /// **'Från sociala medier'**
-  String get importFromSocialMedia;
-
   /// No description provided for @importImporting.
   ///
   /// In sv, this message translates to:
@@ -7375,18 +7369,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Inga recept matchade filtren'**
   String get importNoRecipesMatchedFilters;
-
-  /// No description provided for @importParsingText.
-  ///
-  /// In sv, this message translates to:
-  /// **'Tolkar text …'**
-  String get importParsingText;
-
-  /// No description provided for @importPasteRecipeHint.
-  ///
-  /// In sv, this message translates to:
-  /// **'Klistra in recepttext här …'**
-  String get importPasteRecipeHint;
 
   /// No description provided for @importRecipesImported.
   ///
@@ -8414,23 +8396,11 @@ abstract class AppLocalizations {
   /// **'Låg kvalitet'**
   String get importLowQuality;
 
-  /// No description provided for @importManually.
-  ///
-  /// In sv, this message translates to:
-  /// **'Importera manuellt'**
-  String get importManually;
-
   /// No description provided for @importOcrMayFail.
   ///
   /// In sv, this message translates to:
   /// **'Textavläsningen kan misslyckas eller ge dåliga resultat.'**
   String get importOcrMayFail;
-
-  /// No description provided for @importPasteFromClipboard.
-  ///
-  /// In sv, this message translates to:
-  /// **'Klistra in från urklipp'**
-  String get importPasteFromClipboard;
 
   /// No description provided for @importClipboardUrlDetected.
   ///
@@ -8443,12 +8413,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Använd'**
   String get importClipboardUseUrl;
-
-  /// No description provided for @importPasteLinkOrText.
-  ///
-  /// In sv, this message translates to:
-  /// **'Klistra in länk eller text här …'**
-  String get importPasteLinkOrText;
 
   /// No description provided for @importAddManually.
   ///
@@ -19235,12 +19199,6 @@ abstract class AppLocalizations {
     String toCategory,
   );
 
-  /// Del 2 i felmeddelandets struktur: vad bevarades. Visas under felet i importflodena, dar den inklistrade lanken star kvar i faltet.
-  ///
-  /// In sv, this message translates to:
-  /// **'Länken ligger kvar i fältet.'**
-  String get errorPreservedLink;
-
   /// Del 2 i felmeddelandets struktur: vad bevarades. Visas nar tolkningen av en bild misslyckades men bilden inte kastats.
   ///
   /// In sv, this message translates to:
@@ -20434,30 +20392,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Räknat på {count} recept i telefonen. Siffrorna gäller din samling som den är hämtad hit – inte en beräkning på servern.'**
   String statsCountedNote(int count);
-
-  /// No description provided for @importPendingRetryPrompt.
-  ///
-  /// In sv, this message translates to:
-  /// **'Du har en väntande import – försök igen?'**
-  String get importPendingRetryPrompt;
-
-  /// No description provided for @importPendingRetry.
-  ///
-  /// In sv, this message translates to:
-  /// **'Försök igen'**
-  String get importPendingRetry;
-
-  /// No description provided for @importPendingDismiss.
-  ///
-  /// In sv, this message translates to:
-  /// **'Släng'**
-  String get importPendingDismiss;
-
-  /// No description provided for @importSavedForLater.
-  ///
-  /// In sv, this message translates to:
-  /// **'URL sparad – importeras när du är online igen'**
-  String get importSavedForLater;
 
   /// Shown when a recipe import (URL or photo/OCR) is attempted while the device has no internet connection, so the import is aborted immediately instead of waiting for a network timeout.
   ///
@@ -32367,42 +32301,6 @@ abstract class AppLocalizations {
   /// **'Förslaget sparas till {date}. Sedan tas det bort.'**
   String recipeSuggestionKeptNote(String date);
 
-  /// No description provided for @importLinkOrCaptionLabel.
-  ///
-  /// In sv, this message translates to:
-  /// **'Länk eller bildtext'**
-  String get importLinkOrCaptionLabel;
-
-  /// No description provided for @importPasteHelp.
-  ///
-  /// In sv, this message translates to:
-  /// **'Klistra in länken till inlägget, eller hela bildtexten om du redan kopierat den.'**
-  String get importPasteHelp;
-
-  /// No description provided for @importCaptionWarningLead.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ett inlägg har ingen receptstruktur – bara bildtexten. Jag tar bort emoji och städar mängderna, men '**
-  String get importCaptionWarningLead;
-
-  /// No description provided for @importCaptionWarningEmphasis.
-  ///
-  /// In sv, this message translates to:
-  /// **'du får ofta rätta något'**
-  String get importCaptionWarningEmphasis;
-
-  /// No description provided for @importVideoNotRead.
-  ///
-  /// In sv, this message translates to:
-  /// **'Videons innehåll läses aldrig. Det som inte står i text finns inte för importen – och det ska sägas innan, inte upptäckas efter.'**
-  String get importVideoNotRead;
-
-  /// No description provided for @importFetchRecipe.
-  ///
-  /// In sv, this message translates to:
-  /// **'Hämta receptet'**
-  String get importFetchRecipe;
-
   /// No description provided for @importMoreFilters.
   ///
   /// In sv, this message translates to:
@@ -33342,7 +33240,7 @@ abstract class AppLocalizations {
   /// BUT-2609: an import whose text AI did not read.
   ///
   /// In sv, this message translates to:
-  /// **'Appen hittade inget helt recept på egen hand, och du har använt alla AI-tolkningar för den här gången. Du kan gå vidare utan AI.'**
+  /// **'Appen hittade inget helt recept på egen hand, och dina AI-tolkningar är slut för tillfället. Du kan gå vidare utan AI.'**
   String get textAiQuotaBody;
 
   /// Photo import: saving the AI consent failed, nothing was sent
@@ -39532,6 +39430,66 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Ingen ny inbjudan skickades.'**
   String get recipeInviteNoneNew;
+
+  /// Hint in the import box field
+  ///
+  /// In sv, this message translates to:
+  /// **'Klistra in en länk eller text'**
+  String get importBoxHint;
+
+  /// Main button of the empty import box
+  ///
+  /// In sv, this message translates to:
+  /// **'Klistra in'**
+  String get importBoxPaste;
+
+  /// Button in the import box that opens photo import
+  ///
+  /// In sv, this message translates to:
+  /// **'Foto'**
+  String get importBoxPhoto;
+
+  /// Button in the import box that opens voice input
+  ///
+  /// In sv, this message translates to:
+  /// **'Tala in'**
+  String get importBoxVoice;
+
+  /// Heading of the saved links waiting to be fetched
+  ///
+  /// In sv, this message translates to:
+  /// **'Väntar'**
+  String get importWaitingTitle;
+
+  /// Subtitle of a waiting link while offline
+  ///
+  /// In sv, this message translates to:
+  /// **'Hämtas när du har nät igen'**
+  String get importWaitingOffline;
+
+  /// Subtitle of a waiting link while online
+  ///
+  /// In sv, this message translates to:
+  /// **'Redo att hämtas'**
+  String get importWaitingReady;
+
+  /// Snackbar when a link is saved for later
+  ///
+  /// In sv, this message translates to:
+  /// **'Inget nät. Länken är sparad.'**
+  String get importWaitingSaved;
+
+  /// Screen reader label of the button that removes a waiting link
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort länken från {site}'**
+  String importWaitingRemove(String site);
+
+  /// Error when the saved links list is full
+  ///
+  /// In sv, this message translates to:
+  /// **'Listan Väntar är full. Ta bort en länk först.'**
+  String get importWaitingFull;
 }
 
 class _AppLocalizationsDelegate

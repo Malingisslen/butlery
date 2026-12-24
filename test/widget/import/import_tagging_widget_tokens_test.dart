@@ -14,16 +14,12 @@ import 'package:butlery/core/di/interfaces/di_module.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
-import 'package:butlery/services/import/input_detector.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_theme.dart';
-import 'package:butlery/theme/brand_colors.dart';
 import 'package:butlery/viewmodels/personal_tag_viewmodel.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/import/components/add_item_field.dart';
 import 'package:butlery/widgets/import/confidence_indicator.dart';
-import 'package:butlery/widgets/import/platform_badge_widget.dart';
 import 'package:butlery/widgets/import/text_line_selector.dart';
 import 'package:butlery/widgets/tagging/allergen_status_badge.dart';
 import 'package:butlery/widgets/tagging/dietary_status_badge.dart';
@@ -104,18 +100,6 @@ BoxDecoration _decorationAbove(WidgetTester tester, Finder of) {
   return tester.widget<Container>(container).decoration! as BoxDecoration;
 }
 
-BoxDecoration _badgeDecoration(WidgetTester tester) =>
-    tester
-            .widgetList<Container>(
-              find.descendant(
-                of: find.byType(PlatformBadgeWidget),
-                matching: find.byType(Container),
-              ),
-            )
-            .first
-            .decoration!
-        as BoxDecoration;
-
 Color? _textColor(WidgetTester tester, Finder text) =>
     tester.widget<Text>(text).style?.color;
 
@@ -128,12 +112,6 @@ Color? _labelColorBeside(WidgetTester tester, Finder glyph) {
   final row = find.ancestor(of: glyph, matching: find.byType(Row)).first;
   final label = find.descendant(of: row, matching: find.byType(Text)).first;
   return tester.widget<Text>(label).style?.color;
-}
-
-double _contrast(Color a, Color b) {
-  final la = a.computeLuminance();
-  final lb = b.computeLuminance();
-  return (la > lb ? la + 0.05 : lb + 0.05) / (la > lb ? lb + 0.05 : la + 0.05);
 }
 
 void main() {
@@ -195,93 +173,6 @@ void main() {
           cs.onErrorContainer,
         );
       });
-    });
-
-    group('platform badge, $mode', () {
-      InputDetectionResult detection(Platform platform) => InputDetectionResult(
-        type: InputType.url,
-        platform: platform,
-        input: 'https://example.com',
-      );
-
-      testWidgets('website is raised with an outlineVariant border', (
-        tester,
-      ) async {
-        await _pump(
-          tester,
-          theme,
-          PlatformBadgeWidget(detection: detection(Platform.website)),
-        );
-
-        final badge = _badgeDecoration(tester);
-        expect(badge.color, cs.surfaceContainerHighest);
-        expect((badge.border! as Border).top.color, cs.outlineVariant);
-      });
-
-      testWidgets('unknown is raised with an outlineVariant border', (
-        tester,
-      ) async {
-        await _pump(
-          tester,
-          theme,
-          PlatformBadgeWidget(detection: detection(Platform.unknown)),
-        );
-
-        final badge = _badgeDecoration(tester);
-        expect(badge.color, cs.surfaceContainerHighest);
-        expect((badge.border! as Border).top.color, cs.outlineVariant);
-      });
-
-      // The brand is on the glyph only: the badge is the raised fill, the
-      // outlineVariant line and ink text like the rest, and the glyph is the
-      // brand's own colour, TikTok taking the half of its brand that shows on
-      // the mode's fill.
-      final dark = theme.brightness == Brightness.dark;
-      for (final (platform, glyph, brand) in [
-        (Platform.youtube, ButleryIcons.video, BrandColors.youtube),
-        (
-          Platform.tiktok,
-          ButleryIcons.video,
-          dark ? BrandColors.tiktok : BrandColors.tiktokText,
-        ),
-        (Platform.instagram, ButleryIcons.camera, BrandColors.instagram),
-      ]) {
-        testWidgets('$platform is the raised fill with brand only on the '
-            'glyph, and ink text that reads', (tester) async {
-          await _pump(
-            tester,
-            theme,
-            PlatformBadgeWidget(detection: detection(platform)),
-          );
-
-          final badge = _badgeDecoration(tester);
-          expect(badge.color, cs.surfaceContainerHighest);
-          final border = badge.border! as Border;
-          expect(border.top.color, cs.outlineVariant);
-          expect(border.top.width, 1);
-          expect(
-            tester
-                .widget<ButleryIcon>(
-                  find.byWidgetPredicate(
-                    (w) => w is ButleryIcon && w.icon == glyph,
-                  ),
-                )
-                .color,
-            brand,
-          );
-          final label = tester.widget<Text>(
-            find.descendant(
-              of: find.byType(PlatformBadgeWidget),
-              matching: find.byType(Text),
-            ),
-          );
-          expect(label.style?.color, cs.onSurface);
-          expect(
-            _contrast(label.style!.color!, cs.surfaceContainerHighest),
-            greaterThanOrEqualTo(4.5),
-          );
-        });
-      }
     });
 
     group('plain fields and glyphs, $mode', () {

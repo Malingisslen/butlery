@@ -171,6 +171,8 @@ class OcrErrorCorrector {
     if (word.isEmpty) return word;
     // A pipe on its own is a separator, never the l of a unit.
     if (word == '|') return word;
+    // The sign that opens a parenthesis is no stray one.
+    if (word.startsWith('(')) return '(${_correctWord(word.substring(1))}';
 
     // Skip numeric tokens (quantities, fractions) -- not ingredient names
     if (_numericPattern.hasMatch(word)) return word;

@@ -462,11 +462,9 @@ export async function runStructureRecipe(
     // a true structural parse failure. The user-facing copy differs: the
     // former is "this URL doesn't look like a recipe" (their input was wrong),
     // the latter is "AI couldn't parse the response" (our problem).
-    if (isNotRecipeResponse(content, { stepsOptional: mode === "post" })) {
-      logger.info(
-        "[structureRecipe] Input is not a recipe — empty arrays from Gemini"
-      );
-      emitTiming(false, { reason: "not_a_recipe", ...tokenExtras });
+    const notARecipe = (reason: string): StructureRecipeResponse => {
+      logger.info(`[structureRecipe] Input is not a recipe (${reason})`);
+      emitTiming(false, { reason, ...tokenExtras });
       return {
         success: false,
         error:
@@ -475,6 +473,9 @@ export async function runStructureRecipe(
         promptVersion,
         modelId: usedModelId,
       };
+    };
+    if (isNotRecipeResponse(content, { stepsOptional: mode === "post" })) {
+      return notARecipe("not_a_recipe");
     }
 
     const parsedRecipe = parseRecipeResponse(content, promptVersion);
@@ -482,6 +483,7 @@ export async function runStructureRecipe(
       parsedRecipe && mode === "post"
         ? keepWhatTextSays(parsedRecipe, cleanText)
         : parsedRecipe;
+    if (parsedRecipe && !recipe) return notARecipe("invented_recipe");
     if (!parsedRecipe || !recipe) {
       logger.error("[structureRecipe] Failed to parse response", {
         contentLength: content.length,

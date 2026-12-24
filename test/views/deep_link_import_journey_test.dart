@@ -134,7 +134,7 @@ void main() {
         );
         // BUT-2241: any page can build this link, so it only prefills.
         final args = pushedRoute.settings.arguments! as SmartImportRouteArgs;
-        expect(args.url, expectedUrl);
+        expect(args.text, expectedUrl);
         expect(args.autoStart, isFalse);
       },
     );
@@ -161,11 +161,11 @@ void main() {
 
       expect(settings.name, Routes.smartImport);
       final args = settings.arguments! as SmartImportRouteArgs;
-      expect(args.url, 'https://www.ica.se/recept/x/');
+      expect(args.text, 'https://www.ica.se/recept/x/');
       expect(args.autoStart, isFalse);
     });
 
-    testWidgets('BUT-2241: shared text without a link opens the text import', (
+    testWidgets('BUT-2241: shared text without a link fills the import box', (
       tester,
     ) async {
       final settings = await pushFor(
@@ -173,8 +173,10 @@ void main() {
         'butlery://import?text=${Uri.encodeComponent('2 dl mjölk\n3 ägg')}',
       );
 
-      expect(settings.name, Routes.fromSocialMedia);
-      expect(settings.arguments, '2 dl mjölk\n3 ägg');
+      expect(settings.name, Routes.smartImport);
+      final args = settings.arguments! as SmartImportRouteArgs;
+      expect(args.text, '2 dl mjölk\n3 ägg');
+      expect(args.autoStart, isFalse);
     });
 
     // Resa 11: processPendingDeepLink cleared the link AFTER processDeepLink
@@ -184,7 +186,7 @@ void main() {
       (
         'shared text',
         'butlery://import?text=${Uri.encodeComponent('2 dl mjölk\n3 ägg')}',
-        Routes.fromSocialMedia,
+        Routes.smartImport,
       ),
       (
         'friend invite',

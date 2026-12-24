@@ -20,6 +20,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:butlery/core/bootstrap/firestore_cache_wipe.dart';
 import 'package:butlery/services/auth_service.dart';
+import 'package:butlery/services/import/waiting_links_store.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/menu/weekly_menu_draft_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -2013,6 +2014,49 @@ void main() {
         await authService.reloadUser();
 
         expect(notified, 1);
+      });
+    });
+
+    group('waiting import links and account deletion', () {
+      const linksKey = '${WaitingLinksStore.keyPrefix}del1';
+
+      setUp(() async {
+        SharedPreferences.setMockInitialValues({
+          linksKey: ['{"url":"https://a.se/1","savedAt":1}'],
+        });
+        mockAuthRepository.setAuthState(
+          user: MockFactory.createMockUser(uid: 'del1'),
+          isAuthenticated: true,
+        );
+        when(
+          () => mockAuthRepository.signIn(
+            email: any(named: 'email'),
+            password: any(named: 'password'),
+          ),
+        ).thenAnswer((_) async {});
+        await authService.signInWithEmail(email: 'a@b.c', password: 'pw');
+      });
+
+      test('a deleted account leaves no links on the phone', () async {
+        when(
+          () => mockAuthRepository.deleteCurrentUser(),
+        ).thenAnswer((_) async {});
+
+        expect(await authService.deleteAccount(), isTrue);
+
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.containsKey(linksKey), isFalse);
+      });
+
+      test('a refused deletion keeps them', () async {
+        when(
+          () => mockAuthRepository.deleteCurrentUser(),
+        ).thenAnswer((_) async => throw StateError('boom'));
+
+        expect(await authService.deleteAccount(), isFalse);
+
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.containsKey(linksKey), isTrue);
       });
     });
 

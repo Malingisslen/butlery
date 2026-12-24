@@ -1,4 +1,4 @@
-/// BUT-1204 widget gates for the text-import draft persistence —
+/// BUT-1204 widget gates for the import box's draft persistence —
 /// the view-glue the BUT-904 AutoSaveManager migration left untested. The
 /// manager + its codec are unit-proven; these prove the wiring: restore the
 /// persisted draft into the field on mount, and persist on keystroke under the
@@ -10,20 +10,14 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:butlery/core/di/di_container.dart';
-import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/theme/app_theme.dart';
-import 'package:butlery/viewmodels/text_import_viewmodel.dart';
-import 'package:butlery/views/fran_sociala_medier_view.dart';
+import 'package:butlery/views/smart_import_view.dart';
 
-import '../../infrastructure/di/test_service_locator.dart';
 import '../../test_support/base_unit_test.dart';
-
-class _MockTextImportViewModel extends Mock implements TextImportViewModel {}
+import 'import_box_support.dart';
 
 const _kTextKey = 'text_import_draft_v1';
 
@@ -42,35 +36,16 @@ void main() {
   });
 
   setUp(() async {
-    await TestServiceLocator.initialize();
-    production.ServiceLocator.initialize(DIContainer());
+    await setUpImportBox();
   });
 
-  tearDown(() async {
-    await TestServiceLocator.reset();
-  });
+  tearDown(tearDownImportBox);
 
   tearDownAll(() async {
     await BaseUnitTest.teardownUnit();
   });
 
-  group('Text import draft', () {
-    late _MockTextImportViewModel mockVm;
-
-    setUp(() {
-      mockVm = _MockTextImportViewModel();
-      when(() => mockVm.canParse).thenReturn(false);
-      when(() => mockVm.error).thenReturn(null);
-      when(() => mockVm.hasError).thenReturn(false);
-      when(() => mockVm.inputText).thenReturn('');
-      when(() => mockVm.isParsing).thenReturn(false);
-      when(() => mockVm.parsedRecipe).thenReturn(null);
-      when(() => mockVm.sourceUrl).thenReturn(null);
-      when(() => mockVm.updateInputText(any())).thenReturn(null);
-      when(() => mockVm.setSourceUrl(any())).thenReturn(null);
-      TestServiceLocator.registerMock<TextImportViewModel>(mockVm);
-    });
-
+  group('Import box draft', () {
     testWidgets('restores the persisted text into the field on mount', (
       tester,
     ) async {
@@ -78,17 +53,16 @@ void main() {
         _kTextKey: 'Pannkakor\n3 ägg, 3 dl mjölk',
       });
 
-      await tester.pumpWidget(_wrap(const FranSocialaMedierView()));
+      await tester.pumpWidget(_wrap(const SmartImportView()));
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Pannkakor\n3 ägg, 3 dl mjölk'),
-        findsOneWidget,
+        fieldText(tester),
+        'Pannkakor\n3 ägg, 3 dl mjölk',
         reason: 'a persisted text_import_draft_v1 must repopulate the field',
       );
-      verify(
-        () => mockVm.updateInputText('Pannkakor\n3 ägg, 3 dl mjölk'),
-      ).called(1);
+      // The restored text is importable, not just painted.
+      expect(find.byKey(importButton), findsOneWidget);
     });
 
     testWidgets('persists the text under the byte-identical key on keystroke', (
@@ -96,14 +70,30 @@ void main() {
     ) async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
 
-      await tester.pumpWidget(_wrap(const FranSocialaMedierView()));
+      await tester.pumpWidget(_wrap(const SmartImportView()));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextField).first, 'Smarriga bullar');
+      await tester.enterText(find.byType(TextField), 'Smarriga bullar');
       await tester.pumpAndSettle();
 
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString(_kTextKey), 'Smarriga bullar');
+    });
+
+    testWidgets('clearing the field drops the draft, so it does not return', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({_kTextKey: 'Gamla bullar'});
+
+      await tester.pumpWidget(_wrap(const SmartImportView()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Rensa'));
+      await tester.pumpAndSettle();
+
+      expect(fieldText(tester), isEmpty);
+      expect(find.byKey(pasteButton), findsOneWidget);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(_kTextKey), isNull);
     });
   });
 }

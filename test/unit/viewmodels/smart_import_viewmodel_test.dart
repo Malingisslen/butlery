@@ -4,20 +4,19 @@
 /// - Clipboard URL detection + re-prompt suppression + error swallowing
 /// - State machine: idle → fetching → (success | needsHelp | rate-limited | error)
 /// - currentStep / progressMessage / isImporting derived from phase
-/// - startImport guards: empty input, in-flight, offline+URL → save pending
-/// - startImport happy path: returns ImportSucceeded, clears pending,
+/// - startImport guards: empty input, in-flight, offline+URL → saved for later
+/// - startImport happy path: returns ImportSucceeded,
 ///   delegates to ImportManager.autoImport with trimmed input + progress callback
 /// - startImport assistance result → ImportNeedsUserHelp (carries sourceUrl,
 ///   extractedText, ingredient hints from ImportManagerResult.assistance)
 /// - startImport failure: rate-limit branch (Swedish "kvot"/"gräns"/"rate limit"),
-///   network branch (saves pending), generic failure → localized message
+///   network branch (link waits in Väntar), generic failure → localized message
 /// - handleAssistedRecipe: save success/failure paths, exception path
 /// - retryWithoutLlm: passes options: {skipLlm: true}, surfaces error
 /// - triggerManualImport: needsHelp result with sourceUrl only when URL detected
 /// - clearInput: resets every public field including phase + lastResult
 /// - updateInput: detection refreshed; non-idle phase reset
-/// - Pending import: _loadPendingImport rehydrates input; retryPendingImport
-///   reads persisted URL not the in-memory _input; dismissPendingImport clears
+/// - Väntar: offline save, full list, refused save, removal on completion
 /// - dispose: in-flight startImport completes without notifying / no crash
 ///
 /// Bugs hunt focus (per sprint brief BUT-1092/1113/1114/1116/1117):
@@ -35,12 +34,16 @@ library;
 import 'dart:async';
 
 import 'package:fake_async/fake_async.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
+import 'package:butlery/core/providers/application_provider.dart' as prod;
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/import/import_cancel.dart';
 import 'package:butlery/services/import/import_manager.dart';
@@ -48,6 +51,8 @@ import 'package:butlery/services/import/input_detector.dart';
 import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
+import 'package:butlery/services/import/waiting_links_store.dart';
+import 'package:butlery/services/connectivity_monitoring_service.dart';
 import 'package:butlery/viewmodels/import_progress_tracker.dart';
 import 'package:butlery/viewmodels/smart_import_viewmodel.dart';
 
@@ -55,7 +60,26 @@ import '../../infrastructure/factories/recipe_factory.dart';
 
 class MockImportManager extends Mock implements ImportManager {}
 
-const _pendingKey = 'butlery_pending_import_url';
+const _uid = 'u1';
+
+WaitingLinksStore _store() => WaitingLinksStore(currentUserId: () => _uid);
+
+Future<List<String>> _waiting() async => [
+  for (final link in await _store().load()) link.url,
+];
+
+class _Connectivity extends ChangeNotifier
+    implements ConnectivityMonitoringService {
+  bool online = true;
+
+  @override
+  bool get isConnectedToInternet => online;
+
+  void flip() => notifyListeners();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -72,6 +96,7 @@ void main() {
     mockImportManager = MockImportManager();
     viewModel = SmartImportViewModel(
       importManager: mockImportManager,
+      waitingLinks: _store(),
     );
   });
 
@@ -1496,29 +1521,24 @@ Blanda allt och rulla till bollar.''';
       expect(viewModel.failureRoutes, contains(ImportRoute.manual));
     });
 
-    /// Network-shaped exceptions must save the URL for retry-on-reconnect.
-    test(
-      'network exception persists pending URL via SharedPreferences',
-      () async {
-        when(
-          () => mockImportManager.autoImport(
-            any(),
-            onProgress: any(named: 'onProgress'),
-            aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
-          ),
-        ).thenThrow(Exception('network timeout'));
-        viewModel.updateInput('https://example.com/recipe');
+    /// A link that hit a network error waits in "Väntar".
+    test('network exception keeps the link in Väntar', () async {
+      when(
+        () => mockImportManager.autoImport(
+          any(),
+          onProgress: any(named: 'onProgress'),
+          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
+        ),
+      ).thenThrow(Exception('network timeout'));
+      viewModel.updateInput('https://example.com/recipe');
 
-        await viewModel.startImport();
+      await viewModel.startImport();
 
-        final prefs = await SharedPreferences.getInstance();
-        expect(prefs.getString(_pendingKey), 'https://example.com/recipe');
-      },
-    );
+      expect(await _waiting(), ['https://example.com/recipe']);
+    });
 
-    /// Non-network exceptions should NOT pollute the pending-import slot.
-    /// Otherwise a parse failure would re-trigger import on next reconnect.
-    test('non-network exception does NOT persist pending URL', () async {
+    /// Otherwise a parse failure would be fetched again by itself.
+    test('non-network exception does NOT save the link', () async {
       when(
         () => mockImportManager.autoImport(
           any(),
@@ -1530,8 +1550,28 @@ Blanda allt och rulla till bollar.''';
 
       await viewModel.startImport();
 
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString(_pendingKey), isNull);
+      expect(await _waiting(), isEmpty);
+    });
+
+    test('a network exception on pasted text saves nothing', () async {
+      when(
+        () => mockImportManager.autoParseMulti(
+          any(),
+          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
+        ),
+      ).thenThrow(Exception('network timeout'));
+      when(
+        () => mockImportManager.autoImport(
+          any(),
+          onProgress: any(named: 'onProgress'),
+          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
+        ),
+      ).thenThrow(Exception('network timeout'));
+      viewModel.updateInput('Pannkakor med mjölk och ägg');
+
+      await viewModel.startImport();
+
+      expect(await _waiting(), isEmpty);
     });
   });
 
@@ -1775,122 +1815,197 @@ Blanda allt och rulla till bollar.''';
     );
   });
 
-  group('pending import persistence', () {
-    /// Constructor loads any persisted URL on first build. New install
-    /// (empty prefs) must leave the VM in a clean state.
-    test('empty prefs → no pending import on construction', () async {
-      SharedPreferences.setMockInitialValues({});
-      final vm = SmartImportViewModel(importManager: mockImportManager);
-      // Wait for _loadPendingImport microtasks.
-      await Future<void>.delayed(Duration.zero);
-      await Future<void>.delayed(Duration.zero);
+  group('the Väntar list (BUT-2484)', () {
+    const url = 'https://example.com/saved';
+    late _Connectivity connectivity;
+    late SmartImportViewModel vm;
 
-      expect(vm.hasPendingImport, isFalse);
+    SmartImportViewModel build({WaitingLinksStore? store}) {
+      connectivity = _Connectivity();
+      GetIt.instance.registerSingleton<ConnectivityMonitoringService>(
+        connectivity,
+      );
+      prod.ServiceLocator.initialize(DIContainer());
+      addTearDown(() async {
+        await GetIt.instance.reset();
+        prod.ServiceLocator.reset();
+      });
+      return vm = SmartImportViewModel(
+        importManager: mockImportManager,
+        waitingLinks: store ?? _store(),
+      );
+    }
+
+    void answer(ImportManagerResult result) {
+      when(
+        () => mockImportManager.autoImport(
+          any(),
+          onProgress: any(named: 'onProgress'),
+          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
+        ),
+      ).thenAnswer((_) async => result);
+    }
+
+    test('a waiting link does not prefill a new view model', () async {
+      await _store().add(url);
+      build();
+      await pumpEventQueue();
+
       expect(vm.input, isEmpty);
-      vm.dispose();
     });
 
-    /// Stored URL is rehydrated into _input (so the input box pre-fills) and
-    /// hasPendingImport is true (so the "retry" banner shows).
-    test(
-      'persisted URL hydrates input + hasPendingImport on construction',
-      () async {
-        SharedPreferences.setMockInitialValues({
-          _pendingKey: 'https://example.com/saved',
-        });
-        final vm = SmartImportViewModel(importManager: mockImportManager);
-        await Future<void>.delayed(Duration.zero);
-        await Future<void>.delayed(Duration.zero);
+    test('an offline link is saved for later without a fetch', () async {
+      build();
+      connectivity.online = false;
+      vm.updateInput(url);
 
-        expect(vm.hasPendingImport, isTrue);
-        expect(vm.input, 'https://example.com/saved');
-        expect(vm.detection?.isUrl, isTrue);
-        vm.dispose();
-      },
-    );
+      final result = await vm.startImport();
 
-    /// retryPendingImport must read the persisted URL (not the in-memory
-    /// _input, which the user may have edited). Pinned per the comment in
-    /// production: "_input may have been changed by the user".
-    test('retryPendingImport reads persisted URL, not edited _input', () async {
-      SharedPreferences.setMockInitialValues({
-        _pendingKey: 'https://example.com/saved',
-      });
-      final vm = SmartImportViewModel(importManager: mockImportManager);
-      await Future<void>.delayed(Duration.zero);
-      await Future<void>.delayed(Duration.zero);
-
-      // User edits the input field — should not affect retry.
-      vm.updateInput('https://example.com/different');
-
-      when(
+      expect(result, isA<ImportSavedForLater>());
+      expect(vm.input, isEmpty);
+      expect(vm.phase, ImportPhase.idle);
+      expect(await _waiting(), [url]);
+      verifyNever(
         () => mockImportManager.autoImport(
           any(),
           onProgress: any(named: 'onProgress'),
-          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
         ),
-      ).thenAnswer(
-        (_) async =>
-            ImportManagerResult.success(RecipeFactory.build(), strategy: 'url'),
       );
-
-      await vm.retryPendingImport();
-
-      final captured = verify(
-        () => mockImportManager.autoImport(
-          captureAny(),
-          onProgress: any(named: 'onProgress'),
-        ),
-      ).captured;
-      expect(captured.single, 'https://example.com/saved');
-      vm.dispose();
     });
 
-    /// dismissPendingImport clears the persisted slot AND the in-memory flag
-    /// so the banner doesn't reappear after restart.
-    test('dismissPendingImport clears prefs and hasPendingImport', () async {
-      SharedPreferences.setMockInitialValues({
-        _pendingKey: 'https://example.com/x',
-      });
-      final vm = SmartImportViewModel(importManager: mockImportManager);
-      await Future<void>.delayed(Duration.zero);
-      await Future<void>.delayed(Duration.zero);
-      expect(vm.hasPendingImport, isTrue);
+    test('a link already waiting is still saved for later', () async {
+      await _store().add(url);
+      build();
+      connectivity.online = false;
+      vm.updateInput(url);
 
-      await vm.dismissPendingImport();
-
-      expect(vm.hasPendingImport, isFalse);
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString(_pendingKey), isNull);
-      vm.dispose();
+      expect(await vm.startImport(), isA<ImportSavedForLater>());
+      expect(await _waiting(), [url]);
     });
 
-    /// Successful import must clear the pending slot so a stale URL doesn't
-    /// auto-retry forever after the user already imported it manually.
-    test('successful startImport clears persisted pending URL', () async {
-      SharedPreferences.setMockInitialValues({
-        _pendingKey: 'https://example.com/saved',
-      });
-      final vm = SmartImportViewModel(importManager: mockImportManager);
-      await Future<void>.delayed(Duration.zero);
-      await Future<void>.delayed(Duration.zero);
+    test('a full list says so and keeps the link in the field', () async {
+      for (var i = 0; i < WaitingLinksStore.maxLinks; i++) {
+        await _store().add('https://example.com/$i');
+      }
+      build();
+      connectivity.online = false;
+      vm.updateInput(url);
 
-      when(
-        () => mockImportManager.autoImport(
-          any(),
-          onProgress: any(named: 'onProgress'),
-          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
-        ),
-      ).thenAnswer(
-        (_) async =>
-            ImportManagerResult.success(RecipeFactory.build(), strategy: 'url'),
+      final result = await vm.startImport();
+
+      expect(result, isA<ImportFailed>());
+      expect(vm.error, AppLocale.current.importWaitingFull);
+      expect(vm.input, url);
+      expect(await _waiting(), isNot(contains(url)));
+    });
+
+    test('a link that could not be saved is not said to be', () async {
+      build(store: WaitingLinksStore(currentUserId: () => null));
+      connectivity.online = false;
+      vm.updateInput(url);
+
+      final result = await vm.startImport();
+
+      expect(result, isA<ImportFailed>());
+      expect(vm.error, AppLocale.current.importErrorNoInternet);
+      expect(vm.input, url);
+    });
+
+    test('a completed link import takes the link off the list', () async {
+      await _store().add(url);
+      await _store().add('https://example.com/other');
+      build();
+      answer(
+        ImportManagerResult.success(RecipeFactory.build(), strategy: 'url'),
       );
+      vm.updateInput(url);
 
       await vm.startImport();
 
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString(_pendingKey), isNull);
-      vm.dispose();
+      expect(await _waiting(), ['https://example.com/other']);
+    });
+
+    group('a waiting link leaves only when a recipe came of it', () {
+      setUp(() async {
+        await _store().add(url);
+        build();
+        vm
+          ..hasAiConsentOverride = (() async => false)
+          ..updateInput(url);
+      });
+
+      final needsHelp = ImportManagerResult.assistance(extractedText: 'text');
+
+      test('it stays when the user has to help', () async {
+        answer(needsHelp);
+
+        expect(await vm.startImport(), isA<ImportNeedsUserHelp>());
+        expect(await _waiting(), [url]);
+      });
+
+      test('it stays when AI did not read, and after a no', () async {
+        answer(
+          ImportManagerResult.assistance(
+            extractedText: 'text',
+            metadata: AiNotRead.consentMissing.asMetadata,
+          ),
+        );
+
+        expect(await vm.startImport(), isA<ImportAiNotRead>());
+        expect(await _waiting(), [url]);
+        expect(await vm.goOnWithoutAi(), isA<ImportNeedsUserHelp>());
+        expect(await _waiting(), [url]);
+      });
+
+      test('it leaves when a no to AI still gives a recipe', () async {
+        answer(
+          ImportManagerResult.success(
+            RecipeFactory.build(),
+          ).withAiNotRead(AiNotRead.consentMissing),
+        );
+
+        expect(await vm.startImport(), isA<ImportAiNotRead>());
+        expect(await _waiting(), [url]);
+        expect(await vm.goOnWithoutAi(), isA<ImportSucceeded>());
+        expect(await _waiting(), isEmpty);
+      });
+
+      test('it leaves when the recipe finished by hand is saved', () async {
+        answer(needsHelp);
+        await vm.startImport();
+        when(() => mockImportManager.saveImportedRecipe(any())).thenAnswer(
+          (_) async => ImportManagerResult.success(RecipeFactory.build()),
+        );
+
+        await vm.handleAssistedRecipe(RecipeFactory.build());
+
+        expect(await _waiting(), isEmpty);
+      });
+
+      test('it leaves when a retry without AI succeeds', () async {
+        when(
+          () => mockImportManager.autoImport(
+            any(),
+            options: any(named: 'options'),
+            onProgress: any(named: 'onProgress'),
+          ),
+        ).thenAnswer(
+          (_) async => ImportManagerResult.success(RecipeFactory.build()),
+        );
+
+        expect(await vm.retryWithoutLlm(), isA<ImportSucceeded>());
+        expect(await _waiting(), isEmpty);
+      });
+    });
+
+    test('a change of network is told to the view', () {
+      build();
+      var notified = 0;
+      vm.addListener(() => notified++);
+
+      connectivity.flip();
+
+      expect(notified, 1);
     });
   });
 
@@ -2083,41 +2198,6 @@ Blanda allt och rulla till bollar.''';
         reason:
             'needsHelp is a user-initiated state — no prior step should leak',
       );
-    });
-  });
-
-  group('_loadPendingImport short-circuit — BUT-1147', () {
-    /// BUT-1147: If the user types into the input field before prefs has
-    /// finished resolving the persisted pending URL, _loadPendingImport must
-    /// short-circuit — neither flip hasPendingImport (which shows a "retry
-    /// previous import" banner over fresh typing) nor notify listeners.
-    test('user types before prefs resolves → hasPendingImport stays false, '
-        'input is not overwritten', () async {
-      SharedPreferences.setMockInitialValues({
-        _pendingKey: 'https://example.com/persisted',
-      });
-      final vm = SmartImportViewModel(importManager: mockImportManager);
-
-      // BEFORE the SharedPreferences future resolves, the user types
-      // something into the input field.
-      vm.updateInput('https://user-typed.com/recipe');
-
-      // Now let the pending-import microtasks drain.
-      await Future<void>.delayed(Duration.zero);
-      await Future<void>.delayed(Duration.zero);
-
-      expect(
-        vm.hasPendingImport,
-        isFalse,
-        reason: 'banner must not flip on top of fresh user input',
-      );
-      expect(
-        vm.input,
-        'https://user-typed.com/recipe',
-        reason: 'user typing must not be overwritten by persisted URL',
-      );
-
-      vm.dispose();
     });
   });
 }

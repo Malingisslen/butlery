@@ -4774,9 +4774,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importFromFileTitle => 'Import recipes from CSV or Excel';
 
   @override
-  String get importFromSocialMedia => 'From social media';
-
-  @override
   String get importImporting => 'Importing …';
 
   @override
@@ -4803,12 +4800,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importNoRecipesMatchedFilters => 'No recipes matched the filters';
-
-  @override
-  String get importParsingText => 'Parsing text …';
-
-  @override
-  String get importPasteRecipeHint => 'Paste recipe text here …';
 
   @override
   String get importRecipesImported => 'Recipes imported.';
@@ -5457,23 +5448,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importLowQuality => 'Low quality';
 
   @override
-  String get importManually => 'Import manually';
-
-  @override
   String get importOcrMayFail =>
       'Text recognition may fail or give poor results.';
-
-  @override
-  String get importPasteFromClipboard => 'Paste from clipboard';
 
   @override
   String get importClipboardUrlDetected => 'Recipe URL found in clipboard';
 
   @override
   String get importClipboardUseUrl => 'Use';
-
-  @override
-  String get importPasteLinkOrText => 'Paste link or text here …';
 
   @override
   String get importAddManually => 'Write it yourself';
@@ -12555,9 +12537,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get errorPreservedLink => 'The link is still in the field.';
-
-  @override
   String get errorPreservedPhoto => 'The photo is still here.';
 
   @override
@@ -13290,20 +13269,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return 'Counted over $_temp0 on this phone. The figures cover your collection as it has been fetched here – not a calculation on the server.';
   }
-
-  @override
-  String get importPendingRetryPrompt =>
-      'You have a pending import – retry now?';
-
-  @override
-  String get importPendingRetry => 'Retry';
-
-  @override
-  String get importPendingDismiss => 'Dismiss';
-
-  @override
-  String get importSavedForLater =>
-      'URL saved – will import when you\'re back online';
 
   @override
   String get importOfflineMessage =>
@@ -21244,28 +21209,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get importLinkOrCaptionLabel => 'Link or caption';
-
-  @override
-  String get importPasteHelp =>
-      'Paste the link to the post, or the whole caption if you have already copied it.';
-
-  @override
-  String get importCaptionWarningLead =>
-      'A post has no recipe structure – only the caption. I remove emoji and tidy the amounts, but ';
-
-  @override
-  String get importCaptionWarningEmphasis =>
-      'you will often need to fix something';
-
-  @override
-  String get importVideoNotRead =>
-      'The video itself is never read. What is not written in text does not exist for the import – and that should be said up front, not found out afterwards.';
-
-  @override
-  String get importFetchRecipe => 'Get the recipe';
-
-  @override
   String get importMoreFilters => 'More';
 
   @override
@@ -26330,4 +26273,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeInviteNoneNew => 'No new invitation was sent.';
+
+  @override
+  String get importBoxHint => 'Paste a link or text';
+
+  @override
+  String get importBoxPaste => 'Paste';
+
+  @override
+  String get importBoxPhoto => 'Photo';
+
+  @override
+  String get importBoxVoice => 'Speak';
+
+  @override
+  String get importWaitingTitle => 'Waiting';
+
+  @override
+  String get importWaitingOffline => 'Fetched when you are online again';
+
+  @override
+  String get importWaitingReady => 'Ready to fetch';
+
+  @override
+  String get importWaitingSaved => 'No network. The link is saved.';
+
+  @override
+  String importWaitingRemove(String site) {
+    return 'Remove the link from $site';
+  }
+
+  @override
+  String get importWaitingFull =>
+      'The waiting list is full. Remove a link first.';
 }

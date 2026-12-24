@@ -2,6 +2,7 @@
 library;
 
 import 'package:butlery/services/import/post_text/recipe_link_finder.dart';
+import 'package:butlery/services/import/post_text/recipe_place_phrases.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -145,6 +146,15 @@ void main() {
     }
     expect(clock.elapsed, lessThan(const Duration(seconds: 5)));
   });
+
+  for (final line in [
+    'Tryck på länken i min profil för recept',
+    'Hela receptskrivningen hittar ni via länken i min profil',
+  ]) {
+    test('"$line" says the recipe is elsewhere', () {
+      expect(RecipePlacePhrases.isElsewhere(line), isTrue);
+    });
+  }
 }
 
 const _elsewhere = [

@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:butlery/core/bootstrap/firestore_cache_wipe.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/services/family/own_trip_store.dart';
+import 'package:butlery/services/import/waiting_links_store.dart';
 import 'package:butlery/services/offline/deleted_source_texts_store.dart';
 import 'package:butlery/services/offline/recipe_comment_seen_store.dart';
 import 'package:butlery/services/menu/lunchbox_days_store.dart';
@@ -43,7 +44,7 @@ class LocalUserDataRegistry {
   static const String photoImportDraftKey = 'photo_import_draft_v1';
   static const String textImportDraftKey = 'text_import_draft_v1';
   static const String groupCreationDraftKey = 'group_creation_draft_v1';
-  static const String pendingImportUrlKey = 'butlery_pending_import_url';
+  static const String pendingImportUrlKey = WaitingLinksStore.singleLinkKey;
 
   /// One comment draft per recipe, so the key carries the recipe id.
   static const String commentDraftKeyPrefix = 'comment_draft_v1_';
@@ -109,6 +110,7 @@ class LocalUserDataRegistry {
     await DeletedSourceTextsStore.clearAll();
     await RecipeCommentSeenStore.clearAll();
     await ReminderSettingsStore.clearAll();
+    await WaitingLinksStore.clearAll();
     await RecipeFormAutoSaveManager.clearDraftsFor(userId);
     if (firestoreWritesSettled) {
       await FirestoreCacheWipe.request();
