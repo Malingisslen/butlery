@@ -1,3 +1,16 @@
+# Aktiv plan (2026-12-24): förslag hamnar i fel vecka (BUT-2670)
+
+Orsak: kalendern tas bort medan förslaget räknas fram och när vyn byter läge. När den kommer
+tillbaka ber den om innevarande vecka (`loadWeek(clock.now())`), så förslaget placeras där.
+
+1. `WeeklyMenuPlanViewModel.loadShownWeek()`: läs veckan som redan efterfrågats, annars
+   innevarande. Kalenderns och vyns start använder den. Inga nya läsningar.
+2. `veckomeny_launch_flow.dart`: den extra läsningen av innevarande vecka behövs inte längre.
+3. Spärr: flödestest (tom nästa vecka, Föreslå veckomeny) och ett test som nekar
+   `loadWeek(clock.now())` utanför "Gå till den här veckan".
+
+För Malin: förslaget hamnar i veckan du tittar på, och den här veckan lämnas orörd.
+
 # Aktiv plan (2026-12-24): näringens öppna löften (BUT-2594)
 
 Se `tasks/naringen-loften-plan.md`.

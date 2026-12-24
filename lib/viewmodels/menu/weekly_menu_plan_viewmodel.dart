@@ -926,6 +926,14 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     return _load(targetWeekStart);
   }
 
+  /// For a widget that (re)appears and needs the week read, without moving
+  /// the screen: it is taken out while a suggestion is generated and when the
+  /// view switches, and the week the user moved to must survive that
+  /// (BUT-2670). Opens on this week when no week has been asked for.
+  Future<void> loadShownWeek() => loadWeek(
+    (_weekLoad == null ? null : _weekLoadStart) ?? currentWeekStart,
+  );
+
   Future<void> _load(DateTime targetWeekStart) async {
     final load = _fetchWeek(targetWeekStart);
     _weekLoad = load;
