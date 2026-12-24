@@ -137,9 +137,32 @@ void main() {
   test('Ångra after an add removes that row from the list on screen', () async {
     final id = await viewModel.addItem('Jäst');
 
-    expect(await viewModel.removeAddedItem(id!), isTrue);
+    expect(await viewModel.undoAdd(id!), isTrue);
 
     expect(ids(_shown), ['milk', 'butter', 'cheese']);
+    expectActiveListUntouched();
+  });
+
+  test('Ångra after a corrected name gives the row what was typed', () async {
+    final id = await viewModel.addItem(
+      'Jäst',
+      category: ShoppingCategory.dairy,
+    );
+
+    expect(
+      await viewModel.undoAdd(
+        id!,
+        typed: UnifiedShoppingItem.basic(
+          name: 'jäts',
+          amount: 1,
+          category: 'other',
+        ),
+      ),
+      isTrue,
+    );
+
+    final row = repository.rows(_shown).singleWhere((r) => r.id == id);
+    expect((row.name, row.category), ('jäts', 'other'));
     expectActiveListUntouched();
   });
 

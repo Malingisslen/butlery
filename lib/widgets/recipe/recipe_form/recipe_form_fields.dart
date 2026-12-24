@@ -421,6 +421,7 @@ class RecipeFormFields extends StatelessWidget {
       onRemoveHeading: viewModel.removeIngredientHeading,
       onMoveLineToSection: viewModel.moveIngredientLineToSection,
       canAddHeading: sections.canAddHeading,
+      asksAboutSlips: true,
       headingSubtitleFor: (id) =>
           EmbeddedPartFlow.subtitle(context, viewModel, id),
       headingTrailingFor: (id) => EmbeddedPartFlow.menu(viewModel, id),

@@ -7332,6 +7332,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String itemNameCorrected(String typed, String name) {
+    return '“$typed” became $name';
+  }
+
+  @override
+  String ingredientSlipQuestion(String name) {
+    return 'Did you mean $name?';
+  }
+
+  @override
+  String get ingredientSlipKeep => 'Keep';
+
+  @override
   String shoppingItemAdded(String itemName) {
     return 'Added “$itemName”';
   }

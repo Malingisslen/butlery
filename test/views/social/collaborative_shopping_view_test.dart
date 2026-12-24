@@ -830,6 +830,68 @@ void main() {
       );
     });
 
+    testWidgets('a slip in the name is put right, and Ångra gives that row '
+        'what was typed', (tester) async {
+      tester.view.physicalSize = const Size(420, 3000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      shoppingService.setShoppingState(
+        lists: [listWith(const [])],
+        isInitialized: true,
+      );
+      when(
+        () => shoppingService.addItemTo(
+          any(),
+          name: any(named: 'name'),
+          amount: any(named: 'amount'),
+          unit: any(named: 'unit'),
+          category: any(named: 'category'),
+        ),
+      ).thenAnswer((_) async => 'item-paper');
+      when(
+        () => shoppingService.updateItemIn(
+          any(),
+          itemId: any(named: 'itemId'),
+          name: any(named: 'name'),
+          category: any(named: 'category'),
+        ),
+      ).thenAnswer((_) async => true);
+
+      await pumpFullView(tester);
+      // Household goods are known without the ingredient registry.
+      await openAddSheet(tester, 'toalettpaper');
+      await saveSheet(tester);
+
+      verify(
+        () => shoppingService.addItemTo(
+          _testListId,
+          name: 'Toalettpapper',
+          amount: any(named: 'amount'),
+          unit: any(named: 'unit'),
+          category: any(named: 'category'),
+        ),
+      ).called(1);
+      expect(find.text('”toalettpaper” blev Toalettpapper'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 500));
+
+      await tester.tap(find.text('Ångra'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      verify(
+        () => shoppingService.updateItemIn(
+          _testListId,
+          itemId: 'item-paper',
+          name: 'toalettpaper',
+          category: any(named: 'category'),
+        ),
+      ).called(1);
+      verifyNever(() => shoppingService.removeItemsFrom(any(), any()));
+    });
+
     testWidgets('an Ångra the list refuses says the row could not be removed '
         '(BUT-2145)', (tester) async {
       tester.view.physicalSize = const Size(420, 3000);
@@ -1404,6 +1466,20 @@ void main() {
           unit: any(named: 'unit'),
           category: any(named: 'category'),
         ),
+      );
+    });
+
+    testWidgets('a slip put right but not added is kept as it was typed', (
+      tester,
+    ) async {
+      await openWithTyped(tester, 'toalettpaper');
+
+      final notice = find.byKey(
+        const ValueKey('collaborativeShopping.unaddedText'),
+      );
+      expect(
+        find.descendant(of: notice, matching: find.text('toalettpaper')),
+        findsOneWidget,
       );
     });
 

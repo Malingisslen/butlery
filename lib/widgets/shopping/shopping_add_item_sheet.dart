@@ -22,6 +22,7 @@ import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
+import 'package:butlery/widgets/shopping/added_item_notice.dart';
 import 'package:butlery/widgets/shopping/shopping_suggestion_list.dart';
 
 class ShoppingAddItemSheet extends StatefulWidget {
@@ -134,13 +135,22 @@ class _ShoppingAddItemSheetState extends State<ShoppingAddItemSheet> {
     final note = _noteController.text.trim();
     // basic() omits the note, so it is layered on: otherwise what the user
     // typed would be dropped on add.
-    final item = UnifiedShoppingItem.basic(
+    final typed = UnifiedShoppingItem.basic(
       name: _nameController.text.trim(),
       amount: parseSwedishDecimal(_amountController.text) ?? 1.0,
       unit: _unitController.text.trim(),
       category: category.isEmpty ? ShoppingCategory.other : category,
     ).copyWith(note: note.isEmpty ? null : note);
-    Navigator.pop(context, item);
+    final name = _suggester.correct(typed.name);
+    if (name == null) {
+      Navigator.pop<AddedShoppingItem>(context, (item: typed, typed: null));
+      return;
+    }
+    final suggested = _categoryIsUsers ? null : widget.suggestCategory(name);
+    Navigator.pop<AddedShoppingItem>(context, (
+      item: typed.copyWith(name: name, category: suggested),
+      typed: typed,
+    ));
   }
 
   @override
