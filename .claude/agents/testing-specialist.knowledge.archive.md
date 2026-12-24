@@ -40414,6 +40414,8 @@ Scratch probe over `GapTextReader.lines` with the real `TextImportStrategy` as `
 - steps 'Koka 2 dl ris / 2 msk smör smälts i pannan / 1 dl grädde vispas / Servera direkt.' -> [Servera direkt.]
 - no parser, ingredients '600 g lax / Ingredienser till såsen: / 2 dl grädde' -> [2 dl grädde]
 
+### 2026-12-24 — "Delat med mig" search box never filtered (BUT-2679)
+Trigger: integration review. `SharedContentCoordinatorViewModel.performUnifiedSearch` told only the search VM, while the page draws from the three type VMs' `filteredContent`. The existing test verified the call to the mocked search VM and was green over the bug. Pin: `test/unit/viewmodels/shared_content/shared_content_coordinator_search_test.dart` (real type VMs, assert shown ids, one misspelled query, clear).
 ### 2026-12-24 — scheme-less social link on PostWithoutRecipePage (BUT-2484 del 7)
 Trigger: review probe. Typing `www.facebook.com/a/posts/1`, importing (failure) and tapping "Öppna inlägget" launched nothing and showed "Kunde inte öppna länk": postWithoutRecipe passes the raw input on. Journey suite used https links only.
 ### 2026-12-24 — BUT-2685: a glyph in the range regex that the number reader cannot read [trigger: nutrition range test]

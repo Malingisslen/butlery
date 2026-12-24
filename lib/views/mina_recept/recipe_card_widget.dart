@@ -89,7 +89,9 @@ class MinaReceptRecipeCard extends StatelessWidget {
       case RecipeCardAction.shoppingList:
         await RecipeShoppingHandler.generateShoppingListFromRecipe(
           context,
-          currentPortions: recipe.portions ?? 4,
+          // Without a portion count the amounts are added as written:
+          // RecipePantryCheck scales such a recipe from 1.
+          currentPortions: recipe.portions ?? 1,
           recipeOverride: recipe,
         );
       case RecipeCardAction.share:

@@ -102,6 +102,12 @@ class SharedMenuViewModel extends BaseSharedContentViewModel<SharedMenu> {
   }
 
   @override
+  List<String> searchNames(SharedMenu content) => [
+    content.menuTitle,
+    content.sharedByDisplayName,
+  ];
+
+  @override
   bool contentMatchesSearch(SharedMenu content, String searchQuery) {
     final query = searchQuery.toLowerCase();
 

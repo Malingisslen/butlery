@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/models/unified/unified_shopping_item.dart';
@@ -106,6 +107,20 @@ void main() {
     expect(find.textContaining('Mjölk'), findsOneWidget);
     expect(find.text('Veckan'), findsOneWidget);
     expect(find.text('Gammal'), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.textContaining('Mjölk'),
+        matching: find.byType(ButlerySheetListCard),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.ancestor(
+        of: find.text('Veckan'),
+        matching: find.byType(ButlerySheetCard),
+      ),
+      findsOneWidget,
+    );
     verifyNever(() => service.loadLists());
     verifyNever(() => service.initialize());
 

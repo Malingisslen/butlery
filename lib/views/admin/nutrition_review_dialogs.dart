@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/captured_snackbars.dart';
 import 'package:butlery/models/tagging/nutrition_review.dart';
@@ -379,12 +380,19 @@ class _FoodPickerDialogState extends State<_FoodPickerDialog> {
                       l10n.adminNutritionFoodNone,
                       style: AppTextStyles.bodySmall,
                     )
-                  : ListView.builder(
-                      itemCount: _results.length,
-                      itemBuilder: (context, i) => ButleryListRow(
-                        key: ValueKey('nutrition-food-${_results[i].id}'),
-                        label: _results[i].name,
-                        onTap: () => Navigator.of(context).pop(_results[i]),
+                  : Align(
+                      alignment: Alignment.topCenter,
+                      child: ButlerySheetListCard(
+                        margin: false,
+                        child: ListView.builder(
+                          shrinkWrap: true,
+                          itemCount: _results.length,
+                          itemBuilder: (context, i) => ButleryListRow(
+                            key: ValueKey('nutrition-food-${_results[i].id}'),
+                            label: _results[i].name,
+                            onTap: () => Navigator.of(context).pop(_results[i]),
+                          ),
+                        ),
                       ),
                     ),
             ),

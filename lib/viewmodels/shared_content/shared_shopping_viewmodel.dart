@@ -109,6 +109,12 @@ class SharedShoppingViewModel
   }
 
   @override
+  List<String> searchNames(SharedShoppingList content) => [
+    content.listName,
+    content.sharedByDisplayName,
+  ];
+
+  @override
   bool contentMatchesSearch(SharedShoppingList content, String searchQuery) {
     final query = searchQuery.toLowerCase();
 

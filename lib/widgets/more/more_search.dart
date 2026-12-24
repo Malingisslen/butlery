@@ -6,6 +6,7 @@
 // keywords only and are never drawn.
 library;
 
+import 'package:butlery/services/search/typo_search.dart';
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/constants/routes.dart';
@@ -310,10 +311,12 @@ List<MoreSearchEntry> filterMoreSearch(
       .where((w) => w.isNotEmpty)
       .toList();
   if (words.isEmpty) return const [];
-  return [
-    for (final entry in entries)
-      if (words.every(entry._haystack.contains)) entry,
-  ];
+  return TypoSearch.filter(
+    entries,
+    query,
+    exact: (entry) => words.every(entry._haystack.contains),
+    texts: (entry) => [entry._haystack],
+  );
 }
 
 class MoreSearchResults extends StatelessWidget {

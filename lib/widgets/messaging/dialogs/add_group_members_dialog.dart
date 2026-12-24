@@ -1,3 +1,4 @@
+import 'package:butlery/services/search/typo_search.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/avatar_circle.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
@@ -60,9 +61,12 @@ class _AddGroupMembersDialogState extends State<AddGroupMembersDialog> {
       if (query.isEmpty) {
         _filteredFriends = widget.availableFriends;
       } else {
-        _filteredFriends = widget.availableFriends
-            .where((f) => f.displayName.toLowerCase().contains(query))
-            .toList();
+        _filteredFriends = TypoSearch.filter(
+          widget.availableFriends,
+          query,
+          exact: (f) => f.displayName.toLowerCase().contains(query),
+          texts: (f) => [f.displayName],
+        );
       }
     });
   }

@@ -1,5 +1,6 @@
 // lib/viewmodels/create_group_conversation_viewmodel.dart
 
+import 'package:butlery/services/search/typo_search.dart';
 import 'package:flutter/foundation.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/repositories/interfaces/chat_group_repository.dart';
@@ -248,11 +249,12 @@ class CreateGroupConversationViewModel extends ChangeNotifier
     }
 
     final lowerQuery = query.trim().toLowerCase();
-    return _availableFriends
-        .where(
-          (friend) => friend.displayName.toLowerCase().contains(lowerQuery),
-        )
-        .toList();
+    return TypoSearch.filter(
+      _availableFriends,
+      lowerQuery,
+      exact: (f) => f.displayName.toLowerCase().contains(lowerQuery),
+      texts: (f) => [f.displayName],
+    );
   }
 
   /// Safe notify listeners with disposal check.

@@ -8667,7 +8667,7 @@
         {
           "from": "vm-cooking-mode",
           "to": "vm-cooking-mode",
-          "payload": "init (household default) / updatePortions -> PortionScalerLogic.scaleEntries, then _rebuildIngredientRows (IngredientDisplayRow.build) groups lines under section headings",
+          "payload": "init (household default) / updatePortions -> PortionScalerLogic.scaleEntries, then _rebuildIngredientRows (IngredientDisplayRow.build) groups lines under section headings; without recipe.portions the stepper is replaced by ”Portioner saknas” and updatePortions does nothing",
           "transport": "in-memory",
           "verified": true,
           "status": "live"

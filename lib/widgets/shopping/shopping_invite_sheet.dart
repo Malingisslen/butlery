@@ -4,6 +4,7 @@
 // seated by someone else, so this sends invitations and the person joins when
 // they accept.
 
+import 'package:butlery/services/search/typo_search.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -94,10 +95,12 @@ class _ShoppingInviteSheetState extends State<ShoppingInviteSheet> {
 
   List<UserProfile> get _filtered {
     final query = _searchController.text.toLowerCase();
-    return widget.availableFriends
-        .where((f) => !widget.memberIds.contains(f.uid))
-        .where((f) => f.displayName.toLowerCase().contains(query))
-        .toList();
+    return TypoSearch.filter(
+      widget.availableFriends.where((f) => !widget.memberIds.contains(f.uid)),
+      query,
+      exact: (f) => f.displayName.toLowerCase().contains(query),
+      texts: (f) => [f.displayName],
+    );
   }
 
   String _nameOf(String userId) => storedNameOr(

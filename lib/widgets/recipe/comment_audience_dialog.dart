@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
@@ -31,12 +32,17 @@ Future<void> showCommentAudienceDialog(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (final name in resolved)
-                      ButleryItemRow(
-                        padded: false,
-                        leadingIcon: ButleryIcons.user,
-                        title: name,
-                      ),
+                    ButlerySheetCard(
+                      margin: false,
+                      rows: [
+                        for (final name in resolved)
+                          ButleryItemRow(
+                            padded: false,
+                            leadingIcon: ButleryIcons.user,
+                            title: name,
+                          ),
+                      ],
+                    ),
                     if (unresolved > 0)
                       Padding(
                         padding: const EdgeInsets.only(
