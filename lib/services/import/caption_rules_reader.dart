@@ -6,8 +6,25 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/import/import_strategy.dart';
 import 'package:butlery/services/import/post_text/post_food_words.dart';
 import 'package:butlery/services/import/post_text/post_text_cleaner.dart';
+import 'package:butlery/services/import/post_text/reading_cover.dart';
 import 'package:butlery/services/import/post_text/recipe_link_finder.dart';
+import 'package:butlery/services/import/post_text/run_together_text.dart';
+import 'package:butlery/services/import/post_text/step_traces.dart';
+import 'package:butlery/services/import/post_text/styled_letters.dart';
 import 'package:butlery/services/import/text_import_strategy.dart';
+
+/// What a rules read of a post has to hold to be used without AI.
+enum CaptionBar {
+  /// The whole recipe, in a text that does not say it is somewhere else.
+  whole,
+
+  /// The whole recipe, also when the text links to a page that has it: the
+  /// page could not be read.
+  pageUnread,
+
+  /// The ingredients the rules can find: the AI could not be asked.
+  aiUnread,
+}
 
 /// Reads the text under a post, or a video's transcript, with the rule-based
 /// text parser before any AI is asked, the same order a photo gets.
@@ -16,9 +33,19 @@ import 'package:butlery/services/import/text_import_strategy.dart';
 /// its success alone never counts as having found a recipe: [holdsRecipe] is
 /// the bar every caller holds a rules read to.
 class CaptionRulesReader {
-  CaptionRulesReader({TextImportStrategy? text}) : _text = text;
+  CaptionRulesReader({
+    TextImportStrategy? text,
+    bool Function()? splitsRunTogether,
+  }) : _text = text,
+       _splitsRunTogether = splitsRunTogether ?? _never;
+
+  static bool _never() => false;
 
   final TextImportStrategy? _text;
+
+  /// Whether a caption without line breaks may be split into rows here. Off,
+  /// it is left to the AI.
+  final bool Function() _splitsRunTogether;
 
   @visibleForTesting
   TextImportStrategy? get text => _text;
@@ -62,7 +89,9 @@ class CaptionRulesReader {
   /// and drop others ("2 tsk bakpulver 1 uppvispat ägg 1 msk smör" lost the
   /// egg), and the result looks like a whole recipe.
   static bool isRunTogether(String text) {
-    final lines = text.split('\n').where((l) => l.trim().isNotEmpty);
+    final lines = StyledLetters.plain(
+      text,
+    ).split('\n').where((l) => l.trim().isNotEmpty);
     if (lines.length < _minRows) return true;
     var all = 0;
     var most = 0;
@@ -86,18 +115,32 @@ class CaptionRulesReader {
   /// amounts after it. Such a text is read also when it says that the whole
   /// recipe is on a page that could not be opened, since only the steps are
   /// missing.
-  static bool listsIngredients(String text) => _listHeading
-      .allMatches(text)
-      .any((m) => _amount.allMatches(text, m.end).length >= _amountsInAList);
+  static bool listsIngredients(String text) {
+    final plain = StyledLetters.plain(text);
+    return _listHeading
+        .allMatches(plain)
+        .any(
+          (m) => _amount.allMatches(plain, m.end).length >= _amountsInAList,
+        );
+  }
 
   static final _hashtag = RegExp(r'#[\wåäöéü]+', caseSensitive: false);
 
   /// Whether [text] states an amount or names several foods outside its
   /// hashtags, so it may hold ingredient rows.
   static bool mayHoldRows(String text) {
-    final own = text.replaceAll(_hashtag, ' ');
+    final own = StyledLetters.plain(text).replaceAll(_hashtag, ' ');
     return _amount.hasMatch(own) || PostFoodWords.foodsIn(own).length >= 3;
   }
+
+  static const _wordsInARecipe = 40;
+
+  /// Whether [text] is worth an AI reading. A few words without an amount or
+  /// a list of foods hold no recipe, and the AI made one up from them.
+  static bool mayHoldRecipe(String text) =>
+      mayHoldRows(text) ||
+      PostFoodWords.wordsOf(text.replaceAll(_hashtag, ' ')).length >=
+          _wordsInARecipe;
 
   /// The recipe the rules find in [text], or null.
   ///
@@ -110,11 +153,17 @@ class CaptionRulesReader {
     required SourceArtefactType artefactType,
     required String sourceUrl,
     String? fallbackTitle,
+    CaptionBar bar = CaptionBar.whole,
   }) async {
-    final recipe = await _read(text, {TextImportStrategy.postTextOption: true});
+    final recipe = await _read(text, bar, {
+      TextImportStrategy.postTextOption: true,
+    });
     return recipe?.copyWith(
       title: PostTextCleaner.cleanTitle(
-        _usableTitle(recipe.title) ?? fallbackTitle ?? recipe.title,
+        _titleOnTop(text) ??
+            _usableTitle(recipe.title) ??
+            fallbackTitle ??
+            recipe.title,
       ),
       sourceUrl: sourceUrl,
       sourceArtefact: SourceArtefact(
@@ -132,8 +181,9 @@ class CaptionRulesReader {
     String text, {
     required String title,
     required String sourceUrl,
+    CaptionBar bar = CaptionBar.whole,
   }) async {
-    final recipe = await _read(text, {
+    final recipe = await _read(text, bar, {
       TextImportStrategy.postTextOption: true,
       TextImportStrategy.unstoredTextOption: true,
       TextImportStrategy.titleOption: title,
@@ -156,21 +206,82 @@ class CaptionRulesReader {
         ),
       );
 
-  Future<Recipe?> _read(String text, Map<String, dynamic> options) async {
-    if (RecipeLinkFinder.saysRecipeIsElsewhere(text)) return null;
-    if (isRunTogether(text)) return null;
+  Future<Recipe?> _read(
+    String text,
+    CaptionBar bar,
+    Map<String, dynamic> options,
+  ) async {
+    if (bar == CaptionBar.whole &&
+        RecipeLinkFinder.saysRecipeIsElsewhere(text)) {
+      return null;
+    }
+    RunTogetherText? split;
+    if (isRunTogether(text)) {
+      split = _splitsRunTogether() ? RunTogetherText.of(text) : null;
+      if (split == null) return null;
+    }
     final result = await (_text ?? TextImportStrategy()).import(
-      text,
+      split?.text ?? text,
       options: options,
     );
-    return foundRecipe(result) ? result.recipe : null;
+    final recipe = result.recipe;
+    if (!result.isSuccess || recipe == null || !namesIngredients(recipe)) {
+      return null;
+    }
+    if (split != null &&
+        (recipe.ingredients.length != split.rows ||
+            !ReadingCover.stepsHoldNoRow(split.steps, recipe))) {
+      return null;
+    }
+    if (bar == CaptionBar.aiUnread) return recipe;
+    final cleaned = PostTextCleaner.clean(split?.text ?? text);
+    // A row the rules lost may be an allergen, so the AI reads such a text.
+    if (!ReadingCover.holdsFoodsOf(StepTraces.listIn(cleaned), recipe)) {
+      return null;
+    }
+    if (holdsRecipe(recipe)) return recipe;
+    if (StepTraces.mayBeIn(cleaned)) return null;
+    // Without steps, a time stands in a row: "lasagneplattor (koktid 20 min)".
+    return _saysTime.hasMatch(text)
+        ? recipe
+        : recipe.copyWith(timeMinutes: null);
   }
+
+  static final _saysTime = RegExp(
+    r'(?<![a-zåäö])(?:tid|tillagningstid|time|total\s*tid)\s*:',
+    caseSensitive: false,
+  );
+
+  /// The first line of a post, when it names a dish: what stands nearer the
+  /// list is often talk ("Så gott och värmande").
+  static String? _titleOnTop(String text) {
+    final line = PostTextCleaner.cleanTitle(
+      StyledLetters.plain(text).trimLeft().split('\n').first,
+    );
+    if (line.length > _maxTopTitle ||
+        line.contains(_notInTitle) ||
+        !PostFoodWords.namesFood(line)) {
+      return null;
+    }
+    return _calm(
+      line.endsWith('.') ? line.substring(0, line.length - 1) : line,
+    );
+  }
+
+  /// "LAX MED RIS" as "Lax med ris".
+  static String _calm(String title) =>
+      title.length > 1 && title == title.toUpperCase()
+      ? title[0] + title.substring(1).toLowerCase()
+      : title;
+
+  static const _maxTopTitle = 70;
+  static final _notInTitle = RegExp(r'[#@:?\d]|https|[.!]\s');
 
   static String? _usableTitle(String title) {
     final t = title.trim();
     if (t.isEmpty || t.length >= _maxTitleLength || t.contains('#')) {
       return null;
     }
-    return t;
+    return _calm(t);
   }
 }

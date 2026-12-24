@@ -1,5 +1,5 @@
-// Reading TikTok and Instagram captions is on in code; Remote Config can switch
-// each off.
+// Reading TikTok and Instagram captions and splitting them in the app are on in
+// code; Remote Config can switch each off.
 
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,6 +22,7 @@ void main() {
   for (final flag in {
     FeatureFlags.enableTikTokCaption: 'enable_tiktok_caption',
     FeatureFlags.enableInstagramCaption: 'enable_instagram_caption',
+    FeatureFlags.enableOwnTextSplit: 'enable_own_text_split',
   }.entries) {
     test('${flag.value}: the code default handed to Remote Config is true, '
         'under the name Remote Config is told to flip', () async {

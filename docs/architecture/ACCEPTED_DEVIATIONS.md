@@ -9301,3 +9301,11 @@ for a food taken away in "Vad vill du ändra?". That a dish the person names fol
   week, and Tuesday's swap comes last. A no after a comma may be meant for the dish alone; the cost is a few extra cards,
   where the other reading could miss an allergy. A sentence that cannot be parted safely is asked about.
 - **A recipe with no ingredient rows** is held out only if its title or tags name the food.
+
+## BUT-2609 — a caption without line breaks may be read by the app's own splitter (2026-12-24)
+
+SUPERSEDES, in the TikTok caption entry of 2026-12-22, the rule that such a text is never answered by the rules.
+
+- **What it does.** With the Remote Config flag `enable_own_text_split` on, `RunTogetherSplitter` cuts the caption into rows. The recipe is used without AI only when the split shows no sign of doubt, every food named in the list is among the ingredients, and the text parser reads as many ingredients as the split has rows. Everything else goes to the AI, as before. When the AI could not read (quota used, unavailable), the check of the named foods is not made.
+- **Cost.** A split that is wrong without showing it would give a wrong row. Seven real captions gave three whole recipes, four handed to the AI and none wrong.
+- **Whose choice.** The coordinator's, not Malin's; she asked for the splitter to be improved first (2026-12-23). It is measured again in the next phone trial, and the flag turns it off without a new app version.

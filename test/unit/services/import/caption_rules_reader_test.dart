@@ -412,4 +412,228 @@ Follow USER for a new recipe every day!''');
     expect(CaptionRulesReader.mayHoldRows('Bara 2 dl grädde'), isTrue);
     expect(CaptionRulesReader.mayHoldRows('ägg, mjölk och mjöl'), isTrue);
   });
+
+  group('BUT-2609: what a rules read has to hold', () {
+    const listOnly = 'Lax med ris\n\nIngredienser\n600 g lax\n3 dl ris';
+    const elsewhere =
+        'Lax med ris\n\nIngredienser\n600 g lax\n3 dl ris\n1 citron\n\n'
+        'Gör så här:\nStek laxen.\n\nHela receptet finns på bloggen';
+    // A time under the list may belong to a step, and there is none to read.
+    const unsure = 'Pannkakor\n\n3 dl mjöl\n6 dl mjölk\n3 ägg\n\nTid: 45 min';
+
+    Future<Recipe?> at(CaptionBar bar, String text) =>
+        CaptionRulesReader().read(
+          text,
+          artefactType: SourceArtefactType.tiktokCaption,
+          sourceUrl: 'https://www.tiktok.com/@a/video/1',
+          bar: bar,
+        );
+
+    test('a text that says the recipe is elsewhere is read only when that '
+        'page could not be', () async {
+      expect(await at(CaptionBar.whole, elsewhere), isNull);
+      expect(
+        (await at(CaptionBar.pageUnread, elsewhere))?.ingredients,
+        hasLength(3),
+      );
+    });
+
+    test('the line that points elsewhere never becomes a step', () async {
+      final recipe = await at(CaptionBar.pageUnread, elsewhere);
+      expect(recipe?.instructions, ['Stek laxen.']);
+    });
+
+    test('a list that may lack steps is kept only when the AI could not be '
+        'asked', () async {
+      expect(await at(CaptionBar.whole, unsure), isNull);
+      expect(await at(CaptionBar.pageUnread, unsure), isNull);
+      expect(
+        (await at(CaptionBar.aiUnread, unsure))?.ingredients,
+        hasLength(3),
+      );
+    });
+
+    test('a list with nothing that could be a step is the whole recipe, and '
+        'gets no time from a row', () async {
+      final recipe = await read(
+        '$listOnly\n9 lasagneplattor (koktid 20 minuter)',
+      );
+      expect(recipe?.ingredients, hasLength(3));
+      expect(recipe?.instructions, isEmpty);
+      expect(recipe?.timeMinutes, isNull);
+    });
+
+    test('rows with the amount last are rows, not steps', () async {
+      final recipe = await read(
+        'Pannkakor\n\nVetemjöl, 0,75 dl (mer efter smak)\n'
+        'Strösocker, 1 msk (mer om du vill)\nÄgg, 2 st\n'
+        'Vispa ihop allt och stek i smör.',
+      );
+      final rows = recipe!.ingredients.join('\n');
+      expect(rows, contains('vetemjöl'));
+      expect(rows, contains('strösocker'));
+      expect(rows, contains('ägg'));
+      expect(recipe.instructions, ['Vispa ihop allt och stek i smör.']);
+    });
+
+    test('the dish on the first line is the title, in sentence case', () async {
+      final recipe = await read(
+        'LAX MED RIS\nSå gott och värmande\n\nIngredienser\n600 g lax\n'
+        '3 dl ris\n\nGör så här:\nKoka riset.',
+      );
+      expect(recipe?.title, 'Lax med ris');
+    });
+
+    test('a few words without an amount or foods are not worth an AI '
+        'reading', () {
+      expect(
+        CaptionRulesReader.mayHoldRecipe('En mysig kväll, tack för idag #mat'),
+        isFalse,
+      );
+      expect(CaptionRulesReader.mayHoldRecipe('2 dl grädde'), isTrue);
+      expect(CaptionRulesReader.mayHoldRecipe('ägg, mjölk och mjöl'), isTrue);
+      expect(
+        CaptionRulesReader.mayHoldRecipe(List.filled(40, 'kväll').join(' ')),
+        isTrue,
+      );
+    });
+
+    for (final lost in [
+      'Riven ost\nPinjenötter',
+      'Parmesan\nPinjenötter',
+      'Jordnötter till servering',
+    ]) {
+      test('a list the rules lost a food of is left to the AI: '
+          '${lost.replaceAll('\n', ', ')}', () async {
+        final recipe = await read(
+          'Krämig pasta\n\n200 g pasta\n2 dl grädde\n1 dl vatten\n\n$lost',
+        );
+        expect(recipe, isNull);
+      });
+    }
+
+    for (final (caption, lost) in [
+      (
+        'Gryta Ingredienser: 500 g kycklingfilé 2 dl grädde 1 msk tomatpuré '
+            'Ta 2 msk sojasås 1 dl jordnötter Gör så här: Stek kycklingen och '
+            'låt puttra.',
+        'jordnötter',
+      ),
+      (
+        'Cookies Ingredients: 2 cups flour 1 tsp salt 1 cup butter Brown '
+            'sugar 1 cup 1 cup peanuts',
+        'peanuts',
+      ),
+      (
+        'Cake Ingredients: 2 cups flour 1 tsp salt 1 cup sugar Cream of '
+            'tartar 1 tsp 1 cup walnuts',
+        'walnuts',
+      ),
+      (
+        'Kaka Ingredienser: 2 dl mjöl 1 dl socker 1 tsk salt 100 g smör i '
+            'rumstemperatur Cashewnötter Gör så här: Blanda allt. Grädda.',
+        'cashewnötter',
+      ),
+    ]) {
+      test('a list cut short before $lost is left to the AI', () async {
+        final recipe = await CaptionRulesReader(splitsRunTogether: () => true)
+            .read(
+              caption,
+              artefactType: SourceArtefactType.tiktokCaption,
+              sourceUrl: 'https://www.tiktok.com/@a/video/1',
+            );
+        expect(
+          recipe?.ingredients.join(' ').toLowerCase(),
+          anyOf(isNull, contains(lost)),
+        );
+      });
+    }
+
+    for (final (row, steps) in [
+      ('Marsipan https://shop.example/x', 'Koka gröten.'),
+      (
+        'Jordnötssmör: https://shop.example/x',
+        'Koka gröten och toppa med jordnötssmör.',
+      ),
+      (
+        'Jordnötssmör: https://shop.example/x',
+        '1. Koka gröten.\n2. Toppa med jordnötssmör.',
+      ),
+      (
+        'Jordnötssmör https://shop.example/x',
+        '1️⃣ Koka gröten.\n2️⃣ Toppa med jordnötssmör.',
+      ),
+      (
+        'Jordnötssmör https://shop.example/x',
+        '1. Koka gröten i 5 min och toppa med jordnötssmör.',
+      ),
+    ]) {
+      test('a food sold by a link is still a row: $row, $steps', () async {
+        final recipe = await read(
+          'Gröt\n\nIngredienser:\n3 dl havregryn\n2 dl vatten\n1 tsk salt\n'
+          '$row\n\nGör så här:\n$steps',
+        );
+        expect(
+          recipe?.ingredients.join(' ').toLowerCase(),
+          anyOf(
+            isNull,
+            contains(row.split(RegExp('[: ]')).first.toLowerCase()),
+          ),
+        );
+      });
+    }
+
+    test('a food read as the name of an empty group is left to the '
+        'AI', () async {
+      final recipe = await CaptionRulesReader(splitsRunTogether: () => true)
+          .read(
+            'Gryta Ingredienser: 500 g färs 2 dl grädde 1 lök Topping: '
+            'Cashewnötter: Gör så här: Bryn färsen. Häll i grädden.',
+            artefactType: SourceArtefactType.tiktokCaption,
+            sourceUrl: 'https://www.tiktok.com/@a/video/1',
+          );
+      expect(recipe, isNull);
+    });
+
+    test('a split that reads as another number of rows than it made is left '
+        'to the AI', () async {
+      final recipe = await CaptionRulesReader(splitsRunTogether: () => true)
+          .read(
+            'Gryta Ingredienser: 500 g köttfärs 1 gul lök 2 dl grädde. Sedan '
+            'väntar man. 1 tsk salt Gör så här: Hacka löken fint. Bryn färsen '
+            'i en stor panna.',
+            artefactType: SourceArtefactType.tiktokCaption,
+            sourceUrl: 'https://www.tiktok.com/@a/video/1',
+          );
+      expect(recipe, isNull);
+    });
+
+    test('a run-together text is split only when the switch is on', () async {
+      const caption =
+          'Krämig färsgryta Ingredienser: 500 g köttfärs 1 gul lök 2 dl '
+          'grädde 2 msk tomatpuré 1 tsk salt Gör så här: Hacka löken fint. '
+          'Bryn färsen i en stor panna. Häll i grädden och låt puttra.';
+      expect(await read(caption), isNull);
+
+      final recipe = await CaptionRulesReader(splitsRunTogether: () => true)
+          .read(
+            caption,
+            artefactType: SourceArtefactType.tiktokCaption,
+            sourceUrl: 'https://www.tiktok.com/@a/video/1',
+          );
+      expect(recipe?.title, 'Krämig färsgryta');
+      expect(recipe?.ingredients, [
+        '500 g köttfärs',
+        '1 gul lök',
+        '2 dl grädde',
+        '2 msk tomatpuré',
+        '1 tsk salt',
+      ]);
+      expect(recipe?.instructions, [
+        'Hacka löken fint. Bryn färsen i en stor panna.',
+        'Häll i grädden och låt puttra.',
+      ]);
+      expect(recipe?.core.sourceArtefact?.payload, caption);
+    });
+  });
 }

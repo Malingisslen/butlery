@@ -208,7 +208,8 @@ void main() {
       final found = await strategy().importV2(_watch) as ImportSuccess;
 
       expect(pages, [_page]);
-      expect(found.method, 'description-llm');
+      expect(found.method, 'description-rules');
+      expect(llm.asked, isEmpty);
     });
 
     test('at most one link is tried', () async {
@@ -473,6 +474,46 @@ void main() {
       );
       await strategy().importV2(_watch);
       expect(guest!.usedCount, 0);
+    });
+  });
+
+  group('BUT-2609: the text\'s own recipe', () {
+    test('is used when the page it points to cannot be read', () async {
+      describe(
+        'Hela receptet: $_page\n\nZebra!\n\nIngredienser:\n600 g lax\n'
+        '3 dl ris\n2 msk smör\n1 tsk salt\n\nGör så här:\nKoka riset.',
+      );
+      page = (_) async => throw StateError('nere');
+
+      final found = await strategy().importV2(_watch) as ImportSuccess;
+
+      expect(found.recipe.ingredients, hasLength(4));
+      expect(found.method, 'description-rules');
+      expect(llm.asked, isEmpty);
+      expect(stored(found.recipe), holdsNothingOfTheText());
+    });
+
+    test('gives its ingredients when the AI cannot be asked, keeping '
+        'nothing of the text', () async {
+      describe('Zebra!\n\n3 dl mjöl\n6 dl mjölk\n3 ägg\n\nTid: 45 min');
+      llm.answer = const ImportFailure(
+        message: 'nej',
+        errorCode: ImportErrorCode.rateLimited,
+        aiNotRead: AiNotRead.quotaUsed,
+      );
+
+      final found = await strategy().importV2(_watch) as ImportSuccess;
+
+      expect(llm.asked, hasLength(1));
+      expect(found.recipe.ingredients, hasLength(3));
+      expect(AiNotRead.of(found.metadata), AiNotRead.quotaUsed);
+      expect(stored(found.recipe), holdsNothingOfTheText());
+    });
+
+    test('that holds no amount or food is never sent to the AI', () async {
+      describe('Zebra! En mysig kväll, tack för idag', title: 'Kväll');
+      expect(await strategy().importV2(_watch), isA<ImportNeedsScreenshot>());
+      expect(llm.asked, isEmpty);
     });
   });
 }
