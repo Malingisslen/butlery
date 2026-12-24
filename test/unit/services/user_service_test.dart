@@ -449,6 +449,186 @@ void main() {
         expect(saved.single.hasCompletedOnboarding, isFalse);
         expect(saved.single.isSearchable, isFalse);
       });
+
+      group('when the age check wrote the settings first (BUT-2677)', () {
+        late List<Set<ProfileField>> written;
+
+        /// Signs in with a missing profile.
+        Future<void> signInBesideSettings(
+          User user, {
+          required Future<bool> Function() settingsExist,
+          UserProfile Function(UserProfile saved)? readBack,
+        }) async {
+          mockAuthRepository.setAuthState(
+            isAuthenticated: true,
+            user: user,
+            userId: user.uid,
+          );
+          when(
+            () => mockAuthRepository.authStateChanges(),
+          ).thenAnswer((_) => const Stream.empty());
+          when(
+            () => mockAuthRepository.registrationDisplayNameFor(any()),
+          ).thenReturn(null);
+          when(
+            () => mockUserRepository.ensureBaseUserDocument(any()),
+          ).thenAnswer((_) async {});
+          when(
+            () => mockUserRepository.recordTermsAcceptance(any(), any()),
+          ).thenAnswer((_) async {});
+          when(
+            () => mockUserRepository.settingsDocumentExists(any()),
+          ).thenAnswer((_) => settingsExist());
+          UserProfile? stored;
+          written = [];
+          when(
+            () => mockUserRepository.saveProfile(
+              any(),
+              fields: any(named: 'fields'),
+            ),
+          ).thenAnswer((inv) async {
+            stored = inv.positionalArguments.first as UserProfile;
+            written.add(inv.namedArguments[#fields] as Set<ProfileField>);
+          });
+          when(() => mockUserRepository.fetchProfile(any())).thenAnswer((
+            _,
+          ) async {
+            final saved = stored;
+            if (saved == null) return null;
+            if (readBack == null) throw Exception('offline');
+            return readBack(saved);
+          });
+          await userService.initialize();
+        }
+
+        // The settings document as the repository merges it: the flag is what
+        // was written to it, not what the profile object holds.
+        UserProfile fromSettings(UserProfile saved) => saved.copyWith(
+          hasCompletedOnboarding: written.single.contains(
+            ProfileField.hasCompletedOnboarding,
+          ),
+          settingsMerged: true,
+        );
+
+        test('a guest still skips the introduction, and no other setting is '
+            'written', () async {
+          await signInBesideSettings(
+            firebase_mocks.MockUser(uid: 'guest-1', isAnonymous: true),
+            settingsExist: () async => true,
+            readBack: fromSettings,
+          );
+
+          expect(written.single, {
+            ...ProfileField.publicOnly,
+            ProfileField.hasCompletedOnboarding,
+          });
+          expect(
+            userService.currentUserProfile?.hasCompletedOnboarding,
+            isTrue,
+          );
+        });
+
+        test('an e-mail account keeps its saved settings untouched', () async {
+          await signInBesideSettings(
+            firebase_mocks.MockUser(uid: 'u-1', email: 'ny@exempel.se'),
+            settingsExist: () async => true,
+            readBack: fromSettings,
+          );
+
+          expect(written.single, ProfileField.publicOnly);
+        });
+
+        test('settings that could not be read stay unread for a guest, so the '
+            'allergen floor applies', () async {
+          await signInBesideSettings(
+            firebase_mocks.MockUser(uid: 'guest-1', isAnonymous: true),
+            settingsExist: () async => throw Exception('offline'),
+          );
+
+          expect(
+            written.single,
+            contains(ProfileField.hasCompletedOnboarding),
+          );
+          final profile = userService.currentUserProfile;
+          expect(profile?.hasCompletedOnboarding, isTrue);
+          expect(profile?.settingsMerged, isFalse);
+        });
+
+        test(
+          'settings that exist but fail to read back stay unread too',
+          () async {
+            await signInBesideSettings(
+              firebase_mocks.MockUser(uid: 'guest-1', isAnonymous: true),
+              settingsExist: () async => true,
+            );
+
+            expect(userService.currentUserProfile, isNotNull);
+            expect(userService.currentUserProfile?.settingsMerged, isFalse);
+          },
+        );
+      });
+
+      test(
+        'a guest who passed the age step finishes the introduction without '
+        'joining search, and joins it after registering (BUT-2677)',
+        () async {
+          final guest = firebase_mocks.MockUser(
+            uid: 'guest-1',
+            isAnonymous: true,
+          );
+          await signIn(guest);
+          final written = <Set<ProfileField>>[];
+          when(
+            () => mockUserRepository.saveProfile(
+              any(),
+              fields: any(named: 'fields'),
+            ),
+          ).thenAnswer((inv) async {
+            final fields = inv.namedArguments[#fields] as Set<ProfileField>;
+            final profile = inv.positionalArguments.first as UserProfile;
+            // As firestore.rules answers a guest.
+            if (mockAuthRepository.currentUser!.isAnonymous &&
+                fields.contains(ProfileField.isSearchable) &&
+                profile.isSearchable) {
+              throw Exception('permission-denied');
+            }
+            written.add(fields);
+          });
+
+          await userService.completeOnboardingWithPreferences(
+            null,
+            onboardingSkippedAt: DateTime.utc(2026, 12, 24),
+            isVerifiedAdult: true,
+          );
+
+          expect(written.single, {
+            ProfileField.hasCompletedOnboarding,
+            ProfileField.onboardingSkippedAt,
+          });
+          expect(
+            userService.currentUserProfile!.hasCompletedOnboarding,
+            isTrue,
+          );
+          expect(userService.currentUserProfile!.isSearchable, isFalse);
+
+          mockAuthRepository.setAuthState(
+            isAuthenticated: true,
+            user: firebase_mocks.MockUser(
+              uid: 'guest-1',
+              email: 'ny@exempel.se',
+            ),
+            userId: 'guest-1',
+          );
+          // What guest_upgrade_view.dart sends for an adult.
+          await userService.createOrUpdateProfile(
+            displayName: 'Anna',
+            isSearchable: true,
+          );
+
+          expect(written.last, contains(ProfileField.isSearchable));
+          expect(userService.currentUserProfile!.isSearchable, isTrue);
+        },
+      );
     });
 
     group('Profile Management', () {

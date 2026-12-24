@@ -4691,7 +4691,7 @@
     {
       "id": "flow-auth-4",
       "label": "onboarding",
-      "description": "Val av allergener och kostpreferenser i guiden, slutförande med sparade preferenser, samt möjlighet att återuppta en avbruten guide i en senare session. BUT-2513: completeOnboardingWithPreferences skriver bara hasCompletedOnboarding, de valda allergenerna och isSearchable: av för en minderårig, på för en vuxen vars ålder kontrollerats i samma session (BUT-2600; en ny profil skapas inte sökbar). BUT-1939: exempelmenyn sås inte alls om veckan inte gick att läsa — idempotensvakten (hoppa över om veckan redan har innehåll) kunde inte se skillnad på en tom vecka och en misslyckad läsning.",
+      "description": "Val av allergener och kostpreferenser i guiden, slutförande med sparade preferenser, samt möjlighet att återuppta en avbruten guide i en senare session. BUT-2513: completeOnboardingWithPreferences skriver bara hasCompletedOnboarding, de valda allergenerna och isSearchable: av för en minderårig, på för en vuxen vars ålder kontrollerats i samma session, men aldrig för en gäst, som blir sökbar först när hen skapar konto (BUT-2600, BUT-2677; en ny profil skapas inte sökbar). BUT-1939: exempelmenyn sås inte alls om veckan inte gick att läsa — idempotensvakten (hoppa över om veckan redan har innehåll) kunde inte se skillnad på en tom vecka och en misslyckad läsning.",
       "features": [
         "AUTH-07",
         "AUTH-08"
