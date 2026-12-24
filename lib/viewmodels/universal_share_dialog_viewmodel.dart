@@ -8,6 +8,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
+import 'package:butlery/services/unified/modules/social_recipe/recipe_copy_sender.dart';
 import 'package:butlery/services/unified/modules/social_recipe/social_recipe_coordinator.dart';
 import 'package:butlery/services/unified/unified_shopping_service.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
@@ -142,6 +143,11 @@ class UniversalShareDialogViewModel extends ChangeNotifier
   /// and error state management throughout sharing operations.
   bool get hasError => _errorMessage != null;
 
+  /// How many the latest recipe copy reached, never who (BUT-2660). Null when
+  /// nothing was sent or recipes are shared the older way.
+  int? get copiesReached => _copiesReached;
+  int? _copiesReached;
+
   /// Share a recipe with selected friends and groups
   Future<bool> shareRecipe({
     required Recipe recipe,
@@ -157,8 +163,23 @@ class UniversalShareDialogViewModel extends ChangeNotifier
 
     _setSharing(true);
     _clearError();
+    _copiesReached = null;
 
     try {
+      if (_socialRecipeCoordinator.copies case final copies?) {
+        // One call for friends and groups together, so that someone picked
+        // both ways gets one copy and one notice.
+        final (sent, failure) = await copies.send(
+          recipeId: recipe.id,
+          friendIds: friendUserIds,
+          groupIds: groupIds ?? const [],
+          message: message,
+        );
+        _copiesReached = sent?.reached;
+        if (failure != null) _setError(_copyFailure(failure));
+        return sent != null;
+      }
+
       // Share to friends if any selected
       if (friendUserIds.isNotEmpty) {
         final success = await _socialRecipeCoordinator.shareRecipeWithFriends(
@@ -198,6 +219,14 @@ class UniversalShareDialogViewModel extends ChangeNotifier
       _setSharing(false);
     }
   }
+
+  static String _copyFailure(RecipeCopyFailure failure) => switch (failure) {
+    RecipeCopyFailure.offline => AppLocale.current.recipeInviteOffline,
+    RecipeCopyFailure.coarseWords => AppLocale.current.contentFilterWarning,
+    RecipeCopyFailure.notOwn => AppLocale.current.errorNoPermissionToShare,
+    RecipeCopyFailure.nobody => AppLocale.current.recipeCopyNobody,
+    RecipeCopyFailure.failed => AppLocale.current.shareCouldNotComplete,
+  };
 
   /// Shares each of [recipes] on its own: the share backend takes one recipe
   /// at a time (BUT-2152). Returns the recipes that were not shared, in

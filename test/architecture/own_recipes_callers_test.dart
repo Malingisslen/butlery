@@ -30,8 +30,8 @@ const _readers = <String, (int, String)>{
     'rights over an owned recipe',
   ),
   'lib/core/di/modules/social_module.dart': (
-    2,
-    'shares, and whether the user owns a recipe',
+    3,
+    'shares, sends copies of owned recipes only, and whether the user owns a recipe',
   ),
   'lib/core/di/modules/collaboration_module.dart': (
     1,

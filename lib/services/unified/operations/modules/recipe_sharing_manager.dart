@@ -43,6 +43,7 @@ class RecipeSharingManager {
   final List<Recipe> Function() _getRecipes;
   final ShareRecipeFn _shareRecipe;
   final CreatePersonalRecipeFn _createPersonalRecipe;
+  final bool Function() _serverTellsRecipients;
 
   final NotificationService? _notificationService;
   final ActivityFeedService _activityFeedService;
@@ -65,7 +66,9 @@ class RecipeSharingManager {
     required ActivityFeedService activityFeedService,
     required BlockedUserFilter? blockedUserFilter,
     void Function(String)? onShareError,
-  }) : _getCurrentUserId = getCurrentUserId,
+    bool Function()? serverTellsRecipients,
+  }) : _serverTellsRecipients = serverTellsRecipients ?? (() => false),
+       _getCurrentUserId = getCurrentUserId,
        _getCurrentUserDisplayName = getCurrentUserDisplayName,
        _getRecipes = getRecipes,
        _shareRecipe = shareRecipe,
@@ -105,6 +108,7 @@ class RecipeSharingManager {
       // BUT-955: cap-guard. Union of (owner + existing members + new members)
       // must fit under Recipe.maxSharesPerRecipe to keep the doc under 1MB.
       final ownerId = _getCurrentUserId();
+      final sharesCopies = _serverTellsRecipients();
       final existingMembers =
           recipe.socialData?.memberPermissions?.keys.toSet() ?? <String>{};
       final projected = <String>{
@@ -112,7 +116,7 @@ class RecipeSharingManager {
         ...existingMembers,
         ...memberIds,
       };
-      if (projected.length > Recipe.maxSharesPerRecipe) {
+      if (!sharesCopies && projected.length > Recipe.maxSharesPerRecipe) {
         // BUT-804 polish: user-input validation, not internal error —
         // warning is the right level; error pollutes prod dashboards.
         AppLogger.warning(
@@ -135,14 +139,16 @@ class RecipeSharingManager {
       );
       if (!shared) return null;
 
-      await _sendSharingNotifications(
-        recipeId: recipeId,
-        recipeTitle: recipe.title,
-        memberIds: [
-          for (final id in memberIds)
-            if (id != ownerId) id,
-        ],
-      );
+      if (!sharesCopies) {
+        await _sendSharingNotifications(
+          recipeId: recipeId,
+          recipeTitle: recipe.title,
+          memberIds: [
+            for (final id in memberIds)
+              if (id != ownerId) id,
+          ],
+        );
+      }
 
       // Emit activity event (fire-and-forget). It reaches every friend of the
       // sharer, so only a share with a group makes one: a share with chosen

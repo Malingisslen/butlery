@@ -23,6 +23,7 @@ import 'package:butlery/services/unified/modules/social_recipe/social_recipe_mem
 import 'package:butlery/services/unified/modules/social_recipe/social_recipe_sharing_service.dart';
 import 'package:butlery/services/unified/modules/social_recipe/social_recipe_permission_service.dart';
 import 'package:butlery/services/unified/modules/social_recipe/social_recipe_query_service.dart';
+import 'package:butlery/services/unified/modules/social_recipe/recipe_copy_sender.dart';
 
 /// Social Recipe Coordinator - Facade coordinating social recipe operations via focused services.
 /// Maintains backward compatibility while providing clean separation of concerns.
@@ -41,6 +42,7 @@ class SocialRecipeCoordinator extends BaseService with UserContextMixin {
   final RecipeServiceAdapter _serviceAdapter;
   final FirebaseSharedRecipeRepository _sharedRecipeRepository;
   final String? Function() _getCurrentUserId;
+  final RecipeCopySender? _copySender;
 
   /// Notification service for social notifications (temporarily disabled)
   // late final notif.NotificationService? _notificationService;
@@ -69,7 +71,9 @@ class SocialRecipeCoordinator extends BaseService with UserContextMixin {
     required FirebaseSharedRecipeRepository sharedRecipeRepository,
     required FriendCategory? Function(String groupId) findFriendGroup,
     required ShareRecipientFilter filterShareRecipients,
-  }) : _serviceAdapter = serviceAdapter,
+    RecipeCopySender? copySender,
+  }) : _copySender = copySender,
+       _serviceAdapter = serviceAdapter,
        _sharedRecipeRepository = sharedRecipeRepository,
        _getCurrentUserId = getCurrentUserId {
     // Set the user ID provider for the mixin
@@ -198,15 +202,27 @@ class SocialRecipeCoordinator extends BaseService with UserContextMixin {
     return result;
   }
 
+  /// Set while a recipe is shared as a copy (BUT-2660). Null shares as before.
+  RecipeCopySender? get copies {
+    final sender = _copySender;
+    return sender != null && sender.isOn ? sender : null;
+  }
+
   Future<bool> shareRecipeWithGroups(
     String recipeId,
     List<String> groupIds,
     ResourcePermission permission,
-  ) async => await _sharingService.shareRecipeWithGroups(
-    recipeId,
-    groupIds,
-    permission,
-  );
+  ) async {
+    if (copies case final copies?) {
+      return (await copies.send(recipeId: recipeId, groupIds: groupIds)).$1 !=
+          null;
+    }
+    return _sharingService.shareRecipeWithGroups(
+      recipeId,
+      groupIds,
+      permission,
+    );
+  }
 
   /// The share the friend and group pages make: through the groups when any is
   /// picked, so it can be revoked as a group share, otherwise to the friends.
@@ -299,6 +315,14 @@ class SocialRecipeCoordinator extends BaseService with UserContextMixin {
     String? message,
     bool allowCollaboration = false,
   }) async {
+    if (copies case final copies?) {
+      final (sent, _) = await copies.send(
+        recipeId: recipeId,
+        friendIds: inviteeUserIds,
+        message: message,
+      );
+      return sent == null ? null : recipeId;
+    }
     final result = await _sharingService.shareRecipeWithUsers(
       recipeId,
       inviteeUserIds,
@@ -504,6 +528,18 @@ class SocialRecipeCoordinator extends BaseService with UserContextMixin {
     } catch (_) {
       _copiesOfShares.remove(key);
       rethrow;
+    }
+  }
+
+  /// The id of the copy [sharedRecipeId] already gave this account, or null
+  /// when there is none or it cannot be read.
+  Future<String?> savedCopyId(String sharedRecipeId) async {
+    try {
+      return await _copiesOfShares[(_getCurrentUserId(), sharedRecipeId)] ??
+          await _sharedRecipeRepository.savedCopyId(sharedRecipeId);
+    } catch (e) {
+      AppLogger.warning('Could not read import mark for $sharedRecipeId: $e');
+      return null;
     }
   }
 

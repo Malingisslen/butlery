@@ -1,7 +1,8 @@
-import { FieldValue, Firestore, QueryDocumentSnapshot } from "firebase-admin/firestore";
+import { FieldPath, FieldValue, Firestore, QueryDocumentSnapshot } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/logger";
 import { batchUpdateRefs } from "../../shared/batch-update";
 import { Collections } from "../../shared/collections";
+import { SHARE_SENDER_FIELDS, isRecipeCopy } from "../../social/share-sender";
 import {
   batchDeleteAll,
   logLegFailure,
@@ -171,6 +172,38 @@ export async function deleteBlocks(
 /** Cap on one erasure's sweep of held shares (BUT-2169). Declines above it. */
 export const MAX_BLOCK_HELD_SWEEP_ROWS = 2000;
 
+const OWNED_SHARES_PER_PAGE = 500;
+
+/**
+ * The shares [uid] made that hold somebody, read page by page: how many shares
+ * a person made is theirs to choose and says nothing about how many hold
+ * anyone. Stops once past the cap.
+ */
+async function ownedSharesHoldingSomeone(
+  db: Firestore,
+  uid: string,
+): Promise<{ docs: QueryDocumentSnapshot[]; size: number }> {
+  const docs: QueryDocumentSnapshot[] = [];
+  for (const field of SHARE_SENDER_FIELDS) {
+    const page = db
+      .collection("shared_content")
+      .where(field, "==", uid)
+      .orderBy(FieldPath.documentId())
+      .select("blockHeldUserIds")
+      .limit(OWNED_SHARES_PER_PAGE);
+    let snap = await page.get();
+    for (;;) {
+      docs.push(...snap.docs.filter((doc) => {
+        const held = doc.get("blockHeldUserIds");
+        return Array.isArray(held) && held.length > 0;
+      }));
+      if (docs.length > MAX_BLOCK_HELD_SWEEP_ROWS || snap.size < OWNED_SHARES_PER_PAGE) break;
+      snap = await page.startAfter(snap.docs[snap.docs.length - 1]).get();
+    }
+  }
+  return { docs, size: docs.length };
+}
+
 /**
  * BUT-2169: the held state a block left on `shared_content` that involves the
  * erased uid, both ways round: the uid HELD on someone else's share
@@ -213,10 +246,17 @@ export async function scrubBlockHeldShares(
       db,
       snap.docs,
       cappedReread(readHeld, MAX_BLOCK_HELD_SWEEP_ROWS, "scrubBlockHeldShares"),
-      updateWith({
-        blockHeldUserIds: FieldValue.arrayRemove(uid),
-        [`blockHeld.${uid}`]: FieldValue.delete(),
-      }),
+      (batch, doc) => {
+        // A copy has this user as its only recipient, so nobody is left to keep it for.
+        if (isRecipeCopy(doc.data())) {
+          batch.delete(doc.ref);
+          return;
+        }
+        batch.update(doc.ref, {
+          blockHeldUserIds: FieldValue.arrayRemove(uid),
+          [`blockHeld.${uid}`]: FieldValue.delete(),
+        });
+      },
       "scrubBlockHeldShares",
     );
   } catch (err) {
@@ -229,37 +269,22 @@ export async function scrubBlockHeldShares(
     return false;
   }
 
-  const readOwned = () =>
-    db
-      .collection("shared_content")
-      .where("sharedByUserId", "==", uid)
-      .limit(MAX_BLOCK_HELD_SWEEP_ROWS + 1)
-      .get();
-  const owned = await readOwned();
-  if (owned.size > MAX_BLOCK_HELD_SWEEP_ROWS) {
-    logger.error("[deletion-cascade] implausible owned-share count; not sweeping", {
+  const readOwnedHeld = () => ownedSharesHoldingSomeone(db, uid);
+  const ownedHeld = await readOwnedHeld();
+  if (ownedHeld.size > MAX_BLOCK_HELD_SWEEP_ROWS) {
+    logger.error("[deletion-cascade] implausible count of own shares holding someone; not sweeping", {
       uid_prefix: uid.slice(0, 6),
-      rows: owned.size,
+      rows: ownedHeld.size,
     });
     return false;
   }
-  const holdsSomeone = (doc: QueryDocumentSnapshot) => {
-    const held = doc.get("blockHeldUserIds");
-    return Array.isArray(held) && held.length > 0;
-  };
-  const ownedHeld = owned.docs.filter(holdsSomeone);
   try {
     // Tier 1 deletes these rows; until then a release would rewrite member
     // rows that name the erased user as the one who added them.
     await scrubWithOneReread(
       db,
-      ownedHeld,
-      cappedReread(
-        readOwned,
-        MAX_BLOCK_HELD_SWEEP_ROWS,
-        "scrubBlockHeldShares:owned",
-        holdsSomeone,
-      ),
+      ownedHeld.docs,
+      cappedReread(readOwnedHeld, MAX_BLOCK_HELD_SWEEP_ROWS, "scrubBlockHeldShares:owned"),
       updateWith({
         blockHeldUserIds: FieldValue.delete(),
         blockHeld: FieldValue.delete(),
@@ -269,7 +294,7 @@ export async function scrubBlockHeldShares(
   } catch (err) {
     logger.error("[deletion-cascade] scrubBlockHeldShares owned half failed", {
       uid_prefix: uid.slice(0, 6),
-      rows: ownedHeld.length,
+      rows: ownedHeld.size,
       errCode: (err as { code?: number | string }).code ?? null,
       errName: err instanceof Error ? err.name : typeof err,
     });
@@ -278,7 +303,7 @@ export async function scrubBlockHeldShares(
   logger.info("[deletion-cascade] scrubBlockHeldShares", {
     uid_prefix: uid.slice(0, 6),
     rows: snap.size,
-    owned_rows: ownedHeld.length,
+    owned_rows: ownedHeld.size,
   });
   return true;
 }

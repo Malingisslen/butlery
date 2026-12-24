@@ -2,6 +2,7 @@
 /// real view model, coordinator and share repository (BUT-2642).
 library;
 
+import 'package:butlery/services/unified/modules/social_recipe/opened_copy.dart';
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/shared_recipe.dart';
@@ -16,6 +17,7 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../../test_support/sent_recipe_copy.dart';
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../test_support/base_unit_test.dart';
@@ -108,25 +110,27 @@ void main() {
     BaseUnitTest.resetMocks();
   });
 
+  SocialRecipeCoordinator coordinator() => SocialRecipeCoordinator(
+    filterShareRecipients: (ids) async => ids,
+    getCacheHelper: FakeJsonCacheHelper.new,
+    getCurrentUserId: () => _me,
+    getCurrentUserDisplayName: () => 'Jag',
+    setError: (_) {},
+    notifyListeners: () {},
+    getRecipe: (_) async => null,
+    saveRecipe: (_) async => true,
+    serviceAdapter: MockRecipeServiceAdapter(),
+    sharedRecipeRepository: FirebaseSharedRecipeRepository(
+      firestore: firestore,
+      authRepository: auth,
+    ),
+    findFriendGroup: (_) => null,
+  );
+
   /// Every call builds the objects anew, as an app start does.
   Future<void> startAppAndSave() async {
     final vm = SharedRecipeViewModel(
-      socialRecipeCoordinator: SocialRecipeCoordinator(
-        filterShareRecipients: (ids) async => ids,
-        getCacheHelper: FakeJsonCacheHelper.new,
-        getCurrentUserId: () => _me,
-        getCurrentUserDisplayName: () => 'Jag',
-        setError: (_) {},
-        notifyListeners: () {},
-        getRecipe: (_) async => null,
-        saveRecipe: (_) async => true,
-        serviceAdapter: MockRecipeServiceAdapter(),
-        sharedRecipeRepository: FirebaseSharedRecipeRepository(
-          firestore: firestore,
-          authRepository: auth,
-        ),
-        findFriendGroup: (_) => null,
-      ),
+      socialRecipeCoordinator: coordinator(),
       addPersonalRecipe: (recipe) async {
         myRecipes.add(recipe);
         return RecipeOperationResult.success('ok');
@@ -135,6 +139,57 @@ void main() {
     expect(await vm.importSharedRecipe(share), share.id);
     vm.dispose();
   }
+
+  test('a sent copy is saved as it was sent, not as the recipe is now, and '
+      'opens as the own recipe afterwards (BUT-2660)', () async {
+    final row = firestore
+        .collection(FirestoreCollections.sharedContent)
+        .doc('rc_1');
+    await row.set(sentCopyRow(sender: _sharer, recipient: _me));
+    await row.collection(FirestoreCollections.members).doc(_me).set({
+      'userId': _me,
+      'addedBy': _sharer,
+      'role': 'viewer',
+    });
+    // The sender's recipe has changed since, and could even be read.
+    await firestore
+        .collection(FirestoreCollections.users)
+        .doc(_sharer)
+        .collection(FirestoreCollections.recipes)
+        .doc('r1')
+        .set(original.copyWith(title: 'Senare ändring').toFirestore());
+    final social = coordinator();
+    final vm = SharedRecipeViewModel(
+      socialRecipeCoordinator: social,
+      addPersonalRecipe: (recipe) async {
+        myRecipes.add(recipe);
+        return RecipeOperationResult.success('ok');
+      },
+    );
+    final shared = (await social.getSharedRecipeById('rc_1'))!;
+    Future<OpenedCopy?> open() => OpenedCopy.byShareId(
+      'rc_1',
+      coordinator: social,
+      ownRecipe: (id) async => myRecipes.where((r) => r.id == id).firstOrNull,
+    );
+
+    expect((await open())!.received, isNotNull);
+
+    final first = await vm.saveSentCopy(shared);
+    final again = await vm.saveSentCopy(shared);
+
+    final mine = myRecipes.single;
+    expect(first, (saved: true, recipe: mine));
+    expect(again, (saved: true, recipe: mine));
+    expect(mine.title, 'Svamppasta');
+    expect(mine.ingredients, ['400 g svamp', '2 dl grädde']);
+    expect(mine.createdBy, _me);
+    expect(mine.core.origin?.copiedFromUserId, _sharer);
+    final opened = (await open())!;
+    expect(opened.recipe, same(mine));
+    expect(opened.received, isNull);
+    vm.dispose();
+  });
 
   test('saving the same share again after a restart gives no second '
       'recipe', () async {

@@ -1481,9 +1481,13 @@ service cloud.firestore {
         && request.auth.uid == request.resource.data.sharedByUserId
         && hasRequiredFields(['sharedByUserId', 'contentType', 'sharedAt', 'sharedToUserIds'])
         && request.resource.data.sharedToUserIds is list
-        && !request.resource.data.keys().hasAny(['blockHeldUserIds', 'blockHeld'])
+        && !request.resource.data.keys().hasAny(['blockHeldUserIds', 'blockHeld', 'copySenderId', 'recipeCopy'])
         && notBlockedByAnyOf(request.resource.data.sharedToUserIds)
-        && rateLimitStamped('shared_content', 3, contentId);
+        && rateLimitStamped('shared_content', 3, contentId)
+        // BUT-2660: the sender can work out the id of a copy
+        // `shareRecipeCopies` writes. Were any create let in there, a refusal
+        // would tell them the row exists, and so whom a copy did not reach.
+        && !contentId.matches('rc_.*');
 
       // Update stays for the in-place edits the menu and shopping-list flows
       // make to a row they already own (title, isActive, recipient list).
@@ -1492,6 +1496,11 @@ service cloud.firestore {
       // a member leaving or editing a list is never refused for a block
       // between other people.
       //
+      // BUT-2660: a copy sent by `shareRecipeCopies` names its sender in
+      // `copySenderId` and has no `sharedByUserId`, so the sender cannot read
+      // it. Its text is what a report is judged on, so the recipient changes
+      // nothing on it but their own place on the list.
+      //
       // BUT-2442: only the sharer changes who else is on the recipient list.
       // Anyone else may leave it as it is or take their own uid off it, and
       // nothing more: removing another recipient hides the share from them and
@@ -1499,7 +1508,9 @@ service cloud.firestore {
       // `list` with no member row. `removeMember` deletes the leaver's member
       // row before it updates this list.
       allow update: if isAuthenticated()
-        && cannotModify(['sharedByUserId', 'contentType', 'sharedAt', 'blockHeldUserIds', 'blockHeld'])
+        && cannotModify(['sharedByUserId', 'contentType', 'sharedAt', 'blockHeldUserIds', 'blockHeld', 'copySenderId', 'recipeCopy'])
+        && (!('copySenderId' in resource.data)
+            || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sharedToUserIds']))
         && (request.auth.uid == resource.data.sharedByUserId
             || (isSharedMember('shared_content', contentId)
                 && recipientsChangedOnlyBySelf())

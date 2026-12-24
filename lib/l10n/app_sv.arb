@@ -13009,6 +13009,10 @@
   "@recipeSuggestionNotThere": {
     "description": "In the comparison, for the recipe now: the suggested ingredients or steps are new."
   },
+  "moderatorEvidenceHeadings": "Rubriker",
+  "@moderatorEvidenceHeadings": {
+    "description": "Before the headings over ingredients and steps in the saved copy of a reported recipe suggestion."
+  },
   "moderatorEvidenceTagsAdded": "Föreslagna taggar",
   "@moderatorEvidenceTagsAdded": {
     "description": "Before the tags a reported recipe suggestion wanted to add."
@@ -21856,6 +21860,14 @@
   "recipeShareModeInviteHint": "Receptet är fortfarande ditt. Vännen ser alltid din senaste version och kan föreslå ändringar.",
   "recipeShareGroupNoteInvite": "Alla i gruppen får inbjudan, även de du inte är vän med, utom tonåringar du inte är vän med. Ett meddelande når bara dina vänner.",
   "recipeShareGroupNoteCopy": "Alla i gruppen får receptet, även de du inte är vän med, utom tonåringar du inte är vän med. Ett meddelande når bara dina vänner.",
+  "recipeCopyNobody": "Kopian gick inte fram till någon.",
+  "@recipeCopyNobody": {
+    "description": "A recipe copy was sent but reached nobody (BUT-2660). Must not hint at why: a skipped teenager or a block stays invisible."
+  },
+  "recipeReceivedCopySaved": "Receptet är sparat bland dina egna.",
+  "@recipeReceivedCopySaved": {
+    "description": "After Spara on a recipe copy somebody sent (BUT-2660)."
+  },
   "recipeShareCopyAction": "Dela kopia",
   "recipeInviteAction": "Bjud in",
   "recipeInviteGroupAction": "Bjud in gruppen",

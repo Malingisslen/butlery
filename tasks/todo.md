@@ -1,6 +1,12 @@
 # Aktiv plan (2026-12-24): näringens öppna löften (BUT-2594)
 
 Se `tasks/naringen-loften-plan.md`.
+# Aktiv plan (2026-12-24): dela en kopia av ett recept (BUT-2660 del 12)
+
+Se `tasks/recipe-invitations-slice12-plan.md`.
+
+Känd lucka före påslag, inte byggd: `send-activity-digest.ts` och `compute-feature-retention.ts` räknar delningar på
+`sharedByUserId` och ser inte skickade kopior (`copySenderId`).
 
 # Aktiv plan (2026-12-24): besked när en butik inte sparas, notisval mellan enheter
 

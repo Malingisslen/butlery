@@ -436,6 +436,24 @@ async function scenario_blockHeldShareLosesOnlyTheErasedUid(): Promise<void> {
     JSON.stringify(mine),
   );
 
+  // More own shares than the cap, one of them holding someone: the cap is on
+  // the rows that hold somebody, and the last page is read too.
+  const many = new FakeFirestore();
+  const { MAX_BLOCK_HELD_SWEEP_ROWS: cap } = require("../account/account-deletion-cascade");
+  for (let i = 0; i <= cap; i++) {
+    many.set(`shared_content/rc_${String(i).padStart(5, "0")}`, { copySenderId: UID });
+  }
+  many.set("shared_content/rc_z", { copySenderId: UID, blockHeldUserIds: [THIRD], blockHeld: {} });
+  check("many sent copies do not make the erasure incomplete",
+    (await scrubBlockHeldShares(asDb(many), UID)) === true);
+  check("...and the one past the first pages is still cleared",
+    !("blockHeldUserIds" in (many.get("shared_content/rc_z") as DocData)));
+  for (let i = 0; i <= cap; i++) {
+    many.set(`shared_content/held_${i}`, { copySenderId: UID, blockHeldUserIds: [THIRD] });
+  }
+  check("more shares holding someone than the cap are declined",
+    (await scrubBlockHeldShares(asDb(many), UID)) === false);
+
   const probe = require("../account/account-deletion-cascade").probeResidualData;
   const residue = new FakeFirestore();
   residue.set("shared_content/x", { sharedByUserId: OTHER, blockHeldUserIds: [UID] });

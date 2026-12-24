@@ -95,9 +95,13 @@ export async function deleteDroppedSuggestionPhotos(
 ): Promise<SuggestionPhotoOutcome> {
   const { db, bucket } = deps;
   const kept = suggestionPhotos(after, bucket.name);
-  const dropped = [...suggestionPhotos(before, bucket.name)]
-    .filter(([path]) => !kept.has(path))
-    .slice(0, MAX_SUGGESTION_PHOTOS);
+  const all = [...suggestionPhotos(before, bucket.name)].filter(([path]) => !kept.has(path));
+  const dropped = all.slice(0, MAX_SUGGESTION_PHOTOS);
+  if (all.length > dropped.length) {
+    logger.warn(`[${CALLER}] photos over the limit left in place`, {
+      suggestionId, left: all.length - dropped.length,
+    });
+  }
   if (!before || dropped.length === 0) return "none";
 
   if (await hasOpenReport(db, suggestionId)) {

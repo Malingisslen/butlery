@@ -132,12 +132,16 @@ mixin SocialExportRedaction {
   /// `blockHeldUserIds` and `blockHeld` name the person a block took off the
   /// row and keep their old member row. The section's `data_minimisation` line
   /// does not name the strip, as with the block mirror (BUT-2018).
+  ///
+  /// The recipe inside a sent copy (`recipeCopy`, BUT-2660) is its sender's,
+  /// and the section's line says it is left out.
   Map<String, dynamic> sharedRowForExport(
     Map<String, dynamic> entry,
     String userId,
   ) => dropSharerAvatar(entry, userId)
     ..remove('blockHeldUserIds')
-    ..remove('blockHeld');
+    ..remove('blockHeld')
+    ..remove('recipeCopy');
 
   /// Other members' display names, stripped from the nested `listData` copy a
   /// shopping-list share carries.

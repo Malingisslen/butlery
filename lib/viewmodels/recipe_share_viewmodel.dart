@@ -19,7 +19,7 @@ enum RecipeShareChoice { copy, invite }
 
 enum RecipeShareTab { friends, groups }
 
-/// The server's limits for one send (`send-recipe-invitations.ts`).
+/// The server's limits for one send (`recipe-recipients.ts`).
 const int kMaxGroupsPerInvite = 10;
 const int kMaxFriendsPerInvite = 50;
 const int kMaxInviteMessageLength = 500;
@@ -79,7 +79,7 @@ class RecipeShareViewModel extends BaseViewModel {
 
   final Recipe recipe;
 
-  /// Today's copy sharing, unchanged.
+  /// Sends the copy.
   final UniversalShareDialogViewModel copies;
 
   final FriendsReader _friends;
@@ -105,6 +105,9 @@ class RecipeShareViewModel extends BaseViewModel {
   bool get peopleUnreadable => _peopleUnreadable;
   bool get sending => _sending;
   bool get isInvite => _choice == RecipeShareChoice.invite;
+
+  bool get copyWasOffline => _copyWasOffline;
+  bool _copyWasOffline = false;
 
   Future<void> load() async {
     _loadingPeople = true;
@@ -269,9 +272,12 @@ class RecipeShareViewModel extends BaseViewModel {
     }
   }
 
-  /// False when it was not shared; [copies] then says why.
+  /// False when it was not shared; [copyWasOffline] or else [copies] then says
+  /// why.
   Future<bool> shareCopy(String message) async {
     if (!canSend) return false;
+    _copyWasOffline = !_isOnline();
+    if (_copyWasOffline) return false;
     final text = message.trim();
     _setSending(true);
     try {

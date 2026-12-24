@@ -202,6 +202,13 @@ export const RATE_LIMIT_CONFIGS: Record<string, RateLimitConfig> = {
     refillIntervalMs: 60000,
     dailyLimit: 50,
   },
+  // One call per recipe, and several recipes can be picked and shared at once.
+  shareRecipeCopies: {
+    maxTokens: 20,
+    refillRate: 20,
+    refillIntervalMs: 60000,
+    dailyLimit: 100,
+  },
   // An accept seats at most the caller.
   acceptRecipeInvitation: {
     maxTokens: 10,

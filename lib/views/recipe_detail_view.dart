@@ -70,7 +70,10 @@ import 'package:butlery/services/cook_snap_service.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/keyboard/app_actions.dart';
 import 'package:butlery/models/social/content_type.dart';
+import 'package:butlery/models/shared_recipe.dart';
 import 'package:butlery/models/social_request.dart';
+import 'package:butlery/widgets/recipe/received_copy_flow.dart';
+import 'package:butlery/widgets/recipe/received_copy_message.dart';
 import 'package:butlery/services/recipe_print_service.dart' as print_service;
 import 'package:butlery/widgets/image/image_picker_dialogs.dart';
 import 'package:butlery/core/utils/external_link.dart';
@@ -157,6 +160,9 @@ class RecipeDetailView extends StatefulWidget {
   /// See [RecipeDetailRouteArgs.weekVariants].
   final List<EntryVariant>? weekVariants;
 
+  /// See [RecipeDetailRouteArgs.receivedCopy].
+  final SharedRecipe? receivedCopy;
+
   const RecipeDetailView({
     super.key,
     required this.recipe,
@@ -171,6 +177,7 @@ class RecipeDetailView extends StatefulWidget {
     this.householdRecipe = false,
     this.householdOwnerName,
     this.weekVariants,
+    this.receivedCopy,
   });
 
   /// The page `Routes.recipeDetail` opens for [args], which must carry a
@@ -188,6 +195,7 @@ class RecipeDetailView extends StatefulWidget {
         householdRecipe: args.householdRecipe,
         householdOwnerName: args.householdOwnerName,
         weekVariants: args.weekVariants,
+        receivedCopy: args.receivedCopy,
       );
 
   @override
@@ -229,10 +237,16 @@ class _RecipeDetailViewState extends State<RecipeDetailView> {
       child: _RecipeDetailViewContent(
         recipe: widget.recipe,
         scrollToComments: widget.scrollToComments,
-        readOnly: widget.readOnly || widget.publicCopy,
-        // The household grant opens only the recipe document, so the owner's
-        // social data is hidden as for a public copy.
-        publicCopy: widget.publicCopy || widget.householdRecipe,
+        readOnly:
+            widget.readOnly || widget.publicCopy || widget.receivedCopy != null,
+        // The household grant opens only the recipe document, and a received
+        // copy not even that, so the owner's social data is hidden as for a
+        // public copy.
+        publicCopy:
+            widget.publicCopy ||
+            widget.householdRecipe ||
+            widget.receivedCopy != null,
+        receivedCopy: widget.receivedCopy,
         shareRequest: widget.shareRequest,
         presentServings: widget.presentServings,
         backTo: widget.backTo,
@@ -259,6 +273,7 @@ class _RecipeDetailViewContent extends StatefulWidget {
   final String? cookbookNote;
   final bool householdRecipe;
   final String? householdOwnerName;
+  final SharedRecipe? receivedCopy;
 
   const _RecipeDetailViewContent({
     required this.recipe,
@@ -272,6 +287,7 @@ class _RecipeDetailViewContent extends StatefulWidget {
     this.cookbookNote,
     this.householdRecipe = false,
     this.householdOwnerName,
+    this.receivedCopy,
   });
 
   @override
@@ -291,6 +307,8 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
 
   // Q4-03: the pantry the add-to-shopping-list button counts against.
   late final RecipePantryWatcher _pantry;
+
+  bool _savingCopy = false;
 
   // Where the waiting sheet scrolls to for the comments.
   final _commentsKey = GlobalKey();
@@ -651,6 +669,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                                 'test-recipe-detail-save-copy',
                               ),
                               label: context.l10n.commonSave,
+                              busy: _savingCopy,
                               semanticLabel: context.l10n.recipeSaveToMyKitchen,
                               minimumSize: const Size(
                                 0,
@@ -752,16 +771,19 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                               ),
                             // BUT-999: add to weekly menu — opens the
                             // multi-select day/slot picker.
-                            ButleryMenuChoice(
-                              itemKey: const ValueKey(
-                                'test-recipe-detail-add-to-menu',
+                            // A received copy must be saved first: a week
+                            // would point at a recipe the user cannot open.
+                            if (widget.receivedCopy == null)
+                              ButleryMenuChoice(
+                                itemKey: const ValueKey(
+                                  'test-recipe-detail-add-to-menu',
+                                ),
+                                value: _MenuAction.addToMenu,
+                                icon: ButleryIcons.calendar,
+                                featured: true,
+                                featuredLabel: context.l10n.recipeMenuWeekMenu,
+                                label: context.l10n.bulkAddToMenu,
                               ),
-                              value: _MenuAction.addToMenu,
-                              icon: ButleryIcons.calendar,
-                              featured: true,
-                              featuredLabel: context.l10n.recipeMenuWeekMenu,
-                              label: context.l10n.bulkAddToMenu,
-                            ),
                             ButleryMenuChoice(
                               value: _MenuAction.generateShoppingList,
                               icon: ButleryIcons.shoppingCart,
@@ -801,8 +823,11 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                                 recipe: recipe,
                                 value: _MenuAction.profileVisibility,
                               ),
-                            // Collaboration toggle (owner only)
+                            // Collaboration toggle (owner only). With
+                            // invitations on it can only be turned off.
                             if (!widget.publicCopy &&
+                                (recipe.isCollaborative ||
+                                    !recipeInvitationsOn()) &&
                                 recipe.createdBy ==
                                     ServiceLocator.get<PermissionService>()
                                         .currentUserId)
@@ -907,6 +932,12 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                       ),
                     ),
 
+                  if (widget.receivedCopy?.shareMessage case final message?
+                      when message.trim().isNotEmpty)
+                    SliverToBoxAdapter(
+                      child: ReceivedCopyMessage(message: message.trim()),
+                    ),
+
                   // Recipe content — tablet uses two-column layout, mobile single-column
                   SliverToBoxAdapter(
                     child:
@@ -930,6 +961,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                               waitingRow: _buildWaitingRow(recipe),
                               cookSnaps: _buildCookSnapGallery(recipe),
                               publicCopy: widget.publicCopy,
+                              receivedCopy: widget.receivedCopy != null,
                             ),
                           ),
                   ),
@@ -1015,6 +1047,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
             ],
             ...RecipeDetailSharedWidgets.buildBodyBlock(
               context: context,
+              receivedCopy: widget.receivedCopy != null,
               recipe: recipe,
               viewModel: viewModel,
               actions: _actions,
@@ -1181,6 +1214,11 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
           'suggestChange must be unreachable in readOnly mode',
         );
         _actions.editRecipe(context);
+      case _MenuAction.fork when widget.receivedCopy != null:
+        if (_savingCopy) return;
+        setState(() => _savingCopy = true);
+        await saveReceivedCopy(context, widget.receivedCopy!);
+        if (mounted) setState(() => _savingCopy = false);
       case _MenuAction.fork:
         Navigator.pushNamed(
           context,

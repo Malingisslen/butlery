@@ -17,6 +17,7 @@ import { DocumentData, DocumentReference, FieldValue, Firestore, Timestamp, Tran
 import { logger } from "firebase-functions/logger";
 import { Collections } from "../shared/collections";
 import { isValidDocId } from "../shared/valid-doc-id";
+import { COPY_SENDER_ID } from "../social/share-sender";
 import { recipeCore, suggestionText, suggestsPhoto } from "./suggestion-evidence";
 import { isClosedReportStatus, REPORTS } from "./report-status";
 
@@ -97,6 +98,33 @@ export function findMenuDish(data: Data, dishId: unknown): Data | undefined {
 const RECIPE_TEXT_FIELDS = ["title", "description", "ingredients", "instructions"]
   .map((f): [string, string[]] => [f, [f]]);
 
+/**
+ * The copy of the recipe the reporter was sent, the newest when there are
+ * several. They cannot read the recipe itself, and the owner may have changed
+ * it since, so the copy is what the report is about.
+ */
+async function sentCopy(
+  db: Firestore,
+  tx: Transaction,
+  recipeId: string,
+  ownerId: string,
+  reporterId: string,
+): Promise<Data | null> {
+  // A block between the two moves the reporter to `blockHeldUserIds`, and
+  // blocking first and reporting after is the common order.
+  const pages = await Promise.all(["sharedToUserIds", "blockHeldUserIds"].map((field) =>
+    tx.get(
+      db.collection(Collections.sharedContent)
+        .where(COPY_SENDER_ID, "==", ownerId)
+        .where(field, "array-contains", reporterId),
+    )));
+  const sentAt = (d: Data) => d.sharedAt instanceof Timestamp ? d.sharedAt.toMillis() : 0;
+  const copies = pages.flatMap((rows) => rows.docs).map((doc) => doc.data())
+    .filter((d) => d.originalRecipeId === recipeId)
+    .sort((a, b) => sentAt(b) - sentAt(a));
+  return (copies[0]?.recipeCopy as Data | undefined) ?? null;
+}
+
 function resolveSource(
   db: Firestore,
   contentType: unknown,
@@ -134,6 +162,7 @@ function resolveSource(
         ref: db.collection(Collections.recipeSuggestions).doc(contentId),
         textFields: [
           ...RECIPE_TEXT_FIELDS,
+          ["headings", ["headings"]],
           ["sourceUrl", ["sourceUrl"]],
           ["tagsAdded", ["tagsAdded"]],
           ["tagsRemoved", ["tagsRemoved"]],
@@ -344,6 +373,10 @@ export async function captureReportEvidence(
 
       const content = await tx.get(source.ref);
       const data = content.data();
+      if (contentType === "recipe" && !(data && await source.reporterCanRead(data, reporterId, tx))) {
+        const copy = await sentCopy(db, tx, contentId, ownerId, reporterId);
+        if (copy) return write("captured", extractText(copy, source.textFields));
+      }
       if (!data) return write("missing");
       if (source.authorField && data[source.authorField] !== ownerId) {
         return write("owner_mismatch");

@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/services/unified/friends/friends_service_roles.dart';
+import 'package:butlery/services/unified/modules/social_recipe/recipe_copy_sender.dart';
 import 'package:butlery/viewmodels/recipe_share_viewmodel.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
@@ -100,7 +101,7 @@ void main() {
         'const $name = (\\d+);',
       ).firstMatch(File('functions/src/$file').readAsStringSync())!.group(1)!,
     );
-    const send = 'social/send-recipe-invitations.ts';
+    const send = 'social/recipe-recipients.ts';
 
     expect(kMaxGroupsPerInvite, server(send, 'MAX_GROUPS_PER_CALL'));
     expect(kMaxInviteMessageLength, server(send, 'MAX_MESSAGE_LENGTH'));
@@ -108,5 +109,7 @@ void main() {
       kMaxFriendsPerInvite,
       server('recipes/recipe-invitation-store.ts', 'MAX_INVITED_PER_RECIPE'),
     );
+    expect(RecipeCopySender.maxFriendsPerCall, kMaxFriendsPerInvite);
+    expect(RecipeCopySender.maxGroupsPerCall, kMaxGroupsPerInvite);
   });
 }

@@ -1,6 +1,7 @@
 import { DocumentReference, FieldValue, Firestore, QueryDocumentSnapshot } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/logger";
 import { commitInChunks } from "../../shared/batch-update";
+import { SHARE_SENDER_FIELDS, isRecipeCopy, shareSender } from "../../social/share-sender";
 import {
   batchDeleteAll,
   logLegFailure,
@@ -9,6 +10,8 @@ import {
   updateWith,
 } from "./core";
 import { scrubDishCreator } from "./dish-creator";
+
+const OWNED_SHARES_AT_ONCE = 20;
 
 export async function removeFromSharedContent(
   db: Firestore,
@@ -46,7 +49,7 @@ export async function removeFromSharedContent(
     // throws NOT_FOUND and poison-pills the whole chunk on any retry — the same
     // failure shape as BUT-1582/1583. The owner is always in their own
     // membership array, so without this skip the overlap would be total.
-    if (doc.get("sharedByUserId") === uid) continue;
+    if (shareSender(doc.data()) === uid) continue;
     membershipDocs.set(doc.id, doc);
   }
 
@@ -129,16 +132,19 @@ export async function removeFromSharedContent(
   // Delete shared_content owned by uid (subcollections first). Queried BEFORE
   // the item scrub so the scrub can skip these parents: their rows are deleted
   // a few lines down, and scrubbing a row on its way out is a wasted write.
-  const owned = await db
-    .collection("shared_content")
-    .where("sharedByUserId", "==", uid)
-    .get();
-  const ownedIds = new Set(owned.docs.map((doc) => doc.id));
+  // References only: a sent copy carries a whole recipe, and there may be thousands.
+  const owned = (await Promise.all(SHARE_SENDER_FIELDS.map((field) =>
+    db.collection("shared_content").where(field, "==", uid).select().get(),
+  ))).flatMap((snap) => snap.docs);
+  // A copy sent to this user has nobody else to keep it for, so it goes whole.
+  owned.push(...membershipSnap.docs.filter(
+    (doc) => isRecipeCopy(doc.data()) && shareSender(doc.data()) !== uid));
+  const ownedIds = new Set(owned.map((doc) => doc.id));
 
   const itemScrub = await scrubSharedContentItemAttribution(db, uid, ownedIds);
 
   const orphanedParents = new Set<string>();
-  for (const doc of owned.docs) {
+  const deleteChildren = async (doc: QueryDocumentSnapshot): Promise<void> => {
     // BUT-1716: `items` joins `members` here. Firestore does not delete a
     // subcollection with its parent, so every item the sharer and their
     // recipients wrote — each stamped with a uid and a display name — outlived
@@ -148,11 +154,11 @@ export async function removeFromSharedContent(
     // Children first and STRICT, parent only if they went. Ordering alone does
     // not prevent an orphan — a swallowed chunk plus an unconditional parent
     // delete does exactly what the ordering is there to stop.
-    const [childMembers, childItems] = await Promise.all([
-      doc.ref.collection("members").get(),
-      doc.ref.collection("items").get(),
-    ]);
     try {
+      const [childMembers, childItems] = await Promise.all([
+        doc.ref.collection("members").get(),
+        doc.ref.collection("items").get(),
+      ]);
       await commitInChunks(
         db,
         [...childMembers.docs, ...childItems.docs],
@@ -167,10 +173,13 @@ export async function removeFromSharedContent(
         errName: err instanceof Error ? err.name : typeof err,
       });
     }
+  };
+  for (let i = 0; i < owned.length; i += OWNED_SHARES_AT_ONCE) {
+    await Promise.all(owned.slice(i, i + OWNED_SHARES_AT_ONCE).map(deleteChildren));
   }
   await batchDeleteAll(
     db,
-    owned.docs.filter((doc) => !orphanedParents.has(doc.id)),
+    owned.filter((doc) => !orphanedParents.has(doc.id)),
   );
 
   // The step is INCOMPLETE if either half left the uid behind. `runStep` turns claim-lint:ok moved unchanged, BUT-2113

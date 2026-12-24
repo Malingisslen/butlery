@@ -108,7 +108,9 @@ void main() {
 
   void callableReturns(String name, Map<String, dynamic> data) {
     final result = _MockResult();
-    when(() => functions.httpsCallable(name)).thenReturn(callable);
+    when(
+      () => functions.httpsCallable(name, options: any(named: 'options')),
+    ).thenReturn(callable);
     when(
       () => callable.call<Map<String, dynamic>>(any()),
     ).thenAnswer((_) async => result);
@@ -372,6 +374,51 @@ void main() {
       expect(result.groups.keys, ['g1']);
       expect(result.groups['g1']!.sent, 3);
       expect(result.groups['g1']!.full, 1);
+    });
+
+    test('a copy goes the same way and comes back as numbers', () async {
+      callableReturns('shareRecipeCopies', {
+        'people': 1,
+        'groups': [
+          {'groupId': 'g1', 'reached': 3},
+        ],
+      });
+
+      final result = await repo().shareCopies(
+        recipeId: 'r1',
+        userIds: ['cia'],
+        groups: const [RecipeInviteGroup(ownerId: 'eva', groupId: 'g1')],
+        message: 'Prova',
+      );
+
+      expect(sentInput(), {
+        'recipeId': 'r1',
+        'userIds': ['cia'],
+        'groups': [
+          {'ownerId': 'eva', 'groupId': 'g1'},
+        ],
+        'message': 'Prova',
+      });
+      expect(result.people, 1);
+      expect(result.groups, {'g1': 3});
+      expect(result.reached, 4);
+      final options =
+          verify(
+                () => functions.httpsCallable(
+                  'shareRecipeCopies',
+                  options: captureAny(named: 'options'),
+                ),
+              ).captured.single
+              as HttpsCallableOptions;
+      expect(options.timeout, const Duration(seconds: 300));
+    });
+
+    test('no copy is sent from an unfinished build', () async {
+      await expectLater(
+        repo(complete: false).shareCopies(recipeId: 'r1', userIds: ['cia']),
+        throwsUnavailable(),
+      );
+      verifyNever(() => functions.httpsCallable(any()));
     });
 
     test('accept gives the copy to open', () async {

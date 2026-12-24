@@ -256,9 +256,11 @@ abstract final class RecipeDetailSharedWidgets {
     required RecipeDetailActions actions,
     required VoidCallback onChanged,
     bool tabbed = true,
+    bool receivedCopy = false,
   }) {
     return [
-      if (recipe.invitation == null &&
+      if (!receivedCopy &&
+          recipe.invitation == null &&
           recipe.completenessScore < incompleteThreshold)
         buildCompletenessBanner(context, recipe),
       Selector<UserService, UserAllergenPreferences>(

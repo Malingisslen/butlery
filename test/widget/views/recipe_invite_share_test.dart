@@ -439,6 +439,92 @@ void main() {
       expect(h.recipes.sends, isEmpty);
     });
 
+    testWidgets('the receipt counts whom a copy reached', (tester) async {
+      when(
+        () => h.copies.shareRecipe(
+          recipe: any(named: 'recipe'),
+          friendUserIds: any(named: 'friendUserIds'),
+          groupIds: any(named: 'groupIds'),
+          message: any(named: 'message'),
+        ),
+      ).thenAnswer((_) async => true);
+      when(() => h.copies.copiesReached).thenReturn(4);
+      await open(tester);
+      await tapOn(tester, find.text(l10n.recipeShareModeCopy));
+      await tapOn(tester, find.text('Anna Lindqvist'));
+      await tapOn(tester, sendButton());
+
+      expect(find.text('Delat med 4 personer.'), findsOneWidget);
+    });
+
+    testWidgets('offline, no copy is sent and the sheet says so', (
+      tester,
+    ) async {
+      await open(tester);
+      h.offline.setOnline(false);
+      await tapOn(tester, find.text(l10n.recipeShareModeCopy));
+      await tapOn(tester, find.text('Anna Lindqvist'));
+      await tapOn(tester, sendButton());
+
+      expect(find.text(l10n.recipeInviteOffline), findsOneWidget);
+      verifyNever(
+        () => h.copies.shareRecipe(
+          recipe: any(named: 'recipe'),
+          friendUserIds: any(named: 'friendUserIds'),
+          groupIds: any(named: 'groupIds'),
+          message: any(named: 'message'),
+        ),
+      );
+    });
+
+    testWidgets('live sharing of a recipe is offered only while the gate is '
+        'off', (tester) async {
+      Future<void> show() async {
+        tall(tester);
+        await tester.pumpWidget(
+          createLocalizedTestApp(
+            child: SingleChildScrollView(
+              key: UniqueKey(),
+              child: UniversalShareDialog.recipe(
+                recipe: ShareHarness.ownRecipe(),
+                viewModel: h.copies,
+                availableFriends: [ShareHarness.person('anna', 'Anna')],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await show();
+      expect(find.text(l10n.shareMethod), findsNothing);
+      expect(find.text(l10n.recipeShareModeCopyHint), findsOneWidget);
+
+      h.on = false;
+      await show();
+      expect(find.text(l10n.shareMethod), findsOneWidget);
+      expect(find.text(l10n.recipeShareModeCopyHint), findsNothing);
+    });
+
+    testWidgets('a menu can still be shared live', (tester) async {
+      tall(tester);
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: SingleChildScrollView(
+            child: UniversalShareDialog.menu(
+              menu: {
+                'Måndag': [ShareHarness.ownRecipe()],
+              },
+              viewModel: h.copies,
+              availableFriends: [ShareHarness.person('anna', 'Anna')],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.shareMethod), findsOneWidget);
+    });
+
     testWidgets('a copy that fails stays open and says why', (tester) async {
       when(
         () => h.copies.shareRecipe(

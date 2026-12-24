@@ -525,6 +525,7 @@ class UnifiedRecipeService
   List<Recipe> _recipesGetter() => recipes;
 
   SocialRecipeOperations _buildSocialOperations() => SocialRecipeOperations(
+    serverTellsRecipients: () => _invitationsGate.isOn,
     getCurrentUserId: _userIdGetter,
     getCurrentUserDisplayName: _displayNameGetter,
     getRecipes: _recipesGetter,

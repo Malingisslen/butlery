@@ -81,6 +81,11 @@ function canonical(value: unknown): unknown {
   return value;
 }
 
+/** Equal for two readings of the same content, whenever it was saved. */
+export function contentKey(core: Data): string {
+  return JSON.stringify(canonical({ ...core, updatedAt: null }));
+}
+
 /**
  * Whether a write changes what an invited person reads. `updatedAt` alone does
  * not count: a cook mark or a rating moves it.
@@ -93,9 +98,7 @@ export function invitedContentChanged(
   // A new recipe has nobody invited yet, except one restored from the trash,
   // whose copies are marked `trashed`; that is one read to find out.
   if (!before || !after) return true;
-  const shape = (doc: Data): string =>
-    JSON.stringify(canonical({ ...buildInvitedCore(ownerId, doc), updatedAt: null }));
-  return shape(before) !== shape(after);
+  return contentKey(buildInvitedCore(ownerId, before)) !== contentKey(buildInvitedCore(ownerId, after));
 }
 
 /** What an invited person keeps for themselves on the copy. */

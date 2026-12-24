@@ -1,3 +1,5 @@
+import 'package:butlery/repositories/interfaces/invited_recipe_repository.dart';
+import 'package:butlery/services/unified/modules/social_recipe/recipe_copy_sender.dart';
 // test/unit/viewmodels/universal_share_dialog_viewmodel_test.dart
 
 import 'package:flutter_test/flutter_test.dart';
@@ -27,6 +29,8 @@ import '../../infrastructure/di/test_service_locator.dart';
 
 class MockSocialRecipeCoordinator extends Mock
     implements SocialRecipeCoordinator {}
+
+class _CopySender extends Mock implements RecipeCopySender {}
 
 class _Friends extends Mock implements UnifiedFriendsService {}
 
@@ -96,6 +100,73 @@ void main() {
       expect(viewModel.isSharing, isFalse);
       expect(viewModel.errorMessage, isNull);
       expect(viewModel.hasError, isFalse);
+    });
+  });
+
+  group('a recipe shared as a copy (BUT-2660)', () {
+    late _CopySender copies;
+    final recipe = RecipeFactory.build(id: 'r1');
+
+    setUp(() {
+      copies = _CopySender();
+      when(() => mockSocialRecipeCoordinator.copies).thenReturn(copies);
+    });
+
+    void answer((RecipeCopiesResult?, RecipeCopyFailure?) outcome) => when(
+      () => copies.send(
+        recipeId: any(named: 'recipeId'),
+        friendIds: any(named: 'friendIds'),
+        groupIds: any(named: 'groupIds'),
+        message: any(named: 'message'),
+      ),
+    ).thenAnswer((_) async => outcome);
+
+    test('friends and groups go in one call, and nothing is opened', () async {
+      answer((const RecipeCopiesResult(people: 1, groups: {'g1': 3}), null));
+
+      expect(
+        await viewModel.shareRecipe(
+          recipe: recipe,
+          friendUserIds: ['anna'],
+          groupIds: ['g1'],
+          message: 'Prova',
+        ),
+        isTrue,
+      );
+      expect(viewModel.copiesReached, 4);
+      verify(
+        () => copies.send(
+          recipeId: 'r1',
+          friendIds: ['anna'],
+          groupIds: ['g1'],
+          message: 'Prova',
+        ),
+      ).called(1);
+      verifyNever(
+        () => mockSocialRecipeCoordinator.shareRecipeWithFriends(
+          recipeId: any(named: 'recipeId'),
+          friendIds: any(named: 'friendIds'),
+          message: any(named: 'message'),
+          allowCollaboration: any(named: 'allowCollaboration'),
+        ),
+      );
+      verifyNever(
+        () => mockSocialRecipeCoordinator.shareRecipeWithGroups(
+          any(),
+          any(),
+          any(),
+        ),
+      );
+    });
+
+    test('a copy that reached nobody says so without a reason', () async {
+      answer((null, RecipeCopyFailure.nobody));
+      expect(
+        await viewModel.shareRecipe(recipe: recipe, friendUserIds: ['anna']),
+        isFalse,
+      );
+      expect(viewModel.errorMessage, AppLocale.current.recipeCopyNobody);
+      expect(viewModel.copiesReached, isNull);
     });
   });
 

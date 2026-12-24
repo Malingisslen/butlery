@@ -621,7 +621,9 @@ class SocialExportManager with SocialExportRedaction {
           'In shared shopping lists, the names of other members have also been '
           'removed — from the list itself and from each item, including who '
           'added, bought or last changed it. Your own name is kept so you can '
-          'recognise your entries.',
+          'recognise your entries. The ingredients and steps of a recipe sent '
+          'to you as a copy have been left out, because the recipe belongs to '
+          'whoever sent it; one you have saved is among your own recipes.',
       'provenance':
           'shared_shopping_lists_received holds lists a friend sent you a copy '
           'of. Lists you were made a member of are in the '

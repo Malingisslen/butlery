@@ -345,20 +345,26 @@ class _RecipeInviteShareSheetState extends State<RecipeInviteShareSheet> {
     final friends = _viewModel.pickedFriends.length;
     final groups = _viewModel.pickedGroups.length;
     final bars = CapturedSnackBars.capture(context);
-    final couldNot = context.l10n.shareCouldNotComplete;
+    final l10n = context.l10n;
     final shared = await _viewModel.shareCopy(_message.text);
-    if (!mounted) {
-      if (!shared) bars.show(_viewModel.copies.errorMessage ?? couldNot);
-      return;
-    }
-    final notice = _viewModel.copies.errorMessage;
+    final notice = _viewModel.copyWasOffline
+        ? l10n.recipeInviteOffline
+        : _viewModel.copies.errorMessage;
     if (!shared) {
-      setState(() => _failure = notice ?? context.l10n.shareCouldNotComplete);
+      final words = notice ?? l10n.shareCouldNotComplete;
+      if (mounted) {
+        setState(() => _failure = words);
+      } else {
+        bars.show(words);
+      }
       return;
     }
+    if (!mounted) return;
+    final reached = _viewModel.copies.copiesReached;
     Navigator.of(context).pop<_Said>((
       message:
           notice ??
+          (reached == null ? null : l10n.shareSuccessMessage(reached)) ??
           ShareDialogHelpers.getSuccessMessage(
             context,
             friendCount: friends,

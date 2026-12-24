@@ -26812,6 +26812,12 @@ abstract class AppLocalizations {
   /// **'Finns inte i receptet'**
   String get recipeSuggestionNotThere;
 
+  /// Before the headings over ingredients and steps in the saved copy of a reported recipe suggestion.
+  ///
+  /// In sv, this message translates to:
+  /// **'Rubriker'**
+  String get moderatorEvidenceHeadings;
+
   /// Before the tags a reported recipe suggestion wanted to add.
   ///
   /// In sv, this message translates to:
@@ -39304,6 +39310,18 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Alla i gruppen får receptet, även de du inte är vän med, utom tonåringar du inte är vän med. Ett meddelande når bara dina vänner.'**
   String get recipeShareGroupNoteCopy;
+
+  /// A recipe copy was sent but reached nobody (BUT-2660). Must not hint at why: a skipped teenager or a block stays invisible.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kopian gick inte fram till någon.'**
+  String get recipeCopyNobody;
+
+  /// After Spara on a recipe copy somebody sent (BUT-2660).
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet är sparat bland dina egna.'**
+  String get recipeReceivedCopySaved;
 
   /// No description provided for @recipeShareCopyAction.
   ///

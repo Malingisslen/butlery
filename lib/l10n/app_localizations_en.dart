@@ -17551,6 +17551,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeSuggestionNotThere => 'Not in the recipe';
 
   @override
+  String get moderatorEvidenceHeadings => 'Headings';
+
+  @override
   String get moderatorEvidenceTagsAdded => 'Suggested tags';
 
   @override
@@ -26157,6 +26160,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get recipeShareGroupNoteCopy =>
       'Everyone in the group gets the recipe, also those you are not friends with, except teenagers you are not friends with. A message only reaches your friends.';
+
+  @override
+  String get recipeCopyNobody => 'The copy did not reach anyone.';
+
+  @override
+  String get recipeReceivedCopySaved => 'The recipe is saved among your own.';
 
   @override
   String get recipeShareCopyAction => 'Share copy';

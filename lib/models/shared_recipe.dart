@@ -1,3 +1,5 @@
+import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/models/recipe/recipe_origin.dart';
 import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe/meal_types.dart';
 import 'package:clock/clock.dart';
@@ -37,6 +39,11 @@ class SharedRecipe extends BaseSharedContentModel<Recipe>
   /// New shares only store denormalized fields; full recipe fetched on-demand.
   final Recipe? _recipeSnapshot;
 
+  /// The whole recipe as it was when a copy of it was sent to the reader
+  /// (BUT-2660), or null when this row gives access to the recipe itself.
+  /// Later changes to the original never reach it.
+  final Recipe? sentCopy;
+
   final ShareScope scope;
   final bool allowImport;
   final bool allowCollaboration;
@@ -63,6 +70,7 @@ class SharedRecipe extends BaseSharedContentModel<Recipe>
     this.recipeDescription,
     // Deprecated: full snapshot (backward compatibility)
     Recipe? recipeSnapshot,
+    this.sentCopy,
     this.scope = ShareScope.individual,
     this.allowImport = true,
     this.allowCollaboration = false,
@@ -131,7 +139,8 @@ class SharedRecipe extends BaseSharedContentModel<Recipe>
   @override
   Recipe get contentSnapshot {
     // Return snapshot if available, otherwise create minimal recipe from metadata
-    return _recipeSnapshot ??
+    return sentCopy ??
+        _recipeSnapshot ??
         Recipe(
           core: RecipeCore(
             id: originalRecipeId,
@@ -196,6 +205,7 @@ class SharedRecipe extends BaseSharedContentModel<Recipe>
       recipeTimeMinutes: recipeTimeMinutes,
       recipeDescription: recipeDescription,
       recipeSnapshot: _recipeSnapshot,
+      sentCopy: sentCopy,
       scope: scope,
       allowImport: allowImport,
       allowCollaboration: allowCollaboration ?? this.allowCollaboration,
@@ -435,9 +445,16 @@ class SharedRecipe extends BaseSharedContentModel<Recipe>
         );
       }
 
+      final copySenderId = utils.SerializationUtils.safeString(
+        data,
+        copySenderIdKey,
+      );
+
       return SharedRecipe(
         id: id,
-        sharedByUserId: commonFields['sharedByUserId'] as String,
+        sharedByUserId: copySenderId.isNotEmpty
+            ? copySenderId
+            : commonFields['sharedByUserId'] as String,
         sharedByDisplayName: commonFields['sharedByDisplayName'] as String,
         sharedAt: commonFields['sharedAt'] as DateTime,
         shareMessage: commonFields['shareMessage'] as String?,
@@ -456,6 +473,7 @@ class SharedRecipe extends BaseSharedContentModel<Recipe>
         recipeDescription: recipeDescription,
         // V1 backward compatibility: full snapshot
         recipeSnapshot: recipe,
+        sentCopy: _sentCopyFrom(copySenderId, data),
         scope: utils.SerializationUtils.safeEnum(
           data,
           'scope',
@@ -481,6 +499,34 @@ class SharedRecipe extends BaseSharedContentModel<Recipe>
       );
     } catch (e) {
       rethrow;
+    }
+  }
+
+  /// Written by the server only (`share-recipe-copies.ts`): a sent copy has no
+  /// `sharedByUserId`, so its sender cannot list whom it reached.
+  static const String copySenderIdKey = 'copySenderId';
+
+  static Recipe? _sentCopyFrom(String senderId, Map<String, dynamic> data) {
+    final core = data['recipeCopy'];
+    final recipeId = utils.SerializationUtils.safeString(
+      data,
+      'originalRecipeId',
+    );
+    if (senderId.isEmpty || recipeId.isEmpty || core is! Map) return null;
+    try {
+      return Recipe(
+        // Whose recipe it is decides whose word its corrections are
+        // (BUT-2607), so the sender is taken from the row.
+        core: RecipeCore.fromMap(recipeId, {
+          ...Map<String, dynamic>.from(core),
+          'createdBy': senderId,
+        })..origin = RecipeOrigin.copyFrom(senderId),
+        type: RecipeType.shared,
+      );
+    } catch (e, stackTrace) {
+      // One copy that cannot be read must not take the others with it.
+      AppLogger.error('Unreadable sent copy', e, 'SharedRecipe', stackTrace);
+      return null;
     }
   }
 

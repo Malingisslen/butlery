@@ -59,6 +59,7 @@ class SocialRecipeOperations {
     void Function(String)? onShareError,
     Future<void> Function(String recipeId, List<String> userIds)?
     removeRecipientsFromOwnShares,
+    bool Function()? serverTellsRecipients,
   }) : _getCurrentUserId = getCurrentUserId,
        _getRecipes = getRecipes,
        _ratingsRepository = ratingsRepository,
@@ -74,6 +75,7 @@ class SocialRecipeOperations {
       activityFeedService: activityFeedService,
       blockedUserFilter: blockedUserFilter,
       onShareError: onShareError,
+      serverTellsRecipients: serverTellsRecipients,
     );
     _memberManager = RecipeMemberManager(
       getCurrentUserId: getCurrentUserId,

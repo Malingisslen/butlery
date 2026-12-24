@@ -514,6 +514,8 @@ async function suggestions(): Promise<void> {
   const listed = {
     recipe: { core: {
       ...recipe.core,
+      structuredIngredients: [{ name: "ägg", section: "Elak deg" }, { name: "salt", section: "Elak deg" }, 3],
+      instructionSections: ["", "Elak rubrik"],
       sourceUrl: "https://elak.example",
       imageUrls: [link(`users/${OWNER}/recipes/suggestion_a.jpg`)],
     } },
@@ -542,11 +544,13 @@ async function suggestions(): Promise<void> {
       JSON.stringify(kept.listed.text.tagsAdded) === JSON.stringify(["elak tagg"]) &&
       JSON.stringify(kept.listed.text.tagsRemoved) === JSON.stringify(["fredag"]) &&
       kept.listed.suggestedPhoto === true, JSON.stringify(kept.listed));
+  check("the headings over rows and steps are kept",
+    JSON.stringify(kept.listed?.text.headings) === JSON.stringify(["Elak deg", "Elak rubrik"]));
   check("no link to the photo is kept",
     !JSON.stringify(kept.listed).includes("firebasestorage"));
   check("a source and a photo the suggestion does not change are left out",
     kept.unlisted?.outcome === "captured" &&
-      JSON.stringify(Object.keys(kept.unlisted.text).sort()) === JSON.stringify(["ingredients", "title"]) &&
+      JSON.stringify(Object.keys(kept.unlisted.text).sort()) === JSON.stringify(["headings", "ingredients", "title"]) &&
       kept.unlisted.suggestedPhoto === false, JSON.stringify(kept.unlisted));
   check("only a suggestion file of the suggester's own counts as a photo",
     kept.foreign?.outcome === "captured" && kept.foreign.suggestedPhoto === false);
@@ -562,7 +566,39 @@ async function suggestions(): Promise<void> {
   check("a suggestion without a recipe records missing", (await captureReportEvidence(db, bad, NOW)) === "missing");
 }
 
+/** A copy sent to the reporter, who cannot read the recipe itself. */
+async function sentCopies(): Promise<void> {
+  const id = `copied${RUN}`;
+  const copy = (title: string, day: number, extra: DocumentData = {}) => ({
+    copySenderId: OWNER, sharedToUserIds: [REPORTER], originalRecipeId: id,
+    sharedAt: Timestamp.fromMillis(day * 86400000), recipeCopy: { title, ingredients: ["2 ägg"] }, ...extra,
+  });
+  const rows = db.collection("shared_content");
+  await Promise.all([
+    db.doc(`users/${OWNER}/recipes/${id}`).set({ core: { title: "Ägarens nya titel" } }),
+    rows.doc(`a${id}`).set(copy("Äldre kopia", 1)),
+    rows.doc(`b${id}`).set(copy("Skickad titel", 2)),
+    rows.doc(`c${id}`).set(copy("Till någon annan", 3, { sharedToUserIds: ["someone"] })),
+  ]);
+  const seen = await report("recipe", id);
+  check("a sent copy is captured as it was sent, not the recipe as it is now",
+    (await captureReportEvidence(db, seen, NOW)) === "captured" &&
+      JSON.stringify((await evidence(seen))?.text) ===
+        JSON.stringify({ title: "Skickad titel", ingredients: ["2 ägg"] }));
+  await rows.doc(`b${id}`).update({ sharedToUserIds: [], blockHeldUserIds: [REPORTER] });
+  const afterBlock = await report("recipe", id);
+  check("a copy held by a block is still captured, and still the newest",
+    (await captureReportEvidence(db, afterBlock, NOW)) === "captured" &&
+      JSON.stringify((await evidence(afterBlock))?.text) ===
+        JSON.stringify({ title: "Skickad titel", ingredients: ["2 ägg"] }));
+  await Promise.all([rows.doc(`a${id}`).delete(), rows.doc(`b${id}`).delete()]);
+  const without = await report("recipe", id);
+  check("without a copy the recipe is not visible to the reporter",
+    (await captureReportEvidence(db, without, NOW)) === "not_visible_to_reporter");
+}
+
 async function main(): Promise<void> {
+  await sentCopies();
   await recipes();
   await suggestions();
   await messages();

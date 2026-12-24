@@ -119,6 +119,7 @@ class ReportEvidence {
     'bio',
     'ingredients',
     'instructions',
+    'headings',
     'sourceUrl',
     'tagsAdded',
     'tagsRemoved',

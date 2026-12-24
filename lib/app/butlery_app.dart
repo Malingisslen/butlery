@@ -54,11 +54,14 @@ import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/auth/email_verification_refresh.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/theme_service.dart';
+import 'package:butlery/services/unified/modules/social_recipe/opened_copy.dart';
+import 'package:butlery/services/unified/modules/social_recipe/social_recipe_coordinator.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_theme.dart';
+import 'package:butlery/views/mina_recept/invited_recipe_actions.dart';
 import 'package:butlery/widgets/common/feedback_fab.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_expansion_chevron.dart';
@@ -792,6 +795,13 @@ class _ButleryAppState extends State<ButleryApp> with WidgetsBindingObserver {
         library: ServiceLocator.tryGet<UnifiedRecipeService>(),
         read: (id) => ServiceLocator.get<RecipeRepository>().read(id),
       ),
+      fetchSentCopy: (id) async => recipeInvitationsOn()
+          ? OpenedCopy.byShareId(
+              id,
+              coordinator: ServiceLocator.get<SocialRecipeCoordinator>(),
+              ownRecipe: ServiceLocator.get<RecipeRepository>().read,
+            )
+          : null,
       fetchShareRequest: (recipeId) => findTappedShareRequest(
         recipeId,
         pendingFor: (id) async {
