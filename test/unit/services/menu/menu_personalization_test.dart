@@ -119,15 +119,15 @@ void main() {
         ];
         for (final r in recipes) {
           // Default (no context) and explicit empty context are identical, and
-          // both equal the raw recency baseline (never-cooked, no season = 90).
+          // both equal the raw recency baseline (no cook date, no season = 45).
           expect(
             MenuService.debugRecipeWeight(r, seasonTag: 'no_season'),
             equals(_weight(r, context: MenuScoringContext.empty)),
           );
           expect(
             _weight(r, context: MenuScoringContext.empty),
-            equals(90.0),
-            reason: 'never-cooked, no season, unrated → recency weight 90',
+            equals(45.0),
+            reason: 'no cook date, no season, unrated → recency weight 45',
           );
         }
       });

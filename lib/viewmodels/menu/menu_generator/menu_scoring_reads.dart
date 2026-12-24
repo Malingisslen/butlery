@@ -28,6 +28,9 @@ abstract final class MenuScoringReads {
     List<Recipe> pool,
     Future<Set<String>> disliked, {
     bool pantryFocus = false,
+    Set<String> eatenIds = const {},
+    int freshInWeek = 0,
+    int freshInMenu = 0,
   }) async {
     // The pantry, pooled and dislike reads are independent I/O — all are
     // started before any is awaited, so generation waits for the slowest,
@@ -39,6 +42,9 @@ abstract final class MenuScoringReads {
       pooledStatsByRecipeId: await pooledFuture,
       dislikedRecipeIds: await disliked,
       pantryFocus: pantryFocus,
+      eatenIds: eatenIds,
+      freshInWeek: freshInWeek,
+      freshInMenu: freshInMenu,
     );
   }
 

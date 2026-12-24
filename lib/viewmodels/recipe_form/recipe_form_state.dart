@@ -1149,6 +1149,8 @@ class RecipeFormState extends ChangeNotifier {
         lastRatedAt: storedCore?.lastRatedAt,
         familyAverage: storedCore?.familyAverage,
         familyRatingCount: storedCore?.familyRatingCount,
+        familyLowest: storedCore?.familyLowest,
+        ownLatestStars: storedCore?.ownLatestStars,
         origin: storedCore != null
             ? storedCore.origin
             : RecipeOrigin.copyFrom(_copiedFromUserId),

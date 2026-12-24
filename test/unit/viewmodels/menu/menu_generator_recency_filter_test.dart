@@ -1,8 +1,7 @@
-/// Re-shuffle and swap follow the same prefilter and recency rules as the
+/// Re-shuffle and swap follow the same recency rules as the
 /// generation that produced the menu.
 library;
 
-import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:butlery/core/di/di_container.dart';
@@ -40,8 +39,6 @@ Recipe _recipe(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-
-  final fixedNow = DateTime(2026, 4, 7, 9);
 
   late MockMenuService menuService;
   late MockUnifiedRecipeService recipeService;
@@ -100,103 +97,28 @@ void main() {
     });
   }
 
-  group('re-shuffle uses the generation keyword prefilter', () {
-    test('"favoriter" prompt keeps the re-roll pool to favourites', () async {
-      planUses(const []);
-      recipeService.setRecipeState(
-        recipes: [
-          _recipe('f1', favorite: true),
-          _recipe('f2', favorite: true),
-          _recipe('f3', favorite: true),
-          _recipe('plain1'),
-          _recipe('plain2'),
-        ],
-        isInitialized: true,
-      );
+  test('"favoriter" leaves the re-roll pool whole: the draw puts favourites '
+      'first itself, so a thin week is still filled', () async {
+    planUses(const []);
+    recipeService.setRecipeState(
+      recipes: [
+        _recipe('f1', favorite: true),
+        _recipe('f2', favorite: true),
+        _recipe('f3', favorite: true),
+        _recipe('plain'),
+      ],
+      isInitialized: true,
+    );
 
-      await generator.regenerateMenuSection(
-        'Middag',
-        {
-          'Middag': [_recipe('x')],
-        },
-        originalPrompt: 'tre middagar från favoriter',
-      );
+    await generator.regenerateMenuSection(
+      'Middag',
+      {
+        'Middag': [_recipe('x')],
+      },
+      originalPrompt: 'tre middagar från favoriter',
+    );
 
-      expect(
-        menuService.lastGenerateRecipes!.map((r) => r.id).toSet(),
-        {'f1', 'f2', 'f3'},
-      );
-    });
-
-    test('"senaste" prompt keeps recently cooked recipes', () async {
-      planUses(const []);
-      final cooked = fixedNow.subtract(const Duration(days: 5));
-      recipeService.setRecipeState(
-        recipes: [
-          _recipe('c1', lastCookedAt: cooked),
-          _recipe('c2', lastCookedAt: cooked),
-          _recipe('c3', lastCookedAt: cooked),
-          _recipe('old'),
-        ],
-        isInitialized: true,
-      );
-
-      await withClock(Clock.fixed(fixedNow), () async {
-        await generator.regenerateMenuSection(
-          'Middag',
-          {
-            'Middag': [_recipe('x')],
-          },
-          originalPrompt: 'tre middagar med senaste recept',
-        );
-      });
-
-      expect(
-        menuService.lastGenerateRecipes!.map((r) => r.id).toSet(),
-        {'c1', 'c2', 'c3'},
-      );
-    });
-
-    test('too small a filtered pool falls back to the full pool', () async {
-      planUses(const []);
-      recipeService.setRecipeState(
-        recipes: [_recipe('f1', favorite: true), _recipe('p1'), _recipe('p2')],
-        isInitialized: true,
-      );
-
-      await generator.regenerateMenuSection(
-        'Middag',
-        {
-          'Middag': [_recipe('x')],
-        },
-        originalPrompt: 'tre middagar från favoriter',
-      );
-
-      expect(menuService.lastGenerateRecipes, hasLength(3));
-    });
-
-    test('a prompt without keywords leaves the pool alone', () async {
-      planUses(const []);
-      recipeService.setRecipeState(
-        recipes: [
-          _recipe('f1', favorite: true),
-          _recipe('p1'),
-          _recipe('p2'),
-          _recipe('p3'),
-        ],
-        isInitialized: true,
-      );
-
-      await generator.regenerateMenuSection(
-        'Middag',
-        {
-          'Middag': [_recipe('x')],
-        },
-        originalPrompt: 'tre middagar',
-      );
-
-      expect(menuService.lastGenerateRecipes, hasLength(4));
-    });
+    expect(menuService.lastGenerateRecipes, hasLength(4));
   });
 
   group('swap avoids recently used recipes', () {

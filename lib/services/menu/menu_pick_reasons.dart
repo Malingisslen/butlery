@@ -1,11 +1,20 @@
 import 'package:butlery/core/utils/season_utils.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/menu/novelty_wish.dart';
+import 'package:butlery/services/menu/dish_familiarity.dart';
 import 'package:butlery/services/menu/menu_scoring.dart';
 
 /// Why a dish was among the week's suggestions, as far as the picker's own
 /// signals can prove it (BUT-2523). A reason is only listed when the signal
 /// that tilted the draw is present for that dish, so absence means "chance".
-enum MenuPickReason { notRecent, seasonal, familyFavourite, pantry }
+enum MenuPickReason {
+  safeCard,
+  brandNew,
+  notRecent,
+  seasonal,
+  familyFavourite,
+  pantry,
+}
 
 /// What the last generation knew, kept so the screen can explain a dish
 /// without reading anything again.
@@ -15,6 +24,7 @@ class MenuPickSignals {
     required this.recentKnown,
     required this.context,
     required this.seasonTag,
+    this.novelty = NoveltyWish.none,
   });
 
   final Set<String> recentIds;
@@ -25,15 +35,20 @@ class MenuPickSignals {
   final MenuScoringContext context;
   final String seasonTag;
 
+  /// What the wish said about cooked and uncooked dishes.
+  final NoveltyWish novelty;
+
   static MenuPickSignals now({
     required Set<String> recentIds,
     required bool recentKnown,
     required MenuScoringContext context,
+    NoveltyWish novelty = NoveltyWish.none,
   }) => MenuPickSignals(
     recentIds: recentIds,
     recentKnown: recentKnown,
     context: context,
     seasonTag: SeasonUtils.currentSeasonTag(),
+    novelty: novelty,
   );
 }
 
@@ -49,7 +64,19 @@ abstract final class MenuPickReasons {
     Recipe recipe,
     MenuPickSignals signals,
   ) {
-    final reasons = <MenuPickReason>[];
+    final reasons = <MenuPickReason>[
+      ...switch (DishFamiliarities.of(
+        recipe,
+        eatenIds: signals.context.eatenIds,
+      )) {
+        DishFamiliarity.safe => const [MenuPickReason.safeCard],
+        // Unread weeks may hold the dish, so "new" is not known.
+        DishFamiliarity.fresh when signals.recentKnown => const [
+          MenuPickReason.brandNew,
+        ],
+        _ => const <MenuPickReason>[],
+      },
+    ];
     if (signals.recentKnown && !signals.recentIds.contains(recipe.id)) {
       reasons.add(MenuPickReason.notRecent);
     }

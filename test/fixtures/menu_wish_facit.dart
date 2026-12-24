@@ -7,6 +7,8 @@
 /// serve yet is marked [WishCase.cant] and must be answered "kan inte ännu".
 library;
 
+import 'package:butlery/models/menu/novelty_wish.dart';
+
 class WishCase {
   const WishCase(
     this.text, {
@@ -22,9 +24,13 @@ class WishCase {
     this.off = const {},
     this.ask,
     this.cant = false,
+    this.novelty,
   });
 
   final String text;
+
+  /// What the wish says about cooked and uncooked dishes, null for nothing.
+  final NoveltyWish? novelty;
 
   /// Dish count per meal type; null leaves the count unchecked.
   final Map<String, int>? c;
@@ -426,10 +432,32 @@ const wishFacit = <WishCase>[
     t: 20,
   ),
 
+  // ---- cooked and uncooked dishes (BUT-2537) ----
+  WishCase('favoriter', novelty: NoveltyWish(favourites: true)),
+  WishCase('något nytt', novelty: NoveltyWish(minFresh: 1)),
+  WishCase(
+    '5 middagar säkra kort',
+    c: {'middag': 5},
+    novelty: NoveltyWish(safeOnly: true),
+  ),
+  WishCase(
+    '5 säkra kort utan nötter',
+    c: {'middag': 5},
+    avoid: {'nötter'},
+    novelty: NoveltyWish(safeOnly: true),
+  ),
+  WishCase(
+    'säkra kort men en ny rätt',
+    novelty: NoveltyWish(safeOnly: true, minFresh: 1, maxFresh: 1),
+  ),
+  WishCase(
+    '5 middagar, högst en ny',
+    c: {'middag': 5},
+    novelty: NoveltyWish(maxFresh: 1),
+  ),
+
   // ---- the app cannot do these yet ----
-  WishCase('favoriter', cant: true),
   WishCase('husmanskost', cant: true),
-  WishCase('något nytt', cant: true),
   WishCase('recept jag inte lagat på länge', cant: true),
   WishCase('mormor kommer på söndag', cant: true),
   WishCase('som förra veckan men utan fisk', avoid: {'fisk'}, cant: true),

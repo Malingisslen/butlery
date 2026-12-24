@@ -389,8 +389,11 @@ const searchQualities = <SearchMeaning>[
     uncooked: true,
   ),
   SearchMeaning(
+    'beprövade|beprövat|beprövad|säkra kort|säkert kort|gamla vanliga',
+    safeCard: true,
+  ),
+  SearchMeaning(
     'flest gånger|oftast|mest lagade|lagat mest|gjort mest|lagar mest|lagar jämt|gjort flest gånger|lagat förut|lagat innan|lagat ofta|lagar ofta|brukar laga|vi brukar|'
-    'beprövade|beprövat|beprövad|säkra kort|säkert kort|gamla vanliga|'
     'lagat många gånger|laga igen',
     minCooked: 5,
     favorite: true,

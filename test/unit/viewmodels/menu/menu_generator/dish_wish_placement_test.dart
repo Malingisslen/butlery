@@ -478,6 +478,40 @@ void main() {
       },
     );
   });
+
+  test(
+    'a wished dish nobody has cooked takes a new dish\'s place, a cooked one '
+    'the last (BUT-2537)',
+    () async {
+      Recipe cooked(String id) {
+        final base = _recipe(id);
+        return Recipe(
+          core: base.core.copyWith(lastCookedAt: DateTime(2026, 11)),
+          type: base.type,
+        );
+      }
+
+      final drawn = {
+        'middag': [cooked('c1'), _recipe('new'), cooked('c2'), cooked('c3')],
+      };
+      stored([_wish('w1')]);
+      readable['w1'] = _recipe('w1');
+      expect(_ids((await place(drawn)).menu['middag']), [
+        'w1',
+        'c1',
+        'c2',
+        'c3',
+      ]);
+
+      readable['w1'] = cooked('w1');
+      expect(_ids((await place(drawn)).menu['middag']), [
+        'w1',
+        'c1',
+        'new',
+        'c2',
+      ]);
+    },
+  );
 }
 
 class _NoIndex extends Fake implements HouseholdRecipeIndexRepository {}

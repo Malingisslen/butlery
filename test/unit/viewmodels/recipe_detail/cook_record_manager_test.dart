@@ -47,6 +47,7 @@ void main() {
         any(),
         attendeeMemberIds: any(named: 'attendeeMemberIds'),
         previousLastCookedAt: any(named: 'previousLastCookedAt'),
+        ownsRecipe: any(named: 'ownsRecipe'),
       ),
     ).thenAnswer((_) => answer());
   }
@@ -302,6 +303,23 @@ void main() {
         : verify(
             () => feed.retractCooked(shown.id, cookedAt: shownAt!),
           ).called(times);
+
+    test('a cook of another household member\'s recipe makes no row, and only '
+        'the event is asked for', () async {
+      markAnswers(() async => tokenFor(shown));
+
+      final after = await manager.markAsCooked(() => shown, ownsRecipe: false);
+
+      expect(after, isNotNull);
+      verifyShown(0);
+      verify(
+        () => service.markAsCooked(
+          shown.id,
+          previousLastCookedAt: shown.lastCookedAt,
+          ownsRecipe: false,
+        ),
+      ).called(1);
+    });
 
     test('a recorded cook is shown once, and Ångra takes back that row', () {
       fakeAsync((async) {

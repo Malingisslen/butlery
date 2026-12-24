@@ -235,6 +235,15 @@ class Phase1AllergenCalculator {
     };
   }
 
+  /// Mixed foods that every maker, and every kitchen, makes their own way:
+  /// "räkröra" is prawns to the registry and mayonnaise to most.
+  static final _readyDish = RegExp(
+    r'(?:soppa|pat[eé]|patté|pastej|pastejer|terrin|rillette|gubbröra|räkost|'
+    r'coleslaw|gazpacho|borsjtj|fiskbakelse|rödbetssallad|sillsallad|'
+    r'caesarsallad|'
+    r'nubbesallad|potatissallad färdig)$',
+  );
+
   /// Ready-made foods whose registry row names the usual recipe while brands
   /// add or leave out these.
   static Set<String> _brandDecides(IngredientData row) {
@@ -248,6 +257,14 @@ class Phase1AllergenCalculator {
         name.startsWith('quorn');
     final isDressing = name.contains('dressing') || name == 'vinaigrette';
     return {
+      if (_readyDish.hasMatch(name)) ...{
+        'contains-gluten',
+        'soy',
+        'egg',
+        'mustard',
+        'celery',
+        ...milk,
+      },
       if (id == 'miso' || id.startsWith('miso-paste')) 'contains-gluten',
       if (name.startsWith('falafel')) ...{'contains-gluten', 'sesame', 'soy'},
       if (isMeatless) ...{'contains-gluten', 'soy', 'egg', ...milk},

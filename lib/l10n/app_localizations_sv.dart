@@ -22958,6 +22958,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get menuQuickFastTitle => 'Snabb vecka';
 
   @override
+  String get menuQuickSafeTitle => 'Säkra kort';
+
+  @override
   String get menuQuickPantryTitle => 'Använd det jag har hemma';
 
   @override
@@ -22965,6 +22968,27 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get menuWhyAction => 'Varför?';
+
+  @override
+  String get menuWhyReasonSafeCard => 'Säkert kort';
+
+  @override
+  String get menuWhyReasonBrandNew => 'Ny, inte lagad förut';
+
+  @override
+  String menuTallySafeCards(int met, int of) {
+    String _temp0 = intl.Intl.pluralLogic(
+      of,
+      locale: localeName,
+      other: '$met av $of är säkra kort.',
+      one: 'Rätten är inget säkert kort än.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuTallySafeCardsHint =>
+      'Fler rätter blir säkra kort när ni har lagat dem.';
 
   @override
   String get menuWhyReasonNotRecent => 'Inte på menyn de senaste två veckorna';

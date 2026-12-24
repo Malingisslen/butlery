@@ -50,23 +50,34 @@ class CookDetails {
 /// "Hur blev det?" after a cook: the one sheet for ratings, note and photo.
 ///
 /// [diners] holds one star row per person who ate; without it a single rating
-/// row asks for the holder's own. Returns null when skipped or dismissed.
+/// row asks for the holder's own. With [photoOnlyMe] a photo is kept to the
+/// cook without asking. Returns null when skipped or dismissed.
 Future<CookDetails?> showCookDetailsSheet(
   BuildContext context, {
   required Recipe recipe,
   FamilyRatingEntryViewModel? diners,
+  bool photoOnlyMe = false,
 }) {
   return showButlerySheet<CookDetails>(
     context: context,
-    builder: (_) => _CookDetailsSheet(recipe: recipe, diners: diners),
+    builder: (_) => _CookDetailsSheet(
+      recipe: recipe,
+      diners: diners,
+      photoOnlyMe: photoOnlyMe,
+    ),
   );
 }
 
 class _CookDetailsSheet extends StatefulWidget {
-  const _CookDetailsSheet({required this.recipe, required this.diners});
+  const _CookDetailsSheet({
+    required this.recipe,
+    required this.diners,
+    required this.photoOnlyMe,
+  });
 
   final Recipe recipe;
   final FamilyRatingEntryViewModel? diners;
+  final bool photoOnlyMe;
 
   @override
   State<_CookDetailsSheet> createState() => _CookDetailsSheetState();
@@ -88,6 +99,14 @@ class _CookDetailsSheetState extends State<_CookDetailsSheet> {
   Future<void> _pickPhoto() async {
     final source = await ImagePickerDialogs.showImageSourceDialog(context);
     if (source == null || !mounted) return;
+    if (widget.photoOnlyMe) {
+      setState(() {
+        _photoSource = source;
+        _visibility = CookSnapVisibility.onlyMe;
+        _visibilityText = context.l10n.cookSnapVisibilityChoiceOnlyMe;
+      });
+      return;
+    }
     final choice = await askCookSnapVisibility(context, widget.recipe);
     if (choice == null || !mounted) return;
     final message = cookSnapAudienceMessage(context, choice.audience);

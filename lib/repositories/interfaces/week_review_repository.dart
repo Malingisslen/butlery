@@ -139,7 +139,9 @@ abstract class WeekReviewRepository {
 
   /// One batch: `review` {server time, [auto]} and a new revision on the
   /// week, every take on the pantry [pantryHouseholdId] belongs to (the
-  /// person's own when null), and [cooks]. Waits for the server at most two
+  /// person's own when null), [cooks], and a cooked mark on each of the
+  /// household week's entries in [marks], which is how a dish another member
+  /// owns is counted on their recipe (BUT-2537). Waits for the server at most two
   /// seconds; a refusal after that goes to [onLateRefusal]. A refusal while
   /// waiting is thrown.
   Future<void> settle({
@@ -149,12 +151,14 @@ abstract class WeekReviewRepository {
     required String? pantryHouseholdId,
     required List<WeekReviewPantryTake> takes,
     required List<WeekReviewCook> cooks,
+    List<String> marks = const [],
     required void Function(Object error) onLateRefusal,
   });
 
   /// One batch: `review.undone` and a new revision on the week, every take
   /// put back (a row that is gone is made again), [eventIds] deleted and
-  /// [unbumps] lowered. A copy that is gone has no count to lower.
+  /// [unbumps] lowered, and the cooked marks in [marks] taken off. The owner's
+  /// recipe keeps what a mark gave it. A copy that is gone has no count to lower.
   Future<void> undo({
     required String userId,
     required WeekReviewTarget week,
@@ -162,6 +166,7 @@ abstract class WeekReviewRepository {
     required List<WeekReviewPantryTake> takes,
     required List<String> eventIds,
     required List<WeekReviewUnbump> unbumps,
+    List<String> marks = const [],
   });
 
   /// Hushållet del 8, card P4: marks [entryId] cooked on the household week

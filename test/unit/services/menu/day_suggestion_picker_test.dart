@@ -182,4 +182,16 @@ void main() {
   test('an empty pool gives no cards', () {
     expect(pickFor(const [], 1), isEmpty);
   });
+
+  test('a dish never cooked comes after the ones not cooked in months '
+      '(BUT-2537)', () {
+    final pool = [
+      _r('never'),
+      _r('old1', cooked: _now.subtract(const Duration(days: 100))),
+      _r('old2', cooked: _now.subtract(const Duration(days: 100))),
+    ];
+    for (var seed = 0; seed < 30; seed++) {
+      expect(_ids(pickFor(pool, seed)).last, 'never', reason: '$seed');
+    }
+  });
 }

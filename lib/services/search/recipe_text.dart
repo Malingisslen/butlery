@@ -1,5 +1,6 @@
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
+import 'package:butlery/services/menu/dish_familiarity.dart';
 import 'package:butlery/services/search/recipe_search_matcher.dart';
 import 'package:butlery/services/search/search_terms.dart';
 import 'package:butlery/services/search/search_meaning.dart';
@@ -182,7 +183,12 @@ class RecipeText {
       if (recipe.cookCount >= least) return true;
     }
     if (meaning.favorite && recipe.isFavorite) return true;
-    if (meaning.uncooked) return recipe.cookCount == 0;
+    if (meaning.safeCard) {
+      return DishFamiliarities.of(recipe) == DishFamiliarity.safe;
+    }
+    if (meaning.uncooked) {
+      return DishFamiliarities.of(recipe) == DishFamiliarity.fresh;
+    }
     if (meaning.meals.contains(recipe.mealType)) return true;
     if (meaning.tags.isNotEmpty &&
         RecipeSearchMatcher.effectiveTags(recipe).any(meaning.tags.contains)) {

@@ -19091,9 +19091,25 @@
     "description": "Button under the calendar week that saves the week as a template"
   },
   "menuQuickFastTitle": "Snabb vecka",
+  "menuQuickSafeTitle": "Säkra kort",
   "menuQuickPantryTitle": "Använd det jag har hemma",
   "a11yMenuWhyToggle": "Visa varför rätten föreslogs",
   "menuWhyAction": "Varför?",
+  "menuWhyReasonSafeCard": "Säkert kort",
+  "menuWhyReasonBrandNew": "Ny, inte lagad förut",
+  "menuTallySafeCards": "{of, plural, =1{Rätten är inget säkert kort än.} other{{met} av {of} är säkra kort.}}",
+  "@menuTallySafeCards": {
+    "description": "BUT-2537: how many of the suggested dishes are safe cards, when the wish asked for more.",
+    "placeholders": {
+      "met": {
+        "type": "int"
+      },
+      "of": {
+        "type": "int"
+      }
+    }
+  },
+  "menuTallySafeCardsHint": "Fler rätter blir säkra kort när ni har lagat dem.",
   "menuWhyReasonNotRecent": "Inte på menyn de senaste två veckorna",
   "menuWhyReasonSeasonal": "Passar säsongen",
   "menuWhyReasonFamilyFavourite": "Högt betyg i hushållet",

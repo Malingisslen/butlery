@@ -41,7 +41,7 @@ const _readers = <String, (int, String)>{
     1,
     'the owner uses a suggestion on it',
   ),
-  'lib/viewmodels/menu/menu_generator.dart': (
+  'lib/viewmodels/menu/menu_generator/menu_pool_reader.dart': (
     1,
     'the read without a week; OwnWeekLibrary adds the invited ones',
   ),
@@ -103,8 +103,8 @@ const _readers = <String, (int, String)>{
     'milestone, and the recipe after its owner edited it',
   ),
   'lib/viewmodels/recipe_detail_viewmodel.dart': (
-    3,
-    'milestone, and whether an opened dish or recipe is the user\'s own',
+    4,
+    'milestone, and whether an opened or cooked recipe is the user\'s own',
   ),
   'lib/services/notifications/notification_deep_link_router.dart': (
     1,

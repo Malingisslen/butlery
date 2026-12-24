@@ -57,11 +57,25 @@ class MenuScoringContext {
   /// not touch under [pantryFocus].
   static const double pantryFocusBoost = 9.0;
 
+  /// Dishes that stood on a day that has passed in the weeks read: probably
+  /// eaten, so not brand new even if nobody pressed "Lagat" (BUT-2537).
+  final Set<String> eatenIds;
+
+  /// Brand new dishes already lying in the week the suggestion goes into.
+  final int freshInWeek;
+
+  /// Brand new dishes in the rest of the menu when one part of it is made
+  /// again. Unlike [freshInWeek] they count toward "något nytt" too.
+  final int freshInMenu;
+
   const MenuScoringContext({
     this.pantryMatchByRecipeId = const {},
     this.pooledStatsByRecipeId = const {},
     this.dislikedRecipeIds = const {},
     this.pantryFocus = false,
+    this.eatenIds = const {},
+    this.freshInWeek = 0,
+    this.freshInMenu = 0,
   });
 
   /// A context that applies no personalisation — the identity for the weight

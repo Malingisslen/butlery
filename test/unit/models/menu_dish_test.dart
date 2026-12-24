@@ -119,6 +119,8 @@ void main() {
       rating: 5.0,
       familyAverage: 4.0,
       familyRatingCount: 2,
+      familyLowest: 2,
+      ownLatestStars: 3,
       sourceArtefact: SourceArtefact(
         type: SourceArtefactType.url,
         payload: 'https://example.com',

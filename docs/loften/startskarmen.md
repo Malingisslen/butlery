@@ -93,7 +93,7 @@ Källa: plan `/mnt/project-files/startskarmen/plan.md` (utkast 2, 7 dec), underl
 | S-62 | Lagad-händelse med veckans datum (markAsCooked får datum) | plan B.4 | BYGGT | weekReviewCooks och settle i firebase_week_review_repository.dart (händelse-id wr+vecka+rätt); test week_review_plan_test.dart | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 | S-63 | Skafferiavdrag för flera rätter i EN batch, tillsammans med review och händelser | plan B.4 | BYGGT | FirebaseWeekReviewRepository.settle (en batch, högst 7 händelser); test week-review-rules.test.ts K4 | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 | S-64 | Ångra via undoTakeCooked-mönstret (relativ mängd) | plan B.4 | BYGGT | FirebaseWeekReviewRepository.undo (increment tillbaka, set merge återskapar tömd rad); test week_review_test.dart, week-review-rules.test.ts K4 | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
-| S-65 | "Senast lagad" = max(befintlig, cookedAt), aldrig bakåt | plan B.4 | BYGGT | settle skriver lastCookedAt bara när det är senare än receptets laddade värde; Ångra lämnar tillbaka det förra (week_review_test.dart). Inte prövat mot en samtidig lagning på en annan enhet | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
+| S-65 | "Senast lagad" = max(befintlig, cookedAt), aldrig bakåt | plan B.4 | BYGGT | settle skriver lastCookedAt bara när det är senare än receptets laddade värde; Ångra lämnar tillbaka det förra (week_review_test.dart). Undantag (BUT-2537): svarar en annan i hushållet på kortet räknas rätten på ägarens recept av servern, och det tas inte tillbaka av Ångra. Inte prövat mot en samtidig lagning på en annan enhet | <!-- claim-lint:ok ögonblicksbild 2026-12-24, raden skrivs om när koden ändras -->
 | S-66 | Lokalt minne "vecka W klar", inga läsningar efter svar | plan B.4, Kostnad | BYGGT | WeekReviewStore.isDone/markDone; test week_review_test.dart (läsningar) | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 | S-67 | Hushållets vecka följer hushållsplanens regel | plan B.4 | BYGGT | check läser veckan via HouseholdWeekScope (weekHouseholdIdFor); regler i firestore.rules households/{hid}/weeks | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 | S-68 | Firestore-regel: review sätts en gång, undone en gång, typkontroll, by == auth.uid | plan Data; Malin P1 2026-12-21 (inget by) | BYGGT | firestore.rules weekReviewLocked/weekReviewFresh/weekReviewUndone; test week-review-rules.test.ts | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
@@ -125,7 +125,7 @@ Källa: plan `/mnt/project-files/startskarmen/plan.md` (utkast 2, 7 dec), underl
 
 | ID | Löfte | Källa | Status | Bevis/Saknas |
 |---|---|---|---|---|
-| S-87 | BUT-2537: säkert kort = lagad minst en gång och ingen i familjen under 3; högst två nya rätter | Linear BUT-2537, Malins beslut (intervju 6 dec 2026) | EJ BYGGT | Status Backlog i Linear 2026-12-20; ej byggt. Tidigare SKIPPAD utan Malins beslut | <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
+| S-87 | BUT-2537: säkert kort = lagad minst en gång och ingen i familjen under 3; högst två nya rätter | Linear BUT-2537, Malins beslut (intervju 6 dec 2026, "Ja, bygg" 24 dec 2026) | BYGGT | `DishFamiliarities.of`, `MenuDraw`; lägsta betyget på receptet via `family-card-sync.ts`. Test `dish_familiarity_test.dart`, `menu_draw_test.dart` (500 veckor, aldrig över två nya när de lagade räcker), `family-card-sync.integration.test.ts`. Raderna V-184 till V-188 säger vad som syns | <!-- claim-lint:ok ögonblicksbild 2026-12-24, raden skrivs om när koden ändras --> |
 | S-88 | BUT-2540: restmiddagar "själv för alla" | Linear BUT-2540, Malins beslut (intervju 6 dec 2026) | EJ BYGGT | Status Backlog i Linear 2026-12-20; ej byggt. Tidigare SKIPPAD utan Malins beslut | <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 | S-89 | BUT-2541: familjens önskningar NU, "Vems meny: alla i hushållet" | Linear BUT-2541, Malins beslut (intervju 6 dec 2026) | EJ BYGGT | Status Backlog i Linear 2026-12-20; ej byggt. Tidigare SKIPPAD utan Malins beslut | <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 | S-90 | BUT-2543: bild av veckan via delningsmenyn | Linear BUT-2543, Malins beslut (intervju 6 dec 2026) | BYGGT | lib/widgets/menu/week_share_image.dart, lib/views/veckomeny_view/veckomeny_share_image_sheet.dart; Linear Done | <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
@@ -135,9 +135,9 @@ Källa: plan `/mnt/project-files/startskarmen/plan.md` (utkast 2, 7 dec), underl
 ## Summering
 
 Antal per status (räknat i tabellen):
-- BYGGT: 51 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
+- BYGGT: 52 <!-- claim-lint:ok ögonblicksbild 2026-12-24, raden skrivs om när koden ändras -->
 - DELVIS: 16 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
-- EJ BYGGT: 15 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
+- EJ BYGGT: 14 <!-- claim-lint:ok ögonblicksbild 2026-12-24, raden skrivs om när koden ändras -->
 - EJ BEVISAT: 7 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 - SKIPPAD: 3 <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 - Totalt: 92 <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->

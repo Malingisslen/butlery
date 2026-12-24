@@ -2,6 +2,8 @@
 /// from a free-form Swedish prompt into [MenuService] selection logic.
 library;
 
+import 'package:butlery/models/menu/novelty_wish.dart';
+
 /// Parsed menu request: slot intentions + global filters + day pins + trace.
 class ParsedMenuRequest {
   final List<SlotRequest> slotRequests;
@@ -35,6 +37,9 @@ class ParsedMenuRequest {
   /// The wish is about the whole week and also names a dish or two without a
   /// number ("vegetariskt, pasta"): the week's other middagar come along.
   final bool fillsWeek;
+
+  /// What the wish says about cooked and uncooked dishes.
+  final NoveltyWish novelty;
   final ExtractionTrace trace;
   final String rawPrompt;
 
@@ -50,6 +55,7 @@ class ParsedMenuRequest {
     this.dinnerDays,
     this.weekMaxTimeMinutes,
     this.fillsWeek = false,
+    this.novelty = NoveltyWish.none,
     required this.trace,
     required this.rawPrompt,
   });
@@ -71,6 +77,7 @@ class ParsedMenuRequest {
     dinnerDays: dinnerDays ?? this.dinnerDays,
     weekMaxTimeMinutes: weekMaxTimeMinutes,
     fillsWeek: fillsWeek ?? this.fillsWeek,
+    novelty: novelty,
     trace: trace,
     rawPrompt: rawPrompt,
   );
@@ -91,7 +98,7 @@ class ParsedMenuRequest {
 
   /// Whether the wish asks for something without saying how many dishes:
   /// "utan nötter", "vi blir 8 på lördag", "ingen middag på fredag", "max 20
-  /// min". Such a wish gets the usual week with that change, not "Inga
+  /// min", "säkra kort". Such a wish gets the usual week with that change, not "Inga
   /// recept matchar".
   bool get onlyChangesTheWeek =>
       isEmpty &&
@@ -100,7 +107,8 @@ class ParsedMenuRequest {
           globalExcludedTags.isNotEmpty ||
           eaterCounts.isNotEmpty ||
           dinnerDaysOff.isNotEmpty ||
-          weekMaxTimeMinutes != null);
+          weekMaxTimeMinutes != null ||
+          !novelty.isNone);
 }
 
 /// How one week's wish changes the usual lunchbox days: [only] replaces
@@ -339,4 +347,5 @@ enum TraceCategory {
   theme,
   time,
   day,
+  novelty,
 }
