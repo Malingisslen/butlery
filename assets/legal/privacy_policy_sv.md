@@ -1,7 +1,7 @@
 # Integritetspolicy för Butlery
 
 **Senast uppdaterad:** 24 december 2026
-**Version:** 1.74
+**Version:** 1.76
 
 ---
 
@@ -481,7 +481,8 @@ Butlery är en mobilapplikation och använder inte webbläsarcookies. Istället 
 - **Bilder som väntar på att skickas:** Bilder du tar eller väljer utan uppkoppling (matbilder, kommentarsbilder, chattbilder och profilbild) sparas tillfälligt i appen på din telefon, utan platsuppgifter, tills de har skickats eller du slänger dem. En bild som inte har skickats slängs automatiskt efter 30 dagar. En chattbild som väntar syns för mottagaren som en ruta utan bild tills den har skickats. Övriga bilder syns för andra först när de har skickats.
 - **Butiksordning som appen lär sig:** När du har valt en butik för inköpslistan räknar appen, bara på din telefon, hur ofta du bockar av en varukategori före en annan, så att den kan föreslå en ordning som passar dig. Inga varor, tider eller listor sparas, inget skickas till oss, och räkningen tas bort när du själv loggar ut eller raderar ditt konto.
 - **Önskemålet veckan gjordes av:** För att bytesförslagen ska följa det du önskade sparar appen, bara på din telefon, det du skrev när veckomenyn gjordes eller ändrades, till exempel ”utan nötter”. Den kopian skickas inte till oss. Den tas bort när du själv loggar ut eller raderar ditt konto, och passerade veckor rensas när du gör en ny meny.
-- **Länkar som väntar på att hämtas:** Importerar du ett recept från en länk utan nät, eller bryts nätet under importen, sparar appen länken och tidpunkten i listan ”Väntar” på din telefon, högst 50 länkar. Listan skickas inte till oss och ingår därför inte i dataexporten. När importrutan är öppen och du har nät igen hämtar appen länken av sig själv. Då gäller samma som när du importerar en länk direkt (avsnitt 3.2 och 3.3), till exempel att webbplatsen kan se din IP-adress. Länken ligger kvar tills appen har läst in receptet, du tar bort länken, du själv loggar ut eller du raderar ditt konto. Den tas också bort om någon annan loggar in på telefonen och öppnar importrutan.
+- **Länkar som väntar på att hämtas:** Importerar du ett recept från en länk utan nät, eller bryts nätet under importen, sparar appen länken och tidpunkten i listan ”Väntar” på din telefon, högst 50 länkar. Listan skickas inte till oss och ingår därför inte i dataexporten. När appen är öppen och du har nät igen hämtar den länken av sig själv. Då gäller samma som när du importerar en länk direkt (avsnitt 3.2 och 3.3), till exempel att webbplatsen kan se din IP-adress. Länken ligger kvar tills appen har läst in receptet, du tar bort länken, du själv loggar ut eller du raderar ditt konto. Den tas också bort om någon annan loggar in på telefonen.
+- **Importen som pågår:** Medan appen hämtar ett recept från en länk sparas länken på din telefon, och när receptet är läst sparas det där tills du öppnar det för granskning. Stänger du appen under hämtningen hämtas länken igen när du öppnar den, ett begränsat antal gånger. Kopian på telefonen skickas inte till oss och ingår därför inte i dataexporten. Den tas också bort när importen misslyckas eller avbryts, när du själv loggar ut eller raderar ditt konto, och när någon annan loggar in på telefonen.
 
 Du kan hantera samtycke för databehandling i: **Mer → Integritet och data → Samtycken**
 

@@ -77,9 +77,56 @@ void main() {
     final en = File('assets/legal/privacy_policy_en.md').readAsStringSync();
 
     expect(sv, contains('**Länkar som väntar på att hämtas:**'));
-    expect(sv, contains('hämtar appen länken av sig själv'));
+    expect(
+      sv,
+      contains(
+        'När appen är öppen och du har nät igen hämtar den länken av sig själv.',
+      ),
+    );
     expect(en, contains('**Links waiting to be fetched:**'));
-    expect(en, contains('the app fetches the link by itself'));
+    expect(
+      en,
+      contains(
+        'When the app is open and you are online again, it fetches the link by '
+        'itself.',
+      ),
+    );
+  });
+
+  test('the privacy policy names the import in progress', () {
+    final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();
+    final en = File('assets/legal/privacy_policy_en.md').readAsStringSync();
+
+    expect(sv, contains('**Importen som pågår:**'));
+    expect(sv, contains('sparas det där tills du öppnar det för granskning'));
+    expect(
+      sv,
+      contains(
+        'hämtas länken igen när du öppnar den, ett begränsat antal gånger.',
+      ),
+    );
+    expect(
+      sv,
+      contains(
+        'Den tas också bort när importen misslyckas eller avbryts, när du '
+        'själv loggar ut eller raderar ditt konto, och när någon annan loggar '
+        'in på telefonen.',
+      ),
+    );
+    expect(en, contains('**The import in progress:**'));
+    expect(en, contains('it is saved there until you open it for review'));
+    expect(
+      en,
+      contains('fetched again when you open it, a limited number of times.'),
+    );
+    expect(
+      en,
+      contains(
+        'It is also removed when the import fails or is cancelled, when you '
+        'log out yourself or delete your account, and when someone else logs '
+        'in on the phone.',
+      ),
+    );
   });
 
   test('the policy and the terms say how a YouTube video is read', () {

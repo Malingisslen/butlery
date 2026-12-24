@@ -7,6 +7,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/import/background_import_bar.dart';
 import 'package:butlery/views/mina_recept_view.dart';
 import 'package:butlery/views/more/more_view.dart';
 import 'package:butlery/views/veckomeny_view.dart';
@@ -206,6 +207,8 @@ class _MainMenuLayoutState extends State<_MainMenuLayout>
                 ),
               ),
             ),
+            // BUT-2484: only here, so forms and cooking mode never show it.
+            const BackgroundImportBar(),
           ],
         ),
       ),

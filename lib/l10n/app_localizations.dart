@@ -39653,6 +39653,12 @@ abstract class AppLocalizations {
   /// **'Redo att hämtas'**
   String get importWaitingReady;
 
+  /// Snackbar when a second shared link is queued behind a running import
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken väntar på sin tur.'**
+  String get importWaitingQueued;
+
   /// Snackbar when a link is saved for later
   ///
   /// In sv, this message translates to:
@@ -39670,6 +39676,48 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Listan Väntar är full. Ta bort en länk först.'**
   String get importWaitingFull;
+
+  /// Button under a running link import in the import box; closes the box without cancelling (BUT-2484)
+  ///
+  /// In sv, this message translates to:
+  /// **'Fortsätt i appen'**
+  String get importContinueInApp;
+
+  /// Row above the tabs while a recipe import runs outside the import box (BUT-2484)
+  ///
+  /// In sv, this message translates to:
+  /// **'Hämtar receptet'**
+  String get backgroundImportFetching;
+
+  /// Row above the tabs while a recipe import runs outside the import box (BUT-2484)
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet är klart att granska'**
+  String get backgroundImportReady;
+
+  /// Row above the tabs while a recipe import runs outside the import box (BUT-2484)
+  ///
+  /// In sv, this message translates to:
+  /// **'Granska'**
+  String get backgroundImportReview;
+
+  /// Row above the tabs while a recipe import runs outside the import box (BUT-2484)
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet behöver dig'**
+  String get backgroundImportNeedsYou;
+
+  /// Row above the tabs while a recipe import runs outside the import box (BUT-2484)
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet gick inte att hämta'**
+  String get backgroundImportFailed;
+
+  /// Row above the tabs while a recipe import runs outside the import box (BUT-2484)
+  ///
+  /// In sv, this message translates to:
+  /// **'Visa'**
+  String get backgroundImportOpen;
 }
 
 class _AppLocalizationsDelegate
