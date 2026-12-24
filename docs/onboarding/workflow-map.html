@@ -8947,7 +8947,7 @@
         {
           "from": "svc-fcm",
           "to": "svc-notification",
-          "payload": "onMessageOpenedApp/getInitialMessage — tryckt notis vidarebefordras",
+          "payload": "onMessageOpenedApp/getInitialMessage — tryckt notis vidarebefordras. Ett tryck som läses innan routern är kopplad hålls i minnet med kontots id (BUT-2667) och släpps vid utloggning",
           "transport": "FCM callback",
           "verified": true
         },
@@ -8975,7 +8975,7 @@
         {
           "from": "v-butlery-app",
           "to": "svc-local-reminder-bootstrap",
-          "payload": "startFromLocator() vid första bygget: lyssnar på inloggningen (ny användare → köa påminnelser, utloggning/kontobyte → avboka den gamla användarens) och lämnar en kallstartstryck till routern efter första bildrutan. Planeringspåminnelsen köas bara när flaggan enable_planning_reminder är på; tinapåminnelsen räknas om en gång per dygn för den som slagit på den. Vid start, återkomst till appen, återfått nät och kontobyte raderas telefonens push-token hos Google om den tillhör någon annan än den inloggade (PushTokenOwnership.settleFor, BUT-2646)",
+          "payload": "startFromLocator() vid första bygget: lyssnar på inloggningen (ny användare → köa påminnelser, utloggning/kontobyte → avboka den gamla användarens) och lämnar trycket som startade appen, på en påminnelse eller en push, till routern efter nästa bildruta när någon är inloggad. Planeringspåminnelsen köas bara när flaggan enable_planning_reminder är på; tinapåminnelsen räknas om en gång per dygn för den som slagit på den. Vid start, återkomst till appen, återfått nät och kontobyte raderas telefonens push-token hos Google om den tillhör någon annan än den inloggade (PushTokenOwnership.settleFor, BUT-2646)",
           "transport": "method call",
           "verified": true
         },
@@ -8984,6 +8984,13 @@
           "to": "svc-local-reminder",
           "payload": "syncOnStart/reschedule/cancelAll — schemalägger lokala notiser fyra veckor framåt, hoppar över veckor som redan har en meny, payload local:planning:<måndag>, och tinapåminnelser kvällen före en middag (local:thaw:<dag>); ingen server inblandad",
           "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-local-reminder-bootstrap",
+          "to": "svc-notification",
+          "payload": "deliverHeldTap(userId) — ett hållet push-tryck lämnas till onNotificationTapped en gång, eller släpps om kontot är ett annat; dropHeldTap vid utloggning (BUT-2667)",
+          "transport": "method call (static)",
           "verified": true
         },
         {

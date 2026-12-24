@@ -4,7 +4,8 @@
  * Reads the documents of every collection that is in the database or on one of
  * the erasure lists, and looks for account ids (28 letters and digits) in
  * document ids, field names and values. An id that Firebase Auth does not know
- * is counted per collection and top-level field.
+ * is counted per collection and top-level field, and the stored files whose
+ * path or metadata names such an id per folder.
  *
  * Prints counts, collection names and the top-level field names that the rules
  * or the server code mention, never an id or a value. Writes nothing. A subcollection that no list names is not read.
@@ -19,6 +20,7 @@ const path = require("path");
 const { initializeApp } = require("firebase-admin/app");
 const { getAuth } = require("firebase-admin/auth");
 const { FieldPath, getFirestore } = require("firebase-admin/firestore");
+const { getStorage } = require("firebase-admin/storage");
 const { requireProject } = require("../lib/admin/require-project");
 const {
   COLLECTIONS_TO_DELETE,
@@ -29,12 +31,14 @@ const {
   TRIGGER_OWNED_SUBCOLLECTIONS,
 } = require("../lib/account/account-deletion-cascade");
 
-initializeApp({ projectId: requireProject() });
+const PROJECT = requireProject();
+initializeApp({ projectId: PROJECT });
 const db = getFirestore();
 
 const PAGE = 500;
 /** A larger collection is reported as skipped, to bound the cost of a run. */
 const MAX_DOCS_PER_COLLECTION = 30000;
+const MAX_FILES = 100000;
 const ACCOUNT_ID = /(?<![A-Za-z0-9])[A-Za-z0-9]{28}(?![A-Za-z0-9])/g;
 
 function codeWords() {
@@ -83,6 +87,45 @@ function collectionPattern(ref) {
     .join("/");
 }
 
+/** Counts files only: nothing is downloaded, and no file name is printed. */
+async function countFiles(live, known) {
+  const bucket = getStorage().bucket(`${PROJECT}.firebasestorage.app`);
+  const places = new Map();
+  let files = 0;
+  let pageToken;
+  do {
+    const [page, next] = await bucket.getFiles({
+      autoPaginate: false,
+      maxResults: 1000,
+      pageToken,
+    });
+    for (const file of page) {
+      files++;
+      const folder = file.name
+        .split("/")
+        .slice(0, -1)
+        .map((part) => (known.has(part) ? part : "*"))
+        .join("/");
+      const note = (where) => (id) => {
+        if (live.has(id) || known.has(id)) return;
+        const place = `${folder} (${where})`;
+        const entry = places.get(place) ?? { files: new Set(), ids: new Set() };
+        entry.files.add(file.name);
+        entry.ids.add(id);
+        places.set(place, entry);
+      };
+      walk(file.name, note("path"));
+      walk(file.metadata.metadata, note("metadata"));
+    }
+    pageToken = next?.pageToken;
+  } while (pageToken && files < MAX_FILES);
+
+  console.log(`files=${files}${pageToken ? " (stopped at the limit)" : ""}`);
+  for (const [place, entry] of [...places].sort()) {
+    console.log(`file ${place} files=${entry.files.size} ids=${entry.ids.size}`);
+  }
+}
+
 async function main() {
   const live = await liveAccounts();
   const known = codeWords();
@@ -124,7 +167,7 @@ async function main() {
         }
         const collection = collectionPattern(doc.ref);
         const note = (where) => (id, kind) => {
-          if (live.has(id)) return;
+          if (live.has(id) || known.has(id)) return;
           gone.add(id);
           const place = `${collection} ${where} (${kind})`;
           const entry = places.get(place) ?? { docs: new Set(), ids: new Set() };
@@ -153,6 +196,7 @@ async function main() {
     const logged = [...ids].filter((id) => erased.has(id)).length;
     console.log(`${place} docs=${docs.size} ids=${ids.size} logged_as_erased=${logged}`);
   }
+  await countFiles(live, known);
 }
 
 main().catch((err) => {

@@ -45,7 +45,10 @@ UnifiedShoppingItem _item(String id, String name, {bool bought = false}) =>
 
 /// The real shopping tab over a service whose active list has one bought
 /// item, so both moved menu entries are eligible to show.
-Future<MockUnifiedShoppingService> _mountService({ShoppingStore? store}) async {
+Future<MockUnifiedShoppingService> _mountService({
+  ShoppingStore? store,
+  bool savingFails = false,
+}) async {
   final list = ShoppingListFactory.build(
     id: 'list-vecka',
     name: 'Veckans inköp',
@@ -69,6 +72,9 @@ Future<MockUnifiedShoppingService> _mountService({ShoppingStore? store}) async {
             activeStoreByList: {list.id: store.id},
           ),
   );
+  when(() => repository.savePreferences(any())).thenAnswer((_) async {
+    if (savingFails) throw Exception('denied');
+  });
   final preferences = ShoppingCategoryPreferencesModule(repository: repository);
   await preferences.load();
   when(() => service.categoryPreferences).thenReturn(preferences);
@@ -93,6 +99,8 @@ Future<void> _openMoreMenu(WidgetTester tester) async {
 void main() {
   late StateEnvironment environment;
   late MockUnifiedShoppingService service;
+
+  setUpAll(() => registerFallbackValue(CategoryPreferences()));
 
   setUp(() async {
     environment = await StateEnvironment.setUp(online: true);
@@ -153,6 +161,23 @@ void main() {
       findsOneWidget,
     );
   });
+
+  for (final button in [_sv.shoppingSaveOrder, _sv.shoppingResetOrder]) {
+    testWidgets('$button that could not be saved says so', (tester) async {
+      await _mountService(
+        store: const ShoppingStore(id: 's1', name: 'Coop Forum'),
+        savingFails: true,
+      );
+      await _openMoreMenu(tester);
+      await tester.tap(find.text(_sv.shoppingSortCategories));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(button));
+      await tester.pumpAndSettle();
+
+      expect(find.text(_sv.settingsSaveFailed), findsOneWidget);
+    });
+  }
 
   testWidgets('the list header has no rename, convert or delete icons', (
     tester,

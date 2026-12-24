@@ -5,7 +5,7 @@
  * (`users/{ownerId}/friend_categories/{groupId}`), not by its `ownerId` field,
  * so a handover moves the document to the new owner's account under the same
  * id. Everything that names the group by id alone (shared recipes, lists,
- * menus, pings, cooking sessions) follows without a write. What names it by its
+ * menus, cooking sessions) follows without a write. What names it by its
  * owner is re-pointed in the same transaction:
  *  - the group chat (`sourceCategoryOwnerId`, `createdBy`, `adminIds`), so the
  *    next `ensureCategoryChat` finds the same chat instead of making another;

@@ -187,7 +187,6 @@ export const COLLECTIONS_TO_DELETE: CollectionTarget[] = [
   { name: "weekly_menu_plans" },
   { name: "group_weekly_menu_plans" },
   { name: "chat_groups" },
-  { name: "pings", subcollections: ["pings"] },
   { name: "recipe_cook_events", subcollections: ["events"] },
   { name: "shoppingPresence", subcollections: ["activeUsers"] },
   { name: "tag_overrides_log" },

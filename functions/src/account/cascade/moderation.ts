@@ -6,19 +6,7 @@ import {
   REPORTER_RETENTION_DAYS,
   REPORTS,
 } from "../../moderation/report-status";
-import { batchDeleteAll, logLegFailure } from "./core";
-
-export async function deletePingsByUser(
-  db: Firestore,
-  uid: string,
-): Promise<boolean> {
-  const snap = await db
-    .collectionGroup("pings")
-    .where("fromUserId", "==", uid)
-    .get();
-  await batchDeleteAll(db, snap.docs);
-  return true;
-}
+import { logLegFailure } from "./core";
 
 export interface ReporterErasureOutcome {
   ok: boolean;

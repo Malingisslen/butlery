@@ -3,12 +3,14 @@ library;
 
 import 'dart:async';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/category_preferences.dart';
 import 'package:butlery/models/list_category_order.dart';
 import 'package:butlery/models/shopping_store.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
+import 'package:butlery/repositories/firebase/queued_write.dart';
 import 'package:butlery/repositories/interfaces/category_preferences_repository.dart';
 import 'package:butlery/services/unified/modules/shopping_category_preferences_module.dart';
 
@@ -23,6 +25,17 @@ class _FakeRepo implements CategoryPreferencesRepository {
   int reads = 0;
   int saves = 0;
 
+  bool writesFail = false;
+
+  /// When set, writes complete only after the gate opens, as without a
+  /// connection.
+  Completer<void>? writeGate;
+
+  Future<void> _write() async {
+    if (writesFail) throw Exception('denied');
+    await writeGate?.future;
+  }
+
   @override
   Future<CategoryPreferences?> getPreferences() async {
     reads++;
@@ -34,6 +47,7 @@ class _FakeRepo implements CategoryPreferencesRepository {
   @override
   Future<void> savePreferences(CategoryPreferences preferences) async {
     saves++;
+    await _write();
     saved = preferences;
   }
 
@@ -46,11 +60,13 @@ class _FakeRepo implements CategoryPreferencesRepository {
 
   @override
   Future<void> saveListCategoryOrder(ListCategoryOrder order) async {
+    await _write();
     listOrders[order.listId] = order;
   }
 
   @override
   Future<void> deleteListCategoryOrder(String listId) async {
+    await _write();
     listOrders.remove(listId);
   }
 
@@ -239,6 +255,110 @@ void main() {
       expect(repo.saves, 0);
     });
   });
+
+  group('a change that cannot be saved (BUT-2665)', () {
+    late ShoppingStore ica;
+
+    setUp(() async {
+      ica = (await module.addStore('ICA', listId: 'list1'))!;
+      await module.saveListCategoryOrder('list2', ['dairy']);
+      repo.writesFail = true;
+    });
+
+    test('a new store is refused and not shown', () async {
+      expect(await module.addStore('Willys', listId: 'list1'), isNull);
+      expect(module.stores.map((s) => s.name), ['ICA']);
+      expect(module.activeStoreFor('list1')!.id, ica.id);
+    });
+
+    test('a removed store is still there and still picked', () async {
+      expect(await module.deleteStore(ica.id), isFalse);
+      expect(module.activeStoreFor('list1')!.id, ica.id);
+    });
+
+    test('a picked store goes back to the one before', () async {
+      expect(await module.setActiveStore('list1', null), isFalse);
+      expect(module.activeStoreFor('list1')!.id, ica.id);
+    });
+
+    test('a store order goes back', () async {
+      expect(await module.saveStoreCategoryOrder(ica.id, ['meat']), isFalse);
+      expect(module.stores.single.categoryOrder, isEmpty);
+    });
+
+    test('a list order goes back, also when there was none', () async {
+      expect(await module.saveListCategoryOrder('list2', ['meat']), isFalse);
+      expect(module.getEffectiveCategoryOrder('list2'), ['dairy']);
+      expect(await module.saveListCategoryOrder('list3', ['meat']), isFalse);
+      expect(
+        module.getEffectiveCategoryOrder('list3'),
+        ShoppingCategory.defaultStoreOrder,
+      );
+    });
+
+    test('a list order that could not be removed is kept', () async {
+      expect(await module.resetListCategoryOrder('list2'), isFalse);
+      expect(module.getEffectiveCategoryOrder('list2'), ['dairy']);
+    });
+
+    test('a sign-out during the save never brings the old stores or orders '
+        'back', () async {
+      repo
+        ..writesFail = false
+        ..writeGate = Completer<void>();
+      final changes = [
+        module.deleteStore(ica.id),
+        module.saveListCategoryOrder('list2', ['meat']),
+        module.resetListCategoryOrder('list2'),
+      ];
+      module.reset();
+      repo.writeGate!.completeError(Exception('denied'));
+
+      expect(await Future.wait(changes), everyElement(isFalse));
+      expect(module.stores, isEmpty);
+      expect(
+        module.getEffectiveCategoryOrder('list2'),
+        ShoppingCategory.defaultStoreOrder,
+      );
+    });
+  });
+
+  test('adding a store and picking it is one write', () async {
+    repo.saves = 0;
+    await module.addStore('ICA', listId: 'list1');
+    expect(repo.saves, 1);
+    expect(module.activeStoreFor('list1')!.name, 'ICA');
+  });
+
+  test('without a connection a change is kept, and the user is not left '
+      'waiting', () {
+    fakeAsync((async) {
+      repo.writeGate = Completer<void>();
+      ShoppingStore? added;
+      unawaited(module.addStore('ICA').then((s) => added = s));
+      async.elapse(queuedWritePatience);
+
+      expect(added?.name, 'ICA');
+      expect(module.stores.single.name, 'ICA');
+    });
+  });
+
+  for (final (name, change)
+      in <(String, Future<bool> Function(ShoppingCategoryPreferencesModule))>[
+        ('a list order', (m) => m.saveListCategoryOrder('list1', ['meat'])),
+        ('a list order reset', (m) => m.resetListCategoryOrder('list1')),
+      ]) {
+    test('$name without a connection does not keep the user waiting', () {
+      fakeAsync((async) {
+        repo.writeGate = Completer<void>();
+        bool? saved;
+        unawaited(change(module).then((s) => saved = s));
+        async.elapse(queuedWritePatience);
+
+        expect(saved, isTrue);
+      });
+    });
+  }
 
   group('a read that outlives a reset (BUT-2510)', () {
     test('the next account loads while the old read still waits', () async {

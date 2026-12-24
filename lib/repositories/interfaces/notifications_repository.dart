@@ -50,11 +50,13 @@ abstract class NotificationsRepository extends Repository<UserNotification> {
   /// Get notifications stream for real-time updates
   Stream<List<UserNotification>> getNotificationsStream(String userId);
 
-  /// Update notification preferences
+  /// Update notification preferences. With [previous], the choices the change
+  /// was made from, only what differs is written.
   Future<void> updateNotificationPreferences(
     String userId,
-    NotificationPreferences preferences,
-  );
+    NotificationPreferences preferences, {
+    NotificationPreferences? previous,
+  });
 
   /// Get notification preferences
   Future<NotificationPreferences> getNotificationPreferences(String userId);

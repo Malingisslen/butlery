@@ -28,7 +28,6 @@ import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { SCHEDULED_TASK_TOPICS, type ScheduledTaskName } from "./scheduled-topics";
 import { drainAggregationsJob, dailyAnalyticsJob, weeklyReportsJob } from "./maintenance-dispatchers";
 import { CHAIN_TIMEOUT_SECONDS } from "./task-chain";
-import { pingSweeperJob } from "./ping_sweeper";
 import { deliverScheduledNotificationsJob } from "../notifications/deliver-scheduled-notifications";
 import { cleanupInactiveGuestsJob } from "../cleanup/cleanup-inactive-guests";
 import { runDueAccountDeletionsJob } from "../account/account-deletion-schedule";
@@ -112,8 +111,6 @@ export const drainAggregationsTask = taskSubscriber(
   "drainAggregations", drainAggregationsJob, { timeoutSeconds: 120 });
 export const deliverScheduledNotificationsTask = taskSubscriber(
   "deliverScheduledNotifications", deliverScheduledNotificationsJob);
-export const pingSweeperTask = taskSubscriber(
-  "pingSweeper", pingSweeperJob, { timeoutSeconds: 120 });
 export const cleanupInactiveGuestsTask = taskSubscriber(
   "cleanupInactiveGuests", cleanupInactiveGuestsJob,
   { timeoutSeconds: 540, memory: "512MiB" });

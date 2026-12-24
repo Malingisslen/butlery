@@ -9222,3 +9222,9 @@ SUPERSEDES, in the entry on `onRecipeSuggestionWritten`, that `firestore.rules` 
   goes after seven days.
 
 With the gate off none of this runs. All of it is a default taken.
+
+**2026-12-24 — the server half of the ping is gone (BUT-2648).** SUPERSEDES "`onPingCreated`, `pingSweeperTask` and the
+erasure step stay until no ping is stored in production" in the 2026-12-23 entry, and "a stored ping is erased with the
+account but not exported" in the 2026-12-22 one. A read-only count of `pings` in production gave 0 (run 51506021149, 2026-12-24 04:06 UTC),
+after the rules that refuse new ones went out at 01:50 UTC. Both functions are in `scripts/retired_functions.txt`. The
+live indexes and the topic `sched-ping-sweeper` are not deleted.

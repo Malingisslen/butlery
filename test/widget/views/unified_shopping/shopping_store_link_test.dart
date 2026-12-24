@@ -81,6 +81,59 @@ void main() {
     expect(find.text(l10n.shoppingStorePickerTitle), findsOneWidget);
   });
 
+  group('a change that was not saved says so and keeps the picker', () {
+    const ica = ShoppingStore(id: 's1', name: 'Ica');
+
+    Future<void> openPicker(WidgetTester tester) async {
+      when(() => vm.activeStore).thenReturn(ica);
+      when(() => vm.storeFor(any())).thenReturn(ica);
+      when(() => vm.shoppingStores).thenReturn(const [ica]);
+      await pump(tester);
+      await tester.tap(find.byKey(link));
+      await tester.pumpAndSettle();
+    }
+
+    void expectToldAndOpen() {
+      expect(find.text(l10n.settingsSaveFailed), findsOneWidget);
+      expect(find.text(l10n.shoppingStoreAdd), findsOneWidget);
+    }
+
+    for (final (row, id) in [('Ica', 's1'), (l10n.shoppingStoreNone, null)]) {
+      testWidgets('picking $row', (tester) async {
+        when(
+          () => vm.selectStore(id, listId: 'list'),
+        ).thenAnswer((_) async => false);
+        await openPicker(tester);
+        await tester.tap(find.text(row));
+        await tester.pumpAndSettle();
+        expectToldAndOpen();
+      });
+    }
+
+    testWidgets('removing a store', (tester) async {
+      when(() => vm.deleteStore('s1')).thenAnswer((_) async => false);
+      await openPicker(tester);
+      await tester.tap(
+        find.bySemanticsLabel(l10n.shoppingStoreDeleteConfirm),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.shoppingStoreDeleteConfirm));
+      await tester.pumpAndSettle();
+      expectToldAndOpen();
+    });
+
+    testWidgets('a saved pick closes the picker', (tester) async {
+      when(
+        () => vm.selectStore('s1', listId: 'list'),
+      ).thenAnswer((_) async => true);
+      await openPicker(tester);
+      await tester.tap(find.text('Ica'));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.shoppingStoreAdd), findsNothing);
+      expect(find.text(l10n.settingsSaveFailed), findsNothing);
+    });
+  });
+
   testWidgets('with a store the link names it', (tester) async {
     when(
       () => vm.activeStore,

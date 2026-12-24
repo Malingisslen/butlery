@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:butlery/repositories/interfaces/notifications_repository.dart';
 import 'package:butlery/services/notifications/notification_types.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
+import 'package:butlery/repositories/firebase/queued_write.dart';
 import 'package:butlery/repositories/firebase/firestore_batch_utils.dart';
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
@@ -332,11 +333,24 @@ class FirebaseNotificationsRepository
         );
   }
 
+  /// Asks the phone's copy first: on a slow connection the change would
+  /// otherwise wait for a read before it is even queued.
+  Future<bool> _isStored(DocumentReference<Map<String, dynamic>> doc) async {
+    try {
+      const cache = GetOptions(source: Source.cache);
+      if ((await doc.get(cache)).exists) return true;
+    } on FirebaseException {
+      // Not on the phone.
+    }
+    return (await doc.get()).exists;
+  }
+
   @override
   Future<void> updateNotificationPreferences(
     String userId,
-    NotificationPreferences preferences,
-  ) async {
+    NotificationPreferences preferences, {
+    NotificationPreferences? previous,
+  }) async {
     // Validate user is updating their own preferences
     final currentUser = requireCurrentUserId();
     await validateSelfOperation(
@@ -348,9 +362,16 @@ class FirebaseNotificationsRepository
     final prefsCollection = firestore.collection(
       'user_notification_preferences',
     );
-    await prefsCollection
-        .doc(userId)
-        .set(preferences.toFirestore(), SetOptions(merge: true));
+    final doc = prefsCollection.doc(userId);
+    // A first save stores every choice: a category missing from the document
+    // is read as off.
+    final data = previous != null && await _isStored(doc)
+        ? preferences.changesSince(previous)
+        : preferences.toFirestore();
+    await awaitOrLeaveQueued(
+      doc.set(data, SetOptions(merge: true)),
+      what: 'notification preferences',
+    );
 
     logPermissionCheck(
       userId: currentUser,

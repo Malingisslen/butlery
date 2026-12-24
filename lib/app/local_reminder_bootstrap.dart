@@ -16,8 +16,9 @@ import 'package:butlery/services/notifications/push_token_ownership.dart';
 import 'package:butlery/services/notifications/reminder_settings_store.dart';
 import 'package:butlery/services/notifications/thaw_reminder_sync.dart';
 
-/// Keeps the planning reminders in step with who is signed in, and hands a
-/// cold-start tap on one to the notification router.
+/// Keeps the planning reminders in step with who is signed in, and hands the
+/// tap that started the app, on a reminder or a push, to the notification
+/// router.
 ///
 /// Signing out or switching account cancels the old account's reminders
 /// first; signing in queues the new account's. Both go through the auth
@@ -87,8 +88,13 @@ class LocalReminderBootstrap {
     return read.readFailed ? null : read.plan.entries.isNotEmpty;
   }
 
-  static void _afterNextFrame(VoidCallback callback) =>
-      WidgetsBinding.instance.addPostFrameCallback((_) => callback());
+  static void _afterNextFrame(VoidCallback callback) {
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) => callback())
+      // A post-frame callback does not ask for a frame, and an idle app draws
+      // none until it is touched.
+      ..ensureVisualUpdate();
+  }
 
   static void _openThroughRouter(String payload) =>
       NotificationService.onNotificationTapped?.call(
@@ -155,6 +161,15 @@ class LocalReminderBootstrap {
     _afterFrame(() => _openPayload(payload));
   }
 
+  /// The account is read again in the frame: it can change before that.
+  void _deliverHeldPushTap() {
+    if (!NotificationService.hasHeldTap) return;
+    _afterFrame(() {
+      final userId = _currentUserId();
+      if (userId != null) NotificationService.deliverHeldTap(userId);
+    });
+  }
+
   void _onAuthChanged() {
     final userId = _currentUserId();
     if (userId == _lastUserId) return;
@@ -163,6 +178,7 @@ class LocalReminderBootstrap {
     settlePushToken();
     if (userId == null) {
       _coldStartPayload = null;
+      NotificationService.dropHeldTap();
       if (before != null) {
         // The queue is emptied, so the day's stamp must not hold the same
         // account's next sign-in back from filling it again.
@@ -174,6 +190,7 @@ class LocalReminderBootstrap {
       return;
     }
     _deliverColdStart();
+    _deliverHeldPushTap();
     _enqueue(
       () => reminders.syncOnStart(
         userId,

@@ -785,10 +785,16 @@ class _UnifiedShoppingViewState extends State<UnifiedShoppingView>
       storeName: store?.name,
       currentOrder: viewModel.categoryOrderFor(listId),
       onSave: (order) async {
-        await viewModel.saveCategoryOrder(order, listId: listId);
+        final saved = await viewModel.saveCategoryOrder(order, listId: listId);
+        if (!saved && mounted) {
+          _showErrorSnackBar(context.l10n.settingsSaveFailed);
+        }
       },
       onReset: () async {
-        await viewModel.resetListCategoryOrder(listId: listId);
+        final saved = await viewModel.resetListCategoryOrder(listId: listId);
+        if (!saved && mounted) {
+          _showErrorSnackBar(context.l10n.settingsSaveFailed);
+        }
       },
     );
   }
