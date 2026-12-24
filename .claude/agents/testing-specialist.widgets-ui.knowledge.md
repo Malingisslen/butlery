@@ -205,3 +205,4 @@ the wrong belief and has been corrected in place):**
 
 - `setState(() => _f = load())` returns the Future and throws in debug only: tap every "Försök igen" that reloads, and grep that shape.
 - **A box taking a shared controller's answer AND resetting it on open** races: act on the answer after reopening (BUT-2484).
+- **An action built from a typed link (open, share, store) owes a scheme-less fixture** (`www.facebook.com/x`): the box accepts it, `openExternalLink` refuses it (BUT-2484).
