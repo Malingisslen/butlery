@@ -7,6 +7,9 @@
 // toggle checkbox-style and a pinned confirm button returns ALL selected
 // (day, slot) targets for the visible week in one go.
 
+import 'package:butlery/theme/app_mode_colors.dart';
+import 'package:butlery/theme/app_opacity.dart';
+import 'package:butlery/widgets/menu/calendar/calendar_cell_frame.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -27,7 +30,6 @@ import 'package:butlery/widgets/common/layout/word_fit.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/dialogs/slot_spill_panel.dart';
 import 'package:clock/clock.dart';
-import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
@@ -306,27 +308,16 @@ class _SlotPickerDialogState extends State<SlotPickerDialog> {
     final plan = _plan!;
     return SingleChildScrollView(
       controller: scrollController,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.space8,
-        vertical: AppDimensions.space16,
-      ),
-      // The card's own padding and the sheet's together give the cells the
-      // width they had without a card.
-      child: ButlerySheetListCard(
-        margin: false,
-        child: Padding(
-          padding: const EdgeInsets.all(AppDimensions.space8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final slot in MealSlot.values) ...[
-                if (slot != MealSlot.values.first)
-                  const ButleryDivider(spacing: AppDimensions.space24),
-                _buildSlotRow(plan, slot),
-              ],
-            ],
-          ),
-        ),
+      padding: const EdgeInsets.all(AppDimensions.space16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final slot in MealSlot.values) ...[
+            if (slot != MealSlot.values.first)
+              const ButleryDivider(spacing: AppDimensions.space24),
+            _buildSlotRow(plan, slot),
+          ],
+        ],
       ),
     );
   }

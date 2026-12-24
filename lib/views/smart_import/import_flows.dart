@@ -9,6 +9,9 @@ import 'package:flutter/material.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/router/photo_part_route.dart';
+import 'package:butlery/core/utils/external_link.dart';
+import 'package:butlery/services/persistence/auto_save_manager.dart';
+import 'package:butlery/services/auth/local_user_data_registry.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/parsing/parse_metadata.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart'
@@ -20,6 +23,7 @@ import 'package:butlery/viewmodels/smart_import_viewmodel.dart';
 import 'package:butlery/widgets/common/dialogs/rate_limit_dialog.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/import/assisted_import_dialog.dart';
+import 'package:butlery/widgets/import/post_no_recipe_page.dart';
 import 'package:butlery/widgets/import/youtube_import_outcomes.dart';
 import 'package:butlery/core/keyboard/app_actions.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -36,6 +40,14 @@ import 'package:butlery/widgets/import/batch_import_preview.dart';
 
 /// Parses the recipe text in [viewModel] and takes the user on to the recipe.
 abstract final class PastedTextImport {
+  /// Typed text survives leaving the box (BUT-915).
+  static AutoSaveManager<String> draft() => AutoSaveManager<String>(
+    storageKey: LocalUserDataRegistry.textImportDraftKey,
+    encode: (text) => text,
+    decode: (raw) => raw,
+    logLabel: 'SmartImportView',
+  );
+
   /// [onParsed] runs once the text has given a recipe, before the user is
   /// taken on, so the box can drop its saved draft.
   ///
@@ -163,13 +175,27 @@ abstract final class PastedTextImport {
 
 /// The answers a link import gives, and what the box does with each.
 abstract final class LinkImportFlow {
-  /// The page a YouTube link that gave no recipe ends on, or null for every
-  /// other state.
-  static Widget? youTubeOutcome(
+  /// The page a link that gave no recipe ends on, or null for every other
+  /// state. [onPasteText] and [onSaved] act on the field of the box.
+  static Widget? outcomePage(
     BuildContext context,
     SmartImportViewModel viewModel, {
     required VoidCallback onRetry,
+    required ValueChanged<String> onPasteText,
+    required VoidCallback onSaved,
   }) {
+    final post = viewModel.postWithoutRecipe;
+    if (post != null) {
+      return PostWithoutRecipePage(
+        url: post.url,
+        site: post.site,
+        onPickScreenshot: () => openPhotoImport(context, videoUrl: post.url),
+        onPasteText: () => onPasteText(post.url),
+        onOpenPost: () => unawaited(_openPost(context, post.url)),
+        onSaveForLater: () =>
+            unawaited(_holdLink(context, post.given, onSaved)),
+      );
+    }
     final videoUrl = viewModel.youTubeNeedingScreenshot;
     if (videoUrl != null) {
       return YouTubeScreenshotHelp(
@@ -186,6 +212,37 @@ abstract final class LinkImportFlow {
       ),
       _ => null,
     };
+  }
+
+  static Future<void> _openPost(BuildContext context, String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri != null && await openExternalLink(uri)) return;
+    if (!context.mounted) return;
+    SnackBarUtils.showFailure(
+      context,
+      what: context.l10n.errorCouldNotOpenLink,
+    );
+  }
+
+  static Future<void> _holdLink(
+    BuildContext context,
+    String url,
+    VoidCallback onSaved,
+  ) async {
+    final added = await WaitingLinksStore().add(url, held: true);
+    if (!context.mounted) return;
+    switch (added) {
+      case WaitingLinkAdd.added || WaitingLinkAdd.alreadyWaiting:
+        onSaved();
+        SnackBarUtils.showInfo(context, context.l10n.importPostLinkSaved);
+      case WaitingLinkAdd.full:
+        SnackBarUtils.showWarning(context, context.l10n.importWaitingFull);
+      case WaitingLinkAdd.notALink || WaitingLinkAdd.notSaved:
+        SnackBarUtils.showFailure(
+          context,
+          what: context.l10n.importPostLinkNotSaved,
+        );
+    }
   }
 
   static void openPhotoImport(BuildContext context, {String? videoUrl}) =>
@@ -307,8 +364,11 @@ abstract final class LinkImportFlow {
     SmartImportViewModel viewModel,
     ImportNeedsUserHelp helpResult,
   ) async {
-    // The page itself shows how: [youTubeOutcome].
-    if (viewModel.youTubeNeedingScreenshot != null) return;
+    // The page itself shows how: [outcomePage].
+    if (viewModel.youTubeNeedingScreenshot != null ||
+        viewModel.postWithoutRecipe != null) {
+      return;
+    }
 
     // With no text there is nothing to finish by hand, whatever the reason.
     if (helpResult.needsScreenshot || helpResult.extractedText.trim().isEmpty) {

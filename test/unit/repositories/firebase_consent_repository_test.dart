@@ -306,15 +306,53 @@ void main() {
         );
         final accepted = rows().single;
         expect(accepted['consentVersion'], '8.0.0');
+        expect(accepted['askedVersion'], '8.0.0');
         expect((accepted['purposes'] as Map)['aiProcessing'], isTrue);
 
         await logged.withdrawOptionalPurposes(
           userId,
-          consentVersion: '9.0.0',
+          askedVersion: '9.0.0',
           deviceInfo: 'phone',
         );
-        expect(rows().single['purposes'], ConsentPurposes.defaults().toMap());
+        final withdrawn = rows().single;
+        expect(withdrawn['purposes'], ConsentPurposes.defaults().toMap());
+        expect(withdrawn['askedVersion'], '9.0.0');
+        expect(withdrawn.containsKey('consentVersion'), isFalse);
+
+        // An older app's yes logs the version that stands.
+        await logged.acceptVersion(
+          userId,
+          consentVersion: '7.0.0',
+          deviceInfo: 'phone',
+        );
+        final older = rows().single;
+        expect(older['consentVersion'], '8.0.0');
+        expect(older['askedVersion'], '7.0.0');
+
+        await logged.saveConsent(userId, firstConsent, askedVersion: '7.0.0');
+        final saved = rows().single;
+        expect(saved['consentVersion'], '9.0.0');
+        expect(saved['askedVersion'], '7.0.0');
       });
+
+      test(
+        'a save keeps the answer to a purpose only a newer app knows',
+        () async {
+          await store();
+          await stored().update({'purposes.fromNewerApp': true});
+
+          await repository.saveConsent(
+            userId,
+            firstConsent,
+            askedVersion: '1.1.0',
+          );
+
+          expect((await stored().get()).data()!['purposes'], {
+            ...firstConsent.purposes.toMap(),
+            'fromNewerApp': true,
+          });
+        },
+      );
 
       test('without a record the first consent is stored', () async {
         await repository.grantPurpose(
@@ -348,7 +386,7 @@ void main() {
         expect(
           () => repository.withdrawOptionalPurposes(
             'someone-else',
-            consentVersion: '9.0.0',
+            askedVersion: '9.0.0',
             deviceInfo: 'phone',
           ),
           throwsA(isA<PermissionDeniedException>()),
@@ -360,7 +398,7 @@ void main() {
 
         final done = await repository.withdrawOptionalPurposes(
           userId,
-          consentVersion: '9.0.0',
+          askedVersion: '9.0.0',
           deviceInfo: 'phone',
         );
 
@@ -368,12 +406,13 @@ void main() {
         final after = UserConsent.fromFirestore(await stored().get());
         expect(after.purposes.toMap(), ConsentPurposes.defaults().toMap());
         expect(after.grantedAt.toUtc(), DateTime.utc(2025));
+        expect(after.consentVersion, '1.0.0');
       });
 
       test('withdrawing without a record says so and stores nothing', () async {
         final done = await repository.withdrawOptionalPurposes(
           userId,
-          consentVersion: '9.0.0',
+          askedVersion: '9.0.0',
           deviceInfo: 'phone',
         );
 
@@ -393,7 +432,7 @@ void main() {
         expect(
           await repository.withdrawOptionalPurposes(
             userId,
-            consentVersion: '9.0.0',
+            askedVersion: '9.0.0',
             deviceInfo: 'phone',
           ),
           isFalse,
@@ -410,7 +449,7 @@ void main() {
         await expectLater(
           repository.withdrawOptionalPurposes(
             userId,
-            consentVersion: '9.0.0',
+            askedVersion: '9.0.0',
             deviceInfo: 'phone',
           ),
           throwsA(isA<FirebaseException>()),
@@ -435,6 +474,20 @@ void main() {
         }
       });
 
+      test('an older app keeps the newer version already accepted', () async {
+        await store();
+        await stored().update({'consentVersion': '1.10.0'});
+
+        final accepted = await repository.acceptVersion(
+          userId,
+          consentVersion: '1.9.0',
+          deviceInfo: 'old app',
+        );
+
+        expect(accepted!.consentVersion, '1.10.0');
+        expect((await stored().get()).data()!['consentVersion'], '1.10.0');
+      });
+
       test('accepting a version without a record stores nothing', () async {
         expect(
           await repository.acceptVersion(
@@ -455,7 +508,11 @@ void main() {
         final consent = _createConsent(userId);
 
         // Act
-        final result = await repository.saveConsent(userId, consent);
+        final result = await repository.saveConsent(
+          userId,
+          consent,
+          askedVersion: '1.1.0',
+        );
 
         // Assert
         expect(result, isTrue);
@@ -491,7 +548,11 @@ void main() {
         );
 
         // Act
-        final result = await repository.saveConsent(userId, updatedConsent);
+        final result = await repository.saveConsent(
+          userId,
+          updatedConsent,
+          askedVersion: '1.1.0',
+        );
 
         // Assert
         expect(result, isTrue);
@@ -522,7 +583,11 @@ void main() {
 
         // Act & Assert
         expect(
-          () => repository.saveConsent(otherUserId, consent),
+          () => repository.saveConsent(
+            otherUserId,
+            consent,
+            askedVersion: '1.1.0',
+          ),
           throwsA(isA<PermissionDeniedException>()),
         );
       });
@@ -533,7 +598,11 @@ void main() {
         final consent = _createConsent('different-user');
 
         // Act
-        final result = await repository.saveConsent(userId, consent);
+        final result = await repository.saveConsent(
+          userId,
+          consent,
+          askedVersion: '1.1.0',
+        );
 
         // Assert
         expect(result, isFalse); // Returns false for userId mismatch
@@ -546,7 +615,11 @@ void main() {
 
         // Act & Assert
         expect(
-          () => repository.saveConsent('any-user', consent),
+          () => repository.saveConsent(
+            'any-user',
+            consent,
+            askedVersion: '1.1.0',
+          ),
           throwsA(isA<AuthenticationException>()),
         );
       });
@@ -794,7 +867,11 @@ void main() {
         );
 
         // Act - Save explicit consent
-        final result = await repository.saveConsent(userId, consent);
+        final result = await repository.saveConsent(
+          userId,
+          consent,
+          askedVersion: '1.1.0',
+        );
 
         // Assert - Consent is recorded with all details
         expect(result, isTrue);
@@ -825,14 +902,22 @@ void main() {
         // Arrange - Initial consent
         const userId = 'test-user-123';
         final initialConsent = _createConsent(userId, consentVersion: '1.0');
-        await repository.saveConsent(userId, initialConsent);
+        await repository.saveConsent(
+          userId,
+          initialConsent,
+          askedVersion: '1.1.0',
+        );
 
         // Act - Policy updated, user consents to new version
         final updatedConsent = initialConsent.copyWith(
           consentVersion: '2.0',
           updatedAt: DateTime.now(),
         );
-        await repository.saveConsent(userId, updatedConsent);
+        await repository.saveConsent(
+          userId,
+          updatedConsent,
+          askedVersion: '1.1.0',
+        );
 
         // Assert - Version tracking is maintained
         final current = await repository.getUserConsent(userId);

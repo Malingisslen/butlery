@@ -3,6 +3,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
@@ -91,43 +92,53 @@ class _PendingInviteesSectionState extends State<PendingInviteesSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l10n.listInvitePendingHeading, style: AppTextStyles.titleMedium),
-        const SizedBox(height: AppDimensions.space8),
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppDimensions.layoutMargin,
+          ),
+          child: Text(
+            l10n.listInvitePendingHeading,
+            style: AppTextStyles.titleMedium,
+          ),
+        ),
+        const SizedBox(height: AppDimensions.space4),
         ConstrainedBox(
           constraints: const BoxConstraints(
             maxHeight: AppDimensions.pendingInviteesMaxHeight,
           ),
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              for (final invitation in _pending)
-                Column(
-                  key: ValueKey('pending-invitee-${invitation.id}'),
-                  children: [
-                    ButleryItemRow(
-                      title: widget.nameFor(invitation.toUserId),
-                      subtitle: l10n.listInviteNotAnsweredYet,
-                      trailing: Text(
-                        l10n.listInviteStatusPending,
-                        style: AppTextStyles.labelMedium.copyWith(
-                          color: cs.onSurfaceVariant,
+          child: SingleChildScrollView(
+            child: ButlerySheetCard(
+              rows: [
+                for (final invitation in _pending)
+                  Column(
+                    key: ValueKey('pending-invitee-${invitation.id}'),
+                    children: [
+                      ButleryItemRow(
+                        padded: false,
+                        title: widget.nameFor(invitation.toUserId),
+                        subtitle: l10n.listInviteNotAnsweredYet,
+                        trailing: Text(
+                          l10n.listInviteStatusPending,
+                          style: AppTextStyles.labelMedium.copyWith(
+                            color: cs.onSurfaceVariant,
+                          ),
                         ),
                       ),
-                    ),
-                    if (invitation.fromUserId ==
-                        widget.operations.currentUserId)
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: ButleryTextButton(
-                          label: l10n.listInviteRevoke,
-                          onPressed: _revoking.contains(invitation.id)
-                              ? null
-                              : () => _revoke(invitation),
+                      if (invitation.fromUserId ==
+                          widget.operations.currentUserId)
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: ButleryTextButton(
+                            label: l10n.listInviteRevoke,
+                            onPressed: _revoking.contains(invitation.id)
+                                ? null
+                                : () => _revoke(invitation),
+                          ),
                         ),
-                      ),
-                  ],
-                ),
-            ],
+                    ],
+                  ),
+              ],
+            ),
           ),
         ),
         const ButleryDivider(),

@@ -290,11 +290,13 @@ abstract class PostCaptionPipeline extends ImportStrategy
     AiNotRead? notRead,
   }) {
     // Hashtags and a sentence about the dish are no recipe, and marking them
-    // up gives none. Without the AI's own answer the user may know better.
+    // up gives none. Without the AI's own answer the user may know better,
+    // unless the text was too bare to ask about.
     final nothingToMark =
+        !CaptionRulesReader.mayHoldRecipe(caption) ||
         llmUse['usedLlm'] == true &&
-        notRead == null &&
-        !CaptionRulesReader.mayHoldRows(caption);
+            notRead == null &&
+            !CaptionRulesReader.mayHoldRows(caption);
     if (caption.length > 50 && !nothingToMark) {
       return ImportNeedsAssistance(
         extractedText: caption,

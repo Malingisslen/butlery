@@ -1297,7 +1297,7 @@
     },
     {
       "id": "ext-social-platforms",
-      "label": "Instagram (inläggets öppna sida i WebView) / TikTok (videons öppna sida)",
+      "label": "Instagram (inläggets öppna sida i WebView) / TikTok (videons öppna sida) / Pinterest (pinnens sida pekar ut källsidan, som sedan läses som vanlig länk)",
       "context": "external",
       "path": "lib/services/extraction/web_scraper.dart"
     },
@@ -3208,7 +3208,7 @@
         {
           "from": "v-smart-import",
           "to": "vm-waiting-list",
-          "payload": "När rutan öppnas eller nätet kommer tillbaka: äldsta länken som inte redan prövats (en gång per länk och inloggad session; körs också när rutan stängs, efter avbrott, vid återupptagning och när nätet kommer tillbaka, via BackgroundImport.fetchWaiting), eller den användaren trycker på",
+          "payload": "När rutan öppnas eller nätet kommer tillbaka: äldsta länken som inte redan prövats (en gång per länk och inloggad session; körs också när rutan stängs, efter avbrott, vid återupptagning och när nätet kommer tillbaka, via BackgroundImport.fetchWaiting), eller den användaren trycker på. En undanlagd länk (held) hämtas aldrig av sig själv",
           "transport": "method-call",
           "verified": true
         },
@@ -3230,6 +3230,20 @@
           "from": "v-smart-import",
           "to": "vm-background-import",
           "payload": "Länkimporten körs här, så den fortsätter när rutan stängs",
+          "transport": "method-call",
+          "verified": true
+        },
+        {
+          "from": "v-smart-import",
+          "to": "v-photo-import",
+          "payload": "Instagram-, TikTok- eller Facebook-inlägg utan recept → PostWithoutRecipePage; skärmbild → fotoimport med inlägget som källa. Sidan kan också klistra in text (inlägget blir källa) och öppna inlägget",
+          "transport": "navigation",
+          "verified": true
+        },
+        {
+          "from": "v-smart-import",
+          "to": "svc-waiting-links",
+          "payload": "Samma sida, spara länken: läggs i ”Väntar” som undanlagd (held) och hämtas aldrig automatiskt",
           "transport": "method-call",
           "verified": true
         },

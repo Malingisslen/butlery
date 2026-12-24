@@ -3,6 +3,8 @@ library;
 
 import 'dart:async';
 
+import 'package:butlery/theme/app_mode_colors.dart';
+import 'package:butlery/theme/app_opacity.dart';
 import 'package:butlery/widgets/common/avatar_circle.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
@@ -195,7 +197,7 @@ class _GroupWeeklyMenuWidgetState extends State<GroupWeeklyMenuWidget> {
                       ),
                       if (widget.onStartPoll case final start?) ...[
                         const SizedBox(height: AppDimensions.space16),
-                        ActionButtons.secondaryButton(
+                        ActionButtons.outlinedButton(
                           context,
                           key: const ValueKey('groupMenu.suggestInChat'),
                           label: context.l10n.groupMenuSuggestAction,
@@ -234,31 +236,38 @@ class _GroupWeeklyMenuWidgetState extends State<GroupWeeklyMenuWidget> {
       );
     }
     if (entries.isEmpty) {
-      final cs = Theme.of(context).colorScheme;
-      final plus = SizedBox(
-        height: kCalendarCellMinHeight,
-        child: Center(
-          child: ButleryIcon(
-            ButleryIcons.plus,
-            size: AppDimensions.iconSizeM,
-            color: cs.onSurfaceVariant,
-          ),
+      final start = widget.onStartPoll;
+      // The same faint plate as the own week's empty places.
+      if (start == null) {
+        return const CalendarCellFrame(empty: true, child: SizedBox.shrink());
+      }
+      final plus = Center(
+        child: ButleryIcon(
+          ButleryIcons.plus,
+          size: AppDimensions.iconSizeM,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       );
-      final start = widget.onStartPoll;
-      if (start == null) return const SizedBox(height: kCalendarCellMinHeight);
+      final corners = BorderRadius.circular(AppDimensions.radiusControl);
       return Semantics(
         button: true,
         label: l10n.groupMenuEmptyAction,
         excludeSemantics: true,
         child: Material(
-          type: MaterialType.transparency,
+          color: context.modeColors.surfaceCard.withValues(
+            alpha: AppOpacity.onInk60,
+          ),
+          borderRadius: corners,
           child: PressFill(
             surface: PressSurface.base,
             child: InkWell(
-              borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
+              borderRadius: corners,
               onTap: start,
-              child: plus,
+              child: CalendarCellFrame(
+                empty: true,
+                platedByPress: true,
+                child: plus,
+              ),
             ),
           ),
         ),

@@ -4,8 +4,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'package:butlery/utils/text/compound_head.dart';
 import 'package:butlery/utils/text/ingredient_alternatives.dart';
+import 'package:butlery/utils/text/one_slip.dart';
 import 'package:butlery/core/mixins/error_handling_mixin.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/models/tagging/ingredient_allergen_impact.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
 import 'package:butlery/core/constants/firestore_collections.dart';
@@ -32,6 +34,10 @@ class FirebaseIngredientRepository
   // because each index keeps only one id per key ([idsForKey]).
   final Map<String, Set<String>> _idsByKey = {};
   final Set<String> _compoundNames = {};
+
+  // The keys of [_idsByKey] whose food an allergen or diet verdict can read,
+  // without spaces and by length ([idsNear]).
+  Map<int, Map<String, Set<String>>>? _riskNames;
 
   /// When the cache was last populated. `null` means uninitialized.
   DateTime? _cacheLoadedAt;
@@ -231,6 +237,7 @@ class FirebaseIngredientRepository
     _aliasIndex.clear();
     _compoundNames.clear();
     _idsByKey.clear();
+    _riskNames = null;
     for (final ingredient in _cache.values) {
       _addToCache(ingredient);
     }
@@ -279,6 +286,7 @@ class FirebaseIngredientRepository
       _aliasIndex.clear();
       _compoundNames.clear();
       _idsByKey.clear();
+      _riskNames = null;
       Timestamp? maxTs;
       for (final doc in snapshot.docs) {
         _addToCache(IngredientData.fromFirestore(doc));
@@ -333,6 +341,7 @@ class FirebaseIngredientRepository
     }
     index[key] = ingredient.id;
     _idsByKey.putIfAbsent(key, () => {}).add(ingredient.id);
+    _riskNames = null;
   }
 
   /// Registry aliases and search terms that name no food on their own: read
@@ -725,6 +734,41 @@ class FirebaseIngredientRepository
   }
 
   @override
+  Future<Set<String>> idsNear(String name) async {
+    await _ensureCacheLoaded();
+    final word = _normalize(name).replaceAll(' ', '');
+    final byLength = _riskNames ??= _buildRiskNames();
+    return {
+      for (var length = word.length - 1; length <= word.length + 1; length++)
+        for (final MapEntry(key: known, value: ids)
+            in (byLength[length] ?? const <String, Set<String>>{}).entries)
+          if (known == word || isOneSlip(word, known)) ...ids,
+    };
+  }
+
+  Map<int, Map<String, Set<String>>> _buildRiskNames() {
+    final byLength = <int, Map<String, Set<String>>>{};
+    for (final MapEntry(:key, value: ids) in _idsByKey.entries) {
+      final risky = ids.where(
+        (id) =>
+            _cache[id]?.properties.any(
+              (p) =>
+                  p == 'animal-product' ||
+                  kAllergenRelevantProperties.contains(p),
+            ) ??
+            false,
+      );
+      if (risky.isEmpty) continue;
+      final name = key.replaceAll(' ', '');
+      byLength
+          .putIfAbsent(name.length, () => {})
+          .putIfAbsent(name, () => {})
+          .addAll(risky);
+    }
+    return byLength;
+  }
+
+  @override
   Future<List<IngredientData>> getByGroup(String groupPath) async {
     await _ensureCacheLoaded();
 
@@ -836,6 +880,7 @@ class FirebaseIngredientRepository
     _aliasIndex.clear();
     _compoundNames.clear();
     _idsByKey.clear();
+    _riskNames = null;
     _cacheLoadedAt = null;
     _maxUpdatedAt = null;
   }

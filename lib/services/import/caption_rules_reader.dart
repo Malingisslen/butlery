@@ -70,8 +70,9 @@ class CaptionRulesReader {
       recipe.ingredients.where((i) => i.trim().isNotEmpty).length >=
       _minIngredients;
 
+  // Bounded runs: another person's text may hold thousands of digits.
   static final _amount = RegExp(
-    r'(?:\d[\d.,/]*\s*[½¼¾⅓⅔⅛]?|[½¼¾⅓⅔⅛])\s*(?:dl|cl|ml|l|liter|msk|tsk|krm|kg|hg|g|gram|st|cups?|'
+    r'(?:\d[\d.,/]{0,9}\s{0,4}[½¼¾⅓⅔⅛]?|[½¼¾⅓⅔⅛])\s{0,4}(?:dl|cl|ml|l|liter|msk|tsk|krm|kg|hg|g|gram|st|cups?|'
     r'tbsp|tablespoons?|tsp|teaspoons?|oz|lbs?)(?![\wåäö])',
     caseSensitive: false,
   );
@@ -124,12 +125,22 @@ class CaptionRulesReader {
         );
   }
 
+  // "innehåller 59g protein", "P: 59g K: 45g". "50 g proteinpulver" is a row.
+  static final _nutrition = RegExp(
+    r'\d[\d.,]{0,5}\s{0,3}g(?:ram)?\s{1,3}(?:protein|kolhydrater|fett)(?![a-zåäö])|'
+    r'(?<![a-zåäö])(?:p|k|f|c|protein|kolhydrater|fett|carbs|fat)\s{0,3}:\s{0,3}'
+    r'\d[\d.,]{0,5}\s{0,3}g(?![a-zåäö])',
+    caseSensitive: false,
+  );
+
   static final _hashtag = RegExp(r'#[\wåäöéü]+', caseSensitive: false);
 
   /// Whether [text] states an amount or names several foods outside its
   /// hashtags, so it may hold ingredient rows.
   static bool mayHoldRows(String text) {
-    final own = StyledLetters.plain(text).replaceAll(_hashtag, ' ');
+    final own = StyledLetters.plain(
+      text,
+    ).replaceAll(_hashtag, ' ').replaceAll(_nutrition, ' ');
     return _amount.hasMatch(own) || PostFoodWords.foodsIn(own).length >= 3;
   }
 
@@ -147,7 +158,8 @@ class CaptionRulesReader {
   /// The recipe keeps the RAW [text] as its [artefactType] artefact, so a
   /// later re-read starts from what was fetched, and links back to
   /// [sourceUrl]. [fallbackTitle] replaces a title the rules left empty or
-  /// made from a hashtag line or a whole paragraph.
+  /// made from a hashtag line or a whole paragraph. Null also when the text
+  /// calls the dish nothing but a plea, unless the AI could not be asked.
   Future<Recipe?> read(
     String text, {
     required SourceArtefactType artefactType,
@@ -158,13 +170,21 @@ class CaptionRulesReader {
     final recipe = await _read(text, bar, {
       TextImportStrategy.postTextOption: true,
     });
-    return recipe?.copyWith(
-      title: PostTextCleaner.cleanTitle(
+    if (recipe == null) return null;
+    final title =
         _titleOnTop(text) ??
-            _usableTitle(recipe.title) ??
-            fallbackTitle ??
-            recipe.title,
-      ),
+        _usableTitle(recipe.title) ??
+        (fallbackTitle != null && !PostTextCleaner.isPlea(fallbackTitle)
+            ? fallbackTitle
+            : null);
+    // "Spara receptet!" is all the text calls the dish. The AI can name it.
+    if (title == null &&
+        bar != CaptionBar.aiUnread &&
+        PostTextCleaner.isPlea(fallbackTitle ?? recipe.title)) {
+      return null;
+    }
+    return recipe.copyWith(
+      title: PostTextCleaner.cleanTitle(title ?? recipe.title),
       sourceUrl: sourceUrl,
       sourceArtefact: SourceArtefact(
         type: artefactType,
@@ -260,6 +280,7 @@ class CaptionRulesReader {
     );
     if (line.length > _maxTopTitle ||
         line.contains(_notInTitle) ||
+        PostTextCleaner.isPlea(line) ||
         !PostFoodWords.namesFood(line)) {
       return null;
     }
@@ -279,7 +300,10 @@ class CaptionRulesReader {
 
   static String? _usableTitle(String title) {
     final t = title.trim();
-    if (t.isEmpty || t.length >= _maxTitleLength || t.contains('#')) {
+    if (t.isEmpty ||
+        t.length >= _maxTitleLength ||
+        t.contains('#') ||
+        PostTextCleaner.isPlea(t)) {
       return null;
     }
     return _calm(t);

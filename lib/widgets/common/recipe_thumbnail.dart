@@ -7,6 +7,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/image/recipe_image_widget.dart';
 
@@ -30,7 +31,10 @@ class RecipeThumbnail extends StatelessWidget {
           dimension: size,
           child: imageUrls.isEmpty
               ? ColoredBox(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  // surface.raised is the dark card's own colour.
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? context.modeColors.surfaceTintSuccess
+                      : Theme.of(context).colorScheme.surfaceContainerHighest,
                 )
               : RecipeImageWidget.card(
                   imageUrls: imageUrls,

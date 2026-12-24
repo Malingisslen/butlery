@@ -20,12 +20,12 @@ class RecipeDraftRecoveryHandler {
 
     final viewModel = context.read<RecipeFormViewModel>();
 
-    // New recipes only, including the form an import opens (a template has no
-    // stored recipe). Edit permission is true for new recipes too, so it
-    // cannot tell the two apart.
-    if (viewModel.isEditing) {
+    // Blank forms only. A form that opens with a recipe (an import, a share, a
+    // copy) would have it replaced by a restore; the draft stays untouched and
+    // is offered the next time a blank form opens.
+    if (viewModel.isEditing || viewModel.startedFromTemplate) {
       AppLogger.debug(
-        '[$_logTag] Skipping draft check - editing existing recipe',
+        '[$_logTag] Skipping draft check - the form opened with a recipe',
       );
       return;
     }

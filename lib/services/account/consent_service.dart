@@ -188,7 +188,9 @@ class ConsentService extends BaseService implements Listenable {
   }
 
   /// Save or update user consent. Saves nothing when the current consent
-  /// cannot be read, since [purposes] may then be built on a guess.
+  /// cannot be read, since [purposes] may then be built on a guess. Reads it
+  /// again rather than use the session's copy: a newer version accepted on
+  /// another device since then must not be taken back.
   Future<bool> saveConsent(ConsentPurposes purposes) async {
     final userId = _authRepository.currentUserId;
     if (userId == null) {
@@ -198,7 +200,7 @@ class ConsentService extends BaseService implements Listenable {
 
     return await safeExecute(
           () async {
-            final existingConsent = await readConsent();
+            final existingConsent = await readConsent(refresh: true);
             final now = clock.now();
             final deviceInfo = await _getDeviceInfo();
 
@@ -206,7 +208,10 @@ class ConsentService extends BaseService implements Listenable {
                 existingConsent?.copyWith(
                   purposes: purposes,
                   updatedAt: now,
-                  consentVersion: _currentConsentVersion,
+                  consentVersion: newerConsentVersion(
+                    existingConsent.consentVersion,
+                    _currentConsentVersion,
+                  ),
                   deviceInfo: deviceInfo,
                 ) ??
                 UserConsent(
@@ -222,6 +227,7 @@ class ConsentService extends BaseService implements Listenable {
             final success = await _consentRepository.saveConsent(
               userId,
               consent,
+              askedVersion: _currentConsentVersion,
             );
 
             if (success) {
@@ -249,9 +255,10 @@ class ConsentService extends BaseService implements Listenable {
     return consent.purposes[purpose];
   }
 
-  /// Check if user needs to renew consent (version changed). Without a consent
-  /// record every optional purpose is off, so there is nothing to renew. False
-  /// when the record could not be read: the question waits for the next start.
+  /// Check if user needs to renew consent (the accepted version is older than
+  /// this app's). Without a consent record every optional purpose is off, so
+  /// there is nothing to renew. False when the record could not be read: the
+  /// question waits for the next start.
   Future<bool> needsConsentRenewal() async {
     try {
       final consent = await readConsent();
@@ -297,7 +304,7 @@ class ConsentService extends BaseService implements Listenable {
           () async {
             final withdrawn = await _consentRepository.withdrawOptionalPurposes(
               userId,
-              consentVersion: _currentConsentVersion,
+              askedVersion: _currentConsentVersion,
               deviceInfo: await _getDeviceInfo(),
             );
             if (!withdrawn) return saveConsent(ConsentPurposes.defaults());

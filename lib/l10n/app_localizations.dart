@@ -25465,8 +25465,8 @@ abstract class AppLocalizations {
   /// No description provided for @consentRenewalSinceVersion.
   ///
   /// In sv, this message translates to:
-  /// **'Du sa ja till version {version} den {date}. Det här är nytt sedan dess.'**
-  String consentRenewalSinceVersion(String version, String date);
+  /// **'Du sa ja till version {version}. Det här är nytt sedan dess.'**
+  String consentRenewalSinceVersion(String version);
 
   /// No description provided for @consentRenewalUnchanged.
   ///
@@ -39718,6 +39718,66 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Listan Väntar är full. Ta bort en länk först.'**
   String get importWaitingFull;
+
+  /// Heading when a social post holds no recipe
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet står inte i inlägget'**
+  String get importPostElsewhereTitle;
+
+  /// Where the recipe may be
+  ///
+  /// In sv, this message translates to:
+  /// **'Det kan finnas i bilden, i videon eller bakom en länk på profilen.'**
+  String get importPostElsewhereBody;
+
+  /// Row that opens the photo import
+  ///
+  /// In sv, this message translates to:
+  /// **'Välj en skärmbild'**
+  String get importPostPickScreenshot;
+
+  /// Row that pastes recipe text
+  ///
+  /// In sv, this message translates to:
+  /// **'Klistra in texten'**
+  String get importPostPasteText;
+
+  /// Row that opens the post
+  ///
+  /// In sv, this message translates to:
+  /// **'Öppna inlägget i {app}'**
+  String importPostOpenIn(String app);
+
+  /// Row that keeps the link
+  ///
+  /// In sv, this message translates to:
+  /// **'Spara länken till senare'**
+  String get importPostSaveLink;
+
+  /// Snackbar after saving the link
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken är sparad'**
+  String get importPostLinkSaved;
+
+  /// Snackbar when the link was not kept
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken kunde inte sparas'**
+  String get importPostLinkNotSaved;
+
+  /// Subtitle of a link saved today
+  ///
+  /// In sv, this message translates to:
+  /// **'Sparad i dag'**
+  String get importWaitingSavedToday;
+
+  /// Subtitle of a link saved earlier
+  ///
+  /// In sv, this message translates to:
+  /// **'Sparad {date}'**
+  String importWaitingSavedOn(String date);
 
   /// Button under a running link import in the import box; closes the box without cancelling (BUT-2484)
   ///

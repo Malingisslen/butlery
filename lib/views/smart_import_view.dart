@@ -13,13 +13,10 @@ import 'package:provider/provider.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/router/shared_import_route.dart';
 import 'package:butlery/core/providers/application_provider.dart';
-import 'package:butlery/services/auth/local_user_data_registry.dart';
 import 'package:butlery/viewmodels/import/background_import.dart';
-import 'package:butlery/services/persistence/auto_save_manager.dart';
 import 'package:butlery/viewmodels/import/waiting_list.dart';
 import 'package:butlery/viewmodels/smart_import_viewmodel.dart';
 import 'package:butlery/viewmodels/text_import_viewmodel.dart';
-import 'package:butlery/widgets/common/feedback/inline_error.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/source_url_display.dart';
 import 'package:butlery/widgets/import/confidence_indicator.dart';
@@ -94,13 +91,7 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
   final _focusNode = FocusNode();
   final _waiting = WaitingList();
 
-  /// Typed text survives leaving the box (BUT-915).
-  final _draft = AutoSaveManager<String>(
-    storageKey: LocalUserDataRegistry.textImportDraftKey,
-    encode: (text) => text,
-    decode: (raw) => raw,
-    logLabel: 'SmartImportView',
-  );
+  final _draft = PastedTextImport.draft();
 
   /// Made when recipe text is first imported.
   TextImportViewModel? _textViewModel;
@@ -319,10 +310,12 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
       child: ButleryPage.undersida(
         title: context.l10n.importRecipeTitle,
         body:
-            LinkImportFlow.youTubeOutcome(
+            LinkImportFlow.outcomePage(
               context,
               viewModel,
               onRetry: () => unawaited(_import(context)),
+              onPasteText: (url) => unawaited(_pasteTextOf(url)),
+              onSaved: _clearSaved,
             ) ??
             GestureDetector(
               onTap: () => FocusScope.of(context).unfocus(),
@@ -363,7 +356,6 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
   ) {
     const gap = SizedBox(height: AppDimensions.space16);
     final empty = _inputController.text.isEmpty;
-    final textError = _textViewModel?.error;
     return ListView(
       padding: const EdgeInsets.all(AppDimensions.space16),
       children: [
@@ -395,27 +387,11 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
             onContinue: _job.persists ? _leave : null,
           ),
         ],
-        if (viewModel.error != null &&
-            viewModel.phase == ImportPhase.error) ...[
-          gap,
-          ImportErrorMessage(
-            message: viewModel.error!,
-            preserved: viewModel.failurePreserved,
-            routes: viewModel.failureRoutes,
-            onRoute: (route) => LinkImportFlow.openRoute(
-              context,
-              route,
-              onPaste: () => unawaited(_handlePaste(viewModel)),
-            ),
-          ),
-        ],
-        if (textError != null) ...[
-          gap,
-          InlineError(
-            what: textError,
-            preserved: context.l10n.importFailurePreservedText,
-          ),
-        ],
+        ImportErrors(
+          viewModel: viewModel,
+          textError: _textViewModel?.error,
+          onPaste: () => unawaited(_handlePaste(viewModel)),
+        ),
         if (empty && !busy) ...[
           gap,
           ImportQuickButtons(
@@ -436,6 +412,23 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
         ],
       ],
     );
+  }
+
+  /// Back to the box with what is copied, keeping the post as its source.
+  Future<void> _pasteTextOf(String url) async {
+    _clear();
+    _focusNode.requestFocus();
+    await _handlePaste(_linkViewModel!);
+    if (!mounted) return;
+    if (importLinkIn(_inputController.text) == _inputController.text) _clear();
+    _sharedSource = url;
+    _rebuild();
+  }
+
+  /// The link is in "Väntar", so the box starts empty again.
+  void _clearSaved() {
+    _clear();
+    unawaited(_waiting.reload());
   }
 
   void _leave() {
@@ -492,7 +485,12 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
     final clipboardData = await Clipboard.getData(Clipboard.kTextPlain);
     final text = clipboardData?.text;
     if (!mounted || text == null) return;
+    // Text pasted into an empty box keeps the post it was copied from.
+    final post = _inputController.text.isEmpty && importLinkIn(text) == null
+        ? _sharedSource
+        : null;
     _dropHandover();
+    _sharedSource = post;
     _setInput(text);
     _draft.save(text);
   }

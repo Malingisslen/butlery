@@ -24,6 +24,7 @@ class MinaReceptFilterPanel extends StatelessWidget {
     return FiltersPanelWidget(
       showFilters: show,
       scrollsInternally: false,
+      surface: false,
       activeTimeFilters: viewModel.activeTimeFilters,
       activeMealTypeFilters: viewModel.activeMealTypeFilters,
       activeRatingFilters: viewModel.activeRatingFilters,

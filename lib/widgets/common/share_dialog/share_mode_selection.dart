@@ -1,6 +1,7 @@
 // lib/widgets/common/share_dialog/share_mode_selection.dart
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -29,182 +30,84 @@ class ShareModeSelection {
           style: AppTextStyles.titleBold,
         ),
         const SizedBox(height: AppDimensions.space8),
-        Column(
-          children: [
-            // Static Copy Option
-            Container(
-              margin: const EdgeInsets.only(bottom: AppDimensions.space4),
-              child: Semantics(
-                label: context.l10n.a11yShareModeOption,
-                button: true,
-                selected: selectedMode == ShareMode.staticCopy,
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: PressFill(
-                    surface: selectedMode == ShareMode.staticCopy
-                        ? PressSurface.raised
-                        : PressSurface.base,
-                    child: InkWell(
-                      onTap: () => onModeChanged(ShareMode.staticCopy),
-                      borderRadius: BorderRadius.circular(
-                        AppDimensions.radiusControl,
-                      ),
-                      child: Ink(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(
-                            AppDimensions.radiusControl,
-                          ),
-                          color: selectedMode == ShareMode.staticCopy
-                              ? Theme.of(
-                                  context,
-                                ).colorScheme.surfaceContainerHighest
-                              : null,
-                        ),
-                        child: Container(
-                          padding: const EdgeInsets.all(AppDimensions.space16),
-                          decoration: BoxDecoration(
-                            border: Border.all(
-                              color: selectedMode == ShareMode.staticCopy
-                                  ? Theme.of(context).colorScheme.onSurface
-                                  : Theme.of(context).colorScheme.outline,
-                            ),
-                            borderRadius: BorderRadius.circular(
-                              AppDimensions.radiusControl,
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              ButleryIcon(
-                                selectedMode == ShareMode.staticCopy
-                                    ? ButleryIcons.circleDot
-                                    : ButleryIcons.circle,
-                                color: selectedMode == ShareMode.staticCopy
-                                    ? Theme.of(context).colorScheme.onSurface
-                                    : null,
-                              ),
-                              const SizedBox(width: AppDimensions.space8),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      context.l10n.shareStaticCopy,
-                                      style: AppTextStyles.contentTitle,
-                                    ),
-                                    const SizedBox(
-                                      height: AppDimensions.space4,
-                                    ),
-                                    Text(
-                                      context.l10n.shareStaticCopyDescription,
-                                      style: AppTextStyles.bodySmall.copyWith(
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.onSurfaceVariant,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-
-            // Realtime Sharing Option
-            Semantics(
-              label: context.l10n.a11yShareModeOption,
-              button: true,
-              selected: selectedMode == ShareMode.realtime,
-              child: Material(
-                type: MaterialType.transparency,
-                child: PressFill(
-                  surface: selectedMode == ShareMode.realtime
-                      ? PressSurface.raised
-                      : PressSurface.base,
-                  child: InkWell(
-                    onTap: () => onModeChanged(ShareMode.realtime),
-                    borderRadius: BorderRadius.circular(
-                      AppDimensions.radiusControl,
-                    ),
-                    child: Ink(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(
-                          AppDimensions.radiusControl,
-                        ),
-                        color: selectedMode == ShareMode.realtime
-                            ? Theme.of(
-                                context,
-                              ).colorScheme.surfaceContainerHighest
-                            : null,
-                      ),
-                      child: Container(
-                        padding: const EdgeInsets.all(AppDimensions.space16),
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: selectedMode == ShareMode.realtime
-                                ? Theme.of(context).colorScheme.onSurface
-                                : Theme.of(context).colorScheme.outline,
-                          ),
-                          borderRadius: BorderRadius.circular(
-                            AppDimensions.radiusControl,
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            ButleryIcon(
-                              selectedMode == ShareMode.realtime
-                                  ? ButleryIcons.circleDot
-                                  : ButleryIcons.circle,
-                              color: selectedMode == ShareMode.realtime
-                                  ? Theme.of(context).colorScheme.onSurface
-                                  : null,
-                            ),
-                            const SizedBox(width: AppDimensions.space8),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    context.l10n.shareRealtimeSharing,
-                                    style: AppTextStyles.contentTitle,
-                                  ),
-                                  const SizedBox(
-                                    height: AppDimensions.space4,
-                                  ),
-                                  Text(
-                                    contentType == ShareContentType.shoppingList
-                                        ? context
-                                              .l10n
-                                              .shareRealtimeShoppingDescription
-                                        : context
-                                              .l10n
-                                              .shareRealtimeSharingDescription,
-                                    style: AppTextStyles.bodySmall.copyWith(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
+        _option(
+          context,
+          selectedMode: selectedMode,
+          onModeChanged: onModeChanged,
+          mode: ShareMode.staticCopy,
+          title: context.l10n.shareStaticCopy,
+          description: context.l10n.shareStaticCopyDescription,
+        ),
+        const SizedBox(height: AppDimensions.space8),
+        _option(
+          context,
+          selectedMode: selectedMode,
+          onModeChanged: onModeChanged,
+          mode: ShareMode.realtime,
+          title: context.l10n.shareRealtimeSharing,
+          description: contentType == ShareContentType.shoppingList
+              ? context.l10n.shareRealtimeShoppingDescription
+              : context.l10n.shareRealtimeSharingDescription,
         ),
         const SizedBox(height: AppDimensions.space32),
       ],
+    );
+  }
+
+  /// A white card with no edge; the ring with a dot marks the chosen one.
+  static Widget _option(
+    BuildContext context, {
+    required ShareMode selectedMode,
+    required Function(ShareMode) onModeChanged,
+    required ShareMode mode,
+    required String title,
+    required String description,
+  }) {
+    final cs = Theme.of(context).colorScheme;
+    final chosen = selectedMode == mode;
+    return Semantics(
+      label: context.l10n.a11yShareModeOption,
+      button: true,
+      selected: chosen,
+      child: ButleryCardSurface(
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+          type: MaterialType.transparency,
+          child: PressFill(
+            surface: PressSurface.base,
+            child: InkWell(
+              onTap: () => onModeChanged(mode),
+              child: Padding(
+                padding: const EdgeInsets.all(AppDimensions.space16),
+                child: Row(
+                  children: [
+                    ButleryIcon(
+                      chosen ? ButleryIcons.circleDot : ButleryIcons.circle,
+                      color: chosen ? cs.onSurface : null,
+                    ),
+                    const SizedBox(width: AppDimensions.space8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(title, style: AppTextStyles.contentTitle),
+                          const SizedBox(height: AppDimensions.space4),
+                          Text(
+                            description,
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

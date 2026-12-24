@@ -141,7 +141,7 @@ class ConfirmationDialogs {
         ),
         actions: stackedDialogActions([
           DialogCancelButton(label: cancelText),
-          ButleryTextButton(
+          ButleryDialogPrimary(
             label: confirmText,
             onPressed: () {
               final text = controller.text.trim();

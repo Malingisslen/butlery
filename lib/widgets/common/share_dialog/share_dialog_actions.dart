@@ -107,10 +107,7 @@ class ShareDialogActions {
       // A hint, not a warning: nothing is wrong before the user has picked
       // anyone, so it carries no warning colour or glyph.
       return Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppDimensions.space12,
-          vertical: AppDimensions.space4,
-        ),
+        padding: const EdgeInsets.symmetric(vertical: AppDimensions.space4),
         child: Text(
           context.l10n.shareSelectAtLeastOneFriend,
           style: AppTextStyles.labelMedium.copyWith(

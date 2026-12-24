@@ -8,6 +8,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
@@ -71,21 +72,23 @@ Future<void> _pickByHand(BuildContext context, HemDinnerMover mover) async {
             child: ButlerySheetHeader(title: sheet.l10n.hemNotTonightNoDay),
           ),
           Flexible(
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                for (final d in days)
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.only(bottom: AppDimensions.space16),
+              child: ButlerySheetCard(
+                rows: [
+                  for (final d in days)
+                    ButleryItemRow(
+                      key: ValueKey('hem-not-tonight-day-${d.name}'),
+                      title: hemDayName(sheet, d),
+                      onTap: () => Navigator.of(sheet).pop(d),
+                    ),
                   ButleryItemRow(
-                    key: ValueKey('hem-not-tonight-day-${d.name}'),
-                    title: hemDayName(sheet, d),
-                    onTap: () => Navigator.of(sheet).pop(d),
+                    key: HemDinnerMovedBand.strikeKey,
+                    title: sheet.l10n.hemNotTonightStrike,
+                    onTap: () => Navigator.of(sheet).pop(_strike),
                   ),
-                ButleryItemRow(
-                  key: HemDinnerMovedBand.strikeKey,
-                  title: sheet.l10n.hemNotTonightStrike,
-                  onTap: () => Navigator.of(sheet).pop(_strike),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
@@ -218,16 +221,18 @@ class HemDinnerMovedBand extends StatelessWidget {
               child: ButlerySheetHeader(title: sheet.l10n.hemNotTonightPickDay),
             ),
             Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                children: [
-                  for (final d in days)
-                    ButleryItemRow(
-                      key: ValueKey('hem-not-tonight-day-${d.name}'),
-                      title: hemDayName(sheet, d),
-                      onTap: () => Navigator.of(sheet).pop(d),
-                    ),
-                ],
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(bottom: AppDimensions.space16),
+                child: ButlerySheetCard(
+                  rows: [
+                    for (final d in days)
+                      ButleryItemRow(
+                        key: ValueKey('hem-not-tonight-day-${d.name}'),
+                        title: hemDayName(sheet, d),
+                        onTap: () => Navigator.of(sheet).pop(d),
+                      ),
+                  ],
+                ),
               ),
             ),
           ],

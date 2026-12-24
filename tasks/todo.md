@@ -2,6 +2,14 @@
 
 Se `tasks/but-2682-stale-fields-plan.md`.
 
+# Aktiv plan (2026-12-24): bråk och spann blir en mängd vid import (BUT-2685)
+
+Se `tasks/amount-import-plan.md`.
+
+# Aktiv plan (2026-12-24): en äldre app skriver inte över ett nyare samtycke (BUT-2684)
+
+Se `tasks/consent-version-never-lowered-plan.md`.
+
 # Aktiv plan (2026-12-24): alla får frågan när villkoren höjs (BUT-2681)
 
 Se `tasks/terms-raise-asks-everyone-plan.md`.

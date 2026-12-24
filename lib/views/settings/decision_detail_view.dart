@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:butlery/models/social/content_type.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -190,34 +192,47 @@ class _SubjectBlock extends StatelessWidget {
           owner ? l10n.decisionConcernsLabel : l10n.decisionYouReportedLabel,
         ),
         const SizedBox(height: AppDimensions.space8),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ExcludeSemantics(
-              child: ButleryIcon(
-                DecisionRow.glyphFor(type),
-                size: AppDimensions.iconSizeM,
-              ),
-            ),
-            const SizedBox(width: AppDimensions.space12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (big != null) Text(big, style: AppTextStyles.bodyBold),
-                  if (small != null)
-                    Text(
-                      small,
-                      style: AppTextStyles.captionBase.copyWith(color: muted),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
+        if (owner)
+          ButleryCardSurface(
+            padding: const EdgeInsets.all(AppDimensions.space16),
+            child: _subjectRow(type, big, small, muted),
+          )
+        else
+          _subjectRow(type, big, small, muted),
       ],
     );
   }
+
+  Widget _subjectRow(
+    ContentType? type,
+    String? big,
+    String? small,
+    Color muted,
+  ) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      ExcludeSemantics(
+        child: ButleryIcon(
+          DecisionRow.glyphFor(type),
+          size: AppDimensions.iconSizeM,
+        ),
+      ),
+      const SizedBox(width: AppDimensions.space12),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (big != null) Text(big, style: AppTextStyles.bodyBold),
+            if (small != null)
+              Text(
+                small,
+                style: AppTextStyles.captionBase.copyWith(color: muted),
+              ),
+          ],
+        ),
+      ),
+    ],
+  );
 }
 
 class _DecisionBlock extends StatelessWidget {

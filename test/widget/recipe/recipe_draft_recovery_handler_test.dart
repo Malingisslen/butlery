@@ -24,13 +24,20 @@ import '../../infrastructure/factories/recipe_factory.dart';
 final _sv = AppLocalizationsSv();
 
 class _Form extends Fake with ChangeNotifier implements RecipeFormViewModel {
-  _Form(this.drafts, {this.isEditing = false});
+  _Form(
+    this.drafts, {
+    this.isEditing = false,
+    this.startedFromTemplate = false,
+  });
 
   final RecipeFormAutoSaveManager drafts;
   final restored = <String>[];
 
   @override
   final bool isEditing;
+
+  @override
+  final bool startedFromTemplate;
 
   @override
   Future<List<DraftMetadata>> getAvailableDrafts() =>
@@ -53,6 +60,25 @@ class _Form extends Fake with ChangeNotifier implements RecipeFormViewModel {
   Map<String, dynamic> serializeCurrentFormData() => {'title': 'Linsgryta'};
 }
 
+Widget _app(_Form model) => ChangeNotifierProvider<RecipeFormViewModel>.value(
+  value: model,
+  child: MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    locale: const Locale('sv'),
+    home: Scaffold(
+      body: Builder(
+        builder: (context) => TextButton(
+          onPressed: () => RecipeDraftRecoveryHandler.checkAndShowDraftRecovery(
+            context,
+          ),
+          child: const Text('Öppna'),
+        ),
+      ),
+    ),
+  ),
+);
+
 void main() {
   late RecipeFormAutoSaveManager manager;
   late _Form form;
@@ -61,7 +87,11 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   tearDown(() => SharedPreferences.setMockInitialValues({}));
 
-  Future<void> open(WidgetTester tester, {bool isEditing = false}) async {
+  Future<void> open(
+    WidgetTester tester, {
+    bool isEditing = false,
+    bool imported = false,
+  }) async {
     await tester.runAsync(() async {
       final editor = RecipeFormAutoSaveManager(ownerIdProvider: () => 'anna');
       editor.scheduleAutoSave(<String, dynamic>{'title': 'Linsgryta'});
@@ -71,34 +101,26 @@ void main() {
     });
     manager = RecipeFormAutoSaveManager(ownerIdProvider: () => 'anna');
     addTearDown(manager.dispose);
-    form = _Form(manager, isEditing: isEditing);
-
-    await tester.pumpWidget(
-      ChangeNotifierProvider<RecipeFormViewModel>.value(
-        value: form,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          locale: const Locale('sv'),
-          home: Scaffold(
-            body: Builder(
-              builder: (context) => TextButton(
-                onPressed: () =>
-                    RecipeDraftRecoveryHandler.checkAndShowDraftRecovery(
-                      context,
-                    ),
-                child: const Text('Öppna'),
-              ),
-            ),
-          ),
-        ),
-      ),
+    // The flags come from the real form state, so an import and a blank form
+    // cannot drift from what the editor reports.
+    final state = RecipeFormState(
+      initialRecipe: isEditing || imported
+          ? RecipeFactory.build(id: 'r1')
+          : null,
+      isTemplate: imported,
     );
+    form = _Form(
+      manager,
+      isEditing: state.isEditing,
+      startedFromTemplate: state.startedFromTemplate,
+    );
+
+    await tester.pumpWidget(_app(form));
     await tester.tap(find.text('Öppna'));
     await tester.pumpAndSettle();
     expect(
       find.text('Linsgryta'),
-      isEditing ? findsNothing : findsOneWidget,
+      isEditing || imported ? findsNothing : findsOneWidget,
     );
   }
 
@@ -148,16 +170,22 @@ void main() {
       expect(await left(tester), [draftId]);
     });
 
-    // The real form state, since the fake above only echoes isEditing: an
-    // import opens the form as a template, which holds no stored recipe.
-    test('an import-opened form counts as new, a saved recipe as editing', () {
-      final recipe = RecipeFactory.build(id: 'r1');
-      expect(
-        RecipeFormState(initialRecipe: recipe, isTemplate: true).isEditing,
-        isFalse,
-      );
-      expect(RecipeFormState(initialRecipe: recipe).isEditing, isTrue);
-      expect(RecipeFormState().isEditing, isFalse);
+    // A restore would replace the imported recipe with the old draft.
+    testWidgets('a form opened with an import is not asked, and the next blank '
+        'form still is', (tester) async {
+      await open(tester, imported: true);
+
+      expect(find.text(_sv.draftRestore), findsNothing);
+      expect(form.restored, isEmpty);
+      expect(await left(tester), [draftId]);
+
+      form = _Form(manager);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(_app(form));
+      await tester.tap(find.text('Öppna'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(_sv.draftRestore), findsOneWidget);
     });
   });
 

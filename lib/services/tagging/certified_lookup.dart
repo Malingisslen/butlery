@@ -10,6 +10,7 @@ import 'package:butlery/services/tagging/ingredient_line_parts.dart';
 import 'package:butlery/services/tagging/match_certainty.dart';
 import 'package:butlery/services/tagging/merged_row.dart';
 import 'package:butlery/services/tagging/rival_name.dart';
+import 'package:butlery/services/tagging/unshown_food.dart';
 
 /// A recipe line as read: its text, the names in it and the choice it offers.
 typedef IngredientLineRead = ({
@@ -41,13 +42,16 @@ final _countsAgainst = {
 /// ([FreeOfClaim]) loses that, and one that names such a food at all is not
 /// known. A row several ingredients ran together in ([MergedRow]) is never
 /// fully known. [owners] holds the registry foods a phrase of a row is a name
-/// of ([RivalName]). [meanings] holds what the household says a line is, by
-/// the line's key ([HouseholdLookupReader]).
+/// of ([RivalName]), [unshown] what a row names that no match of it holds
+/// ([UnshownFood]), which leaves every name of the row unknown. [meanings]
+/// holds what the household says a line is, by the line's key
+/// ([HouseholdLookupReader]).
 IngredientLookupResult certifiedLookup(
   IngredientLookupResult found,
   List<IngredientLineRead> reads,
   Set<String>? registryNames, {
   Map<String, List<IngredientData>> owners = const {},
+  Map<String, String> unshown = const {},
   Map<String, IngredientData> meanings = const {},
 }) {
   if (reads.isEmpty) return found;
@@ -95,7 +99,9 @@ IngredientLookupResult certifiedLookup(
       hit: hit,
       owners: owners,
     );
-    final partialName = rival
+    final partialName = unshown.containsKey(raw)
+        ? unshown[raw]
+        : rival
         ? part.normalized
         : MatchCertainty.unexplained(
             line: raw,

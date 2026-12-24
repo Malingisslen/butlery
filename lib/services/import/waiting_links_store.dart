@@ -11,18 +11,29 @@ import 'package:butlery/services/persistence/auto_save_manager.dart';
 /// One link saved to be imported later.
 @immutable
 class WaitingLink {
-  const WaitingLink({required this.url, required this.savedAt});
+  const WaitingLink({
+    required this.url,
+    required this.savedAt,
+    this.held = false,
+  });
 
   /// Always http or https.
   final String url;
   final DateTime savedAt;
 
-  @override
-  bool operator ==(Object other) =>
-      other is WaitingLink && other.url == url && other.savedAt == savedAt;
+  /// The user put it aside: it waits to be opened by hand and is never
+  /// fetched by itself.
+  final bool held;
 
   @override
-  int get hashCode => Object.hash(url, savedAt);
+  bool operator ==(Object other) =>
+      other is WaitingLink &&
+      other.url == url &&
+      other.savedAt == savedAt &&
+      other.held == held;
+
+  @override
+  int get hashCode => Object.hash(url, savedAt, held);
 }
 
 /// What [WaitingLinksStore.add] did. Only [added] and [alreadyWaiting] mean
@@ -96,7 +107,8 @@ class WaitingLinksStore {
 
   /// Saves [url] last in the list. A link without its scheme gets https, as
   /// the import gives it. Text around the link makes it [WaitingLinkAdd.notALink].
-  Future<WaitingLinkAdd> add(String url) async {
+  /// A link already waiting is held or released as [held] says.
+  Future<WaitingLinkAdd> add(String url, {bool held = false}) async {
     final link = _webLink(url);
     if (link == null) return WaitingLinkAdd.notALink;
     try {
@@ -105,9 +117,20 @@ class WaitingLinksStore {
       final userId = _signedIn();
       if (userId == null) return WaitingLinkAdd.notSaved;
       final links = _read(prefs, userId);
-      if (links.any((l) => l.url == link)) return WaitingLinkAdd.alreadyWaiting;
+      final at = links.indexWhere((l) => l.url == link);
+      if (at >= 0) {
+        if (links[at].held == held) return WaitingLinkAdd.alreadyWaiting;
+        links[at] = WaitingLink(
+          url: link,
+          savedAt: links[at].savedAt,
+          held: held,
+        );
+        if (!await _write(prefs, userId, links)) return WaitingLinkAdd.notSaved;
+        _revision.value++;
+        return WaitingLinkAdd.alreadyWaiting;
+      }
       if (links.length >= maxLinks) return WaitingLinkAdd.full;
-      links.add(WaitingLink(url: link, savedAt: clock.now()));
+      links.add(WaitingLink(url: link, savedAt: clock.now(), held: held));
       if (!await _write(prefs, userId, links)) return WaitingLinkAdd.notSaved;
       _revision.value++;
       return WaitingLinkAdd.added;
@@ -196,6 +219,7 @@ class WaitingLinksStore {
       return WaitingLink(
         url: link,
         savedAt: DateTime.fromMillisecondsSinceEpoch(savedAt),
+        held: json['held'] == true,
       );
     } on FormatException {
       return null;
@@ -213,6 +237,7 @@ class WaitingLinksStore {
         jsonEncode({
           'url': link.url,
           'savedAt': link.savedAt.millisecondsSinceEpoch,
+          if (link.held) 'held': true,
         }),
     ]);
   }

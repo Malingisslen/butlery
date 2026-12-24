@@ -7,6 +7,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
@@ -55,6 +56,9 @@ class ButleryCheckboxGrid extends StatelessWidget {
                                 label: entries[i + c].value,
                                 selected: isSelected(entries[i + c].key),
                                 onTap: () => onToggle(entries[i + c].key),
+                                divider:
+                                    !ButleryRowInset.inCard(context) ||
+                                    i + columns < entries.length,
                               )
                             : const SizedBox.shrink(),
                       ),
@@ -86,9 +90,11 @@ class _Cell extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    required this.divider,
   });
 
   final String label;
+  final bool divider;
   final bool selected;
   final VoidCallback onTap;
 
@@ -109,7 +115,9 @@ class _Cell extends StatelessWidget {
             onTap: onTap,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+                border: divider
+                    ? Border(bottom: BorderSide(color: cs.outlineVariant))
+                    : null,
               ),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(

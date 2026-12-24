@@ -37,13 +37,12 @@ Future<void> _pump(
   );
 }
 
-/// The edge of every box, in order.
-List<BorderSide> _edges(WidgetTester tester, Color fill) => tester
+/// Every box, in order.
+List<BoxDecoration> _boxes(WidgetTester tester, Color fill) => tester
     .widgetList<DecoratedBox>(find.byType(DecoratedBox))
     .map((d) => d.decoration)
     .whereType<BoxDecoration>()
     .where((d) => d.color == fill)
-    .map((d) => (d.border! as Border).top)
     .toList();
 
 /// The focus rings drawn around a box.
@@ -142,20 +141,21 @@ void main() {
     ('dark', AppTheme.darkTheme),
   ]) {
     final cs = theme.colorScheme;
+    final card = ModeColors.of(theme.brightness).surfaceCard;
 
     group('ButleryCodeField, $mode', () {
-      testWidgets('six boxes with the resting edge on the field paper', (
+      testWidgets('six white boxes with a shadow and no edge', (
         tester,
       ) async {
         final controller = TextEditingController();
         addTearDown(controller.dispose);
         await _pump(tester, theme, controller);
 
-        final edges = _edges(tester, cs.surface);
-        expect(edges, hasLength(ButleryCodeField.length));
-        for (final edge in edges) {
-          expect(edge.color, cs.outline);
-          expect(edge.width, AppDimensions.borderWidthStandard);
+        final drawn = _boxes(tester, card);
+        expect(drawn, hasLength(ButleryCodeField.length));
+        for (final box in drawn) {
+          expect(box.border, isNull);
+          expect(box.boxShadow, isNotEmpty);
         }
         expect(
           tester.getSize(find.byType(ButleryCodeField)).height,
@@ -170,7 +170,9 @@ void main() {
         addTearDown(controller.dispose);
         await _pump(tester, theme, controller, hasError: true);
 
-        final edges = _edges(tester, cs.surface);
+        final edges = [
+          for (final box in _boxes(tester, card)) (box.border! as Border).top,
+        ];
         expect(edges, hasLength(ButleryCodeField.length));
         for (final edge in edges) {
           expect(edge.color, cs.error);
@@ -179,7 +181,7 @@ void main() {
       });
 
       testWidgets('with focus the ring marks the box the next digit goes '
-          'into, and the box edge stays as it was', (tester) async {
+          'into, and no box gets an edge', (tester) async {
         final controller = TextEditingController(text: '482');
         final focus = FocusNode();
         addTearDown(controller.dispose);
@@ -204,18 +206,15 @@ void main() {
           (w) =>
               w is DecoratedBox &&
               w.decoration is BoxDecoration &&
-              (w.decoration as BoxDecoration).color == cs.surface,
+              (w.decoration as BoxDecoration).color == card,
         );
         final fourth = tester.getRect(boxes.at(3));
         expect(
           tester.getRect(ringBox),
           fourth.inflate(AppDimensions.focusRingOffset),
         );
-        // The three boxes holding a digit are drawn darker than the empty ones.
-        final edges = _edges(tester, cs.surface);
-        for (final (i, edge) in edges.indexed) {
-          expect(edge.color, i < 3 ? cs.onSurfaceVariant : cs.outline);
-          expect(edge.width, AppDimensions.borderWidthStandard);
+        for (final box in _boxes(tester, card)) {
+          expect(box.border, isNull);
         }
       });
 
@@ -238,7 +237,7 @@ void main() {
           (w) =>
               w is DecoratedBox &&
               w.decoration is BoxDecoration &&
-              (w.decoration as BoxDecoration).color == cs.surface,
+              (w.decoration as BoxDecoration).color == card,
         );
         expect(
           tester.getRect(ringBox),

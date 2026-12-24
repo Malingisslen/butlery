@@ -205,7 +205,7 @@ class _EmailVerificationViewState extends State<EmailVerificationView>
                 // phone on its side, large text).
                 child: Center(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(AppDimensions.space12),
+                    padding: const EdgeInsets.all(AppDimensions.layoutMargin),
                     // BUT-701: scope keyboard tab-order to this screen's controls
                     // (resend + continue) so Tab walks them in visual order. No
                     // visual change.
