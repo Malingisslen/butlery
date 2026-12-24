@@ -812,6 +812,32 @@ void main() {
       expect(result.id, written.id);
     });
 
+    // The create copies another user's photo into the saver's own folder. A
+    // second write of the draft would put the other user's link back, on a
+    // recipe that is now shown on the profile.
+    test('the second write and the shown recipe are the stored copy, not the '
+        'draft', () async {
+      setProfile(profileWith());
+      const stored = 'https://example.com/own/shared_photo.jpg';
+      when(() => mockPersonalOps.addUnifiedRecipe(any())).thenAnswer((i) async {
+        final draft = i.positionalArguments.single as Recipe;
+        mockRecipeService.applyRecipeWriteToState(
+          draft.copyWith(imageUrls: [stored]),
+        );
+        return RecipeOperationResult.success('Recipe saved');
+      });
+
+      final result = await manager.saveRecipe(onNotify: () {});
+
+      final written =
+          verify(
+                () => mockPersonalOps.updateUnifiedRecipe(captureAny()),
+              ).captured.single
+              as Recipe;
+      expect(written.imageUrls, [stored]);
+      expect(result!.imageUrls, [stored]);
+    });
+
     test('setting off: no second write, recipe stays private', () async {
       setProfile(profileWith(on: false));
 
