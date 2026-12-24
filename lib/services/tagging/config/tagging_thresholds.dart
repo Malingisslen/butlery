@@ -29,6 +29,20 @@ class TaggingThresholds {
   /// Weighed protein per portion for "proteinrik" (Malin 2026-10-30).
   static const int proteinGramsPerPortion = 200;
 
+  /// The dearest a main ingredient may be, in kronor per kilo, for a dish to
+  /// be "budgetvänlig" (Malin 2026-12-24).
+  static const double cheapPricePerKilo = 100;
+
+  /// Registry groups whose price is not weighed in "budgetvänlig".
+  static const Set<String> groupsWithoutPrice = {
+    'spice',
+    'fat',
+    'other/condiment',
+    'other/baking',
+    'other/sweetener',
+    'other/beverage',
+  };
+
   /// Weighed cheese in the whole recipe for "ostig" (Malin 2026-10-30).
   static const double cheeseGrams = 100;
 
