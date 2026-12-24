@@ -11,6 +11,10 @@ tillbaka ber den om innevarande vecka (`loadWeek(clock.now())`), så förslaget 
 
 För Malin: förslaget hamnar i veckan du tittar på, och den här veckan lämnas orörd.
 
+# Aktiv plan (2026-12-24): notiser till fel konto (BUT-2668)
+
+Se `tasks/notification-recipient-plan.md`.
+
 # Aktiv plan (2026-12-24): näringens öppna löften (BUT-2594)
 
 Se `tasks/naringen-loften-plan.md`.

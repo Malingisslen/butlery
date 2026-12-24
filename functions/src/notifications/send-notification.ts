@@ -30,6 +30,7 @@ import {
   getActiveTokensForUser,
   deactivateStaleTokens,
   findInvalidTokens,
+  withRecipient,
 } from "../shared/fcm-tokens";
 import { sendPushToUserRespectingPreferences } from "../shared/preference-aware-push";
 import { buildNotificationPayload } from "../shared/notification-payload";
@@ -461,7 +462,7 @@ async function dispatchSilent(
   // client can dispatch the work and attribute it for analytics.
   const message: MulticastMessage = {
     tokens,
-    data: sanitizeData(payload, undefined),
+    data: withRecipient(targetUserId, sanitizeData(payload, undefined)),
     android: {
       priority: "high",
     },

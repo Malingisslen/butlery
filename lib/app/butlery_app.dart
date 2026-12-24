@@ -36,6 +36,7 @@ import 'package:butlery/core/utils/accessibility_utils.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/user_profile.dart';
+import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_social_request_repository.dart';
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
 import 'package:butlery/services/account/consent_service.dart';
@@ -785,6 +786,8 @@ class _ButleryAppState extends State<ButleryApp> with WidgetsBindingObserver {
     final notificationRouter = NotificationDeepLinkRouter(
       navigatorResolver: () => appNavigatorKey.currentState,
       analyticsResolver: () => ServiceLocator.tryGet<AnalyticsService>(),
+      currentUserId: () =>
+          ServiceLocator.tryGet<AuthRepository>()?.currentUserId,
       // Null for a recipe the current user can't read (e.g. another user's
       // recipe referenced by a stale notification).
       fetchRecipe: (id) => fetchTappedRecipe(
