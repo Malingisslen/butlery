@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/tagging/ingredient_change_request.dart';
 import 'package:butlery/models/tagging/nutrition_review.dart';
@@ -238,6 +239,13 @@ void main() {
       'havre',
     );
     await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(
+      find.ancestor(
+        of: find.byKey(const ValueKey('nutrition-food-8')),
+        matching: find.byType(ButlerySheetListCard),
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const ValueKey('nutrition-food-8')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('nutrition-edit-save')));

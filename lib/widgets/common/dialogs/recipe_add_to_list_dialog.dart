@@ -1,6 +1,7 @@
 // lib/widgets/common/dialogs/recipe_add_to_list_dialog.dart
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -221,35 +222,41 @@ class _RecipeAddToListDialogState extends State<RecipeAddToListDialog> {
         constraints: const BoxConstraints(
           maxHeight: AppDimensions.addToListMaxHeight,
         ),
-        child: ListView.builder(
-          shrinkWrap: true,
-          itemCount: widget.items.length,
-          itemBuilder: (context, index) {
-            final item = widget.items[index];
-            final note = item.note.orEmpty();
-            return Padding(
-              padding: AppDimensions.paddingVertical4,
-              child: Row(
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(color: onSurface),
-                  ),
-                  const SizedBox(width: AppDimensions.space12),
-                  // The amount to buy, and the pantry's mark (Q4-03).
-                  Expanded(
-                    child: Text(
-                      note.isEmpty
-                          ? item.displayText
-                          : '${item.displayText} · $note',
-                      style: AppTextStyles.bodyMedium,
+        child: ButlerySheetListCard(
+          margin: false,
+          child: ListView.builder(
+            shrinkWrap: true,
+            itemCount: widget.items.length,
+            itemBuilder: (context, index) {
+              final item = widget.items[index];
+              final note = item.note.orEmpty();
+              return Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppDimensions.space16,
+                  vertical: AppDimensions.space4,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(color: onSurface),
                     ),
-                  ),
-                ],
-              ),
-            );
-          },
+                    const SizedBox(width: AppDimensions.space12),
+                    // The amount to buy, and the pantry's mark (Q4-03).
+                    Expanded(
+                      child: Text(
+                        note.isEmpty
+                            ? item.displayText
+                            : '${item.displayText} · $note',
+                        style: AppTextStyles.bodyMedium,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
         ),
       ),
     ];
@@ -296,9 +303,9 @@ class _RecipeAddToListDialogState extends State<RecipeAddToListDialog> {
             _selectExisting(value);
           }
         },
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+        child: ButlerySheetCard(
+          margin: false,
+          rows: [
             for (final list in _availableLists)
               ButleryRadioRow<String>(
                 key: ValueKey('recipeListChoice_${list.id}'),
@@ -315,34 +322,32 @@ class _RecipeAddToListDialogState extends State<RecipeAddToListDialog> {
               key: const ValueKey('recipeListChoice_new'),
               value: _createNewValue,
               title: l10n.shoppingCreateList,
-              subtitleWidget: _isCreatingNew
-                  ? Form(
-                      key: _formKey,
-                      child: Padding(
-                        padding: const EdgeInsets.only(
-                          top: AppDimensions.space4,
-                        ),
-                        child: StyledInput(
-                          controller: _newListNameController,
-                          label: l10n.shoppingListName,
-                          hint: l10n.dialogShoppingListNameHint,
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return l10n.dialogEnterListName;
-                            }
-                            if (value.trim().length < 2) {
-                              return l10n.dialogNameMinTwoChars;
-                            }
-                            return null;
-                          },
-                        ),
-                      ),
-                    )
-                  : Text(l10n.dialogCreateNewListForIngredients),
+              subtitleWidget: Text(l10n.dialogCreateNewListForIngredients),
             ),
           ],
         ),
       ),
+      if (_isCreatingNew)
+        Form(
+          key: _formKey,
+          child: Padding(
+            padding: const EdgeInsets.only(top: AppDimensions.space12),
+            child: StyledInput(
+              controller: _newListNameController,
+              label: l10n.shoppingListName,
+              hint: l10n.dialogShoppingListNameHint,
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return l10n.dialogEnterListName;
+                }
+                if (value.trim().length < 2) {
+                  return l10n.dialogNameMinTwoChars;
+                }
+                return null;
+              },
+            ),
+          ),
+        ),
     ];
   }
 }
