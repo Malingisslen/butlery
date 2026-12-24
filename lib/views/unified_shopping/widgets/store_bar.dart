@@ -90,7 +90,16 @@ class StorePickerSheet extends StatelessWidget {
       required: true,
     );
     if (name == null || name.trim().isEmpty) return;
-    await viewModel.addStoreAndSelect(name, listId: listId);
+    final added = await viewModel.addStoreAndSelect(name, listId: listId);
+    if (!context.mounted) return;
+    if (!added) {
+      await DialogFactory.showError(
+        context,
+        title: l10n.shoppingStoreAdd,
+        message: l10n.shoppingStoreCouldNotAdd,
+      );
+      return;
+    }
     navigator.pop();
   }
 

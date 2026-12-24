@@ -93,6 +93,8 @@ class NotificationPreferenceManager {
   /// first-run path to begin with; and the local cache — the one copy that
   /// still held the real answer — was clobbered before the fallback below could
   /// read it. A read error now falls back to the local copy and writes nothing.
+  ///
+  /// Throws when there is no local copy either.
   Future<NotificationPreferences> getPreferences() async {
     // Return cached preferences if available and not expired
     if (_cachedPreferences != null && _isCacheValid()) {
@@ -128,11 +130,9 @@ class NotificationPreferenceManager {
         return localPrefs;
       }
 
-      // Nothing cached locally either: serve defaults for THIS call only.
-      // They are not cached and not persisted, so the next successful read
-      // still wins and no server state was invented from a network blip.
-      AppLogger.warning('⚠️ Using default preferences as fallback');
-      return NotificationPreferences.defaults();
+      // Defaults here would be shown as the user's own choices, and the next
+      // toggle saves the whole object over the stored ones.
+      rethrow;
     }
 
     _cachedPreferences = preferences;

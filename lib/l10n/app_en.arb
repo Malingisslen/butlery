@@ -4675,6 +4675,7 @@
       }
     }
   },
+  "shoppingStoreCouldNotAdd": "The store could not be saved. Try again.",
   "shoppingStoreDeleteTitle": "Remove the store?",
   "shoppingStoreDeleteMessage": "{name} and its order are removed. Your lists are not changed.",
   "@shoppingStoreDeleteMessage": {

@@ -25,11 +25,29 @@ class ShoppingCategoryPreferencesModule {
   // previous account's preferences back.
   int _generation = 0;
 
-  Future<void> load() async {
+  Future<void>? _loading;
+
+  /// Never throws: after a failed read [isLoaded] is false.
+  Future<void> load() => _loading ??= _load(_generation);
+
+  Future<void> _load(int generation) async {
+    try {
+      final loaded = await _repository.getPreferences();
+      if (generation != _generation) return;
+      _preferences = loaded ?? CategoryPreferences();
+    } catch (e, st) {
+      AppLogger.error('Category preferences not loaded: $e', st);
+    } finally {
+      if (generation == _generation) _loading = null;
+    }
+  }
+
+  /// Every save below writes the whole document, so none may start from
+  /// preferences that were never read. False when this read fails too.
+  Future<bool> _loadAgain() async {
     final generation = _generation;
-    final loaded = await _repository.getPreferences();
-    if (generation != _generation) return;
-    _preferences = loaded ?? CategoryPreferences();
+    await load();
+    return generation == _generation && isLoaded;
   }
 
   /// Get the user's category override for an item, or null if none exists
@@ -50,6 +68,7 @@ class ShoppingCategoryPreferencesModule {
 
   /// Set item→category override for the user and record globally
   Future<void> setItemCategory(String itemName, String category) async {
+    if (!isLoaded && !await _loadAgain()) return;
     final normalized = CategoryPreferences.normalizeItemName(itemName);
     final updatedOverrides = Map<String, String>.from(
       _preferences?.itemCategoryOverrides ?? {},
@@ -93,9 +112,10 @@ class ShoppingCategoryPreferencesModule {
     return stores.where((s) => s.id == id).firstOrNull;
   }
 
-  /// Adds a store named [name]; null when the name is blank or the user is
-  /// at [ShoppingStore.maxStores].
+  /// Adds a store named [name]; null when the name is blank, the user is at
+  /// [ShoppingStore.maxStores] or the stored stores could not be read.
   Future<ShoppingStore?> addStore(String name) async {
+    if (!isLoaded && !await _loadAgain()) return null;
     final trimmed = name.trim();
     if (trimmed.isEmpty || stores.length >= ShoppingStore.maxStores) {
       return null;
@@ -111,6 +131,7 @@ class ShoppingCategoryPreferencesModule {
   }
 
   Future<void> deleteStore(String storeId) async {
+    if (!isLoaded && !await _loadAgain()) return;
     final active = Map<String, String>.from(
       _preferences?.activeStoreByList ?? {},
     )..updateAll((_, id) => id == storeId ? '' : id);
@@ -123,6 +144,7 @@ class ShoppingCategoryPreferencesModule {
   /// Picks [storeId] for [listId]; null means no store (an empty string is
   /// stored because a merge write cannot remove a map key).
   Future<void> setActiveStore(String listId, String? storeId) async {
+    if (!isLoaded && !await _loadAgain()) return;
     final active = Map<String, String>.from(
       _preferences?.activeStoreByList ?? {},
     )..[listId] = storeId.orEmpty();
@@ -133,6 +155,7 @@ class ShoppingCategoryPreferencesModule {
     String storeId,
     List<String> order,
   ) async {
+    if (!isLoaded && !await _loadAgain()) return;
     await _saveStores([
       for (final s in stores)
         s.id == storeId ? s.copyWith(categoryOrder: order) : s,
@@ -173,6 +196,7 @@ class ShoppingCategoryPreferencesModule {
 
   /// Save user's default category order
   Future<void> saveDefaultCategoryOrder(List<String> order) async {
+    if (!isLoaded && !await _loadAgain()) return;
     _preferences = (_preferences ?? CategoryPreferences()).copyWith(
       defaultCategoryOrder: order,
     );
@@ -216,6 +240,7 @@ class ShoppingCategoryPreferencesModule {
 
   void reset() {
     _generation++;
+    _loading = null;
     _preferences = null;
     _listOrders.clear();
   }

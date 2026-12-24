@@ -11018,6 +11018,12 @@ abstract class AppLocalizations {
   /// **'Du kan spara högst {max} butiker'**
   String shoppingStoreLimit(int max);
 
+  /// No description provided for @shoppingStoreCouldNotAdd.
+  ///
+  /// In sv, this message translates to:
+  /// **'Butiken kunde inte sparas. Försök igen.'**
+  String get shoppingStoreCouldNotAdd;
+
   /// No description provided for @shoppingStoreDeleteTitle.
   ///
   /// In sv, this message translates to:

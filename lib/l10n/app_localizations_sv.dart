@@ -7020,6 +7020,10 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get shoppingStoreCouldNotAdd =>
+      'Butiken kunde inte sparas. Försök igen.';
+
+  @override
   String get shoppingStoreDeleteTitle => 'Ta bort butiken?';
 
   @override

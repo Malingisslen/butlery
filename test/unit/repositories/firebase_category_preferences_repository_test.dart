@@ -183,13 +183,11 @@ void main() {
 
     group('auth required', () {
       test(
-        'getPreferences returns null when unauthenticated (caught and logged)',
+        'getPreferences throws when the read fails, so null means no document',
         () async {
           auth.setAuthState(user: null, userId: null, isAuthenticated: false);
 
-          // Methods catch the AuthenticationException internally and log.
-          // getPreferences explicitly returns null on any failure.
-          expect(await repository.getPreferences(), isNull);
+          await expectLater(repository.getPreferences(), throwsA(anything));
         },
       );
 
