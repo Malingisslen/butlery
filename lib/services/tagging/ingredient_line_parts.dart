@@ -75,6 +75,7 @@ abstract final class IngredientLineParts {
   })
   read(String raw, {Set<String>? additionalKnown}) {
     raw = _withoutEnglishTail(raw.replaceAll(_fullStop, ', '))
+        .replaceAll(RegExp(r'\ssamt\s', caseSensitive: false), ' och ')
         .replaceAllMapped(_pure, (m) => m[1]!)
         .replaceAllMapped(_garlicClove, (m) => m[1]!);
     final known = additionalKnown ?? KnownIngredients.all;

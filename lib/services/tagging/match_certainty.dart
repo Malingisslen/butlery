@@ -96,7 +96,8 @@ abstract final class MatchCertainty {
     final bare = _withoutBrand(written);
     if (_onlyInTheTail(bare, hit) ||
         _splitDish(bare, hit) ||
-        _isRisotto(line, hit)) {
+        _isRisotto(line, hit) ||
+        _isAnyMixture(bare, hit)) {
       return name;
     }
     final explained = _namesOf(hit).any(
@@ -162,6 +163,33 @@ abstract final class MatchCertainty {
         !own.contains('risotto') &&
         own.endsWith('ris') &&
         !words.any((w) => w.endsWith('ris') || w.endsWith('rice'));
+  }
+
+  /// Names of any mixture of their kind. The registry has them as one of its
+  /// own ("kryddblandning" as berbere), or as a row that says nothing of what
+  /// is in it ("currysås" as "sås").
+  static final _anyMixture = RegExp(
+    r'^(?:.*sas(?:er)?|sauces?|krydd(?:or|orna|mix|mixen|blandning|blandningen))$',
+  );
+
+  /// A marinade, or a filled food, that does not say of what. The registry has
+  /// "marinad" as grill oil and "dumplings" without its filling.
+  static final _anyFilling = RegExp(
+    r'^(?:.*marinad(?:e|en)?|.*glaze|dumplings?|gyozas?|'
+    r'varrull(?:e|ar|arna)?|pirog(?:er|erna)?)$',
+  );
+
+  static bool _isAnyMixture(String written, IngredientData hit) {
+    final words = _words(written).map(_fold).toList();
+    if (words.any(_anyFilling.hasMatch)) return true;
+    // "Kyckling med såsen", but not "citron, till såsen".
+    if (words.length == 1 &&
+        RegExp(r'sas(?:en|erna)$').hasMatch(words.single)) {
+      return true;
+    }
+    return (hit.id == 'sas' ||
+            hit.group == 'spice/blend' && !isOwnName(written, hit)) &&
+        words.any(_anyMixture.hasMatch);
   }
 
   /// Whether [hit] was found in what follows the comma or parenthesis while the

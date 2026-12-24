@@ -4883,3 +4883,11 @@ tillbaka allt andra ändrat sedan dess. När ett fält får en annan skrivare: l
 dokumentet helt, nämn inte fältet i skrivningen (fältvägar fungerar även i kön utan nät), och kör samma test mot
 varje väg. `fake_cloud_firestore` slår ihop kartor vid `update` där Firestore byter ut dem, så att något tagits bort ur en
 karta prövas mot det som skrivs, inte mot det sparade dokumentet.
+
+## [Code] En ordlista i en säkerhetsregel hämtas ur registret, inte ur huvudet (BUT-2683, 2026-12-24)
+
+Listan över styckdetaljer utan djur ("bog", "stek", "färs") skrevs för hand. Tre granskningsvarv hittade "grytkött",
+"skav" och "bogbitar", som fortfarande visades som fria från fläsk. Till sist gick ett test igenom registret och tog varje
+namn som delas av kött från olika djur, och det hittade två till. Skriv det testet först. Prova också regeln med maten efter
+"med" och "och", eftersom flera delar av raden då bär samma ord. Ett prov skrivet av någon som inte sett regeln hittar mer
+än egna testrader.
