@@ -1,7 +1,13 @@
-# Aktiv plan (2026-12-24): stavfel rättas när en vara läggs till (BUT-2679 del 4)
+# Aktiv plan (2026-12-24): ta bort "I säsong" från Hem
 
-Se `tasks/felstavning-varor-plan.md`.
+Malin valde "Ta bort" på kortet 24 dec (cmsg_01F5P6nMEdkertEC5ocVYr7S9bZgSmpnojEKqdu4iW8ToU). Ingen känslig del.
 
+- [ ] Ta bort fliken och raden i discovery_shelves_widget.dart och mina_recept_view.dart
+- [ ] Ta bort seasonal_hero_header/-service/seasonal_month, assets/seasonal, DI, pubspec, l10n, dimensionen
+- [ ] Löfteslistan hem.md: HM-06 SKIPPAD, ny rad för beslutet
+- [ ] Tester och spärrar gröna; veckomenyns "Passar säsongen" rörs inte
+
+Kort för Malin: hyllan på Hem får två flikar i stället för tre. Inget annat ändras.
 # Aktiv plan (2026-12-24): höjda villkor måste godkännas för att fortsätta (BUT-2686)
 
 Se `tasks/terms-must-accept-plan.md`.

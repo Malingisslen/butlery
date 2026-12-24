@@ -110,7 +110,7 @@ void main() {
     final kept = _new('kvar', 2);
     final pool = [..._new('ny', 12), ..._cooked(4)];
 
-    MenuGenerator generator(int seed) {
+    MenuGenerator generator(int seed, {List<Recipe> extra = const []}) {
       final users = MockUserService();
       stubOwnPreferences(
         users,
@@ -121,7 +121,7 @@ void main() {
       );
       final recipes = MockUnifiedRecipeService()
         ..setRecipeState(
-          recipes: [...planned, ...kept, ...pool],
+          recipes: [...planned, ...kept, ...pool, ...extra],
           isInitialized: true,
         );
       return MenuGenerator(
@@ -180,6 +180,40 @@ void main() {
           }
         },
       );
+    }
+
+    // Every lunch in the pool is new, so drawing the wish's lunches as well
+    // would use up both places before the middagar.
+    for (final live in [false, true]) {
+      test('a new suggestion for middag${live ? ' in a live menu' : ''} is '
+          "not held back by the wish's lunches", () async {
+        final lunches = [
+          for (var i = 0; i < 4; i++)
+            RecipeFactory.build(
+              id: 'lunch$i',
+              title: 'Lunch $i',
+              mealType: 'Lunch',
+            ),
+        ];
+        var most = 0;
+        for (var seed = 0; seed < _seeds; seed++) {
+          final section = await generator(seed, extra: lunches)
+              .regenerateMenuSection(
+                'middag',
+                {
+                  'lunch': [_dish('kvar', cooked: true)],
+                  'middag': [_dish('byts', cooked: true)],
+                },
+                originalPrompt: '2 luncher, 3 middagar',
+                applyRecurringRules: !live,
+              );
+          expect(section, hasLength(3));
+          final fresh = section!.where((r) => r.id.startsWith('ny')).length;
+          expect(fresh, lessThanOrEqualTo(2));
+          most = max(most, fresh);
+        }
+        expect(most, 2);
+      });
     }
 
     test(

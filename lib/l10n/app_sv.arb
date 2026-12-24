@@ -8972,35 +8972,6 @@
     "description": "Shown when a recipe import (URL or photo/OCR) is attempted while the device has no internet connection, so the import is aborted immediately instead of waiting for a network timeout."
   },
   "seasonalForgottenFavorites": "Glömda favoriter",
-  "seasonalShelfTab": "I säsong",
-  "seasonalHeroTitle": "just nu i säsong · {month}",
-  "@seasonalHeroTitle": {
-    "placeholders": {
-      "month": {
-        "type": "String"
-      }
-    }
-  },
-  "seasonalHeroRecipeCount": "{count, plural, =1{1 recept} other{{count} recept}}",
-  "@seasonalHeroRecipeCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "seasonalMonthJanuary": "januari",
-  "seasonalMonthFebruary": "februari",
-  "seasonalMonthMarch": "mars",
-  "seasonalMonthApril": "april",
-  "seasonalMonthMay": "maj",
-  "seasonalMonthJune": "juni",
-  "seasonalMonthJuly": "juli",
-  "seasonalMonthAugust": "augusti",
-  "seasonalMonthSeptember": "september",
-  "seasonalMonthOctober": "oktober",
-  "seasonalMonthNovember": "november",
-  "seasonalMonthDecember": "december",
   "dormantRecipesTitle": "Prova något du sparat",
   "cookingModePreviousStep": "Föregående steg",
   "cookingModeNextStep": "Nästa steg",

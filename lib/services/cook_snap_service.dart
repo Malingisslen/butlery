@@ -223,26 +223,23 @@ class CookSnapService extends BaseService {
 
   /// What follows a snap that has reached the server: the feed event and the
   /// note to the recipe's author. Shared with the offline queue, which sends
-  /// the snap later.
+  /// the snap later. A photo only its author may see is told to nobody.
   void announceCookSnap(
     CookSnap snap, {
     required String recipeAuthorId,
     required String recipeName,
     required String senderName,
   }) {
-    // The feed reaches every friend, so a photo only its author may see is
-    // never put there. The cook's own row, if it has one, stays without it.
-    if (snap.visibility != CookSnapVisibility.onlyMe) {
-      try {
-        _links.activityFeed().emitCookedPhotos(
-          recipeId: snap.recipeId,
-          recipeTitle: recipeName,
-          cookedAt: snap.createdAt,
-          photoUrls: snap.photoUrls,
-          caption: snap.caption,
-        );
-      } catch (_) {}
-    }
+    if (snap.visibility == CookSnapVisibility.onlyMe) return;
+    try {
+      _links.activityFeed().emitCookedPhotos(
+        recipeId: snap.recipeId,
+        recipeTitle: recipeName,
+        cookedAt: snap.createdAt,
+        photoUrls: snap.photoUrls,
+        caption: snap.caption,
+      );
+    } catch (_) {}
 
     if (recipeAuthorId != snap.userId) {
       _notifyRecipeAuthor(

@@ -8901,35 +8901,6 @@
     "description": "Shown when a recipe import (URL or photo/OCR) is attempted while the device has no internet connection, so the import is aborted immediately instead of waiting for a network timeout."
   },
   "seasonalForgottenFavorites": "Forgotten favourites",
-  "seasonalShelfTab": "In season",
-  "seasonalHeroTitle": "in season now · {month}",
-  "@seasonalHeroTitle": {
-    "placeholders": {
-      "month": {
-        "type": "String"
-      }
-    }
-  },
-  "seasonalHeroRecipeCount": "{count, plural, =1{1 recipe} other{{count} recipes}}",
-  "@seasonalHeroRecipeCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "seasonalMonthJanuary": "January",
-  "seasonalMonthFebruary": "February",
-  "seasonalMonthMarch": "March",
-  "seasonalMonthApril": "April",
-  "seasonalMonthMay": "May",
-  "seasonalMonthJune": "June",
-  "seasonalMonthJuly": "July",
-  "seasonalMonthAugust": "August",
-  "seasonalMonthSeptember": "September",
-  "seasonalMonthOctober": "October",
-  "seasonalMonthNovember": "November",
-  "seasonalMonthDecember": "December",
   "dormantRecipesTitle": "Try something you saved",
   "cookingModePreviousStep": "Previous step",
   "cookingModeNextStep": "Next step",
