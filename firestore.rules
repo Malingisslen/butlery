@@ -4687,7 +4687,7 @@ service cloud.firestore {
         ]
         && request.resource.data.contentType in [
           'recipe', 'comment', 'message', 'profile', 'cook_snap', 'group',
-          'menu_dish'
+          'menu_dish', 'recipe_suggestion'
         ]
         // BUT-2339: a dish in a shared menu is named by `dishId` inside the
         // share's `menuSnapshot`, so the key exists exactly on `menu_dish`

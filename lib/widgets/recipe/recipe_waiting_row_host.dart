@@ -20,11 +20,14 @@ import 'package:butlery/services/offline/recipe_comment_seen_store.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/realtime/realtime_types.dart';
 import 'package:butlery/services/realtime_sync_service.dart';
+import 'package:butlery/services/recipe_suggester.dart';
 import 'package:butlery/services/recipe_suggestion_service.dart';
 import 'package:butlery/services/social/modules/recipe_share_request_module.dart';
 import 'package:butlery/services/unified/friends/friends_service_roles.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/theme/app_motion.dart';
 import 'package:butlery/viewmodels/social_recipe_viewmodel.dart';
+import 'package:butlery/views/mina_recept/invited_recipe_actions.dart';
 import 'package:butlery/views/realtime/recipe_suggestion_view.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/guest/guest_account_sheet.dart';
@@ -94,6 +97,7 @@ class _RecipeWaitingRowHostState extends State<RecipeWaitingRowHost> {
             if (!mounted) return;
             setState(() => _suggestions = rows);
             _changes.value++;
+            _findSuggesters(rows);
           },
           onError: (Object e) =>
               AppLogger.error('Could not read suggestions', e),
@@ -110,6 +114,34 @@ class _RecipeWaitingRowHostState extends State<RecipeWaitingRowHost> {
     unawaited(_mineSub?.cancel());
     _changes.dispose();
     super.dispose();
+  }
+
+  /// Suggesters who are not friends, by uid (BUT-2660).
+  final Map<String, RecipeSuggester> _strangers = {};
+
+  void _findSuggesters(List<RecipeSuggestion> rows) {
+    if (!recipeInvitationsOn()) return;
+    final friends = ServiceLocator.tryGet<FriendsReader>();
+    for (final uid in {for (final s in rows) s.suggesterId}) {
+      if (friends?.friendByUid(uid) != null || _strangers.containsKey(uid)) {
+        continue;
+      }
+      unawaited(
+        findRecipeSuggester(
+          uid,
+          friends: friends,
+          profiles: ServiceLocator.tryGet<ProfileDirectory>(),
+        ).then((found) => _changed(() => _strangers[uid] = found)),
+      );
+    }
+  }
+
+  String _suggesterName(RecipeSuggestion s) {
+    final name = RecipeSuggestionService.suggesterNameOf(
+      s,
+      ServiceLocator.tryGet<FriendsReader>(),
+    );
+    return name.isEmpty ? (_strangers[s.suggesterId]?.name).orEmpty() : name;
   }
 
   void _listenToConflicts() {
@@ -198,8 +230,8 @@ class _RecipeWaitingRowHostState extends State<RecipeWaitingRowHost> {
       final friend = friends?.where((f) => f.uid == s.suggesterId).firstOrNull;
       people.add(
         RecipeWaitingPerson(
-          name: (friend?.displayName).orEmpty().trim(),
-          imageUrl: friend?.avatarUrl,
+          name: _suggesterName(s),
+          imageUrl: friend?.avatarUrl ?? _strangers[s.suggesterId]?.avatarUrl,
         ),
       );
     }
@@ -211,6 +243,11 @@ class _RecipeWaitingRowHostState extends State<RecipeWaitingRowHost> {
   }
 
   Future<void> _openSheet() async {
+    if (_soleSuggestion case final only?) {
+      await RecipeSuggestionView.show(context, only, asOwner: widget.isOwner);
+      _changed(() {});
+      return;
+    }
     final social = widget.isOwner
         ? context.read<SocialRecipeViewModel>()
         : null;
@@ -235,12 +272,24 @@ class _RecipeWaitingRowHostState extends State<RecipeWaitingRowHost> {
     );
   }
 
+  /// The suggestion to open at once when nothing else waits (BUT-2660).
+  RecipeSuggestion? get _soleSuggestion {
+    if (!recipeInvitationsOn() || _conflict != null || _sharePending) {
+      return null;
+    }
+    final social = widget.isOwner
+        ? context.read<SocialRecipeViewModel>()
+        : null;
+    final suggestions = widget.isOwner ? _kept : [?_newestMine];
+    if (suggestions.length != 1 || _unreadComments(social) > 0) return null;
+    return suggestions.single;
+  }
+
   List<RecipeWaitingItem> _items(
     AppLocalizations l,
     SocialRecipeViewModel? social,
     BuildContext sheetContext,
   ) {
-    final friends = ServiceLocator.tryGet<FriendsReader>();
     final conflict = _conflict;
     final unread = _unreadComments(social);
     final mine = _newestMine;
@@ -280,7 +329,7 @@ class _RecipeWaitingRowHostState extends State<RecipeWaitingRowHost> {
         ),
       for (final s in _kept)
         () {
-          final name = RecipeSuggestionService.suggesterNameOf(s, friends);
+          final name = _suggesterName(s);
           return RecipeWaitingItem(
             key: 'recipeWaiting.suggestion.${s.id}',
             text: name.isEmpty

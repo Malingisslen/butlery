@@ -9198,3 +9198,27 @@ SUPERSEDES, in the BUT-2651 entry of the same day, "Not closed yet": the read li
 **An older app.** An app from before the members' copy reads the recipe itself and is refused.
 
 **The Art. 15 titles.** SUPERSEDES "makes one server `get` of `users/{recipeOwnerId}/recipes/{recipeId}`" in the BUT-2082 entry: for someone else's recipe `exportRecipeTitles` asks for `member_recipes/{recipeId}` first and for the recipe when the copy is missing or refused, so a member keeps the title and a household reader gets it as before.
+
+## BUT-2660 — a suggestion from someone invited lists what it changes (2026-12-24)
+
+SUPERSEDES, in the entry on `onRecipeSuggestionWritten`, that `firestore.rules` does not yet admit the report type
+`recipe_suggestion`: it does (`reports-rules.test.ts`), and the owner can report or block a suggester who is not a friend.
+
+- **What is written.** With invitations on, a suggestion carries `changedFields` and `tagChanges` beside the recipe in its
+  own map, so the rules need no new key on the row. Accepting writes those fields and tags to the owner's recipe and
+  leaves the rest. A suggestion without the list, from an older app or a member, takes its text whole, as in the BUT-2518
+  entries, and touches no photo, tag or source.
+  Of the ingredient lines the text and the headings are taken, never the suggester's stored amount or name, and a tag
+  change the comparison would not show is not stored. The comparison shows each line under its heading. A changed source clears `sourceAuthor`.
+- **Allergens and diets.** `isAllergenOrDietTag` in the app holds the server's words and pattern;
+  `allergen_diet_tag_test.dart` compares the two files. Such a tag is refused when sent, and dropped when a row is read,
+  so a hand-written row neither shows nor writes one. The rules do not check it: only the owner's own app writes the recipe.
+- **The photo.** Only a `suggestion_*` file in the suggester's own folder counts as a suggested photo. It is copied to the
+  owner's folder first; if that fails nothing is written and the suggestion still waits. A photo picked in the form is not
+  in the autosaved draft, nor in the copy offered when the invitation ends.
+- **Moderation.** The report's copy holds the suggested text, the added and removed tags as written, and the source when
+  the suggestion changes it. The photo is not copied, as for other reported content (Malin 2026-10-09, text only); the copy
+  says only that there was one (`suggestedPhoto`). The moderator's view has no button that deletes a suggestion; the row
+  goes after seven days.
+
+With the gate off none of this runs. All of it is a default taken.

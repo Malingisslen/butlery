@@ -506,6 +506,51 @@ async function suggestions(): Promise<void> {
   check("a suggestion to the reporter's recipe is captured, text only",
     outcome === "captured" &&
       JSON.stringify(text) === JSON.stringify({ title: "Elak titel", ingredients: ["2 ägg"] }), JSON.stringify(text));
+  check("a suggestion that lists no changes keeps no source, tags or photo",
+    (await evidence(seen))?.suggestedPhoto === false);
+
+  const link = (path: string) =>
+    `https://firebasestorage.googleapis.com/v0/b/b.appspot.com/o/${encodeURIComponent(path)}?alt=media&token=t`;
+  const listed = {
+    recipe: { core: {
+      ...recipe.core,
+      sourceUrl: "https://elak.example",
+      imageUrls: [link(`users/${OWNER}/recipes/suggestion_a.jpg`)],
+    } },
+    changedFields: ["title", "sourceUrl", "imageUrls"],
+    tagChanges: { added: ["elak tagg", 7], removed: ["fredag"] },
+  };
+  const variants: Record<string, unknown> = {
+    listed,
+    unlisted: { ...listed, changedFields: ["title"], tagChanges: { added: [], removed: "x" } },
+    foreign: { ...listed, recipe: { core: {
+      ...listed.recipe.core,
+      imageUrls: [link(`users/${REPORTER}/recipes/suggestion_a.jpg`), link(`users/${OWNER}/recipes/a.jpg`)],
+    } } },
+  };
+  const kept: Record<string, DocumentData | undefined> = {};
+  for (const [name, suggestion] of Object.entries(variants)) {
+    await rows.doc(`${name}${id}`)
+      .set({ suggesterId: OWNER, ownerId: REPORTER, recipeId: "r", suggestion });
+    const r = await report("recipe_suggestion", `${name}${id}`);
+    await captureReportEvidence(db, r, NOW);
+    kept[name] = await evidence(r);
+  }
+  check("the suggested source and tags are kept, and that there was a photo",
+    kept.listed?.outcome === "captured" &&
+      kept.listed.text.sourceUrl === "https://elak.example" &&
+      JSON.stringify(kept.listed.text.tagsAdded) === JSON.stringify(["elak tagg"]) &&
+      JSON.stringify(kept.listed.text.tagsRemoved) === JSON.stringify(["fredag"]) &&
+      kept.listed.suggestedPhoto === true, JSON.stringify(kept.listed));
+  check("no link to the photo is kept",
+    !JSON.stringify(kept.listed).includes("firebasestorage"));
+  check("a source and a photo the suggestion does not change are left out",
+    kept.unlisted?.outcome === "captured" &&
+      JSON.stringify(Object.keys(kept.unlisted.text).sort()) === JSON.stringify(["ingredients", "title"]) &&
+      kept.unlisted.suggestedPhoto === false, JSON.stringify(kept.unlisted));
+  check("only a suggestion file of the suggester's own counts as a photo",
+    kept.foreign?.outcome === "captured" && kept.foreign.suggestedPhoto === false);
+
   const others = await report("recipe_suggestion", `other${id}`);
   check("a suggestion to someone else's recipe keeps no text",
     (await captureReportEvidence(db, others, NOW)) === "not_visible_to_reporter" &&

@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../infrastructure/factories/recipe_factory.dart';
 import '../../../test_support/base_test_support.dart';
 import '../../../test_support/base_unit_test.dart';
+import '../../../test_support/invited_recipes.dart';
 
 void main() {
   setUp(() async {
@@ -71,6 +72,10 @@ void main() {
 
   test('a coarse word fails a recipe shared with someone else', () {
     expect(check(sharedWith(), 'fuck'), isNotNull);
+  });
+
+  test('a coarse word fails a suggestion to a recipe one is invited to', () {
+    expect(check(invitedRecipe('r1'), 'fuck'), isNotNull);
   });
 
   test('a new recipe with no original is never checked', () {

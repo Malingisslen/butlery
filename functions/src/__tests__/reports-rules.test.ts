@@ -706,6 +706,38 @@ test("BUT-2339: misattribution is refused on any other type", async () => {
   );
 });
 
+test("BUT-2660: a report on a recipe suggestion is accepted, in the app's batch too", async () => {
+  const db = env.authenticatedContext(USER_A_UID).firestore();
+  await assertSucceeds(
+    plainReport(db, "s-ok", { contentType: "recipe_suggestion", reason: "abuse" }).commit()
+  );
+  const batch = plainReport(db, "s-app", {
+    contentType: "recipe_suggestion",
+    reason: "spam",
+    description: null,
+    guidelineVersion: "2026-10-10",
+  });
+  batch.set(db.doc(`users/${USER_A_UID}/report_throttle/owner-s-app`), {
+    lastReportAt: serverTimestamp(),
+  });
+  await assertSucceeds(batch.commit());
+});
+
+test("BUT-2660: a report on a recipe suggestion follows the limits of the others", async () => {
+  const db = env.authenticatedContext(USER_A_UID).firestore();
+  const suggestion = { contentType: "recipe_suggestion", reason: "spam" };
+  await assertFails(plainReport(db, "s-dish", { ...suggestion, dishId: "dish_1-A" }).commit());
+  await assertFails(
+    plainReport(db, "s-mis", { ...suggestion, reason: "misattribution" }).commit()
+  );
+  await assertFails(
+    plainReport(db, "s-other", { ...suggestion, reporterId: USER_B_UID }).commit()
+  );
+  await assertFails(
+    plainReport(db, "s-plural", { ...suggestion, contentType: "recipe_suggestions" }).commit()
+  );
+});
+
 test("BUT-2339: an unknown content type is refused", async () => {
   const db = env.authenticatedContext(USER_A_UID).firestore();
   await assertFails(plainReport(db, "d-rating", { contentType: "rating", reason: "spam" }).commit());

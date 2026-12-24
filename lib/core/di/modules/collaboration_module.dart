@@ -36,6 +36,7 @@ import 'package:butlery/repositories/firebase/firebase_overwritten_version_repos
 import 'package:butlery/services/realtime/overwritten_version_service.dart';
 import 'package:butlery/repositories/interfaces/recipe_suggestion_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_recipe_suggestion_repository.dart';
+import 'package:butlery/services/recipe/recipe_photo_copier.dart';
 import 'package:butlery/services/recipe_suggestion_service.dart';
 import 'package:butlery/repositories/interfaces/invited_recipe_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_invited_recipe_repository.dart';
@@ -168,12 +169,20 @@ class CollaborationModule implements DIModule {
         writeOwnRecipe: writeOwnRecipe,
         // The suggester's view of their own suggestion reads the owner's
         // recipe through the member's read path (recipe-shared-read-rules).
-        readSharedRecipe: ({required ownerId, required recipeId}) async =>
-            container.isRegistered<UnifiedRecipeService>()
-            ? container<UnifiedRecipeService>().fetchFriendRecipe(
-                ownerId: ownerId,
-                recipeId: recipeId,
-              )
+        readSharedRecipe: ({required ownerId, required recipeId}) async {
+          if (!container.isRegistered<UnifiedRecipeService>()) return null;
+          final recipes = container<UnifiedRecipeService>();
+          // An invited person has a copy of their own to read (BUT-2660).
+          final invited = recipes.libraryRecipeById(recipeId);
+          if (invited?.invitation?.ownerId == ownerId) return invited;
+          return recipes.fetchFriendRecipe(
+            ownerId: ownerId,
+            recipeId: recipeId,
+          );
+        },
+        invitationsOn: () => container<RecipeInvitationsGate>().isOn,
+        photoCopier: () => container.isRegistered<RecipePhotoCopier>()
+            ? container<RecipePhotoCopier>()
             : null,
       ),
     );

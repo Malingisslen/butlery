@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/contextual_time_formatter.dart';
+import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/social/report_evidence.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
@@ -27,6 +28,14 @@ class ModeratorEvidenceSection extends StatelessWidget {
 
   /// Offered on a captured copy that is not yet kept past its case.
   final VoidCallback? onKeepLonger;
+
+  /// Named only where the words alone do not say what they are.
+  static String? _label(AppLocalizations l10n, String field) => switch (field) {
+    'sourceUrl' => l10n.recipeSuggestionSource,
+    'tagsAdded' => l10n.moderatorEvidenceTagsAdded,
+    'tagsRemoved' => l10n.tagRemovedTags,
+    _ => null,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -86,8 +95,20 @@ class ModeratorEvidenceSection extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: AppDimensions.space4),
               child: Text(
-                value,
+                switch (_label(l10n, field)) {
+                  null => value,
+                  final label => '$label: ${value.replaceAll('\n', ', ')}',
+                },
                 key: ValueKey('evidence-$field'),
+                style: AppTextStyles.bodySmall,
+              ),
+            ),
+          if (evidence.suggestedPhoto)
+            Padding(
+              padding: const EdgeInsets.only(top: AppDimensions.space4),
+              child: Text(
+                l10n.moderatorEvidenceSuggestedPhoto,
+                key: const ValueKey('evidence-suggested-photo'),
                 style: AppTextStyles.bodySmall,
               ),
             ),

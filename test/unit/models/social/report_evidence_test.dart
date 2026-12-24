@@ -131,6 +131,35 @@ void main() {
         expect(absent!.claimedCreatorIsReporter, isNull);
       },
     );
+
+    test(
+      'a suggestion reads its source, tags and that it had a photo',
+      () async {
+        final e = ReportEvidence.fromFirestore(
+          await _doc({
+            'outcome': 'captured',
+            'suggestedPhoto': true,
+            'text': {
+              'tagsRemoved': ['Fredag'],
+              'tagsAdded': ['Snabbt', 'Billigt'],
+              'sourceUrl': 'https://a.example',
+              'title': 'Gryta',
+            },
+          }),
+        )!;
+        expect(e.suggestedPhoto, isTrue);
+        expect(e.text, [
+          ('title', 'Gryta'),
+          ('sourceUrl', 'https://a.example'),
+          ('tagsAdded', 'Snabbt\nBilligt'),
+          ('tagsRemoved', 'Fredag'),
+        ]);
+        final other = ReportEvidence.fromFirestore(
+          await _doc({'outcome': 'captured'}),
+        )!;
+        expect(other.suggestedPhoto, isFalse);
+      },
+    );
   });
 
   group('ReportEvidence frozen hold (BUT-2329)', () {

@@ -17480,6 +17480,108 @@ class AppLocalizationsEn extends AppLocalizations {
       'The suggestion has changed since you opened it. Open it again to see the new one.';
 
   @override
+  String recipeSuggestionOwnerDecides(String name) {
+    return '$name decides whether to use it.';
+  }
+
+  @override
+  String get recipeSuggestionOwnerDecidesUnnamed =>
+      'The owner decides whether to use it.';
+
+  @override
+  String get recipeSuggestionPhotoAction => 'Suggest a photo';
+
+  @override
+  String get recipeSuggestionPhotoSemantics => 'The photo you suggest';
+
+  @override
+  String get recipeSuggestionPhotoFailed =>
+      'The photo could not be read. Choose another one.';
+
+  @override
+  String get recipeSuggestionPhotoNotSent =>
+      'The photo could not be sent, so the suggestion was not sent.';
+
+  @override
+  String get recipeSuggestionNothingChanged =>
+      'You have not changed anything in the recipe.';
+
+  @override
+  String get recipeSuggestionNutritionNote =>
+      'Nutrition is recalculated when ingredients or portions change.';
+
+  @override
+  String get recipeSuggestionSource => 'Source';
+
+  @override
+  String get recipeSuggestionNoSource => 'No source';
+
+  @override
+  String get recipeSuggestionTagRefused =>
+      'Only the owner can change tags about allergens and diets.';
+
+  @override
+  String get recipeSuggestionTagTooLong => 'The tag is too long.';
+
+  @override
+  String get recipeSuggestionTagNotAdded => 'Add the tag or empty the field.';
+
+  @override
+  String get recipeSuggestionTagLimit =>
+      'You can suggest at most 20 tags at a time.';
+
+  @override
+  String get recipeSuggestionPhotoNotCopied =>
+      'The photo could not be saved to your recipes, so the suggestion was not used. Check your connection.';
+
+  @override
+  String get recipeSuggestionRemoved => 'Removed';
+
+  @override
+  String recipeSuggestionLineRemoved(String line) {
+    return 'Removed: $line';
+  }
+
+  @override
+  String recipeSuggestionHeadingRemoved(String heading) {
+    return 'Heading removed: $heading';
+  }
+
+  @override
+  String get recipeSuggestionNotThere => 'Not in the recipe';
+
+  @override
+  String get moderatorEvidenceTagsAdded => 'Suggested tags';
+
+  @override
+  String get moderatorEvidenceSuggestedPhoto => 'The suggestion had a photo';
+
+  @override
+  String get recipeSuggestionNoPhoto => 'No photo';
+
+  @override
+  String get a11yRecipeSuggestionPhotoNow => 'The recipe\'s photo now';
+
+  @override
+  String get a11yRecipeSuggestionPhotoNew => 'The suggested photo';
+
+  @override
+  String get a11yRecipeSuggestionMoreActions =>
+      'More options for the suggestion';
+
+  @override
+  String get recipeInvitationEndedTitle =>
+      'You are no longer invited to the recipe';
+
+  @override
+  String get recipeInvitationEndedBody =>
+      'The suggestion can no longer be sent. You can save what you have written as a copy of your own.';
+
+  @override
+  String get recipeInvitationEndedClosed =>
+      'You are no longer invited to the recipe, so you cannot suggest changes.';
+
+  @override
   String get cookingNoStepsSaveCopy => 'Save my copy';
 
   @override
@@ -18173,6 +18275,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get notMyDishSubmitted =>
       'Your name is being removed from the dish. A moderator will look at the report.';
+
+  @override
+  String get moderatorContentTypeRecipeSuggestion => 'Recipe suggestion';
 
   @override
   String get moderatorContentTypeMenuDish => 'Dish in a shared menu';
@@ -19804,6 +19909,18 @@ class AppLocalizationsEn extends AppLocalizations {
       {
         'owner': 'Your group',
         'other': 'A group',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String decisionSubjectRecipeSuggestion(String who) {
+    String _temp0 = intl.Intl.selectLogic(
+      who,
+      {
+        'owner': 'Your suggestion to a recipe',
+        'other': 'A suggestion to your recipe',
       },
     );
     return '$_temp0';

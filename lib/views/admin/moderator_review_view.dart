@@ -317,7 +317,11 @@ class _ReportCard extends StatelessWidget {
       children: [
         Expanded(
           child: ButtonRow(
-            children: [if (open) advance, takeDown],
+            children: [
+              if (open) advance,
+              // No client may delete a suggestion.
+              if (report.contentType != ContentType.recipeSuggestion) takeDown,
+            ],
           ),
         ),
         if (open) close,

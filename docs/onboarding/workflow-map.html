@@ -3036,6 +3036,12 @@
       "path": "lib/repositories/firebase/firebase_invited_recipe_repository.dart"
     },
     {
+      "id": "svc-recipe-suggestion",
+      "label": "RecipeSuggestionService — förslag på ett recept",
+      "context": "service",
+      "path": "lib/services/recipe_suggestion_service.dart"
+    },
+    {
       "id": "cf-send-recipe-invitations",
       "label": "sendRecipeInvitations",
       "context": "cloud-function",
@@ -5147,6 +5153,20 @@
           "to": "repo-recipe",
           "payload": "persisterar det omextraherade receptet",
           "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-recipe-detail",
+          "to": "svc-recipe-suggestion",
+          "payload": "väntarraden (RecipeWaitingRowHost): ägaren ser väntande förslag, och på ett recept man är inbjuden till ser man sitt eget (BUT-2660, inbjudningar AV bakom RecipeInvitationsGate). Med grinden på öppnas RecipeSuggestionSheet: Använd förslaget → accept, Avvisa förslaget → dismiss",
+          "transport": "stream/listener + method call",
+          "verified": true
+        },
+        {
+          "from": "svc-recipe-suggestion",
+          "to": "ds-recipes",
+          "payload": "accept: bara fälten och taggarna förslaget listar (changedFields, tagChanges) skrivs till ägarens recept, och en föreslagen bild kopieras först till ägaren; ett förslag utan listan tas som tidigare med hela texten",
+          "transport": "method call + Firestore write",
           "verified": true
         }
       ],
@@ -7611,7 +7631,7 @@
     {
       "id": "flow-soc-6",
       "label": "rapportera & moderering",
-      "description": "Rapportera innehåll (kommentar/recept/meddelande/cook-snap/grupp/profil/rätt i delad meny) från flera ytor via samma dialog, plus ”Det här är inte min rätt” på raden ”Recept av …” (BUT-2339), se sina egna rapporters status, och en admin-granskningskö som kan eskalera status eller ta bort/dölja innehåll. Modereringströskeln (5 rapporter) larmar automatiskt. BUT-1609: granskningskön märker nu innehåll vars ägare är ett minderårigt konto med en ”Minderårigt konto”-badge så moderatorn tar extra hänsyn (GDPR/barnsäkerhet) innan åtgärd — ReportService.isMinorAccount läses serverauktoritativt (isMinor skrivs bara av verifySignupAge), admin-gated i firestore.rules, cachas 30 min och fail-closar (null vid misslyckad slagning döljer aldrig ett verkligt minderårigt konto). ViewModel:en löser ägarna parallellt, memoiserar bara lösta träffar och ritar bara om när en minderårig faller ut. Samma ticket fixade en bugg där moderatorskärmen fastnade i en spinner för varje icke-admin (watchIsAdmin emittar nu false, fail-closed).",
+      "description": "Rapportera innehåll (kommentar/recept/meddelande/cook-snap/grupp/profil/rätt i delad meny/receptförslag) från flera ytor via samma dialog, plus ”Det här är inte min rätt” på raden ”Recept av …” (BUT-2339), se sina egna rapporters status, och en admin-granskningskö som kan eskalera status eller ta bort/dölja innehåll. Modereringströskeln (5 rapporter) larmar automatiskt. BUT-1609: granskningskön märker nu innehåll vars ägare är ett minderårigt konto med en ”Minderårigt konto”-badge så moderatorn tar extra hänsyn (GDPR/barnsäkerhet) innan åtgärd — ReportService.isMinorAccount läses serverauktoritativt (isMinor skrivs bara av verifySignupAge), admin-gated i firestore.rules, cachas 30 min och fail-closar (null vid misslyckad slagning döljer aldrig ett verkligt minderårigt konto). ViewModel:en löser ägarna parallellt, memoiserar bara lösta träffar och ritar bara om när en minderårig faller ut. Samma ticket fixade en bugg där moderatorskärmen fastnade i en spinner för varje icke-admin (watchIsAdmin emittar nu false, fail-closed).",
       "features": [
         "SOC-18",
         "SET-13",
@@ -7621,7 +7641,7 @@
         {
           "from": "v-recipe-detail",
           "to": "svc-report",
-          "payload": "ReportContentDialog.show(contentType, contentId, contentOwnerId) → submitReport(reason, description?) — samma dialog anropas från kommentarer, vänprofil, publik profil (Fler åtgärder → Rapportera, contentType profile, BUT-2249), grupper och chattmeddelanden",
+          "payload": "ReportContentDialog.show(contentType, contentId, contentOwnerId) → submitReport(reason, description?) — samma dialog anropas från kommentarer, vänprofil, publik profil (Fler åtgärder → Rapportera, contentType profile, BUT-2249), grupper, chattmeddelanden och arket för ett receptförslag (contentType recipe_suggestion, BUT-2660, AV bakom RecipeInvitationsGate; bara från någon som inte är vän)",
           "transport": "method call",
           "verified": true
         },
@@ -7649,7 +7669,7 @@
         {
           "from": "cf-report-created",
           "to": "ds-reports",
-          "payload": "user_moderation/{ownerId}.totalReports +1 + report_history/{reportId} (subsamling, 180 d TTL, BUT-2046), utom för skälet misattribution (BUT-2339); system_events/content_report_{id} med textkopians utfall; vid tröskel 5 → system_events/moderation_threshold_{ownerId} (critical); misattribution på en menyrätt tar efter textkopian bort anmälarens eget uid som createdBy på rätten (ADR-0029)",
+          "payload": "user_moderation/{ownerId}.totalReports +1 + report_history/{reportId} (subsamling, 180 d TTL, BUT-2046), utom för skälet misattribution (BUT-2339); system_events/content_report_{id} med textkopians utfall (för ett receptförslag även taggar, ändrad källa och suggestedPhoto, aldrig bilden); vid tröskel 5 → system_events/moderation_threshold_{ownerId} (critical); misattribution på en menyrätt tar efter textkopian bort anmälarens eget uid som createdBy på rätten (ADR-0029)",
           "transport": "Firestore transaction + writes",
           "verified": true
         },
@@ -7698,7 +7718,7 @@
         {
           "from": "v-moderator-review",
           "to": "vm-moderator-review",
-          "payload": "takeDown(report) — profil: suspendReportedProfile (reversibel isHidden-flagga); övrigt: deleteReportedContent (hård radering, innehållstypsspecifik sökväg)",
+          "payload": "takeDown(report) — profil: suspendReportedProfile (reversibel isHidden-flagga); övrigt: deleteReportedContent (hård radering, innehållstypsspecifik sökväg); ett receptförslag har ingen borttagningsknapp",
           "transport": "method call",
           "verified": true
         }

@@ -203,6 +203,10 @@ class ReportTakedowns {
       case ContentType.menuDish:
         // Not a document — see _removeMenuDish.
         return null;
+      case ContentType.recipeSuggestion:
+        // firestore.rules lets no client delete one; it goes after its seven
+        // days.
+        return null;
       case ContentType.image:
         // The server removed it before filing the report.
         return null;

@@ -15,9 +15,9 @@
 
 import { DocumentData, DocumentReference, FieldValue, Firestore, Timestamp, Transaction } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/logger";
-import { suggestedRecipe } from "../recipes/suggested-recipe";
 import { Collections } from "../shared/collections";
 import { isValidDocId } from "../shared/valid-doc-id";
+import { recipeCore, suggestionText, suggestsPhoto } from "./suggestion-evidence";
 import { isClosedReportStatus, REPORTS } from "./report-status";
 
 export const REPORT_EVIDENCE = "report_evidence";
@@ -97,11 +97,6 @@ export function findMenuDish(data: Data, dishId: unknown): Data | undefined {
 const RECIPE_TEXT_FIELDS = ["title", "description", "ingredients", "instructions"]
   .map((f): [string, string[]] => [f, [f]]);
 
-/** Older recipes are stored flat, without `core`; the app reads both. */
-function recipeCore(recipe: Data): Data {
-  return typeof recipe.core === "object" && recipe.core !== null ? recipe.core as Data : recipe;
-}
-
 function resolveSource(
   db: Firestore,
   contentType: unknown,
@@ -137,11 +132,14 @@ function resolveSource(
       // the recipe's owner, the one other person who can read it.
       return {
         ref: db.collection(Collections.recipeSuggestions).doc(contentId),
-        textFields: RECIPE_TEXT_FIELDS,
-        textRoot: (d) => {
-          const recipe = suggestedRecipe(d);
-          return recipe ? recipeCore(recipe) : undefined;
-        },
+        textFields: [
+          ...RECIPE_TEXT_FIELDS,
+          ["sourceUrl", ["sourceUrl"]],
+          ["tagsAdded", ["tagsAdded"]],
+          ["tagsRemoved", ["tagsRemoved"]],
+        ],
+        textRoot: suggestionText,
+        facts: (d) => ({ suggestedPhoto: suggestsPhoto(d, ownerId) }),
         authorField: "suggesterId",
         reporterCanRead: async (d, uid) => d.ownerId === uid,
       };

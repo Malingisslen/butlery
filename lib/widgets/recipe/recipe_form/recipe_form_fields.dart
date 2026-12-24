@@ -36,6 +36,7 @@ import 'package:butlery/widgets/recipe/recipe_form/recipe_more_details_section.d
 import 'package:butlery/widgets/recipe/recipe_form/related_from_import_banners.dart';
 import 'package:butlery/widgets/recipe/recipe_form/sectioned_ingredient_list_builder.dart';
 import 'package:butlery/widgets/recipe/recipe_form/step_merge_link.dart';
+import 'package:butlery/widgets/recipe/recipe_form/suggestion_fields.dart';
 import 'package:butlery/widgets/recipe/recipe_image_permission_notice.dart';
 import 'package:butlery/widgets/recipe/recipe_image_picker.dart';
 import 'package:butlery/widgets/recipe/related_recipes_editor.dart';
@@ -106,12 +107,14 @@ class RecipeFormFields extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    // Q6-08 = A: a suggestion carries the recipe's text content only
+    // Q6-08 = A: a member's suggestion carries the recipe's text content only
     // (RecipeSuggestionService.contentFields). Controls whose edits it would
     // not carry, or that write the owner's recipe at once (related recipes),
     // are not offered, so nothing the member does here is dropped silently
     // and no picked photo is uploaded for nothing.
     final suggests = isEdit && viewModel.suggestsChange;
+    // Someone invited to the recipe can suggest more than its text (BUT-2660).
+    final invited = isEdit ? viewModel.suggestion : null;
     final showingOriginal = _hasOriginal && showOriginal;
     // BUT-1845: read the stored meal type ONCE per build; the dropdown's items
     // and its selected value must both come from this.
@@ -133,7 +136,12 @@ class RecipeFormFields extends StatelessWidget {
         ],
         MissingPartBanners(viewModel: viewModel),
         if (!isEdit) RelatedFromImportBanners(viewModel: viewModel),
-        if (suggests) ..._suggestionBanner(context),
+        if (invited != null)
+          SuggestionBand(
+            ownerName: invited.original.invitation?.ownerDisplayName,
+          )
+        else if (suggests)
+          ..._suggestionBanner(context),
         if (viewModel.isImportReview)
           ImportReviewSummary(
             sourceHost: _hostOf(viewModel.sourceUrl),
@@ -195,6 +203,7 @@ class RecipeFormFields extends StatelessWidget {
             RecipeSourceCard(sourceUrl: source),
             const SizedBox(height: AppDimensions.formBlockGap),
           ],
+          if (invited != null) SuggestionPhotoField(suggestion: invited),
           if (!suggests) ..._imageSection(context),
           _portionsAndTime(context),
           if (isEdit) ..._portionAmounts(),
@@ -239,9 +248,16 @@ class RecipeFormFields extends StatelessWidget {
             const SizedBox(height: AppDimensions.space8),
           ],
           KeyedSubtree(key: ingredientsKey, child: _ingredients(context)),
+          if (invited != null) const SuggestionNutritionNote(),
           const SizedBox(height: AppDimensions.formBlockGap),
           KeyedSubtree(key: stepsKey, child: _steps(context)),
           const SizedBox(height: AppDimensions.formBlockGap),
+          if (invited != null)
+            SuggestionSourceAndTags(
+              viewModel: viewModel,
+              suggestion: invited,
+              sourceUrlController: sourceUrlController,
+            ),
           // BUT-1057: link/unlink other recipes; a stored recipe only.
           if (!suggests && viewModel.originalRecipe != null)
             RelatedRecipesEditor(

@@ -17339,6 +17339,108 @@ class AppLocalizationsSv extends AppLocalizations {
       'Förslaget har ändrats sedan du öppnade det. Öppna det igen för att se det nya.';
 
   @override
+  String recipeSuggestionOwnerDecides(String name) {
+    return '$name väljer om den tas in.';
+  }
+
+  @override
+  String get recipeSuggestionOwnerDecidesUnnamed =>
+      'Ägaren väljer om den tas in.';
+
+  @override
+  String get recipeSuggestionPhotoAction => 'Föreslå en bild';
+
+  @override
+  String get recipeSuggestionPhotoSemantics => 'Bilden du föreslår';
+
+  @override
+  String get recipeSuggestionPhotoFailed =>
+      'Bilden kunde inte läsas. Välj en annan bild.';
+
+  @override
+  String get recipeSuggestionPhotoNotSent =>
+      'Bilden kunde inte skickas, så förslaget är inte skickat.';
+
+  @override
+  String get recipeSuggestionNothingChanged =>
+      'Du har inte ändrat något i receptet.';
+
+  @override
+  String get recipeSuggestionNutritionNote =>
+      'Näringsvärdena räknas om när ingredienser eller portioner ändras.';
+
+  @override
+  String get recipeSuggestionSource => 'Källa';
+
+  @override
+  String get recipeSuggestionNoSource => 'Ingen källa';
+
+  @override
+  String get recipeSuggestionTagRefused =>
+      'Taggar om allergener och kost kan bara ägaren ändra.';
+
+  @override
+  String get recipeSuggestionTagTooLong => 'Taggen är för lång.';
+
+  @override
+  String get recipeSuggestionTagNotAdded =>
+      'Lägg till taggen eller töm fältet.';
+
+  @override
+  String get recipeSuggestionTagLimit =>
+      'Du kan föreslå högst 20 taggar åt gången.';
+
+  @override
+  String get recipeSuggestionPhotoNotCopied =>
+      'Bilden kunde inte sparas hos dig, så förslaget är inte använt. Kontrollera anslutningen.';
+
+  @override
+  String get recipeSuggestionRemoved => 'Tas bort';
+
+  @override
+  String recipeSuggestionLineRemoved(String line) {
+    return 'Tas bort: $line';
+  }
+
+  @override
+  String recipeSuggestionHeadingRemoved(String heading) {
+    return 'Tas bort rubriken $heading';
+  }
+
+  @override
+  String get recipeSuggestionNotThere => 'Finns inte i receptet';
+
+  @override
+  String get moderatorEvidenceTagsAdded => 'Föreslagna taggar';
+
+  @override
+  String get moderatorEvidenceSuggestedPhoto => 'Förslaget hade en bild';
+
+  @override
+  String get recipeSuggestionNoPhoto => 'Ingen bild';
+
+  @override
+  String get a11yRecipeSuggestionPhotoNow => 'Receptets bild nu';
+
+  @override
+  String get a11yRecipeSuggestionPhotoNew => 'Den föreslagna bilden';
+
+  @override
+  String get a11yRecipeSuggestionMoreActions => 'Fler val för förslaget';
+
+  @override
+  String get recipeInvitationEndedTitle =>
+      'Du är inte längre inbjuden till receptet';
+
+  @override
+  String get recipeInvitationEndedBody =>
+      'Förslaget kan inte skickas längre. Du kan spara det du har skrivit som en egen kopia.';
+
+  @override
+  String get recipeInvitationEndedClosed =>
+      'Du är inte längre inbjuden till receptet, så det går inte att föreslå ändringar.';
+
+  @override
   String get cookingNoStepsSaveCopy => 'Spara min kopia';
 
   @override
@@ -18012,6 +18114,9 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get notMyDishSubmitted =>
       'Ditt namn tas bort från rätten. En moderator tittar på anmälan.';
+
+  @override
+  String get moderatorContentTypeRecipeSuggestion => 'Förslag till recept';
 
   @override
   String get moderatorContentTypeMenuDish => 'Rätt i delad meny';
@@ -19630,6 +19735,18 @@ class AppLocalizationsSv extends AppLocalizations {
       {
         'owner': 'Din grupp',
         'other': 'En grupp',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String decisionSubjectRecipeSuggestion(String who) {
+    String _temp0 = intl.Intl.selectLogic(
+      who,
+      {
+        'owner': 'Ditt förslag till ett recept',
+        'other': 'Ett förslag till ditt recept',
       },
     );
     return '$_temp0';

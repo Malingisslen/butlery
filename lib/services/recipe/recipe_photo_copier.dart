@@ -126,6 +126,40 @@ class RecipePhotoCopier extends BaseService {
     }
   }
 
+  /// A suggested photo starts with this; the server deletes such files once no
+  /// suggestion shows them (`suggestion-photos.ts`).
+  static const suggestionPrefix = '${suggestionStem}_';
+
+  /// What `StorageService.uploadImageBytes` is given; it adds the underscore.
+  static const suggestionStem = 'suggestion';
+
+  /// Whether [url] is a photo [suggesterId] uploaded with a suggestion.
+  static bool isSuggestionPhotoOf(String url, String suggesterId) {
+    final photo = _recipePhoto(url);
+    return photo != null &&
+        photo.ownerId == suggesterId &&
+        !photo.isThumbnail &&
+        !photo.stem.contains('/') &&
+        photo.stem.startsWith(suggestionPrefix);
+  }
+
+  /// Copies the one photo [url] into [userId]'s folder. Null when there is no
+  /// copy to show.
+  Future<String?> copyPhoto(String url, {required String userId}) async {
+    final photo = _recipePhoto(url);
+    if (photo == null || !_isOnline()) return null;
+    return _copyWithin(
+      budget,
+      url,
+      photo,
+      stem: const Uuid().v4(),
+      userId: userId,
+    );
+  }
+
+  /// Deletes a photo [copyPhoto] made, for a recipe that was not saved.
+  Future<void> discardPhoto(String url) => _delete(url);
+
   // An upload cannot be stopped, so one that finishes after the save went on
   // without it is deleted.
   Future<String?> _copyWithin(
