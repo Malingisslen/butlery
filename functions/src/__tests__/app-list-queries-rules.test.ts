@@ -247,23 +247,6 @@ function socialRequest(
   return { type, fromUserId, toUserId, status: "pending", sentAt, ...extra };
 }
 
-function ping(
-  fromUserId: string,
-  toUserId: string,
-  createdAt: Date
-): Record<string, unknown> {
-  return {
-    groupId: GROUP,
-    fromUserId,
-    toUserId,
-    type: "wave",
-    message: null,
-    createdAt,
-    expiresAt: new Date(createdAt.getTime() + 24 * 3600 * 1000),
-    acknowledged: false,
-  };
-}
-
 const SEED: Record<string, Record<string, unknown>> = {
   [`users/${FRIEND}/friends/${ME}`]: { addedAt: OLD },
   [`users/${ME}/friends/${FRIEND}`]: { addedAt: OLD },
@@ -465,10 +448,6 @@ const SEED: Record<string, Record<string, unknown>> = {
     name: "Privat",
     friendUserIds: [STRANGER],
   },
-  [`pings/${GROUP}/pings/to-mate`]: ping(FRIEND, GROUP_MATE, MID),
-  [`pings/${GROUP}/pings/to-me`]: ping(FRIEND, ME, NEW),
-  [`pings/${GROUP}/pings/mine`]: ping(ME, FRIEND, NEW),
-  "pings/another-group/pings/mine-too": ping(ME, FRIEND, NEW),
 
   "realtime_resources/live": {
     type: "menu",
@@ -697,7 +676,7 @@ test("activity: refused to someone who is not a friend", async () => {
 });
 
 test("activity: one group member who is not a friend refuses the whole feed", async () => {
-  // Why activity_pings_feed.dart asks for the friends in the group only.
+  // Why group_activity_feed.dart asks for the friends in the group only.
   await assertFails(getDocs(activityOf(as(ME), [FRIEND, GROUP_MATE])));
 });
 
@@ -883,35 +862,6 @@ ownRows(
     ),
   [GROUP]
 );
-
-const PINGS = `pings/${GROUP}/pings`;
-
-test("pings: the sender counts their own recent pings in every group", async () => {
-  const mine = (db: Firestore) =>
-    query(
-      collectionGroup(db, "pings"),
-      where("fromUserId", "==", ME),
-      where("createdAt", ">", MID),
-      orderBy("createdAt", "desc")
-    );
-  checkIndex(mine(as(ME)));
-  const count = await assertSucceeds(getCountFromServer(mine(as(ME))));
-  if (count.data().count !== 2) {
-    throw new Error(`expected 2 pings, got ${count.data().count}`);
-  }
-  await assertFails(getCountFromServer(mine(as(STRANGER))));
-});
-
-ownRows(
-  "pings: the ones sent to the reader in one group",
-  (db, uid) => query(collection(db, PINGS), where("toUserId", "==", uid)),
-  ["to-me"]
-);
-test("pings: a query that does not name the reader is refused", async () => {
-  await assertFails(
-    getDocs(query(collection(as(ME), PINGS), where("expiresAt", ">", OLD)))
-  );
-});
 
 // ---------------------------------------------------------------------------
 // Menus (unified_menu_service.dart)

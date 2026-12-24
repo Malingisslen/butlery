@@ -1,5 +1,4 @@
-// Duplicate-detection and post-import navigation extracted from
-// smart_import_view.dart to keep the parent under the 620-line baseline.
+// Duplicate detection and post-import navigation for every import view.
 
 import 'dart:async';
 
@@ -60,10 +59,15 @@ abstract final class ImportResultHandler {
   /// [prepareUpdate] adds what the import holds outside the recipe (a
   /// heirloom scan) to the one that replaces or is merged into the stored one;
   /// null from it means it could not, and nothing is written.
+  ///
+  /// [stayHere] keeps the current page: no answer leaves it. It is the review
+  /// of a row with unread lines, so it offers no write to the stored recipe.
   static Future<bool> checkForDuplicates(
     BuildContext context,
     Recipe recipe, {
     Future<Recipe?> Function(Recipe)? prepareUpdate,
+    bool stayHere = false,
+    bool bySource = true,
   }) async {
     final asked = identityHashCode(context);
     if (!_asking.add(asked)) return false;
@@ -71,6 +75,7 @@ abstract final class ImportResultHandler {
       final match = await DuplicateRecipeFinder.find(
         ServiceLocator.get<UnifiedRecipeService>(),
         recipe,
+        bySource: bySource,
       );
       if (match == null || !context.mounted) return true;
 
@@ -79,6 +84,7 @@ abstract final class ImportResultHandler {
         existingRecipe: match.existing,
         newRecipe: recipe,
         similarityScore: match.score,
+        canUpdate: !stayHere,
       );
 
       if (!context.mounted || result == null) return false;
@@ -87,10 +93,12 @@ abstract final class ImportResultHandler {
         case DuplicateMergeChoice.keepExisting:
           // BUT-1779: the detail route needs the Recipe itself — a bare id
           // decodes to null and lands the user on the error screen.
-          Navigator.of(context).pushReplacementNamed(
-            Routes.recipeDetail,
-            arguments: match.existing,
-          );
+          if (!stayHere) {
+            Navigator.of(context).pushReplacementNamed(
+              Routes.recipeDetail,
+              arguments: match.existing,
+            );
+          }
           return false;
 
         case DuplicateMergeChoice.replaceWithNew:
@@ -195,6 +203,7 @@ abstract final class ImportResultHandler {
     required String Function() saveError,
     int Function()? failedSaves,
     Future<Recipe?> Function(Recipe)? prepareUpdate,
+    bool localOnly = false,
   }) async {
     // A second tap while the lookups run would save the batch twice.
     final asked = identityHashCode(context);
@@ -208,6 +217,7 @@ abstract final class ImportResultHandler {
         saveError: saveError,
         failedSaves: failedSaves,
         prepareUpdate: prepareUpdate,
+        localOnly: localOnly,
       );
     } finally {
       _asking.remove(asked);
@@ -222,6 +232,7 @@ abstract final class ImportResultHandler {
     required String Function() saveError,
     int Function()? failedSaves,
     Future<Recipe?> Function(Recipe)? prepareUpdate,
+    required bool localOnly,
   }) async {
     final urls = <String>{};
     final sharedUrls = <String>{
@@ -235,6 +246,7 @@ abstract final class ImportResultHandler {
           ServiceLocator.get<UnifiedRecipeService>(),
           recipe,
           bySource: !sharedUrls.contains(recipe.sourceUrl),
+          localOnly: localOnly,
         ),
     ]);
 

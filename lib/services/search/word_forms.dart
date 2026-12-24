@@ -59,6 +59,15 @@ class WordForms {
     'sallad': ['salladslok', 'salladsblad'],
   };
 
+  /// "Currypasta" and "leverpastej" are no pasta. Left out here are the pastes
+  /// that are as often a dish: "räkpasta", "tomatpasta".
+  static final _noPasta = RegExp(
+    r'pastej|pastoris|pastinac|pastinak|pastill|pastrami|'
+    r'(?:curry|miso|chili|harissa|tahini|sesam|wasabi|tamarind|galanga|'
+    r'citrongras|vanilj|socker|krydd|ingefars?|gochujang|umami|nots?|mandel|'
+    r'pistage|dadel|lakrits|sambal|laksa)past(?:a|an|or|orna)$',
+  );
+
   static final _stems = <String, String>{};
 
   /// What is left of [word] when its ending is taken off, at least three
@@ -85,6 +94,7 @@ class WordForms {
   static bool isForm(String token, String word) {
     final root = stem(word);
     if (_other[root]?.any(token.startsWith) ?? false) return false;
+    if (word.startsWith('pasta') && _noPasta.hasMatch(token)) return false;
     if (root.length >= 4) return token.contains(root);
     final other = stem(token);
     return other == root || (other.length > 5 && other.endsWith(root));
