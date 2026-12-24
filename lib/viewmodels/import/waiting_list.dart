@@ -15,23 +15,24 @@ class WaitingList extends ChangeNotifier {
   /// keeps failing does not cost another import.
   final _tried = <String>{};
 
-  List<String> _links = const [];
+  List<WaitingLink> _links = const [];
   bool _disposed = false;
 
-  List<String> get links => _links;
+  List<WaitingLink> get links => _links;
 
   Future<void> reload() async {
-    final loaded = [for (final link in await _store.load()) link.url];
+    final loaded = await _store.load();
     if (_disposed || listEquals(loaded, _links)) return;
     _links = loaded;
     notifyListeners();
   }
 
-  /// The oldest link not yet tried, read again so that it is this account's.
+  /// The oldest link not yet tried or held, read again so that it is this
+  /// account's.
   Future<String?> next() async {
     await reload();
     for (final link in _links) {
-      if (_tried.add(link)) return link;
+      if (!link.held && _tried.add(link.url)) return link.url;
     }
     return null;
   }

@@ -101,6 +101,57 @@ void main() {
     expect(await urls(), ['https://b.se/2']);
   });
 
+  group('a held link', () {
+    test('is read back as held, beside one that is not', () async {
+      await store.add('https://a.se/1', held: true);
+      await store.add('https://b.se/2');
+
+      final later = WaitingLinksStore(currentUserId: () => signedIn);
+      expect([for (final l in await later.load()) l.held], [true, false]);
+    });
+
+    test('holding a link already waiting keeps its place and time', () async {
+      final saved = DateTime(2026, 12, 1, 10);
+      await withClock(Clock.fixed(saved), () => store.add('https://a.se/1'));
+      await store.add('https://b.se/2');
+      var fired = 0;
+      void count() => fired++;
+      WaitingLinksStore.changes.addListener(count);
+      addTearDown(() => WaitingLinksStore.changes.removeListener(count));
+
+      expect(
+        await store.add('https://a.se/1', held: true),
+        WaitingLinkAdd.alreadyWaiting,
+      );
+
+      final links = await store.load();
+      expect(
+        links.first,
+        WaitingLink(url: 'https://a.se/1', savedAt: saved, held: true),
+      );
+      expect(links, hasLength(2));
+      expect(fired, 1);
+    });
+
+    test('adding it again without held releases it, since the user asked for '
+        'the import again', () async {
+      await store.add('https://a.se/1', held: true);
+      await store.add('https://a.se/1');
+
+      expect((await store.load()).single.held, isFalse);
+    });
+
+    test('can be held when the list is full', () async {
+      for (var i = 0; i < WaitingLinksStore.maxLinks; i++) {
+        await store.add('https://a.se/$i');
+      }
+
+      await store.add('https://a.se/3', held: true);
+
+      expect((await store.load())[3].held, isTrue);
+    });
+  });
+
   group('accounts', () {
     test('another account sees nothing and the left list is deleted', () async {
       await store.add('https://a.se/1');

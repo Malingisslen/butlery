@@ -152,3 +152,4 @@
 
 - **A "cancel aborts the request" test needs a `BaseClient` that answers only when `(request as http.Abortable).abortTrigger` completes**, asserted not aborted BEFORE the cancel and aborted after; send it through `PinnedHttpClient(inner:)` so the production wrapper is in the path (BUT-2484).
 - **A device list keyed by account reads EMPTY under the default `AutoSaveManager.defaultOwnerIdProvider`** (it answers nobody), so "nothing waiting, nothing fetched" passes vacuously. Set the provider (or inject `currentUserId`) and restore it (BUT-2484).
+- **A facade VM's "forwards to X" test proves nothing about the screen.** Grep which members the view reads, inject REAL view models for those and assert on what they show; a `verify` on a mocked sibling VM stays green when the page draws from another one (BUT-2679).

@@ -5,6 +5,7 @@
 /// personal_tag_widgets.
 library;
 
+import 'package:butlery/services/search/typo_search.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
@@ -391,6 +392,21 @@ class _PersonalTagsViewContentState extends State<_PersonalTagsViewContent> {
         : viewModel.unusedTags;
     final unusedIds = {for (final t in unused) t.id};
     final needle = _query.toLowerCase();
+    // Guessed across every group at once, so a tag spelled right in one group
+    // keeps the others from filling with near ones.
+    final found = !searching
+        ? null
+        : TypoSearch.filter<PersonalTag>(
+            [
+              for (final id in [null, for (final g in groups) g.id])
+                ...viewModel
+                    .getTagsForGroup(id)
+                    .where((t) => !unusedIds.contains(t.id)),
+            ],
+            _query,
+            exact: (t) => t.name.toLowerCase().contains(needle),
+            texts: (t) => [t.name],
+          ).map((t) => t.id).toSet();
     List<PersonalTag> used(String? groupId) =>
         _sortTags(
               viewModel.getTagsForGroup(groupId),
@@ -398,9 +414,7 @@ class _PersonalTagsViewContentState extends State<_PersonalTagsViewContent> {
               groupId,
             )
             .where((t) => !unusedIds.contains(t.id))
-            .where(
-              (t) => !searching || t.name.toLowerCase().contains(needle),
-            )
+            .where((t) => found?.contains(t.id) ?? true)
             .toList();
     final ungrouped = used(null);
     final groupTags = {for (final g in groups) g.id: used(g.id)};

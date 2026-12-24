@@ -31,6 +31,23 @@ User prompts are bimodal: detailed plans OR ultra-short commands.
 | `"what about X?"` | You missed/skipped something | Go check X immediately |
 | `"Implement the following plan:"` | Complete spec, execute it | Don't ask clarifying questions. Parse and execute. |
 
+## The shared looks of sheets, cards and fields
+
+The rows are U-05 to U-25 in `docs/loften/utseende.md`; the short list is in
+`always-on-digest.md`. The parts to reach for before drawing anything by hand:
+
+| What | Part |
+|---|---|
+| Rows on a page | `ButleryListSection` (`common/list/butlery_list.dart`) |
+| Rows in a sheet or dialog | `ButlerySheetCard`; `ButlerySheetListCard` for a lazy list |
+| A sheet that is a title over rows | `TitledListSheet`, `showButleryListSheet`, `showButleryChoiceSheet` |
+| A sheet with other content | `showButlerySheet` + `ButlerySheetFrame` |
+| Any other white card | `ButleryCardSurface` |
+| A small grey heading | `SectionHeading` |
+
+`ButleryOutlinedBox(borderColor:)` and `Border.all` are for a marked choice, an error or a
+box on a photo, never for a card or a row.
+
 ## UI Mockup Comparison
 - Be EXHAUSTIVE: check search box accents, avatar initials/images, icon colors, spacing, border radius, opacity, typography weight, and all small details
 - List ALL differences, not just obvious ones

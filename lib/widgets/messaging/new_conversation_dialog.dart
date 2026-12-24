@@ -1,5 +1,6 @@
 // lib/widgets/messaging/new_conversation_dialog.dart
 
+import 'package:butlery/services/search/typo_search.dart';
 import 'package:butlery/widgets/common/avatar_circle.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -94,9 +95,12 @@ class _NewConversationDialogState extends State<NewConversationDialog> {
         if (query.isEmpty) {
           _filteredFriends = _friends;
         } else {
-          _filteredFriends = _friends.where((friend) {
-            return friend.displayName.toLowerCase().contains(query);
-          }).toList();
+          _filteredFriends = TypoSearch.filter(
+            _friends,
+            query,
+            exact: (f) => f.displayName.toLowerCase().contains(query),
+            texts: (f) => [f.displayName],
+          );
         }
       });
     }
