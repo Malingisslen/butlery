@@ -51,13 +51,22 @@ Widget? shoppingClaimTrailing(
   );
 }
 
-/// Runs a claim or a release and says who got there first, if someone did.
+/// Runs a claim or a release and says when it did not go through. Offline the
+/// write is queued and counts as through.
 Future<void> runShoppingClaim(
   BuildContext context,
   Future<ClaimResult> Function() action,
 ) async {
   final result = await action();
-  if (!context.mounted || result.outcome != ClaimOutcome.conflict) return;
+  if (!context.mounted) return;
+  if (result.outcome == ClaimOutcome.error) {
+    SnackBarUtils.showFailure(
+      context,
+      what: context.l10n.errorCouldNotUpdateItem,
+    );
+    return;
+  }
+  if (result.outcome != ClaimOutcome.conflict) return;
   final name = storedNameOr(
     result.conflictingDisplayName,
     context.l10n.shoppingUnknownUser,

@@ -7756,7 +7756,7 @@
         {
           "from": "v-feed",
           "to": "svc-unified-recipe",
-          "payload": "tryck på receptförhandsvisning → fetchFriendRecipe; saknas delning erbjuds 'begär recept' (samma väg som redan kartlagd i receptdelnings-flödet)",
+          "payload": "tryck på receptförhandsvisning → fetchFriendRecipe; går det inte att läsa öppnas den nyaste kopian läsaren redan fått (receivedCopiesOf, bara när RecipeInvitationsGate är på, BUT-2660); annars erbjuds 'begär recept' (samma väg som redan kartlagd i receptdelnings-flödet)",
           "transport": "method call",
           "verified": true
         }

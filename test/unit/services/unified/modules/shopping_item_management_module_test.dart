@@ -77,6 +77,7 @@ import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/providers/application_provider.dart'
     as app_provider;
 import 'package:butlery/models/category_preferences.dart';
+import 'package:butlery/models/category_preferences_change.dart';
 import 'package:butlery/models/list_category_order.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
@@ -191,7 +192,7 @@ class _FakeCategoryPreferencesRepository extends Fake
   Future<CategoryPreferences?> getPreferences() async => prefsToReturn;
 
   @override
-  Future<void> savePreferences(CategoryPreferences prefs) async {}
+  Future<void> savePreferences(CategoryPreferencesChange prefs) async {}
 
   @override
   Future<ListCategoryOrder?> getListCategoryOrder(String listId) async => null;

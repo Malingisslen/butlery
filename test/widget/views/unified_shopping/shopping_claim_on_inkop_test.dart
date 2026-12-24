@@ -153,6 +153,20 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 10));
   });
 
+  testWidgets('a claim that did not go through says so', (tester) async {
+    final vm = _vm(_list([_item('c', 'Ost')]));
+    when(
+      () => vm.claimItem('c', listId: 'shared'),
+    ).thenAnswer((_) async => const ClaimResult(ClaimOutcome.error));
+    await tester.pumpWidget(_app(vm));
+
+    await tester.tap(find.text('Tar jag'));
+    await tester.pump();
+
+    expect(find.textContaining('Kunde inte uppdatera varan'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 10));
+  });
+
   testWidgets('a long press gives my own row back', (tester) async {
     final vm = _vm(_list([_item('a', 'Mjölk', takenBy: 'me')]));
     when(

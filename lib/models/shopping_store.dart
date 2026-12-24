@@ -24,21 +24,17 @@ class ShoppingStore {
   }
 
   Map<String, dynamic> toFirestore() => {
-    'id': id,
     'name': name,
     'categoryOrder': categoryOrder,
   };
 
-  /// Null when the row has no usable id or name, so one damaged entry cannot
-  /// take the rest of the user's stores with it.
-  static ShoppingStore? tryFromFirestore(Object? raw) {
-    if (raw is! Map) return null;
+  /// Null when the entry has no usable id or name, so one damaged entry cannot take
+  /// the rest of the user's stores with it.
+  static ShoppingStore? tryFromFirestore(Object? id, Object? raw) {
+    if (id is! String || id.isEmpty || raw is! Map) return null;
     final data = Map<String, dynamic>.from(raw);
-    final id = data['id'];
     final name = data['name'];
-    if (id is! String || id.isEmpty || name is! String || name.isEmpty) {
-      return null;
-    }
+    if (name is! String || name.isEmpty) return null;
     return ShoppingStore(
       id: id,
       name: name,

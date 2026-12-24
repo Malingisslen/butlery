@@ -225,7 +225,8 @@ abstract class RecipeSiteParser {
 
     final bodyText = (doc.body?.text).orEmpty();
     final portionMatch = RegExp(
-      r'Portioner?:\s*(\d+(?:\s*(?:styck|stycken|bitar)(?![a-zåäö]))?)',
+      r'Portioner?:\s*(\d+(?:\s*[–-]\s*\d+)?'
+      r'(?:\s*(?:st|styck|stycken|bitar)(?![a-zåäö]))?)',
       caseSensitive: false,
     ).firstMatch(bodyText);
     return portionMatch?.group(1);
