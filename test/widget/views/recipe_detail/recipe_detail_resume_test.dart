@@ -3,6 +3,7 @@
 library;
 
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:butlery/services/unified/types/recipe_types.dart';
 import 'package:butlery/services/cooking/cooking_step_memory.dart';
 import 'package:butlery/views/recipe_detail/recipe_action_bar.dart';
 import 'package:flutter/material.dart';
@@ -56,14 +57,26 @@ void main() {
   late MockUnifiedRecipeService recipeService;
   late MockUserService userService;
   late _FakeCookSnapService cookSnaps;
+  late MockPersonalRecipeOperations personal;
 
   setUpAll(() {
     production.ServiceLocator.initialize(DIContainer());
+    registerFallbackValue(RecipeFactory.build(id: 'fallback'));
   });
 
   setUp(() async {
     await ViewTestHelpers.setupViewTestEnvironment();
     recipeService = MockUnifiedRecipeService();
+    personal = MockPersonalRecipeOperations();
+    when(
+      () => personal.addUnifiedRecipe(any()),
+    ).thenAnswer((_) async => RecipeOperationResult.success());
+    when(
+      () => recipeService.fetchFriendRecipe(
+        ownerId: any(named: 'ownerId'),
+        recipeId: any(named: 'recipeId'),
+      ),
+    ).thenAnswer((_) async => null);
     TestServiceLocator.registerMock<RecipeCookingService>(
       MockFactory.createRecipeCookingService(),
     );
@@ -102,7 +115,11 @@ void main() {
     Size size = const Size(420, 900),
   }) async {
     pushedRoute = null;
-    recipeService.setRecipeState(recipes: [recipe], isInitialized: true);
+    recipeService.setRecipeState(
+      recipes: [recipe],
+      isInitialized: true,
+      personalOperations: personal,
+    );
     TestServiceLocator.registerMock<UnifiedRecipeService>(recipeService);
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -229,10 +246,12 @@ void main() {
     expect(find.text('Skriv stegen'), findsNothing);
     await tester.tap(find.byKey(RecipeActionBar.saveCopyKey));
     await tester.pump();
-    expect(pushedRoute, Routes.manualEntry);
-    final args = pushedArgs! as Map;
-    expect(args['isTemplate'], true);
-    expect((args['initialRecipe'] as Recipe).instructions, isEmpty);
+    await tester.pump(const Duration(milliseconds: 500));
+    final copy =
+        verify(() => personal.addUnifiedRecipe(captureAny())).captured.single
+            as Recipe;
+    expect(copy.instructions, isEmpty);
+    expect(pushedRoute, isNot(Routes.manualEntry));
   });
 
   testWidgets('LA-10: own recipe without steps writes the steps in the form', (

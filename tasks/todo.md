@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-24): vänsökning på alla namn, och Spara som sparar (BUT-2614)
+
+Se `tasks/friend-search-save-copy-plan.md`.
+
 # Aktiv plan (2026-12-24): ja till "vill se ditt recept" skickar en kopia (BUT-2660)
 
 Se `tasks/recipe-share-request-copy-plan.md`.

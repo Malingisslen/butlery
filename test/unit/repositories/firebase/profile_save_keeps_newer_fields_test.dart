@@ -5,6 +5,7 @@
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/core/utils/later_name_words.dart';
 import 'package:butlery/models/nutrition/portion_size.dart';
 import 'package:butlery/models/profile_field.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
@@ -28,7 +29,7 @@ FirebaseUserRepository _repo(FakeFirebaseFirestore firestore) {
 /// What the device read at start: every field at one value.
 UserProfile _stale() => UserProfile(
   uid: _uid,
-  displayName: 'Alice',
+  displayName: 'Alice Gammal',
   email: 'alice@example.com',
   avatarUrl: 'https://img/old.jpg',
   isSearchable: true,
@@ -109,10 +110,11 @@ Future<Map<String, dynamic>> _storedSettings(FakeFirebaseFirestore db) async =>
             .get())
         .data()!;
 
-/// The map each key is read from: the public document, with the lowercase
-/// name the repository adds, or the settings document.
-Map<String, dynamic> _publicMap(UserProfile p) =>
-    p.toFirestoreEditable()..['displayNameLower'] = p.displayName.toLowerCase();
+/// The map each key is read from: the public document, with the search keys of
+/// the name the repository adds, or the settings document.
+Map<String, dynamic> _publicMap(UserProfile p) => p.toFirestoreEditable()
+  ..['displayNameLower'] = p.displayName.toLowerCase()
+  ..['displayNameWordPrefixes'] = LaterNameWords.prefixes(p.displayName);
 
 void main() {
   // The device saves one field from its old copy; every other field, the
