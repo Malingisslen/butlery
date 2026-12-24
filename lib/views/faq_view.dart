@@ -1,5 +1,6 @@
 /// FAQ view displaying common questions and answers for Butlery users.
 
+import 'package:butlery/services/search/typo_search.dart';
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -38,10 +39,12 @@ class _FaqViewState extends State<FaqView> {
         .toList();
     final searching = words.isNotEmpty;
     // Question and answer both count, so a word from the answer finds it.
-    final questions = [
-      for (final qa in all)
-        if (words.every('${qa.$1} ${qa.$2}'.toLowerCase().contains)) qa,
-    ];
+    final questions = TypoSearch.filter(
+      all,
+      _query,
+      exact: (qa) => words.every('${qa.$1} ${qa.$2}'.toLowerCase().contains),
+      texts: (qa) => [qa.$1, qa.$2],
+    );
     final margin = ButleryPageBody.margin(
       context,
       bottom: AppDimensions.space24,

@@ -9496,6 +9496,12 @@ of a name unread proves nothing free.
   what follows "till", "för", "att", "se", "utan", "ej" and "inte".
 - **The household's answer** for such a row counts for that household as for any unknown row: they say what the food is.
 
+## Stavfel i sökrutorna (BUT-2679, 2026-12-24)
+
+- SUPERSEDES "The shared-content search, which matches the whole typed phrase, is left alone" in the BUT-2628 typed-no line: every list search box that finds nothing as typed, shared content included, shows the names fewest slips away (`TypoSearch`; shared content by title and sender only), never for a query holding "utan" or a "-fri" word; recipe search keeps its own correction (BUT-2679, the shared-content half chosen by the coordinator 2026-12-24, not by Malin)
+
+Why: Malin asked (2026-12-24) that the app tolerate misspellings. Exact hits are unchanged; the guess runs only on an empty result, over items the box already holds, so it reads nothing more and lists nobody the box could not list before.
+
 ## SUPERSEDES "`kTagGeneratorVersion` is 2.4.14" in the BUT-2678 entry: a row that leaves open what is in it proves nothing free (BUT-2683, 2026-12-24, default taken)
 
 It also supersedes, in the BUT-2483 entry of 2026-12-24, that "marinerad", "glaserad" and "smaksatt"
