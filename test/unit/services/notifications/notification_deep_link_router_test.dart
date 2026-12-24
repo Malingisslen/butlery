@@ -10,20 +10,26 @@
 /// is injected as a test seam so these tests never touch Firebase.
 library;
 
+import 'dart:async';
+
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/constants/routes.dart';
+import 'package:butlery/core/router/recipe_detail_route_args.dart';
 import 'package:butlery/models/menu/weekly_menu_launch.dart';
 import 'package:butlery/models/social/decision_detail_args.dart';
 import 'package:butlery/models/social/moderation_outcome.dart';
 import 'package:butlery/models/account/user_consent.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/social_request.dart';
 import 'package:butlery/repositories/interfaces/analytics_repository.dart';
 import 'package:butlery/services/account/consent_service.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/notifications/notification_deep_link_router.dart';
+import 'package:butlery/services/notifications/notification_types.dart';
 
 import '../../../infrastructure/factories/recipe_factory.dart';
 
@@ -131,6 +137,8 @@ void main() {
     // Reassignable per-test so a test can force a null (recipe not accessible)
     // result. Defaults to resolving any id to a stub Recipe.
     late Future<Recipe?> Function(String id) fetchRecipe;
+    late List<String> askedShareRequests;
+    late Future<SocialRequest?> Function(String recipeId) fetchShareRequest;
 
     /// Drains the microtask queue enough for the fire-and-forget async
     /// navigation (`unawaited(_openRecipe...)`) to run: one turn for the
@@ -156,6 +164,11 @@ void main() {
         fetchedIds.add(id);
         return RecipeFactory.build(id: id);
       };
+      askedShareRequests = <String>[];
+      fetchShareRequest = (id) async {
+        askedShareRequests.add(id);
+        return null;
+      };
       // Without a consent service the AnalyticsService check-fails-closed
       // and would suppress every event. The router test doesn't care about
       // GDPR — wire a permissive stub so we can observe events directly
@@ -167,6 +180,7 @@ void main() {
         navigatorResolver: () => nav,
         analyticsResolver: () => analytics,
         fetchRecipe: (id) => fetchRecipe(id),
+        fetchShareRequest: (id) => fetchShareRequest(id),
       );
     });
 
@@ -220,6 +234,111 @@ void main() {
         expect(nav.calls.single.route, Routes.home);
       },
     );
+
+    group('a request to share a recipe', () {
+      const tapped = {'id': 'r1', 'notificationType': 'recipe_share_request'};
+      final request = SocialRequest(
+        id: 'req-1',
+        type: SocialRequestType.recipeShareRequest,
+        fromUserId: 'anna',
+        toUserId: 'me',
+        recipeId: 'r1',
+      );
+      Map<String, dynamic> openedWith() {
+        expect(nav.calls.single.route, Routes.recipeDetail);
+        return nav.calls.single.arguments! as Map<String, dynamic>;
+      }
+
+      test('is the type the app sends the notice under', () {
+        expect(
+          tapped['notificationType'],
+          NotificationPayloadType.recipeShareRequest,
+        );
+      });
+
+      test('opens the recipe with the request on it', () async {
+        fetchShareRequest = (id) async {
+          askedShareRequests.add(id);
+          return request;
+        };
+
+        router.handle('/recipe', tapped);
+        await drain();
+
+        expect(askedShareRequests, ['r1']);
+        final args = decodeRecipeDetailRouteArgs(openedWith());
+        expect(args.recipe?.id, 'r1');
+        expect(args.shareRequest, same(request));
+      });
+
+      test('that is already answered opens the recipe alone', () async {
+        router.handle('/recipe', tapped);
+        await drain();
+
+        expect(openedWith().containsKey('shareRequest'), isFalse);
+      });
+
+      test('that cannot be read opens the recipe alone', () async {
+        for (final fail in <Future<SocialRequest?> Function(String)>[
+          (_) async => throw Exception('permission-denied'),
+          (_) => throw StateError('not signed in'),
+        ]) {
+          nav.calls.clear();
+          fetchShareRequest = fail;
+
+          router.handle('/recipe', tapped);
+          await drain();
+
+          expect(openedWith().containsKey('shareRequest'), isFalse);
+        }
+      });
+
+      test('that never answers holds the recipe back three seconds', () {
+        fakeAsync((async) {
+          fetchShareRequest = (_) => Completer<SocialRequest?>().future;
+
+          router.handle('/recipe', tapped);
+          async.elapse(const Duration(milliseconds: 2900));
+          expect(nav.calls, isEmpty);
+
+          async.elapse(const Duration(milliseconds: 200));
+          expect(openedWith().containsKey('shareRequest'), isFalse);
+        });
+      });
+
+      test('is looked up while the recipe is still being read', () async {
+        fetchRecipe = (_) => Completer<Recipe?>().future;
+
+        router.handle('/recipe', tapped);
+        await drain();
+
+        expect(askedShareRequests, ['r1']);
+      });
+
+      test('for a recipe that is gone goes home without waiting', () async {
+        fetchRecipe = (_) async => null;
+        fetchShareRequest = (_) => Completer<SocialRequest?>().future;
+
+        router.handle('/recipe', tapped);
+        await drain();
+
+        expect(nav.calls.single.kind, 'returnHome');
+      });
+
+      test('is not looked for from any other notice', () async {
+        for (final type in ['recipe_shared', 'rating_notice', null]) {
+          router.handle('/recipe', {'id': 'r1', 'notificationType': type});
+        }
+        router.handle('/comment_thread', {
+          'id': 'r1',
+          'notificationType': 'comment_posted',
+        });
+        await drain();
+
+        expect(nav.calls, hasLength(4));
+        expect(askedShareRequests, isEmpty);
+      });
+    });
 
     test('recipe route falls back to home when fetch throws', () async {
       fetchRecipe = (id) async => throw Exception('network down');
@@ -467,6 +586,7 @@ void main() {
         navigatorResolver: () => null,
         analyticsResolver: () => analytics,
         fetchRecipe: (id) => fetchRecipe(id),
+        fetchShareRequest: (id) => fetchShareRequest(id),
       );
       // Should not throw.
       routerNoNav.handle('/recipe', {'id': 'abc', 'notificationType': 'x'});
@@ -492,6 +612,7 @@ void main() {
         navigatorResolver: () => nav,
         analyticsResolver: () => null,
         fetchRecipe: (id) => fetchRecipe(id),
+        fetchShareRequest: (id) => fetchShareRequest(id),
       );
       // Should not throw.
       routerNoAnalytics.handle(null, const <String, String?>{});
@@ -522,6 +643,7 @@ void main() {
         analyticsResolver: () => analytics,
         recordOpened: seam,
         fetchRecipe: (id) => fetchRecipe(id),
+        fetchShareRequest: (id) => fetchShareRequest(id),
       );
 
       routerWithSeam.handle('/recipe', const {
@@ -556,6 +678,7 @@ void main() {
           analyticsResolver: () => analytics,
           recordOpened: seam,
           fetchRecipe: (id) => fetchRecipe(id),
+          fetchShareRequest: (id) => fetchShareRequest(id),
         );
 
         // No `notificationId` key — server-side dedup requires one,
@@ -593,6 +716,7 @@ void main() {
         analyticsResolver: () => analytics,
         recordOpened: failingSeam,
         fetchRecipe: (id) => fetchRecipe(id),
+        fetchShareRequest: (id) => fetchShareRequest(id),
       );
 
       routerWithSeam.handle('/recipe', const {

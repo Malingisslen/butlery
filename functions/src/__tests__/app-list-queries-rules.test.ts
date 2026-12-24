@@ -40,6 +40,7 @@ import {
   orderBy,
   query,
   setDoc,
+  updateDoc,
   where,
 } from "firebase/firestore";
 
@@ -302,6 +303,18 @@ const SEED: Record<string, Record<string, unknown>> = {
     status: "pending",
     sentAt: MID,
   },
+  "social_requests/rsr-in-old": socialRequest("recipeShareRequest", FRIEND, ME, OLD, {
+    recipeId: "r1",
+  }),
+  "social_requests/rsr-in-new": socialRequest("recipeShareRequest", GROUP_MATE, ME, NEW, {
+    recipeId: "r1",
+  }),
+  "social_requests/rsr-in-other": socialRequest("recipeShareRequest", FRIEND, ME, MID, {
+    recipeId: "r2",
+  }),
+  "social_requests/rsr-out": socialRequest("recipeShareRequest", ME, FRIEND, MID, {
+    recipeId: "r1",
+  }),
   "social_requests/ri-out": socialRequest("recipeInvitation", ME, FRIEND, MID),
   [`users/${ME}/invited_recipes/${FRIEND}_r1`]: { ownerId: FRIEND, state: "active" },
   [`recipe_invite_members/${ME}_r1`]: { ownerId: ME, recipeId: "r1", memberIds: [FRIEND] },
@@ -593,6 +606,31 @@ ownRows(
   ),
   ["ri-in", "ri-in-group"]
 );
+// The app sorts these by `sentAt` itself; the ids come back in id order.
+const askedToShare = (...c: QueryConstraint[]) =>
+  requests(
+    ...c,
+    where("recipeId", "==", "r1"),
+    where("type", "==", "recipeShareRequest"),
+    where("status", "==", "pending"),
+    limit(50)
+  );
+ownRows(
+  "social requests: those asking the owner to share one recipe",
+  askedToShare(where("toUserId", "==", ME)),
+  ["rsr-in-new", "rsr-in-old"]
+);
+test("social requests: everyone's share requests for a recipe in one query is refused", async () => {
+  await assertFails(getDocs(askedToShare()(as(ME), ME)));
+});
+test("social requests: only the owner may accept a share request, with the status alone", async () => {
+  // recipe_share_request_module.dart, acceptRecipeShareRequest.
+  const accept = (uid: string) =>
+    updateDoc(doc(as(uid), "social_requests/rsr-in-other"), { status: "accepted" });
+  await assertFails(accept(FRIEND));
+  await assertFails(accept(STRANGER));
+  await assertSucceeds(accept(ME));
+});
 ownRows(
   "social requests: list and recipe invitations in one listener",
   requests(

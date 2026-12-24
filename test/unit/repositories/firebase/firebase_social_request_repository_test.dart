@@ -615,4 +615,61 @@ void main() {
       expect(await repo.validateDeletePermission(_alice, 'ghost'), isFalse);
     });
   });
+
+  group('pendingRecipeShareRequestsFor', () {
+    SocialRequest ask(
+      String id, {
+      String from = _bob,
+      String to = _alice,
+      String recipeId = 'r1',
+      SocialRequestType type = SocialRequestType.recipeShareRequest,
+      SocialRequestStatus status = SocialRequestStatus.pending,
+      int day = 1,
+    }) => SocialRequest(
+      id: id,
+      type: type,
+      fromUserId: from,
+      toUserId: to,
+      recipeId: recipeId,
+      status: status,
+      sentAt: DateTime.utc(2026, 1, day),
+    );
+
+    test(
+      'answers with the open requests to the user for that recipe, newest first',
+      () async {
+        final firestore = FakeFirebaseFirestore();
+        for (final row in [
+          ask('old'),
+          ask('newest', from: _carol, day: 3),
+          ask('middle', day: 2),
+          ask('to-someone-else', from: _alice, to: _bob),
+          ask('other-recipe', recipeId: 'r2'),
+          ask('answered', status: SocialRequestStatus.accepted),
+          ask('expired', status: SocialRequestStatus.expired),
+          ask('invitation', type: SocialRequestType.recipeInvitation),
+        ]) {
+          await _seed(firestore, row);
+        }
+
+        final found = await _repo(
+          firestore,
+        ).pendingRecipeShareRequestsFor('r1');
+
+        expect(found.map((r) => r.id), ['newest', 'middle', 'old']);
+      },
+    );
+
+    test('is empty once the owner has accepted', () async {
+      final firestore = FakeFirebaseFirestore();
+      await _seed(firestore, ask('one'));
+      final repo = _repo(firestore);
+
+      await repo.updateRequestStatus('one', {
+        'status': SocialRequestStatus.accepted.name,
+      });
+
+      expect(await repo.pendingRecipeShareRequestsFor('r1'), isEmpty);
+    });
+  });
 }

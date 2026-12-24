@@ -268,6 +268,26 @@ class FirebaseSocialRequestRepository
     return query.docs.isNotEmpty;
   }
 
+  /// The pending requests asking the signed-in user to share [recipeId],
+  /// newest first. Sorted here because an `orderBy` would need an index of its
+  /// own.
+  Future<List<SocialRequest>> pendingRecipeShareRequestsFor(
+    String recipeId,
+  ) async {
+    final uid = requireCurrentUserId();
+    final snap = await _requestsRef
+        .where('toUserId', isEqualTo: uid)
+        .where('recipeId', isEqualTo: recipeId)
+        .where('type', isEqualTo: SocialRequestType.recipeShareRequest.name)
+        .where('status', isEqualTo: SocialRequestStatus.pending.name)
+        .limit(50)
+        .get();
+    return snap.docs
+        .map((doc) => SocialRequest.fromMap(doc.id, doc.data()))
+        .toList()
+      ..sort((a, b) => b.sentAt.compareTo(a.sentAt));
+  }
+
   // ── Friend request streams ──
 
   Stream<List<FriendRequest>> incomingFriendRequestsStream(String userId) {
