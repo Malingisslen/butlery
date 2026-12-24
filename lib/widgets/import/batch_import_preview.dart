@@ -25,6 +25,7 @@ import 'package:butlery/widgets/common/layout/tinted_note.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/widgets/common/utility_components.dart';
+import 'package:butlery/views/smart_import/import_result_handler.dart';
 
 /// Preview screen for batch file import.
 /// Shows parsed recipes as a selectable checklist before saving.
@@ -108,7 +109,6 @@ class _BatchImportPreviewState extends State<BatchImportPreview> {
   }
 
   Future<void> _openForReview(_Row row) async {
-    setState(() => row.opened = true);
     final snapshot = row.reviewSnapshot;
     if (snapshot != null) {
       ServiceLocator.tryGet<ParsedRecipeCache>()?.store(
@@ -116,6 +116,21 @@ class _BatchImportPreviewState extends State<BatchImportPreview> {
         snapshot,
       );
     }
+    if (!await ImportResultHandler.checkForDuplicates(
+          context,
+          row.recipe,
+          stayHere: true,
+          // Rows read off one page share its address.
+          bySource:
+              widget.recipes
+                  .where((r) => r.sourceUrl == row.recipe.sourceUrl)
+                  .length <
+              2,
+        ) ||
+        !mounted) {
+      return;
+    }
+    setState(() => row.opened = true);
     await Navigator.of(context).pushNamed(
       Routes.manualEntry,
       arguments: {'initialRecipe': row.recipe, 'isTemplate': true},

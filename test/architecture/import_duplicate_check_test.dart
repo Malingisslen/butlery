@@ -20,7 +20,7 @@ const _allowedInitialRecipe = {
   'lib/core/router/manual_entry_route.dart', // reads the argument
   'lib/views/recipe_detail_view.dart', // a copy of an own or shared recipe
   'lib/views/onboarding/onboarding_import_page.dart', // a new, empty account
-  'lib/widgets/import/batch_import_preview.dart', // review inside a picker
+  'lib/widgets/import/batch_import_preview.dart', // review inside a picker; asks first
 };
 
 /// The one hand-off after an assisted import, which asked before it saved.
