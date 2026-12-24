@@ -4,6 +4,7 @@ import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/utils/text/text_formatting.dart';
 import 'package:butlery/utils/text/ingredient_parser.dart';
+import 'package:butlery/utils/text/quantity_parser.dart';
 import 'package:butlery/utils/text/unit_converter.dart';
 import 'package:butlery/utils/text/swedish_pluralization.dart';
 
@@ -130,18 +131,23 @@ class PortionScalerLogic {
   ) {
     if (entry.raw.trim().isEmpty) return entry.raw;
 
-    // Ranges first: a structured entry for "1-2 vitlöksklyftor" carries
-    // amount == null (a range has no single amount), so without this branch
-    // it would fall to the string path where QuantityParser coerced the
-    // range to 1.0 — the "scales silently wrong" bug this ticket fixes.
+    // Ranges first: a structured entry holds only a range's low end, so
+    // rebuilding the line from it would drop the top.
     final ranged = _scaleRange(entry.raw, factor);
     if (ranged != null) return ranged;
 
-    if (entry.amount != null) {
+    // A fraction line is scaled from its text: the stored name can be shorter
+    // than the line ("eller vinäger" would be gone).
+    if (entry.amount != null && !_leadingFraction.hasMatch(entry.raw)) {
       return _rebuildStructuredEntry(entry, factor, convertToSwedish);
     }
     return _scaleIndividualIngredient(entry.raw, factor, convertToSwedish);
   }
+
+  static final _leadingFraction = RegExp(
+    r'^\s*(?:(?:ca|ev)\.?\s+)?(?:\d+\s*)?(?:\d+/\d+|[½¼¾⅓⅔⅛⅜⅝⅞])',
+    caseSensitive: false,
+  );
 
   /// Scales a structured entry numerically and rebuilds the display line.
   /// Same unit-conversion pipeline as the string path, but the quantity
@@ -196,22 +202,32 @@ class PortionScalerLogic {
 
   /// BUT-444: "2-3 dl" must scale both endpoints ("4-6 dl" at 2x) — the v1
   /// pipeline parsed the range as 1.0 and scaled from that. Matches a
-  /// leading numeric range (ASCII or en/em dash, Swedish decimal comma).
+  /// leading range, fractions included, with a "ca" before it kept.
   /// Unit conversion is deliberately skipped for ranges: the endpoints
   /// could convert to different units (e.g. 8-12 msk → 1,2 dl-1,8 dl),
   /// which reads worse than keeping the source unit.
   static final RegExp _leadingRange = RegExp(
-    r'^\s*(\d+(?:[.,]\d+)?)\s*[-–—]\s*(\d+(?:[.,]\d+)?)(\s.*|$)',
+    r'^\s*((?:ca\.?|cirka|ungefär|ungef\.|ev\.?)\s+)?'
+    '(${QuantityParser.amountPattern})'
+    r'\s*['
+    '${QuantityParser.rangeDashes}'
+    r']\s*(?:(?:ca|ev)\.?\s+)?'
+    '(${QuantityParser.amountPattern})'
+    r'(?=\s|[a-zåäö]|$)(.*)$',
+    caseSensitive: false,
   );
 
   static String? _scaleRange(String line, double factor) {
     final match = _leadingRange.firstMatch(line);
     if (match == null) return null;
-    double parseEndpoint(String s) => double.parse(s.replaceAll(',', '.'));
-    final low = parseEndpoint(match.group(1)!) * factor;
-    final high = parseEndpoint(match.group(2)!) * factor;
-    final rest = match.group(3).orEmpty();
-    return '${TextFormatting.toSwedishHalfFraction(low)}'
+    final from = QuantityParser.amountValue(match.group(2)!);
+    final to = QuantityParser.amountValue(match.group(3)!);
+    if (from == null || to == null || to < from) return null;
+    final low = from * factor;
+    final high = to * factor;
+    final rest = match.group(4).orEmpty();
+    return '${match.group(1).orEmpty()}'
+        '${TextFormatting.toSwedishHalfFraction(low)}'
         '-${TextFormatting.toSwedishHalfFraction(high)}$rest';
   }
 

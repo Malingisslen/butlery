@@ -40413,3 +40413,6 @@ Scratch probe over `GapTextReader.lines` with the real `TextImportStrategy` as `
 - steps '1. Koka pastan / 2. Stek löken / 3. Blanda allt och servera.' -> [Stek löken., Blanda allt och servera.]
 - steps 'Koka 2 dl ris / 2 msk smör smälts i pannan / 1 dl grädde vispas / Servera direkt.' -> [Servera direkt.]
 - no parser, ingredients '600 g lax / Ingredienser till såsen: / 2 dl grädde' -> [2 dl grädde]
+
+### 2026-12-24 — BUT-2685: a glyph in the range regex that the number reader cannot read [trigger: nutrition range test]
+`NutritionLineReader._range`/`_needsReading` gained ⅓⅔, but `_midpoint` reads through `NutritionLineShapes.number` (½¼¾ only) and returns the match unchanged, so "⅓‒⅔ dl grädde" counts 0.333 (low end) instead of 0.5. Found by a fixture asserting the value; the ½, 1½ and 1/2 fixtures were all green.
