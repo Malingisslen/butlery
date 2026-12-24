@@ -10,7 +10,7 @@
  * This helper batches an audit_logs entry per cross-user mutation in the
  * same write batch as the cascade itself, so the audit row is committed
  * iff the mutation commits. Shape matches the existing audit_logs schema
- * used by storage/moderate-upload.ts and triggers/ping_onCreate.ts:
+ * used by storage/moderate-upload.ts:
  *
  *   {
  *     userId: string,        // subject (the user being deleted)

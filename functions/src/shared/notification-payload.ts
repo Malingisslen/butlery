@@ -46,7 +46,7 @@ export const NOTIFICATION_ROUTES = [
   // BUT-2353: a moderation decision, for the reporter and for the owner.
   "/my_reports",
   "/my_content_decisions",
-  // BUT-2400: pushes the app sends (chat, accepted request, ping, digest).
+  // BUT-2400: pushes the app sends (chat, accepted request, digest).
   "/conversation",
   "/friends",
   "/group",

@@ -13,7 +13,7 @@
  *   Tier 1 (parallel): own-content + own-data-on-shared-surfaces.
  *     Recipes, menus, shopping lists, personal tags, cook-snaps, activity
  *     events, weekly menus, pantry, messages, shared content, comments &
- *     ratings, pings, reports, notifications & FCM tokens.
+ *     ratings, reports, notifications & FCM tokens.
  *   Tier 2 (parallel after T1): subcollections under `users/{uid}` that
  *     Firestore won't cascade when the root doc is deleted.
  *   Tier 3 (final): the `users/{uid}` root document itself.
@@ -118,7 +118,6 @@ export {
   scrubMessageReactions,
 } from "./cascade/recipe-members-reactions";
 export {
-  deletePingsByUser,
   deleteUserReports,
   USER_MODERATION,
 } from "./cascade/moderation";

@@ -530,28 +530,13 @@ async function seedFixtures(): Promise<void> {
     .doc("msg1")
     .set({ senderId: TARGET, text: "hej alla" });
 
-  // --- collectionGroup pings/comments/ratings (BUT-1191) ---
+  // --- collectionGroup comments/ratings (BUT-1191) ---
   // These are walked by collectionGroup queries that match on author fields
-  // that are NOT `userId`: pings key on `fromUserId`, comments on
-  // `commentedBy`, ratings on `ratedBy`. Seed under a NON-recipe parent so the
+  // that are NOT `userId`: comments on `commentedBy`,
+  // ratings on `ratedBy`. Seed under a NON-recipe parent so the
   // test proves the catch-all collection-group traversal (not a path-scoped
-  // query). All three are HARD-DELETED for the target; control docs by OTHER
+  // query). Both are HARD-DELETED for the target; control docs by OTHER
   // under the same groups must survive.
-
-  // pings: under an arbitrary parent (group_feed) so we exercise the
-  // collectionGroup("pings") traversal across paths, not a fixed collection.
-  await db
-    .collection("group_feed")
-    .doc(`gf-${RUN}`)
-    .collection("pings")
-    .doc(`ping-own-${RUN}`)
-    .set({ fromUserId: TARGET, toUserId: OTHER, message: "pingar dig" });
-  await db
-    .collection("group_feed")
-    .doc(`gf-${RUN}`)
-    .collection("pings")
-    .doc(`ping-control-${RUN}`)
-    .set({ fromUserId: OTHER, toUserId: THIRD, message: "annans ping" });
 
   // comments: collectionGroup query keys on `commentedBy`. Seed under a
   // non-recipe parent (cook_snaps/{id}/comments) to prove path-agnostic walk.
@@ -1466,25 +1451,9 @@ test("conversations: group conversation retained with target removed from partic
 });
 
 // ===========================================================================
-// COLLECTION-GROUP pings / comments / ratings (BUT-1191) — hard delete by
+// COLLECTION-GROUP comments / ratings (BUT-1191) — hard delete by
 // author field, control by OTHER survives.
 // ===========================================================================
-
-// I-CG1: target's ping (collectionGroup, keyed on fromUserId) hard-deleted.
-test("pings (collectionGroup): target's ping is hard-deleted", async () => {
-  assert(
-    !(await exists(`group_feed/gf-${RUN}/pings/ping-own-${RUN}`)),
-    "target's ping (fromUserId==target) should be deleted by collectionGroup walk",
-  );
-});
-
-// I-CG2: another user's ping under the same group is retained (scope proof).
-test("pings (collectionGroup): another user's ping is retained", async () => {
-  assert(
-    await exists(`group_feed/gf-${RUN}/pings/ping-control-${RUN}`),
-    "control ping (fromUserId==OTHER) must survive the collectionGroup walk",
-  );
-});
 
 // I-CG3: target's comment (collectionGroup, keyed on commentedBy) hard-deleted.
 test("comments (collectionGroup): target's comment is hard-deleted", async () => {

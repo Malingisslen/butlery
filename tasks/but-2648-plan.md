@@ -31,21 +31,21 @@ before the erasure does (a ping lives about two hours, and only 0.9.0+30 can sen
 stored `pinged` opt-out key is left as it is.
 
 ## PR 2a: rules only (after an app version with PR 1 is out and installed)
-- [ ] Remove both `pings` matches and their tests' allow cases; keep denials (own, group,
+- [x] Remove both `pings` matches and their tests' allow cases; keep denials (own, group,
       collection group). Remove the uncovered-list entry.
-- [ ] Tell the coordinator, staging green, then the rules in production. Rules go BEFORE functions
+- [x] Tell the coordinator, staging green, then the rules in production. Rules go BEFORE functions
       here, unlike the usual order: the hourly cap and the sweep must stand while creates are allowed.
-- [ ] At least 2 h 10 min after that: a read-only count of `pings` in production. Not 0 after a
+- [x] At least 2 h 10 min after that: a read-only count of `pings` in production. Not 0 after a
       day: a row the sweep cannot see; ask Malin, never delete by hand.
 
 ## PR 2b: functions (merged only when 2a is live and the count is 0)
-- [ ] Remove `onPingCreated`, `pingSweeperTask`, the topic and schedule entry, the erasure step and
-      its probe, the reset-list row, `ping` in notification importance, the indexes in the file
+- [x] Remove `onPingCreated`, `pingSweeperTask`, the topic and schedule entry, the erasure step,
+      the reset-list row, `ping` in notification importance, the indexes in the file
       (live ones stay; harmless). Add both names to `scripts/retired_functions.txt`; from that merge
       any functions deploy deletes them, so not before 2a.
-- [ ] Redeploy by name: `schedulerTick`, `requestAccountDeletion`, `runDueAccountDeletionsTask` and
-      the functions that read notification importance.
-- [ ] `role-paths.json`, the `pings` line in the export coverage test.
+- [ ] Redeploy by name: `schedulerTick`, `requestAccountDeletion`, `runDueAccountDeletionsTask`,
+      `cleanupInactiveGuestsTask`.
+- [x] `role-paths.json`, the `pings` line in the export coverage test.
 
 ## Verification
 - PR 1: group page tests (activity shows, pauses in the background, asks only for friends in the

@@ -36,7 +36,6 @@ function testEachTaskFiresAsOftenAsItsJob(): void {
   const expectedPerWeek: Record<string, number> = {
     drainAggregations: 7 * 24 * 60,
     deliverScheduledNotifications: 7 * 24 * 12,
-    pingSweeper: 7 * 24 * 6,
     cleanupInactiveGuests: 7 * 24,
     runDueAccountDeletions: 7 * 24,
     cleanupExpiredDeepLinks: 7,
@@ -81,9 +80,8 @@ function testExactTimesInWinter(): void {
   record("daily and weekly tasks fire at their job's time (winter)", wrong.length === 0,
     wrong.join("; "));
   record("an interval task fires at its production offset",
-    isDue(SCHEDULED_TASKS.pingSweeper, at(20, 10, 17))
-      && !isDue(SCHEDULED_TASKS.pingSweeper, at(20, 10, 10))
-      && isDue(SCHEDULED_TASKS.runDueAccountDeletions, at(20, 10, 52))
+    isDue(SCHEDULED_TASKS.runDueAccountDeletions, at(20, 10, 52))
+      && !isDue(SCHEDULED_TASKS.runDueAccountDeletions, at(20, 10, 0))
       && isDue(SCHEDULED_TASKS.cleanupInactiveGuests, at(20, 10, 38)));
 }
 

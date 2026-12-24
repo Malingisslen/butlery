@@ -27,7 +27,6 @@ const HIGH_IMPORTANCE_TYPES: ReadonlySet<string> = new Set([
   // BUT-2400: app-sent pushes a person is waiting on. A chat message
   // (`new_message`) stays low: delaying it would keep its text in
   // `scheduled_notifications` and release one push per message at once.
-  "ping",
   "recipe_share_request",
   "collaboration_invite",
   "comment_mention",

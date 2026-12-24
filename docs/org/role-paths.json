@@ -548,7 +548,6 @@
       "functions/src/moderation/erasure-hold.ts",
       "functions/src/scheduled/**",
       "functions/src/scheduled/maintenance-dispatchers.ts",
-      "functions/src/scheduled/ping_sweeper.ts",
       "functions/src/shared/**",
       "functions/src/shared/debounce-queue.ts",
       "functions/src/shared/notification-send-events.ts",

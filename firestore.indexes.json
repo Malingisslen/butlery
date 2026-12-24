@@ -483,14 +483,6 @@
       ]
     },
     {
-      "collectionGroup": "pings",
-      "queryScope": "COLLECTION_GROUP",
-      "fields": [
-        { "fieldPath": "fromUserId", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
-      ]
-    },
-    {
       "collectionGroup": "audit_logs",
       "queryScope": "COLLECTION",
       "fields": [
@@ -940,21 +932,6 @@
       "collectionGroup": "ratings",
       "fieldPath": "ratedBy",
       "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }
-      ]
-    },
-    {
-      "collectionGroup": "pings",
-      "fieldPath": "expiresAt",
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }
-      ]
-    },
-    {
-      "collectionGroup": "pings",
-      "fieldPath": "fromUserId",
-      "indexes": [
-        { "order": "ASCENDING", "queryScope": "COLLECTION" },
         { "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }
       ]
     },
