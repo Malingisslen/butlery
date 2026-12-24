@@ -207,6 +207,22 @@
       ]
     },
     {
+      "collectionGroup": "shared_content",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "copySenderId", "order": "ASCENDING" },
+        { "fieldPath": "sharedToUserIds", "arrayConfig": "CONTAINS" }
+      ]
+    },
+    {
+      "collectionGroup": "shared_content",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "copySenderId", "order": "ASCENDING" },
+        { "fieldPath": "blockHeldUserIds", "arrayConfig": "CONTAINS" }
+      ]
+    },
+    {
       "collectionGroup": "notification_delivery",
       "queryScope": "COLLECTION",
       "fields": [

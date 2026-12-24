@@ -23,6 +23,9 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/models/shared_recipe.dart';
+import 'package:butlery/services/feature_flags/recipe_invitations_gate.dart';
+import 'package:butlery/viewmodels/shared_content/shared_recipe_viewmodel.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
@@ -65,6 +68,7 @@ import '../../infrastructure/factories/recipe_factory.dart';
 import '../../infrastructure/mocks/production_mocks.dart';
 import '../../infrastructure/mocks/widget_mocks.dart';
 import '../../test_support/invited_recipes.dart';
+import '../../test_support/sent_recipe_copy.dart';
 import '../../views/helpers/view_test_helpers.dart';
 
 // Minimal CookSnapService fake — gallery only needs its stream.
@@ -184,7 +188,7 @@ void main() {
         pushedRoutes.add(settings);
         return MaterialPageRoute<void>(
           settings: settings,
-          builder: (_) => const SizedBox(),
+          builder: (_) => const Scaffold(),
         );
       },
       locale: const Locale('sv', 'SE'),
@@ -951,4 +955,138 @@ void main() {
       );
     });
   });
+
+  // BUT-2660: "Dela en kopia", seen by the one it was sent to.
+  group('RecipeDetailView — a copy somebody sent', () {
+    final l10n = AppLocalizationsSv();
+    const saveKey = ValueKey('test-recipe-detail-save-copy');
+    late _SavesCopies saver;
+
+    setUp(() {
+      TestServiceLocator.registerMock<RecipeInvitationsGate>(
+        invitationsGate(() => true),
+      );
+      saver = _SavesCopies();
+      TestServiceLocator.registerMock<SharedRecipeViewModel>(saver);
+    });
+
+    RecipeDetailView page() {
+      final shared = sentCopy(message: 'Prova den här');
+      return RecipeDetailView(recipe: shared.sentCopy!, receivedCopy: shared);
+    }
+
+    testWidgets('shows the message and Spara, and nothing that would reach '
+        'the sender\'s recipe', (tester) async {
+      await pumpView(tester, page());
+
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(saveKey), findsOneWidget);
+      expect(find.text('”Prova den här”'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('test-recipe-detail-favorite')),
+        findsNothing,
+      );
+      await tester.tap(find.byKey(const ValueKey('test-recipe-detail-more')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('test-recipe-detail-add-to-menu')),
+        findsNothing,
+      );
+      expect(find.text(l10n.recipeSuggestChange), findsNothing);
+      expect(find.text(l10n.recipeCollaborationEnable), findsNothing);
+      expect(find.text(l10n.commonEdit), findsNothing);
+    });
+
+    testWidgets('Spara saves without the editor and opens the own recipe', (
+      tester,
+    ) async {
+      saver.recipe = ownedRecipe;
+      await pumpView(tester, page());
+      await tester.tap(find.byKey(saveKey));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(saver.saved, ['rc_1']);
+      expect(pushedRoutes.single.name, Routes.recipeDetail);
+      expect(pushedRoutes.single.arguments, same(ownedRecipe));
+      expect(find.text(l10n.recipeReceivedCopySaved), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    });
+
+    testWidgets('a copy that could not be saved stays open and says so', (
+      tester,
+    ) async {
+      await pumpView(tester, page());
+      await tester.tap(find.byKey(saveKey));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(pushedRoutes, isEmpty);
+      expect(find.text(l10n.sharedImportFailed), findsOneWidget);
+      expect(find.byKey(saveKey), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    });
+  });
+
+  group('RecipeDetailView — live collaboration on an own recipe', () {
+    final l10n = AppLocalizationsSv();
+
+    Future<void> openMenu(
+      WidgetTester tester, {
+      required bool invitations,
+      bool collaborative = false,
+    }) async {
+      TestServiceLocator.registerMock<RecipeInvitationsGate>(
+        invitationsGate(() => invitations),
+      );
+      await pumpView(
+        tester,
+        RecipeDetailView(
+          recipe: collaborative
+              ? ownedRecipe.copyWith(type: RecipeType.collaborative)
+              : ownedRecipe,
+        ),
+      );
+      await tester.tap(find.byKey(const ValueKey('test-recipe-detail-more')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('can be turned on as before while invitations are off', (
+      tester,
+    ) async {
+      await openMenu(tester, invitations: false);
+      expect(find.text(l10n.recipeCollaborationEnable), findsOneWidget);
+    });
+
+    testWidgets('cannot be turned on with invitations on', (tester) async {
+      await openMenu(tester, invitations: true);
+      expect(find.text(l10n.recipeCollaborationEnable), findsNothing);
+    });
+
+    testWidgets('one that is already on can still be turned off', (
+      tester,
+    ) async {
+      await openMenu(tester, invitations: true, collaborative: true);
+      expect(find.text(l10n.recipeCollaborationDisable), findsOneWidget);
+    });
+  });
+}
+
+class _SavesCopies extends Fake implements SharedRecipeViewModel {
+  final saved = <String>[];
+  Recipe? recipe;
+
+  @override
+  String? get error => null;
+
+  @override
+  Future<({bool saved, Recipe? recipe})> saveSentCopy(
+    SharedRecipe shared,
+  ) async {
+    saved.add(shared.id);
+    return (saved: recipe != null, recipe: recipe);
+  }
+
+  @override
+  void dispose() {}
 }

@@ -57,7 +57,8 @@ class SharedRecipeCard {
       onSave: () =>
           SharedContentActions.importRecipe(context, viewModel, sharedRecipe),
       onOpen: () async {
-        if (saved) {
+        // A sent copy opens on its own page, which has "Spara".
+        if (saved || sharedRecipe.sentCopy != null) {
           return SharedContentActions.viewRecipe(
             context,
             viewModel,

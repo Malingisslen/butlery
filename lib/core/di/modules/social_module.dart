@@ -1,5 +1,7 @@
 library;
 
+import 'package:butlery/repositories/interfaces/invited_recipe_repository.dart';
+import 'package:butlery/services/unified/modules/social_recipe/recipe_copy_sender.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'dart:async';
 
@@ -325,6 +327,18 @@ class SocialModule implements DIModule {
         findFriendGroup: (groupId) =>
             container<UnifiedFriendsService>().getCategoryByIdInternal(groupId),
         filterShareRecipients: shareRecipientsFromLocator,
+        copySender:
+            container.isRegistered<RecipeInvitationsGate>() &&
+                container.isRegistered<InvitedRecipeRepository>()
+            ? RecipeCopySender(
+                gate: container<RecipeInvitationsGate>(),
+                repository: () => container<InvitedRecipeRepository>(),
+                getRecipe: (id) async => recipeService.getRecipeById(id),
+                findFriendGroup: (groupId) => container<UnifiedFriendsService>()
+                    .getCategoryByIdInternal(groupId),
+                currentUserId: () => authRepo.currentUserId,
+              )
+            : null,
       );
     });
 

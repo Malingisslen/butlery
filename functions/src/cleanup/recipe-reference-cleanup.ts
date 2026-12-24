@@ -13,7 +13,7 @@
  * their own uid with someone else's recipe id. The cleanup therefore runs only
  * when no live recipe anywhere still holds the id (in `core.id`, or `id` on
  * the older flat shape), and leaves a row whose `recipeOwnerId` or
- * `sharedByUserId` names another account.
+ * `sharedByUserId` (`copySenderId` on a copy) names another account.
  *
  * A row with an open report stays: the recipe owner is not its author, and the
  * row may be all that points at what a moderator needs to see.
@@ -28,6 +28,7 @@ import { logger } from "firebase-functions/logger";
 import { DocumentSnapshot } from "firebase-admin/firestore";
 import { Collections } from "../shared/collections";
 import { erasureUnderway } from "../social/hold-shares-on-block";
+import { COPY_SENDER_ID } from "../social/share-sender";
 import { isClosedReportStatus, REPORTS } from "../moderation/report-status";
 
 export const REFERENCE_PAGE_SIZE = 450;
@@ -171,7 +172,9 @@ export async function cleanupRecipeReferences(
         const ours = snap.docs.filter((doc) => {
           if (reported.has(doc.id)) return false;
           if (ownerField === null) return true;
-          const owner = doc.get(ownerField);
+          const owner = collection === "shared_content"
+            ? doc.get(COPY_SENDER_ID) ?? doc.get(ownerField)
+            : doc.get(ownerField);
           return owner === undefined || owner === null || owner === ownerId;
         });
         // `recursiveDelete` also removes a comment's likes and a share's

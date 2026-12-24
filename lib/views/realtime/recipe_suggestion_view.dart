@@ -177,7 +177,9 @@ class _RecipeSuggestionViewState extends State<RecipeSuggestionView> {
             return StateWidget.error(
               message: l.recipeSuggestionLoadFailed,
               actionLabel: l.commonRetry,
-              onAction: () => setState(() => _diff = _load()),
+              onAction: () => setState(() {
+                _diff = _load();
+              }),
             );
           }
           return _content(context, snap.data!);

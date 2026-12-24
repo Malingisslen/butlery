@@ -134,6 +134,7 @@ void main() {
               suggestedPhoto: true,
               text: [
                 ('title', 'Gryta'),
+                ('headings', 'Sås\nTill servering'),
                 ('sourceUrl', 'https://a.example'),
                 ('tagsAdded', 'Snabbt\nBilligt'),
                 ('tagsRemoved', 'Fredag'),
@@ -144,6 +145,7 @@ void main() {
       ),
     );
     expect(find.text('Gryta'), findsOneWidget);
+    expect(find.text('Rubriker: Sås, Till servering'), findsOneWidget);
     expect(find.text('Källa: https://a.example'), findsOneWidget);
     expect(find.text('Föreslagna taggar: Snabbt, Billigt'), findsOneWidget);
     expect(find.text('Borttagna taggar: Fredag'), findsOneWidget);

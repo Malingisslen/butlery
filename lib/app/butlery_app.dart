@@ -36,6 +36,7 @@ import 'package:butlery/core/utils/accessibility_utils.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/user_profile.dart';
+import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_social_request_repository.dart';
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
 import 'package:butlery/services/account/consent_service.dart';
@@ -54,11 +55,14 @@ import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/auth/email_verification_refresh.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/theme_service.dart';
+import 'package:butlery/services/unified/modules/social_recipe/opened_copy.dart';
+import 'package:butlery/services/unified/modules/social_recipe/social_recipe_coordinator.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_theme.dart';
+import 'package:butlery/views/mina_recept/invited_recipe_actions.dart';
 import 'package:butlery/widgets/common/feedback_fab.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_expansion_chevron.dart';
@@ -785,6 +789,8 @@ class _ButleryAppState extends State<ButleryApp> with WidgetsBindingObserver {
     final notificationRouter = NotificationDeepLinkRouter(
       navigatorResolver: () => appNavigatorKey.currentState,
       analyticsResolver: () => ServiceLocator.tryGet<AnalyticsService>(),
+      currentUserId: () =>
+          ServiceLocator.tryGet<AuthRepository>()?.currentUserId,
       // Null for a recipe the current user can't read (e.g. another user's
       // recipe referenced by a stale notification).
       fetchRecipe: (id) => fetchTappedRecipe(
@@ -792,6 +798,13 @@ class _ButleryAppState extends State<ButleryApp> with WidgetsBindingObserver {
         library: ServiceLocator.tryGet<UnifiedRecipeService>(),
         read: (id) => ServiceLocator.get<RecipeRepository>().read(id),
       ),
+      fetchSentCopy: (id) async => recipeInvitationsOn()
+          ? OpenedCopy.byShareId(
+              id,
+              coordinator: ServiceLocator.get<SocialRecipeCoordinator>(),
+              ownRecipe: ServiceLocator.get<RecipeRepository>().read,
+            )
+          : null,
       fetchShareRequest: (recipeId) => findTappedShareRequest(
         recipeId,
         pendingFor: (id) async {

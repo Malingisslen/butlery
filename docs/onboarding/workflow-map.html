@@ -3052,6 +3052,30 @@
       "label": "endRecipeInvitation",
       "context": "cloud-function",
       "path": "functions/src/social/end-recipe-invitation.ts"
+    },
+    {
+      "id": "svc-recipe-copy-sender",
+      "label": "RecipeCopySender (AV bakom grinden)",
+      "context": "service",
+      "path": "lib/services/unified/modules/social_recipe/recipe_copy_sender.dart"
+    },
+    {
+      "id": "cf-share-recipe-copies",
+      "label": "shareRecipeCopies",
+      "context": "cloud-function",
+      "path": "functions/src/social/share-recipe-copies.ts, functions/src/social/recipe-recipients.ts"
+    },
+    {
+      "id": "v-received-copy",
+      "label": "Mottagen receptkopia (läsa, spara)",
+      "context": "view",
+      "path": "lib/widgets/recipe/received_copy_flow.dart, lib/services/unified/modules/social_recipe/opened_copy.dart"
+    },
+    {
+      "id": "vm-shared-recipe",
+      "label": "SharedRecipeViewModel (Delat med mig)",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/shared_content/shared_recipe_viewmodel.dart"
     }
   ],
   "actions": [
@@ -3426,7 +3450,7 @@
         {
           "from": "vm-menu",
           "to": "vm-weekly-plan",
-          "payload": "genererad menykarta (BUT-2530: åtgärden suggest/fillRest/replan avgör vilka platser som får rätter; fillRest rör aldrig det som redan står, replan ersätter bara från i dag; ett önskemål som ”vi blir 8 på lördag” tolkas av eater_count_extractor till ParsedMenuRequest.eaterCounts, förs genom RecurringRulePins.merge och läggs på veckan med withWishCounts före allergenvakten; BUT-2483: en rätt som förslaget släppt in bara för att en ”eller”-rad kan väljas bort från allergenen (choiceAdmitted) stannar bara där det sparade valet frigör den mot måltidens allergener och veckans önskemål, annars tas den bort och hamnar aldrig på brickan; bara egen vecka utan val per måltid tar in sådana rätter), placeras i innevarande vecka från båda flikarna; hushållet 6b: veckomeny-placeringsflödet (veckomeny_placement_flow) skickar med DishWishPlacementResult, och applyGeneratedMenu stämplar de placerade önskerätterna (proposedBy/votedInBy) via stampPlaced innan veckan sparas",
+          "payload": "genererad menykarta (BUT-2530: åtgärden suggest/fillRest/replan avgör vilka platser som får rätter; fillRest rör aldrig det som redan står, replan ersätter bara från i dag; ett önskemål som ”vi blir 8 på lördag” tolkas av eater_count_extractor till ParsedMenuRequest.eaterCounts, förs genom RecurringRulePins.merge och läggs på veckan med withWishCounts före allergenvakten; BUT-2483: en rätt som förslaget släppt in bara för att en ”eller”-rad kan väljas bort från allergenen (choiceAdmitted) stannar bara där det sparade valet frigör den mot måltidens allergener och veckans önskemål, annars tas den bort och hamnar aldrig på brickan; bara egen vecka utan val per måltid tar in sådana rätter), placeras i veckan på skärmen (en passerad vecka räknas som innevarande) från båda flikarna; BUT-2670: kalendern och vyns start läser den visade veckan (loadShownWeek), så att den inte hoppar tillbaka medan förslaget räknas fram; hushållet 6b: veckomeny-placeringsflödet (veckomeny_placement_flow) skickar med DishWishPlacementResult, och applyGeneratedMenu stämplar de placerade önskerätterna (proposedBy/votedInBy) via stampPlaced innan veckan sparas",
           "transport": "method call (applyGeneratedMenu)",
           "verified": true
         },
@@ -3675,7 +3699,7 @@
     {
       "id": "flow3",
       "label": "dela recept — två vägar",
-      "description": "Väg A (dela direkt) skapar ett NYTT dokument; väg B (begär → acceptera) muterar ORIGINALETS memberPermissions på plats. Båda skriver shared_content via olika kod — latent driftrisk. Ingen Cloud Function på någon av vägarna; notiser är klientsända. BUT-1775 (2026-08-01): shared_content-skrivningen i väg A stämplar nu profilnamnet i stället för Auth-namnet, skriver mottagarlistan under den regelsanktionerade stavningen sharedToUserIds, och stämplar sharedAt bara vid skapandet — annars nekade reglerna varje OMdelning i tysthet.",
+      "description": "Väg A (dela direkt) skapar ett NYTT dokument; väg B (begär → acceptera) muterar ORIGINALETS memberPermissions på plats. Båda skriver shared_content via olika kod — latent driftrisk. Ingen Cloud Function på någon av de två vägarna; notiser är klientsända. När RecipeInvitationsGate är på (BUT-2660) ersätts väg A av kopior och inbjudningar, som servern skriver och meddelar; väg B öppnar fortfarande originalet. BUT-1775 (2026-08-01): shared_content-skrivningen i väg A stämplar nu profilnamnet i stället för Auth-namnet, skriver mottagarlistan under den regelsanktionerade stavningen sharedToUserIds, och stämplar sharedAt bara vid skapandet — annars nekade reglerna varje OMdelning i tysthet.",
       "steps": [
         {
           "from": "v-share-dialogs",
@@ -3792,7 +3816,7 @@
         {
           "from": "v-recipe-detail",
           "to": "v-recipe-invite-share",
-          "payload": "BUT-2660, AV bakom RecipeInvitationsGate: \"Dela med vänner\" på det egna receptet öppnar detta ark i stället för delningsdialogen. \"Dela en kopia\" går samma väg som idag (shareRecipe utan samarbete)",
+          "payload": "BUT-2660, AV bakom RecipeInvitationsGate: \"Dela med vänner\" på det egna receptet öppnar detta ark i stället för delningsdialogen. \"Bjud in till receptet\" är förvalt; det andra valet är \"Dela en kopia\"",
           "transport": "method call",
           "verified": true
         },
@@ -3829,6 +3853,55 @@
           "to": "ds-social",
           "payload": "social_requests-rader av typen recipeInvitation; receptet rörs inte förrän den inbjudna tackar ja",
           "transport": "Firestore write (Admin SDK)",
+          "verified": true
+        },
+        {
+          "from": "vm-recipe-share",
+          "to": "svc-recipe-copy-sender",
+          "payload": "AV bakom grinden: \"Dela en kopia\" → UniversalShareDialogViewModel.shareRecipe → send(recipeId, friendIds, groupIds, message). Grova ord och andras recept stoppas här. Gruppsidans delning av ett recept går samma väg. Är grinden av delas som i väg A",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-recipe-copy-sender",
+          "to": "repo-invited-recipe",
+          "payload": "shareCopies, högst 50 vänner och 10 grupper per anrop",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "repo-invited-recipe",
+          "to": "cf-share-recipe-copies",
+          "payload": "shareRecipeCopies {recipeId, userIds, groups, message}; svaret bär bara antal, aldrig vem som inte nåddes",
+          "transport": "callable CF",
+          "verified": true
+        },
+        {
+          "from": "cf-share-recipe-copies",
+          "to": "ds-social",
+          "payload": "en shared_content-rad per mottagare med receptet fryst i recipeCopy och avsändaren i copySenderId, plus members/{uid} och notisraden i samma transaktion. Originalet rörs inte. Klienten sänder ingen notis",
+          "transport": "Firestore write (Admin SDK)",
+          "verified": true
+        },
+        {
+          "from": "v-shared-content-actions",
+          "to": "v-received-copy",
+          "payload": "kortet i Delat med mig: openReceivedCopy visar kopian, eller det egna receptet om den redan är sparad. Notisen (/recipe) öppnar samma sida via OpenedCopy.byShareId",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-received-copy",
+          "to": "vm-shared-recipe",
+          "payload": "Spara → saveSentCopy",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-shared-recipe",
+          "to": "ds-recipes",
+          "payload": "kopian blir mottagarens eget recept, med avsändarens användar-id som copiedFromUserId",
+          "transport": "Firestore create",
           "verified": true
         }
       ],
@@ -8947,7 +9020,7 @@
         {
           "from": "svc-fcm",
           "to": "svc-notification",
-          "payload": "onMessageOpenedApp/getInitialMessage — tryckt notis vidarebefordras. Ett tryck som läses innan routern är kopplad hålls i minnet med kontots id (BUT-2667) och släpps vid utloggning",
+          "payload": "onMessageOpenedApp/getInitialMessage — tryckt notis vidarebefordras. En notis vars recipientUid är ett annat konto lämnas orörd (BUT-2668). Ett tryck som läses innan routern är kopplad hålls i minnet med kontots id (BUT-2667) och släpps vid utloggning",
           "transport": "FCM callback",
           "verified": true
         },
@@ -8961,7 +9034,7 @@
         {
           "from": "svc-deep-link-router",
           "to": "repo-recipe",
-          "payload": "löser recipeId → Recept innan navigering (receptdetalj kräver ett färdigt objekt)",
+          "payload": "löser recipeId → Recept innan navigering (receptdetalj kräver ett färdigt objekt). En notis om ett delat recept provas först som mottagen kopia när RecipeInvitationsGate är på (BUT-2660)",
           "transport": "method call (RecipeRepository.read)",
           "verified": true
         },
@@ -9031,7 +9104,7 @@
         {
           "from": "svc-local-reminder",
           "to": "svc-deep-link-router",
-          "payload": "tryck på lokal notis (delad tryckhanterare, ingen FCM) → payload local:planning:<måndag>; routern känner igen prefixet local: före serverns rutt-tabell och loggar notificationOpened (route local:planning)",
+          "payload": "tryck på lokal notis (delad tryckhanterare, ingen FCM) → payload local:planning:<måndag>|<konto>; ett annat kontos påminnelse öppnar inget (BUT-2668); routern känner igen prefixet local: före serverns rutt-tabell och loggar notificationOpened (route local:planning)",
           "transport": "onNotificationTapped(payload)",
           "verified": true
         },

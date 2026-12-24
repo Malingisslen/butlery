@@ -119,6 +119,7 @@ Already modular services or well-organized modules within service facades. Furth
 | `tiktok_pipeline.dart` | 461 | Single 4-tier import pipeline for one platform; coherent extraction strategy |
 | `recipe_persistence_manager.dart` | 629 | Focused manager for atomic save/fork/delete delegated from form VM |
 | `shared_shopping_viewmodel.dart` | 503 | Specialized sub-VM inheriting base; single domain (shopping collaboration) |
+| `shared_recipe_viewmodel.dart` | 526 | Sub-VM for received recipes; every way of saving one (plain, new title, sent copy) shares one import with the same duplicate guard |
 | `social_menu_operations.dart` | 570 | SRP module: social menu sharing only (explicit "does not contain" comment) |
 | `text_import_viewmodel.dart` | 578 | Thin VM extending base + mixin; actual logic is in ImportManager |
 | `social_engagement_metrics.dart` | 509 | SRP module: engagement calculation only (explicit "does not contain" comment) |

@@ -95,6 +95,8 @@ export async function tellAboutSuggestion(
   if (!kind || !after) return "none";
   const { ownerId, suggesterId, recipeId } = after;
   if (!isValidDocId(ownerId) || !isValidDocId(suggesterId) || !isValidDocId(recipeId)) return "none";
+  // Two ids that each fit can together be too long for one, which would throw on every retry.
+  if (!isValidDocId(`${ownerId}_${recipeId}`)) return "none";
 
   const copyDoc = copyRef(db, suggesterId, ownerId, recipeId);
   const copy = await copyDoc.get();

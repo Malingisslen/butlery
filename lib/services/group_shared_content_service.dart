@@ -3,8 +3,10 @@
 import 'package:clock/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:butlery/models/friend_category.dart';
+import 'package:butlery/models/shared_recipe.dart';
 import 'package:butlery/services/permission_service.dart' as perm_service;
 import 'package:butlery/core/base/base_service.dart';
+import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/repositories/interfaces/group_shared_content_repository.dart';
@@ -36,12 +38,14 @@ class SharedContentItem {
     String type,
   ) {
     final data = doc.data() as Map<String, dynamic>;
+    final String? sender =
+        data[SharedRecipe.copySenderIdKey] ?? data['sharedByUserId'];
 
     return SharedContentItem(
       id: doc.id,
       title: _extractTitle(data, type),
       type: type,
-      sharedByUserId: data['sharedByUserId'] ?? '',
+      sharedByUserId: sender.orEmpty(),
       sharedByDisplayName: data['sharedByDisplayName'] ?? '?',
       sharedByAvatarUrl: data['sharedByAvatarUrl'],
       sharedAt: (data['sharedAt'] as Timestamp?)?.toDate() ?? clock.now(),

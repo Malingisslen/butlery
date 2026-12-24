@@ -31,6 +31,7 @@ class ModeratorEvidenceSection extends StatelessWidget {
 
   /// Named only where the words alone do not say what they are.
   static String? _label(AppLocalizations l10n, String field) => switch (field) {
+    'headings' => l10n.moderatorEvidenceHeadings,
     'sourceUrl' => l10n.recipeSuggestionSource,
     'tagsAdded' => l10n.moderatorEvidenceTagsAdded,
     'tagsRemoved' => l10n.tagRemovedTags,

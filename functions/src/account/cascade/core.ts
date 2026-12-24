@@ -235,7 +235,7 @@ function errorCode(err: unknown): number | string {
  * cap, and keeps only the rows `keep` accepts, as the first read did.
  */
 export function cappedReread(
-  read: () => Promise<QuerySnapshot>,
+  read: () => Promise<Pick<QuerySnapshot, "docs" | "size">>,
   cap: number,
   label: string,
   keep: (doc: QueryDocumentSnapshot) => boolean = () => true,

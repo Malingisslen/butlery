@@ -5,6 +5,7 @@ import { hashUid } from "../../shared/hash-uid";
 import { RUN_UID_HASH_FIELD } from "./ingredient-change-requests";
 import { APPELLANT_ID, MODERATION_APPEALS } from "../../moderation/appeals";
 import { REPORTS } from "../../moderation/report-status";
+import { COPY_SENDER_ID } from "../../social/share-sender";
 import { SYSTEM_EVENTS } from "./moderation";
 
 export async function probeNotificationDelivery(
@@ -120,6 +121,9 @@ export async function probeOwnerKeyedDocs(
     // BUT-2169: the same person, held off a share by a block. Ships with
     // `scrubBlockHeldShares`.
     ["shared_content", "blockHeldUserIds", "array-contains"],
+    // BUT-2660: copies this user sent, which `sharedByUserId` does not name.
+    // Ships with `removeFromSharedContent`.
+    ["shared_content", COPY_SENDER_ID, "=="],
     // BUT-1801: poll AUTHORSHIP. `deletePollVotes` rewrites this field to
     // "deleted" and REPORTS ON ITSELF — it decides its own `complete` flag. This
     // row is the independent check on that self-report, which is the whole point

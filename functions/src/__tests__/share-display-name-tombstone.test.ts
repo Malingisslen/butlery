@@ -357,6 +357,25 @@ async function scenario_largeResultsetIsBatched(): Promise<void> {
   );
 }
 
+async function scenario_copiesNamedByCopySenderId(): Promise<void> {
+  const db = new FakeFirestore();
+  db.set("shared_content/rc_sent", { copySenderId: "deleted-user", sharedByDisplayName: "Erik" });
+  db.set("shared_content/rc_other", { copySenderId: "other-user", sharedByDisplayName: "Anna" });
+
+  const queued = await tombstoneSharedByDisplayNameWithDb(
+    db as unknown as import("firebase-admin/firestore").Firestore,
+    "deleted-user"
+  );
+
+  check(
+    "a sent copy loses its sender's name, and only that sender's",
+    queued === 1 &&
+      db.get("shared_content/rc_sent")?.sharedByDisplayName === TOMBSTONE &&
+      db.get("shared_content/rc_other")?.sharedByDisplayName === "Anna",
+    `queued ${queued}`
+  );
+}
+
 async function scenario_failedChunkContinues(): Promise<void> {
   // Best-effort guarantee: a chunk-commit failure must not abort the
   // remaining work. Seed > 500 docs so the SUT issues two commits, then
@@ -403,6 +422,7 @@ async function main(): Promise<void> {
   await scenario_partialTombstone_displayNameDoneAvatarMissing();
   await scenario_noMatch();
   await scenario_largeResultsetIsBatched();
+  await scenario_copiesNamedByCopySenderId();
   await scenario_failedChunkContinues();
 
   let failed = 0;

@@ -596,7 +596,41 @@ export class FakeFirestore {
       // — it closes over the whole filter list — so these carry no meaning
       // beyond keeping the original single-filter body unchanged.
       const { field, op, value } = filters[0];
+      // A projected read, as a page in id order when [max] is given.
+      const projected = (fields: string[], max?: number, after = "") => ({
+        get: async (): Promise<FakeQuerySnapshot> => {
+          const docs = matching(field, op, value)
+            .filter((d) => d.path > after)
+            .sort((a, b) => (a.path < b.path ? -1 : 1))
+            .slice(0, max)
+            .map((d) => {
+              const kept = Object.fromEntries(
+                Object.entries(d.data).filter(([key]) => fields.includes(key)),
+              );
+              return {
+                ref: this.makeRef(d.path),
+                id: d.path.split("/")[1],
+                data: () => kept,
+                get: (f: string) => FakeFirestore.readField(kept, f),
+              };
+            });
+          return { empty: docs.length === 0, size: docs.length, docs };
+        },
+        startAfter: (last: { ref: { path: string } }) =>
+          projected(fields, max, last.ref.path),
+      });
       return {
+      select: (...fields: string[]) => ({ get: projected(fields).get }),
+      orderBy: (by: string | FieldPath) => {
+        if (!(by instanceof FieldPath)) {
+          throw new Error(`fake: orderBy is modelled for documentId() only, got ${String(by)}`);
+        }
+        return {
+          select: (...fields: string[]) => ({
+            limit: (max: number) => projected(fields, max),
+          }),
+        };
+      },
       where: (
         field: string | FieldPath,
         op: string,

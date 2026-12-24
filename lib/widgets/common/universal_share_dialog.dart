@@ -9,7 +9,10 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/models/user_profile.dart';
+import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/services/feature_flags/recipe_invitations_gate.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/universal_share_dialog_viewmodel.dart';
 
 // Import focused components
@@ -171,6 +174,9 @@ class _UniversalShareDialogState extends State<UniversalShareDialog> {
   // Controllers och state
   late final TextEditingController _messageController;
   late final bool _supportsRealtimeSharing;
+
+  /// Recipes are shared as copies only while invitations are on (BUT-2660).
+  late final bool _sharesCopies;
   late final bool _hasFriends;
 
   // Delningsstate
@@ -202,9 +208,12 @@ class _UniversalShareDialogState extends State<UniversalShareDialog> {
     );
 
     // Determine if realtime sharing is supported
-    _supportsRealtimeSharing = ShareDialogHelpers.supportsRealtimeSharing(
-      widget.contentType,
-    );
+    _sharesCopies =
+        widget.contentType == ShareContentType.recipe &&
+        (ServiceLocator.tryGet<RecipeInvitationsGate>()?.isOn ?? false);
+    _supportsRealtimeSharing =
+        !_sharesCopies &&
+        ShareDialogHelpers.supportsRealtimeSharing(widget.contentType);
 
     // Set default share mode - collaborative for shopping lists, static copy for others
     _selectedMode =
@@ -291,6 +300,14 @@ class _UniversalShareDialogState extends State<UniversalShareDialog> {
           if (_supportsRealtimeSharing &&
               widget.contentType != ShareContentType.shoppingList)
             _buildShareModeSelection(),
+          if (_sharesCopies)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppDimensions.space16),
+              child: Text(
+                context.l10n.recipeShareModeCopyHint,
+                style: AppTextStyles.bodySmall,
+              ),
+            ),
 
           // Message input
           _buildMessageInput(),
@@ -477,13 +494,18 @@ class _UniversalShareDialogState extends State<UniversalShareDialog> {
         // A share that landed can still carry a notice, such as a friend the
         // invitation did not reach; it is shown instead of the receipt.
         final notice = widget.viewModel.errorMessage;
-        final successMessage = ShareDialogHelpers.getSuccessMessage(
-          context,
-          friendCount: _selectedFriendIds.length,
-          groupCount: _selectedGroupIds.length,
-          shareMode: _selectedMode,
-          sharedList: widget.content,
-        );
+        final reached = widget.isBulkSharing
+            ? null
+            : widget.viewModel.copiesReached;
+        final successMessage = reached != null
+            ? context.l10n.shareSuccessMessage(reached)
+            : ShareDialogHelpers.getSuccessMessage(
+                context,
+                friendCount: _selectedFriendIds.length,
+                groupCount: _selectedGroupIds.length,
+                shareMode: _selectedMode,
+                sharedList: widget.content,
+              );
 
         // Show success and close the sheet
         Navigator.pop(context, true);

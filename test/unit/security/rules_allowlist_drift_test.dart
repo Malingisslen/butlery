@@ -746,9 +746,11 @@ void main() {
     // BUT-2660 added two on users/{uid}/invited_recipes: the holder update's
     // affectedKeys().hasOnly(['mine']), a diff restriction, and the
     // keys().hasOnly over the `mine` map, guarded in allowlists.
+    // BUT-2660 slice 12 added one: the shared_content update's
+    // affectedKeys().hasOnly(['sharedToUserIds']) on a copy, a diff restriction.
     expect(
       'hasOnly('.allMatches(rules).length,
-      92,
+      93,
       reason:
           'the `hasOnly(` population changed. Reclassify the new call before '
           'touching this number — it counts `keys().hasOnly`, '

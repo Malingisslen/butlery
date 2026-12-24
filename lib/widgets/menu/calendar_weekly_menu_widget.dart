@@ -132,7 +132,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
     _initialLoadStarted = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<WeeklyMenuPlanViewModel>().loadWeek(clock.now());
+      context.read<WeeklyMenuPlanViewModel>().loadShownWeek();
     });
   }
 

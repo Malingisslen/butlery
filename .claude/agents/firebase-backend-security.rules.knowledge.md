@@ -179,3 +179,6 @@ impossible anyway — a user-scoped parent path needs the very uid being resolve
   must verify `caller==request.toUserId` at the accept boundary itself. Idempotency
   existence-checks need their composite index verified — prefer a deterministic doc ID over
   the race. Admin-only collections need an EXPLICIT deny rule even under default-deny.
+- A server-written doc whose ID IS A HASH OF INPUTS THE CALLER KNOWS is an existence oracle when a
+  client `create` limb covers the same collection: a plant at that id is allowed if the row is
+  absent, denied if present. No read denial helps. Reserve the id prefix in the create limb.

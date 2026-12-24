@@ -47,31 +47,33 @@ void main() {
     late Recipe testPersonalRecipe;
     late Recipe testCollaborativeRecipe;
 
-    RecipeSharingManager buildManager({BlockedUserFilter? blocked}) =>
-        RecipeSharingManager(
-          blockedUserFilter: blocked,
-          getCurrentUserId: () => mockParentService.currentUserId,
-          getCurrentUserDisplayName: () =>
-              mockParentService.currentUserDisplayName,
-          getRecipes: () => mockParentService.recipes,
-          shareRecipe:
-              ({
-                required recipeId,
-                required friendIds,
-                required groupIds,
-              }) async {
-                shares.add((
-                  id: recipeId,
-                  friends: friendIds,
-                  groups: groupIds,
-                ));
-                return shareSucceeds;
-              },
-          createPersonalRecipe: mockParentService.createRecipeFrom,
-          notificationService: mockNotificationService,
-          activityFeedService: activityFeed,
-          onShareError: (msg) => surfacedError = msg,
-        );
+    RecipeSharingManager buildManager({
+      BlockedUserFilter? blocked,
+      bool Function()? serverTellsRecipients,
+    }) => RecipeSharingManager(
+      serverTellsRecipients: serverTellsRecipients,
+      blockedUserFilter: blocked,
+      getCurrentUserId: () => mockParentService.currentUserId,
+      getCurrentUserDisplayName: () => mockParentService.currentUserDisplayName,
+      getRecipes: () => mockParentService.recipes,
+      shareRecipe:
+          ({
+            required recipeId,
+            required friendIds,
+            required groupIds,
+          }) async {
+            shares.add((
+              id: recipeId,
+              friends: friendIds,
+              groups: groupIds,
+            ));
+            return shareSucceeds;
+          },
+      createPersonalRecipe: mockParentService.createRecipeFrom,
+      notificationService: mockNotificationService,
+      activityFeedService: activityFeed,
+      onShareError: (msg) => surfacedError = msg,
+    );
 
     setUpAll(() async {
       // Register fallback values for mocktail
@@ -261,6 +263,33 @@ void main() {
         expect(activityFeed.events, [
           (type: ActivityEventType.shared, recipeId: 'collab_1'),
         ]);
+      });
+
+      test('a share the server tells about sends no notice from here, but '
+          'the group still gets its feed event (BUT-2660)', () async {
+        mockParentService.setRecipeState(recipes: [testPersonalRecipe]);
+        final manager = buildManager(serverTellsRecipients: () => true);
+
+        final result = await manager.shareRecipe(
+          recipeId: 'personal_1',
+          memberIds: ['friend-1'],
+          memberDisplayNames: {'friend-1': 'Friend'},
+          categoryIds: ['g1'],
+        );
+
+        expect(result, 'personal_1');
+        expect(shares.single.groups, ['g1']);
+        verifyNever(
+          () => mockNotificationService.sendImmediateNotification(
+            targetUserIds: any(named: 'targetUserIds'),
+            strategy: any(named: 'strategy'),
+            variables: any(named: 'variables'),
+            variablesByLocale: any(named: 'variablesByLocale'),
+            additionalData: any(named: 'additionalData'),
+            actions: any(named: 'actions'),
+          ),
+        );
+        expect(activityFeed.events, hasLength(1));
       });
 
       test('a share that did not go through tells nobody', () async {

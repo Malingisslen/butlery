@@ -12674,6 +12674,10 @@
   "@recipeSuggestionNotThere": {
     "description": "In the comparison, for the recipe now: the suggested ingredients or steps are new."
   },
+  "moderatorEvidenceHeadings": "Headings",
+  "@moderatorEvidenceHeadings": {
+    "description": "Before the headings over ingredients and steps in the saved copy of a reported recipe suggestion."
+  },
   "moderatorEvidenceTagsAdded": "Suggested tags",
   "@moderatorEvidenceTagsAdded": {
     "description": "Before the tags a reported recipe suggestion wanted to add."
@@ -21844,6 +21848,14 @@
   "recipeShareModeInviteHint": "The recipe is still yours. Your friend always sees your latest version and can suggest changes.",
   "recipeShareGroupNoteInvite": "Everyone in the group gets the invitation, also those you are not friends with, except teenagers you are not friends with. A message only reaches your friends.",
   "recipeShareGroupNoteCopy": "Everyone in the group gets the recipe, also those you are not friends with, except teenagers you are not friends with. A message only reaches your friends.",
+  "recipeCopyNobody": "The copy did not reach anyone.",
+  "@recipeCopyNobody": {
+    "description": "A recipe copy was sent but reached nobody (BUT-2660). Must not hint at why: a skipped teenager or a block stays invisible."
+  },
+  "recipeReceivedCopySaved": "The recipe is saved among your own.",
+  "@recipeReceivedCopySaved": {
+    "description": "After Spara on a recipe copy somebody sent (BUT-2660)."
+  },
   "recipeShareCopyAction": "Share copy",
   "recipeInviteAction": "Invite",
   "recipeInviteGroupAction": "Invite the group",

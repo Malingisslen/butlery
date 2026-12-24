@@ -20,7 +20,7 @@ import {
   assertFails,
   assertSucceeds,
 } from "@firebase/rules-unit-testing";
-import { arrayRemove, arrayUnion, serverTimestamp } from "firebase/firestore";
+import { arrayRemove, arrayUnion, documentId, serverTimestamp } from "firebase/firestore";
 
 const PROJECT_ID = "butlery-rules-shared-content-block";
 const RULES_PATH = path.resolve(__dirname, "../../../firestore.rules");
@@ -64,8 +64,8 @@ async function share(
   tag: string,
   recipients: string[],
   extra: Record<string, unknown> = {},
+  id = `sc-${tag}-${RUN}`,
 ): Promise<void> {
-  const id = `sc-${tag}-${RUN}`;
   const db = env.authenticatedContext(uid, CLAIMS).firestore();
   const batch = db.batch();
   batch.set(db.doc(`shared_content/${id}`), {
@@ -406,6 +406,118 @@ test("members: the sharer cannot add a member row for a held person", async () =
   await assertFails(
     db.doc(`shared_content/${id}/members/${held}`).set({ userId: held, addedBy: sharer, addedAt: new Date() }),
   );
+});
+
+// ---- a copy sent by `shareRecipeCopies` (BUT-2660)
+
+async function seedCopy(tag: string, sender: string, recipient: string): Promise<string> {
+  const id = `rc_${tag}-${RUN}`;
+  await seed(`shared_content/${id}`, {
+    contentType: "recipe",
+    copySenderId: sender,
+    sharedAt: new Date(),
+    sharedToUserIds: [recipient],
+    recipeTitle: "Lasagne",
+    recipeCopy: { title: "Lasagne" },
+  });
+  await seed(`shared_content/${id}/members/${recipient}`, {
+    userId: recipient, addedBy: sender, addedAt: new Date(),
+  });
+  return id;
+}
+const as = (uid: string) => env.authenticatedContext(uid, CLAIMS).firestore();
+
+test("copy: the recipient opens it, lists it and finds their member row", async () => {
+  const [sender, friend] = [u("k1-sender"), u("k1-friend")];
+  const id = await seedCopy("k1", sender, friend);
+  await assertSucceeds(as(friend).doc(`shared_content/${id}`).get());
+  await assertSucceeds(as(friend).collection("shared_content")
+    .where("contentType", "==", "recipe").where("sharedToUserIds", "array-contains", friend).get());
+  await assertSucceeds(as(friend).collectionGroup("members").where("userId", "==", friend).get());
+});
+
+test("copy: the sender can neither open it, list it nor see its member row", async () => {
+  const [sender, friend] = [u("k2-sender"), u("k2-friend")];
+  const id = await seedCopy("k2", sender, friend);
+  await assertFails(as(sender).doc(`shared_content/${id}`).get());
+  await assertFails(as(sender).collection("shared_content").where("copySenderId", "==", sender).get());
+  await assertFails(as(sender).doc(`shared_content/${id}/members/${friend}`).get());
+  await assertFails(as(sender).collectionGroup("members").where("addedBy", "==", sender).get());
+});
+
+test("copy: the recipient changes nothing on it but their own place", async () => {
+  const [sender, friend] = [u("k3-sender"), u("k3-friend")];
+  const id = await seedCopy("k3", sender, friend);
+  const ref = as(friend).doc(`shared_content/${id}`);
+  await assertFails(ref.update({ recipeTitle: "Elak" }));
+  await assertFails(ref.update({ "recipeCopy.title": "Elak" }));
+  await assertFails(ref.update({ copySenderId: friend }));
+  await assertFails(ref.update({ sharedByUserId: friend }));
+  await assertFails(ref.update({ sharedToUserIds: arrayUnion(u("k3-other")) }));
+  await assertFails(ref.delete());
+  await assertSucceeds(ref.update({ sharedToUserIds: arrayRemove(friend) }));
+});
+
+test("copy: the recipient marks it viewed, saved and dismissed", async () => {
+  const [sender, friend] = [u("k4-sender"), u("k4-friend")];
+  const id = await seedCopy("k4", sender, friend);
+  const row = as(friend).doc(`shared_content/${id}`);
+  const mark = { userId: friend, timestamp: serverTimestamp() };
+  await assertSucceeds(row.collection("views").doc(friend).set(mark));
+  await assertSucceeds(row.collection("engagements").doc(friend).set({ ...mark, action: "import" }));
+  await assertSucceeds(row.collection("dismissals").doc(friend).set(mark));
+});
+
+test("copy: a client cannot make one, or turn a share of its own into one", async () => {
+  const sharer = u("k5-sharer");
+  await assertFails(share(sharer, "k5a", [u("k5-friend")], { copySenderId: u("k5-victim") }));
+  await assertFails(share(sharer, "k5b", [u("k5-friend")], { recipeCopy: { title: "x" } }));
+  const id = await seedRow("k5", sharer, [u("k5-friend")], []);
+  await assertFails(as(sharer).doc(`shared_content/${id}`).update({ copySenderId: u("k5-victim") }));
+});
+
+// The sender can work out the id of every copy they sent, so nothing they do
+// there may answer differently when the copy exists and when it does not.
+test("copy: the sender cannot create at a copy's id, whether or not it is there", async () => {
+  const [sender, friend, skipped] = [u("k6-sender"), u("k6-friend"), u("k6-skipped")];
+  const there = await seedCopy("k6", sender, friend);
+  const absent = `rc_k6-absent-${RUN}`;
+  await assertFails(share(sender, "k6", [friend], {}, there));
+  await assertFails(share(sender, "k6", [skipped], {}, absent));
+  await assertFails(share(sender, "k6", [], {}, absent));
+  // The same write at another id is let in, so the id is what is refused.
+  await assertSucceeds(share(sender, "k6", [skipped], {}, `rcx_k6-${RUN}`));
+});
+
+test("copy: no other client call tells the sender whether it is there", async () => {
+  const [sender, friend] = [u("k7-sender"), u("k7-friend")];
+  const there = await seedCopy("k7", sender, friend);
+  const other = await seedCopy("k7b", u("k7-other"), u("k7-skipped"));
+  const shares = as(sender).collection("shared_content");
+  for (const person of [friend, u("k7-skipped")]) {
+    await assertFails(shares.where("copySenderId", "==", sender)
+      .where("sharedToUserIds", "array-contains", person).get());
+  }
+  for (const id of [there, other, `rc_k7-absent-${RUN}`]) {
+    await assertFails(shares.where(documentId(), "==", id).get());
+  }
+  for (const id of [there, `rc_k7-absent-${RUN}`]) {
+    const row = as(sender).doc(`shared_content/${id}`);
+    await assertFails(row.get());
+    await assertFails(row.update({ sharedToUserIds: [] }));
+    await assertFails(row.set({ sharedToUserIds: [] }, { merge: true }));
+    await assertFails(row.delete());
+    const member = { userId: sender, addedBy: sender, addedAt: new Date(), joinedAt: new Date() };
+    for (const part of ["members", "collaborators"]) {
+      await assertFails(row.collection(part).doc(sender).set(member));
+      await assertFails(row.collection(part).doc(friend).get());
+      await assertFails(row.collection(part).get());
+    }
+    for (const part of ["views", "engagements", "dismissals"]) {
+      await assertFails(row.collection(part).doc(friend).get());
+      await assertFails(row.collection(part).get());
+    }
+  }
 });
 
 async function run(): Promise<void> {

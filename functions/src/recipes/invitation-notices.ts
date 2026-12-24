@@ -11,7 +11,7 @@ import { InboxRow } from "../notifications/recipient-inbox";
 import { hashUid } from "../shared/hash-uid";
 import { NotificationLocale, readRecipientLocale } from "../shared/notification-locale";
 import { buildNotificationPayload } from "../shared/notification-payload";
-import { sendPushToUserRespectingPreferences } from "../shared/preference-aware-push";
+import { NotificationCategory, sendPushToUserRespectingPreferences } from "../shared/preference-aware-push";
 import { shownName } from "./recipe-invitation-store";
 
 export type InvitationNoticeKind =
@@ -23,6 +23,8 @@ export type InvitationNoticeKind =
   | "ended"
   /** It ended and there is nothing to keep. */
   | "gone"
+  /** Someone sent them a copy of a recipe. */
+  | "copied"
   /** To the owner: an invited person suggests a change. */
   | "suggested"
   /** To the owner: they put a newer version in its place. */
@@ -37,11 +39,16 @@ const TYPE_OF: Record<InvitationNoticeKind, string> = {
   withdrawn: "recipe_invitation_ended",
   ended: "recipe_invitation_ended",
   gone: "recipe_invitation_ended",
+  copied: "recipe_shared",
   suggested: "recipe_suggestion",
   suggestion_replaced: "recipe_suggestion",
   suggestion_used: "recipe_suggestion_decided",
   suggestion_dismissed: "recipe_suggestion_decided",
 };
+
+/** The switch in the recipient's settings that a type is sorted under. */
+const categoryOf = (kind: InvitationNoticeKind): "recipes" | "collaboration" =>
+  kind === "copied" ? "recipes" : "collaboration";
 
 interface Words {
   title: string;
@@ -86,6 +93,10 @@ const TEXTS: Record<
       title: "Receptet finns inte längre",
       body: `${recipe} går inte längre att öppna.`,
     }),
+    copied: (name, recipe) => ({
+      title: `${name} har delat ett recept med dig`,
+      body: recipe,
+    }),
     suggested: (name, recipe) => ({ title: `${name} föreslår en ändring`, body: recipe }),
     suggestion_replaced: (name, recipe) => ({ title: `${name} har uppdaterat sitt förslag`, body: recipe }),
     suggestion_used: (name, recipe) => ({ title: `${name} har använt ditt förslag`, body: recipe }),
@@ -107,6 +118,10 @@ const TEXTS: Record<
     gone: (_name, recipe) => ({
       title: "The recipe is gone",
       body: `${recipe} can no longer be opened.`,
+    }),
+    copied: (name, recipe) => ({
+      title: `${name} has shared a recipe with you`,
+      body: recipe,
     }),
     suggested: (name, recipe) => ({ title: `${name} suggests a change`, body: recipe }),
     suggestion_replaced: (name, recipe) => ({ title: `${name} has updated their suggestion`, body: recipe }),
@@ -136,7 +151,7 @@ export interface NoticeInput {
   senderId: string | null;
   senderName: string;
   recipeTitle: string;
-  /** The recipe to open, or "" when there is none. */
+  /** The recipe to open, or the share for "copied"; "" when there is none. */
   targetId: string;
   locale: NotificationLocale;
   /** Makes the row id: the same event told twice is one row. */
@@ -153,7 +168,7 @@ export function buildInvitationNotice(input: NoticeInput): InboxRow {
     id: `ri_${id}`,
     userId: input.userId,
     senderId: input.senderId,
-    category: "collaboration",
+    category: categoryOf(input.kind),
     title: words.title,
     body: words.body,
     route: input.targetId === "" ? "/home" : "/recipe",
@@ -179,7 +194,7 @@ export const pushInvitationNotice: NoticePush = async (row) => {
     await sendPushToUserRespectingPreferences(
       row.userId,
       { title: row.title, body: row.body },
-      "collaboration",
+      row.category as NotificationCategory,
       buildNotificationPayload({
         route: row.route,
         targetId: row.targetId,

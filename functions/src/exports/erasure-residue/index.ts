@@ -58,6 +58,8 @@ export const SECTIONS: readonly SectionDef[] = [
 export const KNOWN_GAPS: readonly string[] = [
   "shares_sent_content_copies: the listData and menuSnapshot copies embedded in a " +
     "share you sent are not exported",
+  "recipe_copies_sent_recipients: who received a copy of a recipe you sent is " +
+    "not shown, as in the app, which only gives the number",
   "realtime_menu_content: the content of a realtime menu you own is not " +
     "exported, only its own fields",
   "system_messages_about_you: system messages naming you in a conversation " +

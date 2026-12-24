@@ -378,9 +378,21 @@ class NotificationService extends BaseService {
     );
   }
 
+  /// The server names the account a push was sent to. One without a name, from
+  /// before it did, is taken as the signed-in user's.
+  bool _isForAnotherAccount(RemoteMessage message) {
+    final recipient = message.data['recipientUid'];
+    if (recipient == null || recipient == _authRepository.currentUserId) {
+      return false;
+    }
+    AppLogger.info('🔔 Push for another account ignored');
+    return true;
+  }
+
   /// Handle foreground message
   void _handleForegroundMessage(RemoteMessage message) {
     try {
+      if (_isForAnotherAccount(message)) return;
       AppLogger.info(
         '🔔 Coordinator: Handling foreground message: ${message.notification?.title}',
       );
@@ -427,6 +439,7 @@ class NotificationService extends BaseService {
   /// Handle message opened app
   void _handleMessageOpened(RemoteMessage message) {
     try {
+      if (_isForAnotherAccount(message)) return;
       AppLogger.info(
         '🔔 Coordinator: Handling message opened app: ${message.notification?.title}',
       );

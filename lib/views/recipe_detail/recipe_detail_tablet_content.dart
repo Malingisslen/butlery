@@ -35,6 +35,7 @@ class RecipeDetailTabletContent extends StatefulWidget {
 
   /// A public copy: nothing that reads or writes the owner's social data.
   final bool publicCopy;
+  final bool receivedCopy;
 
   const RecipeDetailTabletContent({
     super.key,
@@ -47,6 +48,7 @@ class RecipeDetailTabletContent extends StatefulWidget {
     this.waitingRow,
     this.cookSnaps,
     this.publicCopy = false,
+    this.receivedCopy = false,
   });
 
   @override
@@ -87,6 +89,7 @@ class _RecipeDetailTabletContentState extends State<RecipeDetailTabletContent> {
             ],
             ...RecipeDetailSharedWidgets.buildBodyBlock(
               context: context,
+              receivedCopy: widget.receivedCopy,
               recipe: recipe,
               viewModel: widget.viewModel,
               actions: _actions,

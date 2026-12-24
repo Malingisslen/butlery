@@ -9228,3 +9228,32 @@ erasure step stay until no ping is stored in production" in the 2026-12-23 entry
 account but not exported" in the 2026-12-22 one. A read-only count of `pings` in production gave 0 (run 51506021149, 2026-12-24 04:06 UTC),
 after the rules that refuse new ones went out at 01:50 UTC. Both functions are in `scripts/retired_functions.txt`. The
 live indexes and the topic `sched-ping-sweeper` are not deleted.
+
+## BUT-2660 — a recipe shared as a copy is frozen (2026-12-24)
+
+"Dela en kopia" says that later changes do not follow. The older path gave the recipient read access to the owner's live
+recipe, so they did. With invitations on (`system/config.recipeInvitationsEnabled` and the app's gate) the app calls
+`shareRecipeCopies` instead; with them off nothing here runs.
+
+- **What the recipient reads.** One `shared_content` row each, with the recipe as it was sent in `recipeCopy`, built as an
+  invited copy is (`buildInvitedCore`: no rating, notes or personal tags). The owner's recipe document is not touched.
+  Saving it makes an ordinary recipe of the recipient's own, with the sender's id for "Från {namn}".
+- **What the sender learns.** Numbers only, one per group. The row names the sender in `copySenderId` and has no
+  `sharedByUserId`, the field that would let them list the rows and compare. Everything that acts on a person's shares
+  (block, erasure and its probe, a changed name, a deleted recipe) reads both fields. "Nobody reached" gives no reason.
+- **Whom a group reaches** is decided as for an invitation: friends, and those who accepted a place in the group. A minor
+  who is not a friend is left out (R-74), and a minor's own share reaches friends only. A stranger in the group gets the
+  copy without the sender's own words.
+- **One notice.** The row's id is made from sender, recipe, recipient, message and content, so a retry or a second tap
+  finds the row and tells nobody again. A changed recipe sent again is a new row. The sender can work the id out, so
+  `firestore.rules` lets no client create a row whose id starts with `rc_`: a refusal would show whom a copy reached.
+- **How long it lies.** Until the sender deletes the recipe, or either account is erased; a copy the recipient takes off
+  their list stays stored without them. An unsaved copy shows the sender's photo files by link.
+- **Art. 15.** The recipient's export leaves out `recipeCopy`, the recipe itself, and says so; the card fields beside it go
+  out (title, description, time, portions, picture link, group id). The sender's lists title, message and time
+  and says nothing of who got it, not even that someone was left out.
+- **Moderation.** The recipient cannot read the recipe, so a report freezes the text of the copy they were sent.
+- **Live collaboration on recipes.** It can no longer be turned on; one that is on keeps its readers until its owner turns
+  it off. Menus and shopping lists are untouched. Accepting "Be om recept" still opens the live recipe, as before.
+
+All of it is a default taken except R-74 and that live sharing of recipes goes; the export half awaits Malin.

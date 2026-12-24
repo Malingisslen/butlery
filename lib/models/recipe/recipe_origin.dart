@@ -36,8 +36,10 @@ class RecipeOrigin {
     );
   }
 
-  /// The origin of a new copy of [userId]'s recipe.
-  static RecipeOrigin? copyFrom(String? userId) => _orNull(null, userId);
+  /// The origin of a new copy of [userId]'s recipe. A starter recipe is
+  /// nobody's.
+  static RecipeOrigin? copyFrom(String? userId) =>
+      userId == 'system' ? null : _orNull(null, userId);
 
   /// Reads a stored recipe. A flat map is a menu's dish or a bare core, which
   /// has no origin of its own.

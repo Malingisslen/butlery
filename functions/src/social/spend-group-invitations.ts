@@ -19,7 +19,8 @@ import { DocumentData, Firestore, Timestamp } from "firebase-admin/firestore";
 import { GroupRef, groupDocRef } from "../family/group-household";
 import { Collections } from "../shared/collections";
 import { isValidDocId } from "../shared/valid-doc-id";
-import { PEOPLE_PER_QUERY } from "./recipe-invitation-eligibility";
+
+const ROWS_PER_BATCH = 400;
 
 export interface GroupWrite {
   before: DocumentData | undefined;
@@ -56,27 +57,28 @@ export async function spendGroupInvitations(
   ref: GroupRef,
   write: GroupWrite,
 ): Promise<number> {
-  const gone = await departed(db, ref, write);
+  const gone = new Set<unknown>(await departed(db, ref, write));
+  if (gone.size === 0) return 0;
+  // Whoever sent it: a group handed back would otherwise find the
+  // acceptance of someone who left under the owner in between.
+  // Equality filters only, so the automatic single-field indexes serve it.
+  const accepted = await db
+    .collection(Collections.socialRequests)
+    .where("type", "==", "groupInvitation")
+    .where("groupId", "==", ref.groupId)
+    .where("status", "==", "accepted")
+    .get();
+  const rows = accepted.docs.filter((row) => {
+    const at: unknown = row.get("respondedAt");
+    return gone.has(row.get("toUserId")) &&
+      (!(at instanceof Timestamp) || at.toMillis() <= write.writtenAtMs);
+  });
+  const otherGroups = await sendersWithTheirOwn(db, ref, rows.map((r) => r.get("fromUserId")));
+  const ending = rows.filter((row) => !otherGroups.has(row.get("fromUserId")));
   let spent = 0;
-  for (let i = 0; i < gone.length; i += PEOPLE_PER_QUERY) {
-    // Whoever sent it: a group handed back would otherwise find the
-    // acceptance of someone who left under the owner in between.
-    // Equality filters only, so the automatic single-field indexes serve it.
-    const accepted = await db
-      .collection(Collections.socialRequests)
-      .where("type", "==", "groupInvitation")
-      .where("groupId", "==", ref.groupId)
-      .where("status", "==", "accepted")
-      .where("toUserId", "in", gone.slice(i, i + PEOPLE_PER_QUERY))
-      .get();
-    const rows = accepted.docs.filter((row) => {
-      const at: unknown = row.get("respondedAt");
-      return !(at instanceof Timestamp) || at.toMillis() <= write.writtenAtMs;
-    });
-    const otherGroups = await sendersWithTheirOwn(db, ref, rows.map((r) => r.get("fromUserId")));
+  for (let i = 0; i < ending.length; i += ROWS_PER_BATCH) {
     const batch = db.batch();
-    for (const row of rows) {
-      if (otherGroups.has(row.get("fromUserId"))) continue;
+    for (const row of ending.slice(i, i + ROWS_PER_BATCH)) {
       // Refused if the row changed since it was read; the trigger then retries.
       batch.update(
         row.ref,

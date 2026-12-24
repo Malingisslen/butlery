@@ -13,6 +13,7 @@ import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/notifications/reminder_settings.dart';
+import 'package:butlery/services/notifications/local_notification_payload_parser.dart';
 import 'package:butlery/services/notifications/local_notifications_init.dart';
 import 'package:butlery/services/notifications/reminder_schedule.dart';
 import 'package:butlery/services/notifications/reminder_settings_store.dart';
@@ -191,7 +192,7 @@ class LocalReminderService extends BaseService {
     await _cancelPlanningNotifications();
     if (!settings.planningEnabled) return;
     final planned = await _plannedWeeksFrom(userId);
-    await _schedule(_slotsFor(settings, planned));
+    await _schedule(userId, _slotsFor(settings, planned));
   }
 
   List<PlanningReminderSlot> _slotsFor(
@@ -232,8 +233,8 @@ class LocalReminderService extends BaseService {
     await cancelThaw();
   }
 
-  /// Replaces every queued thaw reminder with [slots].
-  Future<void> scheduleThaw(List<ThawReminderSlot> slots) async {
+  /// Replaces every queued thaw reminder with [slots], for [userId].
+  Future<void> scheduleThaw(String userId, List<ThawReminderSlot> slots) async {
     if (!isSupported) return;
     await ensureReady();
     await cancelThaw();
@@ -259,7 +260,10 @@ class LocalReminderService extends BaseService {
           scheduledDate: slot.fireAt,
           notificationDetails: details,
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          payload: slot.payload,
+          payload: LocalNotificationPayloadParser.forAccount(
+            slot.payload,
+            userId,
+          ),
         );
       } catch (e) {
         AppLogger.warning('LocalReminderService: thaw schedule failed: $e');
@@ -315,7 +319,7 @@ class LocalReminderService extends BaseService {
       }
     }
     await _cancelPlanningNotifications();
-    await _schedule(slots);
+    await _schedule(userId, slots);
   }
 
   /// Drops the reminder of every week the menu service reports as saved with
@@ -342,7 +346,10 @@ class LocalReminderService extends BaseService {
     };
   }
 
-  Future<void> _schedule(List<PlanningReminderSlot> slots) async {
+  Future<void> _schedule(
+    String userId,
+    List<PlanningReminderSlot> slots,
+  ) async {
     if (slots.isEmpty) return;
     final l10n = AppLocale.current;
     final details = NotificationDetails(
@@ -364,7 +371,10 @@ class LocalReminderService extends BaseService {
           // Minutes of drift are fine for a prompt to plan, and an exact
           // alarm would need a permission the user is never asked for.
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          payload: slot.payload,
+          payload: LocalNotificationPayloadParser.forAccount(
+            slot.payload,
+            userId,
+          ),
         );
       } catch (e) {
         AppLogger.warning('LocalReminderService: schedule failed: $e');
