@@ -17,6 +17,7 @@ import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/core/router/photo_part_route.dart';
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/services/import/gap_text_reader.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/photo_import/photo_import_ai_offer_mixin.dart';
@@ -366,5 +367,115 @@ void main() {
 
     expect(find.byType(BatchImportPreview), findsNothing);
     expect(find.text(sv.missingPartPhotoWhich('Vaniljkräm')), findsOneWidget);
+  });
+
+  // BUT-2484 del 4: the same screen reading one gap of an import under review.
+  group('a gap photo', () {
+    PhotoGapOutcome? read;
+    setUp(() => read = null);
+
+    Future<void> openForGap(WidgetTester tester, _PartFakeViewModel vm) async {
+      TestServiceLocator.registerMock<PhotoImportViewModel>(vm);
+      tester.view.physicalSize = const Size(900, 4000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('sv'),
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                read = await PhotoPartHandback.openForGap(
+                  context,
+                  ImportGap.steps,
+                );
+                answered = true;
+              },
+              child: const Text('open'),
+            ),
+          ),
+          onGenerateRoute: (settings) => MaterialPageRoute<Object?>(
+            settings: settings,
+            builder: (_) => PhotoImportView(
+              gap: (settings.arguments as PhotoGapRouteArgs).gap,
+              continuesImport: true,
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> tap(WidgetTester tester, Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is titled with the gap, starts the camera, saves no draft and '
+        'hands the reading back', (tester) async {
+      final recipe = _recipe('Laxpudding');
+      final vm = _PartFakeViewModel(recipes: [recipe]);
+      await openForGap(tester, vm);
+
+      expect(find.text(sv.a11yImportGapPhoto('stegen')), findsOneWidget);
+      expect(find.text(sv.importGapPhotoExplain('stegen')), findsOneWidget);
+      expect(find.text(sv.importPhotoHeirloomHint), findsNothing);
+      expect(vm.cameraPicks, 1);
+      expect(vm.draftSwitchedOff, 1);
+
+      await tap(tester, find.text(sv.importGapPhotoUse));
+
+      expect((read! as PhotoGapRead).recipe, same(recipe));
+      expect((read! as PhotoGapRead).text, vm.ocrText);
+      expect(find.byType(PhotoImportView), findsNothing);
+    });
+
+    testWidgets('going back gives no answer', (tester) async {
+      await openForGap(tester, _PartFakeViewModel());
+
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await tester.pumpAndSettle();
+
+      expect(answered, isTrue);
+      expect(read, isNull);
+    });
+
+    testWidgets('"continue without reading" hands back write-it-in', (
+      tester,
+    ) async {
+      await openForGap(tester, _PartFakeViewModel(imageStaged: true));
+
+      await tap(tester, find.text(sv.importContinueWithoutOcr));
+
+      expect(read, isA<PhotoGapWriteIn>());
+    });
+
+    testWidgets('two recipes ask which one; cancelling stays on the photo and '
+        'choosing hands that one back', (tester) async {
+      final second = _recipe('Våfflor');
+      await openForGap(
+        tester,
+        _PartFakeViewModel(recipes: [_recipe('Kladdkaka'), second]),
+      );
+      expect(find.text(sv.importMultipleRecipesFound(2)), findsNothing);
+
+      await tap(tester, find.text(sv.importGapPhotoUse));
+      expect(find.text(sv.importGapPhotoWhich('stegen')), findsOneWidget);
+      await tap(
+        tester,
+        find.byKey(const ValueKey('photo_part_choice_cancel')),
+      );
+      expect(answered, isFalse);
+      expect(find.byType(PhotoImportView), findsOneWidget);
+
+      await tap(tester, find.text(sv.importGapPhotoUse));
+      await tap(tester, find.byKey(const ValueKey('photo_part_choice_1')));
+      expect((read! as PhotoGapRead).recipe, same(second));
+    });
   });
 }

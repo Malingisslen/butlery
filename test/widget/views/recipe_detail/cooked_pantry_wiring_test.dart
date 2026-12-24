@@ -260,6 +260,7 @@ void main() {
           rating: any(named: 'rating'),
           note: any(named: 'note'),
           snapId: any(named: 'snapId'),
+          ownRecipeId: any(named: 'ownRecipeId'),
         ),
       ).thenAnswer((_) async => true);
 
@@ -269,7 +270,11 @@ void main() {
       // none were tapped, so only the note is saved.
       expect(starsShown, isTrue);
       verify(
-        () => cooking.saveCookDetails(rating: null, note: 'mer lime'),
+        () => cooking.saveCookDetails(
+          rating: null,
+          note: 'mer lime',
+          ownRecipeId: any(named: 'ownRecipeId'),
+        ),
       ).called(1);
     });
 
@@ -282,6 +287,7 @@ void main() {
           rating: any(named: 'rating'),
           note: any(named: 'note'),
           snapId: any(named: 'snapId'),
+          ownRecipeId: any(named: 'ownRecipeId'),
         ),
       );
     });
@@ -304,6 +310,7 @@ void main() {
           rating: any(named: 'rating'),
           note: any(named: 'note'),
           snapId: any(named: 'snapId'),
+          ownRecipeId: any(named: 'ownRecipeId'),
         ),
       ).thenAnswer((_) async => false);
 

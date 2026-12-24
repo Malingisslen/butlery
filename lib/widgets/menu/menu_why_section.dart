@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/services/menu/menu_pick_reasons.dart';
+import 'package:butlery/services/menu/wish_tally.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/chips/butlery_filter_chip.dart';
@@ -17,6 +18,8 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 String menuPickReasonLabel(BuildContext context, MenuPickReason reason) {
   final l10n = context.l10n;
   return switch (reason) {
+    MenuPickReason.safeCard => l10n.menuWhyReasonSafeCard,
+    MenuPickReason.brandNew => l10n.menuWhyReasonBrandNew,
     MenuPickReason.notRecent => l10n.menuWhyReasonNotRecent,
     MenuPickReason.seasonal => l10n.menuWhyReasonSeasonal,
     MenuPickReason.familyFavourite => l10n.menuWhyReasonFamilyFavourite,
@@ -101,6 +104,29 @@ class MenuUnmetWishNote extends StatelessWidget {
   const MenuUnmetWishNote({super.key});
 
   @override
+  Widget build(BuildContext context) =>
+      _MenuNote(context.l10n.menuUnmetWishNotice);
+}
+
+/// How many of the dishes are what the wish asked for, when not all are.
+class MenuWishTallyNote extends StatelessWidget {
+  const MenuWishTallyNote({super.key, required this.tally});
+
+  final WishTally tally;
+
+  @override
+  Widget build(BuildContext context) => _MenuNote(
+    '${context.l10n.menuTallySafeCards(tally.met, tally.of)} '
+    '${context.l10n.menuTallySafeCardsHint}',
+  );
+}
+
+class _MenuNote extends StatelessWidget {
+  const _MenuNote(this.text);
+
+  final String text;
+
+  @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Container(
@@ -120,7 +146,7 @@ class MenuUnmetWishNote extends StatelessWidget {
           const SizedBox(width: AppDimensions.space12),
           Expanded(
             child: Text(
-              context.l10n.menuUnmetWishNotice,
+              text,
               style: AppTextStyles.bodySmall.copyWith(color: cs.onSurface),
             ),
           ),

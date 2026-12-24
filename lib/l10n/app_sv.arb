@@ -2617,6 +2617,9 @@
   "consentRenewalDescription": "Vi har gjort ändringar i hur vi behandlar dina uppgifter. Granska och bekräfta dina samtycken för att fortsätta.",
   "consentRenewalReview": "Granska samtycken",
   "consentRenewalLater": "Senare",
+  "termsRenewalBody": "Läs igenom de nya villkoren innan du godkänner.",
+  "termsRenewalRead": "Läs användarvillkoren",
+  "termsRenewalSaveFailed": "Godkännandet kunde inte sparas. Försök igen.",
   "dataExportTitle": "Exportera mina data",
   "dataExportGdprDescription": "Du har rätt att få ut dina uppgifter i ett format som går att läsa och flytta. Filen är JSON.",
   "dataExportExporting": "Exporterar dina data …",
@@ -13731,10 +13734,6 @@
     }
   },
   "shoppingAddToListHeading": "Lägg i lista",
-  "recipeImportNoIngredientsNotice": "Vi hittade inga ingredienser. Lägg till dem själv nedan.",
-  "@recipeImportNoIngredientsNotice": {
-    "description": "BUT-2285: inline notice in the recipe form when an import produced no ingredient lines; hidden once an ingredient exists."
-  },
   "trashTitle": "Papperskorgen",
   "@trashTitle": {
     "description": "BUT-907: trash view. Top bar title of the trash view."
@@ -19088,9 +19087,25 @@
     "description": "Button under the calendar week that saves the week as a template"
   },
   "menuQuickFastTitle": "Snabb vecka",
+  "menuQuickSafeTitle": "Säkra kort",
   "menuQuickPantryTitle": "Använd det jag har hemma",
   "a11yMenuWhyToggle": "Visa varför rätten föreslogs",
   "menuWhyAction": "Varför?",
+  "menuWhyReasonSafeCard": "Säkert kort",
+  "menuWhyReasonBrandNew": "Ny, inte lagad förut",
+  "menuTallySafeCards": "{of, plural, =1{Rätten är inget säkert kort än.} other{{met} av {of} är säkra kort.}}",
+  "@menuTallySafeCards": {
+    "description": "BUT-2537: how many of the suggested dishes are safe cards, when the wish asked for more.",
+    "placeholders": {
+      "met": {
+        "type": "int"
+      },
+      "of": {
+        "type": "int"
+      }
+    }
+  },
+  "menuTallySafeCardsHint": "Fler rätter blir säkra kort när ni har lagat dem.",
   "menuWhyReasonNotRecent": "Inte på menyn de senaste två veckorna",
   "menuWhyReasonSeasonal": "Passar säsongen",
   "menuWhyReasonFamilyFavourite": "Högt betyg i hushållet",
@@ -22024,10 +22039,206 @@
   "@importWaitingOffline": {"description": "Subtitle of a waiting link while offline"},
   "importWaitingReady": "Redo att hämtas",
   "@importWaitingReady": {"description": "Subtitle of a waiting link while online"},
+  "importWaitingQueued": "Länken väntar på sin tur.",
+  "@importWaitingQueued": {"description": "Snackbar when a second shared link is queued behind a running import"},
   "importWaitingSaved": "Inget nät. Länken är sparad.",
   "@importWaitingSaved": {"description": "Snackbar when a link is saved for later"},
   "importWaitingRemove": "Ta bort länken från {site}",
   "@importWaitingRemove": {"description": "Screen reader label of the button that removes a waiting link", "placeholders": {"site": {"type": "String"}}},
   "importWaitingFull": "Listan Väntar är full. Ta bort en länk först.",
-  "@importWaitingFull": {"description": "Error when the saved links list is full"}
+  "@importWaitingFull": {"description": "Error when the saved links list is full"},
+  "importContinueInApp": "Fortsätt i appen",
+  "@importContinueInApp": {
+    "description": "Button under a running link import in the import box; closes the box without cancelling (BUT-2484)"
+  },
+  "backgroundImportFetching": "Hämtar receptet",
+  "@backgroundImportFetching": {
+    "description": "Row above the tabs while a recipe import runs outside the import box (BUT-2484)"
+  },
+  "backgroundImportReady": "Receptet är klart att granska",
+  "@backgroundImportReady": {
+    "description": "Row above the tabs while a recipe import runs outside the import box (BUT-2484)"
+  },
+  "backgroundImportReview": "Granska",
+  "@backgroundImportReview": {
+    "description": "Row above the tabs while a recipe import runs outside the import box (BUT-2484)"
+  },
+  "backgroundImportNeedsYou": "Receptet behöver dig",
+  "@backgroundImportNeedsYou": {
+    "description": "Row above the tabs while a recipe import runs outside the import box (BUT-2484)"
+  },
+  "backgroundImportFailed": "Receptet gick inte att hämta",
+  "@backgroundImportFailed": {
+    "description": "Row above the tabs while a recipe import runs outside the import box (BUT-2484)"
+  },
+  "backgroundImportOpen": "Visa",
+  "@backgroundImportOpen": {
+    "description": "Row above the tabs while a recipe import runs outside the import box (BUT-2484)"
+  },
+  "importGapTitleHeading": "Titeln saknas",
+  "@importGapTitleHeading": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapIngredientsHeading": "Ingredienserna saknas",
+  "@importGapIngredientsHeading": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapStepsHeading": "Stegen saknas",
+  "@importGapStepsHeading": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapPortionsHeading": "Portioner saknas",
+  "@importGapPortionsHeading": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapTitleBody": "Vi hittade ingen titel.",
+  "@importGapTitleBody": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapIngredientsBody": "Vi hittade inga ingredienser.",
+  "@importGapIngredientsBody": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapIngredientsBodyWithSteps": "Vi hittade stegen men inga ingredienser.",
+  "@importGapIngredientsBodyWithSteps": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapStepsBody": "Vi hittade inga steg.",
+  "@importGapStepsBody": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapStepsBodyText": "Vi hittade ingredienserna men inga steg.",
+  "@importGapStepsBodyText": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapStepsBodyPage": "Vi hittade ingredienserna men inga steg på sidan.",
+  "@importGapStepsBodyPage": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapPortionsBody": "Vi hittade inget antal portioner, och vi gissar inte.",
+  "@importGapPortionsBody": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapPhoto": "Fota",
+  "@importGapPhoto": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapPartTitle": "titeln",
+  "@importGapPartTitle": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapPartIngredients": "ingredienserna",
+  "@importGapPartIngredients": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapPartSteps": "stegen",
+  "@importGapPartSteps": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapPartPortions": "portionerna",
+  "@importGapPartPortions": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "a11yImportGapPhoto": "Fota {part}",
+  "@a11yImportGapPhoto": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yImportGapPaste": "Klistra in {part}",
+  "@a11yImportGapPaste": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yImportGapWrite": "Skriv {part} själv",
+  "@a11yImportGapWrite": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      }
+    }
+  },
+  "importGapPasteSheetTitle": "Klistra in {part}",
+  "@importGapPasteSheetTitle": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      }
+    }
+  },
+  "importGapPortionsSheetTitle": "Hur många portioner?",
+  "@importGapPortionsSheetTitle": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapAdd": "Lägg till",
+  "@importGapAdd": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapNotFoundTitle": "Vi hittade ingen titel i texten.",
+  "@importGapNotFoundTitle": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapNotFoundIngredients": "Vi hittade inga ingredienser i texten.",
+  "@importGapNotFoundIngredients": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapNotFoundSteps": "Vi hittade inga steg i texten.",
+  "@importGapNotFoundSteps": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapNotFoundPortions": "Skriv ett antal mellan 1 och 100.",
+  "@importGapNotFoundPortions": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapTitleAdded": "Titeln är tillagd",
+  "@importGapTitleAdded": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapIngredientsAdded": "Ingredienserna är tillagda",
+  "@importGapIngredientsAdded": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapStepsAdded": "Stegen är tillagda",
+  "@importGapStepsAdded": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapPortionsAdded": "Portionerna är tillagda",
+  "@importGapPortionsAdded": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapAddedPartly": "Allt fick inte plats i receptet.",
+  "@importGapAddedPartly": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapPhotoExplain": "Bilden läses, och bara {part} läggs till i receptet.",
+  "@importGapPhotoExplain": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      }
+    }
+  },
+  "importGapPhotoUse": "Lägg till i receptet",
+  "@importGapPhotoUse": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapPhotoWhich": "Vilket recept ska {part} hämtas från?",
+  "@importGapPhotoWhich": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      }
+    }
+  }
 }

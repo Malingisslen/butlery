@@ -577,6 +577,27 @@ test("recipes: a cook and its undo pass on a recipe with the largest tagResult",
   await assertSucceeds(undoBatch(OWNER_UID, r, e));
 });
 
+// `FirebaseCookEventRepository.updateCookEventDetails`: the stars on the event
+// and on the owner's recipe in one batch.
+test("recipes: the stars given after a cook are stored on the event and the recipe together", async () => {
+  const r = `r-stars-${RUN}`;
+  const e = `evstars${RUN}`;
+  const { tagResult } = fullRecipe(householdBlock()).core as Record<string, unknown>;
+  await seedCookedRecipe(r, e, { core: { tagResult } });
+  const stars = (actorUid: string): Promise<void> => {
+    const db = env.authenticatedContext(actorUid).firestore();
+    const batch = db.batch();
+    batch.update(db.doc(`recipe_cook_events/${actorUid}/events/${e}`), { rating: 2, note: "mer lime" });
+    batch.update(db.doc(`users/${OWNER_UID}/recipes/${r}`), { "core.ownLatestStars": 2 });
+    return batch.commit();
+  };
+  await assertSucceeds(stars(OWNER_UID));
+  await env.withSecurityRulesDisabled((admin) =>
+    admin.firestore().doc(`recipe_cook_events/${OTHER_UID}/events/${e}`)
+      .set({ recipeId: r, cookedAt: UNDO_COOKED_AT }));
+  await assertFails(stars(OTHER_UID));
+});
+
 test("recipes: undo may remove lastCookedAt", async () => {
   const r = `r-undo-del-${RUN}`;
   const e = `evdel${RUN}`;

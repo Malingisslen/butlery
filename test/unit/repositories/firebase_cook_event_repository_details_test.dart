@@ -104,6 +104,43 @@ void main() {
       expect(last >= 0xD800 && last <= 0xDBFF, isFalse);
     });
 
+    test(
+      'with the own recipe named, the stars also go on the recipe',
+      () async {
+        final recipe = fs.doc('users/$_uid/recipes/r1');
+        await recipe.set({
+          'core': {'title': 'Gryta', 'ownLatestStars': 5},
+        });
+
+        await repo.updateCookEventDetails('e1', note: 'hej', ownRecipeId: 'r1');
+        expect((await recipe.get()).data()!['core']['ownLatestStars'], 5);
+
+        final ok = await repo.updateCookEventDetails(
+          'e1',
+          rating: 2,
+          ownRecipeId: 'r1',
+        );
+
+        expect(ok, isTrue);
+        expect((await read('e1'))!['rating'], 2);
+        expect((await recipe.get()).data()!['core'], {
+          'title': 'Gryta',
+          'ownLatestStars': 2,
+        });
+      },
+    );
+
+    test('a recipe that is gone does not cost the event its stars', () async {
+      final ok = await repo.updateCookEventDetails(
+        'e1',
+        rating: 2,
+        ownRecipeId: 'gone',
+      );
+
+      expect(ok, isTrue);
+      expect((await read('e1'))!['rating'], 2);
+    });
+
     test('a blank note leaves an earlier note untouched', () async {
       await repo.updateCookEventDetails('e1', note: 'först');
 

@@ -21,8 +21,12 @@ python3 -m http.server 8000 -d build/web
 `--profile` is required: local mode refuses to start in a release build.
 `.github/workflows/design-system.yml` shows how CI installs Playwright with Chromium.
 Run as written 2026-12-24 with `firebase-tools` 15.13.0; the newest release wanted Java 25.
-Sign in with "Prova utan konto". That day "Hoppa över" in the introduction answered with an
-error though the choice was saved; reloading the page went on into the app.
+Sign in with "Prova utan konto".
+
+To try two accounts: a sign-up needs `signup_allowlist/{email}` with a future `expireAt` in the
+Firestore emulator, and `emailVerified: true` set through the auth emulator. The emulator sends
+every Firestore trigger `authType: unknown`, so a function that asks who wrote
+(`onHouseholdWeekWritten`) does nothing there; call its handler with the person's uid instead.
 
 ## Web against staging
 

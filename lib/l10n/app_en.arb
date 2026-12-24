@@ -2611,6 +2611,9 @@
   "consentRenewalDescription": "We've made changes to how we process your data. Please review and confirm your consents to continue.",
   "consentRenewalReview": "Review consents",
   "consentRenewalLater": "Later",
+  "termsRenewalBody": "Read the new terms before you agree.",
+  "termsRenewalRead": "Read the terms",
+  "termsRenewalSaveFailed": "Your answer could not be saved. Try again.",
   "dataExportTitle": "Export my data",
   "dataExportGdprDescription": "You have the right to get your data in a format that can be read and moved. The file is JSON.",
   "dataExportExporting": "Exporting your data …",
@@ -13338,10 +13341,6 @@
     }
   },
   "shoppingAddToListHeading": "Add to list",
-  "recipeImportNoIngredientsNotice": "We found no ingredients. Add them yourself below.",
-  "@recipeImportNoIngredientsNotice": {
-    "description": "BUT-2285: inline notice in the recipe form when an import produced no ingredient lines; hidden once an ingredient exists."
-  },
   "trashTitle": "Trash",
   "trashLoading": "Loading the trash …",
   "trashLoadFailed": "The trash could not be loaded.",
@@ -19074,9 +19073,25 @@
     "description": "Button under the calendar week that saves the week as a template"
   },
   "menuQuickFastTitle": "Quick week",
+  "menuQuickSafeTitle": "Safe cards",
   "menuQuickPantryTitle": "Use what I have at home",
   "a11yMenuWhyToggle": "Show why the dish was suggested",
   "menuWhyAction": "Why?",
+  "menuWhyReasonSafeCard": "Safe card",
+  "menuWhyReasonBrandNew": "New, not cooked before",
+  "menuTallySafeCards": "{of, plural, =1{The dish is not a safe card yet.} other{{met} of {of} are safe cards.}}",
+  "@menuTallySafeCards": {
+    "description": "BUT-2537: how many of the suggested dishes are safe cards, when the wish asked for more.",
+    "placeholders": {
+      "met": {
+        "type": "int"
+      },
+      "of": {
+        "type": "int"
+      }
+    }
+  },
+  "menuTallySafeCardsHint": "More dishes become safe cards once you have cooked them.",
   "menuWhyReasonNotRecent": "Not on the menu in the last two weeks",
   "menuWhyReasonSeasonal": "Fits the season",
   "menuWhyReasonFamilyFavourite": "Rated highly by the family",
@@ -22012,10 +22027,206 @@
   "@importWaitingOffline": {"description": "Subtitle of a waiting link while offline"},
   "importWaitingReady": "Ready to fetch",
   "@importWaitingReady": {"description": "Subtitle of a waiting link while online"},
+  "importWaitingQueued": "The link is waiting its turn.",
+  "@importWaitingQueued": {"description": "Snackbar when a second shared link is queued behind a running import"},
   "importWaitingSaved": "No network. The link is saved.",
   "@importWaitingSaved": {"description": "Snackbar when a link is saved for later"},
   "importWaitingRemove": "Remove the link from {site}",
   "@importWaitingRemove": {"description": "Screen reader label of the button that removes a waiting link", "placeholders": {"site": {"type": "String"}}},
   "importWaitingFull": "The waiting list is full. Remove a link first.",
-  "@importWaitingFull": {"description": "Error when the saved links list is full"}
+  "@importWaitingFull": {"description": "Error when the saved links list is full"},
+  "importContinueInApp": "Keep using the app",
+  "@importContinueInApp": {
+    "description": "Button under a running link import in the import box; closes the box without cancelling (BUT-2484)"
+  },
+  "backgroundImportFetching": "Fetching the recipe",
+  "@backgroundImportFetching": {
+    "description": "Row above the tabs while a recipe import runs outside the import box (BUT-2484)"
+  },
+  "backgroundImportReady": "The recipe is ready to review",
+  "@backgroundImportReady": {
+    "description": "Row above the tabs while a recipe import runs outside the import box (BUT-2484)"
+  },
+  "backgroundImportReview": "Review",
+  "@backgroundImportReview": {
+    "description": "Row above the tabs while a recipe import runs outside the import box (BUT-2484)"
+  },
+  "backgroundImportNeedsYou": "The recipe needs you",
+  "@backgroundImportNeedsYou": {
+    "description": "Row above the tabs while a recipe import runs outside the import box (BUT-2484)"
+  },
+  "backgroundImportFailed": "The recipe could not be fetched",
+  "@backgroundImportFailed": {
+    "description": "Row above the tabs while a recipe import runs outside the import box (BUT-2484)"
+  },
+  "backgroundImportOpen": "Show",
+  "@backgroundImportOpen": {
+    "description": "Row above the tabs while a recipe import runs outside the import box (BUT-2484)"
+  },
+  "importGapTitleHeading": "Title is missing",
+  "@importGapTitleHeading": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapIngredientsHeading": "Ingredients are missing",
+  "@importGapIngredientsHeading": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapStepsHeading": "Steps are missing",
+  "@importGapStepsHeading": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapPortionsHeading": "Servings are missing",
+  "@importGapPortionsHeading": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapTitleBody": "We found no title.",
+  "@importGapTitleBody": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapIngredientsBody": "We found no ingredients.",
+  "@importGapIngredientsBody": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapIngredientsBodyWithSteps": "We found the steps but no ingredients.",
+  "@importGapIngredientsBodyWithSteps": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapStepsBody": "We found no steps.",
+  "@importGapStepsBody": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapStepsBodyText": "We found the ingredients but no steps.",
+  "@importGapStepsBodyText": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapStepsBodyPage": "We found the ingredients but no steps on the page.",
+  "@importGapStepsBodyPage": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapPortionsBody": "We found no number of servings, and we do not guess.",
+  "@importGapPortionsBody": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapPhoto": "Photo",
+  "@importGapPhoto": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapPartTitle": "the title",
+  "@importGapPartTitle": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapPartIngredients": "the ingredients",
+  "@importGapPartIngredients": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapPartSteps": "the steps",
+  "@importGapPartSteps": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapPartPortions": "the servings",
+  "@importGapPartPortions": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "a11yImportGapPhoto": "Photograph {part}",
+  "@a11yImportGapPhoto": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yImportGapPaste": "Paste {part}",
+  "@a11yImportGapPaste": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yImportGapWrite": "Write {part} yourself",
+  "@a11yImportGapWrite": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      }
+    }
+  },
+  "importGapPasteSheetTitle": "Paste {part}",
+  "@importGapPasteSheetTitle": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      }
+    }
+  },
+  "importGapPortionsSheetTitle": "How many servings?",
+  "@importGapPortionsSheetTitle": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapAdd": "Add",
+  "@importGapAdd": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapNotFoundTitle": "We found no title in the text.",
+  "@importGapNotFoundTitle": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapNotFoundIngredients": "We found no ingredients in the text.",
+  "@importGapNotFoundIngredients": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapNotFoundSteps": "We found no steps in the text.",
+  "@importGapNotFoundSteps": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapNotFoundPortions": "Write a number from 1 to 100.",
+  "@importGapNotFoundPortions": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapTitleAdded": "Title added",
+  "@importGapTitleAdded": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapIngredientsAdded": "Ingredients added",
+  "@importGapIngredientsAdded": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapStepsAdded": "Steps added",
+  "@importGapStepsAdded": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapPortionsAdded": "Servings added",
+  "@importGapPortionsAdded": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapAddedPartly": "Not everything fit in the recipe.",
+  "@importGapAddedPartly": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapPhotoExplain": "The picture is read, and only {part} is added to the recipe.",
+  "@importGapPhotoExplain": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      }
+    }
+  },
+  "importGapPhotoUse": "Add to the recipe",
+  "@importGapPhotoUse": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
+  "importGapPhotoWhich": "Which recipe should {part} come from?",
+  "@importGapPhotoWhich": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.",
+    "placeholders": {
+      "part": {
+        "type": "String"
+      }
+    }
+  }
 }

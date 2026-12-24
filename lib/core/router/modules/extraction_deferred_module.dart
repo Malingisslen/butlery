@@ -65,7 +65,12 @@ class ExtractionDeferredModule implements DeferredModule {
         return photo_import.PhotoImportView(
           initialImagePaths: photoArgs is List<String> ? photoArgs : null,
           part: photoArgs is PhotoPartRouteArgs ? photoArgs : null,
-          continuesImport: photoArgs is PhotoContinuesImportRouteArgs,
+          gap: photoArgs is PhotoGapRouteArgs ? photoArgs.gap : null,
+          // A gap's photo belongs to the import under review, so it is not a
+          // guest's second one.
+          continuesImport:
+              photoArgs is PhotoContinuesImportRouteArgs ||
+              photoArgs is PhotoGapRouteArgs,
           sourceUrl: photoArgs is PhotoContinuesImportRouteArgs
               ? photoArgs.sourceUrl
               : null,

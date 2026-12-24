@@ -76,6 +76,13 @@ abstract class UserRepository extends Repository<UserProfile> {
     required Set<ProfileField> fields,
   });
 
+  /// Gives the own profile the search words of its name when they are missing
+  /// or belong to another name (BUT-2614). This device's copy only decides
+  /// whether to ask; the words are made from the name the server holds, so a
+  /// former name is not published again. Throws without a connection when
+  /// there is something to ask.
+  Future<void> fillOwnNameWordPrefixes(String userId);
+
   /// Sets the profile picture to [url] only if the profile still holds
   /// [expected] (what the user was looking at when they chose the new one),
   /// in one transaction, writing nothing but `avatarUrl`. Needs the server:

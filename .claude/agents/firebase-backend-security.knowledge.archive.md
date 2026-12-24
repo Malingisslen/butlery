@@ -12021,3 +12021,32 @@ ALLOWED at an id holding none. Filed High; proposed `!contentId.matches('^rc_.*'
 array-contains only, with no override on the collection, so no new index. The reader's uid comes from
 `requireCurrentUserId`, never a parameter. The rules test sends the same query, with a held row and
 another person's row seeded. Suites read, not run. No new principle.
+
+## 2026-12-24 — BUT-2680, renewal question for accounts without a consent document (pass)
+
+`needsConsentRenewal` now reads `termsAcceptedAt`/`termsVersion` on `users/{uid}` when
+`users/{uid}/consent/current` is missing. Checked: missing, partial or older acceptance still
+asks; a failed read waits; optional purposes stay off (`hasConsent` false without a document);
+self-access before the read, matching `allow read: if isOwner(userId) || isAdmin()`. Older gap,
+not caused by the change: with a consent document the terms version is never compared, and
+answering the question writes the consent document but not `termsVersion`.
+
+
+## 2026-12-24 - BUT-2677, guest onboarding flag and guest search (gate review, clean)
+
+`verifySignupAge` can create `settings/preferences` before the first profile save, so
+`planNewProfileFields` chose `publicOnly` and a guest's `hasCompletedOnboarding` was never written.
+The fix adds that one field; `saveProfile` merges, so stored allergens stay. `settingsMerged` now
+follows `allSettings`, not "any settings key written", so the allergen floor still applies when the
+settings were not read. `completeOnboardingWithPreferences` leaves `isSearchable` out for an
+anonymous user, as the `public_profiles` create and update limbs refuse it. No new principle: the
+PROVENANCE flag bullet in reads-cache-offline covers it.
+
+
+## 2026-12-24 - BUT-2681, raised terms ask everyone at start (gate review, one blocking)
+
+`isCurrentTermsVersion` compares with equality. Now that a yes in the start question writes
+`termsVersion`, an app or web tab from before a raise asks a person who already accepted the newer
+terms, and their yes overwrites the newer version and its time with the older one. An acceptance
+record needs an ordered comparison (`compareConsentVersions` exists), and it must ship before the
+first raise, since installed apps cannot be changed afterwards.

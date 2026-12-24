@@ -1,4 +1,4 @@
-// BUT-2285: an import that found no ingredients explains the empty list.
+// BUT-2285, BUT-2484: an import that found no ingredients marks the gap.
 // The same harness pins that both recipe editors name what is missing when
 // Spara is tapped on an unfinished recipe.
 
@@ -34,7 +34,7 @@ import '../../test_support/base_unit_test.dart';
 import '../../infrastructure/helpers/image_upload_service_from_get_it.dart';
 
 void main() {
-  group('BUT-2285 no-ingredients notice', () {
+  group('BUT-2285 no-ingredients gap', () {
     setUpAll(() async {
       await BaseUnitTest.setupUnit();
       production.ServiceLocator.initialize(DIContainer());
@@ -113,9 +113,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    final notice = find.text(
-      'Vi hittade inga ingredienser. Lägg till dem själv nedan.',
-    );
+    final notice = find.byKey(const ValueKey('importGap.ingredients'));
 
     testWidgets('is shown when the import found no ingredients', (
       tester,
@@ -133,6 +131,10 @@ void main() {
 
     testWidgets('disappears once an ingredient exists', (tester) async {
       await pump(tester, importedWithoutIngredients: true);
+      await tester.tap(
+        find.byKey(const ValueKey('importGap.ingredients.write')),
+      );
+      await tester.pumpAndSettle();
       await tester.enterText(
         find.widgetWithText(TextFormField, 'Ingrediens 1'),
         '6 dl mjölk',

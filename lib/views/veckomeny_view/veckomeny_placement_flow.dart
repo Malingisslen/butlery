@@ -5,7 +5,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_notices.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_rewind_flow.dart';
-import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:provider/provider.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -14,12 +13,14 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/menu/usual_week_days.dart';
+import 'package:butlery/services/menu/wish_tally.dart';
 import 'package:butlery/views/recurring_day_rules/recurring_day_rules_view.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/widgets/menu/allergy_doubt_dialog.dart';
 import 'package:butlery/widgets/menu/calendar/week_wish_of.dart';
+import 'package:butlery/widgets/menu/placement_receipt_text.dart';
 import 'package:butlery/widgets/menu/planning_reminder_offer_sheet.dart';
 import 'package:butlery/widgets/menu/veckomeny_selection_widgets.dart';
 
@@ -248,6 +249,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
           placed,
           base: base,
           partial: menuVm.partialOutcome,
+          tally: menuVm.wishTally,
         );
       } else {
         showWeekReceipt(
@@ -255,6 +257,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
           placed: placed,
           base: base,
           partial: menuVm.partialOutcome,
+          tally: menuVm.wishTally,
         );
       }
       if (unmatchedNotice != null) _showUnmatchedNotice(unmatchedNotice);
@@ -391,6 +394,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
     int placed, {
     WeeklyMenuPlan? base,
     MenuPartialOutcome? partial,
+    WishTally? tally,
   }) {
     final calendarVm = context.read<WeeklyMenuPlanViewModel>();
     final boxes = calendarVm.lastStockLunchCount;
@@ -399,16 +403,13 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
     // The receipt clears the snackbars, so the unreadable line queues
     // behind it instead of going first.
     if (placed > 0 || boxes > 0) {
-      final message = boxes == 0
-          ? (partial == null
-                ? l10n.menuAutoPlacedToast(placed)
-                : partialPlacedText(partial))
-          : placed == 0
-          ? l10n.menuAutoPlacedBoxesOnlyToast(boxes)
-          : withWhyFew(
-              l10n.menuAutoPlacedWithBoxesToast(placed, boxes),
-              partial,
-            );
+      final message = autoPlacedText(
+        l10n,
+        placed: placed,
+        boxes: boxes,
+        partial: partial,
+        tally: tally,
+      );
       if (base == null || plan == null) {
         SnackBarUtils.showInfo(context, message);
       } else {
@@ -485,16 +486,5 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
       if (!mounted) return null;
     }
     return null;
-  }
-
-  Future<bool> confirmOverwrite() async {
-    final result = await showButleryDialog<bool>(
-      context: context,
-      builder: (context) => ButleryDialog.confirm(
-        title: context.l10n.weeklyMenuOverwriteConfirm,
-        primaryLabel: context.l10n.commonContinue,
-      ),
-    );
-    return result ?? false;
   }
 }

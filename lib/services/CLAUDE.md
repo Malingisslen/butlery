@@ -14,6 +14,7 @@ These services intentionally don't extend `BaseService` because they're pure-com
 
 - `lib/services/feature_flags/feature_flag_service.dart`
 - `lib/services/theme_service.dart` (only ChangeNotifier — needs UI rebuild signal)
+- `lib/services/import/pending_import_store.dart` (device-local SharedPreferences store for the import under way, per account; no Firebase, never throws)
 - `lib/services/import/waiting_links_store.dart` (device-local SharedPreferences store for the links waiting to be imported, per account; no Firebase, never throws)
 - `lib/services/performance/firebase_performance_service.dart`
 - `lib/services/parsing/line_classifier/onnx_line_classifier_service.dart`
@@ -22,6 +23,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/tagging/match_certainty.dart` and `lib/services/tagging/certified_lookup.dart`
   (pure functions — whether a registry match accounts for all a recipe line names, and what a
   lookup result then says; no async, no Firebase)
+- `lib/services/tagging/foods_beside.dart`, `own_parts.dart`, `words_beside.dart` and `describing_words.dart` (pure
+  functions and word lists — which foods a row names beside the one it is read as; no async, no Firebase)
 - `lib/services/tagging/free_of_claim.dart`, `lib/services/tagging/merged_row.dart` and
   `lib/services/tagging/rival_name.dart` (pure functions — what of the match a line says it is
   free of, which ingredients a run-together row holds, and whether the row names another
@@ -56,6 +59,10 @@ These services intentionally don't extend `BaseService` because they're pure-com
   which open lunch days a suggested week fills with leftovers; no async, no Firebase)
 - `lib/services/menu/lunchbox_days_store.dart` (device-local SharedPreferences store for
   the weekdays that need a lunchbox or a middag; no Firebase, never throws)
+- `lib/services/menu/dish_familiarity.dart`, `menu_draw.dart` and `wish_tally.dart` beside it, and
+  `parser/novelty_reader.dart` (pure functions — whether a dish is a safe card or brand new, the
+  draw that keeps new dishes to the week's limit, how far a suggestion came toward the wish, and
+  what the wish says of it; no async, no Firebase)
 - `lib/services/menu/week_wish.dart` (pure function — whether a recipe follows what a week
   was asked to be; no async, no Firebase)
 - `lib/services/search/typed_wish.dart`, `refusal_reader.dart`, `refusal_words.dart`, `wish_text.dart`, `denied_food.dart`,
@@ -99,6 +106,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
   later"; same reason as `password_reset_service.dart`)
 - `lib/services/menu/cook_quick_pool.dart` (pure function — narrows a household dish's swap
   suggestions to quick recipes when a child cooks; no async, no Firebase)
+- `lib/services/import/gap_text_reader.dart` (pure functions — what an import left out of a
+  recipe and what a pasted text gives for that one gap; no async, no Firebase)
 - `lib/services/import/page_reference_cleaner.dart` (pure function — takes cookbook page
   references such as "se sidan 87" out of an imported recipe's rows and steps; no async,
   no Firebase)

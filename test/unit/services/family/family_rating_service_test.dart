@@ -555,6 +555,7 @@ void main() {
         final core = await readRecipeCore();
         expect(core?['familyAverage'], isNull);
         expect(core?['familyRatingCount'], isNull);
+        expect(core?['familyLowest'], isNull);
       },
     );
   });
@@ -587,6 +588,7 @@ void main() {
         final core = await readRecipeCore();
         expect(core?['familyAverage'], 3.0); // (5 + 1) / 2, NOT type-weighted
         expect(core?['familyRatingCount'], 2);
+        expect(core?['familyLowest'], 1);
       },
     );
 

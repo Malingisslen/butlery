@@ -16,6 +16,7 @@ import 'package:uuid/uuid.dart';
 
 import 'package:butlery/app/auth/auth_wrapper.dart';
 import 'package:butlery/app/local_reminder_bootstrap.dart';
+import 'package:butlery/app/startup_renewals.dart';
 import 'package:butlery/core/bootstrap/application_bootstrap.dart';
 import 'package:butlery/core/bootstrap/firebase_env.dart';
 import 'package:butlery/core/bootstrap/handlers/deep_link_handler.dart';
@@ -39,8 +40,9 @@ import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_social_request_repository.dart';
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
+import 'package:butlery/repositories/interfaces/user_repository.dart';
 import 'package:butlery/services/account/consent_service.dart';
-import 'package:butlery/viewmodels/account/consent_viewmodel.dart';
+import 'package:butlery/services/account/terms_acceptance.dart';
 import 'package:butlery/services/analytics/analytics_events.dart';
 import 'package:butlery/services/analytics/user_property_bootstrap.dart';
 import 'package:butlery/services/analytics/winback_attribution_service.dart';
@@ -68,7 +70,6 @@ import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_expansion_chevron.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/import/clipboard_url_banner.dart';
-import 'package:butlery/widgets/consent/consent_renewal_dialog.dart';
 import 'package:butlery/widgets/maintenance_mode_gate.dart';
 import 'package:butlery/widgets/staging_banner.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
@@ -227,47 +228,22 @@ class _ButleryAppState extends State<ButleryApp> with WidgetsBindingObserver {
     _initializeConsentRenewalCheck();
   }
 
-  /// BUT-465: prompt the user to re-consent when the consent version has
-  /// rolled forward. Awaits bootstrap so [ConsentService] is registered;
-  /// schedules the dialog via a post-frame callback so the MaterialApp's
-  /// navigator is ready. Failures are non-fatal — a missing consent
-  /// service or network blip shouldn't block app start.
+  /// Asks about raised terms and renewed consents at start. Awaits bootstrap
+  /// so the services are registered. A failure never blocks the start.
   Future<void> _initializeConsentRenewalCheck() async {
     try {
       final bootstrap = ApplicationBootstrap();
       await bootstrap.initialized;
       if (!bootstrap.isInitialized) return;
 
-      final userService = bootstrap.container.get<UserService>();
-      final userId = userService.currentUserId;
-      if (userId == null || userId.isEmpty) return;
-
-      final consentService = bootstrap.container.get<ConsentService>();
-      final shouldRenew = await consentService.needsConsentRenewal();
-      if (!shouldRenew) return;
-
-      // The renewal says what changed since the accepted version and keeps
-      // the earlier choices as the starting point (#samtyckefornya), so the
-      // consent is loaded before the dialog opens.
-      final viewModel = ConsentViewModel(consentService: consentService);
-      await viewModel.loadConsent();
-
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
-        // Re-check auth in case the user signed out between
-        // needsConsentRenewal() resolving and this callback firing —
-        // avoids a renewal-dialog flash for a logged-out user.
-        if (userService.currentUserId == null) {
-          viewModel.dispose();
-          return;
-        }
-        final ctx = appNavigatorKey.currentContext;
-        if (ctx == null) {
-          viewModel.dispose();
-          return;
-        }
-        await ConsentRenewalDialog.show(ctx, viewModel: viewModel);
-        viewModel.dispose();
-      });
+      final container = bootstrap.container;
+      await askStartupRenewals(
+        consentService: container.get<ConsentService>(),
+        userService: container.get<UserService>(),
+        acceptTerms: (uid) =>
+            acceptCurrentTerms(container.get<UserRepository>(), uid),
+        currentContext: () => appNavigatorKey.currentContext,
+      );
     } catch (e) {
       AppLogger.warning('Consent renewal check failed: $e');
     }

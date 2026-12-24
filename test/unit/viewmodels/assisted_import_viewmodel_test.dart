@@ -311,6 +311,15 @@ Steg 2. Tillsätt kyckling och stek''';
       expect(recipe.ingredients, equals(['olivolja']));
     });
 
+    // BUT-2484 del 4: a number of servings is never made up.
+    test('servings nobody wrote stay empty on the recipe', () {
+      final vm = advanceToReview();
+      addTearDown(vm.dispose);
+
+      expect(vm.portions, isNull);
+      expect(vm.buildRecipe().portions, isNull);
+    });
+
     test('respects setPortions and setTimeMinutes clamping', () {
       // Proves the boundary clamps so UI sliders can never persist illegal values.
       final vm = advanceToReview();

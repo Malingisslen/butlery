@@ -6032,6 +6032,24 @@ abstract class AppLocalizations {
   /// **'Senare'**
   String get consentRenewalLater;
 
+  /// No description provided for @termsRenewalBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Läs igenom de nya villkoren innan du godkänner.'**
+  String get termsRenewalBody;
+
+  /// No description provided for @termsRenewalRead.
+  ///
+  /// In sv, this message translates to:
+  /// **'Läs användarvillkoren'**
+  String get termsRenewalRead;
+
+  /// No description provided for @termsRenewalSaveFailed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Godkännandet kunde inte sparas. Försök igen.'**
+  String get termsRenewalSaveFailed;
+
   /// No description provided for @dataExportTitle.
   ///
   /// In sv, this message translates to:
@@ -27802,12 +27820,6 @@ abstract class AppLocalizations {
   /// **'Lägg i lista'**
   String get shoppingAddToListHeading;
 
-  /// BUT-2285: inline notice in the recipe form when an import produced no ingredient lines; hidden once an ingredient exists.
-  ///
-  /// In sv, this message translates to:
-  /// **'Vi hittade inga ingredienser. Lägg till dem själv nedan.'**
-  String get recipeImportNoIngredientsNotice;
-
   /// BUT-907: trash view. Top bar title of the trash view.
   ///
   /// In sv, this message translates to:
@@ -35249,6 +35261,12 @@ abstract class AppLocalizations {
   /// **'Snabb vecka'**
   String get menuQuickFastTitle;
 
+  /// No description provided for @menuQuickSafeTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Säkra kort'**
+  String get menuQuickSafeTitle;
+
   /// No description provided for @menuQuickPantryTitle.
   ///
   /// In sv, this message translates to:
@@ -35266,6 +35284,30 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Varför?'**
   String get menuWhyAction;
+
+  /// No description provided for @menuWhyReasonSafeCard.
+  ///
+  /// In sv, this message translates to:
+  /// **'Säkert kort'**
+  String get menuWhyReasonSafeCard;
+
+  /// No description provided for @menuWhyReasonBrandNew.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ny, inte lagad förut'**
+  String get menuWhyReasonBrandNew;
+
+  /// BUT-2537: how many of the suggested dishes are safe cards, when the wish asked for more.
+  ///
+  /// In sv, this message translates to:
+  /// **'{of, plural, =1{Rätten är inget säkert kort än.} other{{met} av {of} är säkra kort.}}'**
+  String menuTallySafeCards(int met, int of);
+
+  /// No description provided for @menuTallySafeCardsHint.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fler rätter blir säkra kort när ni har lagat dem.'**
+  String get menuTallySafeCardsHint;
 
   /// No description provided for @menuWhyReasonNotRecent.
   ///
@@ -39653,6 +39695,12 @@ abstract class AppLocalizations {
   /// **'Redo att hämtas'**
   String get importWaitingReady;
 
+  /// Snackbar when a second shared link is queued behind a running import
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken väntar på sin tur.'**
+  String get importWaitingQueued;
+
   /// Snackbar when a link is saved for later
   ///
   /// In sv, this message translates to:
@@ -39670,6 +39718,252 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Listan Väntar är full. Ta bort en länk först.'**
   String get importWaitingFull;
+
+  /// Button under a running link import in the import box; closes the box without cancelling (BUT-2484)
+  ///
+  /// In sv, this message translates to:
+  /// **'Fortsätt i appen'**
+  String get importContinueInApp;
+
+  /// Row above the tabs while a recipe import runs outside the import box (BUT-2484)
+  ///
+  /// In sv, this message translates to:
+  /// **'Hämtar receptet'**
+  String get backgroundImportFetching;
+
+  /// Row above the tabs while a recipe import runs outside the import box (BUT-2484)
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet är klart att granska'**
+  String get backgroundImportReady;
+
+  /// Row above the tabs while a recipe import runs outside the import box (BUT-2484)
+  ///
+  /// In sv, this message translates to:
+  /// **'Granska'**
+  String get backgroundImportReview;
+
+  /// Row above the tabs while a recipe import runs outside the import box (BUT-2484)
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet behöver dig'**
+  String get backgroundImportNeedsYou;
+
+  /// Row above the tabs while a recipe import runs outside the import box (BUT-2484)
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet gick inte att hämta'**
+  String get backgroundImportFailed;
+
+  /// Row above the tabs while a recipe import runs outside the import box (BUT-2484)
+  ///
+  /// In sv, this message translates to:
+  /// **'Visa'**
+  String get backgroundImportOpen;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Titeln saknas'**
+  String get importGapTitleHeading;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ingredienserna saknas'**
+  String get importGapIngredientsHeading;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Stegen saknas'**
+  String get importGapStepsHeading;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Portioner saknas'**
+  String get importGapPortionsHeading;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi hittade ingen titel.'**
+  String get importGapTitleBody;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi hittade inga ingredienser.'**
+  String get importGapIngredientsBody;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi hittade stegen men inga ingredienser.'**
+  String get importGapIngredientsBodyWithSteps;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi hittade inga steg.'**
+  String get importGapStepsBody;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi hittade ingredienserna men inga steg.'**
+  String get importGapStepsBodyText;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi hittade ingredienserna men inga steg på sidan.'**
+  String get importGapStepsBodyPage;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi hittade inget antal portioner, och vi gissar inte.'**
+  String get importGapPortionsBody;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fota'**
+  String get importGapPhoto;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'titeln'**
+  String get importGapPartTitle;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'ingredienserna'**
+  String get importGapPartIngredients;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'stegen'**
+  String get importGapPartSteps;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'portionerna'**
+  String get importGapPartPortions;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fota {part}'**
+  String a11yImportGapPhoto(String part);
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Klistra in {part}'**
+  String a11yImportGapPaste(String part);
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skriv {part} själv'**
+  String a11yImportGapWrite(String part);
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Klistra in {part}'**
+  String importGapPasteSheetTitle(String part);
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Hur många portioner?'**
+  String get importGapPortionsSheetTitle;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till'**
+  String get importGapAdd;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi hittade ingen titel i texten.'**
+  String get importGapNotFoundTitle;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi hittade inga ingredienser i texten.'**
+  String get importGapNotFoundIngredients;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi hittade inga steg i texten.'**
+  String get importGapNotFoundSteps;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skriv ett antal mellan 1 och 100.'**
+  String get importGapNotFoundPortions;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Titeln är tillagd'**
+  String get importGapTitleAdded;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ingredienserna är tillagda'**
+  String get importGapIngredientsAdded;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Stegen är tillagda'**
+  String get importGapStepsAdded;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Portionerna är tillagda'**
+  String get importGapPortionsAdded;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Allt fick inte plats i receptet.'**
+  String get importGapAddedPartly;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bilden läses, och bara {part} läggs till i receptet.'**
+  String importGapPhotoExplain(String part);
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till i receptet'**
+  String get importGapPhotoUse;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vilket recept ska {part} hämtas från?'**
+  String importGapPhotoWhich(String part);
 }
 
 class _AppLocalizationsDelegate

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/services/import/youtube/youtube_link.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/smart_import_viewmodel.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
@@ -12,6 +13,7 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
+import 'package:butlery/widgets/import/import_progress_widget.dart';
 
 /// The one field: a link or a whole recipe text.
 class ImportInputSection extends StatelessWidget {
@@ -327,6 +329,50 @@ class ImportFooter extends StatelessWidget {
         loadingText: l10n.importFetchingRecipe,
         isExpanded: true,
       ),
+    );
+  }
+}
+
+/// The progress of a link import, and the way to leave it running.
+class ImportRunningSection extends StatelessWidget {
+  final SmartImportViewModel viewModel;
+  final VoidCallback onCancel;
+
+  /// Null where the import would not outlive the box.
+  final VoidCallback? onContinue;
+
+  const ImportRunningSection({
+    super.key,
+    required this.viewModel,
+    required this.onCancel,
+    required this.onContinue,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final running = viewModel.isImporting;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ImportProgressWidget(
+          currentStep: viewModel.currentStep,
+          message: viewModel.progressMessage,
+          analyzingLabel: YouTubeLink.isYouTube(viewModel.input)
+              ? context.l10n.importStepReadingVideoText
+              : null,
+          isLoading: running,
+          isVisible: true,
+          elapsed: running ? viewModel.elapsed : null,
+          onCancel: running ? onCancel : null,
+        ),
+        if (running && onContinue != null)
+          ActionButtons.outlinedButton(
+            context,
+            onPressed: onContinue,
+            label: context.l10n.importContinueInApp,
+            isExpanded: true,
+          ),
+      ],
     );
   }
 }

@@ -14,6 +14,7 @@ import 'package:butlery/services/menu/parser/eater_count_extractor.dart';
 import 'package:butlery/services/menu/parser/fish_wish.dart';
 import 'package:butlery/services/menu/parser/global_extractor.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
+import 'package:butlery/services/menu/parser/novelty_reader.dart';
 import 'package:butlery/services/menu/parser/parser_utils.dart';
 import 'package:butlery/services/menu/parser/text_normalizer.dart';
 import 'package:butlery/services/menu/parser/unread_refusal.dart';
@@ -68,6 +69,12 @@ class MenuConstraintParser {
     final rewritten = working;
 
     final understood = <TraceEntry>[];
+    final (text: withoutNovelty, wish: novelty) = readNovelty(
+      working,
+      lexicon,
+      understood,
+    );
+    working = withoutNovelty;
     final notUnderstood = <String>[];
     final warnings = <String>[];
     final allergyDoubts = <AllergyDoubt>[];
@@ -203,7 +210,7 @@ class MenuConstraintParser {
     ];
     final guard = _NegatedAllergenGuard(rewritten, lexicon);
     addUnreadRefusals(
-      rewritten,
+      withoutNovelty,
       notUnderstood,
       lexicon,
       allergyDoubts,
@@ -234,9 +241,10 @@ class MenuConstraintParser {
       lunchboxDayChange: usualWeek.lunchbox,
       weekMaxTimeMinutes: weekMaxTime,
       fillsWeek:
-          weekWide.hasLook &&
+          (weekWide.hasLook || !novelty.isNone) &&
           !weekWide.countsDishes &&
           (safeSlots.isNotEmpty || safePins.isNotEmpty),
+      novelty: novelty,
       trace: ExtractionTrace(
         understood: understood,
         notUnderstood: notUnderstood,

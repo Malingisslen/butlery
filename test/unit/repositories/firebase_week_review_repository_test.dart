@@ -91,6 +91,46 @@ Future<void> _seed(FakeFirebaseFirestore f) async {
 }
 
 void main() {
+  test('marks go on with the review and Ångra takes off those only', () async {
+    final f = FakeFirebaseFirestore();
+    await _seed(f);
+    final stood = Timestamp.fromDate(DateTime.utc(2026, 12, 14));
+    await _weekDoc(f).update({
+      'cooked': {'old': stood},
+    });
+    final repo = _as(f, 'alice');
+    await repo.settle(
+      userId: 'alice',
+      week: _target,
+      auto: false,
+      pantryHouseholdId: _hid,
+      takes: const [],
+      cooks: const [],
+      marks: const ['e2', 'e3'],
+      onLateRefusal: (_) {},
+    );
+    var week = (await _weekDoc(f).get()).data()!;
+    expect((week['cooked'] as Map).keys.toSet(), {'old', 'e2', 'e3'});
+    expect(week['review'], isNotNull);
+
+    await repo.undo(
+      userId: 'alice',
+      week: WeekReviewTarget(
+        householdId: _hid,
+        ownerId: 'alice',
+        weekKey: _week,
+        storedRevId: week['revId'] as String,
+      ),
+      pantryHouseholdId: _hid,
+      takes: const [],
+      eventIds: const [],
+      unbumps: const [],
+      marks: const ['e2', 'e3'],
+    );
+    week = (await _weekDoc(f).get()).data()!;
+    expect(week['cooked'], {'old': stood});
+  });
+
   group('settle', () {
     test(
       'stamps the review with no person, deducts, writes events and bumps',

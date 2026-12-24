@@ -109,6 +109,14 @@
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "isSearchable", "order": "ASCENDING" },
+        { "fieldPath": "displayNameWordPrefixes", "arrayConfig": "CONTAINS" }
+      ]
+    },
+    {
+      "collectionGroup": "public_profiles",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "isSearchable", "order": "ASCENDING" },
         { "fieldPath": "isHidden", "order": "ASCENDING" },
         { "fieldPath": "displayNameLower", "order": "ASCENDING" }
       ]

@@ -30,6 +30,10 @@ class WeekReviewUndo {
   /// before, millis or null) and, for a recipe they are invited to, `copyId`.
   final List<Map<String, dynamic>> cooks;
 
+  /// The household week's entries this settling marked cooked. A mark that
+  /// stood before is not here, so Ångra leaves it.
+  final List<String> marks;
+
   const WeekReviewUndo({
     required this.weekKey,
     required this.weekStart,
@@ -38,7 +42,33 @@ class WeekReviewUndo {
     required this.takenAt,
     required this.takes,
     required this.cooks,
+    this.marks = const [],
   });
+
+  /// One of [cooks], as [WeekReviewUndo] keeps it.
+  static Map<String, dynamic> cookRecord(WeekReviewCook c) => {
+    'eventId': c.eventId,
+    'recipeId': c.recipeId,
+    'bumped': c.bumpsRecipe,
+    'prev': c.previousLastCookedAt?.millisecondsSinceEpoch,
+    'copyId': ?c.invitedCopyId,
+  };
+
+  List<String> get eventIds => [for (final c in cooks) c['eventId'] as String];
+
+  /// The counts Ångra lowers again.
+  List<WeekReviewUnbump> get unbumps => [
+    for (final c in cooks)
+      if (c['bumped'] == true)
+        WeekReviewUnbump(
+          recipeId: c['recipeId'] as String,
+          eventId: c['eventId'] as String,
+          lastCookedAt: c['prev'] is int
+              ? DateTime.fromMillisecondsSinceEpoch(c['prev'] as int)
+              : null,
+          invitedCopyId: c['copyId'] as String?,
+        ),
+  ];
 
   Map<String, dynamic> toJson() => {
     'weekKey': weekKey,
@@ -48,6 +78,7 @@ class WeekReviewUndo {
     'takenAt': takenAt.millisecondsSinceEpoch,
     'takes': [for (final t in takes) t.toJson()],
     'cooks': cooks,
+    'marks': marks,
   };
 
   static WeekReviewUndo? fromJson(Object? raw) {
@@ -75,6 +106,10 @@ class WeekReviewUndo {
         for (final c in (raw['cooks'] as List? ?? const []))
           if (c is Map && c['eventId'] is String && c['recipeId'] is String)
             Map<String, dynamic>.from(c),
+      ],
+      marks: [
+        for (final id in (raw['marks'] as List? ?? const []))
+          if (id is String) id,
       ],
     );
   }

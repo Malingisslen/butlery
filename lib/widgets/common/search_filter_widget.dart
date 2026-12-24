@@ -464,7 +464,7 @@ class _SearchFilterWidgetState extends State<SearchFilterWidget> {
             runSpacing: AppDimensions.space4,
             children: widget.searchHistory!.map((query) {
               return PressFill(
-                surface: PressSurface.base,
+                surface: PressSurface.raised,
                 child: InputChip(
                   label: Text(query, style: AppTextStyles.bodySmall),
                   onPressed: () {

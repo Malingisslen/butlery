@@ -22,6 +22,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:butlery/models/family_rating.dart' show HouseholdMemberType;
 import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/viewmodels/cook_snap_viewmodel.dart';
+import 'package:butlery/models/cook_snap.dart';
 import 'package:butlery/viewmodels/family/family_rating_entry_viewmodel.dart';
 import 'package:butlery/views/family/who_is_eating_sheet.dart';
 import 'package:butlery/views/recipe_detail/cook_details_sheet.dart';
@@ -223,6 +224,49 @@ void main() {
       'pantry:4',
     ]);
     expect(find.text(sv.commonUndo), findsOneWidget);
+  });
+
+  testWidgets('the photo keeps to the cook when the recipe asks for it', (
+    tester,
+  ) async {
+    when(() => vm.cookPhotoOnlyMe).thenReturn(true);
+    CookDetails? handed;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        locale: const Locale('sv'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => CookedFinishFlow.run(
+                context,
+                vm,
+                4,
+                pickWho: (_, _) async => const WhoAteResult.skipped(),
+                addSnap: (_, details) async {
+                  handed = details;
+                  return CookSnapAddOutcome.added;
+                },
+                offerPantry: (_, _, _) async {},
+              ),
+              child: const Text('go'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(sv.cookDetailsAddPhoto));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(sv.commonTakePhoto));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(sv.cookDetailsSave));
+    await tester.pumpAndSettle();
+
+    expect(handed?.visibility, CookSnapVisibility.onlyMe);
   });
 
   testWidgets('a skipped sheet saves nothing and the photo is dropped', (

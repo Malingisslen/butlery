@@ -31,6 +31,8 @@ const PRIVATE: Data = {
   rating: 2,
   familyAverage: 3.5,
   familyRatingCount: 2,
+  familyLowest: 2,
+  ownLatestStars: 1,
   personalTags: [{ id: "t", name: "Svärmors" }],
   personalTagIds: ["t"],
   personalTagVersion: 3,

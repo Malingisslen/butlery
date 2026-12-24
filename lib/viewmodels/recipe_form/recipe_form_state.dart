@@ -629,6 +629,9 @@ class RecipeFormState extends ChangeNotifier {
     }
   }
 
+  /// Empties a title a reader put in for want of one, so the form asks for it.
+  void clearPlaceholderTitle() => _title = '';
+
   void setTitle(String title) {
     // CRITICAL FIX: Enhanced title validation with consistency checks
     final trimmedTitle = title.trim();
@@ -1149,6 +1152,8 @@ class RecipeFormState extends ChangeNotifier {
         lastRatedAt: storedCore?.lastRatedAt,
         familyAverage: storedCore?.familyAverage,
         familyRatingCount: storedCore?.familyRatingCount,
+        familyLowest: storedCore?.familyLowest,
+        ownLatestStars: storedCore?.ownLatestStars,
         origin: storedCore != null
             ? storedCore.origin
             : RecipeOrigin.copyFrom(_copiedFromUserId),

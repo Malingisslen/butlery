@@ -11,6 +11,7 @@ import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/family_rating.dart' show HouseholdMemberType;
 import 'package:butlery/models/household_roster_member.dart';
+import 'package:butlery/models/cook_snap.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/family/family_rating_entry_viewmodel.dart';
@@ -66,6 +67,7 @@ void main() {
   Future<AppLocalizations> open(
     WidgetTester tester, {
     FamilyRatingEntryViewModel? diners,
+    bool photoOnlyMe = false,
   }) async {
     result = null;
     closed = false;
@@ -87,6 +89,7 @@ void main() {
                 context,
                 recipe: recipe,
                 diners: diners,
+                photoOnlyMe: photoOnlyMe,
               );
               closed = true;
             },
@@ -186,5 +189,23 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(result?.photoSource, ImageSource.camera);
+  });
+
+  testWidgets('a photo of a household member\'s dish is kept to the cook, '
+      'without asking', (tester) async {
+    // Public, so the audience dialog would open if the sheet asked.
+    recipe = RecipeFactory.build(title: 'Linsgryta', isPublic: true);
+    final l10n = await open(tester, photoOnlyMe: true);
+
+    await tester.tap(find.text(l10n.cookDetailsAddPhoto));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.commonTakePhoto));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.cookSnapVisibilityChoiceOnlyMe), findsOneWidget);
+    await tester.tap(find.text(l10n.cookDetailsSave));
+    await tester.pumpAndSettle();
+
+    expect(result?.photoSource, ImageSource.camera);
+    expect(result?.visibility, CookSnapVisibility.onlyMe);
   });
 }
