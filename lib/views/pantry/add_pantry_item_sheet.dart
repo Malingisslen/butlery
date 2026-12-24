@@ -7,6 +7,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/input/butlery_pickers.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -14,15 +17,14 @@ import 'package:butlery/widgets/common/feedback/inline_error.dart';
 import 'package:butlery/core/utils/swedish_decimal_input.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/common/input/butlery_switch.dart';
 import 'package:butlery/widgets/common/input/ingredient_suggestion_list.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/pantry/pantry_viewmodel.dart';
 import 'package:butlery/views/pantry/pantry_previous_version_row.dart';
+import 'package:butlery/views/pantry/pantry_staple_row.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/input/labeled_field.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
@@ -277,200 +279,187 @@ class _AddPantryItemSheetState extends State<AddPantryItemSheet> {
     return Padding(
       padding: EdgeInsets.only(bottom: bottomInset),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-          AppDimensions.space24,
-          AppDimensions.space16,
-          AppDimensions.space24,
-          AppDimensions.space32,
+        padding: const EdgeInsets.only(
+          top: AppDimensions.space16,
+          bottom: AppDimensions.space32,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              _isEditing ? l10n.pantryEditSheetTitle : l10n.pantryAddSheetTitle,
-              style: AppTextStyles.titleMedium,
-              textAlign: TextAlign.center,
+            ButlerySheetHeader(
+              title: _isEditing
+                  ? l10n.pantryEditSheetTitle
+                  : l10n.pantryAddSheetTitle,
             ),
             const SizedBox(height: AppDimensions.space24),
-            if (widget.existingItem case final existing?)
-              PantryPreviousVersionRow(item: existing),
-            StyledInput(
-              label: l10n.pantryIngredientLabel,
-              hint: l10n.pantryIngredientHint,
-              controller: _nameController,
-              onChanged: _onSearchChanged,
-            ),
-            if (_showSuggestions && viewModel.searchResults.isNotEmpty)
-              IngredientSuggestionList(
-                results: viewModel.searchResults,
-                onTap: _onSuggestionTap,
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppDimensions.layoutMargin,
               ),
-            const SizedBox(height: AppDimensions.space16),
-            _StapleRow(
-              value: _isStaple,
-              onChanged: (v) => setState(() => _isStaple = v),
-            ),
-            if (!_isStaple) ...[
-              const SizedBox(height: AppDimensions.space24),
-              Row(
-                children: [
-                  Expanded(
-                    child: StyledInput(
-                      label: l10n.pantryQuantityLabel,
-                      controller: _quantityController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      inputFormatters: const [SwedishDecimalInputFormatter()],
-                      // Empty with "1" as a hint, never a prefilled "1": the
-                      // cursor landed after it, so typing 6 gave 16 (BUT-2261).
-                      hint: _isEditing ? null : '1',
-                    ),
-                  ),
-                  const SizedBox(width: AppDimensions.space8),
-                  Expanded(
-                    child: LabeledField(
-                      label: l10n.pantryUnitLabel,
-                      child: ButleryDropdown<String>(
-                        semanticLabel: l10n.pantryUnitLabel,
-                        value: _unit,
-                        // Derived from the STORED unit, not from `_unit`, so an
-                        // off-list row stays on offer after the user picks
-                        // something else and can be picked back.
-                        options: [
-                          for (final unit in unitValues)
-                            ButleryDropdownOption(value: unit, label: unit),
-                        ],
-                        onChanged: (value) => setState(() => _unit = value),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-            const SizedBox(height: AppDimensions.space24),
-            LabeledField(
-              label: l10n.pantryLocationLabel,
-              child: ButleryDropdown<PantryLocation>(
-                semanticLabel: l10n.pantryLocationLabel,
-                value: _location,
-                options: [
-                  ButleryDropdownOption(
-                    value: PantryLocation.fridge,
-                    label: l10n.pantryLocationFridge,
-                  ),
-                  ButleryDropdownOption(
-                    value: PantryLocation.freezer,
-                    label: l10n.pantryLocationFreezer,
-                  ),
-                  ButleryDropdownOption(
-                    value: PantryLocation.pantry,
-                    label: l10n.pantryLocationPantry,
-                  ),
-                  ButleryDropdownOption(
-                    value: PantryLocation.spiceRack,
-                    label: l10n.pantryLocationSpiceRack,
-                  ),
-                ],
-                onChanged: (value) => setState(() => _location = value),
-              ),
-            ),
-            if (!_isStaple) ...[
-              const SizedBox(height: AppDimensions.space24),
-              Semantics(
-                label: l10n.a11yPantryPickExpiry,
-                button: true,
-                onTap: _pickExpiryDate,
-                child: StyledInput(
-                  label: l10n.pantryExpiryLabel,
-                  hint: l10n.pantryExpiryNone,
-                  controller: _expiryController,
-                  readOnly: true,
-                  onTap: _pickExpiryDate,
-                  suffixIcon: _expiryDate != null
-                      ? AppIconButton(
-                          icon: ButleryIcons.x,
-                          semanticLabel: l10n.commonClear,
-                          onPressed: () {
-                            setState(() => _expiryDate = null);
-                            _syncExpiryText();
-                          },
-                        )
-                      : const ButleryIcon(ButleryIcons.calendar),
-                ),
-              ),
-            ],
-            const SizedBox(height: AppDimensions.space24),
-            StyledInput(
-              label: l10n.pantryNoteLabel,
-              controller: _noteController,
-            ),
-            if (_saveFailed) ...[
-              const SizedBox(height: AppDimensions.space24),
-              InlineError(
-                what: l10n.pantryCouldNotSaveItem,
-                preserved: l10n.errorPreservedForm,
-                actionLabel: l10n.commonRetry,
-                onAction: _submit,
-              ),
-            ],
-            const SizedBox(height: AppDimensions.space32),
-            ActionButtons.primaryButton(
-              context,
-              label: _isEditing ? l10n.commonSave : l10n.pantryAddAction,
-              // Disable + show progress while saving: the sheet now stays open
-              // on failure, so without this a fast double-tap could fire a
-              // second _submit() over the still-running first.
-              onPressed: viewModel.isLoading ? null : _submit,
-              isLoading: viewModel.isLoading,
-            ),
-            const SizedBox(height: AppDimensions.space8),
-            ActionButtons.secondaryButton(
-              context,
-              label: l10n.commonCancel,
-              onPressed: () => Navigator.of(context).pop(),
+              child: _form(context, viewModel, unitValues),
             ),
           ],
         ),
       ),
     );
   }
-}
 
-class _StapleRow extends StatelessWidget {
-  const _StapleRow({required this.value, required this.onChanged});
-
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _form(
+    BuildContext context,
+    PantryViewModel viewModel,
+    List<String> unitValues,
+  ) {
     final l10n = context.l10n;
-    return MergeSemantics(
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.pantryStapleTitle, style: AppTextStyles.bodyMedium),
-                Text(
-                  l10n.pantryStapleBody,
-                  style: AppTextStyles.captionBase.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.existingItem case final existing?)
+          PantryPreviousVersionRow(item: existing),
+        StyledInput(
+          label: l10n.pantryIngredientLabel,
+          hint: l10n.pantryIngredientHint,
+          controller: _nameController,
+          onChanged: _onSearchChanged,
+        ),
+        if (_showSuggestions && viewModel.searchResults.isNotEmpty)
+          IngredientSuggestionList(
+            results: viewModel.searchResults,
+            onTap: _onSuggestionTap,
+          ),
+        const SizedBox(height: AppDimensions.space16),
+        ButlerySheetCard(
+          margin: false,
+          rows: [
+            PantryStapleRow(
+              switchKey: AddPantryItemSheet.stapleSwitchKey,
+              value: _isStaple,
+              onChanged: (v) => setState(() => _isStaple = v),
+            ),
+          ],
+        ),
+        if (!_isStaple) ...[
+          const SizedBox(height: AppDimensions.space24),
+          Row(
+            children: [
+              Expanded(
+                child: StyledInput(
+                  label: l10n.pantryQuantityLabel,
+                  controller: _quantityController,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: const [SwedishDecimalInputFormatter()],
+                  // Empty with "1" as a hint, never a prefilled "1": the
+                  // cursor landed after it, so typing 6 gave 16 (BUT-2261).
+                  hint: _isEditing ? null : '1',
+                ),
+              ),
+              const SizedBox(width: AppDimensions.space8),
+              Expanded(
+                child: LabeledField(
+                  label: l10n.pantryUnitLabel,
+                  child: ButleryDropdown<String>(
+                    semanticLabel: l10n.pantryUnitLabel,
+                    value: _unit,
+                    // Derived from the STORED unit, not from `_unit`, so an
+                    // off-list row stays on offer after the user picks
+                    // something else and can be picked back.
+                    options: [
+                      for (final unit in unitValues)
+                        ButleryDropdownOption(value: unit, label: unit),
+                    ],
+                    onChanged: (value) => setState(() => _unit = value),
                   ),
                 ),
-              ],
-            ),
-          ),
-          ButlerySwitch(
-            key: AddPantryItemSheet.stapleSwitchKey,
-            value: value,
-            onChanged: onChanged,
+              ),
+            ],
           ),
         ],
-      ),
+        const SizedBox(height: AppDimensions.space24),
+        LabeledField(
+          label: l10n.pantryLocationLabel,
+          child: ButleryDropdown<PantryLocation>(
+            semanticLabel: l10n.pantryLocationLabel,
+            value: _location,
+            options: [
+              ButleryDropdownOption(
+                value: PantryLocation.fridge,
+                label: l10n.pantryLocationFridge,
+              ),
+              ButleryDropdownOption(
+                value: PantryLocation.freezer,
+                label: l10n.pantryLocationFreezer,
+              ),
+              ButleryDropdownOption(
+                value: PantryLocation.pantry,
+                label: l10n.pantryLocationPantry,
+              ),
+              ButleryDropdownOption(
+                value: PantryLocation.spiceRack,
+                label: l10n.pantryLocationSpiceRack,
+              ),
+            ],
+            onChanged: (value) => setState(() => _location = value),
+          ),
+        ),
+        if (!_isStaple) ...[
+          const SizedBox(height: AppDimensions.space24),
+          Semantics(
+            label: l10n.a11yPantryPickExpiry,
+            button: true,
+            onTap: _pickExpiryDate,
+            child: StyledInput(
+              label: l10n.pantryExpiryLabel,
+              hint: l10n.pantryExpiryNone,
+              controller: _expiryController,
+              readOnly: true,
+              onTap: _pickExpiryDate,
+              suffixIcon: _expiryDate != null
+                  ? AppIconButton(
+                      icon: ButleryIcons.x,
+                      semanticLabel: l10n.commonClear,
+                      onPressed: () {
+                        setState(() => _expiryDate = null);
+                        _syncExpiryText();
+                      },
+                    )
+                  : const ButleryIcon(ButleryIcons.calendar),
+            ),
+          ),
+        ],
+        const SizedBox(height: AppDimensions.space24),
+        StyledInput(
+          label: l10n.pantryNoteLabel,
+          controller: _noteController,
+        ),
+        if (_saveFailed) ...[
+          const SizedBox(height: AppDimensions.space24),
+          InlineError(
+            what: l10n.pantryCouldNotSaveItem,
+            preserved: l10n.errorPreservedForm,
+            actionLabel: l10n.commonRetry,
+            onAction: _submit,
+          ),
+        ],
+        const SizedBox(height: AppDimensions.space32),
+        ActionButtons.primaryButton(
+          context,
+          label: _isEditing ? l10n.commonSave : l10n.pantryAddAction,
+          // Disable + show progress while saving: the sheet now stays open
+          // on failure, so without this a fast double-tap could fire a
+          // second _submit() over the still-running first.
+          onPressed: viewModel.isLoading ? null : _submit,
+          isLoading: viewModel.isLoading,
+        ),
+        const SizedBox(height: AppDimensions.space8),
+        ButleryTextButton(
+          expanded: true,
+          label: l10n.commonCancel,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ],
     );
   }
 }

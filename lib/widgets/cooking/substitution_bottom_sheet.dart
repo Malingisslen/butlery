@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
+import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/badges/unified_badge.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/cooking/ingredient_substitution.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
-import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
@@ -116,7 +117,9 @@ class SubstitutionBottomSheet extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: AppDimensions.space8),
-            _CancelButton(
+            ButleryTextButton(
+              expanded: true,
+              label: context.l10n.commonCancel,
               onPressed: () => Navigator.of(context).maybePop(),
             ),
           ],
@@ -168,32 +171,19 @@ class _SuggestionRow extends StatelessWidget {
           ],
           if (onReplace != null) const SizedBox(height: AppDimensions.space8),
           if (onReplace != null)
-            SizedBox(
-              height: AppDimensions.minTouchTarget,
-              child: Material(
-                color: cs.primary,
-                // Square — sharp corners everywhere.
-                borderRadius: BorderRadius.zero,
-                child: Semantics(
-                  label: context.l10n.a11yReplaceWithSubstitute(
-                    suggestion.name,
-                  ),
-                  button: true,
-                  child: PressFill(
-                    surface: PressSurface.ink,
-                    child: InkWell(
-                      onTap: onReplace,
-                      child: Center(
-                        child: Text(
-                          context.l10n.replaceInRecipe,
-                          style: AppTextStyles.titleBold.copyWith(
-                            color: cs.onPrimary,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+            Semantics(
+              // The visible words come first, then which substitute.
+              label:
+                  '${context.l10n.replaceInRecipe}. '
+                  '${context.l10n.a11yReplaceWithSubstitute(suggestion.name)}',
+              button: true,
+              excludeSemantics: true,
+              onTap: onReplace,
+              child: ActionButtons.primaryButton(
+                context,
+                label: context.l10n.replaceInRecipe,
+                onPressed: onReplace,
+                isExpanded: true,
               ),
             ),
         ],
@@ -261,50 +251,6 @@ class _NoSuggestionsBody extends StatelessWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-class _CancelButton extends StatelessWidget {
-  final VoidCallback onPressed;
-
-  const _CancelButton({required this.onPressed});
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return SizedBox(
-      height: AppDimensions.minTouchTarget,
-      child: Material(
-        color: Colors.transparent,
-        child: Semantics(
-          label: context.l10n.commonCancel,
-          button: true,
-          child: PressFill(
-            surface: PressSurface.base,
-            child: InkWell(
-              onTap: onPressed,
-              child: Container(
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  border: Border.fromBorderSide(
-                    BorderSide(
-                      color: context.modeColors.iconMuted,
-                      width: AppDimensions.borderWidthStandard,
-                    ),
-                  ),
-                ),
-                child: Text(
-                  context.l10n.commonCancel,
-                  style: AppTextStyles.titleMedium.copyWith(
-                    color: cs.onPrimaryContainer,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

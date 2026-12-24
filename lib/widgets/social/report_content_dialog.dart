@@ -1,3 +1,4 @@
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/common/list/butlery_radio_row.dart';
 import 'package:flutter/material.dart';
@@ -221,16 +222,15 @@ class _ReportReasonDialogState extends State<_ReportReasonDialog> {
           RadioGroup<ReportReason>(
             groupValue: _selectedReason,
             onChanged: (value) => setState(() => _selectedReason = value),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: ReportReason.offered
-                  .map(
-                    (reason) => ButleryRadioRow<ReportReason>(
-                      title: reason.label(l10n)!,
-                      value: reason,
-                    ),
-                  )
-                  .toList(),
+            child: ButlerySheetCard(
+              margin: false,
+              rows: [
+                for (final reason in ReportReason.offered)
+                  ButleryRadioRow<ReportReason>(
+                    title: reason.label(l10n)!,
+                    value: reason,
+                  ),
+              ],
             ),
           ),
           if (isOther) ...[

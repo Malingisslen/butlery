@@ -13,12 +13,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/cooking/ingredient_substitution.dart';
-import 'package:butlery/theme/app_mode_colors.dart';
-import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/cooking/substitution_bottom_sheet.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 
-import '../../infrastructure/helpers/ink_fill.dart';
 import '../../infrastructure/helpers/widget_test_app.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 
@@ -202,36 +199,27 @@ void main() {
     });
   });
 
-  // BUT-2205: "Byt i receptet" is an ink button, so its press takes the
-  // step on ink.
-  for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
-    testWidgets('a pressed Byt i receptet takes the step on ink '
-        '(${theme.brightness.name})', (tester) async {
-      await tester.pumpWidget(
-        createLocalizedTestApp(
-          child: Theme(
-            data: theme,
-            child: SubstitutionBottomSheet(
-              ingredientName: 'smetana',
-              suggestions: const [
-                IngredientSubstitution(name: 'yoghurt', ratio: 1.0),
-              ],
-              onReplace: (_) {},
-            ),
-          ),
+  // "Byt i receptet" is the shared primary button, so it has the app's
+  // corners and press (U-18).
+  testWidgets('Byt i receptet is the shared primary button', (tester) async {
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        child: SubstitutionBottomSheet(
+          ingredientName: 'smetana',
+          suggestions: const [
+            IngredientSubstitution(name: 'yoghurt', ratio: 1.0),
+          ],
+          onReplace: (_) {},
         ),
-      );
-      final target = find.text('Byt i receptet');
-      final gesture = await holdPress(tester, target);
-      expect(
-        paintsInkFill(
-          tester,
-          target,
-          ModeColors.of(theme.brightness).pressedOnInk,
-        ),
-        isTrue,
-      );
-      await gesture.cancel();
-    });
-  }
+      ),
+    );
+
+    expect(
+      find.ancestor(
+        of: find.text('Byt i receptet'),
+        matching: find.byType(ElevatedButton),
+      ),
+      findsOneWidget,
+    );
+  });
 }

@@ -45,6 +45,26 @@ void main() {
       expect(tf.decoration!.hintText, 'sök bara');
     });
 
+    testWidgets('the hint of a tokenised box sits level with the icon', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          const ButlerySearchBox(hintText: 'lägg till', tokens: []),
+          theme: AppTheme.lightTheme,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getCenter(find.text('lägg till')).dy,
+        moreOrLessEquals(
+          tester.getCenter(find.byType(ButleryIcon)).dy,
+          epsilon: 2,
+        ),
+      );
+    });
+
     testWidgets('renders default search prefix icon when none supplied', (
       tester,
     ) async {

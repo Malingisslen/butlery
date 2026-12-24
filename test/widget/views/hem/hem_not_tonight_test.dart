@@ -5,6 +5,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -150,6 +151,14 @@ void main() {
       expect(world.writes, isEmpty);
       expect(
         find.text('Ingen kväll passar av sig själv. Välj en dag'),
+        findsOneWidget,
+      );
+      // U-13: the days stand in the sheet's white card.
+      expect(
+        find.ancestor(
+          of: find.byKey(const ValueKey('hem-not-tonight-day-sat')),
+          matching: find.byType(ButlerySheetCard),
+        ),
         findsOneWidget,
       );
       await tester.tap(find.byKey(const ValueKey('hem-not-tonight-day-sat')));

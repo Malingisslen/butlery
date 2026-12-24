@@ -9,6 +9,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
 import 'package:butlery/theme/app_theme.dart';
@@ -489,6 +490,13 @@ void main() {
 
         expect(find.text('Manuell import'), findsOneWidget);
         expect(find.text('Markera ingredienser själv'), findsOneWidget);
+        expect(
+          find.ancestor(
+            of: find.text('Manuell import'),
+            matching: find.byType(ButlerySheetCard),
+          ),
+          findsOneWidget,
+        );
       },
     );
 

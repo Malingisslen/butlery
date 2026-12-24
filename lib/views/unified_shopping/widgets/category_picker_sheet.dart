@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
-import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/views/unified_shopping/widgets/shopping_list_content.dart';
@@ -40,10 +40,9 @@ class CategoryPickerSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
-            padding: const EdgeInsets.all(AppDimensions.space16),
-            child: Text(
-              context.l10n.shoppingMoveToCategory,
-              style: AppTextStyles.titleMedium,
+            padding: const EdgeInsets.symmetric(vertical: AppDimensions.space8),
+            child: ButlerySheetHeader(
+              title: context.l10n.shoppingMoveToCategory,
             ),
           ),
           Flexible(

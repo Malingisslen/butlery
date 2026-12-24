@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
@@ -37,6 +39,10 @@ void main() {
       await tester.tap(find.text('öppna'));
       await tester.pumpAndSettle();
 
+      // The card hugs its two hits instead of filling the sheet.
+      final card = tester.getSize(find.byType(ButlerySheetListCard));
+      final row = tester.getSize(find.byType(ButleryItemRow).first).height;
+      expect(card.height, lessThan(row * 3));
       expect(find.byType(ButlerySearchBox), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'lasa');
       await tester.pump();

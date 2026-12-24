@@ -2,6 +2,8 @@
 
 import 'dart:math' as math;
 
+import 'package:butlery/widgets/common/list/card_row.dart';
+import 'package:butlery/theme/app_shadows.dart';
 import 'package:butlery/widgets/common/search_note_row.dart';
 import 'package:butlery/widgets/common/search_unclear_text.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
@@ -258,19 +260,40 @@ class _ImporteraFranArkivViewContent extends StatelessWidget {
         // is no height to spare for it above them.
         SliverToBoxAdapter(child: SearchNoteRow(viewModel.searchQuery)),
         SliverPadding(
-          padding: EdgeInsets.symmetric(horizontal: sideInset),
-          sliver: SliverList.builder(
-            itemCount: recipes.length,
-            itemBuilder: (context, index) {
-              final recipe = recipes[index];
-              return CheckRow(
-                key: ValueKey(recipe.id),
-                title: recipe.title,
-                subtitle: _subtitle(context, recipe),
-                checked: viewModel.selectedRecipeIds.contains(recipe.id),
-                onChanged: (_) => viewModel.toggleRecipeSelection(recipe.id),
-              );
-            },
+          padding: EdgeInsets.fromLTRB(
+            sideInset,
+            AppDimensions.space4,
+            sideInset,
+            AppDimensions.space8,
+          ),
+          // The sheet card as a sliver, so a long archive stays lazy.
+          sliver: DecoratedSliver(
+            decoration: BoxDecoration(
+              color: context.modeColors.surfaceCard,
+              borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
+              boxShadow: AppShadows.card(context),
+            ),
+            sliver: SliverList.builder(
+              itemCount: recipes.length,
+              itemBuilder: (context, index) {
+                final recipe = recipes[index];
+                return Material(
+                  key: ValueKey(recipe.id),
+                  type: MaterialType.transparency,
+                  child: ButleryRowInset(
+                    inset: AppDimensions.space16,
+                    child: CheckRow(
+                      title: recipe.title,
+                      subtitle: _subtitle(context, recipe),
+                      checked: viewModel.selectedRecipeIds.contains(recipe.id),
+                      divider: index < recipes.length - 1,
+                      onChanged: (_) =>
+                          viewModel.toggleRecipeSelection(recipe.id),
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ],

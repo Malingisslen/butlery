@@ -73,7 +73,11 @@ class CalendarCellFrame extends StatelessWidget {
     this.fillWhenSelected = true,
     this.empty = false,
     this.platedByPress = false,
+    this.padding = const EdgeInsets.all(AppDimensions.space8),
   });
+
+  /// Tighter where seven days share the width, as in the slot picker.
+  final EdgeInsets padding;
 
   final Widget child;
   final bool selected;
@@ -109,7 +113,7 @@ class CalendarCellFrame extends StatelessWidget {
           ? null
           : AppShadows.card(context),
       radius: AppDimensions.radiusControl,
-      padding: const EdgeInsets.all(AppDimensions.space8),
+      padding: padding,
       constraints: const BoxConstraints(minHeight: kCalendarCellMinHeight),
       child: child,
     );

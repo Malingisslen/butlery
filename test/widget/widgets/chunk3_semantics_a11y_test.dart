@@ -201,9 +201,9 @@ void main() {
           ),
         );
 
-        // Tab labels render their visible text inside the Semantics wrapper.
-        // Both "Vänner" and "Grupper" tabs should expose a switch label.
-        final tab = find.bySemanticsLabel(RegExp(r'^Visa\nVänner'));
+        // The switch is named "Visa" and each choice by its own word.
+        expect(find.bySemanticsLabel('Visa'), findsOneWidget);
+        final tab = find.bySemanticsLabel('Vänner');
         expect(tab, findsOneWidget);
         expectNothingAnnouncedTwice(tester, tab);
         expectActivatable(tester, tab);

@@ -291,7 +291,8 @@ void main() {
       final chips = tester.widgetList<FilterChip>(find.byType(FilterChip));
       final excluded = chips.singleWhere((c) => c.selected);
       expect(excluded.selectedColor, cs.surface);
-      expect(excluded.backgroundColor, cs.surface);
+      // U-05: a resting chip is light green.
+      expect(excluded.backgroundColor, cs.surfaceContainerHighest);
       expect(excluded.showCheckmark, isFalse);
       expect(excluded.side!.color, cs.error);
       expect(excluded.side!.width, 1.5);
@@ -304,11 +305,11 @@ void main() {
       );
 
       // Not excluded: the last chip belongs to the exclude row (it follows
-      // the include row) and is a plain border.subtle outline, no glyph.
+      // the include row) and is a plain thin edge, no glyph.
       final plain = chips.last;
       expect(plain.selected, isFalse);
       expect(plain.avatar, isNull);
-      expect(plain.side!.color, cs.outlineVariant);
+      expect(plain.side!.color, cs.outline);
       expect(plain.side!.width, 1);
     });
   }

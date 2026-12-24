@@ -104,6 +104,7 @@ class _MinFamiljContentState extends State<_MinFamiljContent> {
                 ),
                 const SizedBox(height: AppDimensions.space16),
                 _peopleSection(context, vm, l10n),
+                const SizedBox(height: AppDimensions.space16),
                 const HomeHouseholdSection(),
                 FamilyMealsSection(
                   expanded: _mealsOpen,

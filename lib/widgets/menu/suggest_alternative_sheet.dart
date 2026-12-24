@@ -4,6 +4,7 @@
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 import 'package:butlery/widgets/common/search_note_row.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/search_unclear_text.dart';
@@ -17,7 +18,6 @@ import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/butlery_search_box.dart';
 import 'package:butlery/widgets/common/layout_components.dart';
-import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/services/search/recipe_search_matcher.dart';
 
@@ -100,18 +100,8 @@ class _SheetContentState extends State<_SheetContent> {
               child: Column(
                 children: [
                   // Title
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppDimensions.space16,
-                    ),
-                    child: Text(
-                      context.l10n.menuVoteSuggestAlternative,
-                      style: AppTextStyles.sectionHeader.copyWith(
-                        color: AppModeColors.textBody(
-                          Theme.of(context).brightness,
-                        ),
-                      ),
-                    ),
+                  ButlerySheetHeader(
+                    title: context.l10n.menuVoteSuggestAlternative,
                   ),
                   const SizedBox(height: AppDimensions.space8),
 
@@ -153,42 +143,48 @@ class _SheetContentState extends State<_SheetContent> {
                               ),
                             ),
                           )
-                        : ButlerySheetListCard(
-                            child: ListView.builder(
-                              controller: scrollController,
-                              itemCount: _filtered.length,
-                              itemBuilder: (context, index) {
-                                final recipe = _filtered[index];
-                                return ButleryItemRow(
-                                  padded: false,
-                                  titleMaxLines: 1,
-                                  onTap: () => Navigator.pop(context, recipe),
-                                  leading: recipe.imageUrls.isNotEmpty
-                                      ? ClipRRect(
-                                          child: CachedNetworkImage(
-                                            imageUrl: recipe.imageUrls.first,
-                                            cacheKey:
-                                                FirebaseUrlUtils.stableCacheKey(
-                                                  recipe.imageUrls.first,
-                                                ),
+                        // The card hugs its hits and scrolls when they are
+                        // more than the sheet holds.
+                        : Align(
+                            alignment: Alignment.topCenter,
+                            child: ButlerySheetListCard(
+                              child: ListView.builder(
+                                shrinkWrap: true,
+                                controller: scrollController,
+                                itemCount: _filtered.length,
+                                itemBuilder: (context, index) {
+                                  final recipe = _filtered[index];
+                                  return ButleryItemRow(
+                                    padded: false,
+                                    titleMaxLines: 1,
+                                    onTap: () => Navigator.pop(context, recipe),
+                                    leading: recipe.imageUrls.isNotEmpty
+                                        ? ClipRRect(
+                                            child: CachedNetworkImage(
+                                              imageUrl: recipe.imageUrls.first,
+                                              cacheKey:
+                                                  FirebaseUrlUtils.stableCacheKey(
+                                                    recipe.imageUrls.first,
+                                                  ),
+                                              width: AppDimensions.avatarSizeM,
+                                              height: AppDimensions.avatarSizeM,
+                                              fit: BoxFit.cover,
+                                            ),
+                                          )
+                                        : Container(
                                             width: AppDimensions.avatarSizeM,
                                             height: AppDimensions.avatarSizeM,
-                                            fit: BoxFit.cover,
+                                            color: cs.surfaceContainer,
+                                            child: ButleryIcon(
+                                              ButleryIcons.utensils,
+                                              color: cs.onSurfaceVariant,
+                                            ),
                                           ),
-                                        )
-                                      : Container(
-                                          width: AppDimensions.avatarSizeM,
-                                          height: AppDimensions.avatarSizeM,
-                                          color: cs.surfaceContainer,
-                                          child: ButleryIcon(
-                                            ButleryIcons.utensils,
-                                            color: cs.onSurfaceVariant,
-                                          ),
-                                        ),
-                                  title: recipe.title,
-                                  subtitle: recipe.mealType,
-                                );
-                              },
+                                    title: recipe.title,
+                                    subtitle: recipe.mealType,
+                                  );
+                                },
+                              ),
                             ),
                           ),
                   ),

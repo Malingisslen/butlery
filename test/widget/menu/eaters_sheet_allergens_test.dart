@@ -6,6 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
+import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/models/family_rating.dart' show HouseholdMemberType;
 import 'package:butlery/models/household.dart';
 import 'package:butlery/models/household_allergen_share.dart';
@@ -133,6 +136,59 @@ void main() {
     await _open(tester, check);
     expect(find.text(_conflictLine), findsOneWidget);
     expect(find.text(_clearLine), findsNothing);
+  });
+
+  testWidgets('a clashing chip has a red edge and a warning icon', (
+    tester,
+  ) async {
+    final check = MealEaterAllergens.check(milk, [
+      _avoids('a', {}),
+      _avoids('b', {'mjölk'}),
+      _avoids('c', {}),
+    ]);
+    await _open(tester, check);
+
+    Finder chip(String name) => find
+        .ancestor(
+          of: find.text(name),
+          matching: find.byType(ButleryOutlinedBox),
+        )
+        .first;
+    Finder warning(String name) => find.descendant(
+      of: chip(name),
+      matching: find.byWidgetPredicate(
+        (w) => w is ButleryIcon && w.icon == ButleryIcons.triangleAlert,
+      ),
+    );
+    Color? edge(String name) =>
+        tester.widget<ButleryOutlinedBox>(chip(name)).borderColor;
+    final error = Theme.of(tester.element(chip('Ester'))).colorScheme.error;
+
+    expect(edge('Ester'), error);
+    expect(warning('Ester'), findsOneWidget);
+    expect(edge('Malin'), isNot(error));
+    expect(warning('Malin'), findsNothing);
+  });
+
+  testWidgets('a clashing chip has no thinner edge than a chosen one', (
+    tester,
+  ) async {
+    final check = MealEaterAllergens.check(milk, [
+      _avoids('a', {}),
+      _avoids('b', {'mjölk'}),
+      _avoids('c', {}),
+    ]);
+    await _open(tester, check);
+
+    double edge(String name) => tester
+        .widget<ButleryOutlinedBox>(
+          find.ancestor(
+            of: find.text(name),
+            matching: find.byType(ButleryOutlinedBox),
+          ),
+        )
+        .borderWidth;
+    expect(edge('Ester'), greaterThanOrEqualTo(edge('Malin')));
   });
 
   testWidgets('the line goes when the person is unticked', (tester) async {

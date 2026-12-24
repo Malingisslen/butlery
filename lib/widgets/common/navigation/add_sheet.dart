@@ -10,6 +10,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -178,40 +179,54 @@ class _MoreWaysState extends State<_MoreWays> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          identifier: 'btn-more-ways',
-          button: true,
-          expanded: _open,
-          child: PressFill(
-            surface: PressSurface.base,
-            child: InkWell(
-              key: const ValueKey('test-add-sheet-more-ways'),
-              onTap: () => setState(() => _open = !_open),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minHeight: AppDimensions.minTouchTarget,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        l10n.addSheetMoreWays,
-                        style: AppTextStyles.bodyBold.copyWith(
-                          color: cs.onSurface,
-                        ),
+        ButleryCardSurface(
+          clipBehavior: Clip.antiAlias,
+          child: Material(
+            type: MaterialType.transparency,
+            child: Semantics(
+              identifier: 'btn-more-ways',
+              button: true,
+              expanded: _open,
+              child: PressFill(
+                surface: PressSurface.base,
+                child: InkWell(
+                  key: const ValueKey('test-add-sheet-more-ways'),
+                  onTap: () => setState(() => _open = !_open),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: AppDimensions.minTouchTarget,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppDimensions.space16,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              l10n.addSheetMoreWays,
+                              style: AppTextStyles.bodyBold.copyWith(
+                                color: cs.onSurface,
+                              ),
+                            ),
+                          ),
+                          ButleryIcon(
+                            _open
+                                ? ButleryIcons.chevronUp
+                                : ButleryIcons.chevronDown,
+                            color: cs.onSurface,
+                          ),
+                        ],
                       ),
                     ),
-                    ButleryIcon(
-                      _open ? ButleryIcons.chevronUp : ButleryIcons.chevronDown,
-                      color: cs.onSurface,
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
           ),
         ),
         if (_open) ...[
+          const SizedBox(height: AppDimensions.space8),
           Row(
             children: [
               _RouteTile(
@@ -235,9 +250,7 @@ class _MoreWaysState extends State<_MoreWays> {
   }
 }
 
-/// A paper tile with an ink outline: surface.base with a 1.5 px
-/// text.primary edge and text.primary content, which is ink in light mode and
-/// paper in dark mode (tokens.json semantic text.primary).
+/// A white card tile with the shared card shadow and no edge (U-13).
 class _RouteTile extends StatelessWidget {
   const _RouteTile({
     required this.identifier,
@@ -253,58 +266,54 @@ class _RouteTile extends StatelessWidget {
   final VoidCallback onTap;
   final String? subtitle;
 
-  static const double _edge = 1.5;
-
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
-      side: BorderSide(color: cs.onSurface, width: _edge),
-    );
+    final corners = BorderRadius.circular(AppDimensions.radiusCard);
     return Expanded(
       child: Semantics(
         identifier: identifier,
         button: true,
-        child: Material(
+        child: ButleryCardSurface(
           key: ValueKey('test-add-sheet-$identifier'),
-          color: cs.surface,
-          shape: shape,
-          child: PressFill(
-            surface: PressSurface.base,
-            child: InkWell(
-              customBorder: shape,
-              onTap: onTap,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minHeight: AppDimensions.minTouchTarget,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppDimensions.space8,
-                    vertical: AppDimensions.space16,
+          child: Material(
+            type: MaterialType.transparency,
+            child: PressFill(
+              surface: PressSurface.base,
+              child: InkWell(
+                borderRadius: corners,
+                onTap: onTap,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: AppDimensions.minTouchTarget,
                   ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ButleryIcon(icon, color: cs.onSurface),
-                      const SizedBox(height: AppDimensions.space4),
-                      Text(
-                        label,
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.bodyBold.copyWith(
-                          color: cs.onSurface,
-                        ),
-                      ),
-                      if (subtitle != null)
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppDimensions.space8,
+                      vertical: AppDimensions.space16,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ButleryIcon(icon, color: cs.onSurface),
+                        const SizedBox(height: AppDimensions.space4),
                         Text(
-                          subtitle!,
+                          label,
                           textAlign: TextAlign.center,
-                          style: AppTextStyles.captionBase.copyWith(
-                            color: cs.onSurfaceVariant,
+                          style: AppTextStyles.bodyBold.copyWith(
+                            color: cs.onSurface,
                           ),
                         ),
-                    ],
+                        if (subtitle != null)
+                          Text(
+                            subtitle!,
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.captionBase.copyWith(
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),

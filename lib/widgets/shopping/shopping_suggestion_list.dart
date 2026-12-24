@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/services/shopping/shopping_item_suggester.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
-import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 
 /// The suggestions under the name in "Lägg till vara": one row a name, what was
@@ -23,8 +23,8 @@ class ShoppingSuggestionList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ButleryRowGroup(
-      onCard: false,
+    return ButlerySheetCard(
+      margin: false,
       rows: [
         for (final suggestion in suggestions) _row(context, suggestion),
       ],
