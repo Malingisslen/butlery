@@ -3905,6 +3905,17 @@ class AppLocalizationsSv extends AppLocalizations {
   String get consentRenewalLater => 'Senare';
 
   @override
+  String get termsRenewalBody =>
+      'Läs igenom de nya villkoren innan du godkänner.';
+
+  @override
+  String get termsRenewalRead => 'Läs användarvillkoren';
+
+  @override
+  String get termsRenewalSaveFailed =>
+      'Godkännandet kunde inte sparas. Försök igen.';
+
+  @override
   String get dataExportTitle => 'Exportera mina data';
 
   @override

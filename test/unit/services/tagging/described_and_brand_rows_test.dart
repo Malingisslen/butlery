@@ -223,8 +223,28 @@ void main() {
       ('4 fiskbullar', ['gluten', 'ägg']),
       ('1 potatisgratäng', ['gluten']),
       ('500 g potatismos', ['mjölk', 'laktos']),
+      ('2 dl räkröra', ['ägg', 'mjölk', 'laktos', 'gluten', 'senap']),
+      ('2 dl räk röra', ['ägg', 'mjölk']),
+      ('1 dl gubbröra', ['mjölk', 'gluten']),
+      ('200 g leverpaté', ['gluten', 'ägg', 'mjölk']),
+      ('1 burk linssoppa', ['selleri', 'mjölk', 'gluten']),
+      ('200 g rödbetssallad', ['ägg', 'mjölk', 'senap']),
+      ('1 caesarsallad', ['senap', 'soja', 'selleri']),
       ('2 dl skaldjursbuljong', ['fisk', 'blötdjur']),
       ('1 dl streusel', ['mjölk']),
+      ('100 g leverpatté', ['gluten', 'senap']),
+      ('1 leverpastej', ['gluten', 'senap']),
+      ('100 g pâtés', ['gluten', 'senap']),
+      ('100 g terrin', ['gluten', 'senap']),
+      ('1 dl rillette', ['gluten', 'senap']),
+      ('1 tub räkost', ['gluten', 'senap']),
+      ('2 dl coleslaw', ['gluten', 'senap']),
+      ('1 l gazpacho', ['gluten', 'senap']),
+      ('1 l borsjtj', ['gluten', 'senap']),
+      ('4 fiskbakelse', ['gluten', 'senap']),
+      ('200 g sillsallad', ['gluten', 'senap']),
+      ('200 g nubbesallad', ['gluten', 'senap']),
+      ('500 g potatissallad färdig', ['gluten', 'senap']),
     ]) {
       test('"$row"', () async {
         final status = (await tagged([row])).allergenStatus;
@@ -237,6 +257,7 @@ void main() {
     test('what no brand puts there is still free', () async {
       expect(await status(['2 msk miso'], 'mjölk'), TriState.free);
       expect(await status(['1 l glass'], 'fisk'), TriState.free);
+      expect(await status(['1 burk linssoppa'], 'fisk'), TriState.free);
       expect(await status(['300 g falafel'], 'mjölk'), TriState.free);
     });
   });

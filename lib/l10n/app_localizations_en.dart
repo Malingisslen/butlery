@@ -3963,6 +3963,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get consentRenewalLater => 'Later';
 
   @override
+  String get termsRenewalBody => 'Read the new terms before you agree.';
+
+  @override
+  String get termsRenewalRead => 'Read the terms';
+
+  @override
+  String get termsRenewalSaveFailed =>
+      'Your answer could not be saved. Try again.';
+
+  @override
   String get dataExportTitle => 'Export my data';
 
   @override

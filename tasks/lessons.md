@@ -4867,3 +4867,10 @@ Example: 2026-12-23, `db.runTransaction` överst i recipe-invitations.integratio
 Ord som läggs i den slutna listan i `search/plain_words.dart` ändrade även hur ett nej bredvid dem
 lästes i veckofältet. Inget test fångade det. Det hittades genom att köra gammal och ny kod på
 genererade texter och jämföra. Gör den jämförelsen när tolkens ordlistor ändras.
+
+## [Code] Pröva samma mat skriven på flera sätt mot hela kedjan (BUT-2483, 2026-12-24)
+
+"räksallad" lästes som okänd, men "räk sallad" och "räk-sallad" lästes som sallad fri från skaldjur, och hushållets
+svar kunde göra "räksalladen" fri fast "räksallad" var spärrad. Testerna provade ett skrivsätt var. En regel som
+avgör om mat är fri från något provas med ihopskrivet, särskrivet, bindestreck, böjt och med skiljetecken, genom
+riktiga taggningen på registerkopian.
