@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:butlery/models/category_preferences.dart';
+import 'package:butlery/models/category_preferences_change.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/repositories/interfaces/category_preferences_repository.dart';
@@ -116,7 +116,7 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(PantryLocation.fridge);
-    registerFallbackValue(CategoryPreferences());
+    registerFallbackValue(const CategoryPreferencesChange());
   });
 
   setUp(() async {

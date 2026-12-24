@@ -7,6 +7,7 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/category_preferences.dart';
+import 'package:butlery/models/category_preferences_change.dart';
 import 'package:butlery/models/list_category_order.dart';
 import 'package:butlery/models/shopping_store.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
@@ -31,9 +32,18 @@ class _FakeRepo implements CategoryPreferencesRepository {
   /// connection.
   Completer<void>? writeGate;
 
+  /// Firestore lays these over a read, as the phone's own copy has them.
+  final List<CategoryPreferencesChange> _unanswered = [];
+
   Future<void> _write() async {
     if (writesFail) throw Exception('denied');
     await writeGate?.future;
+  }
+
+  /// The next account's document; its cache holds nothing of the last one's.
+  void switchAccount(CategoryPreferences next) {
+    saved = next;
+    _unanswered.clear();
   }
 
   @override
@@ -41,14 +51,23 @@ class _FakeRepo implements CategoryPreferencesRepository {
     reads++;
     await gate?.future;
     if (readFails) throw Exception('unavailable');
-    return saved;
+    if (_unanswered.isEmpty) return saved;
+    return _unanswered.fold<CategoryPreferences>(
+      saved ?? CategoryPreferences(),
+      (read, change) => change.applyTo(read),
+    );
   }
 
   @override
-  Future<void> savePreferences(CategoryPreferences preferences) async {
+  Future<void> savePreferences(CategoryPreferencesChange change) async {
     saves++;
-    await _write();
-    saved = preferences;
+    _unanswered.add(change);
+    try {
+      await _write();
+    } finally {
+      _unanswered.remove(change);
+    }
+    saved = change.applyTo(saved ?? CategoryPreferences());
   }
 
   @override
@@ -301,6 +320,152 @@ void main() {
       expect(module.getEffectiveCategoryOrder('list2'), ['dairy']);
     });
 
+    test('two changes refused while both were waiting leave what is saved '
+        '(BUT-2669)', () async {
+      repo
+        ..writesFail = false
+        ..writeGate = Completer<void>();
+      final changes = [
+        module.addStore('Willys', listId: 'list1').then((s) => s != null),
+        module.saveStoreCategoryOrder(ica.id, ['meat']),
+      ];
+      await pumpEventQueue();
+      expect(module.stores.map((s) => s.name), ['ICA', 'Willys']);
+      repo.writeGate!.completeError(Exception('denied'));
+
+      expect(await Future.wait(changes), everyElement(isFalse));
+      expect(module.stores.single.name, 'ICA');
+      expect(module.stores.single.categoryOrder, isEmpty);
+      expect(module.activeStoreFor('list1')!.id, ica.id);
+    });
+
+    test('two list orders refused while both were waiting leave the saved '
+        'one (BUT-2669)', () async {
+      repo
+        ..writesFail = false
+        ..writeGate = Completer<void>();
+      final changes = [
+        module.saveListCategoryOrder('list2', ['meat']),
+        module.saveListCategoryOrder('list2', ['fish']),
+        module.saveListCategoryOrder('list3', ['meat']),
+        module.resetListCategoryOrder('list3'),
+      ];
+      await pumpEventQueue();
+      repo.writeGate!.completeError(Exception('denied'));
+
+      expect(await Future.wait(changes), everyElement(isFalse));
+      expect(module.getEffectiveCategoryOrder('list2'), ['dairy']);
+      expect(
+        module.getEffectiveCategoryOrder('list3'),
+        ShoppingCategory.defaultStoreOrder,
+      );
+    });
+
+    test('a list order read while a new one waits is what a refusal goes back '
+        'to', () async {
+      final fresh = ShoppingCategoryPreferencesModule(repository: repo);
+      final read = Completer<void>();
+      repo
+        ..writesFail = false
+        ..gate = read
+        ..writeGate = Completer<void>();
+      final reading = fresh.loadListCategoryOrder('list2');
+      final saving = fresh.saveListCategoryOrder('list2', ['meat']);
+      read.complete();
+      expect(await reading, ['meat']);
+      repo.writeGate!.completeError(Exception('denied'));
+
+      expect(await saving, isFalse);
+      expect(fresh.getEffectiveCategoryOrder('list2'), ['dairy']);
+    });
+
+    test('a refused change does not take a later saved one with it', () async {
+      repo
+        ..writesFail = false
+        ..writeGate = Completer<void>();
+      final refused = module.addStore('Willys');
+      await pumpEventQueue();
+      final refusal = repo.writeGate!;
+      repo.writeGate = null;
+      expect(await module.saveStoreCategoryOrder(ica.id, ['meat']), isTrue);
+      refusal.completeError(Exception('denied'));
+
+      expect(await refused, isNull);
+      expect(module.stores.single.categoryOrder, ['meat']);
+    });
+
+    test('a change refused after the wait goes back too, and says so', () {
+      fakeAsync((async) {
+        var told = 0;
+        final module = ShoppingCategoryPreferencesModule(
+          repository: repo,
+          onLateRefusal: () => told++,
+        );
+        unawaited(module.load());
+        async.flushMicrotasks();
+        repo
+          ..writesFail = false
+          ..writeGate = Completer<void>();
+        unawaited(module.addStore('Willys'));
+        async.elapse(queuedWritePatience);
+        expect(module.stores.map((s) => s.name), ['ICA', 'Willys']);
+
+        repo.writeGate!.completeError(Exception('denied'));
+        async.flushMicrotasks();
+        expect(module.stores.single.name, 'ICA');
+        expect(told, 1);
+      });
+    });
+
+    test('a refusal after a sign-out tells nobody', () {
+      fakeAsync((async) {
+        var told = 0;
+        final module = ShoppingCategoryPreferencesModule(
+          repository: repo,
+          onLateRefusal: () => told++,
+        );
+        unawaited(module.load());
+        async.flushMicrotasks();
+        repo
+          ..writesFail = false
+          ..writeGate = Completer<void>();
+        unawaited(module.addStore('Willys'));
+        async.elapse(queuedWritePatience);
+        module.reset();
+        repo.writeGate!.completeError(Exception('denied'));
+        async.flushMicrotasks();
+
+        expect(told, 0);
+      });
+    });
+
+    test('a new read while a change waits does not hide the change', () async {
+      repo
+        ..writesFail = false
+        ..writeGate = Completer<void>();
+      final adding = module.addStore('Willys');
+      await module.load();
+      expect(module.stores.map((s) => s.name), ['ICA', 'Willys']);
+
+      repo.writeGate!.complete();
+      await adding;
+      expect(module.stores.map((s) => s.name), ['ICA', 'Willys']);
+    });
+
+    test('a change that a new read already had goes away when it is '
+        'refused', () async {
+      repo
+        ..writesFail = false
+        ..writeGate = Completer<void>();
+      final adding = module.addStore('Willys');
+      await module.load();
+      expect(module.stores.map((s) => s.name), ['ICA', 'Willys']);
+
+      repo.writeGate!.completeError(Exception('denied'));
+      expect(await adding, isNull);
+      expect(module.stores.map((s) => s.name), ['ICA']);
+    });
+
     test('a sign-out during the save never brings the old stores or orders '
         'back', () async {
       repo
@@ -323,10 +488,30 @@ void main() {
     });
   });
 
-  test('adding a store and picking it is one write', () async {
+  test('a save answered after a sign-out adds nothing to the next account\'s '
+      'stores', () async {
+    final answer = Completer<void>();
+    repo.writeGate = answer;
+    final adding = module.addStore('Willys');
+    module.reset();
+    repo.switchAccount(
+      CategoryPreferences(
+        stores: const [ShoppingStore(id: 'store_2', name: 'Coop')],
+      ),
+    );
+    await module.load();
+
+    answer.complete();
+    await adding;
+
+    expect(module.stores.map((s) => s.name), ['Coop']);
+  });
+
+  test('adding a store and picking it is one write and no new read', () async {
     repo.saves = 0;
     await module.addStore('ICA', listId: 'list1');
     expect(repo.saves, 1);
+    expect(repo.reads, 1);
     expect(module.activeStoreFor('list1')!.name, 'ICA');
   });
 

@@ -30,6 +30,7 @@ import 'package:butlery/services/analytics/trackers/shopping_events_tracker.dart
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/category_preferences.dart';
+import 'package:butlery/models/category_preferences_change.dart';
 import 'package:butlery/models/list_category_order.dart';
 import 'package:butlery/repositories/interfaces/category_preferences_repository.dart';
 import 'package:butlery/services/unified/modules/shopping_category_preferences_module.dart';
@@ -123,7 +124,7 @@ void main() {
     registerFallbackValue(ShoppingListFactory.buildItem());
     registerFallbackValue(<UnifiedShoppingItem>[]);
     registerFallbackValue(ConsentPurpose.analytics);
-    registerFallbackValue(CategoryPreferences());
+    registerFallbackValue(const CategoryPreferencesChange());
     registerFallbackValue(
       ListCategoryOrder(listId: 'l', categoryOrder: const []),
     );
@@ -1953,6 +1954,17 @@ void main() {
 
       expect(result.outcome, ClaimOutcome.claimed);
       expect(written().assignedToUserId, testUserId);
+    });
+
+    test('a claim the server did not take is an error', () async {
+      share(testItem);
+      when(
+        () => mockShoppingService.updateCollaborativeItem(any(), any()),
+      ).thenAnswer((_) async => false);
+
+      final result = await viewModel.claimItem('item-1', listId: 'shared-1');
+
+      expect(result.outcome, ClaimOutcome.error);
     });
 
     test('someone who may not edit writes nothing', () async {
