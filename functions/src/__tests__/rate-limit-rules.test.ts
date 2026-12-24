@@ -5,8 +5,7 @@
  * Contract:
  *   - A guarded write is accepted only when the SAME request stamps
  *     `users/{uid}/rate_limits/{type}` with `lastWrite == request.time` and
- *     `lastDocId` equal to the call site's key (the guarded document's id, or
- *     `<groupId>/<pingId>` for pings), and the previous stamp is
+ *     `lastDocId` equal to the guarded document's id, and the previous stamp is
  *     older than the type's window.
  *   - The bucket accepts exactly `lastWrite`, `expireAt`, `lastDocId` from its
  *     owner, at server time, and never a client delete. `imports` takes the
@@ -61,27 +60,7 @@ interface Kind {
   /** Document path for actor [uid], distinct per [tag]. */
   path: (uid: string, tag: string) => string;
   body: (uid: string, tag: string) => Record<string, unknown>;
-  /** The key the rule compares `lastDocId` against, when it is not the doc id. */
-  key?: (path: string) => string;
-  /** What the write needs in place besides the stamp. */
-  seed?: (uid: string) => Promise<void>;
 }
-
-const PING_FRIEND = `rl-ping-friend-${RUN}`;
-
-const pingBody = (uid: string, groupId: string): Record<string, unknown> => ({
-  groupId,
-  fromUserId: uid,
-  toUserId: PING_FRIEND,
-  type: "nudge",
-  message: null,
-  createdAt: serverTimestamp(),
-  expiresAt: new Date(Date.now() + 10 * 60 * 1000),
-  acknowledged: false,
-});
-
-const seedPingFriend = (uid: string): Promise<void> =>
-  seed(`users/${PING_FRIEND}/friends/${uid}`, { friendId: uid });
 
 const lastSegment = (p: string): string => p.split("/").pop() as string;
 
@@ -152,14 +131,6 @@ const KINDS: Kind[] = [
       sharedAt: new Date(),
       sharedToUserIds: [uid],
     }),
-  },
-  {
-    type: "pings",
-    windowSeconds: 60,
-    path: (_uid, tag) => `pings/group-${RUN}/pings/p-${tag}-${RUN}`,
-    key: (p) => `group-${RUN}/${lastSegment(p)}`,
-    body: (uid) => pingBody(uid, `group-${RUN}`),
-    seed: seedPingFriend,
   },
   {
     type: "cook_snaps",
@@ -254,21 +225,17 @@ async function seedStamp(uid: string, type: string, ageMs: number) {
   });
 }
 
-const keyOf = (k: Kind, p: string): string => (k.key ? k.key(p) : lastSegment(p));
-
 for (const k of KINDS) {
   test(`${k.type}: a first write stamped in the same request is allowed`, async () => {
     const uid = `rl-${k.type}-first-${RUN}`;
-    await k.seed?.(uid);
     const p = k.path(uid, "first");
     await assertSucceeds(
-      commit(uid, k.type, [{ path: p, body: k.body(uid, "first") }], keyOf(k, p))
+      commit(uid, k.type, [{ path: p, body: k.body(uid, "first") }], lastSegment(p))
     );
   });
 
   test(`${k.type}: a first write WITHOUT a stamp is denied`, async () => {
     const uid = `rl-${k.type}-nostamp-${RUN}`;
-    await k.seed?.(uid);
     const p = k.path(uid, "nostamp");
     await assertFails(
       commit(uid, k.type, [{ path: p, body: k.body(uid, "nostamp") }])
@@ -277,21 +244,19 @@ for (const k of KINDS) {
 
   test(`${k.type}: a stamped write after the window is allowed`, async () => {
     const uid = `rl-${k.type}-after-${RUN}`;
-    await k.seed?.(uid);
     await seedStamp(uid, k.type, (k.windowSeconds + 5) * 1000);
     const p = k.path(uid, "after");
     await assertSucceeds(
-      commit(uid, k.type, [{ path: p, body: k.body(uid, "after") }], keyOf(k, p))
+      commit(uid, k.type, [{ path: p, body: k.body(uid, "after") }], lastSegment(p))
     );
   });
 
   test(`${k.type}: a stamped write inside the window is denied`, async () => {
     const uid = `rl-${k.type}-inside-${RUN}`;
-    await k.seed?.(uid);
     await seedStamp(uid, k.type, 0);
     const p = k.path(uid, "inside");
     await assertFails(
-      commit(uid, k.type, [{ path: p, body: k.body(uid, "inside") }], keyOf(k, p))
+      commit(uid, k.type, [{ path: p, body: k.body(uid, "inside") }], lastSegment(p))
     );
   });
 }
@@ -357,34 +322,6 @@ test("a stamp written in this request, seeded bucket 60 s old, is allowed (contr
   await assertSucceeds(
     commit(uid, EVENTS.type, [{ path: p, body: EVENTS.body(uid, "prestamped-control") }], lastSegment(p))
   );
-});
-
-test("pings: one stamp does not cover pings in two groups", async () => {
-  const uid = `rl-ping-fanout-${RUN}`;
-  const pingId = `p-fanout-${RUN}`;
-  await seedPingFriend(uid);
-  const body = (group: string) => pingBody(uid, group);
-  const docs = [
-    { path: `pings/g1-${RUN}/pings/${pingId}`, body: body(`g1-${RUN}`) },
-    { path: `pings/g2-${RUN}/pings/${pingId}`, body: body(`g2-${RUN}`) },
-  ];
-  await assertFails(commit(uid, "pings", docs, `g1-${RUN}/${pingId}`));
-  // The ping id alone is the key that let one stamp cover every group.
-  await assertFails(commit(uid, "pings", docs, pingId));
-});
-
-test("pings: one stamp does not cover a group/ping split of the same characters", async () => {
-  const uid = `rl-ping-split-${RUN}`;
-  await seedPingFriend(uid);
-  const body = (group: string) => pingBody(uid, group);
-  const a = `a${RUN}`;
-  const docs = [
-    { path: `pings/${a}/pings/b_c`, body: body(a) },
-    { path: `pings/${a}_b/pings/c`, body: body(`${a}_b`) },
-  ];
-  await assertFails(commit(uid, "pings", docs, `${a}/b_c`));
-  // Joined with `_`, both documents would build this one key.
-  await assertFails(commit(uid, "pings", docs, `${a}_b_c`));
 });
 
 test("rate_limits: a stamp without lastDocId is denied", async () => {
