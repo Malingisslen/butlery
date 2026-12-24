@@ -29,6 +29,8 @@ void main() {
     food('filo', {'contains-gluten'}),
     food('blod', {'animal-product', 'pork'}),
     food('hö', {'animal-product'}),
+    food('hönö', {'contains-gluten'}),
+    food('crème av söta räkor', {'crustacean', 'milk'}),
     food('äggnudlar', {'contains-gluten', 'egg'}),
   ];
 
@@ -36,10 +38,13 @@ void main() {
       UnshownFood.on(
         line: line,
         hits: hits,
-        named: (name) async => [
-          for (final f in registry)
-            if (f.swedish == name) f,
-        ],
+        named: (name) async {
+          expect(name, isNotEmpty);
+          return [
+            for (final f in registry)
+              if (f.swedish == name) f,
+          ];
+        },
         near: (name) async => [
           for (final f in registry)
             if (f.properties.isNotEmpty && isOneSlip(name, f.swedish)) f,
@@ -56,6 +61,22 @@ void main() {
   test('also written apart, or as the first part of the food read', () async {
     expect(await unshown('ägg nudlr med ris', [rice]), 'ägg nudlr');
     expect(await unshown('jordntris', [rice]), 'jordntris');
+  });
+
+  test('a name of up to four words is read as one', () async {
+    expect(
+      await unshown('ris, crème av söta räkor', [rice]),
+      'crème av söta räkor',
+    );
+    expect(await unshown('ris, ä ggn udl r', [rice]), 'ä ggn udl r');
+  });
+
+  test('a first part is what stands before the food, with or without the '
+      'linking s', () async {
+    expect(await unshown('jordntsris', [rice]), 'jordntsris');
+    expect(await unshown('jordntkex, ris', [rice]), isNull);
+    // A kind of the food, not a slip of "hönö".
+    expect(await unshown('hönsris', [rice]), isNull);
   });
 
   test('a known food nothing was read from is found', () async {
