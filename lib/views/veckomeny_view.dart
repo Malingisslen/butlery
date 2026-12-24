@@ -277,7 +277,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
     final planVm = context.read<WeeklyMenuPlanViewModel>();
     if (widget.realtimeMenuId != null || widget.sharedMenu != null) {
       // Lista needs the week for the week line.
-      await planVm.loadWeek(clock.now());
+      await planVm.loadShownWeek();
       return;
     }
     final mode = VeckomenyViewMode.values.firstWhere(
@@ -287,7 +287,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
     if (mode != _viewMode) setState(() => _viewMode = mode);
     // Kalender reads the week itself; Lista needs it for the week line.
     if (mode != VeckomenyViewMode.kalender) {
-      await planVm.loadWeek(clock.now());
+      await planVm.loadShownWeek();
     }
   }
 

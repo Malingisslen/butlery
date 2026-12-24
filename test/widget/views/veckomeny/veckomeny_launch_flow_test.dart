@@ -1,5 +1,5 @@
 // Opening the week menu from the planning reminder: the week asked for is
-// shown after the calendar's own opening read, then the wishes sheet comes up.
+// read, then the wishes sheet comes up.
 
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
@@ -93,12 +93,13 @@ void main() {
     ),
   );
 
-  testWidgets('reads the opening week, then the asked-for week, then opens '
-      'the wishes', (tester) async {
+  testWidgets('reads only the asked-for week, then opens the wishes', (
+    tester,
+  ) async {
     await pump(tester, WeeklyMenuLaunch(weekStart: nextWeek, openWishes: true));
     await tester.pump();
 
-    expect(log, ['load 20', 'load 21', 'wishes']);
+    expect(log, ['load 21', 'wishes']);
   });
 
   testWidgets('the tapped planning reminder opens next week with the '
@@ -115,14 +116,14 @@ void main() {
     await pump(tester, LocalNotificationPayloadParser.parse(payload));
     await tester.pump();
 
-    expect(log, ['load 20', 'load 21', 'wishes']);
+    expect(log, ['load 21', 'wishes']);
   });
 
   testWidgets('without openWishes only the week changes', (tester) async {
     await pump(tester, WeeklyMenuLaunch(weekStart: nextWeek));
     await tester.pump();
 
-    expect(log, ['load 20', 'load 21']);
+    expect(log, ['load 21']);
   });
 
   testWidgets('a plain open does nothing extra', (tester) async {
