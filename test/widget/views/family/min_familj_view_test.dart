@@ -24,6 +24,7 @@ import 'package:butlery/services/household_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/views/family/family_widgets.dart';
 import 'package:butlery/views/family/min_familj_view.dart';
+import 'package:butlery/widgets/family/leave_household_row.dart';
 import 'package:butlery/widgets/common/butlery_top_bar.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
@@ -213,6 +214,68 @@ void main() {
     expect(find.text('Mitt hem'), findsWidgets);
     expect(find.text('Hemma hos oss'), findsOneWidget);
   });
+
+  for (final (name, sourceGroupId, ownerId, memberIds, shown) in [
+    ('a group and two accounts', 'g1', 'u1', ['u1', 'u2'], true),
+    ('no group', null, null, ['u1', 'u2'], false),
+    ('a link another person wrote', 'g1', 'u2', ['u1', 'u2'], false),
+    ('one account', 'g1', 'u1', ['u1'], false),
+  ]) {
+    testWidgets('"Lämna hushållet" in a household with $name: '
+        '${shown ? 'last on the page' : 'not there'} (H-66)', (tester) async {
+      final roster = _MockRoster();
+      when(() => roster.getRoster(any())).thenAnswer(
+        (_) async => [
+          for (final id in memberIds)
+            HouseholdRosterMember.fromUser(userId: id, displayName: id),
+        ],
+      );
+      final dinerRepo = _MockDinerRepo();
+      when(() => dinerRepo.getByHousehold(any())).thenAnswer((_) async => []);
+      final households = _MockHouseholds();
+      when(() => households.ensureForUser(any())).thenAnswer(
+        (_) async => Household(
+          id: 'h1',
+          name: 'Vi',
+          members: [
+            for (final id in memberIds)
+              HouseholdMember(
+                userId: id,
+                permission: SharedListPermission.edit,
+                addedAt: DateTime(2026),
+              ),
+          ],
+          createdBy: 'u1',
+          createdAt: DateTime(2026),
+          updatedAt: DateTime(2026),
+          sourceGroupId: sourceGroupId,
+          sourceGroupOwnerId: ownerId,
+        ),
+      );
+      TestServiceLocator.registerSingleton<HouseholdRosterService>(roster);
+      TestServiceLocator.registerSingleton<DinerProfileRepository>(dinerRepo);
+      _registerHomeRowDeps(withReader: false);
+      TestServiceLocator.registerSingleton<HouseholdRepository>(households);
+
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          wrapInScaffold: false,
+          child: const MinFamiljView(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Lämna hushållet', skipOffstage: false),
+        shown ? findsOneWidget : findsNothing,
+      );
+      if (shown) {
+        final row = tester.widget<LeaveHouseholdRow>(
+          find.byType(LeaveHouseholdRow, skipOffstage: false),
+        );
+        expect(row.groupId, 'g1', reason: 'the group, not the household');
+      }
+    });
+  }
 
   testWidgets('Mitt hushåll offers recipe sharing to an adult who plans in a '
       'household week', (tester) async {

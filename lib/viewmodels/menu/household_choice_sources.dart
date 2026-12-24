@@ -103,12 +103,6 @@ class HouseholdChoiceSnapshot {
     trackedDietary: {for (final s in sources) ...s.diets},
   );
 
-  /// The keys some source avoids; a choice for any other key is no one's.
-  Set<String> get explained => {
-    for (final s in sources) ...s.allergens,
-    for (final s in sources) ...s.diets,
-  };
-
   /// Who a choice for [reasonKey] is made for, or null when no source avoids
   /// it.
   HouseholdChoiceWho? whoFor(String? reasonKey) {

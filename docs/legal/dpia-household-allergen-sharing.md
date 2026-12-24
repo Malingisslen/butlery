@@ -457,8 +457,9 @@ shares given under consent wording `v3` only:
 - **Risk:** a dish in the household's shared week carries the alternative chosen
   for an allergy ("Havremjölk åt Elsa"), seen by every member, teenagers and later
   joiners included; the chosen alternative and the allergen key behind it
-  (`variants[].reasonKey`) are stored on the shared week and stay there after the
-  person leaves, withdraws or is erased, until the next calendar edit drops them;
+  (`variants[].reasonKey`) are stored on the shared week and stay there a short
+  while after the person leaves, withdraws or is erased, until the server drops
+  them (see the mitigation);
   a line naming nobody could reveal an unshared allergy by elimination in a small
   household.
 - **Mitigation:** only a child's or guest's diner profile in the household roster
@@ -470,9 +471,15 @@ shares given under consent wording `v3` only:
   or null and `reasonKey` from the fixed allergen and diet key list). The name is
   worked out on the viewer's phone: a diner profile and a `v3` share by name, a
   `v1`/`v2` share as "en i hushållet", the viewer as "dig". A departed member, a
-  withdrawn share or a deleted profile names nobody at once; the next calendar edit
-  with a complete read of the sources removes choices nobody explains, and a failed
-  read removes nothing. Choices never travel to the leaver's copy, a group or the
+  withdrawn share or a deleted profile names nobody at once. Since 2026-12-24 the
+  server (`onHouseholdAllergenShareWritten`) removes the choices from the household's
+  weeks when a share is deleted or loses a key nobody else in the household holds; a
+  choice that also serves another person's key stays under that key. A deleted share
+  is given ten seconds to come back, since a renewed consent is a delete and a
+  create. A phone holding sources up to five minutes old, or a dish edited on two
+  phones at once, can write a removed choice back, and a deleted or changed diner
+  profile starts no server run: the next calendar edit with a complete read of the
+  sources removes those, and a failed read removes nothing. The key is never logged. Choices never travel to the leaver's copy, a group or the
   week image.
 - **Residual:** Low. The leftover `reasonKey` names an allergen, not a person.
 

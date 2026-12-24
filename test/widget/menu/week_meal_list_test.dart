@@ -13,11 +13,15 @@ import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/theme/app_theme.dart';
+import 'package:butlery/viewmodels/menu/week_trip_overlay_manager.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/menu/week_list/week_meal_list.dart';
 
+import '../../infrastructure/helpers/no_trips.dart';
 import '../../infrastructure/factories/recipe_factory.dart';
+
+class _MockTrips extends Mock implements WeekTripOverlayManager {}
 
 class _MockVm extends Mock implements WeeklyMenuPlanViewModel {}
 
@@ -37,6 +41,7 @@ void main() {
   setUp(() {
     taps.clear();
     vm = _MockVm();
+    when(() => vm.tripOverlay).thenReturn(noTrips());
     entries = [
       _e(DayOfWeek.mon, MealSlot.middag, 'Soppa'),
       _e(DayOfWeek.wed, MealSlot.middag, 'Pasta'),
@@ -103,6 +108,16 @@ void main() {
   setUpAll(() {
     registerFallbackValue(DayOfWeek.mon);
     registerFallbackValue(MealSlot.middag);
+    registerFallbackValue(
+      WeeklyMenuPlan(
+        id: 'x',
+        userId: 'x',
+        weekStartDate: DateTime.utc(2026, 4, 13),
+        entries: const [],
+        createdAt: DateTime.utc(2026, 4, 13),
+        updatedAt: DateTime.utc(2026, 4, 13),
+      ),
+    );
     registerFallbackValue(
       _e(DayOfWeek.mon, MealSlot.middag, 'x'),
     );
@@ -219,6 +234,29 @@ void main() {
           },
         ),
       );
+
+      expect(find.text('· 1 äter'), findsOneWidget);
+      expect(find.text('· 2 äter'), findsOneWidget);
+    });
+
+    testWidgets('another member on a trip is left out, that day only', (
+      tester,
+    ) async {
+      final trips = _MockTrips();
+      when(
+        () => trips.eatersWithoutOtherTravellers(
+          any(),
+          any(),
+          any(),
+          any(),
+          any(),
+        ),
+      ).thenAnswer((i) {
+        final eaters = i.positionalArguments[3] as int;
+        return i.positionalArguments[1] == DayOfWeek.wed ? eaters - 1 : eaters;
+      });
+      when(() => vm.tripOverlay).thenReturn(trips);
+      await tester.pumpWidget(host(roster: const [me, ester]));
 
       expect(find.text('· 1 äter'), findsOneWidget);
       expect(find.text('· 2 äter'), findsOneWidget);

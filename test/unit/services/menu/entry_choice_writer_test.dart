@@ -370,14 +370,62 @@ void main() {
       auto: true,
     );
 
+    WeeklyMenuPlan without(
+      WeeklyMenuPlan week,
+      Set<String> allergens, {
+      Set<String> diets = const {},
+    }) => EntryChoiceWriter.withoutUnexplained(
+      week,
+      avoided: UserAllergenPreferences(
+        trackedAllergens: allergens,
+        trackedDietary: diets,
+      ),
+      recipeFor: (id) => recipes[id],
+    );
+
+    test('a choice that also serves a key still avoided stays, under that '
+        'key', () {
+      final week = _week([
+        _entry('a', 'kaka', variants: [forKey(0, 'laktos')]),
+      ], household: 'h');
+      final kept = without(week, {'mjölk'}).entries.single.variants.single;
+      expect(kept.reasonKey, 'mjölk');
+      expect(kept.chosen, 'margarin');
+      expect(kept.auto, isTrue);
+    });
+
+    test('a choice that also serves a diet still followed stays, under the '
+        'diet', () {
+      final week = _week([
+        _entry('a', 'kaka', variants: [forKey(0, 'laktos')]),
+      ], household: 'h');
+      final next = without(week, const {}, diets: {'vegansk'});
+      expect(next.entries.single.variants.single.reasonKey, 'vegansk');
+    });
+
+    test('a choice that serves none of the keys still avoided goes, and so '
+        'does one whose recipe is not in memory', () {
+      WeeklyMenuPlan weekOf(String recipe) => _week([
+        _entry('a', recipe, variants: [forKey(0, 'laktos')]),
+      ], household: 'h');
+      expect(
+        without(weekOf('kaka'), {'nötter'}).entries.single.variants,
+        isEmpty,
+      );
+      expect(
+        without(weekOf('okänd'), {'mjölk'}).entries.single.variants,
+        isEmpty,
+      );
+    });
+
     test(
       'takes away a choice whose key no source explains, keeps the rest',
       () {
         final week = _week([
           _entry('a', 'kaka', variants: [forKey(0, 'mjölk'), forKey(1, 'ägg')]),
-          _entry('b', 'kaka', variants: [forKey(0, 'ägg')]),
+          _entry('b', 'kaka', variants: [forKey(1, 'ägg')]),
         ], household: 'h');
-        final next = EntryChoiceWriter.withoutUnexplained(week, {'mjölk'});
+        final next = without(week, {'mjölk'});
         expect(next.entries[0].variants.map((v) => v.reasonKey), ['mjölk']);
         expect(next.entries[1].variants, isEmpty);
       },
@@ -390,7 +438,7 @@ void main() {
       ], household: 'h');
       expect(
         identical(
-          EntryChoiceWriter.withoutUnexplained(week, {'mjölk', 'ägg'}),
+          without(week, {'mjölk', 'ägg'}),
           week,
         ),
         isTrue,
@@ -401,7 +449,7 @@ void main() {
       final week = _week([
         _entry('a', 'kaka', variants: [forKey(0, 'mjölk')]),
       ], household: 'h');
-      final next = EntryChoiceWriter.withoutUnexplained(week, const {});
+      final next = without(week, const {});
       expect(next.entries.single.variants, isEmpty);
     });
 
@@ -419,7 +467,7 @@ void main() {
           ],
         ),
       ], household: 'h');
-      final next = EntryChoiceWriter.withoutUnexplained(week, {'mjölk'});
+      final next = without(week, {'mjölk'});
       expect(next.entries.single.variants, isEmpty);
     });
   });

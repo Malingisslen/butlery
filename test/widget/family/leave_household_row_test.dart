@@ -1,0 +1,226 @@
+// "Lämna hushållet" in Mitt hushåll (H-66): the row leaves the household's
+// group through the same questions as the group's own page, in the
+// household's words, and reads nothing before it is tapped.
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+import 'package:butlery/core/di/di_container.dart';
+import 'package:butlery/core/providers/application_provider.dart' as production;
+import 'package:butlery/l10n/app_localizations_sv.dart';
+import 'package:butlery/models/friend_category.dart';
+import 'package:butlery/models/social/group_hand_over_outcome.dart';
+import 'package:butlery/models/user_profile.dart';
+import 'package:butlery/repositories/firebase/friends/friend_category_repository.dart';
+import 'package:butlery/services/permission_service.dart';
+import 'package:butlery/services/unified/unified_friends_service.dart';
+import 'package:butlery/services/user_service.dart';
+import 'package:butlery/widgets/family/leave_household_row.dart';
+
+import '../../infrastructure/di/test_service_locator.dart';
+import '../../infrastructure/helpers/widget_test_app.dart';
+import '../../infrastructure/mocks/production_mocks.dart';
+import '../../views/helpers/view_test_helpers.dart';
+
+class _MockGroups extends Mock implements FriendCategoryRepository {}
+
+final _at = DateTime(2026, 12, 1);
+
+UserProfile _person(String uid, String name) => UserProfile(
+  uid: uid,
+  displayName: name,
+  email: '$uid@example.com',
+  joinedAt: _at,
+  lastActiveAt: _at,
+);
+
+void main() {
+  late MockUnifiedFriendsService friends;
+  late MockFriendsCategoriesOperations categories;
+  late FakePermissionService permissions;
+  late _MockGroups groups;
+
+  setUpAll(() => production.ServiceLocator.initialize(DIContainer()));
+
+  setUp(() async {
+    await ViewTestHelpers.setupViewTestEnvironment();
+    friends = MockUnifiedFriendsService();
+    categories = MockFriendsCategoriesOperations();
+    permissions = FakePermissionService();
+    groups = _MockGroups();
+    final users = MockUserService()
+      ..setUserState(
+        users: {'me': _person('me', 'Malin'), 'erik': _person('erik', 'Erik')},
+      );
+    friends.setFriendsState(categories: categories);
+    when(() => friends.refresh()).thenAnswer((_) async {});
+    when(() => friends.sentInvitations).thenReturn(const []);
+    when(() => friends.friendsCategoryRepositoryInternal).thenReturn(groups);
+    when(() => friends.getCategoryById('g1')).thenReturn(
+      FriendCategory(
+        id: 'g1',
+        name: 'Familjen',
+        ownerId: 'erik',
+        friendUserIds: const ['me', 'erik'],
+        createdAt: _at,
+        updatedAt: _at,
+      ),
+    );
+    when(
+      () => categories.removeFriendFromCategory(any(), any()),
+    ).thenAnswer((_) async => true);
+    permissions.setPermissionState(currentUserId: 'me', isAuthenticated: true);
+    permissions.setGroupAdmin(isAdmin: false);
+    TestServiceLocator.registerMock<UnifiedFriendsService>(friends);
+    TestServiceLocator.registerMock<UserService>(users);
+    TestServiceLocator.registerMock<PermissionService>(permissions);
+  });
+
+  tearDown(() async {
+    await TestServiceLocator.reset();
+    await ViewTestHelpers.teardownViewTestEnvironment();
+  });
+
+  /// The row on a page pushed over "Mer", so a leave has somewhere to go.
+  Future<void> open(WidgetTester tester) async {
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        wrapInScaffold: false,
+        child: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const Scaffold(
+                    body: LeaveHouseholdRow(groupId: 'g1'),
+                  ),
+                ),
+              ),
+              child: const Text('Mer'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Mer'));
+    await tester.pumpAndSettle();
+    verifyNever(() => friends.refresh());
+    await tester.tap(find.text('Lämna hushållet'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('says the group is left too, then leaves and goes back', (
+    tester,
+  ) async {
+    await open(tester);
+    expect(find.text('Lämna hushållet?'), findsOneWidget);
+    expect(
+      find.textContaining('Du lämnar också gruppen ”Familjen”.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Lämna'));
+    await tester.pumpAndSettle();
+    verify(() => categories.removeFriendFromCategory('me', 'g1')).called(1);
+    expect(find.text('Mer'), findsOneWidget);
+    expect(find.text('Du har lämnat hushållet'), findsOneWidget);
+  });
+
+  testWidgets('Avbryt leaves nothing and stays', (tester) async {
+    await open(tester);
+    await tester.tap(find.text('Avbryt'));
+    await tester.pumpAndSettle();
+    verifyNever(() => categories.removeFriendFromCategory(any(), any()));
+    expect(find.text('Lämna hushållet'), findsOneWidget);
+  });
+
+  for (final (name, answer) in [
+    ('refuses', () async => false),
+    ('throws', () async => throw StateError('offline')),
+  ]) {
+    testWidgets('a leave the server $name is said and the page stays', (
+      tester,
+    ) async {
+      when(
+        () => categories.removeFriendFromCategory(any(), any()),
+      ).thenAnswer((_) => answer());
+      await open(tester);
+      await tester.tap(find.text('Lämna'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Det gick inte att lämna hushållet.'),
+        findsOneWidget,
+      );
+      expect(find.text('Lämna hushållet'), findsOneWidget);
+    });
+  }
+
+  testWidgets('a group that cannot be read is said, and nothing is asked', (
+    tester,
+  ) async {
+    when(() => friends.getCategoryById('g1')).thenReturn(null);
+    await open(tester);
+    expect(find.text('Lämna hushållet?'), findsNothing);
+    expect(
+      find.textContaining('Det gick inte att lämna hushållet.'),
+      findsOneWidget,
+    );
+  });
+
+  /// Malin owns the group: the picker comes first, then the question.
+  Future<void> openAsOwner(
+    WidgetTester tester,
+    GroupHandOverOutcome outcome,
+  ) async {
+    permissions.setGroupAdmin(isAdmin: true);
+    when(
+      () => groups.handOverGroup(any(), any()),
+    ).thenAnswer((_) async => outcome);
+    await open(tester);
+    expect(find.text('Lämna hushållet?'), findsNothing);
+    await tester.tap(find.text('Erik'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lämna hushållet?'), findsOneWidget);
+    verifyNever(() => groups.handOverGroup(any(), any()));
+  }
+
+  testWidgets('the owner picks who takes over, confirms, and only then hands '
+      'over', (tester) async {
+    await openAsOwner(tester, GroupHandOverOutcome.done);
+    await tester.tap(find.text('Lämna'));
+    await tester.pumpAndSettle();
+    verify(() => groups.handOverGroup('g1', 'erik')).called(1);
+    verifyNever(() => categories.removeFriendFromCategory(any(), any()));
+    expect(find.text('Mer'), findsOneWidget);
+    expect(find.text('Du har lämnat hushållet'), findsOneWidget);
+  });
+
+  testWidgets('an owner who declines after picking hands nothing over', (
+    tester,
+  ) async {
+    await openAsOwner(tester, GroupHandOverOutcome.done);
+    await tester.tap(find.text('Avbryt'));
+    await tester.pumpAndSettle();
+    verifyNever(() => groups.handOverGroup(any(), any()));
+  });
+
+  final sv = AppLocalizationsSv();
+  for (final (outcome, words) in [
+    (
+      GroupHandOverOutcome.newOwnerNotInHousehold,
+      sv.groupHandOverNotInHousehold('Erik'),
+    ),
+    (GroupHandOverOutcome.unavailable, sv.groupHandOverUnavailable),
+    (GroupHandOverOutcome.failed, sv.groupCouldNotTransferOwnership),
+  ]) {
+    testWidgets('a handover that ends ${outcome.name} says its own words and '
+        'the page stays', (tester) async {
+      await openAsOwner(tester, outcome);
+      await tester.tap(find.text('Lämna'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(words), findsOneWidget);
+      expect(find.text('Lämna hushållet'), findsOneWidget);
+    });
+  }
+}

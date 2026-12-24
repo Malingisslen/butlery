@@ -65,8 +65,9 @@ class FamilyAvatar extends StatelessWidget {
     final style = AppTextStyles.bodyBold.copyWith(
       color: onProfileColor(Theme.of(context).colorScheme, color),
     );
+    final letters = initials ?? initialsFor(name);
     final label = Text(
-      initials ?? initialsFor(name),
+      letters,
       // A small face keeps its letters inside the circle.
       style: round && size < 32 ? style.copyWith(fontSize: size * 0.42) : style,
     );
@@ -74,7 +75,12 @@ class FamilyAvatar extends StatelessWidget {
       return ButleryDisc(
         size: size,
         color: color,
-        child: Center(child: label),
+        // Two letters outgrow the circle at large text sizes.
+        child: Center(
+          child: letters.length > 1
+              ? FittedBox(fit: BoxFit.scaleDown, child: label)
+              : label,
+        ),
       );
     }
     return Container(

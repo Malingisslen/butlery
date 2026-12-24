@@ -3012,6 +3012,12 @@
       "path": "Firestore"
     },
     {
+      "id": "cf-household-allergen-share-written",
+      "label": "onHouseholdAllergenShareWritten: byten i hushållets vecka när en delning tas bort eller krymper",
+      "context": "cloud-function",
+      "path": "functions/src/family/on-household-allergen-share-written.ts"
+    },
+    {
       "id": "cf-household-away",
       "label": "Resorna på servern: lämnande (onHouseholdWritten), söndagsstädningen och kaskadsteget household_away",
       "context": "cloud-function",
@@ -4974,6 +4980,20 @@
           "to": "ds-household-allergen-shares",
           "payload": "varje delning raderas och consent_revoked auditloggas",
           "transport": "Firestore delete",
+          "verified": true
+        },
+        {
+          "from": "ds-household-allergen-shares",
+          "to": "cf-household-allergen-share-written",
+          "payload": "en raderad eller krympt delning startar funktionen; efter 10 sekunder läses medlemmarnas delningar och matprofilerna igen",
+          "transport": "Firestore trigger",
+          "verified": true
+        },
+        {
+          "from": "cf-household-allergen-share-written",
+          "to": "ds-household-weeks",
+          "payload": "byten för en allergi eller kost som ingen kvar har tas bort ur hushållets veckor; ett byte som någon annan också behöver står kvar under den personens nyckel",
+          "transport": "Firestore transaction",
           "verified": true
         },
         {
@@ -7936,7 +7956,7 @@
         {
           "from": "vm-social-group-detail",
           "to": "svc-unified-friends",
-          "payload": "removeFriendFromCategory (lämna grupp); i en hushållsgrupp med hushållets vecka på säger bekräftelsen att veckans och kommande veckors rätter blir egna veckor (onHouseholdWritten → handOverHouseholdWeek) och att listan, skafferiet och matlådorna stannar",
+          "payload": "removeFriendFromCategory (lämna grupp), från gruppsidan eller raden Lämna hushållet i Mitt hushåll (LeaveGroupFlow); i en hushållsgrupp med hushållets vecka på säger bekräftelsen att veckans och kommande veckors rätter blir egna veckor (onHouseholdWritten → handOverHouseholdWeek) och att listan, skafferiet och matlådorna stannar",
           "transport": "call",
           "verified": true
         },

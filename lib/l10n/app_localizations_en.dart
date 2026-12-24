@@ -12664,6 +12664,23 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get householdLeaveRow => 'Leave the household';
+
+  @override
+  String get householdLeaveTitle => 'Leave the household?';
+
+  @override
+  String householdLeaveMessage(String name) {
+    return 'You also leave the group “$name”.';
+  }
+
+  @override
+  String get householdYouLeft => 'You have left the household';
+
+  @override
+  String get householdLeaveFailed => 'Couldn\'t leave the household.';
+
+  @override
   String get householdLeaveWeekCopyNote =>
       'If you share a week, you get a copy of this week\'s and coming weeks\' dishes as your own week. The list, the pantry and the meal boxes stay with the household. You can no longer open recipes from others.';
 
