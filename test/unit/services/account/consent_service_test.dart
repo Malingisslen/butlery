@@ -157,7 +157,11 @@ void main() {
           () => mockConsentRepository.getUserConsent(testUserId),
         ).thenAnswer((_) async => null); // No existing consent
         when(
-          () => mockConsentRepository.saveConsent(testUserId, any()),
+          () => mockConsentRepository.saveConsent(
+            testUserId,
+            any(),
+            askedVersion: any(named: 'askedVersion'),
+          ),
         ).thenAnswer((_) async => true);
 
         // Act
@@ -166,7 +170,11 @@ void main() {
         // Assert
         expect(result, isTrue);
         verify(
-          () => mockConsentRepository.saveConsent(testUserId, any()),
+          () => mockConsentRepository.saveConsent(
+            testUserId,
+            any(),
+            askedVersion: any(named: 'askedVersion'),
+          ),
         ).called(1);
       });
 
@@ -176,7 +184,11 @@ void main() {
           () => mockConsentRepository.getUserConsent(testUserId),
         ).thenAnswer((_) async => testUserConsent);
         when(
-          () => mockConsentRepository.saveConsent(testUserId, any()),
+          () => mockConsentRepository.saveConsent(
+            testUserId,
+            any(),
+            askedVersion: any(named: 'askedVersion'),
+          ),
         ).thenAnswer((_) async => true);
 
         final updatedPurposes = testConsentPurposes.copyWith(
@@ -193,6 +205,7 @@ void main() {
           () => mockConsentRepository.saveConsent(
             testUserId,
             captureAny(),
+            askedVersion: any(named: 'askedVersion'),
           ),
         ).captured;
         final savedConsent = captured.first as UserConsent;
@@ -201,13 +214,53 @@ void main() {
         expect(savedConsent.updatedAt, isNotNull);
       });
 
+      for (final (stored, saved) in [
+        ('99.0.0', '99.0.0'),
+        ('1.0.0', currentVersion),
+        ('', currentVersion),
+      ]) {
+        test('saving over an accepted $stored leaves $saved', () async {
+          var onServer = testUserConsent;
+          when(
+            () => mockConsentRepository.getUserConsent(testUserId),
+          ).thenAnswer((_) async => onServer);
+          when(
+            () => mockConsentRepository.saveConsent(
+              testUserId,
+              any(),
+              askedVersion: any(named: 'askedVersion'),
+            ),
+          ).thenAnswer((_) async => true);
+          // The session holds a copy from before the other device's answer.
+          await service.readConsent();
+          onServer = testUserConsent.copyWith(consentVersion: stored);
+
+          expect(await service.saveConsent(testConsentPurposes), isTrue);
+
+          final written =
+              verify(
+                    () => mockConsentRepository.saveConsent(
+                      testUserId,
+                      captureAny(),
+                      askedVersion: currentVersion,
+                    ),
+                  ).captured.single
+                  as UserConsent;
+          expect(written.consentVersion, saved);
+        });
+      }
+
       test('should set correct device info', () async {
         // Arrange
         when(
           () => mockConsentRepository.getUserConsent(testUserId),
         ).thenAnswer((_) async => null);
         when(
-          () => mockConsentRepository.saveConsent(testUserId, any()),
+          () => mockConsentRepository.saveConsent(
+            testUserId,
+            any(),
+            askedVersion: any(named: 'askedVersion'),
+          ),
         ).thenAnswer((_) async => true);
 
         // Act
@@ -219,6 +272,7 @@ void main() {
           () => mockConsentRepository.saveConsent(
             testUserId,
             captureAny(),
+            askedVersion: any(named: 'askedVersion'),
           ),
         ).captured;
         final savedConsent = captured.first as UserConsent;
@@ -234,7 +288,13 @@ void main() {
 
         // Assert
         expect(result, isFalse);
-        verifyNever(() => mockConsentRepository.saveConsent(any(), any()));
+        verifyNever(
+          () => mockConsentRepository.saveConsent(
+            any(),
+            any(),
+            askedVersion: any(named: 'askedVersion'),
+          ),
+        );
       });
 
       test('should handle save failure', () async {
@@ -243,7 +303,11 @@ void main() {
           () => mockConsentRepository.getUserConsent(testUserId),
         ).thenAnswer((_) async => null);
         when(
-          () => mockConsentRepository.saveConsent(testUserId, any()),
+          () => mockConsentRepository.saveConsent(
+            testUserId,
+            any(),
+            askedVersion: any(named: 'askedVersion'),
+          ),
         ).thenAnswer((_) async => false);
 
         // Act
@@ -259,7 +323,11 @@ void main() {
           () => mockConsentRepository.getUserConsent(testUserId),
         ).thenAnswer((_) async => null);
         when(
-          () => mockConsentRepository.saveConsent(testUserId, any()),
+          () => mockConsentRepository.saveConsent(
+            testUserId,
+            any(),
+            askedVersion: any(named: 'askedVersion'),
+          ),
         ).thenThrow(Exception('Network error'));
 
         // Act
@@ -400,7 +468,13 @@ void main() {
             firstConsent: any(named: 'firstConsent'),
           ),
         ).called(1);
-        verifyNever(() => mockConsentRepository.saveConsent(any(), any()));
+        verifyNever(
+          () => mockConsentRepository.saveConsent(
+            any(),
+            any(),
+            askedVersion: any(named: 'askedVersion'),
+          ),
+        );
       });
 
       test('the first consent of someone without a record holds AI and the '
@@ -440,7 +514,13 @@ void main() {
           await service.grantPurpose(ConsentPurpose.aiProcessing),
           isFalse,
         );
-        verifyNever(() => mockConsentRepository.saveConsent(any(), any()));
+        verifyNever(
+          () => mockConsentRepository.saveConsent(
+            any(),
+            any(),
+            askedVersion: any(named: 'askedVersion'),
+          ),
+        );
       });
 
       test('the granted consent is what the session reads next', () async {
@@ -470,7 +550,13 @@ void main() {
           await service.saveConsent(ConsentPurposes.defaults()),
           isFalse,
         );
-        verifyNever(() => mockConsentRepository.saveConsent(any(), any()));
+        verifyNever(
+          () => mockConsentRepository.saveConsent(
+            any(),
+            any(),
+            askedVersion: any(named: 'askedVersion'),
+          ),
+        );
       });
 
       test('a failed read is refused but not remembered', () async {
@@ -535,6 +621,16 @@ void main() {
 
         // Assert
         expect(result, isFalse);
+      });
+
+      test('an app older than the accepted version does not ask', () async {
+        when(
+          () => mockConsentRepository.getUserConsent(testUserId),
+        ).thenAnswer(
+          (_) async => testUserConsent.copyWith(consentVersion: '99.0.0'),
+        );
+
+        expect(await service.needsConsentRenewal(), isFalse);
       });
 
       test('a consent that cannot be read asks for no renewal', () async {
@@ -702,7 +798,13 @@ void main() {
 
         expect(await service.acceptCurrentVersion(), isTrue);
         expect(await service.getUserConsent(), withdrawnElsewhere);
-        verifyNever(() => mockConsentRepository.saveConsent(any(), any()));
+        verifyNever(
+          () => mockConsentRepository.saveConsent(
+            any(),
+            any(),
+            askedVersion: any(named: 'askedVersion'),
+          ),
+        );
       });
 
       test('no record or a failed write is a no', () async {
@@ -717,7 +819,7 @@ void main() {
       void stubWithdrawal(Future<bool> Function(Invocation) answer) => when(
         () => mockConsentRepository.withdrawOptionalPurposes(
           testUserId,
-          consentVersion: currentVersion,
+          askedVersion: currentVersion,
           deviceInfo: any(named: 'deviceInfo'),
         ),
       ).thenAnswer(answer);
@@ -753,7 +855,13 @@ void main() {
         stubWithdrawal((_) async => true);
 
         expect(await service.revokeOptionalConsents(), isTrue);
-        verifyNever(() => mockConsentRepository.saveConsent(any(), any()));
+        verifyNever(
+          () => mockConsentRepository.saveConsent(
+            any(),
+            any(),
+            askedVersion: any(named: 'askedVersion'),
+          ),
+        );
       });
 
       test('without a record, the defaults are saved', () async {
@@ -763,7 +871,11 @@ void main() {
         ).thenAnswer((_) async => null);
         stubWithdrawal((_) async => false);
         when(
-          () => mockConsentRepository.saveConsent(testUserId, any()),
+          () => mockConsentRepository.saveConsent(
+            testUserId,
+            any(),
+            askedVersion: any(named: 'askedVersion'),
+          ),
         ).thenAnswer((_) async => true);
 
         // Act
@@ -775,6 +887,7 @@ void main() {
           () => mockConsentRepository.saveConsent(
             testUserId,
             captureAny(),
+            askedVersion: any(named: 'askedVersion'),
           ),
         ).captured;
         final savedConsent = captured.first as UserConsent;
@@ -804,7 +917,11 @@ void main() {
           () => mockConsentRepository.getUserConsent(testUserId),
         ).thenAnswer((_) async => null);
         when(
-          () => mockConsentRepository.saveConsent(testUserId, any()),
+          () => mockConsentRepository.saveConsent(
+            testUserId,
+            any(),
+            askedVersion: any(named: 'askedVersion'),
+          ),
         ).thenThrow(Exception('Network error'));
 
         // Act
@@ -959,7 +1076,11 @@ void main() {
           () => mockConsentRepository.getUserConsent(testUserId),
         ).thenAnswer((_) async => null);
         when(
-          () => mockConsentRepository.saveConsent(testUserId, any()),
+          () => mockConsentRepository.saveConsent(
+            testUserId,
+            any(),
+            askedVersion: any(named: 'askedVersion'),
+          ),
         ).thenAnswer((_) async => true);
 
         await service.saveConsent(testConsentPurposes);
@@ -975,7 +1096,11 @@ void main() {
           () => mockConsentRepository.getUserConsent(testUserId),
         ).thenAnswer((_) async => null);
         when(
-          () => mockConsentRepository.saveConsent(testUserId, any()),
+          () => mockConsentRepository.saveConsent(
+            testUserId,
+            any(),
+            askedVersion: any(named: 'askedVersion'),
+          ),
         ).thenAnswer((_) async => false);
 
         await service.saveConsent(testConsentPurposes);
@@ -988,7 +1113,11 @@ void main() {
           () => mockConsentRepository.getUserConsent(testUserId),
         ).thenAnswer((_) async => null);
         when(
-          () => mockConsentRepository.saveConsent(testUserId, any()),
+          () => mockConsentRepository.saveConsent(
+            testUserId,
+            any(),
+            askedVersion: any(named: 'askedVersion'),
+          ),
         ).thenAnswer((_) async => true);
 
         await service.saveConsent(testConsentPurposes);
@@ -1007,7 +1136,11 @@ void main() {
             () => mockConsentRepository.getUserConsent(testUserId),
           ).thenAnswer((_) async => null);
           when(
-            () => mockConsentRepository.saveConsent(testUserId, any()),
+            () => mockConsentRepository.saveConsent(
+              testUserId,
+              any(),
+              askedVersion: any(named: 'askedVersion'),
+            ),
           ).thenAnswer((_) async => true);
 
           await service.saveConsent(testConsentPurposes);
@@ -1027,7 +1160,11 @@ void main() {
           () => mockConsentRepository.getUserConsent(testUserId),
         ).thenAnswer((_) async => null);
         when(
-          () => mockConsentRepository.saveConsent(testUserId, any()),
+          () => mockConsentRepository.saveConsent(
+            testUserId,
+            any(),
+            askedVersion: any(named: 'askedVersion'),
+          ),
         ).thenAnswer((_) async => true);
 
         await service.saveConsent(testConsentPurposes);
@@ -1050,7 +1187,11 @@ void main() {
           () => mockConsentRepository.getUserConsent(testUserId),
         ).thenAnswer((_) async => null);
         when(
-          () => mockConsentRepository.saveConsent(testUserId, any()),
+          () => mockConsentRepository.saveConsent(
+            testUserId,
+            any(),
+            askedVersion: any(named: 'askedVersion'),
+          ),
         ).thenAnswer((_) async => true);
 
         await service.saveConsent(testConsentPurposes);
@@ -1093,7 +1234,11 @@ void main() {
           () => mockConsentRepository.getUserConsent(testUserId),
         ).thenAnswer((_) async => null);
         when(
-          () => mockConsentRepository.saveConsent(testUserId, any()),
+          () => mockConsentRepository.saveConsent(
+            testUserId,
+            any(),
+            askedVersion: any(named: 'askedVersion'),
+          ),
         ).thenAnswer((_) async => true);
 
         // Act
@@ -1101,7 +1246,11 @@ void main() {
 
         // Assert - Verify repository was called (which handles audit logging)
         verify(
-          () => mockConsentRepository.saveConsent(testUserId, any()),
+          () => mockConsentRepository.saveConsent(
+            testUserId,
+            any(),
+            askedVersion: any(named: 'askedVersion'),
+          ),
         ).called(1);
       });
 
@@ -1112,7 +1261,7 @@ void main() {
         when(
           () => mockConsentRepository.withdrawOptionalPurposes(
             testUserId,
-            consentVersion: any(named: 'consentVersion'),
+            askedVersion: any(named: 'askedVersion'),
             deviceInfo: any(named: 'deviceInfo'),
           ),
         ).thenAnswer((_) async => true);

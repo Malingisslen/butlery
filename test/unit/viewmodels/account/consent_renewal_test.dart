@@ -169,7 +169,7 @@ void main() {
       expect(find.text('Vi har ändrat en sak'), findsOneWidget);
       expect(
         find.text(
-          'Du sa ja till version 1.0.0 den 12 juni. Det här är nytt sedan dess.',
+          'Du sa ja till version 1.0.0. Det här är nytt sedan dess.',
         ),
         findsOneWidget,
       );

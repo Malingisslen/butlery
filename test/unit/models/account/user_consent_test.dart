@@ -130,17 +130,24 @@ void main() {
       expect(missing.hasRequiredConsents, isFalse);
     });
 
-    test('needsRenewal returns true when version differs', () {
-      final c = UserConsent(
-        userId: 'u',
-        purposes: ConsentPurposes.defaults(),
-        grantedAt: DateTime.utc(2026, 1, 1),
-        consentVersion: 'v1',
-        deviceInfo: 'iPhone',
-      );
-      expect(c.needsRenewal('v1'), isFalse);
-      expect(c.needsRenewal('v2'), isTrue);
-    });
+    for (final (accepted, asked, name) in [
+      ('1.1.0', false, 'the same version'),
+      ('1.10.0', false, 'a version from a newer app'),
+      ('1.0.0', true, 'an older version'),
+      ('', true, 'no version'),
+      ('v2', true, 'a version that is no number'),
+    ]) {
+      test('needsRenewal for $name is $asked', () {
+        final c = UserConsent(
+          userId: 'u',
+          purposes: ConsentPurposes.defaults(),
+          grantedAt: DateTime.utc(2026, 1, 1),
+          consentVersion: accepted,
+          deviceInfo: 'iPhone',
+        );
+        expect(c.needsRenewal('1.1.0'), asked);
+      });
+    }
 
     test('copyWith leaves untouched fields', () {
       final base = UserConsent(

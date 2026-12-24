@@ -16538,8 +16538,8 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String consentRenewalSinceVersion(String version, String date) {
-    return 'Du sa ja till version $version den $date. Det här är nytt sedan dess.';
+  String consentRenewalSinceVersion(String version) {
+    return 'Du sa ja till version $version. Det här är nytt sedan dess.';
   }
 
   @override
