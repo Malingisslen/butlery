@@ -38,7 +38,6 @@ import 'package:clock/clock.dart';
 
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
-import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/week_edit_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -48,6 +47,7 @@ import 'package:butlery/services/menu/parser/week_edit_reader.dart';
 import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/services/menu_service.dart';
+import 'package:butlery/services/search/wish_text.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/week_edit_applied.dart';
@@ -118,7 +118,7 @@ class WeekEditViewModel extends BaseViewModel {
   bool _builtWithScope = false;
 
   AvoidPreview? _avoidList;
-  List<String> _queue = const [];
+  List<SwapRequest> _queue = const [];
   int _queueIndex = 0;
 
   WeekEditAvoidQueue? get avoidQueue {
@@ -157,7 +157,14 @@ class WeekEditViewModel extends BaseViewModel {
     if (isDisposed || submit != _submits) return;
     _reading = false;
     _seed = submit;
-    _show(WeekEditReader.read(text, lexicon));
+    _show(WeekEditReader.read(text, lexicon, isOwnTitle: _isOwnTitle));
+  }
+
+  bool _isOwnTitle(String dish) {
+    String words(String text) =>
+        WishText.tokens(text).map(WishText.fold).join(' ');
+    final typed = words(dish);
+    return typed.isNotEmpty && _recipes().any((r) => words(r.title) == typed);
   }
 
   Future<void> _readWish() async {
@@ -301,7 +308,11 @@ class WeekEditViewModel extends BaseViewModel {
     _selected = 0;
     _showsOthers = false;
     if (request is AvoidRequest) {
-      _startQueue(request.allergens);
+      _startQueue(request);
+      return;
+    }
+    if (request case SwapRequest(:final week?)) {
+      _startQueue(week, last: request);
       return;
     }
     _preview = request == null ? null : _build(request);
@@ -328,7 +339,9 @@ class WeekEditViewModel extends BaseViewModel {
 
   // "Utan nötter" and "Ja": the dishes that contain it first, then those not
   // checked for it, each offered as a swap of its own (Malin 2026-12-19).
-  void _startQueue(Set<String> allergens) {
+  // [last] is the swap the same sentence asks for. It comes last, since its
+  // "Jag hittar ingen rätt" card starts the field over.
+  void _startQueue(AvoidRequest request, {SwapRequest? last}) {
     final plan = _week.plan;
     if (plan == null) {
       _preview = null;
@@ -336,22 +349,45 @@ class WeekEditViewModel extends BaseViewModel {
       return;
     }
     // Holds for the week's later swaps too, also when no dish has to go now.
-    unawaited(
-      _wishes?.record(
-        plan.weekStartDate,
-        'utan ${allergens.join(', ')}',
-        adds: true,
-        undoable: false,
-      ),
-    );
+    // Foods are kept apart from the wishes: a week keeps few of those, and
+    // "utan löken" must not push out "utan nötter".
+    final AvoidRequest(:allergens, :remembered) = request;
+    if (allergens.isNotEmpty || remembered.isNotEmpty) {
+      unawaited(
+        _wishes?.record(
+          plan.weekStartDate,
+          allergens.isEmpty ? '' : 'utan ${allergens.join(', ')}',
+          adds: true,
+          undoable: false,
+          foods: remembered,
+        ),
+      );
+    }
     final list = WeekEditPreviewer.avoid(
       plan,
-      allergens,
+      request,
       _week.resolveForNavigation,
     );
+    if (list is! AvoidPreview) {
+      _preview = list;
+      _builtFor = plan;
+      notifyListeners();
+      return;
+    }
     _avoidList = list;
+    final swapped = last == null ? null : plan.entryAt(last.day, last.slot)?.id;
     _queue = [
-      for (final e in [...list.containing, ...list.unchecked]) e.id,
+      for (final e in [...list.containing, ...list.unchecked])
+        if (e.id != swapped)
+          SwapRequest(
+            day: e.day,
+            slot: e.slot,
+            want: request.wantInstead,
+            unreadWords: request.instead.unreadWords,
+            dishText: request.instead.text,
+            entryId: e.id,
+          ),
+      ?last,
     ];
     _queueIndex = 0;
     _showQueued();
@@ -364,28 +400,25 @@ class WeekEditViewModel extends BaseViewModel {
     _selected = 0;
     _showsOthers = false;
     while (_queueIndex < _queue.length && plan != null) {
-      final id = _queue[_queueIndex];
-      final entry = plan.entries.where((e) => e.id == id).firstOrNull;
-      if (entry != null) {
-        _request = SwapRequest(
-          day: entry.day,
-          slot: entry.slot,
-          want: RecipeConstraint(count: 1, allergenFree: list.allergens),
-          entryId: entry.id,
-        );
-        _preview = _build(_request!);
+      final next = _queue[_queueIndex];
+      final id = next.entryId;
+      if (id == null || plan.entries.any((e) => e.id == id)) {
+        _request = next;
+        _preview = _build(next);
+        // "Tisdag har ingen middag" has nothing to skip.
+        if (_preview is EmptyDayPreview) _clearQueue();
         notifyListeners();
         return;
       }
       _queueIndex++;
     }
     // Done, or nothing to swap: the list as the week is now.
-    _request = AvoidRequest(list.allergens);
+    _request = list.request;
     _preview = plan == null
         ? null
         : WeekEditPreviewer.avoid(
             plan,
-            list.allergens,
+            list.request,
             _week.resolveForNavigation,
           );
     _clearQueue();
@@ -413,7 +446,7 @@ class WeekEditViewModel extends BaseViewModel {
           ? null
           : WeekEditPreviewer.avoid(
               plan,
-              request.allergens,
+              request,
               _week.resolveForNavigation,
             );
       _builtFor = plan;

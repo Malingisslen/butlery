@@ -24,6 +24,7 @@ import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/providers/application_provider.dart'
     as app_provider;
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/user_service.dart';
@@ -518,6 +519,18 @@ void main() {
       verifyNever(() => mockState.setError(any()));
     });
 
+    // The recipe page opened after the save reads this object: without an
+    // owner it treats the maker as a visitor.
+    test(
+      'a new recipe comes back with the one who saved it as owner',
+      () async {
+        final result = await save();
+
+        expect(result!.core.createdBy, 'u1');
+        expect(result.ownerUid, 'u1');
+      },
+    );
+
     test(
       'a failed save keeps the image in the form and queues nothing',
       () async {
@@ -797,6 +810,32 @@ void main() {
       expect(result, isNotNull);
       expect(result!.showOnProfile, isTrue);
       expect(result.id, written.id);
+    });
+
+    // The create copies another user's photo into the saver's own folder. A
+    // second write of the draft would put the other user's link back, on a
+    // recipe that is now shown on the profile.
+    test('the second write and the shown recipe are the stored copy, not the '
+        'draft', () async {
+      setProfile(profileWith());
+      const stored = 'https://example.com/own/shared_photo.jpg';
+      when(() => mockPersonalOps.addUnifiedRecipe(any())).thenAnswer((i) async {
+        final draft = i.positionalArguments.single as Recipe;
+        mockRecipeService.applyRecipeWriteToState(
+          draft.copyWith(imageUrls: [stored]),
+        );
+        return RecipeOperationResult.success('Recipe saved');
+      });
+
+      final result = await manager.saveRecipe(onNotify: () {});
+
+      final written =
+          verify(
+                () => mockPersonalOps.updateUnifiedRecipe(captureAny()),
+              ).captured.single
+              as Recipe;
+      expect(written.imageUrls, [stored]);
+      expect(result!.imageUrls, [stored]);
     });
 
     test('setting off: no second write, recipe stays private', () async {

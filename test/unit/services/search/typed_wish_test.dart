@@ -20,6 +20,24 @@ void main() {
 
   setUpAll(() => all = retestRecipes());
 
+  // BUT-2674. The search box is unsure of a definite form and finds nothing;
+  // the plain name is read, and finds the food in a compound.
+  for (final (definite, plain, row) in const [
+    ('peston', 'pesto', '1 burk pesto'),
+    ('grädden', 'grädde', '2 dl vispgrädde'),
+    ('tofun', null, '200 g tofu'),
+  ]) {
+    test('"utan $definite" lets no dish with "$row" through', () {
+      final has = wishRecipe('has', ingredients: [row]);
+      expect(_read('utan $definite').unclear, isNotNull);
+      expect(_read('utan $definite').allows(has), isFalse);
+      if (plain == null) return;
+      expect(_read('utan $plain').unclear, isNull);
+      expect(_read('utan $plain').allows(has), isFalse);
+      expect(_read('utan $plain').allows(wishRecipe('plain')), isTrue);
+    });
+  }
+
   Set<String> allowed(String text) {
     final wish = _read(text);
     return {
@@ -1080,6 +1098,50 @@ void main() {
           isKeptOut(text, food);
         }
       });
+    });
+
+    // "Gasar" was read as another form of "gäst".
+    test('a verb after a food is not taken for a plain word like it', () {
+      const texts = {
+        'broccoli': ['broccoli gasar', 'broccoli gasar i magen'],
+        'rakor': ['räkor gasar'],
+        'lok': ['lök gasar'],
+      };
+      texts.forEach((food, all) {
+        for (final text in all) {
+          isKeptOut(text, food);
+        }
+      });
+    });
+
+    test('a food that waits until someone is away is asked about', () {
+      const texts = {
+        'rakor': [
+          'räkor när barnen är hos sin pappa',
+          'räkor på fredag när barnen är hos farmor',
+        ],
+        'ost': ['ost om sonen är hos sin pappa'],
+        'fisk': ['fisk när pappa är borta'],
+      };
+      texts.forEach((food, all) {
+        for (final text in all) {
+          isKeptOut(text, food);
+        }
+      });
+    });
+
+    test('a food for when someone is home or comes is plain', () {
+      for (final text in [
+        'fiskpinnar när barnen är hemma',
+        'fisk när vi får gäster',
+        'fisk när vi är hemma på fredag',
+        'pannkakor när farfar äter hos oss',
+        'kyckling kokar vi på tisdag',
+        'lax steker vi på fredag',
+      ]) {
+        expect(_read(text).unclear, isNull, reason: text);
+        expect(RecipeSearchMatcher.unclear(text), isNull, reason: text);
+      }
     });
 
     test('praise, an amount and a day beside a food are plain', () {

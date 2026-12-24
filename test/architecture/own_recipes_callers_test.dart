@@ -87,8 +87,8 @@ const _readers = <String, (int, String)>{
   ),
   // Counts what the user has saved, or shows it as theirs.
   'lib/viewmodels/recipe_form/recipe_persistence_manager.dart': (
-    1,
-    'milestone',
+    2,
+    'milestone, and the stored copy of a recipe it has just created',
   ),
   'lib/views/recipe_detail/handlers/recipe_management_handler.dart': (
     2,

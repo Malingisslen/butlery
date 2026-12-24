@@ -74,7 +74,7 @@ abstract final class WeekEditPreviewer {
         before: plan.eaterCountFor(day, slot),
         after: count,
       ),
-      AvoidRequest(:final allergens) => avoid(plan, allergens, recipeFor),
+      AvoidRequest() => avoid(plan, request, recipeFor),
       AllergyQuestion(:final doubt) => QuestionPreview(doubt),
       OneAtATime() => const OneAtATimePreview(),
       NotUnderstood() => const NotUnderstoodPreview(),
@@ -88,37 +88,50 @@ abstract final class WeekEditPreviewer {
       ? recipes
       : [
           for (final r in recipes)
-            if (!words.any((w) => IngredientExclusion.recipeContainsWord(r, w)))
-              r,
+            if (!words.any((w) => IngredientExclusion.holds(r, w))) r,
         ];
 
-  /// The week's dishes that contain one of [allergens], and apart from them
-  /// the dishes not read as trusted FREE of every one of them, in week
-  /// order. Unknown is never called contains (BUT-2550).
-  static AvoidPreview avoid(
+  /// The dishes [request] is about that contain what it keeps out, and apart
+  /// from them the dishes not read as trusted FREE of every allergen in it or
+  /// without a recipe to look in, in week order. Unknown is never called
+  /// contains (BUT-2550). A day without a dish says so.
+  static WeekEditPreview avoid(
     WeeklyMenuPlan plan,
-    Set<String> allergens,
+    AvoidRequest request,
     Recipe? Function(String recipeId) recipeFor,
   ) {
+    final AvoidRequest(:allergens, :words, :tags, :day, :meal) = request;
+    final entries = [
+      for (final e in _inWeekOrder(plan.entries))
+        if ((day == null || e.day == day) && (meal == null || e.slot == meal))
+          e,
+    ];
+    if (day != null && entries.isEmpty) {
+      return EmptyDayPreview(day: day, slot: meal ?? MealSlot.middag);
+    }
     final containing = <WeeklyMenuPlanEntry>[];
     final unchecked = <WeeklyMenuPlanEntry>[];
     final free = RecipeConstraint(count: 1, allergenFree: allergens);
-    for (final entry in _inWeekOrder(plan.entries)) {
+    for (final entry in entries) {
       final recipe = recipeFor(entry.recipeId);
       if (recipe == null) {
         unchecked.add(entry);
       } else if (allergens.any(
-        (a) =>
-            AllergenVerdict.forAllergen(recipe, a).effective ==
-            TriState.contains,
-      )) {
+            (a) =>
+                AllergenVerdict.forAllergen(recipe, a).effective ==
+                TriState.contains,
+          ) ||
+          words
+              .followedBy(tags)
+              .any((w) => IngredientExclusion.holds(recipe, w))) {
         containing.add(entry);
-      } else if (!MenuService.matchesConstraint(recipe, free)) {
+      } else if (!MenuService.matchesConstraint(recipe, free) ||
+          words.isNotEmpty && recipe.ingredients.isEmpty) {
         unchecked.add(entry);
       }
     }
     return AvoidPreview(
-      allergens: allergens,
+      request: request,
       containing: List.unmodifiable(containing),
       unchecked: List.unmodifiable(unchecked),
     );
@@ -255,14 +268,14 @@ abstract final class WeekEditPreviewer {
     return null;
   }
 
-  // A demand on allergens alone ("något nötfritt", the "utan nötter" queue)
-  // names no dish: it narrows the strict suggestions instead.
+  // A demand on what is kept out alone ("något nötfritt", "något utan lök", the
+  // "utan nötter" queue) names no dish: it narrows the strict suggestions
+  // instead.
   static bool _namesADish(RecipeConstraint want, List<String> words) =>
       words.isNotEmpty ||
       want.requiredTags.isNotEmpty ||
       want.requiredCuisines.isNotEmpty ||
       want.dietaryFree.isNotEmpty ||
-      want.excludedTags.isNotEmpty ||
       want.maxTimeMinutes != null ||
       want.proteinCategory != null;
 

@@ -39,10 +39,19 @@ class PlainWish {
         lexicon.of(LexiconCategory.dayNames).containsKey(parts[at]);
     bool isCalendar(int at) =>
         _calendar.any((c) => lexicon.of(c).containsKey(parts[at]));
+    // A word like a verb of now right after a food may say what the food does,
+    // so it is not taken for another form of a plain word: "broccoli gasar".
+    bool isPlainAt(int at) => _isPlainWord(
+      words[at],
+      nouns,
+      asWritten:
+          at > 0 &&
+          _verbLike.hasMatch(words[at]) &&
+          !_startsAt(words, at + 1, const {'vi', 'jag'}) &&
+          isFood(words[at - 1], nouns),
+    );
     bool isKnown(int at) =>
-        _isPlainWord(words[at], nouns) ||
-        PlainWords.made.contains(words[at]) ||
-        isCalendar(at);
+        isPlainAt(at) || PlainWords.made.contains(words[at]) || isCalendar(at);
     final said = SaidOfFood(
       words,
       isFood: (word) => isFood(word, nouns),
@@ -65,7 +74,7 @@ class PlainWish {
       }
       final isPlain =
           words[i] == ',' ||
-          _isPlainWord(words[i], nouns) ||
+          isPlainAt(i) ||
           WishText.isTimeWord(words[i]) && _isAboutTime(words, i) ||
           isAllergyWord(parts[i], lexicon) ||
           RefusalReader.isNo(words[i], lexicon) ||
@@ -121,7 +130,13 @@ class PlainWish {
     'seitan',
   };
 
-  static bool _isPlainWord(String word, Map<String, String> nouns) =>
+  static final _verbLike = RegExp(r'[ae]r$');
+
+  static bool _isPlainWord(
+    String word,
+    Map<String, String> nouns, {
+    required bool asWritten,
+  }) =>
       !PlainWords.isBite(word) &&
       !_endsInBite(word, nouns) &&
       (PlainWords.other.contains(word) ||
@@ -131,12 +146,14 @@ class PlainWish {
           PlainWords.places.contains(word) ||
           PlainWords.shapes.contains(word) ||
           PlainWords.isMade(word, _isFoodStart) ||
-          PlainWords.isInVocabulary(word) ||
+          PlainWords.isInVocabulary(word) &&
+              (!asWritten || SearchTerms.isWritten(word)) ||
           _ingredients.contains(word) ||
           RefusalWords.isFood(word, nouns) && !_endsUnknown(word, nouns) ||
-          _wordForms(word).any(
-            (form) => _ingredients.contains(form) || _isCompound(form),
-          ));
+          !asWritten &&
+              _wordForms(word).any(
+                (form) => _ingredients.contains(form) || _isCompound(form),
+              ));
 
   /// "nötkris", "räkrisk".
   static bool _endsInBite(String word, Map<String, String> nouns) =>
@@ -194,10 +211,26 @@ class PlainWish {
       words[i] == 'doftar' &&
           words.any((w) => isRiskFood(w, nouns)) &&
           !_startsAt(words, i + 1, PlainWords.praise) ||
+      _whenAway(words, i) && words.any((w) => isRiskFood(w, nouns)) ||
       words[i] == 'passar' && !_isFitting(words, i, nouns, isDay) ||
       words[i] == 'lat' && _startsAt(words, i + 1, const {'bli'}) ||
       words[i] == 'an' &&
           words.skip(i + 1).take(2).any((w) => isRiskFood(w, nouns));
+
+  /// "Räkor när barnen är hos farmor": the food waits until someone is away.
+  /// "Fisk när mamma är hemma" is not asked about, since "fiskpinnar när
+  /// barnen är hemma" says the same and refuses nothing.
+  static bool _whenAway(List<String> words, int i) {
+    if (!const {'nar', 'om', 'medan'}.contains(words[i])) return false;
+    if (_startsAt(words, i + 1, const {'vi', 'jag', 'alla', ','})) return false;
+    final are = words.indexOf('ar', i);
+    return are > i + 1 &&
+        are < i + 4 &&
+        !words.sublist(i, are).contains(',') &&
+        (_startsAt(words, are + 1, const {'borta'}) ||
+            _startsAt(words, are + 1, const {'hos'}) &&
+                !_startsAt(words, are + 2, const {'oss', 'mig'}));
+  }
 
   /// "Räkor passar bra" and "lax passar på fredag", where the food is what
   /// fits, but not "passar på räkorna".

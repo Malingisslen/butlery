@@ -8,6 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../fixtures/week_edit_facit.dart';
 
+Set<String>? _named(AvoidRequest? week) =>
+    week == null ? null : {...week.allergens, ...week.words};
+
 /// What is wrong with [got] for [c]; empty when it is read as the user means.
 List<String> _mismatches(EditCase c, WeekEditRequest? got) {
   final slot = c.lunch ? MealSlot.lunch : MealSlot.middag;
@@ -27,6 +30,9 @@ List<String> _mismatches(EditCase c, WeekEditRequest? got) {
       same('tags', c.tags, r.want.requiredTags.toSet());
       same('free', c.free, r.want.allergenFree.toSet());
       same('unread', c.unread.join(' '), r.unreadWords.join(' '));
+      same('words', c.words, r.want.excludedTags.toSet());
+      same('week', c.week, _named(r.week));
+      if (c.week != null) same('remembered', c.remembered, r.week?.remembered);
     case (EditKind.remove, final RemoveRequest r):
       same('day', day(), r.day);
       same('meal', slot, r.slot);
@@ -36,6 +42,13 @@ List<String> _mismatches(EditCase c, WeekEditRequest? got) {
       same('count', c.count, r.count);
     case (EditKind.avoid, final AvoidRequest r):
       same('allergens', c.avoid, r.allergens.toSet());
+      same('words', c.words, r.words.toSet());
+      same('day', day(), r.day);
+      same('meal', c.lunch ? MealSlot.lunch : null, r.meal);
+      same('tags', c.tags, r.instead.want.requiredTags.toSet());
+      same('free', c.free, r.instead.want.allergenFree.toSet());
+      same('unread', c.unread.join(' '), r.instead.unreadWords.join(' '));
+      if (c.remembered != null) same('remembered', c.remembered, r.remembered);
     case (EditKind.ask, final AllergyQuestion r):
       final suggested = r.doubt.suggestedAllergen ?? '';
       same('suggested', c.ask, suggested);
@@ -92,6 +105,31 @@ void main() {
     }
   });
 
+  // Split or not, a sentence says no to the same foods as its rest alone.
+  test('what a swap says of the week is what the rest says alone', () {
+    var split = 0;
+    for (final c in weekEditFacit.where((c) => c.week != null)) {
+      final read = WeekEditReader.read(c.text, lexicon)! as SwapRequest;
+      final rest = c.text.replaceFirst(
+        RegExp(
+          r'^byt (tisdag|lunch på onsdag)( till '
+          r'(pasta utan ägg|pasta|fisk|kycklinggryta|soppa))?'
+          r'(\s*[,.(]\s*|\s+(och )?)',
+          caseSensitive: false,
+        ),
+        '',
+      );
+      expect(rest, isNot(startsWith('byt')), reason: c.text);
+      final alone = WeekEditReader.read(rest, lexicon);
+      expect(alone, isA<AvoidRequest>(), reason: '$rest (${c.text})');
+      final avoid = alone! as AvoidRequest;
+      expect(_named(read.week), _named(avoid), reason: c.text);
+      expect(read.week!.remembered, avoid.remembered, reason: c.text);
+      split++;
+    }
+    expect(split, greaterThan(20));
+  });
+
   // Left out by the word as well, a dish the verdict reads as free of shellfish
   // would be dropped for saying "räkor".
   test('a dish asked for without an allergen is left to its verdict', () {
@@ -102,6 +140,11 @@ void main() {
     final want = (read! as SwapRequest).want;
     expect(want.allergenFree, {'kräftdjur'});
     expect(want.excludedTags, isEmpty);
+  });
+
+  test('a dish named in a no carries its tag to the week', () {
+    final read = WeekEditReader.read('ta bort tacos', lexicon);
+    expect((read! as AvoidRequest).tags, {'taco'});
   });
 
   test('empty text reads as nothing', () {

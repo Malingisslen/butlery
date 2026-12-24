@@ -55,6 +55,10 @@ const _shapes = [
   'byt tisdag till N kycklingar',
   'byt tisdag till något under N minuter',
   'vi blir N på tisdag',
+  'byt tisdag till N, vi tål inte nötter',
+  'byt tisdag till pasta, vi tål inte N',
+  'byt tisdag till pasta. N. Inga nötter',
+  'byt tisdag, N och vi tål inte nötter',
 ];
 
 const _numbers = [
@@ -125,11 +129,17 @@ void main() {
       'byt',
       'byt tisdag till',
       'byt tisdag till gärna',
+      'byt tisdag till, vi tål inte',
+      'byt tisdag till pasta, utan',
+      'byt tisdag, , inga',
+      'byt tisdag till pasta (((inga nötter',
+      'byt tisdag till och och för nötallergiker',
     ]) {
       run(odd);
     }
     run('3 middagar, ${'gärna ' * 200}pasta');
     run('pasta och ' * 300);
+    run('byt tisdag till pasta${', vi tål inte' * 200} nötter');
     expect(threw, isEmpty);
   });
 

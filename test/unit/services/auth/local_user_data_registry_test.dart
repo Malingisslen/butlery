@@ -382,8 +382,8 @@ void main() {
     );
   }
 
-  // A week wish can name an allergy, so it leaves with an explicit sign-out
-  // (BUT-2628).
+  // A week wish and a food taken away can tell of an allergy, so they leave
+  // with an explicit sign-out (BUT-2628, BUT-2674).
   for (final reason in DeviceCleanupReason.values) {
     final clears = reason != DeviceCleanupReason.automaticSignOut;
     test(
@@ -393,6 +393,8 @@ void main() {
           ..._everyDraft(),
           '${WeekWishStore.keyPrefix}alice_2026-12-21': ['utan nötter'],
           '${WeekWishStore.keyPrefix}bob_2026-12-21': ['vegetariskt'],
+          '${WeekWishStore.keyPrefix}alice_2026-12-21_foods': ['laxen'],
+          '${WeekWishStore.keyPrefix}bob_2026-12-28_foods': ['ansjovisen'],
         });
 
         await LocalUserDataRegistry.clearDrafts(
@@ -403,7 +405,7 @@ void main() {
         final prefs = await SharedPreferences.getInstance();
         expect(
           prefs.getKeys().where((k) => k.startsWith(WeekWishStore.keyPrefix)),
-          clears ? isEmpty : hasLength(2),
+          clears ? isEmpty : hasLength(4),
         );
         expect(prefs.containsKey('unrelated_setting'), isTrue);
       },

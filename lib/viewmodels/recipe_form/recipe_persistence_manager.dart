@@ -270,7 +270,10 @@ class RecipePersistenceManager with ErrorHandlingMixin {
               recipe,
             );
             if (result.isSuccess) {
-              savedRecipe = await _applyNewRecipeProfileDefault(recipe);
+              _stampOwner(recipe);
+              savedRecipe = await _applyNewRecipeProfileDefault(
+                _recipeService.getRecipeById(recipeId) ?? recipe,
+              );
               _logRecipeCreated(validImageUrls, recipe);
             } else {
               throw Exception(result.message ?? 'Failed to create recipe');
@@ -558,6 +561,11 @@ class RecipePersistenceManager with ErrorHandlingMixin {
       );
     }
   }
+
+  /// The draft is read when the stored copy is not at hand, and the recipe
+  /// page opened after the save must still know its owner.
+  void _stampOwner(Recipe created) =>
+      created.core.createdBy = _recipeService.currentUserId;
 
   /// A second write after the create, so a refusal by the rules (an account
   /// not yet verified) costs the profile entry and never the recipe.

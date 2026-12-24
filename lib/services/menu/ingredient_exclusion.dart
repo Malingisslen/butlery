@@ -1,5 +1,8 @@
 import 'package:butlery/models/menu/dislike_vocabulary.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/search/denied_food.dart';
+import 'package:butlery/services/search/refusal_words.dart';
+import 'package:butlery/services/search/wish_text.dart';
 
 /// Decides whether a recipe contains an ingredient the prompt excluded with
 /// "utan X", by the same token rule as a disliked ingredient, so "utan lök"
@@ -23,8 +26,20 @@ class IngredientExclusion {
         if (token.startsWith(w)) return true;
       }
     }
-    return false;
+    // "Löken", "laxen", and "korv" in "falukorv". Only for a food: "maten"
+    // without its ending starts "matolja".
+    final folded = WishText.fold(w);
+    return RefusalWords.isNamed(folded) &&
+        DeniedFood.isIn(recipe, folded, inTitle: false);
   }
+
+  /// Whether [recipe] holds [word] by its tags, its ingredients or its title.
+  /// Wider than [recipeContainsWord], for a food someone took away from a week:
+  /// a dish may be called "Laxpasta" and list no salmon.
+  static bool holds(Recipe recipe, String word) =>
+      (recipe.tagResult?.tags.contains(word) ?? false) ||
+      recipeContainsWord(recipe, word) ||
+      DeniedFood.isIn(recipe, WishText.fold(word));
 
   // Same letter set as DislikeVocabulary, so a token means one thing in both.
   static final RegExp _nonLetter = RegExp(r'[^a-zåäöéèüñ]+');

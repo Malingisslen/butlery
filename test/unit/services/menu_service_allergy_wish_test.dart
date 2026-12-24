@@ -302,6 +302,32 @@ void main() {
     expect(_all(menu).map((r) => r.id), everyElement(startsWith('safe')));
   });
 
+  // BUT-2674: the wish found no pesto in a dish with pesto when it was said
+  // as "peston".
+  for (final (word, row) in const [
+    ('peston', '1 burk pesto'),
+    ('tofun', '200 g tofu'),
+    ('grädden', '2 dl vispgrädde'),
+  ]) {
+    test('"utan $word" leaves "$row" out of the week', () async {
+      Recipe made(String id, String ingredient) => _dish(
+        id,
+        untagged: true,
+      ).copyWith(ingredients: [ingredient]);
+
+      final menu = await service().generateMenuFromPrompt(
+        '5 middagar utan $word',
+        [
+          for (var i = 0; i < 5; i++) made('with$i', row),
+          for (var i = 0; i < 5; i++) made('plain$i', '1 paprika'),
+        ],
+      );
+
+      expect(_all(menu), hasLength(5));
+      expect(_all(menu).map((r) => r.id), everyElement(startsWith('plain')));
+    });
+  }
+
   test(
     'Malin 2026-12-04: an unlabelled dish stays in for "utan nötter" for the '
     'week, while "5 nötfria middagar" still asks for a nut-free label',
