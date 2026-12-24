@@ -9198,3 +9198,9 @@ SUPERSEDES, in the BUT-2651 entry of the same day, "Not closed yet": the read li
 **An older app.** An app from before the members' copy reads the recipe itself and is refused.
 
 **The Art. 15 titles.** SUPERSEDES "makes one server `get` of `users/{recipeOwnerId}/recipes/{recipeId}`" in the BUT-2082 entry: for someone else's recipe `exportRecipeTitles` asks for `member_recipes/{recipeId}` first and for the recipe when the copy is missing or refused, so a member keeps the title and a household reader gets it as before.
+
+**2026-12-24 — the server half of the ping is gone (BUT-2648).** SUPERSEDES "`onPingCreated`, `pingSweeperTask` and the
+erasure step stay until no ping is stored in production" in the 2026-12-23 entry, and "a stored ping is erased with the
+account but not exported" in the 2026-12-22 one. A read-only count of `pings` in production gave 0 (run 51506021149, 2026-12-24 04:06 UTC),
+after the rules that refuse new ones went out at 01:50 UTC. Both functions are in `scripts/retired_functions.txt`. The
+live indexes and the topic `sched-ping-sweeper` are not deleted.

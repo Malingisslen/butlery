@@ -78,7 +78,6 @@ import {
   eraseRecipeInviteSeats,
   scrubCommentReactions,
   scrubMessageReactions,
-  deletePingsByUser,
   deleteUserReports,
   deleteModerationSystemEvents,
   deleteModerationRecord,
@@ -469,7 +468,6 @@ export async function runAccountDeletionWithDeps(
     ["messages", () => deleteMessages(database, uid)],
     ["shared_content", () => removeFromSharedContent(database, uid)],
     ["comments_ratings", () => deleteCommentsAndRatings(database, uid)],
-    ["pings", () => deletePingsByUser(database, uid)],
     // BUT-1917: the top-level `blocks` collection, both directions. No step
     // reached it before and no probe leg named it, so the gap was silent
     // rather than reported. Both now ship together, per the rule stated on

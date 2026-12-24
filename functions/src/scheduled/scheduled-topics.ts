@@ -10,7 +10,6 @@
 export const SCHEDULED_TASK_TOPICS = {
   drainAggregations: "sched-drain-aggregations",
   deliverScheduledNotifications: "sched-deliver-scheduled-notifications",
-  pingSweeper: "sched-ping-sweeper",
   cleanupInactiveGuests: "sched-cleanup-inactive-guests",
   runDueAccountDeletions: "sched-run-due-account-deletions",
   cleanupExpiredDeepLinks: "sched-cleanup-expired-deep-links",

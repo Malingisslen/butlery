@@ -276,7 +276,7 @@ async function scenario_everyCollectionIsDecided(): Promise<void> {
     // is blind to `system`, which is where BUT-2028's own kill switch lives —
     // it has no rules block and is never reached through `.collection(...)`.
     // The backtick form is read too, up to its first interpolation:
-    // `` .doc(`pings/${groupId}/pings/${pingId}`) `` names `pings`.
+    // `` .doc(`recipe_social_stats/${recipeId}`) `` names `recipe_social_stats`.
     for (const m of source.matchAll(/\.doc\(\s*"([^"\s]+\/[^"\s]+)"\s*\)/g)) {
       record(fromDocPath, m[1].split("/")[0]);
     }
@@ -314,8 +314,7 @@ async function scenario_everyCollectionIsDecided(): Promise<void> {
   );
   check(
     "the server scan reads backtick document paths",
-    // `triggers/ping_onCreate.ts` builds `pings/${groupId}/pings/${pingId}`.
-    fromDocPath.has("pings"),
+    fromDocPath.has("recipe_social_stats"),
     `the document-path branch found ${[...fromDocPath].join(", ")} — the ` +
       "backtick form stopped being read",
   );
@@ -1070,40 +1069,6 @@ async function scenario_liveMenuVoteIndexIsDeclared(): Promise<void> {
   );
 }
 
-/**
- * BUT-2428: `deletePingsByUser` and the export's `exportPingsSent` are
- * collection-group queries on `fromUserId`, which need a COLLECTION_GROUP
- * single-field index or fail FAILED_PRECONDITION.
- */
-async function scenario_pingsSenderIndexIsDeclared(): Promise<void> {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const fs = require("fs");
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const path = require("path");
-  const indexes = JSON.parse(
-    fs.readFileSync(
-      path.join(__dirname, "..", "..", "..", "firestore.indexes.json"),
-      "utf8",
-    ),
-  ) as {
-    fieldOverrides?: {
-      collectionGroup: string;
-      fieldPath: string;
-      indexes?: { order?: string; queryScope?: string }[];
-    }[];
-  };
-  const override = (indexes.fieldOverrides ?? []).find(
-    (o) => o.collectionGroup === "pings" && o.fieldPath === "fromUserId",
-  );
-  check(
-    "pings.fromUserId has a COLLECTION_GROUP single-field index declared",
-    (override?.indexes ?? []).some(
-      (i) => i.queryScope === "COLLECTION_GROUP" && i.order === "ASCENDING",
-    ),
-    `override: ${JSON.stringify(override)}`,
-  );
-}
-
 async function main(): Promise<void> {
   await scenario_messagesInLeftConversationsAreReached();
   await scenario_blockMirrorExemptionRestsOnTheSameDecision();
@@ -1114,7 +1079,6 @@ async function main(): Promise<void> {
   await scenario_reactionKeysAgreeAcrossRulesAppAndCascade();
   await scenario_commentLikeIndexIsDeclared();
   await scenario_liveMenuVoteIndexIsDeclared();
-  await scenario_pingsSenderIndexIsDeclared();
 
   finishSuite("BUT-1766/BUT-1768 deletion cascade guards");
 }

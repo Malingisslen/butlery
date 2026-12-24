@@ -21,7 +21,6 @@ export type When =
 export const SCHEDULED_TASKS: Record<ScheduledTaskName, When> = {
   drainAggregations: { kind: "interval", everyMinutes: 1, offset: 0 },
   deliverScheduledNotifications: { kind: "interval", everyMinutes: 5, offset: 0 },
-  pingSweeper: { kind: "interval", everyMinutes: 10, offset: 7 },
   cleanupInactiveGuests: { kind: "interval", everyMinutes: 60, offset: 38 },
   runDueAccountDeletions: { kind: "interval", everyMinutes: 60, offset: 52 },
   cleanupExpiredDeepLinks: { kind: "daily", hour: 3, minute: 30, zone: "UTC" },

@@ -219,7 +219,6 @@
     "test:pool-moderation": "ts-node src/__tests__/pool-moderation.test.ts",
     "test:pooled-ratings-flag": "ts-node src/__tests__/pooled-ratings-flag.test.ts",
     "test:duplicate-message-flag": "ts-node src/__tests__/duplicate-message-flag.test.ts",
-    "test:ping-rate-limit": "ts-node src/__tests__/ping_rate_limit.test.ts",
     "test:app-check-enforcement": "ts-node src/__tests__/app-check-enforcement.test.ts",
     "test:notification-rate-cap": "ts-node src/__tests__/notification-rate-cap.test.ts",
     "test:cascade-audit-log": "ts-node src/__tests__/cascade-audit-log.test.ts",

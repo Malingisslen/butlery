@@ -80,7 +80,6 @@ const RETIRED_SCHEDULES: Record<string, RetiredSchedule> = {
   dailyAnalytics: { schedule: "0 6 * * *", timeZone: "UTC", timeoutSeconds: 540, availableMemoryMb: 512 },
   deliverScheduledNotifications: { schedule: "every 5 minutes", timeZone: "UTC", timeoutSeconds: null, availableMemoryMb: null },
   drainAggregations: { schedule: "every 1 minutes", timeZone: null, timeoutSeconds: 120, availableMemoryMb: null },
-  pingSweeper: { schedule: "every 10 minutes", timeZone: null, timeoutSeconds: 120, availableMemoryMb: null },
   purgeDormantFamilyData: { schedule: "30 3 * * 0", timeZone: "UTC", timeoutSeconds: 300, availableMemoryMb: null },
   purgeExpiredAuditLogs: { schedule: "0 5 * * 0", timeZone: "UTC", timeoutSeconds: null, availableMemoryMb: null },
   runDueAccountDeletions: { schedule: "every 60 minutes", timeZone: "Europe/Stockholm", timeoutSeconds: 540, availableMemoryMb: 512 },
@@ -183,7 +182,7 @@ function testChainDeadlineBelowDeployedTimeout(): void {
 
 async function testMessageNeverReachesTheBody(): Promise<void> {
   const calls: unknown[][] = [];
-  const twin = taskSubscriber("pingSweeper", async (...args: unknown[]) => {
+  const twin = taskSubscriber("drainAggregations", async (...args: unknown[]) => {
     calls.push(args);
   }) as unknown as { run: (event: unknown) => Promise<unknown> };
   const payload = Buffer.from(JSON.stringify({ uid: "someone", task: "x" }))
@@ -281,7 +280,7 @@ async function testOncePerDayClaimsTheDayOfThePublishTime(): Promise<void> {
 
   let plainRuns = 0;
   let plainClaims = 0;
-  const plain = taskSubscriber("pingSweeper", async () => {
+  const plain = taskSubscriber("drainAggregations", async () => {
     plainRuns++;
   }, {}, async () => {
     plainClaims++;

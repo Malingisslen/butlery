@@ -738,7 +738,6 @@ test("BUT-788: full cascade reports every step + writes audit + calls auth.delet
     "messages",
     "shared_content",
     "comments_ratings",
-    "pings",
     "fcm_tokens",
     "notifications",
     "storage_files",

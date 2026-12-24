@@ -343,7 +343,6 @@ export { onAcquisitionCreated } from "./analytics/acquisition-counter";
 export {
   drainAggregationsTask,
   deliverScheduledNotificationsTask,
-  pingSweeperTask,
   cleanupInactiveGuestsTask,
   runDueAccountDeletionsTask,
   cleanupExpiredDeepLinksTask,
@@ -363,9 +362,6 @@ export {
 } from "./scheduled/scheduled-task-subscribers";
 
 export { schedulerTick } from "./scheduled/scheduler-tick";
-
-// BUT-627: Ping moderation
-export { onPingCreated } from "./triggers/ping_onCreate";
 
 
 // Correction Analytics - Alias learning and domain stats
