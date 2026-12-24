@@ -187,7 +187,7 @@ class InputThemes {
   static ChipThemeData chipTheme(ColorScheme cs) {
     final dark = cs.brightness == Brightness.dark;
     return ChipThemeData(
-      backgroundColor: cs.surfaceContainerHigh,
+      backgroundColor: cs.surfaceContainerHighest,
       selectedColor: cs.primary,
       checkmarkColor: dark ? cs.onSurface : null,
       iconTheme: dark ? IconThemeData(color: cs.onSurface) : null,

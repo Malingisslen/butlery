@@ -63,7 +63,9 @@ class FilterChipsWidget extends StatelessWidget {
                     AppDimensions.radiusPill,
                   ),
                   child: PressFill(
-                    surface: isSelected ? PressSurface.ink : PressSurface.base,
+                    surface: isSelected
+                        ? PressSurface.ink
+                        : PressSurface.raised,
                     child: FilterChip(
                       label: Row(
                         mainAxisSize: MainAxisSize.min,

@@ -7,6 +7,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/shared_menu.dart';
 import 'package:butlery/models/social/content_type.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/viewmodels/shared_content/menu_dish_credit_viewmodel.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
@@ -111,17 +112,28 @@ class _MenuPreviewDishList extends StatelessWidget {
           else if (credits.creditFor(recipe) != null)
             (category: null, recipe: recipe),
     ];
-    final lead = week == null ? 0 : 1;
-    return SliverList(
-      delegate: SliverChildBuilderDelegate((context, index) {
-        if (week != null && index == 0) return _WeekTable(week: week);
-        final row = rows[index - lead];
-        return _DishRow(
-          category: row.category,
-          recipe: row.recipe,
-          credits: credits,
-        );
-      }, childCount: rows.length + lead),
+    return SliverToBoxAdapter(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (week != null) _WeekTable(week: week),
+          if (rows.isNotEmpty)
+            Padding(
+              padding: AppDimensions.responsiveContentPadding(context),
+              child: ButleryRowGroup(
+                onCard: true,
+                rows: [
+                  for (final row in rows)
+                    _DishRow(
+                      category: row.category,
+                      recipe: row.recipe,
+                      credits: credits,
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -322,71 +334,63 @@ class _DishRow extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final minutes = recipe.timeMinutes;
     final credit = credits.creditFor(recipe);
-    return Padding(
-      padding: AppDimensions.responsiveContentPadding(context),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: cs.outlineVariant)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Semantics(
-              button: true,
-              child: Material(
-                type: MaterialType.transparency,
-                child: PressFill(
-                  surface: PressSurface.base,
-                  child: InkWell(
-                    onTap: () => Navigator.pushNamed(
-                      context,
-                      '/receptDetalj',
-                      arguments: recipe,
-                    ),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minHeight: AppDimensions.minTouchTarget,
-                      ),
-                      child: _line(context, cs, minutes),
-                    ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          button: true,
+          child: Material(
+            type: MaterialType.transparency,
+            child: PressFill(
+              surface: PressSurface.base,
+              child: InkWell(
+                onTap: () => Navigator.pushNamed(
+                  context,
+                  '/receptDetalj',
+                  arguments: recipe,
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: AppDimensions.minTouchTarget,
                   ),
+                  child: _line(context, cs, minutes),
                 ),
               ),
             ),
-            if (credit != null)
-              Padding(
-                padding: EdgeInsetsDirectional.only(
-                  start: isLargeText(context) ? 0 : _categoryWidth,
-                  bottom: AppDimensions.space4,
-                ),
-                child: DishCreditLine(
-                  userId: credit.userId,
-                  displayName: credit.displayName,
-                  onReport: _canReportDish(credits, recipe) && !credit.isViewer
-                      ? () => ReportContentDialog.show(
-                          context: context,
-                          contentType: ContentType.menuDish,
-                          contentId: credits.menuId,
-                          contentOwnerId: credits.sharerId,
-                          dishId: recipe.id,
-                        )
-                      : null,
-                  onNotMine: _canReportDish(credits, recipe) && credit.isViewer
-                      ? () async {
-                          final filed = await ReportContentDialog.showNotMyDish(
-                            context: context,
-                            menuId: credits.menuId,
-                            sharerId: credits.sharerId,
-                            dishId: recipe.id,
-                          );
-                          if (filed) credits.withdrawOwnCredit(recipe.id);
-                        }
-                      : null,
-                ),
-              ),
-          ],
+          ),
         ),
-      ),
+        if (credit != null)
+          Padding(
+            padding: EdgeInsetsDirectional.only(
+              start: isLargeText(context) ? 0 : _categoryWidth,
+              bottom: AppDimensions.space4,
+            ),
+            child: DishCreditLine(
+              userId: credit.userId,
+              displayName: credit.displayName,
+              onReport: _canReportDish(credits, recipe) && !credit.isViewer
+                  ? () => ReportContentDialog.show(
+                      context: context,
+                      contentType: ContentType.menuDish,
+                      contentId: credits.menuId,
+                      contentOwnerId: credits.sharerId,
+                      dishId: recipe.id,
+                    )
+                  : null,
+              onNotMine: _canReportDish(credits, recipe) && credit.isViewer
+                  ? () async {
+                      final filed = await ReportContentDialog.showNotMyDish(
+                        context: context,
+                        menuId: credits.menuId,
+                        sharerId: credits.sharerId,
+                        dishId: recipe.id,
+                      );
+                      if (filed) credits.withdrawOwnCredit(recipe.id);
+                    }
+                  : null,
+            ),
+          ),
+      ],
     );
   }
 }

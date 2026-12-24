@@ -12,6 +12,7 @@ import 'package:butlery/models/shared_menu.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/viewmodels/shared_content/menu_dish_credit_viewmodel.dart';
 import 'package:butlery/views/social/menu_preview/menu_preview_dishes.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 
 import '../../../infrastructure/helpers/widget_test_app.dart';
 
@@ -102,6 +103,21 @@ void main() {
       );
       expect(tester.getSize(ink.first).height, greaterThanOrEqualTo(48));
     }
+  });
+
+  testWidgets('the dishes sit together in one white card (U-24)', (
+    tester,
+  ) async {
+    await pump(tester);
+    final card = find.ancestor(
+      of: find.text('Halloumibowl'),
+      matching: find.byType(ButleryCardSurface),
+    );
+    expect(card, findsOneWidget);
+    expect(
+      find.descendant(of: card, matching: find.text('Fiskgratäng')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a row opens the recipe', (tester) async {
