@@ -150,6 +150,50 @@ void main() {
     });
   });
 
+  test('a confirmed "free from" taken over still needs a yes', () {
+    final recipe = _recipe(
+      allergens: {'gluten': TriState.contains},
+      overrides: const TagOverrides(
+        allergenOverrides: {'gluten': TriState.free},
+      ),
+    ).copyWith(createdBy: kViewerId);
+    readRecipesAs(kViewerId).confirm(recipe, 'gluten');
+    final draft = _draft(recipe);
+    expect(draft.status(_allergen, 'gluten'), TriState.free);
+
+    // Away and back, so that "free" is a choice made here.
+    draft
+      ..choose(_allergen, 'gluten', StatusChoice.contains)
+      ..choose(_allergen, 'gluten', StatusChoice.free);
+    expect(draft.removedWarnings, ['gluten']);
+  });
+
+  group('the person\'s own choice', () {
+    test('is one made here, until it is handed back to the app', () {
+      final draft = _draft(
+        _recipe(allergens: {'gluten': TriState.contains}),
+      )..choose(_allergen, 'gluten', StatusChoice.free);
+      expect(draft.isOwn(_allergen, 'gluten'), isTrue);
+
+      draft.choose(_allergen, 'gluten', StatusChoice.app);
+      expect(draft.isOwn(_allergen, 'gluten'), isFalse);
+    });
+
+    test('is otherwise a stored correction, never the app\'s own answer', () {
+      final draft = _draft(
+        _recipe(
+          diets: {'vegetarisk': TriState.free, 'vegansk': TriState.free},
+          overrides: const TagOverrides(
+            dietaryOverrides: {'vegansk': TriState.contains},
+          ),
+        ),
+        diets: {'vegetarisk', 'vegansk'},
+      );
+      expect(draft.isOwn(_diet, 'vegansk'), isTrue);
+      expect(draft.isOwn(_diet, 'vegetarisk'), isFalse);
+    });
+  });
+
   group('an allergen the app has not checked', () {
     test('needs a yes only when it is called free', () {
       final draft = _draft(
@@ -297,6 +341,18 @@ void main() {
       expect(draft.addTag('medel'), isTrue);
       expect(draft.tags, ['medel']);
       expect(draft.added, isEmpty);
+    });
+
+    test('writing back a removed tag the app no longer gives adds it', () {
+      final draft = _draft(
+        _recipe(
+          tags: {'medel'},
+          overrides: const TagOverrides(removedTags: {'ugnsrätt'}),
+        ),
+      );
+      expect(draft.addTag('ugnsrätt'), isTrue);
+      expect(draft.tags, ['medel', 'ugnsrätt']);
+      expect(draft.toOverrides(_now).addedTags, {'ugnsrätt'});
     });
   });
 }
