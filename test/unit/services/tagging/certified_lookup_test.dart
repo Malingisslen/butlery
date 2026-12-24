@@ -135,7 +135,7 @@ void main() {
       swedish: 'kex',
       english: '',
       group: 'protein/meat',
-      properties: {'dairy', 'meat'},
+      properties: {'dairy', 'meat', 'pork'},
     );
     IngredientLookupResult looked(IngredientData hit, List<String> rows) =>
         certifiedLookup(
@@ -169,7 +169,10 @@ void main() {
     // Each row takes a part of its own; together they keep all of it.
     final two = looked(pastry, ['mjölkfria kex', 'äggfria kex']);
     expect(two.matched.single.properties, pastry.properties);
-    expect(looked(ham, ['mjölkfria kex']).matched.single.properties, {'meat'});
+    expect(looked(ham, ['mjölkfria kex']).matched.single.properties, {
+      'meat',
+      'pork',
+    });
   });
 
   test('a name that is another food with an allergen proves nothing', () {

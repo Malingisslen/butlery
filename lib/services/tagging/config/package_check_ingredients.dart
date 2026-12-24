@@ -27,7 +27,7 @@ const Map<String, Set<String>> kPackageCheckIngredients = {
   // Some margarines contain buttermilk or milk protein.
   'margarine': {'dairy', 'contains-lactose', 'animal-product'},
   'light-margarine': {'dairy', 'contains-lactose', 'animal-product'},
-  // "torkad frukt" is looked up as this row (fresh fruit), and dried fruit
-  // may be sulphured.
+  // "Frukt" can be dried without saying so, and dried fruit may be sulphured.
+  // A row that says dried is never free of sulfites (`DriedFruit`).
   'frukt': {'sulfites'},
 };

@@ -106,6 +106,33 @@ void main() {
     }
   });
 
+  test('a word nobody knows is a food where it stands alone as one', () async {
+    for (final line in ['ris, zhoug', 'ris (zhoug)', 'ris, zhoug och gurka']) {
+      expect(await unshown(line, [rice]), 'zhoug', reason: line);
+    }
+    for (final line in [
+      'ris, zhoug lagrad fint',
+      'ris, gärna zhoug',
+      'ris, blancherad',
+      '1,5 dl ris',
+    ]) {
+      expect(await unshown(line, [rice]), isNull, reason: line);
+    }
+  });
+
+  test('the name of the food read is not another food', () async {
+    final own = food('ost vegansk');
+    final cheese = food('ost', {'dairy'});
+    Future<String?> read(List<IngredientData> hits) => UnshownFood.on(
+      line: '100 g ost vegansk',
+      hits: hits,
+      named: (name) async => [if (name.startsWith('ost')) cheese],
+      near: (_) async => const [],
+    );
+    expect(await read([own]), isNull);
+    expect(await read([rice]), 'ost vegansk');
+  });
+
   test('a short word counts, but not a short piece of a row', () async {
     expect(await unshown('ris, vjn', [rice]), 'vjn');
     expect(await unshown('ris vn', [rice]), 'vn');

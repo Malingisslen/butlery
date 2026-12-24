@@ -264,7 +264,7 @@ void main() {
       'stuvade makaroner',
       'risotto ris',
       '3 dl ris till risotto',
-      'marinerad lax',
+      'marinerad i olja',
       'fylld med ris',
       'ris med curry',
       'ris med lök, finfördelad',
