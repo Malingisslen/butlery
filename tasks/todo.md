@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-24): ja till "vill se ditt recept" skickar en kopia (BUT-2660)
+
+Se `tasks/recipe-share-request-copy-plan.md`.
+
 # Aktiv plan (2026-12-24): förslag hamnar i fel vecka (BUT-2670)
 
 Orsak: kalendern tas bort medan förslaget räknas fram och när vyn byter läge. När den kommer
@@ -24,6 +28,11 @@ Se `tasks/recipe-invitations-slice12-plan.md`.
 
 Känd lucka före påslag, inte byggd: `send-activity-digest.ts` och `compute-feature-retention.ts` räknar delningar på
 `sharedByUserId` och ser inte skickade kopior (`copySenderId`).
+
+Före påslag också:
+- Integritetspolicyn 1.71 ska vara publicerad på webben (`deploy-hosting.yml` körs för hand).
+- Den som fått en kopia efter "vill se ditt recept" får fråga igen när hen trycker på receptet i flödet, i stället
+  för att komma till kopian (`feed_tab.dart`, `_navigateToRecipe`). Inte byggt.
 
 # Aktiv plan (2026-12-24): besked när en butik inte sparas, notisval mellan enheter
 
