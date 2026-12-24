@@ -21,6 +21,7 @@ import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 
 import '../../../infrastructure/builders/recipe_builder.dart';
 import '../../../infrastructure/di/test_service_locator.dart';
+import '../../../infrastructure/factories/recipe_factory.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../infrastructure/helpers/widget_test_app.dart';
 import '../../../test_support/base_unit_test.dart';
@@ -80,9 +81,13 @@ void main() {
             ..imageUrls = [])
           .build();
 
-  Future<void> pumpCard(WidgetTester tester, {required bool grid}) async {
+  Future<void> pumpCard(
+    WidgetTester tester, {
+    required bool grid,
+    Recipe? of,
+  }) async {
     when(() => viewModel.isGridView).thenReturn(grid);
-    final recipe = makeRecipe();
+    final recipe = of ?? makeRecipe();
     await tester.pumpWidget(
       createLocalizedTestApp(
         wrapInScaffold: false,
@@ -273,4 +278,36 @@ void main() {
     expect(find.byType(RecipeAddToListDialog), findsOneWidget);
     expect(find.text('Köttbullar'), findsWidgets);
   });
+
+  // FO-50: a recipe that names no portions is never given a made-up count.
+  for (final (portions, reason) in [(null, 'no count'), (4, 'control')]) {
+    testWidgets('Inköpslista adds the amounts as written ($reason)', (
+      tester,
+    ) async {
+      TestServiceLocator.registerMock<UnifiedShoppingService>(
+        MockUnifiedShoppingService(),
+      );
+      await pumpCard(
+        tester,
+        grid: false,
+        of: RecipeFactory.build(
+          id: 'r1',
+          title: 'Vispad grädde',
+          ingredients: ['3 dl grädde'],
+          portions: portions,
+        ),
+      );
+      await tester.tap(menuButton);
+      await tester.pumpAndSettle();
+
+      await tester.tap(action('shoppingList'));
+      await tester.pumpAndSettle();
+
+      final items = tester
+          .widget<RecipeAddToListDialog>(find.byType(RecipeAddToListDialog))
+          .items;
+      expect(items.single.amount, 3);
+      expect(items.single.unit, 'dl');
+    });
+  }
 }

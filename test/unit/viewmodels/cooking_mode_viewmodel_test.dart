@@ -136,6 +136,12 @@ void main() {
 
       expect(vm.currentPortions, 1);
       expect(vm.originalPortions, 1);
+      expect(vm.canScalePortions, isFalse);
+
+      final written = List.of(vm.scaledIngredients);
+      vm.updatePortions(2);
+      expect(vm.currentPortions, 1);
+      expect(vm.scaledIngredients, written);
 
       vm.dispose();
     });
