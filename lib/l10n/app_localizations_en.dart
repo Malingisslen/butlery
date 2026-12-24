@@ -10716,6 +10716,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importErrorLoginRequired => 'The page requires sign-in';
 
   @override
+  String recipeYield(String amount) {
+    return 'Makes $amount';
+  }
+
+  @override
   String get recipePortionsUnknown => 'Servings missing';
 
   @override

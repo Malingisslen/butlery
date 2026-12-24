@@ -95,7 +95,7 @@ export function findMenuDish(data: Data, dishId: unknown): Data | undefined {
   return menuDishes(data, dishId)[0];
 }
 
-const RECIPE_TEXT_FIELDS = ["title", "description", "ingredients", "instructions"]
+const RECIPE_TEXT_FIELDS = ["title", "description", "yieldText", "ingredients", "instructions"]
   .map((f): [string, string[]] => [f, [f]]);
 
 /**

@@ -107,6 +107,7 @@ class ArchiveImportStrategy extends ImportStrategy with ImportValidationMixin {
           instructions: sourceRecipe.instructions,
           mealType: sourceRecipe.mealType,
           portions: sourceRecipe.portions,
+          yieldText: sourceRecipe.yieldText,
           timeMinutes: sourceRecipe.timeMinutes,
           rating: sourceRecipe.rating,
           personalTagIds: sourceRecipe.personalTagIds,

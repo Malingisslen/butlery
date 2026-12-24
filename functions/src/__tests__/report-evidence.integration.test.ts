@@ -77,6 +77,7 @@ async function recipes(): Promise<void> {
     core: {
       title: "Kladdkaka",
       description: "Elak text",
+      yieldText: "20 elaka",
       ingredients: ["2 ägg"],
       instructions: ["Rör"],
       sourceUrl: "https://example.com",
@@ -92,9 +93,9 @@ async function recipes(): Promise<void> {
   check("a recipe shared with the reporter is captured", (await captureReportEvidence(db, shared, NOW)) === "captured");
   const ev = await evidence(shared);
   check(
-    "the recipe copy holds exactly the four text fields",
+    "the recipe copy holds exactly the recipe's own text fields",
     JSON.stringify(ev?.text) ===
-      JSON.stringify({ title: "Kladdkaka", description: "Elak text", ingredients: ["2 ägg"], instructions: ["Rör"] }),
+      JSON.stringify({ title: "Kladdkaka", description: "Elak text", yieldText: "20 elaka", ingredients: ["2 ägg"], instructions: ["Rör"] }),
     JSON.stringify(ev?.text),
   );
   check("the copy names no reporter", ev !== undefined && !("reporterId" in ev));

@@ -122,6 +122,7 @@ class RecipeCopySender extends BaseService {
       [
         recipe.title,
         recipe.description,
+        ?recipe.yieldText,
         ...recipe.ingredients,
         ...recipe.instructions,
       ].every(

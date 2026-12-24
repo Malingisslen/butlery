@@ -46,7 +46,10 @@ List<String> diffRecipeFields(Recipe before, Recipe after) {
     changed.add(RecipeDiffField.description);
   }
   if (before.mealType != after.mealType) changed.add(RecipeDiffField.mealType);
-  if (before.portions != after.portions) changed.add(RecipeDiffField.portions);
+  if (before.portions != after.portions ||
+      before.yieldText != after.yieldText) {
+    changed.add(RecipeDiffField.portions);
+  }
   if (before.timeMinutes != after.timeMinutes) {
     changed.add(RecipeDiffField.timeMinutes);
   }

@@ -431,6 +431,16 @@ void main() {
       expect(undone.rating, 2.0);
     });
 
+    test('the yield is put back when taken portions are undone', () {
+      final mine = _recipe(portions: null).copyWith(yieldText: '20 bullar');
+      final updated = mine.copyWith(portions: 10);
+      final content = RecipeContent.of(mine);
+      expect(content.matches(mine.copyWith(yieldText: '1 kaka')), isFalse);
+      final undone = content.restoreOn(updated);
+      expect(undone.core.portions, isNull);
+      expect(undone.yieldText, '20 bullar');
+    });
+
     test('a moved heading counts as changed, a new registry id does not', () {
       final content = RecipeContent.of(
         _recipe(structured: [_in('Deg', '1 ägg')]),

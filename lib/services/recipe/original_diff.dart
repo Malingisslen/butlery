@@ -165,7 +165,10 @@ class OriginalDiff {
       result = result.copyWith(description: _original.description);
     }
     if (takes(DifferenceField.portions)) {
-      result = result.copyWith(portions: _original.core.portions);
+      result = result.copyWith(
+        portions: _original.core.portions,
+        yieldText: _original.core.yieldText,
+      );
     }
     if (takes(DifferenceField.time)) {
       result = result.copyWith(timeMinutes: _original.core.timeMinutes);
@@ -333,6 +336,7 @@ class RecipeContent {
     return a.title == b.title &&
         a.description == b.description &&
         a.portions == b.portions &&
+        a.yieldText == b.yieldText &&
         a.timeMinutes == b.timeMinutes &&
         _sameList(a.ingredients, b.ingredients) &&
         _sameList(a.instructions, b.instructions) &&
@@ -344,6 +348,7 @@ class RecipeContent {
     title: _recipe.title,
     description: _recipe.description,
     portions: _recipe.core.portions,
+    yieldText: _recipe.core.yieldText,
     timeMinutes: _recipe.core.timeMinutes,
     ingredients: _recipe.ingredients,
     structuredIngredients: _recipe.core.structuredIngredients,

@@ -136,6 +136,18 @@ void main() {
         });
       }
 
+      test('takes what a recipe without portions makes', () async {
+        await creationService.createCollaborativeRecipe(
+          title: 'Bullar',
+          ingredients: const ['mjöl'],
+          instructions: const ['Baka'],
+          contentFrom: RecipeFactory.build(
+            id: 'r1',
+          ).copyWith(portions: null, yieldText: '20 bullar').core,
+        );
+        expect(lastSavedRecipe!.yieldText, '20 bullar');
+      });
+
       test('should set creator as owner with full permissions', () async {
         // Arrange
         const title = 'Owner Test Recipe';

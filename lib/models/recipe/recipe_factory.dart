@@ -288,6 +288,7 @@ class RecipeFactory {
         title: core.title.trim(),
         description: core.description,
         portions: core.portions,
+        yieldText: core.yieldText,
         timeMinutes: core.timeMinutes,
         ingredients: core.ingredients,
         structuredIngredients: core.structuredIngredients,
@@ -372,6 +373,7 @@ class RecipeFactory {
         mealType: sourceRecipe.core.mealType,
         createdBy: newOwnerId,
         portions: sourceRecipe.core.portions,
+        yieldText: sourceRecipe.core.yieldText,
         timeMinutes: sourceRecipe.core.timeMinutes,
         rating: sourceRecipe.core.rating,
         personalTagIds: sourceRecipe.core.personalTagIds != null
