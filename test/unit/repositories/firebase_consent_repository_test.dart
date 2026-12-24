@@ -11,7 +11,9 @@ import 'package:mocktail/mocktail.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
+import 'package:butlery/core/utils/timestamp_provider.dart';
 import 'package:butlery/repositories/firebase/firebase_consent_repository.dart';
+import 'package:butlery/repositories/firebase/firebase_user_repository.dart';
 import 'package:butlery/models/account/user_consent.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 
@@ -57,6 +59,67 @@ void main() {
     tearDown(() async {
       BaseUnitTest.resetMocks();
       await TestServiceLocator.reset();
+    });
+
+    group('fetchAcceptedTermsVersion', () {
+      const userId = 'test-user-123';
+      final acceptedAt = Timestamp.fromDate(DateTime(2026, 12, 24));
+
+      Future<String?> versionFor(Map<String, dynamic>? account) async {
+        if (account != null) {
+          await fakeFirestore.collection('users').doc(userId).set(account);
+        }
+        return repository.fetchAcceptedTermsVersion(userId);
+      }
+
+      test('reads what the account creation stored', () async {
+        await FirebaseUserRepository(
+          firestore: fakeFirestore,
+          authRepository: mockAuthRepo,
+          timestampProvider: const TestTimestampProvider(),
+        ).recordTermsAcceptance(userId, '1.6');
+
+        expect(await repository.fetchAcceptedTermsVersion(userId), '1.6');
+      });
+
+      for (final (name, account) in [
+        ('no account document', null),
+        ('an account without an acceptance', {'uid': userId}),
+        ('a version without a time', {'termsVersion': '1.6'}),
+        ('a time without a version', {'termsAcceptedAt': acceptedAt}),
+        (
+          'an empty version',
+          {'termsAcceptedAt': acceptedAt, 'termsVersion': ''},
+        ),
+        (
+          'a version that is no text',
+          {'termsAcceptedAt': acceptedAt, 'termsVersion': 1.6},
+        ),
+      ]) {
+        test('$name is no acceptance', () async {
+          expect(await versionFor(account), isNull);
+        });
+      }
+
+      test('a failed read throws', () async {
+        whenCalling(Invocation.method(#get, null))
+            .on(fakeFirestore.collection('users').doc(userId))
+            .thenThrow(
+              FirebaseException(plugin: 'firestore', code: 'unavailable'),
+            );
+
+        await expectLater(
+          repository.fetchAcceptedTermsVersion(userId),
+          throwsA(isA<FirebaseException>()),
+        );
+      });
+
+      test("another user's acceptance is refused", () async {
+        await expectLater(
+          repository.fetchAcceptedTermsVersion('other-user-456'),
+          throwsA(isA<PermissionDeniedException>()),
+        );
+      });
     });
 
     group('getUserConsent - Read Operations', () {
