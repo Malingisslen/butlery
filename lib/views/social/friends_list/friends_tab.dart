@@ -1,5 +1,6 @@
 // lib/views/social/friends_list/friends_tab.dart
 
+import 'package:butlery/services/search/typo_search.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/viewmodels/friends_viewmodel.dart';
@@ -121,10 +122,12 @@ class _FriendsTabBodyState extends State<FriendsTabBody> {
   List<Widget> _searchBody(BuildContext context) {
     final l10n = context.l10n;
     final needle = _query.toLowerCase();
-    final matching = [
-      for (final f in _vm.friends)
-        if (f.displayName.toLowerCase().contains(needle)) f,
-    ];
+    final matching = TypoSearch.filter(
+      _vm.friends,
+      _query,
+      exact: (f) => f.displayName.toLowerCase().contains(needle),
+      texts: (f) => [f.displayName],
+    );
     final friendIds = {for (final f in _vm.friends) f.uid};
     final others = [
       for (final u in _vm.searchResults)

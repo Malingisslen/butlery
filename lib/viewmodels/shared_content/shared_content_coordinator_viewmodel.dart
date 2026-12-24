@@ -317,6 +317,11 @@ class SharedContentCoordinatorViewModel extends ChangeNotifier {
   Future<void> performUnifiedSearch(String query) async {
     AppLogger.info('🔍 Performing unified search: "$query"');
     _searchViewModel.updateSearchQuery(query);
+    // The page draws its rows from the three type view models, so each has to
+    // hear the query too.
+    _recipeViewModel.updateSearchQuery(query);
+    _menuViewModel.updateSearchQuery(query);
+    _shoppingViewModel.updateSearchQuery(query);
 
     // The search ViewModel will handle the actual search automatically
     // through its debounced search mechanism
@@ -325,6 +330,9 @@ class SharedContentCoordinatorViewModel extends ChangeNotifier {
   /// Clear all search and filters
   void clearAllSearch() {
     _searchViewModel.clearSearch();
+    _recipeViewModel.clearSearch();
+    _menuViewModel.clearSearch();
+    _shoppingViewModel.clearSearch();
     _searchViewModel.clearFilters();
     AppLogger.info('🧹 Cleared all search and filters');
   }

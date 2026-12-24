@@ -27,6 +27,7 @@
 
 // lib/viewmodels/shared_content/base_shared_content_viewmodel.dart
 
+import 'package:butlery/services/search/typo_search.dart';
 import 'package:flutter/foundation.dart';
 import 'package:butlery/core/mixins/disposal_guard_mixin.dart';
 import 'package:butlery/core/utils/error_sanitizer.dart';
@@ -140,6 +141,9 @@ abstract class BaseSharedContentViewModel<TContent> extends ChangeNotifier
   /// Check if content matches search query
   bool contentMatchesSearch(TContent content, String searchQuery);
 
+  /// The names a slip of the search box is forgiven in: title and sender.
+  List<String> searchNames(TContent content);
+
   /// Get current user ID for operations
   String? get currentUserId => _permissionService.currentUserId;
 
@@ -182,9 +186,12 @@ abstract class BaseSharedContentViewModel<TContent> extends ChangeNotifier
     if (_searchQuery.isEmpty) {
       _filteredContentCache = content;
     } else {
-      _filteredContentCache = _content
-          .where((item) => contentMatchesSearch(item, _searchQuery))
-          .toList();
+      _filteredContentCache = TypoSearch.filter(
+        _content,
+        _searchQuery,
+        exact: (item) => contentMatchesSearch(item, _searchQuery),
+        texts: searchNames,
+      );
     }
     return _filteredContentCache!;
   }

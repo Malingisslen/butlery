@@ -1,6 +1,7 @@
 /// ViewModel for the "Skafferiet" (pantry) feature.
 library;
 
+import 'package:butlery/services/search/forgiving_ingredient_search.dart';
 import 'package:clock/clock.dart';
 
 import 'package:butlery/core/l10n/app_locale.dart';
@@ -389,7 +390,7 @@ class PantryViewModel extends BaseViewModel with DebounceMixin {
       return;
     }
     debounce('search', const Duration(milliseconds: 300), () async {
-      final results = await _ingredientRepository.searchIngredients(
+      final results = await _ingredientRepository.suggestIngredients(
         trimmed,
         limit: 10,
       );
