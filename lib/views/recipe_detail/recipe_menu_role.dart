@@ -22,6 +22,8 @@ RecipeMenuRole recipeMenuRole(Recipe recipe, String? currentUserId) {
   if (ownerId == null || ownerId.isEmpty || ownerId == currentUserId) {
     return RecipeMenuRole.owner;
   }
+  // An invited person has no place in the owner's member list (BUT-2660).
+  if (recipe.invitation != null) return RecipeMenuRole.member;
   if (currentUserId != null &&
       currentUserId.isNotEmpty &&
       (recipe.socialData?.memberPermissions?.containsKey(currentUserId) ??

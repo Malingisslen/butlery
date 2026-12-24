@@ -48,7 +48,9 @@ class DecisionRow extends StatelessWidget {
   final VoidCallback onTap;
 
   static IconData glyphFor(ContentType? type) => switch (type) {
-    ContentType.recipe || ContentType.menuDish => ButleryIcons.file,
+    ContentType.recipe ||
+    ContentType.menuDish ||
+    ContentType.recipeSuggestion => ButleryIcons.file,
     ContentType.comment || ContentType.message => ButleryIcons.messageSquare,
     ContentType.profile => ButleryIcons.user,
     ContentType.cookSnap || ContentType.image => ButleryIcons.camera,

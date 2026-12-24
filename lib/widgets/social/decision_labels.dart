@@ -48,6 +48,7 @@ String decisionSubject(
     ContentType.cookSnap => l10n.decisionSubjectCookSnap(who),
     ContentType.group => l10n.decisionSubjectGroup(who),
     ContentType.menuDish => l10n.decisionSubjectMenuDish(who),
+    ContentType.recipeSuggestion => l10n.decisionSubjectRecipeSuggestion(who),
     ContentType.image => l10n.decisionSubjectImage(who),
   };
 }

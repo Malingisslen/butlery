@@ -18,20 +18,26 @@ import 'package:butlery/models/realtime/realtime_resource.dart';
 import 'package:butlery/models/recipe_comment.dart';
 import 'package:butlery/models/recipe_suggestion.dart';
 import 'package:butlery/models/social_request.dart';
+import 'package:butlery/models/user_profile.dart';
+import 'package:butlery/services/feature_flags/recipe_invitations_gate.dart';
 import 'package:butlery/services/offline/recipe_comment_seen_store.dart';
 import 'package:butlery/services/realtime/realtime_types.dart';
 import 'package:butlery/services/realtime_sync_service.dart';
 import 'package:butlery/services/recipe_suggestion_service.dart';
 import 'package:butlery/services/social/modules/recipe_share_request_module.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/social_recipe_viewmodel.dart';
 import 'package:butlery/widgets/common/avatar_circle.dart';
+import 'package:butlery/widgets/recipe/recipe_suggestion_sheet.dart';
 import 'package:butlery/widgets/recipe/recipe_waiting_row.dart';
 import 'package:butlery/widgets/recipe/recipe_waiting_row_host.dart';
 import 'package:butlery/widgets/recipe/recipe_waiting_sheet.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
+import '../../infrastructure/factories/user_profile_factory.dart';
 import '../../infrastructure/mocks/widget_mocks.dart';
+import '../../test_support/invited_recipes.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 
 const _ownerId = 'test-user-123';
@@ -49,6 +55,12 @@ class _MockShareRequestModule extends Mock
 class _FakeResource extends Fake implements RealtimeResource {
   @override
   String get lastEditedByDisplayName => 'Per';
+}
+
+class _Profiles extends Fake implements ProfileDirectory {
+  @override
+  Future<UserProfile?> getUserProfile(String userId) async =>
+      UserProfileFactory.build(uid: userId, displayName: 'Gunnar');
 }
 
 class _PushCounter extends NavigatorObserver {
@@ -538,6 +550,64 @@ void main() {
         find.byKey(const ValueKey('recipeWaiting.suggestion.s1')),
         findsNothing,
       );
+    });
+
+    group('with recipe invitations on (BUT-2660)', () {
+      setUp(() {
+        TestServiceLocator.registerMock<RecipeInvitationsGate>(
+          invitationsGate(() => true),
+        );
+        when(
+          () => suggestions.diffAgainstLive(any()),
+        ).thenAnswer(
+          (_) async => const ConflictDiff([
+            ConflictFieldDiff(
+              fieldKey: 'title',
+              localText: 'Ny',
+              remoteText: 'Gryta',
+            ),
+          ]),
+        );
+        TestServiceLocator.registerMock<ProfileDirectory>(_Profiles());
+      });
+
+      setUpAll(() => registerFallbackValue(suggestion()));
+
+      testWidgets('one suggestion opens at once', (tester) async {
+        pending = [suggestion()];
+        await pumpHost(tester);
+        await openSheet(tester);
+
+        expect(find.byType(RecipeSuggestionSheet), findsOneWidget);
+        expect(find.byType(RecipeWaitingSheet), findsNothing);
+      });
+
+      testWidgets('the suggester\'s own opens at once, without a decision', (
+        tester,
+      ) async {
+        mine = [ownSuggestion(RecipeSuggestionStatus.accepted)];
+        await pumpHost(tester, isOwner: false);
+        await openSheet(tester);
+
+        expect(find.byType(RecipeSuggestionSheet), findsOneWidget);
+        expect(find.byKey(RecipeSuggestionSheet.acceptKey), findsNothing);
+      });
+
+      testWidgets('a suggestion beside something else is listed, by the name '
+          'of someone who is not a friend', (tester) async {
+        pending = [suggestion()];
+        await pumpHost(tester, shareRequest: request());
+        await openSheet(tester);
+
+        expect(find.byType(RecipeSuggestionSheet), findsNothing);
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('recipeWaiting.suggestion.s1')),
+            matching: find.textContaining('Gunnar', findRichText: true),
+          ),
+          findsOneWidget,
+        );
+      });
     });
   });
 }

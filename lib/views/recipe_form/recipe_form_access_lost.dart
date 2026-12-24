@@ -30,12 +30,20 @@ extension RecipeFormAccessLost on RecipeFormPageState {
     if (!viewModel.hasUnsavedChanges) {
       // Shown before the pop: the app's messenger carries the snackbar to the
       // screen underneath.
-      SnackBarUtils.showFailure(context, what: l10n.roleLoweredRecipeClosed);
+      SnackBarUtils.showFailure(
+        context,
+        what: viewModel.suggestion == null
+            ? l10n.roleLoweredRecipeClosed
+            : l10n.recipeInvitationEndedClosed,
+      );
       Navigator.of(context).pop();
       return;
     }
     while (mounted) {
-      final keepCopy = await _showRoleLoweredDialog(context);
+      final keepCopy = await _showRoleLoweredDialog(
+        context,
+        invited: viewModel.suggestion != null,
+      );
       if (!mounted) return;
       if (keepCopy != true) {
         Navigator.of(context).pop();
@@ -58,15 +66,22 @@ extension RecipeFormAccessLost on RecipeFormPageState {
 
   /// True keeps the edits as a copy, false discards them. It cannot be
   /// dismissed any other way: the choice is what closes the editor.
-  Future<bool?> _showRoleLoweredDialog(BuildContext context) {
+  Future<bool?> _showRoleLoweredDialog(
+    BuildContext context, {
+    required bool invited,
+  }) {
     return showButleryDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (context) => PopScope(
         canPop: false,
         child: ButleryDialog(
-          title: context.l10n.roleLoweredRecipeTitle,
-          message: context.l10n.roleLoweredRecipeBody,
+          title: invited
+              ? context.l10n.recipeInvitationEndedTitle
+              : context.l10n.roleLoweredRecipeTitle,
+          message: invited
+              ? context.l10n.recipeInvitationEndedBody
+              : context.l10n.roleLoweredRecipeBody,
           actions: [
             KeyedSubtree(
               key: const ValueKey('role-lowered-discard'),

@@ -8,6 +8,7 @@ import 'package:butlery/models/permissions/edit_mode.dart';
 import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
+import 'package:butlery/services/unified/unified_recipe_service.dart';
 
 /// Consolidated recipe permission manager providing comprehensive access control and collaborative sharing.
 /// Simplified permission management system consolidated during architecture refactoring,
@@ -89,6 +90,7 @@ class RecipePermissionManager {
     if (uid == null || recipe.id.isEmpty || ownerId == null || ownerId == uid) {
       return const Stream.empty();
     }
+    if (recipe.invitation != null) return _watchInvitation(recipe.id);
     final repository = ServiceLocator.tryGet<RecipeRepository>();
     if (repository == null) return const Stream.empty();
     return repository
@@ -99,6 +101,16 @@ class RecipePermissionManager {
         .handleError((Object e) {
           AppLogger.warning('Live role for recipe ${recipe.id} unreadable: $e');
         })
+        .distinct();
+  }
+
+  /// An invited person has no role on the owner's recipe: they may suggest
+  /// changes for as long as the invited copy is in their library (BUT-2660).
+  Stream<bool> _watchInvitation(String recipeId) {
+    final recipes = ServiceLocator.tryGet<UnifiedRecipeService>();
+    if (recipes == null) return const Stream.empty();
+    return recipes.stateStream
+        .map((_) => recipes.libraryRecipeById(recipeId)?.invitation != null)
         .distinct();
   }
 

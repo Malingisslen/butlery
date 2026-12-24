@@ -202,3 +202,5 @@ the wrong belief and has been corrected in place):**
 - **A behaviour moved to a new surface keeps the OLD test's intent, not its harness.** A route in `Routes.requiresAuth` cannot be built by `AppRouter.generateRoute` in a widget host (Firebase check): pin the gate on `requiresAuth`, drive the view directly. A back arrow exists only on a PUSHED page (BUT-2363).
 - A `Completer` gating a widget load is made in the `testWidgets` body; from `setUp` it never resumed (V-74).
 - **A `Text.rich` line is found by its whole plain text**: a `textContaining('5 dl')` also matches an unscaled "ca 2,5 dl", so match the whole line; assert the bold run through `textSpan.visitChildren`. **Hit reach past a child only exists if the parent has room there**: host the production section, not a padded harness, and tap the margin.
+
+- `setState(() => _f = load())` returns the Future and throws in debug only: tap every "Försök igen" that reloads, and grep that shape.

@@ -26698,6 +26698,174 @@ abstract class AppLocalizations {
   /// **'Förslaget har ändrats sedan du öppnade det. Öppna det igen för att se det nya.'**
   String get recipeSuggestionChangedSinceOpened;
 
+  /// BUT-2660: body of the suggestion note in the editor on a recipe the user is invited to; name = the recipe's owner.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} väljer om den tas in.'**
+  String recipeSuggestionOwnerDecides(String name);
+
+  /// recipeSuggestionOwnerDecides when the owner's name is unknown.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ägaren väljer om den tas in.'**
+  String get recipeSuggestionOwnerDecidesUnnamed;
+
+  /// Text button in the suggestion editor that picks a photo to suggest.
+  ///
+  /// In sv, this message translates to:
+  /// **'Föreslå en bild'**
+  String get recipeSuggestionPhotoAction;
+
+  /// Accessibility label of the photo picked for a suggestion.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bilden du föreslår'**
+  String get recipeSuggestionPhotoSemantics;
+
+  /// The picked photo could not be opened.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bilden kunde inte läsas. Välj en annan bild.'**
+  String get recipeSuggestionPhotoFailed;
+
+  /// The suggested photo's upload failed; followed by what was kept and Försök igen.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bilden kunde inte skickas, så förslaget är inte skickat.'**
+  String get recipeSuggestionPhotoNotSent;
+
+  /// Skicka förslaget was pressed with nothing changed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du har inte ändrat något i receptet.'**
+  String get recipeSuggestionNothingChanged;
+
+  /// Muted line under the ingredients in the suggestion editor.
+  ///
+  /// In sv, this message translates to:
+  /// **'Näringsvärdena räknas om när ingredienser eller portioner ändras.'**
+  String get recipeSuggestionNutritionNote;
+
+  /// Field label for the recipe's source in the suggestion editor and in the comparison.
+  ///
+  /// In sv, this message translates to:
+  /// **'Källa'**
+  String get recipeSuggestionSource;
+
+  /// Hint in the source field of a recipe without a source.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ingen källa'**
+  String get recipeSuggestionNoSource;
+
+  /// The typed tag names an allergen or a diet and is not added.
+  ///
+  /// In sv, this message translates to:
+  /// **'Taggar om allergener och kost kan bara ägaren ändra.'**
+  String get recipeSuggestionTagRefused;
+
+  /// The typed tag is longer than a suggested tag may be.
+  ///
+  /// In sv, this message translates to:
+  /// **'Taggen är för lång.'**
+  String get recipeSuggestionTagTooLong;
+
+  /// Skicka förslaget was pressed with a tag typed but not added.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till taggen eller töm fältet.'**
+  String get recipeSuggestionTagNotAdded;
+
+  /// The suggestion already adds as many tags as it may.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du kan föreslå högst 20 taggar åt gången.'**
+  String get recipeSuggestionTagLimit;
+
+  /// The owner used a suggestion whose photo could not be copied; nothing was changed; followed by Försök igen.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bilden kunde inte sparas hos dig, så förslaget är inte använt. Kontrollera anslutningen.'**
+  String get recipeSuggestionPhotoNotCopied;
+
+  /// In the comparison: the suggestion empties the field.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tas bort'**
+  String get recipeSuggestionRemoved;
+
+  /// In the comparison: an ingredient or a step the suggestion takes away.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tas bort: {line}'**
+  String recipeSuggestionLineRemoved(String line);
+
+  /// In the comparison: ingredients or steps stay, but the heading above them goes.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tas bort rubriken {heading}'**
+  String recipeSuggestionHeadingRemoved(String heading);
+
+  /// In the comparison, for the recipe now: the suggested ingredients or steps are new.
+  ///
+  /// In sv, this message translates to:
+  /// **'Finns inte i receptet'**
+  String get recipeSuggestionNotThere;
+
+  /// Before the tags a reported recipe suggestion wanted to add.
+  ///
+  /// In sv, this message translates to:
+  /// **'Föreslagna taggar'**
+  String get moderatorEvidenceTagsAdded;
+
+  /// In the saved copy of a reported recipe suggestion; the photo itself is not saved.
+  ///
+  /// In sv, this message translates to:
+  /// **'Förslaget hade en bild'**
+  String get moderatorEvidenceSuggestedPhoto;
+
+  /// In the comparison: the recipe has no photo now.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ingen bild'**
+  String get recipeSuggestionNoPhoto;
+
+  /// Accessibility label of the recipe's photo in the comparison.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptets bild nu'**
+  String get a11yRecipeSuggestionPhotoNow;
+
+  /// Accessibility label of the suggested photo in the comparison.
+  ///
+  /// In sv, this message translates to:
+  /// **'Den föreslagna bilden'**
+  String get a11yRecipeSuggestionPhotoNew;
+
+  /// Accessibility label of the three-dot button on a suggestion from someone who is not a friend.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fler val för förslaget'**
+  String get a11yRecipeSuggestionMoreActions;
+
+  /// Dialog title when an invitation ended while a suggestion was being written.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du är inte längre inbjuden till receptet'**
+  String get recipeInvitationEndedTitle;
+
+  /// Dialog body when an invitation ended while a suggestion was being written.
+  ///
+  /// In sv, this message translates to:
+  /// **'Förslaget kan inte skickas längre. Du kan spara det du har skrivit som en egen kopia.'**
+  String get recipeInvitationEndedBody;
+
+  /// Snackbar when an invitation ended while the suggestion editor was open with nothing changed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du är inte längre inbjuden till receptet, så det går inte att föreslå ändringar.'**
+  String get recipeInvitationEndedClosed;
+
   /// Q6-05 = C: the empty cooking mode's first action on someone else's recipe; it saves the user's own copy.
   ///
   /// In sv, this message translates to:
@@ -27759,6 +27927,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Ditt namn tas bort från rätten. En moderator tittar på anmälan.'**
   String get notMyDishSubmitted;
+
+  /// No description provided for @moderatorContentTypeRecipeSuggestion.
+  ///
+  /// In sv, this message translates to:
+  /// **'Förslag till recept'**
+  String get moderatorContentTypeRecipeSuggestion;
 
   /// BUT-2339: content-type label on the moderator card for a menu_dish report.
   ///
@@ -30260,6 +30434,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{who, select, owner{Din grupp} other{En grupp}}'**
   String decisionSubjectGroup(String who);
+
+  /// The reported thing in a decision: a suggestion to a recipe
+  ///
+  /// In sv, this message translates to:
+  /// **'{who, select, owner{Ditt förslag till ett recept} other{Ett förslag till ditt recept}}'**
+  String decisionSubjectRecipeSuggestion(String who);
 
   /// BUT-2353: what a decision is about; who is owner or reporter
   ///

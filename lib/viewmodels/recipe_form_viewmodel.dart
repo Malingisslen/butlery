@@ -18,6 +18,7 @@ import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/recipe_suggestion_service.dart';
+import 'package:butlery/services/storage_service.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/viewmodels/recipe_form/missing_part_resolution.dart';
@@ -34,6 +35,7 @@ import 'package:butlery/services/upload/upload_models.dart';
 // Import focused managers
 import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:butlery/viewmodels/recipe_form/recipe_save_blocker.dart';
+import 'package:butlery/viewmodels/recipe_form/recipe_suggestion_draft.dart';
 import 'package:butlery/viewmodels/recipe_form/recipe_form_state.dart';
 import 'package:butlery/viewmodels/recipe_form/recipe_image_manager.dart';
 import 'package:butlery/viewmodels/recipe_form/recipe_auto_save_manager.dart';
@@ -69,6 +71,12 @@ enum RecipeSaveFailure {
 
   /// The user may not edit this recipe.
   noPermission,
+
+  /// A suggestion with nothing changed in it.
+  nothingChanged,
+
+  /// The photo of a suggestion could not be sent, so neither was it.
+  photoNotSent,
 
   /// There is no recipe to copy.
   noOriginal,
@@ -177,6 +185,14 @@ class RecipeFormViewModel extends BaseViewModel
     if (initialRecipe != null && !isTemplate) {
       // Q6-08 = A: someone else's recipe opens in suggestion mode.
       _suggestionOwnerId = _permissionManager.someoneElsesOwner(initialRecipe);
+      if (initialRecipe.invitation != null) {
+        _suggestion = RecipeSuggestionDraft(
+          original: initialRecipe,
+          state: _state,
+          notify: notifyListeners,
+          storage: () => ServiceLocator.tryGet<StorageService>(),
+        );
+      }
       _coordinator.loadInitialPermissions(initialRecipe);
 
       // CRITICAL FIX: Sync existing image URLs to ImageManager
@@ -378,7 +394,8 @@ class RecipeFormViewModel extends BaseViewModel
 
     final original = originalRecipe!;
 
-    return title != original.title ||
+    return (_suggestion?.hasChanges ?? false) ||
+        title != original.title ||
         description != original.description ||
         mealType != original.mealType ||
         portions != original.portions ||
@@ -629,6 +646,12 @@ class RecipeFormViewModel extends BaseViewModel
   /// ([saveRecipe]).
   bool get suggestsChange => _suggestionOwnerId != null;
 
+  /// Set when the recipe is one the user is invited to (BUT-2660): the
+  /// suggestion can then hold tags, a photo and the source too. A member of a
+  /// shared recipe suggests its text alone.
+  RecipeSuggestionDraft? get suggestion => _suggestion;
+  RecipeSuggestionDraft? _suggestion;
+
   late final StoredSourceText _storedSourceText = StoredSourceText(
     state: _state,
     recipeService: _recipeService,
@@ -690,11 +713,18 @@ class RecipeFormViewModel extends BaseViewModel
         recipeId: original.id,
         imageUrls: original.imageUrls,
       );
-      final kept = await service.suggestEdit(
-        edited: edited,
-        ownerId: ownerId,
-        suggesterId: uid,
-      );
+      final kept =
+          await (_suggestion?.send(
+                service,
+                edited: edited,
+                ownerId: ownerId,
+                suggesterId: uid,
+              ) ??
+              service.suggestEdit(
+                edited: edited,
+                ownerId: ownerId,
+                suggesterId: uid,
+              ));
       _lastSuggestionReplaced = kept.wasReplaced;
       try {
         await _state.clearCurrentDraft();
@@ -703,6 +733,12 @@ class RecipeFormViewModel extends BaseViewModel
         AppLogger.warning('Suggestion sent, draft not cleared: $e');
       }
       return edited;
+    } on RecipeSuggestionEmpty {
+      _lastSaveFailure = RecipeSaveFailure.nothingChanged;
+      return null;
+    } on SuggestionPhotoNotSent {
+      _lastSaveFailure = RecipeSaveFailure.photoNotSent;
+      return null;
     } catch (e) {
       AppLogger.error('The suggestion could not be kept', e);
       _lastSaveFailure = RecipeSaveFailure.failed;

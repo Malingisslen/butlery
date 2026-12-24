@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/services/storage_service.dart';
+import 'package:butlery/services/recipe/recipe_photo_copier.dart';
 import 'package:butlery/core/exceptions/storage_upload_exception.dart';
 import 'package:butlery/core/mixins/singleton_service_mixin.dart';
 
@@ -946,6 +947,47 @@ void main() {
           );
         },
       );
+
+      // BUT-2660: the server and the owner's app only take a suggested photo
+      // from the suggester's recipe folder.
+      test('a suggested photo goes to the recipe folder', () async {
+        when(
+          () => mockRepository.generateFileName(
+            originalPath: any(named: 'originalPath'),
+            prefix: 'suggestion',
+          ),
+        ).thenReturn('suggestion_1.jpg');
+        when(
+          () => mockRepository.compressImageBytes(any()),
+        ).thenAnswer((_) async => Uint8List.fromList([1]));
+        when(
+          () => mockRepository.uploadImageData(
+            imageData: any(named: 'imageData'),
+            userId: any(named: 'userId'),
+            path: any(named: 'path'),
+            metadata: any(named: 'metadata'),
+            onProgress: any(named: 'onProgress'),
+          ),
+        ).thenAnswer((_) async => 'https://example/x');
+
+        await storageService.uploadImageBytes(
+          Uint8List.fromList([1, 2, 3]),
+          'test_user_123',
+          'a.jpg',
+          prefix: RecipePhotoCopier.suggestionStem,
+        );
+
+        final path = verify(
+          () => mockRepository.uploadImageData(
+            imageData: any(named: 'imageData'),
+            userId: any(named: 'userId'),
+            path: captureAny(named: 'path'),
+            metadata: any(named: 'metadata'),
+            onProgress: any(named: 'onProgress'),
+          ),
+        ).captured.single;
+        expect(path, 'users/test_user_123/recipes/suggestion_1.jpg');
+      });
 
       test('uploadImageBytes rethrows network-request-failed', () async {
         when(() => mockRepository.compressImageBytes(any())).thenAnswer(

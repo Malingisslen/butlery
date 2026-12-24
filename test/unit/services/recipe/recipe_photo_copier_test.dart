@@ -81,6 +81,33 @@ void main() {
     });
   });
 
+  group('isSuggestionPhotoOf (BUT-2660)', () {
+    test('only the suggester\'s own suggestion file is one', () {
+      expect(
+        RecipePhotoCopier.isSuggestionPhotoOf(
+          photoUrl('users/guest/recipes/suggestion_1.jpg'),
+          'guest',
+        ),
+        isTrue,
+      );
+      for (final url in [
+        photoUrl('users/other/recipes/suggestion_1.jpg'),
+        photoUrl('users/guest/recipes/a.jpg'),
+        photoUrl('users/guest/recipes/suggestion_1/a.jpg'),
+        photoUrl('users/guest/recipes/thumbnails/suggestion_1_thumb.jpg'),
+        photoUrl('users/guest/avatars/suggestion_1.jpg'),
+        'https://elsewhere.example/users/guest/recipes/suggestion_1.jpg',
+        '',
+      ]) {
+        expect(
+          RecipePhotoCopier.isSuggestionPhotoOf(url, 'guest'),
+          isFalse,
+          reason: url,
+        );
+      }
+    });
+  });
+
   late MockStorageRepository storage;
   late List<Uri> fetched;
   late List<String> uploadedPaths;
@@ -416,5 +443,24 @@ void main() {
     verify(
       () => storage.deleteImage(photoUrl(uploadedPaths.single)),
     ).called(1);
+  });
+
+  group('copyPhoto (BUT-2660)', () {
+    final suggested = photoUrl('users/guest/recipes/suggestion_1.jpg');
+
+    test('copies one photo to the owner, marked as someone else\'s', () async {
+      final copy = await copier().copyPhoto(suggested, userId: 'me');
+      expect(uploadedPaths.single, startsWith('users/me/recipes/shared_'));
+      expect(copy, photoUrl(uploadedPaths.single));
+    });
+
+    test('gives nothing offline or when the photo is gone', () async {
+      online = false;
+      expect(await copier().copyPhoto(suggested, userId: 'me'), isNull);
+      online = true;
+      answer = (_) async => http.StreamedResponse(const Stream.empty(), 404);
+      expect(await copier().copyPhoto(suggested, userId: 'me'), isNull);
+      expect(uploadedPaths, isEmpty);
+    });
   });
 }

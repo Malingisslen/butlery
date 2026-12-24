@@ -9,6 +9,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:firebase_storage_mocks/firebase_storage_mocks.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/services/recipe/recipe_photo_copier.dart';
 import 'package:butlery/core/constants/upload_constants.dart';
 import 'package:butlery/core/exceptions/storage_upload_exception.dart';
 import 'package:butlery/repositories/firebase/firebase_storage_repository.dart';
@@ -284,6 +285,19 @@ void main() {
       });
     },
   );
+
+  test('a suggested photo\'s file name is recognised as one (BUT-2660)', () {
+    final name = _repo(MockFirebaseStorage()).generateFileName(
+      originalPath: '/tmp/a.png',
+      prefix: RecipePhotoCopier.suggestionStem,
+    );
+    final url =
+        'https://firebasestorage.googleapis.com/v0/b/'
+        'butlery-prod.firebasestorage.app/o/'
+        '${Uri.encodeComponent('users/alice/recipes/$name')}?alt=media';
+
+    expect(RecipePhotoCopier.isSuggestionPhotoOf(url, 'alice'), isTrue);
+  });
 
   group('checkStorageUploadSize (BUT-2162)', () {
     test('refuses what storage.rules refuses, as too large', () {
