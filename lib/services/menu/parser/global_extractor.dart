@@ -7,6 +7,8 @@ import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/services/menu/parser/allergy_words.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/parser_utils.dart';
+import 'package:butlery/services/search/denied_food.dart';
+import 'package:butlery/services/search/wish_text.dart';
 
 String extractDayFormatPins(
   String working,
@@ -227,6 +229,7 @@ String extractAllergenNegations(
   final formats = lexicon.of(LexiconCategory.formatStems);
   final themes = lexicon.of(LexiconCategory.themeStems);
   final endsList = _endsList(lexicon);
+  final folded = DeniedFood.allergenNouns(lexicon);
 
   var result = working;
   for (final neg in negs) {
@@ -318,10 +321,16 @@ String extractAllergenNegations(
             );
           }
           excludeTags.add(tok);
+          // "utan räkor" keeps scampi and crab out too, as on an empty day.
+          final named = DeniedFood.allergenNamed(WishText.fold(tok), folded);
+          final isAllergen = named != null && !DeniedFood.isNoAllergen(named);
+          if (isAllergen) avoid.add(named);
           understood.add(
             TraceEntry(
               label: 'inget $tok',
-              category: TraceCategory.format,
+              category: isAllergen
+                  ? TraceCategory.allergen
+                  : TraceCategory.format,
             ),
           );
         }

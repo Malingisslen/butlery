@@ -491,7 +491,8 @@ class _Reading {
     // "Kaka utan ägg" is found by its own name although the app does not
     // know, but not when the app knows that there is egg in it.
     final text = RecipeText.of(recipe);
-    return (titleOnly ? text.isTitled(asTitle) : text.isCalled(asTitle)) &&
+    final wholeWords = titleOnly || wish?.unclear != null;
+    return (wholeWords ? text.isTitled(asTitle) : text.isCalled(asTitle)) &&
         !(wish?.isBrokenBy(recipe) ?? false) &&
         !terms!.any((t) => t.isDemand && !RecipeText.meets(recipe, t));
   }

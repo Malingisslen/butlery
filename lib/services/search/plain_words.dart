@@ -92,6 +92,37 @@ class PlainWords {
     'hemgjort', 'hemgjorda', 'ekologisk', 'ekologiska', 'msc',
   };
 
+  /// What says that a food is good: "ägg mums", "underbar lax".
+  static const praise = {
+    'mums', 'mumma', 'namnam', 'nam', 'smaskens', 'najs', 'nice', 'delish', //
+    'gottig', 'gottigt', 'gottiga', 'smarrig', 'smarrigt', 'smarriga',
+    'underbar', 'underbart', 'underbara', 'fantastisk', 'fantastiskt',
+    'fantastiska', 'ljuvlig', 'ljuvligt', 'ljuvliga', 'harlig', 'harligt',
+    'harliga', 'utsokt', 'utsokta', 'delikat', 'delikata', 'himmelsk',
+    'himmelskt', 'himmelska', 'gudomlig', 'gudomligt', 'gudomliga',
+    'aptitlig', 'aptitligt', 'aptitliga', 'smakrik', 'smakrikt', 'smakrika',
+    'lacker', 'lackert', 'lackra', 'jattegod', 'jattegott', 'jattegoda',
+    'jattebra', 'supergod', 'supergott', 'supergoda', 'superbra', 'utmarkt',
+    'utmarkta', 'popular', 'populart', 'populara', 'omtyckt', 'omtyckta',
+    'favorit',
+    'favoriten',
+    'favoriter',
+    'favoritratt',
+    'gott',
+    'god',
+    'goda',
+    'bra',
+    'fint',
+    'kul',
+    'bast',
+    'ok',
+    'okej',
+  };
+
+  /// Whether the search knows [word] by what it means: "enkla", "gryta".
+  static bool isDescribed(String word) =>
+      SearchTerms.knows(word) && !isBite(word);
+
   /// What a dish lies in or has on it: "i folie", "med en klick aioli".
   static const places = {
     'panna', 'pannan', 'stekpanna', 'kastrull', 'form', 'folie', 'lerkarl', //
@@ -99,6 +130,15 @@ class PlainWords {
     'kylen', 'frysen', 'grillen', 'klick', 'skvatt', 'nypa', 'skiva',
     'skivor', 'touch', 'twist', 'smak', 'bit', 'bitar', 'klyfta', 'klyftor',
     'lada', 'sidan', 'toppen', 'ben', 'skinn',
+  };
+
+  /// What a food is made into or parted in, written apart from it: "kyckling
+  /// lår", "puré av palsternacka".
+  static const shapes = {
+    'lar', 'vingar', 'klubbor', 'bollar', 'puffar', 'pulver', 'flingor', //
+    'munkar', 'pure', 'kram', 'mousse', 'kompott', 'chutney', 'sylt', 'gele',
+    'strimlor', 'tarningar', 'stavar', 'hjartan', 'medaljonger', 'saft',
+    'juice', 'fyllning', 'topping', 'spad',
   };
 
   /// What a known food or way of cooking may be put to: "helstekt",
@@ -118,7 +158,18 @@ class PlainWords {
     'eventuellt', 'kul', 'toppen', 'perfekt', 'hel', 'ny', 'nya', 'nytt',
     'vit', 'vita', 'rod', 'roda', 'gron', 'grona', 'svart', 'svarta', 'gul',
     'gula', 'sma', 'ihop', 'tillsammans', 'via', 'chips', 'sotsur',
-    'sotsura', 'klar', 'klart', 'atas', 'hen', 'gang', 'ganger', 'annars',
+    'sotsura',
+    'endast',
+    'enbart',
+    'racker',
+    'doftar',
+    'klar',
+    'klart',
+    'atas',
+    'hen',
+    'gang',
+    'ganger',
+    'annars',
     'fira', 'firar', 'bjuda', 'creme', 'brulee', 'thermidor', 'wellington',
     'benedict', 'florentine', 'varrulle', 'varrullar', 'sous', 'vide',
     'tartar', 'carpaccio', 'mamma', 'pappa', 'vitt', 'sista', 'forsta',

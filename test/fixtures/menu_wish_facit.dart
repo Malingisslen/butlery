@@ -122,7 +122,8 @@ const wishFacit = <WishCase>[
   // After a comma the free-word is a wish of its own.
   WishCase('utan fisk, nötfritt', avoid: {'fisk', 'nötter'}),
   WishCase('inget kiwi', ex: {'kiwi'}),
-  WishCase('utan korn', ex: {'korn'}),
+  // Barley: the allergen it holds is kept out too (BUT-2666).
+  WishCase('utan korn', avoid: {'gluten'}, ex: {'korn'}),
   WishCase('utan lök', ex: {'lök'}),
 
   // ---- counts and meal types ----
