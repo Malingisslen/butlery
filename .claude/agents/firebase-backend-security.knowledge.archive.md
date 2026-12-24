@@ -12021,3 +12021,13 @@ ALLOWED at an id holding none. Filed High; proposed `!contentId.matches('^rc_.*'
 array-contains only, with no override on the collection, so no new index. The reader's uid comes from
 `requireCurrentUserId`, never a parameter. The rules test sends the same query, with a held row and
 another person's row seeded. Suites read, not run. No new principle.
+
+## 2026-12-24 - BUT-2677, guest onboarding flag and guest search (gate review, clean)
+
+`verifySignupAge` can create `settings/preferences` before the first profile save, so
+`planNewProfileFields` chose `publicOnly` and a guest's `hasCompletedOnboarding` was never written.
+The fix adds that one field; `saveProfile` merges, so stored allergens stay. `settingsMerged` now
+follows `allSettings`, not "any settings key written", so the allergen floor still applies when the
+settings were not read. `completeOnboardingWithPreferences` leaves `isSearchable` out for an
+anonymous user, as the `public_profiles` create and update limbs refuse it. No new principle: the
+PROVENANCE flag bullet in reads-cache-offline covers it.

@@ -7,6 +7,7 @@ import 'package:butlery/core/utils/log_sanitizer.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/avatar_write_outcome.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/user_repository.dart';
 import 'package:butlery/services/user_service/own_profile_port.dart';
 
@@ -16,11 +17,14 @@ class ProfileStatusWriter {
   ProfileStatusWriter({
     required OwnProfilePort port,
     required UserRepository repository,
+    required AuthRepository authRepository,
   }) : _port = port,
-       _repository = repository;
+       _repository = repository,
+       _authRepository = authRepository;
 
   final OwnProfilePort _port;
   final UserRepository _repository;
+  final AuthRepository _authRepository;
 
   /// Update user's online status
   Future<void> updateOnlineStatus(bool isOnline) async {
@@ -208,7 +212,10 @@ class ProfileStatusWriter {
     }
 
     final minor = isMinor || _port.profile!.isMinor;
-    final joinsSearch = isVerifiedAdult && !minor;
+    // firestore.rules refuses a searchable guest (BUT-2677); an adult joins
+    // search when the guest becomes an account.
+    final isGuest = _authRepository.currentUser?.isAnonymous ?? false;
+    final joinsSearch = isVerifiedAdult && !minor && !isGuest;
     final updated = _port.profile!.copyWith(
       allergenPreferences: preferences ?? _port.profile!.allergenPreferences,
       hasCompletedOnboarding: true,

@@ -111,6 +111,7 @@ class UserService extends ChangeNotifier
   late final ProfileStatusWriter _status = ProfileStatusWriter(
     port: _port,
     repository: _repository,
+    authRepository: _authRepository,
   );
   late final HomeHouseholdWriter _home = HomeHouseholdWriter(
     port: _port,

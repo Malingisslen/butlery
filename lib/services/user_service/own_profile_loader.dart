@@ -142,10 +142,14 @@ class OwnProfileLoader with ErrorHandlingMixin {
           profile = profile.copyWith(householdSize: householdSize as int?);
         }
       } else {
-        final plan = await planNewProfileFields(_repository, user.uid);
+        final plan = await planNewProfileFields(
+          _repository,
+          user.uid,
+          completedOnboarding: newProfileCompletedOnboarding,
+        );
         fields = plan.fields;
         settingsKnownToExist = plan.settingsExist;
-        firstSettingsWritten = fields.any((f) => f.settingsKeys.isNotEmpty);
+        firstSettingsWritten = plan.allSettings;
         if (!_isStillSignedInAs(user.uid)) return null;
         final now = clock.now();
         profile = UserProfile(
