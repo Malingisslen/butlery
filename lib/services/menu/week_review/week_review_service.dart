@@ -277,6 +277,7 @@ class WeekReviewService with ErrorHandlingMixin {
             now: clock.now(),
             libraryRecipe: _libraryRecipe,
           );
+    final marks = weekReviewMarks(week, ticked, writer: uid);
     final target = WeekReviewTarget(
       householdId: week.householdId,
       ownerId: week.userId,
@@ -290,20 +291,12 @@ class WeekReviewService with ErrorHandlingMixin {
       pantryHouseholdId: pantryHouseholdId,
       takenAt: clock.now(),
       takes: takes,
-      cooks: [
-        for (final c in cooks)
-          {
-            'eventId': c.eventId,
-            'recipeId': c.recipeId,
-            'bumped': c.bumpsRecipe,
-            'prev': c.previousLastCookedAt?.millisecondsSinceEpoch,
-            'copyId': ?c.invitedCopyId,
-          },
-      ],
+      cooks: [for (final c in cooks) WeekReviewUndo.cookRecord(c)],
+      marks: marks,
     );
     _refused.remove(weekKey);
     try {
-      await _write(uid, target, auto, pantryHouseholdId, takes, cooks);
+      await _write(uid, target, auto, pantryHouseholdId, takes, marks, cooks);
     } on FirebaseException catch (e) {
       // A recipe deleted, or an invitation ended (refused, not not-found), since
       // it was loaded: settle without raising those counts.
@@ -315,7 +308,7 @@ class WeekReviewService with ErrorHandlingMixin {
             c.eventId,
       };
       if (lost.isEmpty) rethrow;
-      await _write(uid, target, auto, pantryHouseholdId, takes, [
+      await _write(uid, target, auto, pantryHouseholdId, takes, marks, [
         for (final c in cooks) lost.contains(c.eventId) ? c.eventOnly : c,
       ]);
       for (final c in undo.cooks) {
@@ -332,6 +325,7 @@ class WeekReviewService with ErrorHandlingMixin {
     bool auto,
     String? pantryHouseholdId,
     List<WeekReviewPantryTake> takes,
+    List<String> marks,
     List<WeekReviewCook> cooks,
   ) => _repository.settle(
     userId: uid,
@@ -340,6 +334,7 @@ class WeekReviewService with ErrorHandlingMixin {
     pantryHouseholdId: pantryHouseholdId,
     takes: takes,
     cooks: cooks,
+    marks: marks,
     onLateRefusal: (e) => unawaited(_onLateRefusal(uid, target.weekKey, e)),
   );
 
@@ -398,19 +393,9 @@ class WeekReviewService with ErrorHandlingMixin {
       ),
       pantryHouseholdId: undo.pantryHouseholdId,
       takes: undo.takes,
-      eventIds: [for (final c in undo.cooks) c['eventId'] as String],
-      unbumps: [
-        for (final c in undo.cooks)
-          if (c['bumped'] == true)
-            WeekReviewUnbump(
-              recipeId: c['recipeId'] as String,
-              eventId: c['eventId'] as String,
-              lastCookedAt: c['prev'] is int
-                  ? DateTime.fromMillisecondsSinceEpoch(c['prev'] as int)
-                  : null,
-              invitedCopyId: c['copyId'] as String?,
-            ),
-      ],
+      eventIds: undo.eventIds,
+      unbumps: undo.unbumps,
+      marks: undo.marks,
     );
     await _store.clearUndo(uid);
     await _store.setBand(uid, undo.weekKey, clock.now());

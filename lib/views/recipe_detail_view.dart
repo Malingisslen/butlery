@@ -453,9 +453,10 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
           setState(() {});
           switch (exit) {
             // "Klart": who ate, record the cook, pantry, then a snackbar with
-            // Ångra. The per-day debounce stays in the flow.
+            // Ångra. The per-day debounce stays in the flow. A dish in the
+            // household's week is a cook like any other, whoever owns it.
             case CookingModeExit.finished:
-              if (!widget.publicCopy) {
+              if (!widget.publicCopy || widget.householdRecipe) {
                 await CookedFinishFlow.run(
                   context,
                   viewModel,

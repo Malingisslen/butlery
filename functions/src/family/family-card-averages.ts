@@ -2,10 +2,37 @@
  * BUT-1600: the recipe-card family average refresh that the dormant-family
  * sweep runs after deleting orphaned ratings. Split out of
  * `purge-dormant-family-data.ts` to keep that file under the 500-line limit.
+ * [familyCardOf] is shared with the rating triggers (`family-card-sync.ts`).
  */
 
 import { DocumentData, DocumentReference, DocumentSnapshot, Firestore, QueryDocumentSnapshot } from "firebase-admin/firestore";
 import { commitInChunks } from "../shared/batch-update";
+
+/** What a recipe document says of its household's ratings; null when none. */
+export interface FamilyCard {
+  familyAverage: number | null;
+  familyRatingCount: number | null;
+  familyLowest: number | null;
+}
+
+/**
+ * The card for one recipe's ratings: the simple unweighted mean, the count and
+ * the lowest, as the app's `FamilyRatingSummary.fromRatings`. Values that are
+ * not 1 to 5 stars are left out.
+ */
+export function familyCardOf(stars: readonly unknown[]): FamilyCard {
+  const valid = stars.filter(
+    (s): s is number => typeof s === "number" && s >= 1 && s <= 5,
+  );
+  if (valid.length === 0) {
+    return { familyAverage: null, familyRatingCount: null, familyLowest: null };
+  }
+  return {
+    familyAverage: valid.reduce((a, b) => a + b, 0) / valid.length,
+    familyRatingCount: valid.length,
+    familyLowest: Math.min(...valid),
+  };
+}
 
 /** Firestore's getAll rejects an empty arg list; page it so an unbounded
  * candidate set (a heavy rater leaving) never builds one oversized read. */
@@ -31,8 +58,7 @@ function hasDenormFamilyValue(data: DocumentData | undefined): boolean {
 /**
  * BUT-1600: recompute the denormalised recipe-card family average on every
  * household member's own recipe copy for each recipe an orphan rating touched.
- * Uses the SURVIVING ratings (simple unweighted mean, matching the client's
- * `FamilyRatingSummary.fromRatings`); clears the pill (null) when no rating
+ * Uses the SURVIVING ratings ([familyCardOf]); clears the pill (null) when no rating
  * remains. Only patches copies that already hold a family value — never adds the
  * fields to a copy that never had a family pill. Best-effort: a failure here
  * leaves the pill to self-heal on the next in-app rating.
@@ -50,17 +76,11 @@ export async function recomputeDenormalisedAverages(
   }
   if (affectedRecipeIds.size === 0 || memberUserIds.length === 0) return;
 
-  const byRecipe = new Map<string, { sum: number; count: number }>();
+  const byRecipe = new Map<string, unknown[]>();
   for (const s of survivors) {
-    const d = s.data();
-    const rid = d.recipeId;
-    const stars = d.stars;
-    if (typeof rid !== "string" || !affectedRecipeIds.has(rid)) continue;
-    if (typeof stars !== "number" || stars < 1 || stars > 5) continue;
-    const agg = byRecipe.get(rid) ?? { sum: 0, count: 0 };
-    agg.sum += stars;
-    agg.count += 1;
-    byRecipe.set(rid, agg);
+    const { recipeId, stars } = s.data();
+    if (typeof recipeId !== "string" || !affectedRecipeIds.has(recipeId)) continue;
+    byRecipe.set(recipeId, [...(byRecipe.get(recipeId) ?? []), stars]);
   }
 
   const refs: DocumentReference[] = [];
@@ -81,11 +101,11 @@ export async function recomputeDenormalisedAverages(
     db,
     patchable,
     (batch, snap) => {
-      const agg = byRecipe.get(snap.ref.id);
-      const hasRatings = agg != null && agg.count > 0;
+      const card = familyCardOf(byRecipe.get(snap.ref.id) ?? []);
       batch.update(snap.ref, {
-        "core.familyAverage": hasRatings ? agg!.sum / agg!.count : null,
-        "core.familyRatingCount": hasRatings ? agg!.count : null,
+        "core.familyAverage": card.familyAverage,
+        "core.familyRatingCount": card.familyRatingCount,
+        "core.familyLowest": card.familyLowest,
       });
     },
     { label: "recomputeFamilyCardAverage", strict: false }

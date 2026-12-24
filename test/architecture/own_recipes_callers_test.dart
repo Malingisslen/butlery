@@ -41,7 +41,7 @@ const _readers = <String, (int, String)>{
     1,
     'the owner uses a suggestion on it',
   ),
-  'lib/viewmodels/menu/menu_generator.dart': (
+  'lib/viewmodels/menu/menu_generator/menu_pool_reader.dart': (
     1,
     'the read without a week; OwnWeekLibrary adds the invited ones',
   ),

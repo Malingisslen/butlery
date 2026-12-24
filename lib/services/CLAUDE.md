@@ -56,6 +56,10 @@ These services intentionally don't extend `BaseService` because they're pure-com
   which open lunch days a suggested week fills with leftovers; no async, no Firebase)
 - `lib/services/menu/lunchbox_days_store.dart` (device-local SharedPreferences store for
   the weekdays that need a lunchbox or a middag; no Firebase, never throws)
+- `lib/services/menu/dish_familiarity.dart`, `menu_draw.dart` and `wish_tally.dart` beside it, and
+  `parser/novelty_reader.dart` (pure functions — whether a dish is a safe card or brand new, the
+  draw that keeps new dishes to the week's limit, how far a suggestion came toward the wish, and
+  what the wish says of it; no async, no Firebase)
 - `lib/services/menu/week_wish.dart` (pure function — whether a recipe follows what a week
   was asked to be; no async, no Firebase)
 - `lib/services/search/typed_wish.dart`, `refusal_reader.dart`, `refusal_words.dart`, `wish_text.dart`, `denied_food.dart`,

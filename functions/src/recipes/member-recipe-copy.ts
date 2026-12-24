@@ -66,6 +66,8 @@ export const OWNER_ONLY_CORE_KEYS = [
   "rating",
   "familyAverage",
   "familyRatingCount",
+  "familyLowest",
+  "ownLatestStars",
   "personalTags",
   "personalTagIds",
   "personalTagVersion",

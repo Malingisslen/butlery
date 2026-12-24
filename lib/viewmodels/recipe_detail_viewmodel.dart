@@ -364,6 +364,24 @@ class RecipeDetailViewModel extends BaseViewModel {
         last.day == now.day;
   }
 
+  /// False for a recipe another household member owns and for one the user is
+  /// invited to. A recipe in the user's library is theirs whoever its fields
+  /// name, and an owner that cannot be resolved counts as the user.
+  bool get _ownsRecipe {
+    if (_recipe.invitation != null) return false;
+    final owner = _recipe.ownerUid;
+    final me = _recipeService.currentUserId;
+    return owner == null ||
+        me == null ||
+        owner == me ||
+        _recipeService.getRecipeById(_recipe.id) != null;
+  }
+
+  /// Whether a photo of this cook may be seen by the cook alone: the recipe is
+  /// open to the household, not to the cook's friends, and a photo's feed row
+  /// carries its title.
+  bool get cookPhotoOnlyMe => !_ownsRecipe && _recipe.invitation == null;
+
   /// Saves the after-cook sheet onto the event [markAsCooked] just wrote. A
   /// rating also goes to the recipe's own rating through the same social path
   /// the family entry mirrors to; that mirror is best-effort (it refuses a
@@ -372,7 +390,11 @@ class RecipeDetailViewModel extends BaseViewModel {
     final saved = await _cookingService.saveCookDetails(
       rating: rating,
       note: note,
+      ownRecipeId: _ownsRecipe ? _recipe.id : null,
     );
+    if (saved && rating != null && _ownsRecipe) {
+      _recipe.core.ownLatestStars = rating;
+    }
     // On a recipe the user is invited to the star stays on their own cook
     // record: such a recipe shows no ratings (BUT-2660).
     if (rating != null && _recipe.invitation == null) {
@@ -416,6 +438,7 @@ class RecipeDetailViewModel extends BaseViewModel {
       final shown = await _cookRecord.markAsCooked(
         () => _recipe,
         attendeeMemberIds: attendeeMemberIds,
+        ownsRecipe: _ownsRecipe,
       );
 
       if (shown != null) {

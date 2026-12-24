@@ -19,6 +19,7 @@ import 'package:butlery/repositories/household_week_scope.dart';
 import 'package:butlery/services/family/household_dish_wish_service.dart';
 import 'package:butlery/services/family/household_recipe_pool_service.dart';
 import 'package:butlery/services/household_service.dart';
+import 'package:butlery/services/menu/dish_familiarity.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
 import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/menu/week_wishes.dart';
@@ -117,6 +118,7 @@ class DishWishPlacement {
     required this.dayPins,
     required this.currentUserId,
     this.weekWish,
+    this.eatenIds = const {},
     DateTime Function()? now,
   }) : _now = now ?? clock.now;
 
@@ -150,6 +152,10 @@ class DishWishPlacement {
   /// What the suggestion was asked to be: a wished dish that does not follow it
   /// waits for a later week.
   final Future<WeekWish> Function()? weekWish;
+
+  /// Dishes that are not brand new though nobody pressed "Lagat"
+  /// ([DishFamiliarities.of]).
+  final Set<String> eatenIds;
   final DateTime Function() _now;
 
   /// The wiring the menu generator uses.
@@ -160,6 +166,7 @@ class DishWishPlacement {
     required String prompt,
     required MenuWeekScope? scope,
     required bool ownWeek,
+    Set<String> eatenIds = const {},
   }) {
     final profile = users.currentUserProfile;
     final uid = profile?.uid;
@@ -197,6 +204,7 @@ class DishWishPlacement {
           const [],
       currentUserId: uid,
       weekWish: () => WeekWishes.read([prompt], menuService.loadLexicon),
+      eatenIds: eatenIds,
     );
   }
 
@@ -300,14 +308,7 @@ class DishWishPlacement {
     }
     if (placed.isEmpty) return _read(householdId, generated);
 
-    final placedIds = {for (final r in placedRecipes) r.id};
-    // Each wish takes the place of a generated dish, so the week asks for
-    // as many dishes as before; a wish the generator also drew keeps one.
-    final newFill = [
-      ...placedRecipes,
-      for (final r in fill)
-        if (!placedIds.contains(r.id)) r,
-    ].take(fill.length);
+    final newFill = _fillWith(placedRecipes, fill);
     return (
       menu: {
         for (final e in generated.entries)
@@ -324,6 +325,27 @@ class DishWishPlacement {
         placed: List.unmodifiable(placed),
       ),
     );
+  }
+
+  /// [fill] with [placed] first. Each wish takes the place of a drawn dish,
+  /// so the week asks for as many dishes as before; a wish the generator also
+  /// drew keeps one. A brand new wished dish takes a drawn brand new one's
+  /// place first, so the wish does not add to the week's new dishes.
+  List<Recipe> _fillWith(List<Recipe> placed, List<Recipe> fill) {
+    bool isFresh(Recipe r) =>
+        DishFamiliarities.of(r, eatenIds: eatenIds) == DishFamiliarity.fresh;
+    final drawnIds = {for (final r in fill) r.id};
+    final placedIds = {for (final r in placed) r.id};
+    final rest = [
+      for (final r in fill)
+        if (!placedIds.contains(r.id)) r,
+    ];
+    for (final wished in placed) {
+      if (drawnIds.contains(wished.id) || rest.isEmpty) continue;
+      final at = isFresh(wished) ? rest.lastIndexWhere(isFresh) : -1;
+      rest.removeAt(at < 0 ? rest.length - 1 : at);
+    }
+    return [...placed, ...rest];
   }
 
   static DishWishPlaced _read(

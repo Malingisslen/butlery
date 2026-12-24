@@ -55,6 +55,7 @@ class VeckomenyQuickPicks extends StatelessWidget {
   });
 
   static const String fastSourceId = 'builtin-fast';
+  static const String safeSourceId = 'builtin-safe';
   static const String pantrySourceId = 'builtin-pantry';
   static const String lastSourceId = 'last';
 
@@ -104,6 +105,14 @@ class VeckomenyQuickPicks extends StatelessWidget {
           text: '$prompt snabba',
           pantryFocus: false,
           sourceId: fastSourceId,
+        ),
+      ),
+      (
+        label: l10n.menuQuickSafeTitle,
+        fill: MenuWishFill(
+          text: '$prompt säkra kort',
+          pantryFocus: false,
+          sourceId: safeSourceId,
         ),
       ),
       (

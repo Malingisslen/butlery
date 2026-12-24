@@ -21,6 +21,7 @@ import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/menu_service.dart';
 import 'package:butlery/services/menu/dish_shortfall.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
+import 'package:butlery/services/menu/wish_tally.dart';
 import 'package:butlery/services/menu/menu_pick_reasons.dart';
 import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
@@ -67,6 +68,8 @@ typedef _MenuScreen = ({
   MenuWeekScope? scope,
   ChoiceAdmitted? choiceAdmitted,
   DishWishPlacementResult dishWishes,
+  MenuPickSignals? pickSignals,
+  Set<String> drawnIds,
 });
 
 /// P5-U25: one meal type the generation could not fill.
@@ -401,6 +404,15 @@ class MenuViewModel extends BaseViewModel {
 
   /// Soft wishes of the last generation that found no recipe (BUT-2523).
   int get unmetSoftWishCount => hasMenu ? _generator.lastUnmetSoftWishCount : 0;
+
+  /// How far the suggestion on screen came toward the safe cards the wish
+  /// asked for (BUT-2537), or null when it got there.
+  WishTally? get wishTally => hasMenu && !isLiveMenu
+      ? WishTally.safeCards(
+          menu.values.expand((dishes) => dishes),
+          _generator.lastPickSignals,
+        )
+      : null;
 
   /// Whether the menu on screen came from a generation this session, so a
   /// dish can be explained.
@@ -752,6 +764,10 @@ class MenuViewModel extends BaseViewModel {
     _generator.lastPoolStats = before.poolStats;
     _generator.lastRecencyReadFailed = before.recencyReadFailed;
     _generator.lastDishWishes = before.dishWishes;
+    _generator.lastPickSignals = before.pickSignals;
+    _generator.drawnRecipeIds
+      ..clear()
+      ..addAll(before.drawnIds);
     _stateManager.loadMenuFromData(
       menu: before.menu,
       lastPrompt: before.prompt,
@@ -781,6 +797,8 @@ class MenuViewModel extends BaseViewModel {
     scope: _scope,
     choiceAdmitted: _choiceAdmitted,
     dishWishes: _generator.lastDishWishes,
+    pickSignals: _generator.lastPickSignals,
+    drawnIds: {..._generator.drawnRecipeIds},
   );
 
   /// BUT-2157: the kept draft found by [checkForDraft], until it is restored

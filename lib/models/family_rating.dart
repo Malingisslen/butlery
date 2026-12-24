@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:clock/clock.dart';
 import 'package:butlery/core/types/app_timestamp.dart';
 import 'package:butlery/core/utils/serialization_utils.dart';
@@ -203,10 +205,14 @@ class FamilyRatingSummary {
   final double familyAverage;
   final int familyRatingCount;
 
+  /// The lowest verdict, 1 to 5; 0 when there is none.
+  final int familyLowest;
+
   const FamilyRatingSummary({
     required this.recipeId,
     required this.familyAverage,
     required this.familyRatingCount,
+    required this.familyLowest,
   });
 
   /// Build a summary from a recipe's family ratings (simple unweighted mean).
@@ -220,6 +226,7 @@ class FamilyRatingSummary {
         recipeId: recipeId,
         familyAverage: 0,
         familyRatingCount: 0,
+        familyLowest: 0,
       );
     }
     final sum = valid.fold<int>(0, (acc, r) => acc + r.stars);
@@ -227,6 +234,7 @@ class FamilyRatingSummary {
       recipeId: recipeId,
       familyAverage: sum / valid.length,
       familyRatingCount: valid.length,
+      familyLowest: valid.map((r) => r.stars).reduce(math.min),
     );
   }
 

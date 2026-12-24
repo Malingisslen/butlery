@@ -1152,6 +1152,8 @@ void main() {
           lastCookedAt: at,
           familyAverage: 3.5,
           familyRatingCount: 2,
+          familyLowest: 2,
+          ownLatestStars: 3,
           personalTagVersion: 2,
           isPublic: true,
           ratingCount: 3,
@@ -1186,6 +1188,8 @@ void main() {
         expect(core.lastRatedAt, at);
         expect(core.familyAverage, 3.5);
         expect(core.familyRatingCount, 2);
+        expect(core.familyLowest, 2);
+        expect(core.ownLatestStars, 3);
         expect(core.personalTagVersion, 2);
         expect(core.isPublic, isTrue);
       });
@@ -1210,6 +1214,8 @@ void main() {
         expect(core.lastRatedAt, isNull);
         expect(core.familyAverage, isNull);
         expect(core.familyRatingCount, isNull);
+        expect(core.familyLowest, isNull);
+        expect(core.ownLatestStars, isNull);
         expect(core.personalTagVersion, isNull);
         expect(core.isPublic, isFalse);
       });

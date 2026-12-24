@@ -15,7 +15,7 @@ abstract final class DaySuggestionPicker {
 
   /// Up to [count] minus the locked cards, best first.
   ///
-  /// A dish scores higher the longer ago it was cooked (never cooked highest),
+  /// A dish scores higher the longer ago it was cooked (never cooked in the middle),
   /// lower when a neighbouring day's [slot] already has the same protein
   /// category, and a random nudge keeps "show others" from repeating itself.
   /// Dishes in [shown] are skipped until nothing else is left.
@@ -63,9 +63,10 @@ abstract final class DaySuggestionPicker {
 
   static double _recencyScore(Recipe r, DateTime now) {
     final cooked = r.lastCookedAt;
-    // Older recipes carry no cook count; with no date they count as never
-    // cooked, like a recipe that has not been cooked at all.
-    if (cooked == null) return 3;
+    // No date means never cooked, or cooked before dates were kept. In the
+    // middle, so new dishes are offered beside the ones not cooked in months
+    // rather than before them all (BUT-2537).
+    if (cooked == null) return 1.5;
     final days = now.difference(cooked).inDays;
     return (days / 30).clamp(0, 3).toDouble();
   }
