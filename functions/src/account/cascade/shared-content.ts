@@ -174,8 +174,9 @@ export async function removeFromSharedContent(
       });
     }
   };
-  for (let i = 0; i < owned.length; i += OWNED_SHARES_AT_ONCE) {
-    await Promise.all(owned.slice(i, i + OWNED_SHARES_AT_ONCE).map(deleteChildren));
+  const left = [...owned];
+  while (left.length) {
+    await Promise.all(left.splice(0, OWNED_SHARES_AT_ONCE).map(deleteChildren));
   }
   await batchDeleteAll(
     db,
