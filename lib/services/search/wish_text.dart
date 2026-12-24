@@ -30,7 +30,7 @@ class WishText {
 
   /// [text] in lower case, with the usual slips in a no written as meant and
   /// every sign but the comma gone.
-  static String prepare(String text) => _mendNo(plain(text))
+  static String prepare(String text) => _mendNo(plain(readSigns(text)))
       .replaceAll(_allergySlip, 'allerg')
       .replaceAll(_intoleranceSlip, 'intoler')
       .replaceAll(_freeSlip, 'fritt')
@@ -43,6 +43,15 @@ class WishText {
       .replaceAll(RegExp('[.;!?\n]'), ', ')
       .replaceAll(RegExp('[-–—"”“\'’:()]'), ' ');
 
+  /// [text] with a sign that turns a food down ("räkor 👎", "🚫 räkor") as the
+  /// word it stands for.
+  static String readSigns(String text) => text.replaceAll(_noSign, ' nej ');
+
+  static final _noSign = RegExp(
+    '👎|🚫|⛔|❌|❎|✖|✗|✘|🤢|🤮|🤧|💀|☠|🙅|😡|🤬|😖|🥴|:-?\\(',
+    unicode: true,
+  );
+
   /// A no written with a slip ("utam", "allergsik") as it was meant.
   static String _mendNo(String text) => text.replaceAllMapped(_word, (m) {
     final word = m.group(0)!;
@@ -54,8 +63,47 @@ class WishText {
         DeniedFood.isSlipOf(word, 'allergisk')) {
       return 'allergisk';
     }
-    return word;
+    return _glued[word] ?? _meantNo(word) ?? word;
   });
+
+  static const _glued = {
+    'nejtack': 'nej tack',
+    'nejtak': 'nej tack',
+    'nejtackk': 'nej tack',
+    'nejnej': 'nej',
+  };
+
+  /// "nejj" and "inteee", and one slip in a longer no: "aldri", "inkte".
+  static String? _meantNo(String word) {
+    if (_plainNo.contains(word) || word.length < 3) return null;
+    final single = word.replaceAllMapped(
+      RegExp(r'(.)\1+'),
+      (m) => m.group(1)!,
+    );
+    if (_plainNo.contains(single)) return single;
+    if (word.length < 4 || _realWords.contains(word)) return null;
+    return _plainNo
+        .where((no) => no.length > 3 && DeniedFood.distance(word, no) == 1)
+        .firstOrNull;
+  }
+
+  static const _plainNo = {
+    'nej',
+    'inte',
+    'inga',
+    'inget',
+    'ingen',
+    'aldrig',
+    'undvik',
+  };
+
+  /// Words of their own one letter away from a no.
+  static const _realWords = {
+    'inta', 'inre', 'inne', 'inse', 'inter', 'inten', 'ante', 'unga', //
+    'ånga', 'änga', 'ringa', 'tinga', 'vinga', 'inka', 'inna', 'ingå', 'ingår',
+    'igen', 'ringen', 'tingen', 'inge', 'itne', 'igna',
+    'undvika', 'undviks', 'undviker',
+  };
 
   /// Words close to "utan" that are words of their own.
   static const _notNo = {'utan', 'utav', 'utah'};

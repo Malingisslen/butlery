@@ -5,9 +5,11 @@ import 'package:butlery/services/menu/parser/allergy_words.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/search/denied_food.dart';
 import 'package:butlery/services/search/free_words.dart';
+import 'package:butlery/services/search/plain_wish.dart';
 import 'package:butlery/services/search/recipe_text.dart';
 import 'package:butlery/services/search/search_note.dart';
 import 'package:butlery/services/search/search_terms.dart';
+import 'package:butlery/services/search/side_food.dart';
 import 'package:butlery/services/search/typed_wish.dart';
 import 'package:butlery/services/search/wish_text.dart';
 import 'package:butlery/services/search/word_forms.dart';
@@ -137,16 +139,33 @@ class RecipeSearchMatcher {
       text,
       (word) =>
           allergenFreeKey(word, lexicon) == null &&
-          SearchTerms.read(word).any((term) => _namesAllergen(term, nouns)),
+          (SearchTerms.read(word).any((term) => _namesAllergen(term, nouns)) ||
+              SideFood.isRarelyWished(WishText.fold(word), nouns)),
     );
     if (!TypedWish.saysNo(text, lexicon)) {
+      final unsure = TypedWish.read(text, lexicon).unclear;
+      final unread = PlainWish.unknownIn(text, lexicon);
+      // "smör, nötfritt", but not "ost och glutenfritt": that is a dish with
+      // cheese and without gluten, as "räkor och glutenfritt" is.
+      final refused =
+          unsure != null &&
+              SideFood.isRarelyWished(WishText.fold(unsure), nouns) &&
+              !FreeWords.isAskedFor(text, unsure)
+          ? unsure
+          : null;
       return _Reading(
         [...said, ...SearchTerms.read(text)],
         asTitle: asTitle,
-        unclear: beside ?? _unknownFreeFrom(text, lexicon),
-        asks: beside != null,
-        // "mindre gluten" is no word search to be widened.
-        fixed: TypedWish.read(text, lexicon).unclear != null,
+        unclear: beside ?? _unknownFreeFrom(text, lexicon) ?? unread ?? refused,
+        // A word the search skips would leave "jag dör av jordnötter" a search
+        // for peanuts, and a "0" is a number in every recipe.
+        asks:
+            beside != null ||
+            refused != null ||
+            unread != null &&
+                (unread == '0' || SearchTerms.isFiller(WishText.fold(unread))),
+        // "mindre gluten" and "räkor blä" are no word searches to be widened.
+        fixed: unsure != null,
       );
     }
     final wish = TypedWish.read(text, lexicon);

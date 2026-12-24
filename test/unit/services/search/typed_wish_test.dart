@@ -642,6 +642,376 @@ void main() {
     });
   });
 
+  // BUT-2652. Beside a food people are allergic to, every word must be plain;
+  // anything else is asked about. Each list holds more ways than the rule was
+  // written from, so a rule for one word does not pass.
+  group('a no without a word for no', () {
+    void isKeptOut(String text, String food) {
+      final wish = _read(text);
+      expect(wish.words, isNot(contains(food)), reason: text);
+      final dish = wishRecipe(
+        'x',
+        title: '$food i ugn',
+        ingredients: ['200 g $food'],
+        nuts: TriState.unknown,
+      );
+      expect(wish.allows(dish), isFalse, reason: text);
+      expect(
+        RecipeSearchMatcher.filter([dish], text),
+        isEmpty,
+        reason: 'search: $text',
+      );
+      expect(
+        wish.unclear != null || wish.hasDemands,
+        isTrue,
+        reason: 'neither asked about nor refused: $text',
+      );
+    }
+
+    test('what the food does or is keeps it out or is asked about', () {
+      for (final said in [
+        'ger utslag',
+        'utgår',
+        'ska bort',
+        'funkar inte',
+        'kliar',
+        'ger klåda',
+        'ger magknip',
+        'får sonen att må dåligt',
+        'är livsfarligt',
+        'är bannlysta',
+        'bortvalda',
+        'hoppas över',
+        'går fetbort',
+        'blä',
+        ', usch',
+        'orkar min kropp aldrig',
+        'bränner i munnen',
+        'tackar vi för oss',
+        'kan döda mig',
+        'får du själv äta',
+        'låter vi bli',
+        'ställer till det för magen',
+        'är läskigt',
+        'svimmar sonen av',
+        '= sjukhus',
+        'nehej',
+      ]) {
+        isKeptOut('räkor $said', 'rakor');
+      }
+      for (final said in [
+        'strunta i',
+        'usch',
+        'låt bli',
+        'håll dig borta från',
+        'rata',
+        'slopa',
+        'jag dör av',
+        'chock av',
+        'epipen',
+        'dottern avskyr',
+        'byt ut',
+        'hoppa',
+      ]) {
+        isKeptOut('$said räkor', 'rakor');
+      }
+    });
+
+    test('the words round the food are a closed list, not a shape', () {
+      for (final text in [
+        // Words that end like a way of cooking or an adjective.
+        'tröttnat på räkor',
+        'lessnat på räkor',
+        'slutat med räkor',
+        'hatade räkor',
+        'ratat räkor',
+        'förkastade räkor',
+        'bortglömda räkor',
+        'hemska räkor',
+        'otäcka räkor',
+        'värdelöst räkor',
+        // What is done to the food.
+        'kasta räkorna',
+        'släng räkorna',
+        'räkor rensas bort',
+        'räkor avvisas',
+        'räkor spärras',
+        'mormor ratar räkor',
+        // Any word after a place word.
+        'räkor på förbudslistan',
+        'räkor på svartlistan',
+        'räkor i soporna',
+        'räkor till sjukhuset',
+        'räkor för döden',
+        // Swaps and comparisons.
+        'det räcker med räkor',
+        'istället för räkor',
+        'lax istället för räkor',
+        'byt räkor mot tofu',
+        'byt räkorna',
+        'räkor, byt',
+        'hellre kyckling än räkor',
+        'kyckling före räkor',
+        // Beside a word that is a food or ends like one.
+        'räkor magsyra',
+        'räkor kris',
+        'räkkris',
+        // Too much, too often, none.
+        'för mycket räkor',
+        'räkor blir för mycket',
+        'räkor bara om vi måste',
+        'klar med räkor',
+        'trött på räkor',
+        '0 räkor',
+        'räkor hm',
+        'räkor åt gästerna',
+        'räkor, nej',
+        'räkor, nej, nej',
+        'räkor, 👎',
+        'räkor, usch',
+        'räkor, aldrig',
+        'se upp med räkor',
+        // Plain words apart, a no together.
+        'låta räkor',
+        'räkor lat bli',
+        'räkor stör',
+        'hej då räkor',
+        // Other forms of words that may say no.
+        'göra sig av med räkorna',
+        'bli av med räkorna',
+        'räkor vi passar',
+        'räkor spar vi',
+        'spar räkor till gästerna',
+        'sparar räkorna',
+        'vi är mot räkor',
+        'sjuk av räkor',
+        'räkor kan du äta själv',
+        // Signs.
+        'räkor 👎',
+        '🚫 räkor',
+        'räkor :(',
+      ]) {
+        isKeptOut(text, 'rakor');
+      }
+      for (final text in ['tröttnat på fisk', 'hatad fisk', 'fisk i soporna']) {
+        isKeptOut(text, 'fisk');
+      }
+      for (final text in ['nötkris', 'nötfara', 'nötter på förbudslistan']) {
+        isKeptOut(text, 'notter');
+      }
+    });
+
+    test('a swap, a move or a way of cooking is still a plain wish', () {
+      for (final text in [
+        'byt tisdag till räkor',
+        'fisk på måndag, byt tisdag till pasta',
+        'flytta fisken till torsdag',
+        'fisk istället för kött',
+        'handskalade räkor med aioli',
+        'ugnsbakad lax med dillsås',
+        'rökt lax med pepparrotskräm',
+        'musslor i vitt vin',
+        'räkor för barnen',
+        'fiskpinnar åt barnen',
+        'något som passar med räkor',
+        'jag vill göra fiskgryta',
+        'gräddsås',
+        'graddsas',
+      ]) {
+        expect(_read(text).unclear, isNull, reason: text);
+      }
+    });
+
+    test('a slip in the word beside the food is asked about', () {
+      expect(_read('räkor med avokdo').unclear, 'avokdo');
+    });
+
+    test('a food outside the allergens too, for the ways that are known', () {
+      for (final said in [
+        'utgår',
+        'ger utslag',
+        'kliar',
+        'strunta i',
+        'usch',
+      ]) {
+        isKeptOut('tomat $said', 'tomat');
+      }
+    });
+
+    test('an ending that turns the food down is asked about', () {
+      for (final word in [
+        'nötsjuka',
+        'räksjuk',
+        'räkfobiker',
+        'nötfobisk',
+        'räkreagerar',
+        'mjölkfattig',
+        'laktosfattig',
+        'glutenfattigt',
+        'laktosreducerad',
+        'glutenreducerat',
+        'mjölksnål',
+        'nötlös',
+        'nötskräck',
+        'nötrestriktion',
+        'nötavvisande',
+        'räktrauma',
+        'fiskhatarna',
+        'mjölksensitiv',
+        'nötdiet',
+        'jordnötschock',
+      ]) {
+        expect(_read(word).unclear, isNotNull, reason: word);
+        expect(found(word), isEmpty, reason: word);
+      }
+      expect(_read('köttfattig').unclear, isNotNull);
+      for (final word in ['benlös fisk', 'fettsnål lax']) {
+        expect(_read(word).unclear, isNull, reason: word);
+      }
+    });
+
+    test('a food by another name is the allergen it is made of', () {
+      const names = {
+        'jordnötsproduktsallergi': 'jordnötter',
+        'jordnötsprodukterfritt': 'jordnötter',
+        'spannmålsproduktsfritt': 'gluten',
+        'utan spannmålsprodukter': 'gluten',
+        'mjölkpulverfritt': 'mjölk',
+        'utan mjölkpulver': 'mjölk',
+        'mjölkproteinallergi': 'mjölk',
+        'peanutsallergi': 'jordnötter',
+        'peanutfritt': 'jordnötter',
+        'utan peanuts': 'jordnötter',
+        'trädnötallergi': 'trädnötter',
+        'utan trädnöt': 'trädnötter',
+        'utan glutin': 'gluten',
+        'utan mjölkk': 'mjölk',
+      };
+      names.forEach((text, allergen) {
+        final wish = _read(text);
+        expect(wish.unclear, isNull, reason: text);
+        final unknown = wishRecipe('x', title: 'Gryta', nuts: TriState.unknown);
+        expect(wish.allows(unknown), isFalse, reason: '$text, $allergen');
+      });
+    });
+
+    test('what goes into a dish is asked about beside a no', () {
+      for (final text in [
+        'smör, nötallergi',
+        'grädde, nötallergi',
+        'ost, nötallergi',
+        'sojasås, nötallergi',
+        'smör, grädde, nötallergi',
+        'yoghurt och ost, äggallergi',
+        'fetaost, sojafritt',
+        'bearnaisesås, nötallergi',
+        'havregrädde, nötallergi',
+        'hoisinsås, sesamallergi',
+        'mjölkpulver, äggallergi',
+        'peanuts, äggallergi',
+        'ost, inte nötter',
+      ]) {
+        expect(_read(text).unclear, isNotNull, reason: text);
+        expect(RecipeSearchMatcher.unclear(text), isNotNull, reason: text);
+        expect(found(text), isEmpty, reason: text);
+      }
+      for (final text in [
+        'pasta med ost utan nötter',
+        'utan nötter, gärna med grädde',
+        'utan nötter, med ost',
+        'pasta med ost och grädde utan nötter',
+        'pesto utan nötter',
+        'äggfri majonnäs',
+        'laktosfri grädde',
+        'köttfärssås, nötallergi',
+        'kycklingbröst, nötallergi',
+      ]) {
+        expect(_read(text).unclear, isNull, reason: text);
+      }
+    });
+
+    test('a no with a slip in it is still a no', () {
+      for (final no in [
+        'nejtack',
+        'aldri',
+        'aldrg',
+        'inkte',
+        'innget',
+        'ingaa',
+        'intee',
+        'uten',
+        'udnvik',
+        'undvikk',
+        'inge',
+      ]) {
+        isKeptOut('$no räkor', 'rakor');
+      }
+      for (final no in ['nejtack', 'nejj', 'aldri', 'nää tack']) {
+        isKeptOut('räkor $no', 'rakor');
+      }
+    });
+
+    test('a plain no needs no question', () {
+      expect(_read('fisk som inte är torr').words, ['fisk']);
+      // A way of cooking can be checked for, so it is no mere opinion.
+      expect(_read('fisk som inte är friterad').unclear, isNotNull);
+      for (final text in [
+        'inte fisk igen',
+        'fisk vill vi inte ha',
+        'fisk utgår',
+      ]) {
+        expect(_read(text).unclear, isNull, reason: text);
+        expect(_read(text).words, isEmpty, reason: text);
+      }
+      // These may refuse the second food too, so they stay questions.
+      for (final text in ['utan nötter pasta', 'utan nötter med mandel']) {
+        expect(_read(text).unclear, isNotNull, reason: text);
+      }
+    });
+
+    test('a plain wish with such a food is never asked about', () {
+      for (final text in [
+        'räkor',
+        'stekt ägg på macka',
+        'något fräscht med tonfisk',
+        'krämig pasta med räkor och vitlök',
+        'thailändsk röd curry med räkor',
+        'marinerade räkor på spett',
+        'grillad tonfisk med mangosalsa',
+        'ugnsbakad torsk med äggsås',
+        'varm smörgås med skinka och ost',
+        'gnocchi med brynt smör och salvia',
+        'lax med äppelsallad och pepparrot',
+        'korv stroganoff med grädde',
+        'caesarsallad med räkor',
+        'räksallad till lunch',
+        'lyxig hummersoppa på lördag',
+        'barnens favorit med fisk',
+        'vill ha fisk minst två gånger',
+        'fisk som går snabbt att laga',
+        'pesto med pinjenötter',
+        'lax wellington',
+        'räkor med avokado',
+        'fisk eller kyckling',
+        'kräftskiva',
+        'fiskfärs',
+        'äggwrap',
+        'mandelkaka',
+        'sushi',
+      ]) {
+        expect(_read(text).unclear, isNull, reason: text);
+        expect(RecipeSearchMatcher.unclear(text), isNull, reason: text);
+      }
+    });
+
+    test('a word the search skips does not turn a no into a search', () {
+      for (final text in ['jag dör av jordnötter', 'räkor får du själv äta']) {
+        expect(RecipeSearchMatcher.unclear(text), isNotNull, reason: text);
+        expect(found(text), isEmpty, reason: text);
+      }
+    });
+  });
+
   group('the search boxes', () {
     test('the rest of the query is still looked for', () {
       expect(found('soppa utan räkor'), isNot(contains(shrimpSoup)));

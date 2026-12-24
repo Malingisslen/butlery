@@ -90,6 +90,13 @@ void main() {
     expect(find.text(first), findsOneWidget);
   });
 
+  testWidgets('a no the search cannot read is asked about', (tester) async {
+    await pumpView(tester);
+    await tester.enterText(find.byType(TextField), 'räkor kliar');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Vi är osäkra på ”kliar”'), findsOneWidget);
+  });
+
   testWidgets('a failed restore shows the error view; Försök igen runs it '
       'again', (tester) async {
     var calls = 0;

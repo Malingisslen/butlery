@@ -113,6 +113,23 @@ class SearchTerms {
       .followedBy(_aliases.keys)
       .where((word) => !word.contains(' '));
 
+  /// Whether the folded [word] or phrase means something here.
+  static bool knows(String word) =>
+      _phrases.containsKey(word) ||
+      !word.contains(' ') &&
+          (_meaningOf(word) != null || _aliases.containsKey(word));
+
+  /// Whether the folded [word] says nothing about which recipe is meant.
+  static bool isFiller(String word) => _fillers.contains(word);
+
+  static int get longestPhrase => _longestPhrase;
+
+  /// Every folded food and dish the vocabulary looks for.
+  static Iterable<String> get foods => _meanings
+      .expand((meaning) => meaning.foods.split(' '))
+      .where((food) => food.isNotEmpty)
+      .map(_fold);
+
   /// The folded word [folded] as it is spelled, when the vocabulary has it.
   static String? spelled(String folded) => _spelled[folded];
   static final Map<String, String> _spelled = {

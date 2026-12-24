@@ -43,7 +43,7 @@ class DeniedFood {
   }
 
   static final _nameEnd = RegExp(
-    r'^(protein|produkt|mjol|not|fron|bon)?t?'
+    r'^s?(protein|produkt|pulver|socker|fett|mjol|not|fron|bon)?t?'
     r'(a|e|n|r|t|na|en|et|er|ar|or|erna|arna|orna)?$',
   );
 
@@ -53,6 +53,16 @@ class DeniedFood {
     final most = word.length > 4 && noun.length > 4 ? 2 : 1;
     if ((word.length - noun.length).abs() > most) return false;
     return distance(word, noun) <= most;
+  }
+
+  /// The allergens of the nouns [word] is nearest to, by a slip of the keys.
+  static Set<String> slipsOf(String word, Map<String, String> nouns) {
+    final near = <int, Set<String>>{};
+    for (final MapEntry(key: noun, :value) in nouns.entries) {
+      if (noun.length < 5 || !isSlipOf(word, noun)) continue;
+      near.putIfAbsent(distance(word, noun), () => {}).add(value);
+    }
+    return near[1] ?? near[2] ?? const {};
   }
 
   /// How many letters added, dropped, changed or swapped part two words.
@@ -206,6 +216,8 @@ class DeniedFood {
   /// Lexicon nouns that are foods, not allergens: "utan köttfärs" is no
   /// demand for a dish without any meat.
   static const _notAllergens = {'kött', 'fläsk', 'nötkött', 'alkohol'};
+
+  static bool isNoAllergen(String key) => _notAllergens.contains(key);
 
   static const _titleNo = {'utan', 'inte', 'ej', 'inga', 'ingen', 'inget'};
 }

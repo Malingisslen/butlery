@@ -1,4 +1,5 @@
 import 'package:butlery/constants/known_ingredients.dart';
+import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/search/denied_food.dart';
 import 'package:butlery/services/search/wish_text.dart';
 
@@ -31,6 +32,13 @@ class RefusalWords {
     for (final name in known)
       if (!name.contains(' ') && name.length > 3) DeniedFood.stem(name),
   };
+
+  /// Whether the folded [word] is a food, however it is known.
+  static bool isFood(String word, Map<String, String> nouns) =>
+      known.contains(word) ||
+      DeniedFood.allergenOf(word, nouns) != null ||
+      DeniedFood.knownDislike(word) != null ||
+      stems.contains(DeniedFood.stem(word));
 
   static final List<RefusalForm> forms = [
     for (final no in const [
@@ -105,6 +113,27 @@ class RefusalWords {
       'far inte inga',
       'ar inte ok',
       'gar bort',
+      'utgar',
+      'ska utga',
+      'ska bort',
+      'maste bort',
+      'gar inte',
+      'funkar inte',
+      'fungerar inte',
+      'ar uteslutet',
+      'ger utslag',
+      'ger magont',
+      'ger ont i magen',
+      'vill vi inte ha',
+      'vill vi ej ha',
+      'tal vi inte',
+      'ater vi inte',
+      'gillar vi inte',
+      'vill jag inte ha',
+      'vill jag ej ha',
+      'tal jag inte',
+      'ater jag inte',
+      'gillar jag inte',
     ])
       no.split(' '),
   ];
@@ -131,6 +160,19 @@ class RefusalWords {
 
   /// What may end a refusal without changing it.
   static const endings = {'tack', 'idag', 'ikvall', 'alls', 'snalla'};
+
+  /// What may also end a refusal, but says nothing good after a wished food:
+  /// "inte fisk igen".
+  static const afterNo = {'igen', 'nu', 'langre'};
+
+  /// "fisk som inte är torr" is a wish for fish. Only what no recipe can be
+  /// checked for: "fisk som inte är friterad" refuses fried fish, and asks.
+  static const opinions = {
+    'torr', 'torrt', 'torra', 'seg', 'segt', 'sega', 'trist', 'trista', //
+    'trakig', 'trakigt', 'trakiga', 'tung', 'tungt', 'tunga', 'svar', 'svart',
+    'svara', 'kranglig', 'krangligt', 'krangliga', 'dyr', 'dyrt', 'dyra',
+    'smaklos', 'smaklost', 'smaklosa', 'mesig', 'mesigt', 'mesiga',
+  };
 
   static const diets = ['vegetari', 'vegan', 'vegansk', 'pescetar', 'vego'];
 
@@ -234,8 +276,19 @@ class RefusalWords {
     'uta',
     'utn',
     'undantag',
-    'bannlyst',
     'undanbedes',
+    'utgar',
+    'utga',
+    'utgatt',
+    'kliar',
+    'klia',
+    'klada',
+    'usch',
+    'fy',
+    'magknip',
+    'magkramp',
+    'illamaende',
+    'diarre',
   };
 
   static const noStarts = [
@@ -252,22 +305,49 @@ class RefusalWords {
     'utelamn',
     'exkluder',
     'forbju',
+    'bannlys',
+    'bortval',
+    'bojkott',
+    'strunta',
+    'slopa',
+    'svullna',
+    'svullen',
+    'anafyla',
+    'eksem',
+    'giftig',
+    'livsfarlig',
+    'dodlig',
+    'vidrig',
+    'ackl',
   ];
 
-  /// "laktosproblem", "nöthatare".
-  static const noEnds = [
-    'sjuk',
-    'fobi',
-    'besvar',
-    'problem',
-    'reaktion',
-    'hatar',
-    'hatare',
-    'otalig',
-    'forbud',
-    'utslag',
-    'free',
-  ];
+  /// "laktosproblem", "nöthatare", "räkfobiker", in any form of the word.
+  static final _aversion = RegExp(
+    '(?:sjuk|fobi|fobisk|fobiker|besvar|problem|reaktion|reager|hatar|'
+    'otalig|forbud|utslag|skrack|restriktion|vagrar|undvikar|motstandar)'
+    r'(?:a|e|n|t|r|s|ar|are|aren|arna|en|et|er|erna|na|ande)?$|(?:free|radd)$',
+  );
+
+  /// "laktosfattig" and "mjölkreducerad" still have some of it, so they are
+  /// neither a wish for it nor "-fri".
+  static final _less = RegExp(
+    '(?:fattig|reducera[dt]|reducerade|snal|los|lag|bantar|diet|diat)'
+    r'(?:a|t|en)?$',
+  );
+
+  /// Whether [word] says no by how it ends. "Less of" counts only of a food:
+  /// "benlös" and "fettsnål" refuse nothing.
+  static bool endsInNo(String word, Lexicon lexicon) {
+    if (_aversion.hasMatch(word)) return true;
+    final ending = _less.firstMatch(word);
+    return ending != null &&
+        ending.start > 2 &&
+        DeniedFood.allergenOf(
+              word.substring(0, ending.start),
+              DeniedFood.allergenNouns(lexicon),
+            ) !=
+            null;
+  }
 }
 
 class RefusalForm {

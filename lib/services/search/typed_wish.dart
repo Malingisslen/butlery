@@ -8,7 +8,9 @@ import 'package:butlery/services/menu/parser/menu_constraint_parser.dart';
 import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/menu_service.dart';
 import 'package:butlery/services/search/denied_food.dart';
+import 'package:butlery/services/search/plain_wish.dart';
 import 'package:butlery/services/search/refusal_reader.dart';
+import 'package:butlery/services/search/side_food.dart';
 import 'package:butlery/services/search/wish_text.dart';
 
 /// A free text about recipes, split into what a dish must be and what to look
@@ -100,7 +102,8 @@ class TypedWish {
           if (!hyphened.contains(food)) {
             if (allergen == null) continue;
             // "fisk och glutenfritt" may be a wish for fish.
-            if (_wishable.contains(allergen) || !nouns.containsKey(food)) {
+            if (SideFood.wishable.contains(allergen) ||
+                !nouns.containsKey(food)) {
               ask ??= listed;
               break;
             }
@@ -124,17 +127,17 @@ class TypedWish {
     if (words.length > 1 || hasNo) {
       for (final (i, raw) in parts.indexed) {
         final word = WishText.fold(raw);
-        final allergen = hasNo
-            ? DeniedFood.allergenNamed(word, nouns)
-            : nouns[word];
+        final isRefusal = hasNo
+            ? SideFood.isRarelyWished(word, nouns)
+            : nouns.containsKey(word) && SideFood.isRarelyWished(word, nouns);
         if (words.contains(word) &&
-            allergen != null &&
-            !_wishable.contains(allergen) &&
-            !(i > 0 && parts[i - 1] == 'med')) {
+            isRefusal &&
+            !SideFood.isInDish(parts, i, text, nouns, lexicon)) {
           ask ??= raw;
         }
       }
     }
+    ask ??= PlainWish.unknownIn(wish, lexicon);
 
     return TypedWish._(
       words: ask == null ? words : const [],
@@ -208,18 +211,6 @@ class TypedWish {
   ).isUnconstrained;
 
   static const _joiners = {'och', 'eller', 'samt', ','};
-
-  /// What a person may well ask for beside something it must be free from.
-  static const _wishable = {
-    'fisk',
-    'skaldjur',
-    'kräftdjur',
-    'blötdjur',
-    'ägg',
-    'kött',
-    'fläsk',
-    'nötkött',
-  };
 
   static const _demandCategories = {
     TraceCategory.dietary,

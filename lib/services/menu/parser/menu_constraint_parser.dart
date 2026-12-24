@@ -16,6 +16,8 @@ import 'package:butlery/services/menu/parser/global_extractor.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/parser_utils.dart';
 import 'package:butlery/services/menu/parser/text_normalizer.dart';
+import 'package:butlery/services/menu/parser/unread_refusal.dart';
+import 'package:butlery/services/search/wish_text.dart';
 import 'package:butlery/services/menu/parser/usual_week_extractor.dart';
 import 'package:butlery/services/menu/parser/wish_phrasing.dart';
 import 'package:butlery/services/menu/parser/week_wide.dart';
@@ -39,7 +41,7 @@ class MenuConstraintParser {
   static ParsedMenuRequest _read(String prompt, Lexicon lexicon) {
     if (prompt.trim().isEmpty) return ParsedMenuRequest.empty(prompt);
 
-    var working = normalize(prompt);
+    var working = normalize(WishText.readSigns(prompt));
     // Spoken-register passes (voice prompts, but harmless for typed text):
     // fillers out first so they can't mask a correction marker, then
     // last-wins self-correction resolution within same-vocabulary tokens.
@@ -200,11 +202,14 @@ class MenuConstraintParser {
         ),
     ];
     final guard = _NegatedAllergenGuard(rewritten, lexicon);
-    _addUnreadAllergyWords(
+    addUnreadRefusals(
+      rewritten,
       notUnderstood,
       lexicon,
       allergyDoubts,
-      guard.saidNoBefore,
+      afterNo: guard.saidNoBefore,
+      keepsOut: globalAllergenAvoid.isNotEmpty,
+      leftOut: globalExcludedTags,
     );
     final safeSlots = [
       for (final slot in merged)
@@ -264,39 +269,6 @@ class MenuConstraintParser {
       understood.add(TraceEntry(label: word, category: TraceCategory.allergen));
       return ' ' * word.length;
     });
-  }
-
-  // A word left unread that is shaped like an allergy ("räkfritt",
-  // "sesamallergiker"), or that names an allergen a negation or an allergy
-  // word before it did not reach ("utan lök, en massa nötter"), stops the
-  // wish until the user has answered. An allergen with no no before it
-  // ("3 middagar med fisk") is a wish the app cannot read yet, not a doubt.
-  static void _addUnreadAllergyWords(
-    List<String> notUnderstood,
-    Lexicon lexicon,
-    List<AllergyDoubt> doubts,
-    bool Function(String word) afterNo,
-  ) {
-    final nouns = lexicon.of(LexiconCategory.allergenNounStems);
-    for (final entry in notUnderstood) {
-      for (final m in _wordsRe.allMatches(entry)) {
-        final word = m.group(0)!;
-        final allergen = nouns[word] ?? inflectedAllergenNoun(word, lexicon);
-        final doubted =
-            looksLikeAllergyWord(word) || (allergen != null && afterNo(word));
-        if (!doubted) continue;
-        if (doubts.any((d) => d.phrase.contains(word))) continue;
-        doubts.add(
-          AllergyDoubt(
-            phrase: word,
-            suggestedAllergen:
-                allergen ??
-                allergenFreeKey(word, lexicon) ??
-                suggestAllergen(word, lexicon),
-          ),
-        );
-      }
-    }
   }
 
   // "4 middagar, varav 2 vegetariska", "3 middagar, gärna vegetariskt" and "5

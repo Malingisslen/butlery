@@ -9,12 +9,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/friend_category.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/common/dialogs/recipe_selection/friend_recipe_sharing_dialog.dart';
+import 'package:butlery/widgets/common/dialogs/recipe_selection/group_recipe_sharing_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/recipe_selection/recipe_share_list_item.dart';
 import 'package:butlery/widgets/common/dialogs/recipe_selection/menu_recipe_selection_dialog.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
@@ -749,6 +751,53 @@ void main() {
         expect(find.text('Ärtsoppa'), findsNothing);
       },
     );
+
+    group('a no the search cannot read is asked about:', () {
+      final soup = _recipe(id: 'b', title: 'Ärtsoppa', description: '');
+
+      Future<void> expectAsked(WidgetTester tester, Widget dialog) async {
+        await openDialog(tester, dialog);
+        expect(find.text('Ärtsoppa'), findsOneWidget);
+        await tester.enterText(find.byType(TextField).first, 'räkor kliar');
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Vi är osäkra på ”kliar”'), findsOneWidget);
+      }
+
+      void registerRecipes() =>
+          TestServiceLocator.registerMock<UnifiedRecipeService>(
+            MockUnifiedRecipeService()
+              ..setRecipeState(recipes: [soup], isInitialized: true),
+          );
+
+      testWidgets('MenuRecipeSelectionDialog', (tester) async {
+        TestServiceLocator.registerMock<RecipeListViewModel>(
+          _FixedRecipeList([soup]),
+        );
+        await expectAsked(
+          tester,
+          const MenuRecipeSelectionDialog(categoryName: 'Lunch'),
+        );
+      });
+
+      testWidgets('FriendRecipeSharingDialog', (tester) async {
+        registerRecipes();
+        await expectAsked(
+          tester,
+          FriendRecipeSharingDialog(friend: _friend()),
+        );
+      });
+
+      testWidgets('GroupRecipeSharingDialog', (tester) async {
+        registerRecipes();
+        await expectAsked(
+          tester,
+          GroupRecipeSharingDialog(
+            group: FriendCategory.create(ownerId: 'me', name: 'Matlaget'),
+            members: [_friend()],
+          ),
+        );
+      });
+    });
 
     testWidgets(
       'FriendRecipeSharingDialog: closes itself and opens the sheet',
