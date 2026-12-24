@@ -37,8 +37,20 @@ final _link = RegExp(r'https?://[^\s<>"{}|\\^`\[\]]+');
 final _trailingPunctuation = RegExp(r'[.,;:!?)]+$');
 
 /// The first http(s) link in [text], or null.
-String? firstLinkIn(String text) =>
-    _link.firstMatch(text)?.group(0)?.replaceFirst(_trailingPunctuation, '');
+String? firstLinkIn(String text) => _link
+    .firstMatch(text)
+    ?.group(0)
+    ?.replaceFirst(_markedText, '')
+    .replaceFirst(_trailingPunctuation, '');
+
+// What Chrome adds to a link shared with marked text: the text once more.
+final _markedText = RegExp(r'#?:~:text=.*$');
+
+// Chrome puts marked text in quotes, with the page's link on the next line.
+final _markedShare = RegExp(r'^"(.*)"\s*https?://\S+$', dotAll: true);
+
+String _withoutQuotes(String text) =>
+    _markedShare.firstMatch(text)?.group(1)?.trim() ?? text;
 
 /// The link [text] should be imported from: one with at most a blurb around it
 /// ("Kolla in det här! https://…", a caption with hashtags). Null when there is
@@ -60,7 +72,7 @@ SharedImportRoute? routeForSharedText(String text, {bool autoStart = true}) {
   return (
     route: Routes.smartImport,
     arguments: SmartImportRouteArgs(
-      link ?? trimmed,
+      link ?? _withoutQuotes(trimmed),
       autoStart: autoStart,
       sourceUrl: link == null ? firstLinkIn(trimmed) : null,
     ),

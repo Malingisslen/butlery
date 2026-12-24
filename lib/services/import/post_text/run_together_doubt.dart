@@ -5,6 +5,11 @@ import 'package:butlery/services/import/post_text/run_together_splitter.dart';
 /// Whether rows cut out of a running text can be trusted. Two foods in one row
 /// or a sentence in the list means that a cut is missing or in the wrong place.
 abstract final class RunTogetherDoubt {
+  static final _servings = RegExp(
+    r'\(\s*(?:ca\s*)?\d+\s*(?:pers|port)',
+    caseSensitive: false,
+  );
+
   /// What is wrong with [rows], or null. Never the row itself: it is another
   /// person's text.
   static String? of(List<String> rows, bool bulleted) {
@@ -15,6 +20,8 @@ abstract final class RunTogetherDoubt {
     for (final row in foodsRows) {
       final bare = row.replaceAll(RegExp(r'\([^)]*\)'), ' ').trim();
       if (bare.isEmpty) return 'only-parenthesis';
+      // "4 små scones ( 2pers )" is what the recipe gives.
+      if (_servings.hasMatch(row)) return 'servings';
       final foods = PostFoodWords.foodsIn(bare);
       if (RunTogetherSigns.signOf(r'\p{L}{5,}[.!?]\s+\S').hasMatch(bare)) {
         return 'sentence';

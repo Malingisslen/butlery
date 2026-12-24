@@ -1,6 +1,7 @@
 /// Text Import Normalizer - Text preprocessing utilities for recipe import.
 /// Extracted from text_import_strategy.dart for better organization.
 
+import 'package:butlery/services/import/post_text/post_food_words.dart';
 import 'package:butlery/services/import/layout/line_reflow.dart';
 import 'package:butlery/services/import/parsers/ingredient_line_splitter.dart';
 import 'package:butlery/services/import/parsers/inline_bullet_list_splitter.dart';
@@ -197,12 +198,48 @@ class TextImportNormalizer {
 
   static final _colonOpeningLine = RegExp(r'^[ \t]*:[ \t]*', multiLine: true);
 
+  // A recipe page's columns, marked and shared: the count, then the food.
+  static final _loneCount = RegExp(
+    r'^[ \t]*(\d{1,2}|[½¼¾⅓⅔])[ \t]*\r?\n[ \t]*(?=([a-zåäöé][^\n]*))',
+    multiLine: true,
+  );
+  static const _wordsInARow = 5;
+
+  /// "3" over "ägg" as "3 ägg". A number over anything but a short row that
+  /// names a food is a page's or a step's.
+  static String _joinLoneCounts(String text) {
+    final counts = _loneCount.allMatches(text).map((m) => m[1]).take(2);
+    // 1, 2, …: the steps' own numbers.
+    if (counts.join(' ') == '1 2') return text;
+    return text.replaceAllMapped(_loneCount, (m) {
+      final row = m.group(2)!;
+      return row.trim().split(' ').length <= _wordsInARow &&
+              PostFoodWords.namesFood(row)
+          ? '${m[1]} '
+          : m.group(0)!;
+    });
+  }
+
+  static final _wordBefore = RegExp('[a-zåäöé] \$');
+  static final _wordAfter = RegExp(' [a-zåäöé]');
+
+  /// "Blanda alla torra ingredienser i en skål": the word is no heading there.
+  static bool _isInsideSentence(Match match) {
+    final word = match.group(0)!;
+    if (word != 'ingredienser' && word != 'ingredients') return false;
+    final from = match.start < 2 ? 0 : match.start - 2;
+    return _wordBefore.hasMatch(match.input.substring(from, match.start)) &&
+        _wordAfter.matchAsPrefix(match.input, match.end) != null;
+  }
+
   /// Main preprocessing entry point.
   /// Combines all normalization steps for recipe text.
   static String preprocessText(String input) {
     String processed =
         IngredientLineSplitter.process(
-          InlineBulletListSplitter.split(joinHyphenatedWords(input)),
+          InlineBulletListSplitter.split(
+            _joinLoneCounts(joinHyphenatedWords(input)),
+          ),
         ).replaceAll(
           RegExp(r'\n[ \t]*\n(?:[ \t]*\n)*'),
           '\n$_paragraphMarker\n',
@@ -249,7 +286,8 @@ class TextImportNormalizer {
         r'behöver är|ingredienser|du behöver|ingredients|what you need|shopping list',
         caseSensitive: false,
       ),
-      (match) => '${match.group(0)}\n',
+      (match) =>
+          _isInsideSentence(match) ? match.group(0)! : '${match.group(0)}\n',
     );
 
     // Normalize instruction header variants before adding line breaks

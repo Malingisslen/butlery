@@ -67,6 +67,7 @@ void main() {
     ('sentence', 'grädden. Koka'),
     ('no-food', 'zorbino'),
     ('amount-only', '2 dl'),
+    ('servings', '4 små bullar som i filmen ( 2pers )'),
     ('long', '2 dl en to tre fyra fem sex sju åtta nio tio'),
   ]) {
     test('a row that shows a wrong cut is doubted as $doubt', () {

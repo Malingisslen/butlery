@@ -636,4 +636,52 @@ Follow USER for a new recipe every day!''');
       expect(recipe?.core.sourceArtefact?.payload, caption);
     });
   });
+
+  test(
+    'a plea is no title: another is used, or the AI names the dish',
+    () async {
+      for (final plea in [
+        'Spara receptet så vet du vad du ska äta i helgen',
+        'Spara receptet till pastamiddagen',
+      ]) {
+        final text = _structured.replaceFirst('Krämig pasta', plea);
+        final named = await read(text, fallbackTitle: 'Krämig pasta');
+        expect(named?.title, 'Krämig pasta', reason: plea);
+        // A post's fallback is its first line, so the plea itself.
+        expect(await read(text, fallbackTitle: plea), isNull, reason: plea);
+        final unread = await CaptionRulesReader().read(
+          text,
+          artefactType: SourceArtefactType.tiktokCaption,
+          sourceUrl: 'https://www.tiktok.com/@a/video/1',
+          fallbackTitle: plea,
+          bar: CaptionBar.aiUnread,
+        );
+        expect(unread?.ingredients, hasLength(3), reason: plea);
+      }
+    },
+  );
+
+  test('what a dish holds of protein is no amount to cook with', () {
+    for (final text in [
+      'Godaste lunchen! Den innehåller 59g protein per portion',
+      'P: 59g K: 45g F: 12g',
+    ]) {
+      expect(CaptionRulesReader.mayHoldRows(text), isFalse, reason: text);
+    }
+    for (final text in [
+      '50 g proteinpulver',
+      '100 g fetaost',
+      'Kaka 5 g salt',
+    ]) {
+      expect(CaptionRulesReader.mayHoldRows(text), isTrue, reason: text);
+    }
+  });
+
+  test('long runs in a caption are judged fast', () {
+    for (final run in ['1', ' ', '1.', 'p: ']) {
+      final watch = Stopwatch()..start();
+      CaptionRulesReader.mayHoldRows('2${run * (20000 ~/ run.length)}');
+      expect(watch.elapsed, lessThan(const Duration(seconds: 2)), reason: run);
+    }
+  });
 }

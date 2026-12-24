@@ -9,7 +9,6 @@ import 'package:butlery/core/utils/unsaved_changes_guard.dart';
 import 'package:butlery/widgets/common/dialogs/base_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
-import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:flutter/semantics.dart';
 import 'package:provider/provider.dart';
@@ -37,11 +36,12 @@ import 'package:butlery/views/photo_import/heirloom_section.dart';
 import 'package:butlery/widgets/import/confidence_indicator.dart';
 import 'package:butlery/views/photo_import/image_preview.dart';
 import 'package:butlery/views/photo_import/photo_ai_offer_card.dart';
+import 'package:butlery/views/photo_import/photo_import_bottom_bar.dart';
+import 'package:butlery/views/photo_import/reading_outcome_reveal.dart';
 import 'package:butlery/views/photo_import/photo_page_strip.dart';
 import 'package:butlery/views/photo_import/photo_permission_notice_card.dart';
 import 'package:butlery/views/photo_import/photo_quality_warning.dart';
 import 'package:butlery/widgets/common/buttons/image_source_buttons.dart';
-import 'package:butlery/widgets/common/layout/layout_containers.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/core/utils/os_permission_helper.dart';
 import 'package:butlery/services/image_picker_service.dart';
@@ -85,6 +85,8 @@ class _PhotoImportViewState extends State<PhotoImportView> {
   // BUT-1201: ensures the OCR-complete announcement fires once per extraction,
   // not on every VM notification while the result is on screen.
   bool _announcedOcr = false;
+
+  final _reveal = ReadingOutcomeReveal();
 
   late final String? _videoUrl;
 
@@ -207,6 +209,7 @@ class _PhotoImportViewState extends State<PhotoImportView> {
     // photos silently.
     final info = _viewModel.consumeInfoMessage();
     if (info != null && mounted) SnackBarUtils.showInfo(context, info);
+    _reveal.follow(_viewModel);
     if (_viewModel.hasOcrResult && !_viewModel.isProcessing) {
       if (!_announcedOcr && mounted) {
         _announcedOcr = true;
@@ -244,6 +247,7 @@ class _PhotoImportViewState extends State<PhotoImportView> {
         child: GuestImportLimitListener(
           startsImport: !widget.continuesImport && _videoUrl == null,
           child: _PhotoImportViewContent(
+            reveal: _reveal,
             part: widget.part,
             videoUrl: _videoUrl,
           ),
@@ -254,7 +258,13 @@ class _PhotoImportViewState extends State<PhotoImportView> {
 }
 
 class _PhotoImportViewContent extends StatelessWidget {
-  const _PhotoImportViewContent({this.part, this.videoUrl});
+  const _PhotoImportViewContent({
+    required this.reveal,
+    this.part,
+    this.videoUrl,
+  });
+
+  final ReadingOutcomeReveal reveal;
 
   final PhotoPartRouteArgs? part;
   final String? videoUrl;
@@ -416,7 +426,6 @@ class _PhotoImportViewContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final viewModel = context.watch<PhotoImportViewModel>();
-    final readPages = viewModel.unreadPageCount > 0 && !viewModel.hasError;
 
     return ButleryPage.undersida(
       title: part?.name ?? context.l10n.importFromPhoto,
@@ -478,6 +487,7 @@ class _PhotoImportViewContent extends StatelessWidget {
                     const SizedBox(height: AppDimensions.space16),
                   ],
 
+                  reveal.anchor(viewModel, ReadingOutcome.aiOffer),
                   if (viewModel.aiOffer != null) ...[
                     PhotoAiOfferCard(
                       reason: viewModel.aiOffer!,
@@ -568,6 +578,7 @@ class _PhotoImportViewContent extends StatelessWidget {
                     const SizedBox(height: AppDimensions.space16),
                   ],
 
+                  reveal.anchor(viewModel, ReadingOutcome.error),
                   // Error container with recovery options
                   if (viewModel.hasError) ...[
                     StateWidget.error(
@@ -610,6 +621,7 @@ class _PhotoImportViewContent extends StatelessWidget {
                     const SizedBox(height: AppDimensions.space16),
                   ],
 
+                  reveal.anchor(viewModel, ReadingOutcome.result),
                   // OCR-resultat
                   if (viewModel.hasOcrResult) ...[
                     Row(
@@ -630,40 +642,6 @@ class _PhotoImportViewContent extends StatelessWidget {
                     ),
                     const SizedBox(height: AppDimensions.space8),
                     TextDisplayCard(text: viewModel.ocrText),
-                    const SizedBox(height: AppDimensions.space16),
-                    if (viewModel.hasMultipleRecipes)
-                      UtilityComponents.primaryButton(
-                        context,
-                        label: context.l10n.importMultipleRecipesFound(
-                          viewModel.parsedRecipes.length,
-                        ),
-                        icon: ButleryIcons.list,
-                        onPressed: viewModel.isProcessing
-                            ? null
-                            : () => part != null
-                                  ? PhotoPartHandback.finish(
-                                      context,
-                                      viewModel,
-                                      part!,
-                                    )
-                                  : _navigateToMultiRecipePicker(
-                                      context,
-                                      viewModel,
-                                    ),
-                        isExpanded: true,
-                      )
-                    else
-                      UtilityComponents.primaryButton(
-                        context,
-                        label: part != null
-                            ? context.l10n.missingPartPhotoPutIn(part!.dish)
-                            : context.l10n.importProceedToEdit,
-                        icon: ButleryIcons.arrowRight,
-                        onPressed: viewModel.isProcessing
-                            ? null
-                            : () => _navigateToTextImport(context, viewModel),
-                        isExpanded: true,
-                      ),
                     PhotoAiExtrasSection(viewModel: viewModel),
                   ],
                 ],
@@ -675,14 +653,13 @@ class _PhotoImportViewContent extends StatelessWidget {
       // Q4-04 = A: the pages are taken or
       // chosen first and the text is read only here, the view's one primary
       // action.
-      bottomNavigationBar: readPages
-          ? BottomActionContainer(
-              child: FormButton(
-                key: const ValueKey('photo-import-read-pages'),
-                label: context.l10n.importReadPages(viewModel.unreadPageCount),
-                expand: true,
-                onPressed: viewModel.canReadPages ? viewModel.readPages : null,
-              ),
+      bottomNavigationBar: PhotoImportBottomBar.showsFor(viewModel)
+          ? PhotoImportBottomBar(
+              viewModel: viewModel,
+              part: part,
+              onProceed: () => _navigateToTextImport(context, viewModel),
+              onPickRecipes: () =>
+                  _navigateToMultiRecipePicker(context, viewModel),
             )
           : null,
     );
