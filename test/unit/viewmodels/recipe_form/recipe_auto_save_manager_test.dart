@@ -989,6 +989,27 @@ void main() {
     });
   });
 
+  test('an opened draft is continued, and a waiting save is dropped', () async {
+    final manager = RecipeFormAutoSaveManager();
+    addTearDown(manager.dispose);
+    await manager.saveNow(
+      _formWith(title: 'before', ingredients: const ['x']),
+    );
+    manager.scheduleAutoSave(
+      _formWith(title: 'before, edited', ingredients: const ['x']),
+    );
+    expect(manager.hasPendingAutoSaveTimer, isTrue);
+
+    manager.continueDraft('draft-1');
+
+    expect(manager.hasPendingAutoSaveTimer, isFalse);
+    await manager.saveNow(
+      _formWith(title: 'opened', ingredients: const ['y']),
+    );
+    expect(manager.currentDraftId, 'draft-1');
+    expect((await manager.loadDraftData('draft-1'))?['title'], 'opened');
+  });
+
   group('clearCurrentDraft', () {
     /// Proves: `clearCurrentDraft()` is `Future<void>` (BUT-1138 — was `void`
     /// firing an unawaited delete) and nulls the in-memory pointer after the

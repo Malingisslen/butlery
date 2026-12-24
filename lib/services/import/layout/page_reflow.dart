@@ -124,6 +124,12 @@ PageText stripScreenChrome(PageText page) {
       drop[i] = true;
     }
   }
+  for (final i in nonEmpty) {
+    if (HeadingWordLists.isDatedLine(lines[i]) ||
+        HeadingWordLists.isShopChrome(lines[i])) {
+      drop[i] = true;
+    }
+  }
   final rewritten = List<String>.of(lines);
   if (screenshotEvidence) {
     for (final i in nonEmpty.take(_chromeLines)) {
@@ -140,9 +146,24 @@ PageText stripScreenChrome(PageText page) {
       if (_isMidPageIconRow(lines[i])) drop[i] = true;
     }
     // A post's age closes its caption; below it the reader is already in
-    // the next post, whose image text is no part of this recipe.
+    // the next post, whose image text is no part of this recipe. A bare date
+    // says so only on a page that shows a post: a recipe site prints dates
+    // among its ingredients too, and cutting there loses the rest of them.
+    final showsPost =
+        nonEmpty.any((i) => HeadingWordLists.isPostSign(lines[i])) ||
+        nonEmpty
+            .take(_chromeLines)
+            .any(
+              (i) => HeadingWordLists.isCertainHandle(
+                lines[i].trim().split(' ').first,
+              ),
+            );
     final tail = nonEmpty.skip(_chromeLines);
-    final age = tail.where((i) => HeadingWordLists.isPostAge(lines[i]));
+    final age = tail.where(
+      (i) =>
+          HeadingWordLists.isPostAge(lines[i]) &&
+          (showsPost || !HeadingWordLists.isDateLine(lines[i])),
+    );
     if (age.isNotEmpty) {
       for (var i = age.first; i < lines.length; i++) {
         drop[i] = true;
@@ -229,6 +250,8 @@ bool _isStatusClock(String line) {
 bool _isMidPageIconRow(String line) {
   if (!isIconRow(line)) return false;
   final tokens = line.trim().split(RegExp(r'\s+'));
+  // The network label itself, among other icons ("O (5G l 994").
+  if (tokens.length > 2 && tokens.any(_networkLabel.hasMatch)) return true;
   final glued = tokens.any((t) {
     final m = _digitsThenLetters.firstMatch(t);
     return m != null && !_units.contains(m.group(1)!.toLowerCase());
@@ -241,6 +264,8 @@ bool _isMidPageIconRow(String line) {
   );
   return strayLetters.length >= 2;
 }
+
+final _networkLabel = RegExp(r'^\(?[45]G\)?$');
 
 final _lettersOnly = RegExp(r'^[a-zA-ZåäöÅÄÖ]+$');
 
