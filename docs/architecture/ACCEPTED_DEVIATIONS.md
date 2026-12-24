@@ -8568,6 +8568,9 @@ trip), "Upp till fyra veckor" (length) and "Ja, som när en vuxen kryssar ur" (a
   them once per press of "Till inköpslista" and keeps that overlay for the week's later
   follows, so the shopping list buys for a traveller's days without them (default taken,
   awaiting Malin's card "Ska inköpslistan räkna bort den som är bortrest?").
+- **RESOLVED 2026-12-24 — Malin chose "Ja, räkna bort resenären" on that card.** The list
+  buys for a traveller's days without them. Retires "default taken, awaiting Malin's card" in
+  "Never written into the week" above.
 - **Leaving, erasure, retention, deletion.** Leaving (`onHouseholdWritten`) deletes the leaver's
   trip in that household. Erasure (step `household_away`, with a residual-probe leg) queries the
   collection group by `uid` and deletes every trip it finds, in households the person is in and
