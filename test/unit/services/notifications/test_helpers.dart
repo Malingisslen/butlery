@@ -510,7 +510,10 @@ class MockNotificationRepository extends Mock {
   // Mock methods for testing
   Future<NotificationPreferences> getPreferences() async => _preferences;
 
-  Future<void> updatePreferences(NotificationPreferences preferences) async {
+  Future<void> updatePreferences(
+    NotificationPreferences preferences, {
+    NotificationPreferences? previous,
+  }) async {
     _preferences = preferences;
   }
 

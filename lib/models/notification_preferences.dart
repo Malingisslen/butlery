@@ -192,6 +192,33 @@ class NotificationPreferences {
     };
   }
 
+  /// The part of [toFirestore] that differs from [previous], for a merge
+  /// write that leaves every other stored choice as it is.
+  Map<String, dynamic> changesSince(NotificationPreferences previous) {
+    final before = previous.toFirestore();
+    final after = toFirestore();
+    // One window: half of it from another device would be a third window.
+    final sameQuietHours =
+        quietHoursStart == previous.quietHoursStart &&
+        quietHoursEnd == previous.quietHoursEnd;
+    final changes = <String, dynamic>{'lastUpdated': after['lastUpdated']};
+    for (final MapEntry(:key, :value) in after.entries) {
+      if (key == 'quietHoursStart' || key == 'quietHoursEnd') {
+        if (!sameQuietHours) changes[key] = value;
+      } else if (value is Map<String, bool>) {
+        final old = before[key] as Map<String, bool>;
+        final changed = {
+          for (final entry in value.entries)
+            if (old[entry.key] != entry.value) entry.key: entry.value,
+        };
+        if (changed.isNotEmpty) changes[key] = changed;
+      } else if (key != 'lastUpdated' && value != before[key]) {
+        changes[key] = value;
+      }
+    }
+    return changes;
+  }
+
   /// Convert to JSON string for local storage
   ///
   /// Deliberately reuses the [toFirestore] field names so the offline copy is

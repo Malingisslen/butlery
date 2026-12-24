@@ -118,7 +118,11 @@ void main() {
         () => mockNotificationsRepo.getNotificationPreferences(any()),
       ).thenAnswer((_) async => NotificationPreferences.defaults());
       when(
-        () => mockNotificationsRepo.updateNotificationPreferences(any(), any()),
+        () => mockNotificationsRepo.updateNotificationPreferences(
+          any(),
+          any(),
+          previous: any(named: 'previous'),
+        ),
       ).thenAnswer((_) async {});
 
       // Stub history repository
@@ -172,6 +176,18 @@ void main() {
       test('should update notification preferences', () async {
         final prefs = NotificationPreferences.defaults();
         await expectLater(service.updatePreferences(prefs), completes);
+
+        // Without the copy the change was made from, the whole object is
+        // stored over choices made on another device (BUT-2665).
+        final shown = NotificationPreferences.defaults();
+        await service.updatePreferences(prefs, previous: shown);
+        verify(
+          () => mockNotificationsRepo.updateNotificationPreferences(
+            any(),
+            prefs,
+            previous: shown,
+          ),
+        ).called(1);
       });
 
       test('a failed read reaches the settings page as a failure', () async {

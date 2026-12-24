@@ -1,4 +1,5 @@
 import 'dart:async' show unawaited;
+import 'package:butlery/repositories/firebase/queued_write.dart';
 import 'package:butlery/repositories/interfaces/category_preferences_repository.dart';
 import 'package:butlery/models/category_preferences.dart';
 import 'package:butlery/models/list_category_order.dart';
@@ -112,9 +113,10 @@ class ShoppingCategoryPreferencesModule {
     return stores.where((s) => s.id == id).firstOrNull;
   }
 
-  /// Adds a store named [name]; null when the name is blank, the user is at
-  /// [ShoppingStore.maxStores] or the stored stores could not be read.
-  Future<ShoppingStore?> addStore(String name) async {
+  /// Adds a store named [name] and picks it for [listId], if given; null when
+  /// the name is blank, the user is at [ShoppingStore.maxStores], or the
+  /// stores could not be read or saved.
+  Future<ShoppingStore?> addStore(String name, {String? listId}) async {
     if (!isLoaded && !await _loadAgain()) return null;
     final trimmed = name.trim();
     if (trimmed.isEmpty || stores.length >= ShoppingStore.maxStores) {
@@ -126,59 +128,76 @@ class ShoppingCategoryPreferencesModule {
           ? trimmed.substring(0, ShoppingStore.maxNameLength)
           : trimmed,
     );
-    await _saveStores([...stores, store]);
-    return store;
+    final saved = await _saveStores(
+      [...stores, store],
+      activeStoreByList: listId == null
+          ? null
+          : {..._preferences!.activeStoreByList, listId: store.id},
+    );
+    return saved ? store : null;
   }
 
-  Future<void> deleteStore(String storeId) async {
-    if (!isLoaded && !await _loadAgain()) return;
+  /// False when it could not be saved; the store is then still there.
+  Future<bool> deleteStore(String storeId) async {
+    if (!isLoaded && !await _loadAgain()) return false;
     final active = Map<String, String>.from(
       _preferences?.activeStoreByList ?? {},
     )..updateAll((_, id) => id == storeId ? '' : id);
-    await _saveStores(
+    return _saveStores(
       stores.where((s) => s.id != storeId).toList(),
       activeStoreByList: active,
     );
   }
 
   /// Picks [storeId] for [listId]; null means no store (an empty string is
-  /// stored because a merge write cannot remove a map key).
-  Future<void> setActiveStore(String listId, String? storeId) async {
-    if (!isLoaded && !await _loadAgain()) return;
+  /// stored because a merge write cannot remove a map key). False when it could
+  /// not be saved.
+  Future<bool> setActiveStore(String listId, String? storeId) async {
+    if (!isLoaded && !await _loadAgain()) return false;
     final active = Map<String, String>.from(
       _preferences?.activeStoreByList ?? {},
     )..[listId] = storeId.orEmpty();
-    await _saveStores(stores, activeStoreByList: active);
+    return _saveStores(stores, activeStoreByList: active);
   }
 
-  Future<void> saveStoreCategoryOrder(
+  /// False when it could not be saved.
+  Future<bool> saveStoreCategoryOrder(
     String storeId,
     List<String> order,
   ) async {
-    if (!isLoaded && !await _loadAgain()) return;
-    await _saveStores([
+    if (!isLoaded && !await _loadAgain()) return false;
+    return _saveStores([
       for (final s in stores)
         s.id == storeId ? s.copyWith(categoryOrder: order) : s,
     ]);
   }
 
-  Future<void> _saveStores(
+  Future<bool> _saveStores(
     List<ShoppingStore> updated, {
     Map<String, String>? activeStoreByList,
   }) async {
-    _preferences = (_preferences ?? CategoryPreferences()).copyWith(
+    final before = _preferences;
+    final after = (before ?? CategoryPreferences()).copyWith(
       stores: updated,
       activeStoreByList: activeStoreByList,
     );
+    _preferences = after;
     try {
-      await _repository.savePreferences(_preferences!);
+      await awaitOrLeaveQueued(
+        _repository.savePreferences(after),
+        what: 'shopping stores',
+      );
+      return true;
     } catch (e, st) {
       AppLogger.error('Failed to save shopping stores: $e', st);
+      // A later change, or a sign-out, already replaced this one.
+      if (identical(_preferences, after)) _preferences = before;
+      return false;
     }
   }
 
-  /// Save category order for a specific list
-  Future<void> saveListCategoryOrder(
+  /// Save category order for a specific list; false when it could not be saved
+  Future<bool> saveListCategoryOrder(
     String listId,
     List<String> order,
   ) async {
@@ -186,11 +205,24 @@ class ShoppingCategoryPreferencesModule {
       listId: listId,
       categoryOrder: order,
     );
+    final before = _listOrders[listId];
     _listOrders[listId] = listOrder;
     try {
-      await _repository.saveListCategoryOrder(listOrder);
+      await awaitOrLeaveQueued(
+        _repository.saveListCategoryOrder(listOrder),
+        what: 'list category order',
+      );
+      return true;
     } catch (e, st) {
       AppLogger.error('Failed to save list category order: $e', st);
+      if (identical(_listOrders[listId], listOrder)) {
+        if (before == null) {
+          _listOrders.remove(listId);
+        } else {
+          _listOrders[listId] = before;
+        }
+      }
+      return false;
     }
   }
 
@@ -207,13 +239,23 @@ class ShoppingCategoryPreferencesModule {
     }
   }
 
-  /// Reset a list's category order to the user default
-  Future<void> resetListCategoryOrder(String listId) async {
-    _listOrders.remove(listId);
+  /// Reset a list's category order to the user default; false when it could
+  /// not be saved
+  Future<bool> resetListCategoryOrder(String listId) async {
+    final generation = _generation;
+    final before = _listOrders.remove(listId);
     try {
-      await _repository.deleteListCategoryOrder(listId);
+      await awaitOrLeaveQueued(
+        _repository.deleteListCategoryOrder(listId),
+        what: 'list category order reset',
+      );
+      return true;
     } catch (e, st) {
       AppLogger.error('Failed to reset list category order: $e', st);
+      if (before != null && generation == _generation) {
+        _listOrders.putIfAbsent(listId, () => before);
+      }
+      return false;
     }
   }
 

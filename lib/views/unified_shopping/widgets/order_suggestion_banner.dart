@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
@@ -14,6 +15,12 @@ class OrderSuggestionBanner extends StatelessWidget {
   const OrderSuggestionBanner({super.key, required this.viewModel});
 
   final UnifiedShoppingViewModel viewModel;
+
+  Future<void> _accept(BuildContext context) async {
+    final saved = await viewModel.acceptOrderSuggestion();
+    if (saved || !context.mounted) return;
+    SnackBarUtils.showFailure(context, what: context.l10n.settingsSaveFailed);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +69,7 @@ class OrderSuggestionBanner extends StatelessWidget {
             ButleryTextButton(
               key: const ValueKey('unifiedShopping.orderSuggestion.yes'),
               label: l.shoppingOrderSuggestionYes,
-              onPressed: viewModel.acceptOrderSuggestion,
+              onPressed: () => _accept(context),
               dense: true,
             ),
           ],

@@ -114,7 +114,32 @@ class StorePickerSheet extends StatelessWidget {
           confirmText: l10n.shoppingStoreDeleteConfirm,
         );
     if (!confirmed) return;
-    await viewModel.deleteStore(store.id);
+    final deleted = await viewModel.deleteStore(store.id);
+    if (!context.mounted) return;
+    if (!deleted) {
+      await DialogFactory.showError(
+        context,
+        title: l10n.shoppingStoreDeleteTitle,
+        message: l10n.settingsSaveFailed,
+      );
+      return;
+    }
+    navigator.pop();
+  }
+
+  Future<void> _select(BuildContext context, String? storeId) async {
+    final navigator = Navigator.of(context);
+    final l10n = context.l10n;
+    final saved = await viewModel.selectStore(storeId, listId: listId);
+    if (!context.mounted) return;
+    if (!saved) {
+      await DialogFactory.showError(
+        context,
+        title: l10n.shoppingStorePickerTitle,
+        message: l10n.settingsSaveFailed,
+      );
+      return;
+    }
     navigator.pop();
   }
 
@@ -142,11 +167,7 @@ class StorePickerSheet extends StatelessWidget {
                         title: store.name,
                         selected: store.id == active?.id,
                         showCheck: true,
-                        onTap: () async {
-                          final navigator = Navigator.of(context);
-                          await viewModel.selectStore(store.id, listId: listId);
-                          navigator.pop();
-                        },
+                        onTap: () => _select(context, store.id),
                         trailing: AppIconButton(
                           semanticLabel:
                               context.l10n.shoppingStoreDeleteConfirm,
@@ -159,11 +180,7 @@ class StorePickerSheet extends StatelessWidget {
                       subtitle: context.l10n.shoppingStoreNoneSubtitle,
                       selected: active == null,
                       showCheck: true,
-                      onTap: () async {
-                        final navigator = Navigator.of(context);
-                        await viewModel.selectStore(null, listId: listId);
-                        navigator.pop();
-                      },
+                      onTap: () => _select(context, null),
                     ),
                     ButleryItemRow(
                       title: context.l10n.shoppingStoreAdd,

@@ -191,6 +191,33 @@ void main() {
         expect(retrievedPrefs.digestFrequency, equals(DigestFrequency.weekly));
       });
 
+      test('a change from an older copy passes that copy on, and the stored '
+          'choices are read again', () async {
+        final shown = await preferenceManager.getPreferences();
+        when(
+          () => mockRepository.updateNotificationPreferences(
+            any(),
+            any(),
+            previous: any(named: 'previous'),
+          ),
+        ).thenAnswer((_) async {});
+        final updated = NotificationPreferences.defaults();
+
+        await preferenceManager.updatePreferences(updated, previous: shown);
+        await preferenceManager.getPreferences();
+
+        verify(
+          () => mockRepository.updateNotificationPreferences(
+            'test-user-123',
+            updated,
+            previous: shown,
+          ),
+        ).called(1);
+        verify(
+          () => mockRepository.getNotificationPreferences('test-user-123'),
+        ).called(2);
+      });
+
       test('should reset preferences to defaults', () async {
         // Arrange - Modify preferences first
         final modifiedPrefs = NotificationPreferences(
@@ -363,7 +390,11 @@ void main() {
           // from a read error. This is the half that made the old bug
           // PERMANENT: the reset survived the next successful read.
           verifyNever(
-            () => mockRepository.updateNotificationPreferences(any(), any()),
+            () => mockRepository.updateNotificationPreferences(
+              any(),
+              any(),
+              previous: any(named: 'previous'),
+            ),
           );
         },
       );
@@ -385,7 +416,11 @@ void main() {
             throwsA(isA<Exception>()),
           );
           verifyNever(
-            () => mockRepository.updateNotificationPreferences(any(), any()),
+            () => mockRepository.updateNotificationPreferences(
+              any(),
+              any(),
+              previous: any(named: 'previous'),
+            ),
           );
         },
       );

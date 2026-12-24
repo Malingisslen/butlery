@@ -571,10 +571,17 @@ class NotificationService extends BaseService {
     return await _preferenceManager.getPreferences();
   }
 
-  /// Update notification preferences for current user
-  Future<void> updatePreferences(NotificationPreferences preferences) async {
+  /// Update notification preferences for current user. [previous] is what the
+  /// user changed them from; only the difference is written.
+  Future<void> updatePreferences(
+    NotificationPreferences preferences, {
+    NotificationPreferences? previous,
+  }) async {
     _ensureModulesCreated();
-    await _preferenceManager.updatePreferences(preferences);
+    await _preferenceManager.updatePreferences(
+      preferences,
+      previous: previous,
+    );
   }
 
   /// Get current FCM token
