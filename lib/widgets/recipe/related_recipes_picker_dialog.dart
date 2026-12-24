@@ -5,6 +5,7 @@
 // Excludes the current recipe from the selectable list (no self-link).
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/search_note_row.dart';
 import 'package:butlery/widgets/common/search_unclear_text.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
@@ -148,24 +149,32 @@ class _RelatedRecipesPickerDialogState
                   subtitle: searchUnclearText(context, _searchQuery),
                   onAction: () => setState(() => _searchQuery = ''),
                 )
-              : ListView.builder(
-                  itemCount: filtered.length,
-                  itemBuilder: (context, i) {
-                    final recipe = filtered[i];
-                    final selected = _selectedIds.contains(recipe.id);
-                    return _RecipePickerItem(
-                      key: ValueKey(recipe.id),
-                      recipe: recipe,
-                      isSelected: selected,
-                      onSelectionChanged: (v) => setState(() {
-                        if (v) {
-                          _selectedIds.add(recipe.id);
-                        } else {
-                          _selectedIds.remove(recipe.id);
-                        }
-                      }),
-                    );
-                  },
+              // The card hugs a short list instead of filling the height.
+              : Align(
+                  alignment: Alignment.topCenter,
+                  child: ButlerySheetListCard(
+                    margin: false,
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: filtered.length,
+                      itemBuilder: (context, i) {
+                        final recipe = filtered[i];
+                        final selected = _selectedIds.contains(recipe.id);
+                        return _RecipePickerItem(
+                          key: ValueKey(recipe.id),
+                          recipe: recipe,
+                          isSelected: selected,
+                          onSelectionChanged: (v) => setState(() {
+                            if (v) {
+                              _selectedIds.add(recipe.id);
+                            } else {
+                              _selectedIds.remove(recipe.id);
+                            }
+                          }),
+                        );
+                      },
+                    ),
+                  ),
                 ),
         ),
       ],

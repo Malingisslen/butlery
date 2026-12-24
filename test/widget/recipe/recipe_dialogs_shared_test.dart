@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
@@ -54,6 +55,13 @@ void main() {
       expect(find.text('Anna'), findsOneWidget);
       expect(find.text('Björn'), findsOneWidget);
       expect(find.text(l10n.recipeCommentAudienceOthers(3)), findsOneWidget);
+      expect(
+        find.ancestor(
+          of: find.text('Anna'),
+          matching: find.byType(ButlerySheetCard),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('names nobody when no name resolved, but discloses the total', (

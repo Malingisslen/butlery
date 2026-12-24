@@ -1,6 +1,7 @@
 // lib/widgets/common/dialogs/share_selection/shopping_list_selection_dialog.dart
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/widgets/common/list/butlery_radio_row.dart';
@@ -57,10 +58,8 @@ class _ShoppingListSelectionDialogState
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: Text(context.l10n.chatSelectShoppingList),
-      contentPadding: const EdgeInsets.symmetric(
-        vertical: AppDimensions.space4,
-      ),
       content: SizedBox(width: double.maxFinite, child: _buildContent(context)),
       actions: stackedDialogActions([
         const DialogCancelButton(),
@@ -104,9 +103,9 @@ class _ShoppingListSelectionDialogState
           }
         }
       },
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: _lists
+      child: ButlerySheetCard(
+        margin: false,
+        rows: _lists
             .map(
               (list) => ButleryRadioRow<String>(
                 key: ValueKey('share-shopping-list-${list.id}'),

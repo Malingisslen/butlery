@@ -185,6 +185,22 @@ void main() {
       expect(viewModel.memberFriends, isEmpty);
     });
 
+    test('a guess stays inside the list it was typed against', () {
+      viewModel.updateSearch('Anderson');
+      expect(viewModel.filteredFriends.map((f) => f.uid), ['friend-1']);
+      expect(viewModel.memberFriends, isEmpty);
+
+      // A member is never offered as pickable.
+      viewModel.updateSearch('Exsiting');
+      expect(viewModel.filteredFriends, isEmpty);
+      expect(viewModel.memberFriends.map((f) => f.uid), ['existing-member-1']);
+
+      // A pending invitee is in neither list.
+      viewModel.updateSearch('Pendnig');
+      expect(viewModel.filteredFriends, isEmpty);
+      expect(viewModel.memberFriends, isEmpty);
+    });
+
     test('should exclude friends with pending invitations', () {
       expect(
         viewModel.availableFriends.any((f) => f.uid == 'friend-with-pending'),

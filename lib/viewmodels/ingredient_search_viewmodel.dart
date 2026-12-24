@@ -1,3 +1,4 @@
+import 'package:butlery/services/search/forgiving_ingredient_search.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/mixins/debounce_mixin.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -70,7 +71,7 @@ class IngredientSearchViewModel extends BaseViewModel with DebounceMixin {
       return;
     }
     debounce('search', const Duration(milliseconds: 300), () async {
-      final results = await _ingredientRepository.searchIngredients(
+      final results = await _ingredientRepository.suggestIngredients(
         trimmed,
         limit: 10,
       );

@@ -1,13 +1,13 @@
 // lib/widgets/common/dialogs/share_selection/menu_week_selection_dialog.dart
 
 import 'package:clock/clock.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/list/butlery_radio_row.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
-import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 
 /// Single-select dialog to choose which ISO week's menu to share in a chat.
@@ -46,10 +46,8 @@ class _MenuWeekSelectionDialogState extends State<MenuWeekSelectionDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: Text(context.l10n.chatSelectMenuWeek),
-      contentPadding: const EdgeInsets.symmetric(
-        vertical: AppDimensions.space4,
-      ),
       content: SizedBox(
         width: double.maxFinite,
         child: RadioGroup<DateTime>(
@@ -59,9 +57,9 @@ class _MenuWeekSelectionDialogState extends State<MenuWeekSelectionDialog> {
               setState(() => _selected = value);
             }
           },
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: _weekStarts
+          child: ButlerySheetCard(
+            margin: false,
+            rows: _weekStarts
                 .map(
                   (weekStart) => ButleryRadioRow<DateTime>(
                     value: weekStart,
