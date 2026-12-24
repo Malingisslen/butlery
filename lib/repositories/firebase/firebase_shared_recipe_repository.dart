@@ -20,27 +20,6 @@
 /// - **Permission Security**: Comprehensive access validation with audit logging
 /// - **Query Optimization**: Efficient Firestore queries with user-specific filtering
 /// - **Error Handling**: Robust exception handling with meaningful error messages
-/// **Usage Examples:**
-/// ```dart
-/// // Initialize repository
-/// final sharedRecipeRepo = FirebaseSharedRecipeRepository();
-/// // Create shared recipe
-/// final sharedRecipe = SharedRecipe.create(
-///   originalRecipeId: recipeId,
-///   sharedByUserId: currentUserId,
-///   sharedByDisplayName: 'Anna Andersson',
-///   sharedToUserIds: [friend1Id, friend2Id],
-///   shareMessage: 'Hoppas ni gillar detta familjerecept!',
-///   recipeSnapshot: originalRecipe,
-/// );
-/// await sharedRecipeRepo.createSharedRecipe(sharedRecipe);
-/// // Get shared recipes for user
-/// final sharedRecipes = await sharedRecipeRepo.getSharedRecipesForUser(userId);
-/// // Update status
-/// await sharedRecipeRepo.markAsViewed(recipeId, userId);
-/// await sharedRecipeRepo.markAsImported(recipeId, userId);
-/// await sharedRecipeRepo.markAsDismissed(recipeId, userId);
-/// ```
 
 import 'package:butlery/repositories/interfaces/group_shared_content_repository.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -56,6 +35,7 @@ import 'package:butlery/repositories/firebase/modules/member_recipe_reader.dart'
 import 'package:butlery/repositories/firebase/shared_content/shared_recipe_view_repository.dart';
 import 'package:butlery/repositories/firebase/shared_content/shared_recipe_engagement_repository.dart';
 import 'package:butlery/repositories/firebase/shared_content/shared_recipe_dismissal_repository.dart';
+import 'package:butlery/repositories/firebase/shared_content/received_copy_lookup.dart';
 import 'package:butlery/repositories/firebase/shared_content/shared_recipe_owner_lookup.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/core/exceptions/repository_exception.dart';
@@ -290,6 +270,10 @@ class FirebaseSharedRecipeRepository
   /// Rows the current user shared of one of their own recipes (BUT-1504).
   SharedRecipeOwnerLookup get ownShares =>
       SharedRecipeOwnerLookup(getCollectionRef(), requireCurrentUserId);
+
+  /// The copies of a recipe the current user has been sent (BUT-2660).
+  ReceivedCopyLookup get receivedCopies =>
+      ReceivedCopyLookup(getCollectionRef(), requireCurrentUserId);
 
   /// Get specific shared recipe by ID
   Future<SharedRecipe?> getSharedRecipe(String recipeId) async {

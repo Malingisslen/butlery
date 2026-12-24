@@ -428,6 +428,25 @@ class SocialRecipeCoordinator extends BaseService with UserContextMixin {
     }
   }
 
+  /// The copies of [recipeId] its owner has sent this account, newest first.
+  /// Empty while recipes are not shared as copies, and when they cannot be
+  /// read.
+  Future<List<SharedRecipe>> receivedCopiesOf({
+    required String ownerId,
+    required String recipeId,
+  }) async {
+    if (copies == null || ownerId == _getCurrentUserId()) return const [];
+    try {
+      return await _sharedRecipeRepository.receivedCopies.find(
+        ownerId: ownerId,
+        recipeId: recipeId,
+      );
+    } catch (e) {
+      AppLogger.warning('Received copies not read: ${e.runtimeType}');
+      return const [];
+    }
+  }
+
   /// Load status for a recipe from repository and cache it
   /// Phase 3 Session 2: Status caching method for ViewModel migration.
   /// Loads viewed, imported, and dismissed status from repository and caches locally.

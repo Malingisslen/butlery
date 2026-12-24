@@ -31,8 +31,7 @@ Känd lucka före påslag, inte byggd: `send-activity-digest.ts` och `compute-fe
 
 Före påslag också:
 - Integritetspolicyn 1.71 ska vara publicerad på webben (`deploy-hosting.yml` körs för hand).
-- Den som fått en kopia efter "vill se ditt recept" får fråga igen när hen trycker på receptet i flödet, i stället
-  för att komma till kopian (`feed_tab.dart`, `_navigateToRecipe`). Inte byggt.
+- Prova i appen att den som fått en kopia kommer till den från flödet (byggt, `tasks/feed-opens-received-copy-plan.md`).
 
 # Aktiv plan (2026-12-24): besked när en butik inte sparas, notisval mellan enheter
 
