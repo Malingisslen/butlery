@@ -3699,7 +3699,7 @@
     {
       "id": "flow3",
       "label": "dela recept — två vägar",
-      "description": "Väg A (dela direkt) skapar ett NYTT dokument; väg B (begär → acceptera) muterar ORIGINALETS memberPermissions på plats. Båda skriver shared_content via olika kod — latent driftrisk. Ingen Cloud Function på någon av de två vägarna; notiser är klientsända. När RecipeInvitationsGate är på (BUT-2660) ersätts väg A av kopior och inbjudningar, som servern skriver och meddelar; väg B öppnar fortfarande originalet. BUT-1775 (2026-08-01): shared_content-skrivningen i väg A stämplar nu profilnamnet i stället för Auth-namnet, skriver mottagarlistan under den regelsanktionerade stavningen sharedToUserIds, och stämplar sharedAt bara vid skapandet — annars nekade reglerna varje OMdelning i tysthet.",
+      "description": "Väg A (dela direkt) skapar ett NYTT dokument; väg B (begär → acceptera) muterar ORIGINALETS memberPermissions på plats. Båda skriver shared_content via olika kod — latent driftrisk. Ingen Cloud Function på någon av de två vägarna; notiser är klientsända. När RecipeInvitationsGate är på (BUT-2660) ersätts väg A av kopior och inbjudningar, som servern skriver och meddelar, och ett ja i väg B skickar en kopia i stället för att öppna originalet. BUT-1775 (2026-08-01): shared_content-skrivningen i väg A stämplar nu profilnamnet i stället för Auth-namnet, skriver mottagarlistan under den regelsanktionerade stavningen sharedToUserIds, och stämplar sharedAt bara vid skapandet — annars nekade reglerna varje OMdelning i tysthet.",
       "steps": [
         {
           "from": "v-share-dialogs",
@@ -3767,7 +3767,14 @@
         {
           "from": "svc-social-request",
           "to": "svc-social-sharing",
-          "payload": "recipeId, [fromUserId], ResourcePermission.viewer",
+          "payload": "recipeId, [fromUserId], ResourcePermission.viewer. Bara när receptinbjudningarna är av",
+          "transport": "method call (via koordinator)",
+          "verified": true
+        },
+        {
+          "from": "svc-social-request",
+          "to": "svc-recipe-copy-sender",
+          "payload": "AV bakom grinden: send(recipeId, friendIds: [fromUserId]). Den som frågade får en egen kopia och aldrig originalet; når kopian inte fram ligger förfrågan kvar",
           "transport": "method call (via koordinator)",
           "verified": true
         },
