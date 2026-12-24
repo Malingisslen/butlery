@@ -11803,13 +11803,10 @@
       }
     }
   },
-  "consentRenewalSinceVersion": "You agreed to version {version} on {date}. This is new since then.",
+  "consentRenewalSinceVersion": "You agreed to version {version}. This is new since then.",
   "@consentRenewalSinceVersion": {
     "placeholders": {
       "version": {
-        "type": "String"
-      },
-      "date": {
         "type": "String"
       }
     }

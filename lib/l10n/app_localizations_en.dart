@@ -16674,8 +16674,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String consentRenewalSinceVersion(String version, String date) {
-    return 'You agreed to version $version on $date. This is new since then.';
+  String consentRenewalSinceVersion(String version) {
+    return 'You agreed to version $version. This is new since then.';
   }
 
   @override
