@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-24): nya konton får inte frågan om uppdaterade villkor (BUT-2680)
+
+Se `tasks/terms-renewal-new-account-plan.md`.
+
 # Aktiv plan (2026-12-24): hushållets sista löften (BUT-2561)
 
 Se `tasks/hushallet-sista-rester-plan.md`.

@@ -12021,3 +12021,12 @@ ALLOWED at an id holding none. Filed High; proposed `!contentId.matches('^rc_.*'
 array-contains only, with no override on the collection, so no new index. The reader's uid comes from
 `requireCurrentUserId`, never a parameter. The rules test sends the same query, with a held row and
 another person's row seeded. Suites read, not run. No new principle.
+
+## 2026-12-24 — BUT-2680, renewal question for accounts without a consent document (pass)
+
+`needsConsentRenewal` now reads `termsAcceptedAt`/`termsVersion` on `users/{uid}` when
+`users/{uid}/consent/current` is missing. Checked: missing, partial or older acceptance still
+asks; a failed read waits; optional purposes stay off (`hasConsent` false without a document);
+self-access before the read, matching `allow read: if isOwner(userId) || isAdmin()`. Older gap,
+not caused by the change: with a consent document the terms version is never compared, and
+answering the question writes the consent document but not `termsVersion`.

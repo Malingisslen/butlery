@@ -19,3 +19,7 @@ Future<void> recordTermsAcceptance(
     AppLogger.warning('⚠️ Kunde inte registrera villkorsgodkännande: $e');
   }
 }
+
+/// Whether an acceptance of [version] covers the terms as they are now.
+bool isCurrentTermsVersion(String? version) =>
+    version == UserService.currentTermsVersion;

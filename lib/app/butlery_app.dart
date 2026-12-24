@@ -268,6 +268,10 @@ class _ButleryAppState extends State<ButleryApp> with WidgetsBindingObserver {
         await ConsentRenewalDialog.show(ctx, viewModel: viewModel);
         viewModel.dispose();
       });
+      // The reads above can finish when the start screen already stands still.
+      // The callback itself asks for no frame, so the question would wait until
+      // something else moved.
+      WidgetsBinding.instance.ensureVisualUpdate();
     } catch (e) {
       AppLogger.warning('Consent renewal check failed: $e');
     }
