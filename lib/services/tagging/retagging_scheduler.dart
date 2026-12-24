@@ -24,6 +24,11 @@ class RetaggingScheduler with StreamManagementMixin {
   final Future<List<Recipe>> Function() _getRecipes;
   final Future<void> Function(Recipe) _saveRecipe;
 
+  /// Whether a recipe was tagged with other household answers than its lines
+  /// have now (`HouseholdMeaningService.answerCheck`); null while there is
+  /// nothing to compare with.
+  final Future<Future<bool> Function(Recipe)?> Function()? _answerCheck;
+
   /// Delay before running retagging after app startup (in seconds).
   /// CRIT-15: Reduced from 30s to 5s to ensure failed recipes get retagged quickly.
   static const _startupDelaySeconds = 5;
@@ -52,7 +57,9 @@ class RetaggingScheduler with StreamManagementMixin {
     required TaggingService taggingService,
     required Future<List<Recipe>> Function() getRecipes,
     required Future<void> Function(Recipe) saveRecipe,
-  }) : _taggingService = taggingService,
+    Future<Future<bool> Function(Recipe)?> Function()? answerCheck,
+  }) : _answerCheck = answerCheck,
+       _taggingService = taggingService,
        _getRecipes = getRecipes,
        _saveRecipe = saveRecipe;
 
@@ -110,7 +117,11 @@ class RetaggingScheduler with StreamManagementMixin {
       AppLogger.info('🔄 Starting automatic retagging check...');
 
       final recipes = await _getRecipes();
-      final recipesNeedingRetag = recipes.where(_needsRetagging).toList();
+      final answersDiffer = await _answerCheck?.call();
+      final recipesNeedingRetag = [
+        for (final recipe in recipes)
+          if (await _needsRetagging(recipe, answersDiffer)) recipe,
+      ];
 
       if (recipesNeedingRetag.isEmpty) {
         AppLogger.info('✅ No recipes need retagging');
@@ -165,21 +176,28 @@ class RetaggingScheduler with StreamManagementMixin {
   }
 
   /// Checks if a recipe needs retagging.
-  bool _needsRetagging(Recipe recipe) {
+  Future<bool> _needsRetagging(
+    Recipe recipe,
+    Future<bool> Function(Recipe)? answersDiffer,
+  ) async {
     final tagResult = recipe.core.tagResult;
 
     // No tags at all
     if (tagResult == null) return true;
+
+    // Skip recipes that have failed too many times consecutively
+    final failures = _failureCounts[recipe.id] ?? 0;
+    if (failures >= _maxFailuresBeforeSkip) return false;
+
+    // Before the check below: an answer is just what a recipe nothing was
+    // found in may have been waiting for.
+    if (await _answersDiffer(recipe, answersDiffer)) return true;
 
     // Skip a recipe the current tagger found nothing in — retagging gives
     // the same result until new ingredients are added to the database. One
     // an older tagger found nothing in is read again: the new one may know
     // more (BUT-2483).
     if (tagResult.isAllUnknownToCurrentTagger) return false;
-
-    // Skip recipes that have failed too many times consecutively
-    final failures = _failureCounts[recipe.id] ?? 0;
-    if (failures >= _maxFailuresBeforeSkip) return false;
 
     // Explicitly marked as failed
     if (tagResult.hasFailed) return true;
@@ -189,6 +207,21 @@ class RetaggingScheduler with StreamManagementMixin {
 
     // Use the TagResult's own needsRetagging check
     return tagResult.needsRetagging;
+  }
+
+  /// A comparison that fails leaves the recipe to the other checks, so that
+  /// one recipe never stops the run.
+  Future<bool> _answersDiffer(
+    Recipe recipe,
+    Future<bool> Function(Recipe)? check,
+  ) async {
+    if (check == null) return false;
+    try {
+      return await check(recipe);
+    } catch (e) {
+      AppLogger.warning('⚠️ Household answers not compared: $e');
+      return false;
+    }
   }
 
   /// Retags a single recipe.

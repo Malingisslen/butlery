@@ -9396,7 +9396,7 @@
     {
       "id": "flow-eng-1",
       "label": "Automatisk omtaggning",
-      "description": "Tre separata vägar in i samma tagging-motor: en periodisk klient-scheduler, en manuell 'uppdatera alla'-knapp, och en Firestore-kaskad som märker recept som förlegade när global ingrediensdata ändras. BUT-1781 (2026-08-01): kaskadgrenen var i praktiken död — båda triggarna frågade en top-level recipes-collection som inte finns (recept ligger bara under users/{uid}/recipes), vilket ger noll träffar utan felmeddelande. Den läser nu collectionGroup('recipes') med deklarerade COLLECTION_GROUP-index, och markörhanteringen är hopslagen i en lista på båda sidor.",
+      "description": "Fyra vägar in i samma tagging-motor: en periodisk klient-scheduler, en manuell 'uppdatera alla'-knapp, en Firestore-kaskad som märker recept som förlegade när global ingrediensdata ändras, och HouseholdMeaningService som märker om egna recept när hushållets svar på vad en okänd vara är ändras (BUT-2483; ingen vy sparar svar än). BUT-1781 (2026-08-01): kaskadgrenen var i praktiken död — båda triggarna frågade en top-level recipes-collection som inte finns (recept ligger bara under users/{uid}/recipes), vilket ger noll träffar utan felmeddelande. Den läser nu collectionGroup('recipes') med deklarerade COLLECTION_GROUP-index, och markörhanteringen är hopslagen i en lista på båda sidor.",
       "features": [
         "ENG-04",
         "ENG-05",
@@ -9413,7 +9413,7 @@
         {
           "from": "svc-retag-scheduler",
           "to": "svc-unified-recipe",
-          "payload": "skannar cachad receptlista efter tagResult.needsRetagging / hasFailed / isLookupTimeout",
+          "payload": "skannar cachad receptlista efter tagResult.needsRetagging / hasFailed / isLookupTimeout, och efter recept vars tagResult.household inte stämmer med hushållets svar",
           "transport": "method call",
           "verified": true
         },

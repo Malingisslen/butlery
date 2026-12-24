@@ -76,6 +76,7 @@ void main() {
       'nutritionAmountChoices': {
         'salt': {'a': 1, 'u': 'tsk'},
       },
+      'ingredientMeanings': {'zhoug': 'koriander'},
     });
 
     final householdRepo = FirebaseHouseholdRepository(
@@ -167,6 +168,11 @@ void main() {
   test('exports the household nutrition food choices', () async {
     final out = await manager.exportFamily(_malin);
     expect(out['nutrition_food_choices'], {'koriander': 123});
+  });
+
+  test('exports what the household says its ingredients are', () async {
+    final out = await manager.exportFamily(_malin);
+    expect(out['ingredient_meanings'], {'zhoug': 'koriander'});
   });
 
   test('exports the household nutrition amounts', () async {

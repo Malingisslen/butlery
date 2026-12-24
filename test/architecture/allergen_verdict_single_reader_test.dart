@@ -23,6 +23,7 @@ const _allowed = {
   'lib/services/tagging/allergen_verdict.dart',
   // The model and its serialization.
   'lib/models/tagging/tag_result.dart',
+  'lib/models/tagging/household_tag_result.dart',
   'lib/models/tagging/tag_overrides.dart',
   // The service that writes overrides, and its wrapper; their effective
   // statuses come from the verdict.
@@ -39,6 +40,7 @@ const _allowed = {
   // The tagger, which produces the status.
   'lib/services/tagging/tag_generator.dart',
   'lib/services/tagging/tagging_service.dart',
+  'lib/services/tagging/household_statuses.dart',
   'lib/services/tagging/phases/tag_phase1_base.dart',
   'lib/services/tagging/phases/tag_phase3_complex.dart',
   'lib/services/tagging/title_keyword_rules.dart',

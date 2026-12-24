@@ -198,10 +198,12 @@ class RuleCondition {
 
   bool _evaluateDietary(Recipe recipe) {
     final dietaryKey = stringValue.toLowerCase().trim();
-    // The shared verdict, so a rule sees the same diet the recipe page shows.
+    // The tag a rule sets is stored and follows the recipe to other people, and
+    // stays when the household changes its answers.
     final holds = AllergenVerdict.forDietary(
       recipe,
       dietaryKey,
+      forOutsiders: true,
     ).effective.isFree;
 
     switch (operator) {

@@ -138,6 +138,22 @@ const cases: UnitCase[] = [
     },
   },
   {
+    name: "index row: the household's own reading stays out, the ordinary tags stay",
+    fn: () => {
+      const tagResult = {
+        coverage: 0.5,
+        allergenStatus: { "mjölk": "unknown" },
+        household: { answers: { zhoug: "koriander#0" }, allergenStatus: { "mjölk": "free" } },
+      };
+      for (const doc of [recipe({ tagResult }), { title: "Platt", tagResult }]) {
+        const core = (share.indexRowOf(doc) as { core: Record<string, unknown> }).core;
+        assertEqual(json(core.tagResult),
+          json({ coverage: 0.5, allergenStatus: { "mjölk": "unknown" } }), "tagResult");
+      }
+      assertEqual("household" in tagResult, true, "the recipe itself is untouched");
+    },
+  },
+  {
     name: "cap: the most recently updated first, ties on id, truncated past the cap",
     fn: () => {
       const candidates = Array.from({ length: share.INDEX_RECIPE_CAP + 2 }, (_, i) => ({
