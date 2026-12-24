@@ -3094,7 +3094,7 @@
         {
           "from": "vm-smart-import",
           "to": "svc-import-manager",
-          "payload": "url → vattenfall med hastighetsgräns och parse-telemetri. Robotkontrollsida (ImportErrorCode.botCheck, bot_challenge_page.dart) och uteblivet nät (HtmlFetch.lostConnection) ger egna felkoder; botCheck leder till klistra-in-text",
+          "payload": "url → vattenfall med hastighetsgräns och parse-telemetri. Robotkontrollsida (ImportErrorCode.botCheck, bot_challenge_page.dart) och uteblivet nät (HtmlFetch.lostConnection) ger egna felkoder; botCheck leder till klistra-in-text. BUT-2484: en länk till en vanlig webbsida väntar högst 45 s (övrigt 150 s); Avbryt (ImportCancel, import_cancel.dart) avbryter HTTP-anropet, stänger den dolda webbläsaren och startar inga nya hämtningar eller AI-anrop (ett redan skickat AI-anrop kan inte tas tillbaka). Den dolda webbläsaren (WebScraper, när vanlig hämtning inte räcker) laddar sidan en gång, och både HTML-tolkningen och textreserven läser den laddningen",
           "transport": "method call",
           "verified": true
         },
@@ -4669,6 +4669,13 @@
           "to": "ds-users",
           "payload": "skriver users/{uid}/onboarding/progress för återupptagning",
           "transport": "Firestore write",
+          "verified": true
+        },
+        {
+          "from": "v-onboarding",
+          "to": "vm-smart-import",
+          "payload": "länk i importfältet → startImport(); innan formuläret öppnas frågar appen om receptet redan finns (ImportResultHandler.checkForDuplicates, stayHere: guiden ligger kvar)",
+          "transport": "method call",
           "verified": true
         },
         {
