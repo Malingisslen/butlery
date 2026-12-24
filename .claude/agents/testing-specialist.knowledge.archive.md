@@ -40387,3 +40387,11 @@ now verifies the call.
 
 ## 2026-12-24 — trigger: BUT-2660 slice 11 gate
 The retry test on recipe_suggestion_sheet.dart reddened: `setState(() => _loaded = _load())` throws "setState() callback argument returned a Future" (assert, so release is unaffected). recipe_suggestion_view.dart has the same shape, predating the slice. No test had tapped the retry.
+
+### 2026-12-24 — BUT-2484 part 0, URL import baseline (trigger: corpus measurement)
+Harness `test/corpus/url_import_baseline_test.dart`, 48 Swedish saved pages: 25 fully right on rows,
+9 right on every structured ingredient. Found: ASCII fractions and ranges give `amount == null` in
+`RecipeIngredient.fromParsed`; JSON-LD that is worse than the visible page is preferred (glued words,
+truncated steps, HTML tags in steps); one page's title is NFD. Wiring: `RecipeParserService(cache: Fake
+LocalRecipeCache, siteConfigRepository: SiteConfigRepository(firestore: FakeFirebaseFirestore()))`,
+`TestWidgetsFlutterBinding` so the CRF asset loads; assert `strategy.hasCrf` or the run measures regex.
