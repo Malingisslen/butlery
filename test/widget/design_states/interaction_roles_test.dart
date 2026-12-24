@@ -18,7 +18,8 @@
 /// - visible: the state paints differently from the state it is told apart
 ///   from (DEFAULT, or EXPANDED for COLLAPSED), and among the changed pixels
 ///   is a colour of the generated palette (lib/theme/app_colors.dart,
-///   app_colors_dark.dart). DEFAULT itself must paint a palette colour;
+///   app_colors_dark.dart). DEFAULT itself must paint a palette colour, or in
+///   dark the translucent control edge as it lands on the page;
 /// - contrast: a disabled label reads at least 3:1 against what it stands on
 ///   (tokens.json contrastPolicy.floors.disabled);
 /// - reached: the state could be reached by that input at all;
@@ -86,6 +87,20 @@ final Set<int> _palette = () {
   }
   return out;
 }();
+
+/// The dark control edge is translucent, so it never lands as a palette value.
+bool _paintsDarkEdge(_Shot s, Rect r, int page) {
+  final edge = Color.alphaBlend(AppColorsDark.outline, Color(page)).toARGB32();
+  return _pixels(s, r).any((p) {
+    final colour = s.at(p.$1, p.$2);
+    return colour != page &&
+        [16, 8, 0].every(
+          (shift) =>
+              (((colour >> shift) & 0xFF) - ((edge >> shift) & 0xFF)).abs() <=
+              1,
+        );
+  });
+}
 
 // ─── pixels ─────────────────────────────────────────────────────────────
 
@@ -611,7 +626,11 @@ Future<Set<String>> _run(
       r.right * 3,
       r.bottom * 3,
     );
-    if (_paintedPalette(dense, scaled, page).isEmpty) failed.add('visible');
+    if (_paintedPalette(dense, scaled, page).isEmpty &&
+        !(theme.brightness == Brightness.dark &&
+            _paintsDarkEdge(dense, scaled, page))) {
+      failed.add('visible');
+    }
   } else if (_changedCount(before, after, region()) == 0 ||
       _changedPalette(before, after, region()).isEmpty) {
     failed.add('visible');

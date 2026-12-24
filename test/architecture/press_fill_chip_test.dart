@@ -86,8 +86,8 @@ String? expectedSurface(String chipCall) {
       'ink',
     );
     final whenUnselected = conditional != null
-        ? _surfaceOf(conditional.group(3), 'base')
-        : _surfaceOf(background, 'base');
+        ? _surfaceOf(conditional.group(3), 'raised')
+        : _surfaceOf(background, 'raised');
     if (whenSelected == null || whenUnselected == null) return null;
     return pick(_squash(selected), whenSelected, whenUnselected);
   }
@@ -97,7 +97,7 @@ String? expectedSurface(String chipCall) {
     if (a == null || b == null) return null;
     return pick(conditional.group(1)!, a, b);
   }
-  final only = _surfaceOf(background, 'base');
+  final only = _surfaceOf(background, 'raised');
   return only == null ? null : s(only);
 }
 
@@ -168,18 +168,22 @@ void main() {
 
   test('a chip with no colours of its own rests where the guard assumes', () {
     // The scan reads a missing selectedColor as ink and a missing
-    // backgroundColor as base; the app's chip theme must agree.
+    // backgroundColor as raised (chips are green-tinted, utseende.md U-05); the
+    // app's chip theme must agree.
     for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
       expect(theme.chipTheme.selectedColor, theme.colorScheme.primary);
-      expect(theme.chipTheme.backgroundColor, theme.colorScheme.surface);
+      expect(
+        theme.chipTheme.backgroundColor,
+        theme.colorScheme.surfaceContainerHighest,
+      );
     }
   });
 
   group('the scan', () {
     test('passes a chip wrapped with the surface its colours give', () {
       for (final shape in [
-        'PressFill(surface: PressSurface.base, child: ActionChip(label: a))',
-        ('PressFill(surface: on ? PressSurface.ink : PressSurface.base, '
+        'PressFill(surface: PressSurface.raised, child: ActionChip(label: a))',
+        ('PressFill(surface: on ? PressSurface.ink : PressSurface.raised, '
             'child: FilterChip(selected: on, label: a))'),
         ('PressFill(surface: on ? PressSurface.raised : PressSurface.base, '
             'child: FilterChip(selected: on, '
@@ -206,14 +210,14 @@ void main() {
 
     test('reports a flipped, a constant and a mismatched surface', () {
       for (final shape in [
-        ('PressFill(surface: on ? PressSurface.base : PressSurface.ink, '
+        ('PressFill(surface: on ? PressSurface.raised : PressSurface.ink, '
             'child: FilterChip(selected: on, label: a))'),
         ('PressFill(surface: PressSurface.base, '
             'child: FilterChip(selected: on, label: a))'),
-        ('PressFill(surface: on ? PressSurface.ink : PressSurface.base, '
+        ('PressFill(surface: on ? PressSurface.ink : PressSurface.raised, '
             'child: FilterChip(selected: on, '
             'selectedColor: cs.surfaceContainerHighest))'),
-        ('PressFill(surface: other ? PressSurface.ink : PressSurface.base, '
+        ('PressFill(surface: other ? PressSurface.ink : PressSurface.raised, '
             'child: FilterChip(selected: on, label: a))'),
       ]) {
         expect(chipFindings('x', shape), hasLength(1), reason: shape);

@@ -1,7 +1,7 @@
 // lib/widgets/common/buttons/choice_option.dart
 //
 // A pill for picking one value out of a few (
-// the meal types). Outlined at rest, ink with paper text when chosen, 48 dp
+// the meal types). Green-tinted and outlined at rest, ink with paper text when chosen, 48 dp
 // high. A group is a [ChoiceOptionWrap], so no view lays pills out itself.
 library;
 
@@ -39,10 +39,10 @@ class ChoiceOption extends StatelessWidget {
       onTap: onSelected,
       excludeSemantics: true,
       child: Material(
-        color: selected ? cs.primary : Colors.transparent,
+        color: selected ? cs.primary : cs.surfaceContainerHighest,
         shape: shape,
         child: PressFill(
-          surface: selected ? PressSurface.ink : PressSurface.base,
+          surface: selected ? PressSurface.ink : PressSurface.raised,
           child: InkWell(
             onTap: onSelected,
             customBorder: shape,

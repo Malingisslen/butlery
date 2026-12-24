@@ -113,7 +113,7 @@ class _SwipeHintBannerState extends State<SwipeHintBanner> {
 
     return Container(
       margin: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.space8,
+        horizontal: AppDimensions.space16,
         vertical: AppDimensions.space4,
       ),
       padding: const EdgeInsetsDirectional.fromSTEB(
