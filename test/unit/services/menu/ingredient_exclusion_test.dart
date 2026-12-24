@@ -7,6 +7,7 @@ import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
 import 'package:butlery/services/menu_service.dart';
 
 import '../../../infrastructure/factories/recipe_factory.dart';
+import '../../../test_support/week_wish_fixtures.dart';
 
 Recipe _with(String id, List<String> ingredients) => RecipeFactory.build(
   id: id,
@@ -101,6 +102,27 @@ void main() {
       expect(excludes('korv', ['1 falukorv']), isTrue);
     });
 
+    // BUT-2674: these found nothing in a dish made of them.
+    test('a food that ends in a vowel is found in its definite form', () {
+      for (final (word, row) in const [
+        ('peston', '1 burk pesto'),
+        ('tofun', '200 g tofu'),
+        ('keson', '250 g keso'),
+        ('aiolin', '1 dl aioli'),
+        ('mison', '1 msk miso'),
+        ('grädden', '2 dl grädde'),
+        ('grädden', '2 dl vispgrädde'),
+      ]) {
+        expect(excludes(word, [row]), isTrue, reason: '$word in $row');
+        expect(excludes(word, ['1 paprika']), isFalse, reason: word);
+      }
+    });
+
+    test('a name that ends in "n" is not another food cut short', () {
+      expect(excludes('hallon', ['200 g halloumi']), isFalse);
+      expect(excludes('hallon', ['2 dl hallon']), isTrue);
+    });
+
     test('a word that is no food keeps its ending', () {
       expect(excludes('maten', ['1 msk matolja']), isFalse);
     });
@@ -108,6 +130,21 @@ void main() {
     test('does not match a word that merely contains it', () {
       expect(excludes('ost', ['2 dl bostongurka']), isFalse);
     });
+  });
+
+  test('holds reads the title and the tags too', () {
+    final titled = RecipeFactory.build(
+      id: 't',
+      title: 'Laxpasta',
+      ingredients: ['400 g pasta'],
+    );
+    expect(IngredientExclusion.recipeContainsWord(titled, 'laxen'), isFalse);
+    expect(IngredientExclusion.holds(titled, 'laxen'), isTrue);
+    expect(IngredientExclusion.holds(titled, 'korven'), isFalse);
+    expect(
+      IngredientExclusion.holds(wishRecipe('w', tags: {'taco'}), 'taco'),
+      isTrue,
+    );
   });
 
   group('through MenuService', () {
