@@ -44,9 +44,13 @@ import {
   INVITATION_EXPIRY_MS,
   MAX_INVITED_PER_RECIPE,
   RECIPE_INVITATION,
+  countedInGroup,
+  fewerInGroup,
   invitationId,
   invitationRefs,
+  isBlockedTrace,
   isOpenInvitation,
+  openGroupNumber,
   seatedIds,
 } from "../recipes/recipe-invitation-store";
 import { assertAccountMatured, assertAgeCompliant } from "../shared/caller-eligibility";
@@ -187,17 +191,26 @@ async function writeInvitations(
 
     const core = buildInvitedCore(callerUid, recipe.data() as Data);
     const card = invitationCard(core);
-    const perGroup = new Map<string, number>();
+    // Per group sent to: how many its number does not hold yet.
+    const added = new Map<string, number>();
+    // Per other group: how many leave its number for one of those.
+    const moved = new Map<string, number>();
     const outcomes = candidates.map((candidate, i) => {
       const { userId, group } = candidate;
       const row = rows[i].data();
       const isOpen = isOpenInvitation(row, nowMs);
+      const countedIn = countedInGroup(row, members, nowMs);
       const outcome = ((): WriteOutcome => {
         if (seated.includes(userId)) return "already_member";
         if (declinedRecently(row, nowMs)) return "unavailable";
         // Someone waiting through a group and now picked by name is invited
         // by name instead: "already invited" would say who the group reached.
         if (isOpen && !(group === null && typeof row?.viaGroupId === "string")) {
+          return "already_invited";
+        }
+        // Sent now, with the number standing still, would tell the owner that
+        // an invitation ended early, and only a block does that unseen.
+        if (group !== null && countedIn !== null && isBlockedTrace(row, nowMs)) {
           return "already_invited";
         }
         if (!isOpen && taken >= MAX_INVITED_PER_RECIPE) return "full";
@@ -207,7 +220,10 @@ async function writeInvitations(
         if (!isOpen) taken++;
         if (group !== null) {
           const { groupId } = group.ref;
-          perGroup.set(groupId, (perGroup.get(groupId) ?? 0) + 1);
+          added.set(groupId, (added.get(groupId) ?? 0) + (countedIn === groupId ? 0 : 1));
+          if (countedIn !== null && countedIn !== groupId) {
+            moved.set(countedIn, (moved.get(countedIn) ?? 0) + 1);
+          }
         }
         tx.set(rows[i].ref, {
           type: RECIPE_INVITATION,
@@ -230,8 +246,8 @@ async function writeInvitations(
       }
       return { candidate, outcome };
     });
-    if (perGroup.size > 0) {
-      writeGroupCounts(tx, members, refs.members, callerUid, recipeId, perGroup, now);
+    if (added.size > 0) {
+      writeGroupCounts(tx, members, refs.members, callerUid, recipeId, { added, moved }, now);
     }
     return { outcomes, title: card.recipeTitle, sentAt: now };
   });
@@ -244,11 +260,12 @@ function writeGroupCounts(
   ref: FirebaseFirestore.DocumentReference,
   ownerId: string,
   recipeId: string,
-  perGroup: Map<string, number>,
+  { added, moved }: { added: Map<string, number>; moved: Map<string, number> },
   now: Timestamp,
 ): void {
-  const entry = (count: number) => ({
+  const entry = (count: number, since = now) => ({
     count,
+    since,
     sentAt: now,
     expiresAt: Timestamp.fromMillis(now.toMillis() + INVITATION_EXPIRY_MS),
   });
@@ -258,17 +275,19 @@ function writeGroupCounts(
       recipeId,
       memberIds: [],
       seats: {},
-      groupInvites: Object.fromEntries([...perGroup].map(([id, n]) => [id, entry(n)])),
+      groupInvites: Object.fromEntries([...added].map(([id, n]) => [id, entry(n)])),
     });
     return;
   }
   // A second round to the same group adds to the one still waiting.
-  const before = (members.get("groupInvites") as Record<string, Data> | undefined) ?? {};
-  for (const [groupId, count] of perGroup) {
-    const last = before[groupId];
-    const open = last?.expiresAt instanceof Timestamp && last.expiresAt.toMillis() > now.toMillis();
-    const waiting = open && typeof last.count === "number" ? last.count : 0;
-    tx.update(ref, new FieldPath("groupInvites", groupId), entry(waiting + count));
+  for (const [groupId, count] of added) {
+    const last = openGroupNumber(members, groupId, now.toMillis());
+    const waiting = (last?.count ?? 0) - (moved.get(groupId) ?? 0);
+    tx.update(ref, new FieldPath("groupInvites", groupId), entry(waiting + count, last?.since));
+  }
+  for (const [groupId, people] of moved) {
+    const update = added.has(groupId) ? null : fewerInGroup(members, groupId, people);
+    if (update) tx.update(ref, ...update);
   }
 }
 

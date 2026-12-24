@@ -96,7 +96,7 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('sv'),
-        home: const SmartImportView(initialUrl: link),
+        home: const SmartImportView(initialText: link),
         onGenerateRoute: (settings) {
           pushed.add(settings);
           return MaterialPageRoute<void>(
@@ -154,7 +154,7 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('sv'),
-        home: const SmartImportView(initialUrl: link),
+        home: const SmartImportView(initialText: link),
         onGenerateRoute: (settings) {
           pushed.add(settings);
           return MaterialPageRoute<void>(
@@ -194,7 +194,7 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('sv'),
-        home: const SmartImportView(initialUrl: link),
+        home: const SmartImportView(initialText: link),
         onGenerateRoute: (settings) {
           pushed.add(settings);
           return MaterialPageRoute<void>(
@@ -234,7 +234,7 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('sv'),
-        home: const SmartImportView(initialUrl: link),
+        home: const SmartImportView(initialText: link),
         onGenerateRoute: (settings) {
           pushed.add(settings);
           return MaterialPageRoute<void>(
@@ -298,7 +298,7 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           locale: const Locale('sv'),
-          home: const SmartImportView(initialUrl: video),
+          home: const SmartImportView(initialText: video),
           onGenerateRoute: (settings) {
             pushed.add(settings);
             return MaterialPageRoute<void>(

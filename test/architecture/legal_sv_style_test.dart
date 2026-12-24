@@ -72,6 +72,16 @@ void main() {
     expect(en, contains('thrown away automatically after 30 days'));
   });
 
+  test('the privacy policy names the links waiting to be fetched', () {
+    final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();
+    final en = File('assets/legal/privacy_policy_en.md').readAsStringSync();
+
+    expect(sv, contains('**Länkar som väntar på att hämtas:**'));
+    expect(sv, contains('hämtar appen länken av sig själv'));
+    expect(en, contains('**Links waiting to be fetched:**'));
+    expect(en, contains('the app fetches the link by itself'));
+  });
+
   test('the policy and the terms say how a YouTube video is read', () {
     String read(String name) =>
         File('assets/legal/$name.md').readAsStringSync();

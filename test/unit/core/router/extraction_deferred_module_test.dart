@@ -30,17 +30,32 @@ void main() {
     const url = 'https://www.ica.se/recept/x/';
 
     final started = build(const SmartImportRouteArgs(url));
-    expect(started.initialUrl, url);
+    expect(started.initialText, url);
     expect(started.autoStart, isTrue);
 
     final prefilled = build(const SmartImportRouteArgs(url, autoStart: false));
     expect(prefilled.autoStart, isFalse);
   });
 
+  test('what a shared text and a photo carry reaches the view', () {
+    final view = build(
+      const SmartImportRouteArgs(
+        '2 dl mjölk',
+        sourceUrl: 'https://youtu.be/dQw4w9WgXcQ',
+        ocrConfidence: 0.7,
+        continuesImport: true,
+      ),
+    );
+
+    expect(view.sourceUrl, 'https://youtu.be/dQw4w9WgXcQ');
+    expect(view.ocrConfidence, 0.7);
+    expect(view.continuesImport, isTrue);
+  });
+
   test('a plain String only prefills', () {
     final view = build('https://www.ica.se/recept/x/');
 
-    expect(view.initialUrl, 'https://www.ica.se/recept/x/');
+    expect(view.initialText, 'https://www.ica.se/recept/x/');
     expect(view.autoStart, isFalse);
   });
 

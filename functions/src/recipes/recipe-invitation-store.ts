@@ -15,6 +15,8 @@ import {
   CollectionReference,
   DocumentReference,
   DocumentSnapshot,
+  FieldPath,
+  FieldValue,
   Firestore,
   Timestamp,
 } from "firebase-admin/firestore";
@@ -130,6 +132,78 @@ export function hasOpenGroupInvite(members: DocumentSnapshot, nowMs: number): bo
     const expiresAt = (v as Data | null)?.expiresAt;
     return expiresAt instanceof Timestamp && expiresAt.toMillis() > nowMs;
   });
+}
+
+/** What the owner is shown of one group: how many, never who. */
+export interface GroupNumber {
+  count: number;
+  /** When the number started from zero. */
+  since: Timestamp;
+}
+
+/** The number of [groupId] while its invitation is open, otherwise null. */
+export function openGroupNumber(
+  members: DocumentSnapshot,
+  groupId: string,
+  nowMs: number,
+): GroupNumber | null {
+  const entry = (members.data()?.groupInvites as Record<string, Data> | undefined)?.[groupId];
+  const { count, since, expiresAt } = entry ?? {};
+  if (typeof count !== "number" || !(since instanceof Timestamp)) return null;
+  return expiresAt instanceof Timestamp && expiresAt.toMillis() > nowMs ? { count, since } : null;
+}
+
+/**
+ * The group whose number already holds the person [row] was sent to, or null.
+ * A no keeps them in it: a number that dropped would tell the owner.
+ */
+export function countedInGroup(
+  row: Data | undefined,
+  members: DocumentSnapshot,
+  nowMs: number,
+): string | null {
+  if (row?.type !== RECIPE_INVITATION || row.status === "accepted") return null;
+  const { viaGroupId, sentAt } = row;
+  if (typeof viaGroupId !== "string" || !(sentAt instanceof Timestamp)) return null;
+  const number = openGroupNumber(members, viaGroupId, nowMs);
+  return number !== null && sentAt.toMillis() >= number.since.toMillis() ? viaGroupId : null;
+}
+
+/**
+ * The update that takes [people] off the number of [groupId]. The entry goes
+ * when nobody is left in it.
+ */
+export function fewerInGroup(
+  members: DocumentSnapshot,
+  groupId: string,
+  people = 1,
+): [FieldPath, unknown] | null {
+  const count = (members.data()?.groupInvites as Record<string, Data> | undefined)?.[groupId]?.count;
+  if (typeof count !== "number") return null;
+  return count > people
+    ? [new FieldPath("groupInvites", groupId, "count"), count - people]
+    : [new FieldPath("groupInvites", groupId), FieldValue.delete()];
+}
+
+/**
+ * What a block leaves of a group's waiting invitation: enough to know that the
+ * number already holds the person. It has neither `toUserId` nor `fromUserId`,
+ * so neither of the two can read it.
+ */
+export function blockedTrace(row: Data): Data {
+  const { type, recipeOwnerId, recipeId, viaGroupId, sentAt, expiresAt } = row;
+  return { type, recipeOwnerId, recipeId, viaGroupId, sentAt, expiresAt, status: "expired" };
+}
+
+/** Whether [row] is a [blockedTrace] of an invitation that would still be open. */
+export function isBlockedTrace(row: Data | undefined, nowMs: number): boolean {
+  return (
+    row?.type === RECIPE_INVITATION &&
+    row.status === "expired" &&
+    row.toUserId === undefined &&
+    row.expiresAt instanceof Timestamp &&
+    row.expiresAt.toMillis() > nowMs
+  );
 }
 
 /** Whether a `social_requests` row can still be answered. */

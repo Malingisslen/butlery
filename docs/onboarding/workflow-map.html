@@ -181,7 +181,7 @@
     },
     {
       "id": "v-smart-import",
-      "label": "Smart Import",
+      "label": "Importrutan (länk eller recepttext)",
       "context": "view",
       "path": "lib/views/smart_import_view.dart"
     },
@@ -286,6 +286,12 @@
       "label": "SmartImportViewModel",
       "context": "viewmodel",
       "path": "lib/viewmodels/smart_import_viewmodel.dart"
+    },
+    {
+      "id": "vm-waiting-list",
+      "label": "Väntar-listan i importrutan",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/import/waiting_list.dart"
     },
     {
       "id": "vm-recipe-form",
@@ -979,7 +985,7 @@
     },
     {
       "id": "ds-local-prefs",
-      "label": "Lokal enhetslagring (sökhistorik)",
+      "label": "Lokal enhetslagring (sökhistorik, väntande länkar)",
       "context": "datastore",
       "path": "SharedPreferences"
     },
@@ -1158,12 +1164,6 @@
       "path": "lib/services/import/text_import_strategy.dart"
     },
     {
-      "id": "v-fran-sociala-medier",
-      "label": "Från sociala medier / klistra in text",
-      "context": "view",
-      "path": "lib/views/fran_sociala_medier_view.dart"
-    },
-    {
       "id": "vm-text-import",
       "label": "Textimport-vymodell",
       "context": "viewmodel",
@@ -1192,6 +1192,12 @@
       "label": "iOS-delningsfönster (App Group-inkorg)",
       "context": "external",
       "path": "ios/ShareExtension/ShareViewController.swift"
+    },
+    {
+      "id": "svc-waiting-links",
+      "label": "Väntande länkar (på enheten)",
+      "context": "service",
+      "path": "lib/services/import/waiting_links_store.dart"
     },
     {
       "id": "svc-incoming-share",
@@ -3160,6 +3166,41 @@
           "payload": "Recipe-dokument",
           "transport": "Firestore write",
           "verified": true
+        },
+        {
+          "from": "vm-smart-import",
+          "to": "svc-waiting-links",
+          "payload": "Utan nät hämtas länken inte utan sparas i ”Väntar” (ImportSavedForLater), högst 50 per konto; en länk vars hämtning föll på nätfel sparas också",
+          "transport": "method-call",
+          "verified": true
+        },
+        {
+          "from": "svc-waiting-links",
+          "to": "ds-local-prefs",
+          "payload": "Länk + tidpunkt, bara på enheten, nycklad på kontot",
+          "transport": "method-call",
+          "verified": true
+        },
+        {
+          "from": "v-smart-import",
+          "to": "vm-waiting-list",
+          "payload": "När rutan öppnas eller nätet kommer tillbaka: äldsta länken som inte redan prövats (en gång per länk medan rutan är öppen), eller den användaren trycker på",
+          "transport": "method-call",
+          "verified": true
+        },
+        {
+          "from": "vm-waiting-list",
+          "to": "svc-waiting-links",
+          "payload": "load() läser listan; remove() när användaren tar bort en länk",
+          "transport": "method-call",
+          "verified": true
+        },
+        {
+          "from": "vm-smart-import",
+          "to": "svc-waiting-links",
+          "payload": "En länk lämnar listan bara när ett recept kom ur den",
+          "transport": "method-call",
+          "verified": true
         }
       ],
       "area": "import",
@@ -3863,6 +3904,13 @@
           "verified": true
         },
         {
+          "from": "cf-send-recipe-invitations",
+          "to": "ds-social",
+          "payload": "recipeInviteMembers/{ägare}_{recept}: groupInvites[gruppId].count räknar varje person en gång. Den som redan ryms i gruppens tal läggs inte till igen; en person som flyttas från en annan gruppens tal dras av där. Talet är det enda ägaren ser av en gruppinbjudan",
+          "transport": "Firestore transaction (Admin SDK)",
+          "verified": true
+        },
+        {
           "from": "vm-recipe-share",
           "to": "svc-recipe-copy-sender",
           "payload": "AV bakom grinden: \"Dela en kopia\" → UniversalShareDialogViewModel.shareRecipe → send(recipeId, friendIds, groupIds, message). Grova ord och andras recept stoppas här. Gruppsidans delning av ett recept går samma väg. Är grinden av delas som i väg A",
@@ -4033,7 +4081,7 @@
         {
           "from": "cf-end-recipe-invitation",
           "to": "ds-social",
-          "payload": "väntande inbjudan tas bort; den som tackat ja får en egen kopia och en notis",
+          "payload": "väntande inbjudan tas bort; den som tackat ja får en egen kopia och en notis. Tas en gruppinbjudan tillbaka tas också gruppens tal i recipeInviteMembers bort",
           "transport": "Firestore write (Admin SDK)",
           "verified": true
         }
@@ -4415,6 +4463,13 @@
           "payload": "artikel 12.4-beskedet skrivs till enheten av PendingDeletionViewModel.deleteNow efter raderingen, när utloggningen redan bytt till inloggningsskärmen. PendingNoticeGate läser vid första bildrutan och vid varje skrivning (writes): skrivet i denna process visas utfällt (retention_notice_shown), från en tidigare körning hopfällt (Malin 2026-09-12, alternativ b; retention_notice_recovered). Rensas när beskedet stängts, när någon annan loggar in på enheten, eller när hållet löpt ut.",
           "transport": "method call (.write/.clear)",
           "verified": true
+        },
+        {
+          "from": "svc-account-deletion",
+          "to": "svc-waiting-links",
+          "payload": "Radera nu: listan ”Väntar” rensas så fort servern raderat, före utloggningen (WaitingLinksStore.clearAll); AuthService.deleteAccount gör detsamma",
+          "transport": "method call",
+          "verified": true
         }
       ],
       "area": "konto & säkerhet",
@@ -4569,6 +4624,13 @@
           "to": "ds-auth",
           "payload": "loggar ut",
           "transport": "Auth SDK",
+          "verified": true
+        },
+        {
+          "from": "svc-auth",
+          "to": "svc-waiting-links",
+          "payload": "Uttrycklig utloggning rensar listan ”Väntar” (LocalUserDataRegistry.clearDrafts); en automatisk utloggning behåller den för ägaren",
+          "transport": "method call",
           "verified": true
         },
         {
@@ -5423,8 +5485,8 @@
         },
         {
           "from": "v-photo-import",
-          "to": "v-fran-sociala-medier",
-          "payload": "“Fortsätt” utan ett enda tolkat recept → rå OCR-text + konfidens till textimporten, där användaren kan rätta texten",
+          "to": "v-smart-import",
+          "payload": "“Fortsätt” utan ett enda tolkat recept → rå OCR-text + konfidens till importrutan (Routes.smartImport, continuesImport), där användaren kan rätta texten; rutan tolkar den som recepttext även om den innehåller länkar",
           "transport": "navigation",
           "verified": true
         },
@@ -5524,16 +5586,9 @@
       ],
       "steps": [
         {
-          "from": "v-fran-sociala-medier",
-          "to": "v-smart-import",
-          "payload": "En länk utan recepttext runt sig (routeForSharedText i shared_import_route.dart) lämnas över till Smart import i stället för att tolkas här",
-          "transport": "navigation",
-          "verified": true
-        },
-        {
-          "from": "v-fran-sociala-medier",
+          "from": "v-smart-import",
           "to": "vm-text-import",
-          "payload": "Inklistrad text (+ eventuell källa-URL)",
+          "payload": "Recepttext (+ eventuell källa-URL). En länk med högst en kort text runt (importLinkIn) går i stället till SmartImportViewModel (flow1); text från ett foto går alltid hit",
           "transport": "method-call",
           "verified": true
         },
@@ -5588,20 +5643,20 @@
         },
         {
           "from": "vm-text-import",
-          "to": "v-fran-sociala-medier",
+          "to": "v-smart-import",
           "payload": "Ett recept eller flerreceptsväljare",
           "transport": "notify",
           "verified": true
         },
         {
-          "from": "v-fran-sociala-medier",
+          "from": "v-smart-import",
           "to": "v-recipe-form",
           "payload": "Exakt ett tolkat recept → formuläret via handOffRecipeToForm, med tillbehörs-/variantnamnen (relatedRecipeNames) från TextImportViewModel",
           "transport": "navigation",
           "verified": true
         },
         {
-          "from": "v-fran-sociala-medier",
+          "from": "v-smart-import",
           "to": "svc-import-manager",
           "payload": "Spara valda: saveSelectedRecipes → saveImportedRecipe; mängderna skrivs som vanliga bråk först (ImportFractions.recipe)",
           "transport": "method-call",
@@ -5620,7 +5675,7 @@
     {
       "id": "flow-imp-3",
       "label": "Dela-till-Butlery & social extraktion",
-      "description": "Bilddelning från OS-delningsmenyn fungerar (dedikerad native-kanal → fotoimport). Text/URL-delning (BUT-2241) läses av MainActivity ur EXTRA_TEXT och går samma native-kanal; webbens Share Target går via djuplänkshanteraren. En länk med högst två rader text runt sig öppnar SmartImport på länken; längre text med länk, och text utan länk, öppnar textimporten ifylld (med länken som källa när det finns en); på iOS sparar delningsfönstret det delade i en App Group-inkorg som appen hämtar nästa gång den öppnas; från delningsmenyn i appen startar importen utan extra tryck, medan en djuplänk (som vilken sida som helst kan bygga, även webbens Share Target) bara fyller i. Instagram/TikTok/YouTube-extraktion från '/smartImport' fungerar och är den moderna, levande vägen. Behövs AI för texten och samtycke saknas frågar SmartImport-vyn (ImportAiNotRead) och läser om länken efter ett ja (BUT-2609).",
+      "description": "Bilddelning från OS-delningsmenyn fungerar (dedikerad native-kanal → fotoimport). Text/URL-delning (BUT-2241) läses av MainActivity ur EXTRA_TEXT och går samma native-kanal; webbens Share Target går via djuplänkshanteraren. En länk med högst två rader text runt sig öppnar SmartImport på länken; längre text med länk, och text utan länk, fyller i samma importruta med hela texten (med länken som källa när det finns en); på iOS sparar delningsfönstret det delade i en App Group-inkorg som appen hämtar nästa gång den öppnas; från delningsmenyn i appen startar importen utan extra tryck, medan en djuplänk (som vilken sida som helst kan bygga, även webbens Share Target) bara fyller i. Instagram/TikTok/YouTube-extraktion från '/smartImport' fungerar och är den moderna, levande vägen. Behövs AI för texten och samtycke saknas frågar SmartImport-vyn (ImportAiNotRead) och läser om länken efter ett ja (BUT-2609).",
       "features": [
         "IMP-06",
         "IMP-07"
@@ -5677,8 +5732,8 @@
         },
         {
           "from": "svc-incoming-share-handler",
-          "to": "v-fran-sociala-medier",
-          "payload": "Text utan länk → pushNamed(franSocialaMedier, text)",
+          "to": "v-smart-import",
+          "payload": "Längre text, eller text utan länk → pushNamed(smartImport, SmartImportRouteArgs(hela texten, sourceUrl)) — startar textimporten",
           "transport": "navigation",
           "verified": true
         },
@@ -5698,8 +5753,8 @@
         },
         {
           "from": "svc-deep-link-handler",
-          "to": "v-fran-sociala-medier",
-          "payload": "text utan länk → textimporten, ifylld",
+          "to": "v-smart-import",
+          "payload": "längre text eller text utan länk → importrutan, ifylld",
           "transport": "navigation",
           "verified": true
         },

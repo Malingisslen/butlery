@@ -4710,9 +4710,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get importFromFileTitle => 'Importera recept från CSV eller Excel';
 
   @override
-  String get importFromSocialMedia => 'Från sociala medier';
-
-  @override
   String get importImporting => 'Importerar …';
 
   @override
@@ -4732,12 +4729,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get importNoRecipesMatchedFilters => 'Inga recept matchade filtren';
-
-  @override
-  String get importParsingText => 'Tolkar text …';
-
-  @override
-  String get importPasteRecipeHint => 'Klistra in recepttext här …';
 
   @override
   String get importRecipesImported => 'Recepten är importerade.';
@@ -5380,23 +5371,14 @@ class AppLocalizationsSv extends AppLocalizations {
   String get importLowQuality => 'Låg kvalitet';
 
   @override
-  String get importManually => 'Importera manuellt';
-
-  @override
   String get importOcrMayFail =>
       'Textavläsningen kan misslyckas eller ge dåliga resultat.';
-
-  @override
-  String get importPasteFromClipboard => 'Klistra in från urklipp';
 
   @override
   String get importClipboardUrlDetected => 'Receptlänk hittad i urklipp';
 
   @override
   String get importClipboardUseUrl => 'Använd';
-
-  @override
-  String get importPasteLinkOrText => 'Klistra in länk eller text här …';
 
   @override
   String get importAddManually => 'Skriv själv';
@@ -12461,9 +12443,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get errorPreservedLink => 'Länken ligger kvar i fältet.';
-
-  @override
   String get errorPreservedPhoto => 'Bilden ligger kvar.';
 
   @override
@@ -13176,20 +13155,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String statsCountedNote(int count) {
     return 'Räknat på $count recept i telefonen. Siffrorna gäller din samling som den är hämtad hit – inte en beräkning på servern.';
   }
-
-  @override
-  String get importPendingRetryPrompt =>
-      'Du har en väntande import – försök igen?';
-
-  @override
-  String get importPendingRetry => 'Försök igen';
-
-  @override
-  String get importPendingDismiss => 'Släng';
-
-  @override
-  String get importSavedForLater =>
-      'URL sparad – importeras när du är online igen';
 
   @override
   String get importOfflineMessage =>
@@ -21062,27 +21027,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get importLinkOrCaptionLabel => 'Länk eller bildtext';
-
-  @override
-  String get importPasteHelp =>
-      'Klistra in länken till inlägget, eller hela bildtexten om du redan kopierat den.';
-
-  @override
-  String get importCaptionWarningLead =>
-      'Ett inlägg har ingen receptstruktur – bara bildtexten. Jag tar bort emoji och städar mängderna, men ';
-
-  @override
-  String get importCaptionWarningEmphasis => 'du får ofta rätta något';
-
-  @override
-  String get importVideoNotRead =>
-      'Videons innehåll läses aldrig. Det som inte står i text finns inte för importen – och det ska sägas innan, inte upptäckas efter.';
-
-  @override
-  String get importFetchRecipe => 'Hämta receptet';
-
-  @override
   String get importMoreFilters => 'Fler';
 
   @override
@@ -26061,4 +26005,37 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get recipeInviteNoneNew => 'Ingen ny inbjudan skickades.';
+
+  @override
+  String get importBoxHint => 'Klistra in en länk eller text';
+
+  @override
+  String get importBoxPaste => 'Klistra in';
+
+  @override
+  String get importBoxPhoto => 'Foto';
+
+  @override
+  String get importBoxVoice => 'Tala in';
+
+  @override
+  String get importWaitingTitle => 'Väntar';
+
+  @override
+  String get importWaitingOffline => 'Hämtas när du har nät igen';
+
+  @override
+  String get importWaitingReady => 'Redo att hämtas';
+
+  @override
+  String get importWaitingSaved => 'Inget nät. Länken är sparad.';
+
+  @override
+  String importWaitingRemove(String site) {
+    return 'Ta bort länken från $site';
+  }
+
+  @override
+  String get importWaitingFull =>
+      'Listan Väntar är full. Ta bort en länk först.';
 }

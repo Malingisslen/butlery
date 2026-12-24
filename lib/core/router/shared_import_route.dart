@@ -1,21 +1,30 @@
 import 'package:butlery/core/constants/routes.dart';
 
-/// `settings.arguments` for `Routes.smartImport` (BUT-2241). A plain String
-/// argument still only prefills the field.
+/// `settings.arguments` for `Routes.smartImport`, the import box. A plain
+/// String argument only prefills the field (BUT-2241).
 class SmartImportRouteArgs {
-  const SmartImportRouteArgs(this.url, {this.autoStart = true});
+  const SmartImportRouteArgs(
+    this.text, {
+    this.autoStart = true,
+    this.sourceUrl,
+    this.ocrConfidence,
+    this.continuesImport = false,
+  });
 
-  final String url;
-  final bool autoStart;
-}
-
-/// `settings.arguments` for `Routes.fromSocialMedia` when a shared recipe text
-/// carried a link: the text is the recipe, the link is where it came from.
-class SharedTextImportArgs {
-  const SharedTextImportArgs(this.text, {required this.sourceUrl});
-
+  /// A link, or a whole recipe text.
   final String text;
-  final String sourceUrl;
+  final bool autoStart;
+
+  /// The link a shared recipe text carried, kept as the recipe's source.
+  final String? sourceUrl;
+
+  /// How sure the photo's text reading was (0.0-1.0), when [text] came from a
+  /// photo (BUT-928).
+  final double? ocrConfidence;
+
+  /// True when the photo import hands its text over: the guest's import count
+  /// already holds that import (BUT-920).
+  final bool continuesImport;
 }
 
 /// Where a shared text lands, and with what.
@@ -31,26 +40,30 @@ final _trailingPunctuation = RegExp(r'[.,;:!?)]+$');
 String? firstLinkIn(String text) =>
     _link.firstMatch(text)?.group(0)?.replaceFirst(_trailingPunctuation, '');
 
-/// A link with a blurb around it ("Kolla in det här! https://…", a caption
-/// with hashtags) starts Smart import on the link, which knows TikTok,
-/// Instagram and YouTube. When the words around the link run to several lines
-/// they are the recipe itself, so the text import opens with the link kept as
-/// the source. Text without a link opens the text import too. Null for blank
-/// text.
+/// The link [text] should be imported from: one with at most a blurb around it
+/// ("Kolla in det här! https://…", a caption with hashtags). Null when there is
+/// no link, or when the words around it run to several lines and so are the
+/// recipe themselves.
+String? importLinkIn(String text) {
+  final link = firstLinkIn(text);
+  if (link == null || _linesAround(text.trim()) >= _recipeLines) return null;
+  return link;
+}
+
+/// Shared text opens the import box: on the link alone when the words around
+/// it are a blurb, otherwise on the whole text with any link kept as the
+/// source. Null for blank text.
 SharedImportRoute? routeForSharedText(String text, {bool autoStart = true}) {
   final trimmed = text.trim();
   if (trimmed.isEmpty) return null;
-  final link = firstLinkIn(trimmed);
-  if (link == null) return (route: Routes.fromSocialMedia, arguments: trimmed);
-  if (_linesAround(trimmed) >= _recipeLines) {
-    return (
-      route: Routes.fromSocialMedia,
-      arguments: SharedTextImportArgs(trimmed, sourceUrl: link),
-    );
-  }
+  final link = importLinkIn(trimmed);
   return (
     route: Routes.smartImport,
-    arguments: SmartImportRouteArgs(link, autoStart: autoStart),
+    arguments: SmartImportRouteArgs(
+      link ?? trimmed,
+      autoStart: autoStart,
+      sourceUrl: link == null ? firstLinkIn(trimmed) : null,
+    ),
   );
 }
 

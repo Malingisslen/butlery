@@ -1,6 +1,5 @@
 /// BUT-2241: where a shared text lands. A link starts Smart import on its own,
-/// a recipe text keeps its link as the source, and any other text opens the
-/// text import, filled in.
+/// a recipe text keeps its link as the source. All of it opens the import box.
 library;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -14,7 +13,7 @@ void main() {
 
     expect(route?.route, Routes.smartImport);
     final args = route?.arguments as SmartImportRouteArgs;
-    expect(args.url, 'https://www.ica.se/recept/pannkakor-1/');
+    expect(args.text, 'https://www.ica.se/recept/pannkakor-1/');
     expect(args.autoStart, isTrue);
   });
 
@@ -25,7 +24,7 @@ void main() {
 
     expect(route?.route, Routes.smartImport);
     expect(
-      (route?.arguments as SmartImportRouteArgs).url,
+      (route?.arguments as SmartImportRouteArgs).text,
       'https://www.arla.se/recept/kladdkaka/',
     );
   });
@@ -36,25 +35,32 @@ void main() {
         'Källa: https://www.ica.se/recept/pannkakor-1/';
     final route = routeForSharedText('  $text  ');
 
-    expect(route?.route, Routes.fromSocialMedia);
-    final args = route?.arguments as SharedTextImportArgs;
+    expect(route?.route, Routes.smartImport);
+    final args = route?.arguments as SmartImportRouteArgs;
     expect(args.text, text);
     expect(args.sourceUrl, 'https://www.ica.se/recept/pannkakor-1/');
+    expect(args.autoStart, isTrue);
   });
 
   test('three lines around the link are a recipe, two are a blurb', () {
     const link = 'https://www.ica.se/recept/x/';
-    expect(
-      routeForSharedText('Pannkakor\nMjöl, mjölk\n$link')?.route,
-      Routes.smartImport,
-    );
-    expect(
-      routeForSharedText(
-        'Pannkakor\nMjöl, mjölk\nVispa och stek\n$link',
-      )?.route,
-      Routes.fromSocialMedia,
-    );
+    String landsOn(String text) =>
+        (routeForSharedText(text)!.arguments as SmartImportRouteArgs).text;
+
+    expect(landsOn('Pannkakor\nMjöl, mjölk\n$link'), link);
+    const recipe = 'Pannkakor\nMjöl, mjölk\nVispa och stek\n$link';
+    expect(landsOn(recipe), recipe);
   });
+
+  test(
+    'importLinkIn takes the link from a blurb and nothing from a recipe',
+    () {
+      const link = 'https://www.ica.se/recept/x/';
+      expect(importLinkIn('Testa den här! $link'), link);
+      expect(importLinkIn('Pannkakor\n3 dl mjöl\nStek.\n$link'), isNull);
+      expect(importLinkIn('2 dl mjölk\n3 ägg'), isNull);
+    },
+  );
 
   test('a caption with hashtags is a blurb, not a recipe', () {
     final route = routeForSharedText(
@@ -73,11 +79,13 @@ void main() {
     expect(route?.route, Routes.smartImport);
   });
 
-  test('text without a link opens the text import, trimmed', () {
+  test('text without a link opens the box on it, trimmed', () {
     final route = routeForSharedText('  2 dl mjölk\n3 ägg\nVispa ihop.  ');
 
-    expect(route?.route, Routes.fromSocialMedia);
-    expect(route?.arguments, '2 dl mjölk\n3 ägg\nVispa ihop.');
+    expect(route?.route, Routes.smartImport);
+    final args = route?.arguments as SmartImportRouteArgs;
+    expect(args.text, '2 dl mjölk\n3 ägg\nVispa ihop.');
+    expect(args.sourceUrl, isNull);
   });
 
   test('punctuation closing a sentence around the link is not part of it', () {
@@ -86,7 +94,7 @@ void main() {
     );
 
     expect(
-      (route?.arguments as SmartImportRouteArgs).url,
+      (route?.arguments as SmartImportRouteArgs).text,
       'https://www.ica.se/recept/x/',
     );
   });
@@ -106,7 +114,7 @@ void main() {
     );
 
     expect(
-      (route?.arguments as SmartImportRouteArgs).url,
+      (route?.arguments as SmartImportRouteArgs).text,
       'http://www.ica.se/recept/a/',
     );
   });

@@ -9281,6 +9281,17 @@ SUPERSEDES "default taken, awaiting Malin" in the BUT-2649 entry of 2026-12-22 a
 - **Sharing again keeps an editor (BUT-2649).** Card "Ska en vän som får ändra ett recept behålla det när du delar om det?", answer "Ja, som i dag".
 - **Friends' copies stay out of the owner's export (BUT-2651).** Card "Ska vännernas kopior av dina delade recept vara med i din dataexport?", answer "Nej, bara originalet".
 
+## BUT-2660 — the group's number counts a person once (2026-12-24)
+
+Asked by the coordinator, not a new Malin decision. Her "Bara antalet" (2026-12-23) stands: the owner sees a number, never whom the group reached.
+
+- A yes takes the person off the group's number, since they are then shown by name. A no never changes it, and sending to the group again adds nobody whose invitation through it is still on file.
+- A block replaces a group's waiting invitation with a trace neither person can read. It holds no `toUserId`, names or recipe content. After an unblock, a group round skips the person until the old invitation would have expired (at most 7 days), so that "1 sent" with an unchanged number cannot tell the owner that someone had blocked them.
+- Left as it is: someone waiting through a group whom the owner also picks by name stays in the number after their yes. Removing them would show the owner whom the group reached.
+- If the blocked person erases their account, the trace stays until the owner's account is erased. It holds no uid of theirs; its document id is a hash built partly from it.
+- Deleting the recipe or taking the group back does not remove the trace.
+- When someone's expired invitation is renewed through another group, one number goes down and the other up, which the owner can see.
+
 ## SUPERSEDES "`kTagGeneratorVersion` is 2.4.10" in the BUT-2483 entry of 2026-12-22: the household says what an unknown ingredient is (BUT-2483 PR 1, 2026-12-24)
 
 Malin approved the plan (`tasks/but-2483-b-plan.md`) on 2026-12-24. No screen uses it yet.
