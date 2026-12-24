@@ -1,5 +1,7 @@
 import 'package:butlery/constants/grocery_brands.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
+import 'package:butlery/services/tagging/describing_words.dart';
+import 'package:butlery/services/tagging/foods_beside.dart';
 import 'package:butlery/utils/text/ingredient_alternatives.dart';
 
 /// Whether a registry match accounts for the food a recipe line names.
@@ -48,105 +50,14 @@ abstract final class MatchCertainty {
     'ben',
   };
 
-  /// Words that say how much, how or for what, beside those
-  /// [IngredientAlternatives.describesOnly] knows.
-  static const _describing = {
-    'akta', 'kopt', 'kopta', 'fardig', 'fardiga', 'fardigt', 'fardigkopt', //
-    'fardigkopta', 'fardiglagad', 'fardiglagade', 'hemgjord', 'hemgjorda',
-    'hemgjort', 'hemlagad', 'hemlagat', 'koncentrerad', 'koncentrerat',
-    'medelstark', 'medelstarkt', 'het', 'heta', 'hett', 'svensk', 'svenska',
-    'svenskt', 'italiensk', 'italienska', 'italienskt', 'fransk', 'franska',
-    'franskt', 'ekologisk', 'ekologiska', 'ekologiskt', 'glutenfri',
-    'glutenfria', 'glutenfritt', 'laktosfri', 'laktosfria', 'laktosfritt',
-    'mjuk', 'mjuka', 'mjukt', 'hard', 'harda', 'hart', 'tunn', 'tunna',
-    'tjock', 'tjocka', 'tjockt', 'rund', 'runda', 'runt', 'avlang', 'avlanga',
-    'fyrkantig', 'fyrkantiga', 'torr', 'torra', 'torrt', 'dagsgammal',
-    'dagsgammalt', 'delad', 'delade', 'delat', 'skuren', 'skuret', 'skurna',
-    'kantskuren', 'kantskurna', 'forkokt', 'forkokta', 'flagad', 'flagade',
-    'osockrad', 'osockrat', 'lattsockrad', 'lattsockrat', 'lag', 'lagt',
-    'hog', 'hogt', 'salthalt', 'fetthalt', 'kvalitet', 'konsistens',
-    'valfria', 'blandad', 'blandade', 'blandat', 'ragad', 'ragat', 'ragade',
-    'struken', 'strukna', 'dryg', 'drygt', 'knapp', 'knappt', 'sats',
-    'satser', 'handfull', 'burk', 'burkar', 'paket', 'pase', 'pasar',
-    'forpackning', 'sid', 'sida', 'sidan', 'se', 'recept', 'varje',
-    'vardera', 'skiva', 'skivor', 'bit', 'bitar', 'strimlor', 'klyftor',
-    'kvistar',
-    'samt',
-    'mer',
-    'fler',
-    'mix',
-    'special',
-    'extra',
-    'riktigt',
-    'kryddad',
-    'kryddat', 'mald', 'siktat', 'siktad', 'klippt', 'klippta',
-    'magert', 'mager', 'magra', 'repad', 'plockad', 'farskriven',
-    'farskrivet', 'farskrivna', 'farskpressad', 'farskpressat',
-    'farskmalen',
-    'farskmald',
-    'raskalad', 'raskalade', 'medelstor', 'medelstora', 'medelstort',
-    'stark', 'starka', 'starkt', 'ljummen', 'ljummet', 'syrlig', 'syrliga',
-    'syrligt',
-    'skallad',
-    'skallade',
-    'oskallad',
-    'cirka',
-    'ca',
-    'till',
-    'servering',
-    'dekor',
-    'dekoration',
-    'garnering', 'garnityr', 'stekning', 'pensling', 'dek', 'kan',
-    'uteslutas', 'utan', 'kant', 'kanter', 'eller', 'och', 'med', 'av', 'fran',
-    'for', 'som', 'om', 'pa', 'att', 'per', 'mot', 'efter', 'fore', 'gott',
-    'alt', 'alternativt', 'ex', 'resp', 'plus', 'ocksa', 'funkar', 'gar',
-    'passar',
-    'racker',
-    'laggs',
-    'behovs',
-    'ar',
-    'garna',
-    'eventuellt',
-    'ev',
-    'helst',
-    'en',
-    'ett',
-    'st',
-    'gr',
-    'gram',
-    'kg',
-    'dl', 'cl', 'ml', 'msk', 'tsk', 'krm', 'liter',
-    ..._describingEnglish,
-  };
-
-  /// Without "and", which is also a Swedish duck.
-  static const _describingEnglish = {
-    'teaspoon', 'teaspoons', 'tablespoon', 'tablespoons', 'cup', 'cups', //
-    'ounce', 'ounces', 'pound', 'pounds', 'lb', 'lbs', 'oz', 'inch', 'can',
-    'cans', 'clove', 'cloves', 'sprig', 'sprigs', 'bunch', 'pinch', 'slices',
-    'pieces', 'cubes', 'large', 'small', 'medium', 'thick', 'thin', 'chopped',
-    'finely', 'roughly', 'sliced', 'diced', 'minced', 'grated', 'shredded',
-    'crushed', 'crumbled', 'peeled', 'drained', 'rinsed', 'cooked', 'steamed',
-    'frozen', 'fresh', 'freshly', 'dried', 'ground', 'whole', 'low', 'fat',
-    'full', 'boneless', 'skinless', 'organic', 'unsalted', 'salted',
-    'softened', 'melted', 'firm', 'optional', 'garnish', 'serving', 'taste',
-    'leaves', 'the', 'or', 'of', 'to', 'into', 'about', 'more',
-    'divided', 'room', 'temperature', 'cold', 'warm', 'hot', 'packed',
-    'beaten', 'lightly', 'whisked', 'separated', 'boiled', 'toasted',
-    'sifted', 'cubed', 'halved', 'quartered', 'seeded', 'pitted', 'trimmed',
-    'thinly', 'coarsely', 'at', 'dusting', 'greasing', 'needed', 'as',
-  };
-
-  /// Those of the English words that are Swedish words too.
-  static const _alsoEnglish = {'and', 'for', 'plus', 'extra', 'a'};
-
   /// Whether [word], in an English description after the food, names no food.
   static bool describesInEnglish(String word) =>
-      _describingEnglish.contains(word) || _alsoEnglish.contains(word);
+      DescribingWords.english.contains(word) ||
+      DescribingWords.alsoEnglish.contains(word);
 
   static const _dishHeads = {
     'sallad', 'rora', 'soppa', 'gryta', 'gratang', 'paj', 'pudding', //
-    'stuvning', 'cocktail', 'pastej', 'tarta',
+    'stuvning', 'cocktail', 'pastej', 'tarta', 'risotto', 'lasagne',
   };
 
   /// First parts that name a kind of the same food ("fiberhavregryn").
@@ -183,22 +94,20 @@ abstract final class MatchCertainty {
     final composed = _composedGroups.contains(hit.group);
     if (_words(written).any(_composingBrands.contains)) return name;
     final bare = _withoutBrand(written);
-    if (_onlyInTheTail(bare, hit)) return name;
-    final explained =
-        [
-          hit.swedish,
-          hit.english,
-          ...hit.aliasesSv,
-          ...hit.aliasesEn,
-        ].any(
-          (n) => _covers(
-            _words(n),
-            bare,
-            hit: hit,
-            composed: composed,
-            isFood: isFood,
-          ),
-        );
+    if (_onlyInTheTail(bare, hit) ||
+        _splitDish(bare, hit) ||
+        _isRisotto(line, hit)) {
+      return name;
+    }
+    final explained = _namesOf(hit).any(
+      (n) => _covers(
+        _words(n),
+        bare,
+        hit: hit,
+        composed: composed,
+        isFood: isFood,
+      ),
+    );
     if (explained) return null;
     // "köttfärs" for beef mince. A search term is looser than a name, so only
     // the whole of it counts, and never where the maker's recipe decides.
@@ -206,6 +115,53 @@ abstract final class MatchCertainty {
     return !composed && hit.searchTerms.any((t) => _joined(t) == whole)
         ? null
         : name;
+  }
+
+  /// What says which leaf a salad is, so "isbergs sallad" is still the leaf.
+  static const _leaves = {
+    'isbergs', 'isberg', 'romaine', 'roman', 'huvud', 'krisp', 'krispig', //
+    'ruccola', 'rucola', 'spenat', 'babyspenat', 'mache', 'frise', 'frisee',
+    'blad', 'ekblad', 'ekblads', 'ekbladig', 'plock', 'spets', 'mixed',
+    'valfri', 'mixad', 'babyleaf', 'leaf', 'rosso', 'lollo', 'knaprig',
+    'knapriga', 'skoljd', 'skoljda', 'lite', 'mycket', 'hjart', 'frillice',
+  };
+
+  /// "Grekisk sallad" is a dish, unlike "färsk sallad".
+  static final _kitchen = RegExp(r'^(?!farska?$|svenska?$).+ska?$');
+
+  /// Whether [written] is a dish written in two words ("räk sallad", "räk-röra")
+  /// that the registry does not have as one name: it holds more than either
+  /// word, just as "räksallad" does.
+  static bool _splitDish(String written, IngredientData hit) {
+    final own = {
+      for (final n in _namesOf(hit)) _joined(n),
+    };
+    for (final phrase in written.split(_break)) {
+      final words = _words(phrase);
+      for (var i = 1; i < words.length; i++) {
+        final dish = _fold(words[i]);
+        final before = _fold(words[i - 1]);
+        if (!_dishHeads.any((d) => _same(dish, d)) ||
+            (describes(words[i - 1]) && !_kitchen.hasMatch(before)) ||
+            (_same(dish, 'sallad') && _leaves.contains(before))) {
+          continue;
+        }
+        final whole = '$before$dish';
+        if (!own.any((n) => _same(n, whole))) return true;
+      }
+    }
+    return false;
+  }
+
+  /// The registry has "risotto" as a name of rice. On a row that names no rice
+  /// it is the dish, with cheese and stock in it.
+  static bool _isRisotto(String line, IngredientData hit) {
+    final words = _words(line).map(_fold);
+    final own = _fold(hit.swedish.toLowerCase());
+    return words.any((w) => w.startsWith('risotto') && w != 'risottoris') &&
+        !own.contains('risotto') &&
+        own.endsWith('ris') &&
+        !words.any((w) => w.endsWith('ris') || w.endsWith('rice'));
   }
 
   /// Whether [hit] was found in what follows the comma or parenthesis while the
@@ -239,12 +195,19 @@ abstract final class MatchCertainty {
     );
   }
 
+  static List<String> _namesOf(IngredientData hit) => [
+    hit.swedish,
+    hit.english,
+    ...hit.aliasesSv,
+    ...hit.aliasesEn,
+  ];
+
   static String _joined(String text) => _words(text).map(_fold).join();
 
   /// Whether [hit] is the registry's own entry for [written].
   static bool isOwnName(String written, IngredientData hit) {
     final name = _joined(written);
-    return [hit.swedish, hit.english, ...hit.aliasesSv, ...hit.aliasesEn].any(
+    return _namesOf(hit).any(
       (n) => _same(_joined(n), name),
     );
   }
@@ -263,7 +226,11 @@ abstract final class MatchCertainty {
       if (_same(folded, head) || folded.endsWith(head)) return null;
       if (!folded.startsWith(head)) continue;
       final rest = folded.substring(head.length);
-      if (_isPart(rest) || _saysItsKind(rest, hit)) return null;
+      if (_isPart(rest) ||
+          _saysItsKind(rest, hit) ||
+          FoodsBeside.isCookedIn(rest)) {
+        return null;
+      }
       // "emmentaler|ost": the row's own names already end in it.
       if ([hit.swedish, ...hit.aliasesSv].any(
         (n) => _fold(n.toLowerCase()).endsWith(rest),
@@ -280,12 +247,7 @@ abstract final class MatchCertainty {
   /// the line, because the saved name keeps only the first of them.
   static bool _openedAnotherFood(String line, IngredientData hit) {
     final own = {
-      for (final n in [
-        hit.swedish,
-        hit.english,
-        ...hit.aliasesSv,
-        ...hit.aliasesEn,
-      ])
+      for (final n in _namesOf(hit))
         for (final word in _words(n))
           if (!describes(word)) _fold(word),
     };
@@ -367,6 +329,7 @@ abstract final class MatchCertainty {
       // "räk|sallad" is a dish with more in it than the salad.
       if (_dishHeads.contains(n)) return null;
       final stem = word.substring(0, at);
+      if (FoodsBeside.isLeftOut(stem, hit.properties)) return null;
       if (_overrunsAFood(stem, isFood)) return null;
       if (composed &&
           !_isFoodOrLinked(stem, isFood) &&
@@ -402,7 +365,7 @@ abstract final class MatchCertainty {
   /// food.
   static bool describes(String word) =>
       word.length < 2 ||
-      _describing.contains(_fold(word)) ||
+      DescribingWords.all.contains(_fold(word)) ||
       IngredientAlternatives.describesOnly(word);
 
   /// "polentagryn" for "polenta": the food with an ending or a part of it.

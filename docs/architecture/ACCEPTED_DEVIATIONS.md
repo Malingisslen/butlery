@@ -9410,3 +9410,39 @@ Four things are left as they are:
   The privacy policy says so (section 3.3, version 1.74, text approved by Malin 2026-12-24).
 
 Default taken after the security review of the plan; none of it reaches the recipe or the account.
+
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.12" in the BUT-2483 PR 1 entry: two-word dishes, "med", "i", "på" and ready-made mixed foods (BUT-2483, 2026-12-24)
+
+Found while the household answers were reviewed. "200 g räk sallad" was read as lettuce with every allergen free, and
+"räkröra" as prawns free of egg and milk; "räk risotto" and "ris med räkor" were read as rice. Default taken, by the rule Malin decided on 2026-12-21: a match that leaves part
+of a name unread proves nothing free.
+
+- **Version.** `kTagGeneratorVersion` is 2.4.13.
+- **Two words.** `MatchCertainty._splitDish` treats a word directly before one of the words in `_dishHeads` (sallad, röra,
+  soppa, gryta, risotto, lasagne …) as "räksallad" is treated, unless one of the matched row's own names is the two
+  together. Other rows of the registry are not asked, and a dish word outside the list is not covered. Leaves ("krispig
+  sallad") and describing words ("färsk sallad") are left out; a kitchen ("grekisk sallad") is not.
+- **First parts.** `FoodsBeside` lists the ones spelled another way than their food: räk, kräft, krabb, mussel, skaldjurs,
+  jordnöts, hasselnöts, valnöts, grädd, senaps. As its own word before another ("räk ost", "räk-risotto") the row
+  contains what that food, the other word and, when the registry has it, the two as one name contain: "räk pasta" holds
+  crustaceans and gluten. The cost is a warning too many on a name written apart ("jordnöts smör" says milk). Written together with a match that
+  lacks its allergen ("räkcurry") the row is unknown. The registry has no "skaldjur", so "skaldjurs risotto" is unknown
+  and not "contains".
+- **"Med", "i", "på".** The known foods after them (and after "with") are read as those in a parenthesis are: "kyckling i
+  gräddsås" contains milk. A dish (`CompositeFood`) or a flavour ("räksmak") there that is no known food makes the row
+  unknown. So does the last word there when the registry does not know it and `WordsBeside` does not list it ("ris med
+  zhoug"); that list holds cuts, packaging, tools, states and what the food lies in. After "med" a cut, a pack
+  or "smak" that says no food ("yoghurt med bitar", "chips med smak") makes the row unknown as well. So does a food before the word that
+  the lookup dropped ("nudelwok med räkor", "artiskockor i vatten"). Parts of the food itself ("med skinn och ben", "med
+  spad") are dropped, since the registry reads "skinn" as chicken skin, but only when `OwnParts` lists the part for the
+  food before it: "oliver med kärnor" is olives, "knäckebröd med kärnor" and "bröd med oliver med kärnor" are unknown. After "i" and "på" nothing is read when the row
+  says what the food is for ("smör att steka i"). A line where this adds a food is no choice line.
+- **How it is made.** A food written before "stekt", "kokt", "bakad", "penslad", "friterad" or "toppad" is read ("smörstekt" holds butter).
+  "Fylld", "stuvad", "panerad", "gratinerad", "inbakad" and "inlindad" are made with more than their first part, so the row is unknown
+  as well, also without a first part ("stuvad spenat") unless the registry has it as one name ("stuvade makaroner").
+  "Marinerad", "glaserad" and "smaksatt" count only with a first part. Without a first part, none of them count before "med", "av" or "i", which say with what.
+- **Risotto.** The registry has it as a name of rice. A row that says "risotto" and names no rice is unknown.
+- **Ready-made mixed foods.** `_readyDish` in `tag_phase1_allergen.dart` withholds gluten, mjölk, laktos, ägg, soja, senap
+  and selleri for the names it lists. What the registry row contains still counts as contained, and the other allergens
+  read as the row says.
+- **Cost.** Those rows show "ej kontrollerat" more often, a flavoured food ("olivolja med citronsmak") among them. A mixed food the list does not name still reads as its row says.

@@ -22,6 +22,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/tagging/match_certainty.dart` and `lib/services/tagging/certified_lookup.dart`
   (pure functions — whether a registry match accounts for all a recipe line names, and what a
   lookup result then says; no async, no Firebase)
+- `lib/services/tagging/foods_beside.dart`, `own_parts.dart`, `words_beside.dart` and `describing_words.dart` (pure
+  functions and word lists — which foods a row names beside the one it is read as; no async, no Firebase)
 - `lib/services/tagging/free_of_claim.dart`, `lib/services/tagging/merged_row.dart` and
   `lib/services/tagging/rival_name.dart` (pure functions — what of the match a line says it is
   free of, which ingredients a run-together row holds, and whether the row names another
