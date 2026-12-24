@@ -24,6 +24,7 @@ import 'package:butlery/services/auth/provider_sign_in_service.dart';
 import 'package:butlery/services/account/consent_service.dart';
 import 'package:butlery/services/auth/local_user_data_registry.dart';
 import 'package:butlery/services/auth/sign_out_cleanup.dart';
+import 'package:butlery/services/import/pending_import_store.dart';
 import 'package:butlery/services/import/waiting_links_store.dart';
 import 'package:get_it/get_it.dart';
 
@@ -435,6 +436,7 @@ class AuthService extends ChangeNotifier
       await _authRepository.deleteCurrentUser();
       _currentUser = null;
       await WaitingLinksStore.clearAll();
+      await PendingImportStore.clearAll();
       await _providerSignIn?.signOut();
       return true;
     }).catchError((e) {

@@ -40403,3 +40403,6 @@ LocalRecipeCache, siteConfigRepository: SiteConfigRepository(firestore: FakeFire
 
 ### 2026-12-24 — BUT-2484 import box: account-keyed device list in widget tests
 Trigger: writing tests for the "Väntar" list (`WaitingLinksStore`). Its default owner comes from `AutoSaveManager.defaultOwnerIdProvider`, which answers nobody until the app sets it, so `load()` returns an empty list. `test/widget/views/import_box_support.dart` (`setUpImportBox(ownerId:)`) sets and restores it.
+
+### 2026-12-24 — BUT-2484 part 3: reopened import box wiped the shared view model (trigger: authoring widget tests)
+SmartImportView took the background outcome from didChangeDependencies post-frame before _open finished awaiting; _open then saw isOccupied == false and called viewModel.clearInput(), so the AI question "Försök igen" did nothing. A first-render test passed; only driving the follow-up action went red. Also: resume() offline kept an ImportSavedForLater outcome, leaving the controller occupied so the waiting link was never fetched on reconnect.

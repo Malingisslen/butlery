@@ -12021,3 +12021,12 @@ ALLOWED at an id holding none. Filed High; proposed `!contentId.matches('^rc_.*'
 array-contains only, with no override on the collection, so no new index. The reader's uid comes from
 `requireCurrentUserId`, never a parameter. The rules test sends the same query, with a held row and
 another person's row seeded. Suites read, not run. No new principle.
+
+## 2026-12-24 - BUT-2484 part 3: the running link import kept on the device (gate review, pass)
+
+`PendingImportStore` keys by uid, is classified in `device_prefs_classified_test`, and is cleared by
+`LocalUserDataRegistry` (explicit), `AccountDeletionService` and `AuthService.deleteAccount`. Sign-out
+order: `popUserScope` disposes `BackgroundImport` before `clearDrafts`, so a late answer writes nothing.
+Low: `BackgroundImport` does not hold the uid a run started under; an auth change with no scope pop
+lets a finishing run save under the next uid. Low: deletion clears before its sign-out disposes the
+running import. Suites read, not run. No new principle.

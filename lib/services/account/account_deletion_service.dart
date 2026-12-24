@@ -1,6 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/services/auth_service.dart';
+import 'package:butlery/services/import/pending_import_store.dart';
 import 'package:butlery/services/import/waiting_links_store.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/core/base/base_service.dart';
@@ -140,9 +141,10 @@ class AccountDeletionService extends BaseService {
       return result;
     }
 
-    // The sign-out below clears it too, but only when every step before its
+    // The sign-out below clears them too, but only when every step before its
     // clearing succeeds, and the account is already gone.
     await WaitingLinksStore.clearAll();
+    await PendingImportStore.clearAll();
 
     // Post-CF: reset local notification state, then sign out.
     try {

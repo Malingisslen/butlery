@@ -1,7 +1,7 @@
 # Privacy Policy for Butlery
 
 **Last updated:** December 24, 2026
-**Version:** 1.74
+**Version:** 1.76
 
 ---
 
@@ -480,7 +480,8 @@ Butlery is a mobile application and does not use browser cookies. Instead, we us
 - **Images waiting to be sent:** Images you take or choose while offline (food photos, comment photos, chat images and a profile picture) are kept temporarily in the app on your phone, without location data, until they have been sent or you throw them away. An image that has not been sent is thrown away automatically after 30 days. A chat image that is waiting appears to the recipient as an empty box until it has been sent. Other images are shown to others only after they have been sent.
 - **Store order the app learns:** When you have picked a store for your shopping list, the app counts, on your phone only, how often you tick off one product category before another, so that it can suggest an order that suits you. No products, times or lists are saved, nothing is sent to us, and the count is removed when you log out yourself or delete your account.
 - **The wish a week was made from:** So that swap suggestions follow what you asked for, the app saves, on your phone only, what you wrote when the weekly menu was made or changed, for example “without nuts”. That copy is not sent to us. It is removed when you log out yourself or delete your account, and past weeks are cleared when you make a new menu.
-- **Links waiting to be fetched:** If you import a recipe from a link while offline, or the network drops during the import, the app saves the link and the time in the “Waiting” list on your phone, at most 50 links. The list is not sent to us and is therefore not included in the data export. When the import box is open and you are online again, the app fetches the link by itself. The same then applies as when you import a link directly (sections 3.2 and 3.3), for example that the website can see your IP address. The link stays until the app has read the recipe, you remove the link, you log out yourself or you delete your account. It is also removed if someone else logs in on the phone and opens the import box.
+- **Links waiting to be fetched:** If you import a recipe from a link while offline, or the network drops during the import, the app saves the link and the time in the “Waiting” list on your phone, at most 50 links. The list is not sent to us and is therefore not included in the data export. When the app is open and you are online again, it fetches the link by itself. The same then applies as when you import a link directly (sections 3.2 and 3.3), for example that the website can see your IP address. The link stays until the app has read the recipe, you remove the link, you log out yourself or you delete your account. It is also removed if someone else logs in on the phone.
+- **The import in progress:** While the app fetches a recipe from a link, the link is saved on your phone, and once the recipe has been read it is saved there until you open it for review. If you close the app during the fetch, the link is fetched again when you open it, a limited number of times. The copy on the phone is not sent to us and is therefore not included in the data export. It is also removed when the import fails or is cancelled, when you log out yourself or delete your account, and when someone else logs in on the phone.
 
 You can manage data processing consent in: **More > Privacy and data > Consents**
 

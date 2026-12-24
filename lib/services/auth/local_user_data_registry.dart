@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:butlery/core/bootstrap/firestore_cache_wipe.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/services/family/own_trip_store.dart';
+import 'package:butlery/services/import/pending_import_store.dart';
 import 'package:butlery/services/import/waiting_links_store.dart';
 import 'package:butlery/services/offline/deleted_source_texts_store.dart';
 import 'package:butlery/services/offline/recipe_comment_seen_store.dart';
@@ -111,6 +112,7 @@ class LocalUserDataRegistry {
     await RecipeCommentSeenStore.clearAll();
     await ReminderSettingsStore.clearAll();
     await WaitingLinksStore.clearAll();
+    await PendingImportStore.clearAll();
     await RecipeFormAutoSaveManager.clearDraftsFor(userId);
     if (firestoreWritesSettled) {
       await FirestoreCacheWipe.request();
