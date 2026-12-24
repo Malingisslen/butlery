@@ -18,8 +18,13 @@ import 'package:butlery/services/unified/unified_recipe_service.dart';
 ///
 /// [source] is what the page is allowed to show; the caller takes public photos
 /// off first. Their tags, rating and household verdicts stay behind, as on a
-/// received copy.
-Future<void> saveOthersRecipeCopy(BuildContext context, Recipe source) async {
+/// received copy. [fromProfile] is true when [source] is the copy its owner
+/// shows on their profile (BUT-2525).
+Future<void> saveOthersRecipeCopy(
+  BuildContext context,
+  Recipe source, {
+  required bool fromProfile,
+}) async {
   final l10n = context.l10n;
   final bars = CapturedSnackBars.capture(context);
   final uid = ServiceLocator.get<PermissionService>().currentUserId;
@@ -42,6 +47,7 @@ Future<void> saveOthersRecipeCopy(BuildContext context, Recipe source) async {
           id: copyId,
           // A menu's dish names a creator who may not have agreed to be shown.
           copiedFromUserId: source.isMenuDish ? null : source.createdBy,
+          copiedFromPublicRecipeId: fromProfile ? source.id : null,
         ),
       );
       saved = result.isSuccess;

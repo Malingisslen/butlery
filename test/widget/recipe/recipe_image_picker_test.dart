@@ -7,6 +7,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/viewmodels/recipe_form_viewmodel.dart';
@@ -190,6 +191,14 @@ void main() {
   testWidgets('Avbryt closes the sheet and picks nothing', (tester) async {
     await openSheet(tester, existingImages: 0);
 
+    expect(
+      find.ancestor(
+        of: find.text('Avbryt'),
+        matching: find.byType(ButleryItemRow),
+      ),
+      findsNothing,
+      reason: 'a text button, not a row on the paper (U-13)',
+    );
     await tester.tap(find.text('Avbryt'));
     await tester.pumpAndSettle();
 

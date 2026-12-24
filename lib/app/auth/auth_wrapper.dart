@@ -27,6 +27,7 @@ import 'package:butlery/core/utils/log_sanitizer.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/app/auth/pending_deletion_gate.dart';
 import 'package:butlery/app/auth/pending_notice_gate.dart';
+import 'package:butlery/app/auth/terms_gate.dart';
 import 'package:butlery/services/account/age_verification_service.dart';
 import 'package:butlery/services/account/pending_retention_notice_store.dart';
 import 'package:butlery/services/auth_service.dart';
@@ -60,6 +61,11 @@ class InitializationWrapper extends StatelessWidget {
 
 class AuthWrapper extends StatefulWidget {
   const AuthWrapper({super.key});
+
+  /// What a signed-in person with nothing left to answer lands on. Replaced
+  /// in tests, which would otherwise need every service the tabs use.
+  @visibleForTesting
+  static WidgetBuilder mainMenuBuilder = (_) => LayoutScaffolds.mainMenu();
 
   @override
   State<AuthWrapper> createState() => _AuthWrapperState();
@@ -285,9 +291,10 @@ class _AuthWrapperState extends State<AuthWrapper> {
     AppLogger.debug(
       'AuthWrapper: NAVIGATION SUCCESS - User logged in: ${user.uid.maskedUserId}',
     );
-    return KeyedSubtree(
+    return TermsCheckpoint(
       key: ValueKey(user.uid),
-      child: LayoutScaffolds.mainMenu(),
+      uid: user.uid,
+      child: AuthWrapper.mainMenuBuilder(context),
     );
   }
 }

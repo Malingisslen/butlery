@@ -5,23 +5,18 @@ import 'package:butlery/models/tagging/tag_decision.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
 
 /// Why the app gave a status: its reason and the ingredients it rests on.
 void showTagDecisionSheet(BuildContext context, TagDecision decision) {
   final cs = Theme.of(context).colorScheme;
   showButlerySheet<void>(
     context: context,
-    builder: (context) => Padding(
-      padding: const EdgeInsets.all(AppDimensions.space16),
+    builder: (context) => ButlerySheetFrame(
+      title: context.l10n.tagDecisionWhyTitle,
       child: Column(
-        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            context.l10n.tagDecisionWhyTitle,
-            style: AppTextStyles.titleMedium,
-          ),
-          const SizedBox(height: AppDimensions.space12),
           Text(
             context.l10n.tagDecisionReason,
             style: AppTextStyles.labelMedium.copyWith(
@@ -58,7 +53,6 @@ void showTagDecisionSheet(BuildContext context, TagDecision decision) {
               ),
             ),
           ],
-          const SizedBox(height: AppDimensions.space12),
         ],
       ),
     ),

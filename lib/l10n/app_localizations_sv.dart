@@ -3868,7 +3868,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get termsRenewalBody =>
-      'Läs igenom de nya villkoren innan du godkänner.';
+      'Läs igenom villkoren. Du behöver godkänna dem för att fortsätta använda Butlery.';
 
   @override
   String get termsRenewalRead => 'Läs användarvillkoren';

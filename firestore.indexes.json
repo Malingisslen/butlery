@@ -600,6 +600,14 @@
         { "fieldPath": "domain", "order": "ASCENDING" },
         { "fieldPath": "timestamp", "order": "DESCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "recipes",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        { "fieldPath": "copiedFromUserId", "order": "ASCENDING" },
+        { "fieldPath": "copiedFromRecipeId", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": [

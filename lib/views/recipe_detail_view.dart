@@ -246,6 +246,7 @@ class _RecipeDetailViewState extends State<RecipeDetailView> {
             widget.publicCopy ||
             widget.householdRecipe ||
             widget.receivedCopy != null,
+        fromProfile: widget.publicCopy,
         receivedCopy: widget.receivedCopy,
         shareRequest: widget.shareRequest,
         presentServings: widget.presentServings,
@@ -264,6 +265,9 @@ class _RecipeDetailViewContent extends StatefulWidget {
   final bool scrollToComments;
   final bool readOnly;
   final bool publicCopy;
+
+  /// The page shows a profile copy; [publicCopy] is wider than that.
+  final bool fromProfile;
   final SocialRequest? shareRequest;
 
   /// BUT-1613: present count forwarded to cooking mode (see RecipeDetailView).
@@ -280,6 +284,7 @@ class _RecipeDetailViewContent extends StatefulWidget {
     this.scrollToComments = false,
     this.readOnly = false,
     this.publicCopy = false,
+    this.fromProfile = false,
     this.shareRequest,
     this.presentServings,
     this.backTo,
@@ -1260,7 +1265,11 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
           ):
         if (_savingCopy) return;
         setState(() => _savingCopy = true);
-        await saveOthersRecipeCopy(context, _copySource(recipe));
+        await saveOthersRecipeCopy(
+          context,
+          _copySource(recipe),
+          fromProfile: widget.fromProfile,
+        );
         if (mounted) setState(() => _savingCopy = false);
       // Duplicating one's own recipe.
       case _MenuAction.fork:

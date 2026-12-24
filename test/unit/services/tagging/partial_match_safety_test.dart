@@ -15,6 +15,7 @@ import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
 import 'package:butlery/services/cooking/substitution_safety_filter.dart';
 import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
 import 'package:butlery/services/tagging/tag_generator.dart';
+import 'package:butlery/services/tagging/unknown_make.dart';
 import 'package:butlery/viewmodels/shopping/shopping_dietary_hints_controller.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -221,5 +222,309 @@ void main() {
       ['Geisha choklad', 'Räksallad'],
     );
     expect(properties.first, contains('dairy'));
+  });
+
+  test('a known food nothing was read from is found in the whole lookup, and '
+      'takes the free away', () async {
+    final result = await lookup.lookupFromRaw(['2 dl ris, rakor']);
+    expect(result.lines.single.known, isFalse);
+    expect(await status(['2 dl ris, rakor'], 'kräftdjur'), TriState.unknown);
+  });
+
+  group('a row that leaves open what is in it proves nothing (BUT-2683)', () {
+    for (final row in [
+      '2 dl ris, zhoug',
+      'kyckling i currysås',
+      'kyckling med såsen',
+      '2 dl marinade',
+      '2 dl ris samt zhoug',
+      '1 dl sås',
+      '1 msk kryddblandning',
+      '2 tsk kryddor',
+      '500 g marinerad kyckling',
+      '500 g glaserad skinka',
+      '1 dl smaksatt yoghurt',
+      '600 g kycklingvingar i marinad',
+      '1 kryddad kycklingfilé',
+      '1 paket dumplings',
+      '12 st frysta vårrullar',
+    ]) {
+      test(row, () async {
+        for (final allergen in ['selleri', 'senap', 'sesam', 'soja']) {
+          expect(
+            await status([row], allergen),
+            isNot(TriState.free),
+            reason: allergen,
+          );
+        }
+      });
+    }
+
+    test('but what it does say is read', () async {
+      expect(
+        await status(['lax för 4 personer i äggsås'], 'ägg'),
+        TriState.contains,
+      );
+    });
+  });
+
+  group('a cut that does not say its animal (BUT-2683)', () {
+    for (final row in [
+      '500 g rökt bog',
+      '1 kg stek',
+      '500 g färs',
+      '500 g grytbitar',
+      '1 kg bringa',
+      '500 g ytterfilé',
+      '600 g innerfilé',
+      '500 g ICA färs',
+      '1 kg bog av gris',
+      '500 g bogbitar',
+      '600 g grytkött',
+      '1 kg benfritt grytkött',
+      '400 g skav',
+      '500 g minced meat',
+      '100 g paté',
+      '100 g paté med hasselnötter',
+      '500 g skav med muskotnöt',
+      '500 g grytkött i kycklingbuljong',
+      'kyckling med grytkött',
+    ]) {
+      test('"$row" is free of neither pork nor beef', () async {
+        final tags = await tagged([row]);
+        for (final meat in ['fläsk', 'nötkött']) {
+          expect(
+            tags.allergenStatus[meat],
+            isIn([TriState.unknown, TriState.contains]),
+            reason: meat,
+          );
+        }
+        for (final diet in ['halalanpassad', 'kosheranpassad']) {
+          expect(
+            tags.dietaryStatus[diet],
+            isIn([TriState.unknown, TriState.contains]),
+            reason: diet,
+          );
+        }
+        expect(tags.allergenStatus['fisk'], TriState.free);
+      });
+    }
+
+    test('a name the registry gives to several animals', () async {
+      final rows =
+          jsonDecode(
+                File(
+                  'scripts/crf/data/firebase_ingredients.json',
+                ).readAsStringSync(),
+              )
+              as List;
+      final owners = <String, List<Set<String>>>{};
+      for (final row in rows.cast<Map<String, dynamic>>()) {
+        final properties = (row['properties'] as List).cast<String>().toSet();
+        if (!properties.contains('meat')) continue;
+        for (final name in {
+          row['swedish'] as String,
+          ...(row['aliasesSv'] as List? ?? const []).cast<String>(),
+          ...(row['aliasesEn'] as List? ?? const []).cast<String>(),
+        }) {
+          owners.putIfAbsent(name.toLowerCase(), () => []).add(properties);
+        }
+      }
+      final free = <String>[];
+      for (final MapEntry(key: name, value: animals) in owners.entries) {
+        for (final (animal, key) in [('pork', 'fläsk'), ('beef', 'nötkött')]) {
+          final holds = animals.where((p) => p.contains(animal)).length;
+          if (holds == 0 || holds == animals.length) continue;
+          if (await status([name], key) == TriState.free) {
+            free.add('$name: $key');
+          }
+        }
+      }
+      expect(free, isEmpty);
+    });
+
+    test('a substitute like that is not cleared of pork', () async {
+      final filter = SubstitutionSafetyFilter(
+        lookupService: lookup,
+        currentUserId: () => null,
+      );
+      expect(
+        await filter.containedKeys(
+          ingredientName: '500 g rökt bog',
+          allergenKeys: {'fläsk'},
+        ),
+        isA<IngredientAllergenUnknown>(),
+      );
+      expect(
+        await filter.containedKeys(
+          ingredientName: '500 g rökt bog',
+          allergenKeys: {'fisk'},
+        ),
+        isA<IngredientAllergenClear>(),
+      );
+    });
+
+    test('one written after its animal is free of the others', () async {
+      final tags = await tagged(['500 g kyckling filé']);
+      expect(tags.allergenStatus['fläsk'], TriState.free);
+    });
+
+    for (final row in [
+      '500 g renskav',
+      '1 kg älgkött',
+      '500 g vildsvinsfärs',
+      '1 kg hjortkött',
+      '1 rapphöna',
+      '500 g lammracks',
+      '500 g renskav med lingon',
+      '1 rapphöna i ugn',
+    ]) {
+      test('"$row" says its animal', () async {
+        expect(await status([row], 'fläsk'), TriState.free);
+      });
+    }
+
+    test('one that does is read as before', () async {
+      final lamb = await tagged(['500 g rökt lammbog']);
+      expect(lamb.allergenStatus['fläsk'], TriState.free);
+      final pork = await tagged(['500 g fläskbog']);
+      expect(pork.allergenStatus['fläsk'], TriState.contains);
+    });
+  });
+
+  group('dried fruit (BUT-2683, Malin 2026-12-24)', () {
+    for (final row in [
+      '100 g torkade aprikoser',
+      '1 dl torkade tranbär',
+      'fikon, torkade',
+      '1 dl torkad frukt',
+      'tranbär (torkade)',
+      '1 dl korinter',
+      'dried cherries',
+    ]) {
+      test('"$row" leaves sulfites open and nothing else', () async {
+        final status = (await tagged([row])).allergenStatus;
+        expect(status['sulfiter'], TriState.unknown);
+        expect(status['gluten'], TriState.free);
+        expect(status['mjölk'], TriState.free);
+      });
+    }
+
+    for (final row in [
+      '3 aprikoser',
+      '1 dl tranbär',
+      '1 apelsin och torkad timjan',
+      'frystorkade hallon',
+      'osvavlade torkade aprikoser',
+      'sulfitfria torkade aprikoser',
+      '5 medjooldadlar',
+      '1 tsk torkad oregano',
+    ]) {
+      test('"$row" is free of sulfites', () async {
+        expect(await status([row], 'sulfiter'), TriState.free);
+      });
+    }
+
+    for (final row in [
+      'ris med torkade aprikoser',
+      'kyckling med torkade tranbär',
+      'yoghurt med torkade fikon',
+      'potatis och torkade tranbär',
+    ]) {
+      test('"$row" is not free of sulfites', () async {
+        expect(await status([row], 'sulfiter'), isNot(TriState.free));
+      });
+    }
+
+    test('what the registry says it contains stands', () async {
+      expect(await status(['1 dl russin'], 'sulfiter'), TriState.contains);
+    });
+
+    test('a substitute like that is not cleared of sulfites', () async {
+      final filter = SubstitutionSafetyFilter(
+        lookupService: lookup,
+        currentUserId: () => null,
+      );
+      expect(
+        await filter.containedKeys(
+          ingredientName: '100 g torkade aprikoser',
+          allergenKeys: {'sulfiter'},
+        ),
+        isA<IngredientAllergenUnknown>(),
+      );
+    });
+  });
+
+  group('a bought food whose recipe the maker decides (BUT-2683)', () {
+    for (final (row, allergens) in [
+      ('10 fiskpinnar', ['ägg', 'mjölk', 'soja', 'selleri', 'senap']),
+      ('400 g panerad fisk', ['ägg', 'mjölk', 'soja']),
+      ('300 g wokgrönsaker', ['selleri', 'soja', 'sesam', 'gluten']),
+      ('300 g frysta blandade grönsaker', ['selleri']),
+      ('1 msk curry', ['selleri', 'senap']),
+      ('2 tsk garam masala', ['selleri', 'senap']),
+      ("2 tsk za'atar", ['sesam']),
+      ('2 msk röd currypasta', ['kräftdjur', 'fisk']),
+      ('1 dl kimchi', ['kräftdjur', 'soja']),
+      ('1 dl nötter', ['jordnötter']),
+      ('2 msk tapenade', ['fisk']),
+      ('1 påse krutonger', ['mjölk', 'sesam']),
+      ('1 msk aromat', ['mjölk']),
+    ]) {
+      test(row, () async {
+        for (final allergen in allergens) {
+          expect(
+            await status([row], allergen),
+            isNot(TriState.free),
+            reason: allergen,
+          );
+        }
+      });
+    }
+
+    test('every food listed by id is in the registry', () {
+      final rows =
+          jsonDecode(
+                File(
+                  'scripts/crf/data/firebase_ingredients.json',
+                ).readAsStringSync(),
+              )
+              as List;
+      expect(
+        rows.map((row) => (row as Map)['id']),
+        containsAll(UnknownMake.someMakersAdd.keys),
+      );
+    });
+
+    test('plain spices and vegetables still read free', () async {
+      for (final row in [
+        '1 tsk timjan',
+        '1 tsk spiskummin',
+        '2 morötter',
+        '200 g woknudlar',
+        '500 g okryddad kycklingfilé',
+      ]) {
+        expect(await status([row], 'senap'), TriState.free, reason: row);
+      }
+      expect(await status(['1 msk curry'], 'mjölk'), TriState.free);
+    });
+  });
+
+  group('matching a pantry asks only for foods (BUT-2683)', () {
+    for (final (row, asked) in [
+      ('1 burk tonfisk i vatten', {'tuna-canned'}),
+      ('500 g marinerad kyckling', {'chicken'}),
+      ('kyckling i currysås', {'chicken', 'sas'}),
+    ]) {
+      test(row, () async {
+        final result = await lookup.lookupFromRaw([row]);
+        expect(result.matchKeys, asked);
+      });
+    }
+
+    test('a food the registry lacks is still asked for', () async {
+      final result = await lookup.lookupFromRaw(['1 dl zhoug']);
+      expect(result.matchKeys, {'zhoug'});
+    });
   });
 }

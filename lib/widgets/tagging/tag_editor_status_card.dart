@@ -73,14 +73,19 @@ class _TagEditorStatusCardState extends State<TagEditorStatusCard> {
               _draft.choose(kind, key, picked);
               widget.onChanged();
             },
-            child: Column(
-              children: [
-                for (final choice in StatusChoice.values)
-                  ButleryRadioRow<StatusChoice>(
-                    title: _choiceText(l10n, kind, choice),
-                    value: choice,
-                  ),
-              ],
+            // The card already insets this column; a second inset would set
+            // the rings in from the row's title.
+            child: ListTileTheme.merge(
+              contentPadding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  for (final choice in StatusChoice.values)
+                    ButleryRadioRow<StatusChoice>(
+                      title: _choiceText(l10n, kind, choice),
+                      value: choice,
+                    ),
+                ],
+              ),
             ),
           ),
       ],

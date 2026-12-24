@@ -226,4 +226,11 @@ void main() {
     expect(MatchCertainty.isFormOf('tomatsoppa', 'tomat'), isFalse);
     expect(MatchCertainty.isFormOf('rödlök', 'lök'), isFalse);
   });
+
+  test('a filled food, a marinade and "såsen" never say of what', () {
+    for (final name in ['dumplings', 'marinad', 'såsen']) {
+      expect(unexplained(name, name, food(name)), name);
+    }
+    expect(unexplained('gurka', 'gurka', food('gurka')), isNull);
+  });
 }

@@ -9502,11 +9502,78 @@ of a name unread proves nothing free.
 
 Why: Malin asked (2026-12-24) that the app tolerate misspellings. Exact hits are unchanged; the guess runs only on an empty result, over items the box already holds, so it reads nothing more and lists nobody the box could not list before.
 
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.14" in the BUT-2678 entry: a row that leaves open what is in it proves nothing free (BUT-2683, 2026-12-24, default taken)
+
+It also supersedes, in the BUT-2483 entry of 2026-12-24, that "marinerad", "glaserad" and "smaksatt"
+make a row unknown only with a first part.
+
+- **Version.** `kTagGeneratorVersion` is 2.4.15.
+- **The rule.** What a row leaves open only takes a FREE away. It never adds CONTAINS.
+- **Prepared with something.** "Marinerad", "glaserad", "smaksatt" and "kryddad" make the row unknown on their
+  own, unless the row goes on with what ("marinerad i olja").
+- **Any sauce, spice mix, marinade or filled food.** "Sås", "currysås", "kryddmix", "kryddor",
+  "marinad", "glaze", "dumplings", "vårrullar" and "piroger" are unknown.
+- **A word nobody knows.** Alone after a comma or in a parenthesis ("ris, zhoug") it is one more
+  food, and the row is unknown. Words that say how the food is handled, or a wish ("gärna",
+  "efter smak"), are not. An unknown word elsewhere on a row is still not seen.
+- **A cut without its animal.** "Bog", "stek", "färs", "bringa", "filé" and the like
+  (`UnsaidAnimal`) are never free of fläsk or nötkött, nor of the diets that rule them out. Neither is any other
+  meat whose registry row names neither pork, beef nor poultry when the text names no animal
+  ("grytkött", "skav" read as reindeer, "paté"). "Köttfärs" is still beef and so free of
+  fläsk (BUT-2608).
+- **Bought foods.** Breaded fish and nuggets never prove ägg, mjölk, soja, selleri or senap free.
+  Vegetable mixes never prove selleri free. Wok mixes never prove gluten, soja, sesam, senap or
+  selleri free. Curry, garam masala, taco, grill and kebab spice never prove selleri or senap free.
+  A list by registry id (`UnknownMake.someMakersAdd`) and curry pastes withhold what the usual recipe or many
+  makers have and the registry row leaves out: za'atar sesam, tapenade and ponzu fisk, kimchi
+  kräftdjur, blötdjur, soja and gluten, "nötter" jordnötter, müsli, krutonger and others.
+- **Pantry matching.** A recipe asks neither for the water a food lies in nor for a name that stands
+  for what the row leaves unsaid.
+- **Substitutes.** `SubstitutionSafetyFilter` gives no clear answer on fläsk or nötkött for such a
+  cut. It does not read what makers add (`UnknownMake`).
+- **"Samt"** is read as "och".
+- **Not covered.** Meatballs, gnocchi and pesto without a
+  maker are read as before.
+
+## SUPERSEDES the sulfite exception in the BUT-2608 entry and the "torkad frukt" pick in the BUT-2483 entry of 2026-12-08: dried fruit is never free of sulfites (BUT-2683, Malin 2026-12-24)
+
+The parser drops "torkade" before the registry is asked, so "torkade aprikoser" was read as fresh
+apricots and free of sulfites. Malin chose "Ja, visa Ej kontrollerat" on the decision card.
+
+- **The rule.** A row that says a fruit is dried, and the registry's own dried fruit without the
+  sulfite property (korinter, mjuka katrinplommon, bananchips), is unknown for sulfites
+  (`DriedFruit`). Its other allergens read as before, so the row is not unknown as a whole.
+- **Choices and substitutes.** Dried fruit is no pick for a household that avoids sulfites, and
+  `SubstitutionSafetyFilter` gives no clear answer on it. "Frukt" is still picked with "läs förpackningen".
+- **Contains stands.** "Russin" and the other rows the registry gives sulfites still contain them.
+- **Read as before.** Freeze-dried fruit, fruit said to be unsulphured, dates and coconut
+  without "torkad", candied fruit and "bakaprikoser".
+
 ## Pinterest links are followed to the source page (BUT-2484, 2026-12-24)
 
 A Pinterest link is followed on the phone: the app reads the pin's public page and imports the source page its `og:see_also` or `pinterestapp:source` tag names, otherwise reads the link as before; Pinterest's terms forbid automated reading and are taken up again before open launch; no remote flag (BUT-2484, Malin 2026-12-24, card "Ja, för testgruppen"; not tried against a real pin)
 
 Asked because Pinterest's terms (read 2026-12-24) forbid automated access without permission. Malin chose to build it for the test group, as for TikTok and Instagram. Policy 1.77 names it.
+## The feed row for a published recipe, and "Sparat av" (BUT-2525, 2026-12-24)
+
+Malin approved the plan on 2026-12-24. The choices a reviewer is likely to question:
+
+- **One row per person and day.** Twelve recipes put on the profile the same day are one row, not twelve. The id is
+  `published_{uid}_{Stockholm day}`, so a repeated or late trigger writes the same row again.
+- **The server writes it alone.** `firestore.rules` refuses a client row of the type and a client row under such an id.
+- **Off until the apps know it.** `ActivityEventType.fromString` reads an unknown type as a cooked recipe, so new rows are
+  written only while `system/config.publishedFeedEnabled` is true. A row already written is still updated and removed when
+  it is off. The counts and `publishedAt` do not wait for the switch.
+- **No backfill.** Recipes already on the profile when the switch goes on give no row. There are no users before the test group.
+- **The choice and a hidden profile** stop new rows. Rows already written stay until they are erased with the account.
+- **The count is approximate by choice.** It counts accounts holding a copy of the public recipe and stops at 100 copies
+  read, so a popular recipe does not cost a read per saver. `copiedFromRecipeId` is written by the saver's client, and the
+  rules do not check it against the public recipe: the harm is a wrong number the owner alone sees, and up to
+  200 reads for each write that moves the id from one recipe to another. The number must not be
+  used for safety, ranking or moderation.
+- **Erasure.** The row and the counts go with the account, and `eraseCopiedFrom` takes the recipe id off other people's
+  copies together with the person.
+
 
 ## SUPERSEDES the allergen rows on the recipe page head: small tags, "Hantera taggar" and "Säg vad varan är" (BUT-2483 PR 2, Malin 2026-12-24)
 

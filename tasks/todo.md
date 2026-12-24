@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-24): höjda villkor måste godkännas för att fortsätta (BUT-2686)
+
+Se `tasks/terms-must-accept-plan.md`.
+
 # Aktiv plan (2026-12-24): bråk och spann blir en mängd vid import (BUT-2685)
 
 Se `tasks/amount-import-plan.md`.

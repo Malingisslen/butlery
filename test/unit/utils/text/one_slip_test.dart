@@ -1,3 +1,4 @@
+import 'package:butlery/services/search/denied_food.dart';
 import 'package:butlery/utils/text/one_slip.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -13,6 +14,22 @@ void main() {
     for (final typed in ['räkor', 'rakro', 'korär', 'räk', 'räkorna', '']) {
       expect(isOneSlip(typed, 'räkor'), isFalse, reason: typed);
       expect(isOneSlip('räkor', typed), isFalse, reason: typed);
+    }
+  });
+
+  test('one slip is what the search counts as distance one', () {
+    const words = [
+      'räkor', 'rakor', 'räkro', 'rkäor', 'räk', 'korär', 'mjölk', 'mjökl', //
+      'mjöl', 'mjlk', 'ägg', 'äg', 'gäg', 'äggg', 'gg', 'a', '',
+    ];
+    for (final a in words) {
+      for (final b in words) {
+        expect(
+          isOneSlip(a, b),
+          DeniedFood.distance(a, b) == 1,
+          reason: '"$a" and "$b"',
+        );
+      }
     }
   });
 }

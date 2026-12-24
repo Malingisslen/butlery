@@ -204,6 +204,13 @@ void main() {
       expect(ExportPaginationHelper.exportLimits['user_public_recipes'], 200);
     });
 
+    test('the cap for the saves count is declared', () {
+      expect(
+        ExportPaginationHelper.exportLimits['user_public_recipe_stats'],
+        10,
+      );
+    });
+
     test('the recipe-suggestion caps are declared per direction', () {
       expect(
         ExportPaginationHelper.exportLimits['recipe_suggestions_made'],

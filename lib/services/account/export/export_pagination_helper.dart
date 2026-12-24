@@ -369,6 +369,8 @@ class ExportPaginationHelper {
     // Källtext: a page text exists only for a recipe, so the recipes' own cap.
     'user_recipe_source_texts': 2000,
     'user_public_recipes': 200,
+    // BUT-2525: one document.
+    'user_public_recipe_stats': 10,
     // The `settings` collection, `preferences` INCLUDED — the query is not
     // filtered, so the section additionally reads that one document by id
     // (`exportUserPreferencesDocument`) and drops it from the page afterwards

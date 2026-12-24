@@ -3,6 +3,7 @@ import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/models/tagging/ingredient_line.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
 import 'package:butlery/services/tagging/composite_food.dart';
+import 'package:butlery/services/tagging/dried_fruit.dart';
 import 'package:butlery/services/tagging/household_meaning_key.dart';
 import 'package:butlery/services/tagging/match_certainty.dart';
 
@@ -33,17 +34,18 @@ class HouseholdLookupReader {
   }) {
     if (merged) _runTogether.add(raw.trim());
     final key = _keyOf(raw, line);
-    final given = key == null ? null : _meanings[key];
+    final meaning = key == null ? null : _meanings[key];
     if (key == null) {
       _lines.add(line);
       return line;
     }
-    if (given == null) {
+    if (meaning == null) {
       final open = line.answerableAs(key);
       _lines.add(open);
       return open;
     }
-    _answers[key] = HouseholdMeaningKey.stamp(given);
+    _answers[key] = HouseholdMeaningKey.stamp(meaning);
+    final given = DriedFruit.mark(raw, key, meaning);
     _given[given.id] = given;
     final part = line.parts.single;
     final held = [
