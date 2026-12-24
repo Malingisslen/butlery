@@ -406,6 +406,45 @@ void main() {
     });
   });
 
+  for (final (status, text) in [
+    (RecipeSuggestionStatus.accepted, 'Ägaren tog in ditt förslag'),
+    (RecipeSuggestionStatus.dismissed, 'Ägaren avvisade ditt förslag.'),
+  ]) {
+    testWidgets('the suggester reads what became of a decided one, not that it '
+        'still waits (${status.name})', (tester) async {
+      when(
+        () => service.diffAgainstLive(any()),
+      ).thenAnswer((_) async => const ConflictDiff([]));
+      await open(
+        tester,
+        asOwner: false,
+        suggestion: RecipeSuggestion(
+          id: 's1',
+          recipeId: 'r1',
+          ownerId: 'owner',
+          suggesterId: 'gunnar',
+          suggestion: _suggestion.suggestion,
+          status: status,
+          createdAt: DateTime.utc(2026, 9, 26, 10),
+          expiresAt: DateTime.utc(2026, 10, 3, 10),
+        ),
+      );
+
+      expect(find.textContaining(text), findsOneWidget);
+      expect(find.textContaining('Receptet ändras bara om'), findsNothing);
+      // An accepted one is the recipe, so there is no list of changes to
+      // call empty.
+      expect(
+        find.text('Förslaget är likadant som receptet nu.'),
+        status == RecipeSuggestionStatus.accepted
+            ? findsNothing
+            : findsOneWidget,
+      );
+      // The date is said once: by the dismissed intro, else by the note.
+      expect(find.textContaining('3 oktober'), findsOneWidget);
+    });
+  }
+
   testWidgets('using it closes the sheet and says so', (tester) async {
     await open(tester);
     await tester.tap(find.byKey(RecipeSuggestionSheet.acceptKey));
@@ -515,6 +554,14 @@ void main() {
 
     testWidgets('are not offered to the one who made it', (tester) async {
       await open(tester, asOwner: false);
+      // A waiting one still says it waits on the owner.
+      expect(
+        find.textContaining(
+          l10n.recipeSuggestionIntroMine('Annas gryta'),
+          findRichText: true,
+        ),
+        findsOneWidget,
+      );
       expect(find.byKey(RecipeSuggestionSheet.moreKey), findsNothing);
       expect(find.byKey(RecipeSuggestionSheet.acceptKey), findsNothing);
       expect(find.byKey(RecipeSuggestionSheet.dismissKey), findsNothing);

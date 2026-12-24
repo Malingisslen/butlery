@@ -280,7 +280,12 @@ class _RecipeWaitingRowHostState extends State<RecipeWaitingRowHost> {
     final social = widget.isOwner
         ? context.read<SocialRecipeViewModel>()
         : null;
-    final suggestions = widget.isOwner ? _kept : [?_newestMine];
+    // A decided suggestion of one's own opens the list, whose row says what
+    // became of it.
+    final mine = _newestMine;
+    final suggestions = widget.isOwner
+        ? _kept
+        : [if (mine != null && mine.isPending) mine];
     if (suggestions.length != 1 || _unreadComments(social) > 0) return null;
     return suggestions.single;
   }

@@ -208,19 +208,31 @@ class _RecipeSuggestionViewState extends State<RecipeSuggestionView> {
             .map((f) => f.remoteText)
             .firstOrNull ??
         (widget.suggestion.suggestion['title'] as String?).orEmpty();
+    final status = widget.suggestion.status;
     final intro = widget.asOwner
         ? (replaced
               ? l.recipeSuggestionIntroOwnerUpdated(who, recipeTitle)
               : l.recipeSuggestionIntroOwner(who, recipeTitle))
-        : (replaced
-              ? l.recipeSuggestionIntroMineUpdated(recipeTitle)
-              : l.recipeSuggestionIntroMine(recipeTitle));
+        : switch (status) {
+            RecipeSuggestionStatus.pending =>
+              replaced
+                  ? l.recipeSuggestionIntroMineUpdated(recipeTitle)
+                  : l.recipeSuggestionIntroMine(recipeTitle),
+            RecipeSuggestionStatus.accepted => l.recipeWaitingMineAccepted,
+            RecipeSuggestionStatus.dismissed => l.recipeWaitingMineDismissed(
+              _keptUntil(context),
+            ),
+          };
+    final accepted = status == RecipeSuggestionStatus.accepted;
+    final dismissed = status == RecipeSuggestionStatus.dismissed;
     return ListView(
       padding: const EdgeInsets.all(AppDimensions.space16),
       children: [
         BoldInText(intro, bold: [if (widget.asOwner) who, recipeTitle]),
         const SizedBox(height: AppDimensions.space16),
-        if (diff.isEmpty)
+        // An accepted suggestion is the recipe by now, so an empty list says
+        // nothing new.
+        if (diff.isEmpty && !accepted)
           Text(
             l.recipeSuggestionNoChanges,
             style: AppTextStyles.contentLabel.copyWith(
@@ -249,7 +261,8 @@ class _RecipeSuggestionViewState extends State<RecipeSuggestionView> {
             ),
             const SizedBox(height: AppDimensions.space12),
           ],
-        if (!_decidesHere)
+        // The suggester's dismissed intro already names the date.
+        if (!_decidesHere && (widget.asOwner || !dismissed))
           Padding(
             padding: const EdgeInsets.only(top: AppDimensions.space8),
             child: _keptNote(context),
