@@ -22012,10 +22012,40 @@
   "@importWaitingOffline": {"description": "Subtitle of a waiting link while offline"},
   "importWaitingReady": "Ready to fetch",
   "@importWaitingReady": {"description": "Subtitle of a waiting link while online"},
+  "importWaitingQueued": "The link is waiting its turn.",
+  "@importWaitingQueued": {"description": "Snackbar when a second shared link is queued behind a running import"},
   "importWaitingSaved": "No network. The link is saved.",
   "@importWaitingSaved": {"description": "Snackbar when a link is saved for later"},
   "importWaitingRemove": "Remove the link from {site}",
   "@importWaitingRemove": {"description": "Screen reader label of the button that removes a waiting link", "placeholders": {"site": {"type": "String"}}},
   "importWaitingFull": "The waiting list is full. Remove a link first.",
-  "@importWaitingFull": {"description": "Error when the saved links list is full"}
+  "@importWaitingFull": {"description": "Error when the saved links list is full"},
+  "importContinueInApp": "Keep using the app",
+  "@importContinueInApp": {
+    "description": "Button under a running link import in the import box; closes the box without cancelling (BUT-2484)"
+  },
+  "backgroundImportFetching": "Fetching the recipe",
+  "@backgroundImportFetching": {
+    "description": "Row above the tabs while a recipe import runs outside the import box (BUT-2484)"
+  },
+  "backgroundImportReady": "The recipe is ready to review",
+  "@backgroundImportReady": {
+    "description": "Row above the tabs while a recipe import runs outside the import box (BUT-2484)"
+  },
+  "backgroundImportReview": "Review",
+  "@backgroundImportReview": {
+    "description": "Row above the tabs while a recipe import runs outside the import box (BUT-2484)"
+  },
+  "backgroundImportNeedsYou": "The recipe needs you",
+  "@backgroundImportNeedsYou": {
+    "description": "Row above the tabs while a recipe import runs outside the import box (BUT-2484)"
+  },
+  "backgroundImportFailed": "The recipe could not be fetched",
+  "@backgroundImportFailed": {
+    "description": "Row above the tabs while a recipe import runs outside the import box (BUT-2484)"
+  },
+  "backgroundImportOpen": "Show",
+  "@backgroundImportOpen": {
+    "description": "Row above the tabs while a recipe import runs outside the import box (BUT-2484)"
+  }
 }

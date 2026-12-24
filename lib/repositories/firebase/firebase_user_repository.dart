@@ -1,6 +1,6 @@
 // lib/repositories/firebase/firebase_user_repository.dart
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show listEquals, visibleForTesting;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
@@ -20,6 +20,7 @@ import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 import 'package:butlery/repositories/firebase/modules/user_root_deletion_mixin.dart';
 import 'package:butlery/repositories/firebase/modules/firestore_transaction_boundary.dart';
 import 'package:butlery/repositories/firebase/queued_write.dart';
+import 'package:butlery/core/utils/later_name_words.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/serialization_utils.dart';
 import 'package:butlery/core/utils/log_sanitizer.dart';
@@ -188,7 +189,10 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
     // (friendsCount, isHidden/hiddenAt, publicRecipeCount, birthYear), so the
     // rules' diff() guard never sees them change.
     final editable = profile.toFirestoreEditable()
-      ..['displayNameLower'] = profile.displayName.toLowerCase();
+      ..['displayNameLower'] = profile.displayName.toLowerCase()
+      ..['displayNameWordPrefixes'] = LaterNameWords.prefixes(
+        profile.displayName,
+      );
     final data = ProfileField.publicPart(editable, fields);
     // BUT-2264: clears an address an older save left on the public document.
     data['email'] = FieldValue.delete();
@@ -223,6 +227,50 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
       operation: 'update',
       granted: true,
     );
+  }
+
+  @override
+  Future<void> fillOwnNameWordPrefixes(String userId) async {
+    final currentUser = requireCurrentUserId();
+    await validateSelfOperation(
+      currentUserId: currentUser,
+      targetUserId: userId,
+      operation: 'fill name search words',
+    );
+    final ref = collection.doc(userId);
+    final cached = await ref.get(const GetOptions(source: Source.cache));
+    if (_missingNameWordPrefixes(cached.data()) == null) return;
+    // This device's copy can hold a name the person has since left behind on
+    // another device, and every signed-in account can read what is written
+    // here, so the words come from the name the server holds.
+    final current = await ref.get(const GetOptions(source: Source.server));
+    final prefixes = _missingNameWordPrefixes(current.data());
+    if (prefixes == null) return;
+    await awaitOrLeaveQueued(
+      ref.update({'displayNameWordPrefixes': prefixes}),
+      what: 'name search words',
+    );
+    logPermissionCheck(
+      userId: currentUser,
+      resource: 'user_profile',
+      operation: 'fill_name_word_prefixes',
+      granted: true,
+    );
+  }
+
+  /// The words [profile] should hold for its name, or null when it holds them.
+  static List<String>? _missingNameWordPrefixes(Map<String, dynamic>? profile) {
+    // Only a findable profile is searched by these words; a guest's and a
+    // hidden-from-search profile are left as they are.
+    if (profile == null || profile['isSearchable'] != true) return null;
+    final wanted = LaterNameWords.prefixes(
+      SerializationUtils.safeString(profile, 'displayName'),
+    );
+    final stored = profile['displayNameWordPrefixes'];
+    final upToDate = stored == null
+        ? wanted.isEmpty
+        : stored is List && listEquals<Object?>(stored, wanted);
+    return upToDate ? null : wanted;
   }
 
   @override
@@ -496,6 +544,39 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
   Future<List<UserProfile>> searchProfiles(String query) async =>
       (await searchProfilesResult(query)).hits;
 
+  /// Profiles whose name holds [normalizedQuery] at the start of a word after
+  /// the first, which the search on `displayNameLower` cannot find. At most
+  /// [room] documents are read. The stored prefixes only find candidates; the
+  /// name itself decides, so nobody can be found by a name they do not show.
+  Future<List<DocumentSnapshot<Map<String, dynamic>>>> _laterNameWordDocs(
+    String normalizedQuery, {
+    required int room,
+  }) async {
+    final prefix = LaterNameWords.searchPrefix(normalizedQuery);
+    if (room <= 0 || prefix == null || normalizedQuery.contains('@')) {
+      return const [];
+    }
+    try {
+      final found = await collection
+          .where('isSearchable', isEqualTo: true)
+          .where('displayNameWordPrefixes', arrayContains: prefix)
+          .limit(room)
+          .get();
+      return [
+        for (final doc in found.docs)
+          if (LaterNameWords.matches(
+            SerializationUtils.safeString(doc.data(), 'displayName'),
+            normalizedQuery,
+          ))
+            doc,
+      ];
+    } catch (e) {
+      // The hits on the start of the name are still a full answer.
+      AppLogger.warning('searchProfiles: Search on later names failed: $e');
+      return const [];
+    }
+  }
+
   /// Search for users by display name or email. BUT-1442: carries `failed`,
   /// set true only when EVERY query attempt errored (a backend outage) — not
   /// when the queries ran and matched zero profiles — so callers can show a
@@ -540,7 +621,12 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
           .get();
       searchSucceeded = true;
 
-      for (final doc in nameQuery.docs) {
+      final laterDocs = await _laterNameWordDocs(
+        normalizedQuery,
+        room: limit - nameQuery.docs.length,
+      );
+
+      for (final doc in [...nameQuery.docs, ...laterDocs]) {
         if (doc.id == uid) continue;
         final profile = fromFirestore(doc);
         if (profile.isHidden) continue;
@@ -644,13 +730,16 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
       }
     }
 
-    // Sort results with exact matches first
+    // Exact matches first, then names that start with the query.
+    int rank(UserProfile profile) {
+      final name = profile.displayName.toLowerCase();
+      if (name == normalizedQuery) return 0;
+      return name.startsWith(normalizedQuery) ? 1 : 2;
+    }
+
     results.sort((a, b) {
-      final aExact = a.displayName.toLowerCase() == normalizedQuery;
-      final bExact = b.displayName.toLowerCase() == normalizedQuery;
-      if (aExact && !bExact) return -1;
-      if (!aExact && bExact) return 1;
-      return a.displayName.compareTo(b.displayName);
+      final byRank = rank(a).compareTo(rank(b));
+      return byRank != 0 ? byRank : a.displayName.compareTo(b.displayName);
     });
 
     AppLogger.info(

@@ -9,19 +9,33 @@ import 'package:butlery/repositories/interfaces/user_repository.dart';
 /// kept, and the defaults of a new profile (no allergies) would replace
 /// them. When the answer is unknown the settings are left alone, since a
 /// missing settings document is created by the first settings change.
-Future<({Set<ProfileField> fields, bool settingsExist})> planNewProfileFields(
+///
+/// [completedOnboarding] is written even then (BUT-2677): the age check can
+/// create the settings document before the profile, and a guest would
+/// otherwise be sent to onboarding.
+///
+/// `allSettings` is true when every setting is written, so the new profile
+/// is known to match the stored settings.
+Future<({Set<ProfileField> fields, bool allSettings, bool settingsExist})>
+planNewProfileFields(
   UserRepository repository,
-  String uid,
-) async {
+  String uid, {
+  required bool completedOnboarding,
+}) async {
+  final besideSettings = {
+    ...ProfileField.publicOnly,
+    if (completedOnboarding) ProfileField.hasCompletedOnboarding,
+  };
   try {
     final exist = await repository.settingsDocumentExists(uid);
     return (
-      fields: exist ? ProfileField.publicOnly : ProfileField.all,
+      fields: exist ? besideSettings : ProfileField.all,
+      allSettings: !exist,
       settingsExist: exist,
     );
   } catch (e) {
     AppLogger.warning('Could not tell if settings exist; keeping them: $e');
-    return (fields: ProfileField.publicOnly, settingsExist: false);
+    return (fields: besideSettings, allSettings: false, settingsExist: false);
   }
 }
 

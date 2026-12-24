@@ -14,6 +14,8 @@ import 'package:butlery/models/parsing/parse_metadata.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart'
     show ImportErrorCode;
 import 'package:butlery/services/import/models/rate_limit_models.dart';
+import 'package:butlery/services/import/waiting_links_store.dart';
+import 'package:butlery/viewmodels/import/background_import.dart';
 import 'package:butlery/viewmodels/smart_import_viewmodel.dart';
 import 'package:butlery/widgets/common/dialogs/rate_limit_dialog.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
@@ -210,13 +212,39 @@ abstract final class LinkImportFlow {
     }
   }
 
+  /// One link is fetched at a time: [link] goes to "Väntar" to wait its turn.
+  static Future<void> queueLink(BuildContext context, String link) async {
+    final added = await WaitingLinksStore().add(link);
+    if (!context.mounted) return;
+    switch (added) {
+      case WaitingLinkAdd.added || WaitingLinkAdd.alreadyWaiting:
+        SnackBarUtils.showInfo(context, context.l10n.importWaitingQueued);
+      case WaitingLinkAdd.full:
+        SnackBarUtils.showWarning(context, context.l10n.importWaitingFull);
+      case WaitingLinkAdd.notALink || WaitingLinkAdd.notSaved:
+        break;
+    }
+  }
+
+  /// Offers the link on the clipboard; [onUse] puts it in the field.
+  static void suggestClipboard(BuildContext context, VoidCallback onUse) {
+    SnackBarUtils.showInfo(
+      context,
+      context.l10n.importClipboardUrlDetected,
+      actionLabel: context.l10n.importClipboardUseUrl,
+      onAction: onUse,
+      duration: SnackBarConfig.normalDuration,
+    );
+  }
+
   static Future<void> handleResult(
     BuildContext context,
-    SmartImportViewModel viewModel,
+    BackgroundImport job,
     SmartImportResult result, {
     required Future<void> Function() onRead,
     required VoidCallback onSavedForLater,
   }) async {
+    final viewModel = job.viewModel;
     switch (result) {
       case ImportSucceeded(:final recipe, :final relatedNames):
         await onRead();
@@ -240,20 +268,11 @@ abstract final class LinkImportFlow {
       case ImportAiNotRead(:final reason):
         final readWithAi = await askAboutAiReading(context, reason);
         if (!context.mounted) return;
-        final next = readWithAi
-            ? await viewModel.readWithAi()
-            : await viewModel.goOnWithoutAi();
-        if (!context.mounted) return;
-        await handleResult(
-          context,
-          viewModel,
-          next,
-          onRead: onRead,
-          onSavedForLater: onSavedForLater,
-        );
+        // The next answer comes back as this one did.
+        await (readWithAi ? job.readWithAi() : job.goOnWithoutAi());
 
       case ImportRateLimited(:final rateLimitResult):
-        await showRateLimitDialog(context, viewModel, rateLimitResult);
+        await showRateLimitDialog(context, job, rateLimitResult);
 
       case ImportSavedForLater():
         onSavedForLater();
@@ -382,7 +401,7 @@ abstract final class LinkImportFlow {
 
   static Future<void> showRateLimitDialog(
     BuildContext context,
-    SmartImportViewModel viewModel,
+    BackgroundImport job,
     RateLimitDenied rateLimitResult,
   ) async {
     final action = await RateLimitDialog.show(
@@ -396,17 +415,11 @@ abstract final class LinkImportFlow {
 
     switch (action) {
       case FallbackAction.skipLlm:
-        final result = await viewModel.retryWithoutLlm();
-        if (context.mounted && result is ImportSucceeded) {
-          await ImportResultHandler.openInEditor(
-            context,
-            result.recipe,
-            relatedNames: result.relatedNames,
-          );
-        }
+        // The answer comes back through the job, which outlives the box.
+        await job.retryWithoutLlm();
 
       case FallbackAction.useUserAssisted:
-        await handleManualImport(context, viewModel);
+        await handleManualImport(context, job.viewModel);
 
       case FallbackAction.retryLater:
       case FallbackAction.useCache:

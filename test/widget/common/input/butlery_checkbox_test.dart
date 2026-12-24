@@ -24,6 +24,21 @@ void main() {
       expect(tester.getSize(find.byType(Checkbox)), const Size(20, 20));
     });
 
+    testWidgets('an unticked box is edged in the theme colour, not black', (
+      tester,
+    ) async {
+      await _pump(tester, ButleryCheckbox(value: false, onChanged: (_) {}));
+
+      final context = tester.element(find.byType(Checkbox));
+      final theme = Theme.of(context);
+      final side = theme.checkboxTheme.side! as WidgetStateBorderSide;
+
+      expect(side.resolve({})!.color, theme.colorScheme.outline);
+      // Material's 18 dp box is scaled to 20, so the 1 px edge is drawn thinner.
+      expect(side.resolve({})!.width, closeTo(18 / 20, 1e-9));
+      expect(side.resolve({WidgetState.selected}), isNull);
+    });
+
     testWidgets('a screen reader gets one 48 dp node it can tap', (
       tester,
     ) async {

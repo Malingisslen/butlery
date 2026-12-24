@@ -34,7 +34,7 @@ class ButleryFilterChip extends StatelessWidget {
     return ChipPressShell(
       enabled: onSelected != null,
       child: PressFill(
-        surface: selected ? PressSurface.ink : PressSurface.base,
+        surface: selected ? PressSurface.ink : PressSurface.raised,
         child: FilterChip(
           label: Text(label),
           selected: selected,

@@ -389,7 +389,7 @@ void main() {
       expect((t.textColor! as WidgetStateColor).resolve(_selected), _ink);
       expect(light.chipTheme.selectedColor, _ink);
       // Light edges a resting chip in border-control #7D897C and a disabled
-      // one in surface.disabled #A9B2A0 on surface.raised
+      // one in surface.disabled #A9B2A0 with no fill
       final side = light.chipTheme.side! as WidgetStateBorderSide;
       expect(side.resolve({})!.color, const Color(0xFF7D897C));
       expect(
@@ -397,7 +397,16 @@ void main() {
         const Color(0xFFA9B2A0),
       );
       expect(side.resolve(_selected)!.color, _ink);
-      expect(light.chipTheme.disabledColor, const Color(0xFFE6EAD9));
+      expect(light.chipTheme.disabledColor!.a, 0);
+      final label = light.chipTheme.labelStyle!.color;
+      expect(
+        WidgetStateProperty.resolveAs<Color?>(label, {WidgetState.disabled}),
+        light.colorScheme.onSurfaceVariant,
+      );
+      expect(
+        WidgetStateProperty.resolveAs<Color?>(label, {}),
+        light.colorScheme.onSurface,
+      );
       expect(light.chipTheme.checkmarkColor, isNull);
     });
   });

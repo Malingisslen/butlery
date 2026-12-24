@@ -65,7 +65,7 @@ Tightly coupled to base classes. Extraction yields only 15-25% reduction while a
 | `firebase_recipe_repository.dart` | 983 | Recipe CRUD + sync/caching — module-extracted (tag/query/gdpr-export ops) per BUT-536 (was 931, drifted to 1104, now 998). Refreshed 2026-12-09: 978 before the källtext follow-ups and 983 after they added `deleteSourceText`. |
 | `base_shared_content_repository.dart` | 834 | Base class for shared content metadata |
 | `firebase_storage_repository.dart` | 682 | Storage operations — upload, resize, cache |
-| `firebase_user_repository.dart` | 1337 | User profile CRUD + settings + GDPR cascade methods (BUT-498). Row refreshed 2026-12-20 (was recorded at 1265). |
+| `firebase_user_repository.dart` | 1426 | User profile CRUD + settings + GDPR cascade methods (BUT-498). Row refreshed 2026-12-24 (was recorded at 1337). |
 | `firebase_household_allergen_share_repository.dart` | 518 | Allergen shares under consent, so the guards stay in one file (BUT-2569) |
 | `firebase_ingredient_repository.dart` | 847 | Ingredient CRUD + batch operations + the in-memory name match, one index shared by every step. Refreshed 2026-12-22 (BUT-2608): 804 before |
 | `firebase_friends_repository.dart` | 522 | Explicit facade coordinating three focused sub-repositories |
