@@ -58,8 +58,9 @@ class RecipeInvitationsExportManager {
         ],
         'data_minimisation':
             'An invitation to a whole group is shown as the number of people '
-            'it reached, as in the app. Invitations you sent to one person are '
-            'listed with your friend requests.',
+            'it reached, as in the app; someone who said yes is listed under '
+            'invited instead. Invitations you sent to one person are listed '
+            'with your friend requests.',
         if (page.truncated) 'truncated': true,
       };
     } catch (e) {

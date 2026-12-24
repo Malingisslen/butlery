@@ -33,13 +33,20 @@ void main() {
     return flags;
   }
 
-  // Slice 13 turns the constant on, with the policy text and the walk-through
-  // on two accounts, and changes this test with it.
-  test('this build is not finished, so the flag alone lights nothing', () {
-    expect(recipeInvitationsComplete, isFalse);
+  test('this build is finished, so the flag alone decides', () {
+    expect(recipeInvitationsComplete, isTrue);
+    for (final value in [true, false]) {
+      final flags = flag(value);
+      expect(RecipeInvitationsGate(featureFlags: () => flags).isOn, value);
+    }
+  });
 
+  test('an unfinished build ignores the flag', () {
     final flags = flag(true);
-    expect(RecipeInvitationsGate(featureFlags: () => flags).isOn, isFalse);
+    expect(
+      RecipeInvitationsGate(featureFlags: () => flags, complete: false).isOn,
+      isFalse,
+    );
     verifyNever(() => flags.isEnabled(any()));
   });
 

@@ -36,7 +36,7 @@ class SentInviteRow {
   /// When an accepted invitation was accepted, if that can be read.
   final DateTime? since;
 
-  /// For a group: how many it was sent to.
+  /// For a group: how many it reached who are not listed by name.
   final int invitedCount;
 }
 

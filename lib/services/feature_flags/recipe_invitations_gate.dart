@@ -2,10 +2,10 @@ import 'package:flutter/foundation.dart';
 
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 
-/// Whether this build holds the whole of recipe invitations. Stays false until
-/// the last part ships (BUT-2660), so that an older app with half of it cannot
-/// light up when the Remote Config flag goes on.
-const bool recipeInvitationsComplete = false;
+/// Whether this build holds the whole of recipe invitations (BUT-2660), so that
+/// an older app with half of it cannot light up when the Remote Config flag
+/// goes on.
+const bool recipeInvitationsComplete = true;
 
 /// The one question the app asks before anything about recipe invitations is
 /// read, sent or shown.
