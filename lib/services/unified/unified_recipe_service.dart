@@ -1195,6 +1195,31 @@ class UnifiedRecipeService
         : _sentInvitations.forRecipe(userId, recipeId);
   }
 
+  /// Invites to [recipeId], a recipe of the user's own (BUT-2660).
+  Future<SendRecipeInvitationsResult> sendRecipeInvitations({
+    required String recipeId,
+    List<String> userIds = const [],
+    List<RecipeInviteGroup> groups = const [],
+    String? message,
+  }) => _sentInvitations.send(
+    recipeId: recipeId,
+    userIds: userIds,
+    groups: groups,
+    message: message,
+  );
+
+  /// Takes back [userId]'s invitation, waiting or accepted.
+  Future<void> withdrawRecipeInvitation({
+    required String recipeId,
+    required String userId,
+  }) => _sentInvitations.withdraw(recipeId: recipeId, userId: userId);
+
+  /// Takes back what still waits for an answer in a group.
+  Future<void> withdrawRecipeGroupInvitation({
+    required String recipeId,
+    required String groupId,
+  }) => _sentInvitations.withdrawGroup(recipeId: recipeId, groupId: groupId);
+
   Recipe? getRecipeById(String id) {
     return _recipeById[id];
   }

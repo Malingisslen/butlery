@@ -58,6 +58,37 @@ class SentRecipeInvitationsModule {
     return byRecipe;
   }
 
+  Future<SendRecipeInvitationsResult> send({
+    required String recipeId,
+    required List<String> userIds,
+    required List<RecipeInviteGroup> groups,
+    String? message,
+  }) {
+    if (!_gate.isOn) throw StateError('Recipe invitations are off');
+    return _writer().send(
+      recipeId: recipeId,
+      userIds: userIds,
+      groups: groups,
+      message: message,
+    );
+  }
+
+  // Taking back never asks the gate: ending an invitation must always work.
+
+  Future<void> withdraw({required String recipeId, required String userId}) =>
+      _writer().withdraw(recipeId: recipeId, userId: userId);
+
+  Future<void> withdrawGroup({
+    required String recipeId,
+    required String groupId,
+  }) => _writer().withdrawGroup(recipeId: recipeId, groupId: groupId);
+
+  InvitedRecipeRepository _writer() {
+    final repository = _repository();
+    if (repository == null) throw StateError('No invitation repository');
+    return repository;
+  }
+
   void stop() {
     unawaited(_subscription?.cancel());
     unawaited(_byRecipe?.close());

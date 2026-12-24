@@ -25754,4 +25754,175 @@ class AppLocalizationsSv extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get recipeShareModeCopy => 'Dela en kopia';
+
+  @override
+  String get recipeShareModeCopyHint =>
+      'Vännen får ett eget recept att spara och ändra. Dina senare ändringar följer inte med.';
+
+  @override
+  String get recipeShareModeInvite => 'Bjud in till receptet';
+
+  @override
+  String get recipeShareModeInviteHint =>
+      'Receptet är fortfarande ditt. Vännen ser alltid din senaste version och kan föreslå ändringar.';
+
+  @override
+  String get recipeShareGroupNoteInvite =>
+      'Alla i gruppen får inbjudan, även de du inte är vän med, utom tonåringar du inte är vän med. Ett meddelande når bara dina vänner.';
+
+  @override
+  String get recipeShareGroupNoteCopy =>
+      'Alla i gruppen får receptet, även de du inte är vän med, utom tonåringar du inte är vän med. Ett meddelande når bara dina vänner.';
+
+  @override
+  String get recipeShareCopyAction => 'Dela kopia';
+
+  @override
+  String get recipeInviteAction => 'Bjud in';
+
+  @override
+  String get recipeInviteGroupAction => 'Bjud in gruppen';
+
+  @override
+  String get recipeInviteAllAction => 'Bjud in alla valda';
+
+  @override
+  String recipeInviteCountAction(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Bjud in $count vänner',
+      one: 'Bjud in 1 vän',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeInviteSentOne(String name) {
+    return 'Inbjudan är skickad till $name.';
+  }
+
+  @override
+  String recipeInviteSentMany(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Inbjudan är skickad till $count vänner.',
+      one: 'Inbjudan är skickad till 1 vän.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeInviteGroupCount(int count) {
+    return '$count har fått inbjudan';
+  }
+
+  @override
+  String recipeInviteFull(int count) {
+    return '$count fick inte plats.';
+  }
+
+  @override
+  String recipeInviteSkipped(String names) {
+    return 'Inbjudan gick inte till $names.';
+  }
+
+  @override
+  String recipeInviteGroupLimit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Du kan bjuda in högst $count grupper åt gången.',
+      one: 'Du kan bjuda in högst 1 grupp åt gången.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeInvitePeopleLimit(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Du kan bjuda in högst $count vänner åt gången.',
+      one: 'Du kan bjuda in högst 1 vän åt gången.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recipeInviteOffline => 'Du är offline. Anslut och försök igen.';
+
+  @override
+  String get recipeInviteSendFailed => 'Inbjudan kunde inte skickas.';
+
+  @override
+  String recipeInviteSince(String date) {
+    return 'Med sedan $date';
+  }
+
+  @override
+  String get recipeInviteSinceToday => 'Med sedan i dag';
+
+  @override
+  String get recipeInviteMember => 'Med';
+
+  @override
+  String get recipeInviteWaiting => 'Inbjuden, har inte svarat';
+
+  @override
+  String get recipeInviteTakeBack => 'Ta tillbaka';
+
+  @override
+  String get recipeInviteTakeBackTitle => 'Ta tillbaka inbjudan?';
+
+  @override
+  String recipeInviteTakeBackBody(String name) {
+    return '$name får en notis och behåller receptet som en egen kopia. Dina senare ändringar syns inte där.';
+  }
+
+  @override
+  String recipeInviteTakeBackWaitingBody(String name) {
+    return '$name kan inte längre tacka ja.';
+  }
+
+  @override
+  String get recipeInviteTakeBackGroupBody =>
+      'De i gruppen som inte har svarat kan inte längre tacka ja. De som redan har tackat ja påverkas inte.';
+
+  @override
+  String get recipeInviteTakenBack => 'Inbjudan är tillbakadragen.';
+
+  @override
+  String get recipeInviteTakeBackFailed => 'Inbjudan kunde inte tas tillbaka.';
+
+  @override
+  String get recipeInviteUnreadable =>
+      'Kunde inte läsa vilka du har bjudit in.';
+
+  @override
+  String get recipeInviteUnreadableShort => 'Kunde inte läsa';
+
+  @override
+  String get recipeInviteUnknownPerson => 'Okänt namn';
+
+  @override
+  String get recipeInviteUnknownGroup => 'En grupp';
+
+  @override
+  String get recipeSharingStopOlder => 'Ta bort äldre delningar';
+
+  @override
+  String get recipeSharingStopOlderConfirm =>
+      'De som fick receptet genom en äldre delning tas bort. Inbjudningarna påverkas inte.';
+
+  @override
+  String get recipeSharingStopOlderSuccess =>
+      'De äldre delningarna är borttagna';
+
+  @override
+  String get recipeInviteNoneNew => 'Ingen ny inbjudan skickades.';
 }

@@ -15,6 +15,8 @@ import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/recipe/recipe_fold_section.dart';
+import 'package:butlery/views/mina_recept/invited_recipe_actions.dart';
+import 'package:butlery/views/recipe_detail/recipe_shared_with_section.dart';
 
 /// Shows sharing status for a recipe the user owns.
 /// Displays shared members/groups with per-item revoke buttons.
@@ -53,7 +55,10 @@ class _RecipeDetailSharingStatusState extends State<RecipeDetailSharingStatus> {
 
     // Only show for owner with sharing data
     if (recipe.createdBy != currentUserId) return const SizedBox.shrink();
-    if (!recipe.isCollaborative && !recipe.isShared) {
+    // BUT-2660: with recipe invitations on, the section also holds them, so it
+    // is there for a recipe that was never shared the older way.
+    final invitationsOn = recipeInvitationsOn();
+    if (!invitationsOn && !recipe.isCollaborative && !recipe.isShared) {
       return const SizedBox.shrink();
     }
 
@@ -66,7 +71,9 @@ class _RecipeDetailSharingStatusState extends State<RecipeDetailSharingStatus> {
         .toList();
 
     if (sharedMemberIds.isEmpty && categoryIds.isEmpty) {
-      return const SizedBox.shrink();
+      return invitationsOn
+          ? RecipeSharedWithSection(recipeId: recipe.id)
+          : const SizedBox.shrink();
     }
 
     final cs = Theme.of(context).colorScheme;
@@ -79,7 +86,10 @@ class _RecipeDetailSharingStatusState extends State<RecipeDetailSharingStatus> {
           child: ButleryTextButton(
             onPressed: () => _confirmStopAll(context),
             icon: ButleryIcons.x,
-            label: context.l10n.recipeSharingStopAll,
+            // BUT-2660: beside invitations, "all" would read as them too.
+            label: invitationsOn
+                ? context.l10n.recipeSharingStopOlder
+                : context.l10n.recipeSharingStopAll,
             tone: ButleryTextButtonTone.danger,
           ),
         ),
@@ -98,7 +108,11 @@ class _RecipeDetailSharingStatusState extends State<RecipeDetailSharingStatus> {
             final friend = _friendsService.friends
                 .where((f) => f.uid == userId)
                 .firstOrNull;
-            final displayName = friend?.displayName ?? userId;
+            final displayName =
+                friend?.displayName ??
+                (invitationsOn
+                    ? context.l10n.recipeInviteUnknownPerson
+                    : userId);
             return _ShareeRow(
               name: displayName,
               icon: ButleryIcons.user,
@@ -127,7 +141,11 @@ class _RecipeDetailSharingStatusState extends State<RecipeDetailSharingStatus> {
             final group = _friendsService.categoriesList
                 .where((c) => c.id == groupId)
                 .firstOrNull;
-            final displayName = group?.name ?? groupId;
+            final displayName =
+                group?.name ??
+                (invitationsOn
+                    ? context.l10n.recipeInviteUnknownGroup
+                    : groupId);
             return _ShareeRow(
               name: displayName,
               icon: ButleryIcons.users,
@@ -143,6 +161,14 @@ class _RecipeDetailSharingStatusState extends State<RecipeDetailSharingStatus> {
       ],
     );
 
+    if (invitationsOn) {
+      return RecipeSharedWithSection(
+        recipeId: recipe.id,
+        others: sharees,
+        othersCount: sharedMemberIds.length + categoryIds.length,
+      );
+    }
+
     return Padding(
       padding: AppDimensions.responsiveContentPadding(context),
       child: RecipeFoldSection(
@@ -156,11 +182,17 @@ class _RecipeDetailSharingStatusState extends State<RecipeDetailSharingStatus> {
   }
 
   Future<void> _confirmStopAll(BuildContext context) async {
+    final older = recipeInvitationsOn();
+    final label = older
+        ? context.l10n.recipeSharingStopOlder
+        : context.l10n.recipeSharingStopAll;
     final confirmed = await CommonDialogActions.showActionConfirmation(
       context: context,
-      title: context.l10n.recipeSharingStopAll,
-      message: context.l10n.recipeSharingStopAllConfirm,
-      confirmText: context.l10n.recipeSharingStopAll,
+      title: label,
+      message: older
+          ? context.l10n.recipeSharingStopOlderConfirm
+          : context.l10n.recipeSharingStopAllConfirm,
+      confirmText: label,
       isDangerous: true,
     );
     if (confirmed != true || !context.mounted) return;
@@ -173,7 +205,9 @@ class _RecipeDetailSharingStatusState extends State<RecipeDetailSharingStatus> {
       if (success) {
         SnackBarUtils.showSuccess(
           context,
-          context.l10n.recipeSharingStopAllSuccess,
+          older
+              ? context.l10n.recipeSharingStopOlderSuccess
+              : context.l10n.recipeSharingStopAllSuccess,
         );
         onSharingChanged();
       } else {
