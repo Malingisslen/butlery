@@ -22,6 +22,7 @@ import 'dart:async';
 
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -196,26 +197,29 @@ abstract final class RestoreOverwrittenVersion {
         scrollable: false,
         content: SizedBox(
           width: double.maxFinite,
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              for (final v in versions)
-                ButleryItemRow(
-                  key: pickerRowKey(v.id),
-                  title: l.overwrittenVersionFrom(
-                    ContentTimeLabels.whenLabel(l, v.overwrittenAt, now),
+          child: ButlerySheetListCard(
+            margin: false,
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                for (final v in versions)
+                  ButleryItemRow(
+                    key: pickerRowKey(v.id),
+                    title: l.overwrittenVersionFrom(
+                      ContentTimeLabels.whenLabel(l, v.overwrittenAt, now),
+                    ),
+                    subtitle: v.overwrittenByName.isEmpty
+                        ? l.overwrittenVersionByUnnamed(
+                            ContentTimeLabels.dateLabel(l, v.expiresAt, now),
+                          )
+                        : l.overwrittenVersionBy(
+                            v.overwrittenByName,
+                            ContentTimeLabels.dateLabel(l, v.expiresAt, now),
+                          ),
+                    onTap: () => Navigator.of(dialogContext).pop(v),
                   ),
-                  subtitle: v.overwrittenByName.isEmpty
-                      ? l.overwrittenVersionByUnnamed(
-                          ContentTimeLabels.dateLabel(l, v.expiresAt, now),
-                        )
-                      : l.overwrittenVersionBy(
-                          v.overwrittenByName,
-                          ContentTimeLabels.dateLabel(l, v.expiresAt, now),
-                        ),
-                  onTap: () => Navigator.of(dialogContext).pop(v),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
         actions: const [DialogCancelButton()],

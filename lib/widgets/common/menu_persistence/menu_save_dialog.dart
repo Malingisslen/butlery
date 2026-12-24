@@ -1,6 +1,7 @@
 // lib/widgets/common/menu_persistence/menu_save_dialog.dart
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
@@ -172,7 +173,7 @@ class _SaveMenuDialogState extends State<SaveMenuDialog> {
   }
 
   Widget _buildSocialSharingToggle() {
-    return ButleryListRow.toggle(
+    final row = ButleryListRow.toggle(
       label: context.l10n.menuShareWithFriends,
       subtitle: context.l10n.menuShareWithFriendsDescription,
       checked: _enableSocialSharing,
@@ -188,6 +189,7 @@ class _SaveMenuDialogState extends State<SaveMenuDialog> {
         }
       },
     );
+    return ButlerySheetCard(margin: false, rows: [row]);
   }
 
   Widget _buildFriendSelection() {
@@ -199,53 +201,52 @@ class _SaveMenuDialogState extends State<SaveMenuDialog> {
           style: AppTextStyles.bodyLargeBold,
         ),
         const SizedBox(height: AppDimensions.space4),
-        Container(
-          height: 150,
-          decoration: BoxDecoration(
-            border: Border.all(color: Theme.of(context).colorScheme.outline),
-            borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
-          ),
-          child:
-              widget.availableFriends == null ||
-                  widget.availableFriends!.isEmpty
-              ? Center(
-                  child: Builder(
-                    builder: (context) => Text(
-                      context.l10n.menuNoFriendsAvailable,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ButlerySheetListCard(
+          margin: false,
+          child: SizedBox(
+            height: 150,
+            child:
+                widget.availableFriends == null ||
+                    widget.availableFriends!.isEmpty
+                ? Center(
+                    child: Builder(
+                      builder: (context) => Text(
+                        context.l10n.menuNoFriendsAvailable,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
-                  ),
-                )
-              : ListView.builder(
-                  itemCount: widget.availableFriends!.length,
-                  itemBuilder: (context, index) {
-                    final friend = widget.availableFriends![index];
-                    final friendId = friend.uid;
-                    final friendName = friend.displayName;
-                    final isSelected = _selectedFriendIds.contains(friendId);
+                  )
+                : ListView.builder(
+                    itemCount: widget.availableFriends!.length,
+                    itemBuilder: (context, index) {
+                      final friend = widget.availableFriends![index];
+                      final friendId = friend.uid;
+                      final friendName = friend.displayName;
+                      final isSelected = _selectedFriendIds.contains(friendId);
 
-                    return ButleryCheckboxTile(
-                      title: Text(friendName),
-                      value: isSelected,
-                      onChanged: _isLoading
-                          ? null
-                          : (bool selected) {
-                              if (mounted) {
-                                setState(() {
-                                  if (selected) {
-                                    _selectedFriendIds.add(friendId);
-                                  } else {
-                                    _selectedFriendIds.remove(friendId);
-                                  }
-                                });
-                              }
-                            },
-                      dense: true,
-                    );
-                  },
-                ),
+                      return ButleryCheckboxTile(
+                        title: Text(friendName),
+                        value: isSelected,
+                        onChanged: _isLoading
+                            ? null
+                            : (bool selected) {
+                                if (mounted) {
+                                  setState(() {
+                                    if (selected) {
+                                      _selectedFriendIds.add(friendId);
+                                    } else {
+                                      _selectedFriendIds.remove(friendId);
+                                    }
+                                  });
+                                }
+                              },
+                        dense: true,
+                      );
+                    },
+                  ),
+          ),
         ),
       ],
     );
