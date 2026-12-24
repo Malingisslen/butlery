@@ -130,11 +130,11 @@ Already modular services or well-organized modules within service facades. Furth
 | `analytics_service.dart` | 605 | Explicit facade delegating to 7 specialized tracker modules. Refreshed 2026-12-09: 578 before the källtext follow-ups added `logRecipeOriginalTextRead` and the merge with the redesign branch, 605 after. |
 | `cache_optimization.dart` | 527 | Single-concern LRU + periodic cache cleanup utility |
 | `social_shopping_coordinator.dart` | 492 | Direct-collaboration coordinator extending base; single shopping-list domain |
-| `menu_service.dart` | 878 | Single-algorithm service for Swedish NLP menu generation; coherent domain (grew with BUT-1320/1321/1324 personalization + combined cuisine/protein diversity pass) |
+| `menu_service.dart` | 663 | Single-algorithm service for Swedish NLP menu generation; coherent domain; the weighted draw and the variety pass live in `menu_draw.dart` (BUT-2537) |
 | `persistence_service.dart` | 693 | SharedPreferences local persistence service; large due to many recipe+menu fields across platforms |
 | `personal_tag_crud_service.dart` | 750 | CRUD service extracted from PersonalTagService to keep each service under 500 lines | <!-- claim-lint:ok the 500 is the file-size limit, not a repo count; only the Lines figure was recounted -->
 | `universal_share_dialog_viewmodel.dart` | 566 | Dialog VM for multi-content sharing (recipes, menus, lists); single dialog scope |
-| `recipe_detail_viewmodel.dart` | 677 | Detail VM with explicit "does not handle" SRP doc comment; analytics+display only |
+| `recipe_detail_viewmodel.dart` | 700 | Detail VM with explicit "does not handle" SRP doc comment; analytics+display only |
 | `tag_generator.dart` | 623 | Orchestrator for the five tagging phases, which already live in their own files under `phases/`. Resolves config once per run and invokes the phases in order with a per-phase failure fallback; `TagResult` is constructed at the end of a run, not accumulated across phases |
 | `feature_flag_service.dart` | 563 | Remote Config wrapper holding `FeatureFlagService` and the `FeatureFlags` constant roster: per-flag defaults, typed accessors, a rollout hash, per-session analytics dedup and a real-time config listener |
 | `schema_org_tier.dart` | 593 | Tier 1 of the parsing ladder — normalises the JSON-LD and Microdata output of `recipe_scraper.dart` into one contract; the two formats share every normaliser below them, with no format branch in the file |
@@ -201,7 +201,7 @@ UI files that are already extracted or represent cohesive single-screen implemen
 | `shared_content_search_viewmodel.dart` | 565 | Shared content search VM |
 | `consent_management_view.dart` | 255 | GDPR consent management screen |
 | `tag_detail_view.dart` | 176 | Tag detail/editing screen |
-| `menu_viewmodel.dart` | 1155 | Weekly menu VM |
+| `menu_viewmodel.dart` | 1450 | Weekly menu VM |
 | `shopping_member_management_dialog.dart` | 684 | Shopping list member management dialog |
 | `photo_import_view.dart` | 701 | Photo import screen |
 | `layout_components.dart` | 171 | Common layout component widgets |

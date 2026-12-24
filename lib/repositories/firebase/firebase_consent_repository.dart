@@ -145,6 +145,19 @@ class FirebaseConsentRepository extends BaseFirebaseRepository<UserConsent> {
     }
   }
 
+  /// The terms version the account holder accepted, stored on the account
+  /// itself by `recordTermsAcceptance`. Null when no acceptance with a time and
+  /// a version is stored. A failed read throws, as in [getUserConsent].
+  /// **Security:** Users can only read their own acceptance
+  Future<String?> fetchAcceptedTermsVersion(String userId) async {
+    await _validateSelfAccess(userId, 'read');
+    final doc = await firestore.collection(_collectionPath).doc(userId).get();
+    final data = doc.data();
+    if (data?['termsAcceptedAt'] is! Timestamp) return null;
+    final version = data?['termsVersion'];
+    return version is String && version.isNotEmpty ? version : null;
+  }
+
   /// Switches [purpose] on in one transaction, so a withdrawal of another
   /// purpose made on another device at the same time is kept. The accepted
   /// version is left as it was: a yes to one purpose is not a yes to the other

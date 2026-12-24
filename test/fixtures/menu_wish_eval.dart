@@ -2,6 +2,7 @@
 /// by anyone wanting a before/after table.
 library;
 
+import 'package:butlery/models/menu/novelty_wish.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/menu_constraint_parser.dart';
@@ -261,6 +262,14 @@ WishResult scoreWish(WishCase w, Lexicon lexicon) {
     notes.add('days off ${r.dinnerDaysOff}, wanted ${w.off}');
   }
 
+  if (noveltyFields(r.novelty) !=
+      noveltyFields(w.novelty ?? NoveltyWish.none)) {
+    notes.add(
+      'novelty ${noveltyFields(r.novelty)}, wanted '
+      '${noveltyFields(w.novelty ?? NoveltyWish.none)}',
+    );
+  }
+
   if (!allergyOk) return WishResult(w, WishVerdict.allergyWrong, notes);
   return WishResult(
     w,
@@ -268,6 +277,17 @@ WishResult scoreWish(WishCase w, Lexicon lexicon) {
     notes,
   );
 }
+
+/// Every field of [n], so two wishes can be compared.
+Object noveltyFields(NoveltyWish n) => (
+  min: n.minFresh,
+  max: n.maxFresh,
+  safe: n.safeOnly,
+  safeCount: n.safeCount,
+  onlyNew: n.preferFresh,
+  favourites: n.favourites,
+  recent: n.recentCooked,
+);
 
 class WishReport {
   WishReport(this.results);

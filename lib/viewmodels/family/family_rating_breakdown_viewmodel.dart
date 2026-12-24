@@ -63,6 +63,7 @@ class FamilyRatingBreakdownViewModel extends BaseViewModel {
     recipeId: '',
     familyAverage: 0,
     familyRatingCount: 0,
+    familyLowest: 0,
   );
 
   FamilyRatingSummary _summary = _emptySummary;

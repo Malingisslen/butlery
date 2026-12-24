@@ -8,6 +8,7 @@ import 'package:butlery/models/account/user_consent.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart' as auth;
 import 'package:butlery/repositories/firebase/firebase_consent_repository.dart';
 import 'package:butlery/services/account/consent_broadcast.dart';
+import 'package:butlery/services/account/terms_acceptance.dart';
 import 'package:butlery/core/base/base_service.dart';
 import 'package:butlery/core/utils/logger.dart' as app_logger;
 import 'package:butlery/core/utils/log_sanitizer.dart';
@@ -248,19 +249,25 @@ class ConsentService extends BaseService implements Listenable {
     return consent.purposes[purpose];
   }
 
-  /// Check if user needs to renew consent (version changed). False when the
-  /// consent could not be read: the question waits for the next start.
+  /// Check if user needs to renew consent (version changed). Without a consent
+  /// record every optional purpose is off, so the question is asked only of
+  /// someone whose acceptance of the current terms is not on record. False when
+  /// either could not be read: the question waits for the next start.
   Future<bool> needsConsentRenewal() async {
-    final UserConsent? consent;
     try {
-      consent = await readConsent();
+      final consent = await readConsent();
+      if (consent != null) return consent.needsRenewal(_currentConsentVersion);
+
+      final userId = _authRepository.currentUserId;
+      if (userId == null) return false;
+      final accepted = await _consentRepository.fetchAcceptedTermsVersion(
+        userId,
+      );
+      return !isCurrentTermsVersion(accepted);
     } catch (e) {
       app_logger.AppLogger.warning('[$_logTag] Renewal check skipped: $e');
       return false;
     }
-    if (consent == null) return true;
-
-    return consent.needsRenewal(_currentConsentVersion);
   }
 
   /// Check if user has all required consents

@@ -252,6 +252,8 @@ void main() {
         'lastRatedAt': Timestamp.fromDate(DateTime(2026, 10, 2)),
         'familyAverage': 3.5,
         'familyRatingCount': 2,
+        'familyLowest': 3,
+        'ownLatestStars': 2,
       };
       final stored = recipe('Gryta').toFirestore();
       await doc().set({
@@ -265,6 +267,8 @@ void main() {
         lastCookedAt: DateTime(2026, 1, 1),
         familyAverage: 1.0,
         familyRatingCount: 9,
+        familyLowest: 5,
+        ownLatestStars: 5,
         updatedAt: _t0,
       );
       mine.core

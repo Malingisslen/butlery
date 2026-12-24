@@ -144,10 +144,10 @@ async function storedReview(): Promise<Record<string, unknown>> {
 }
 
 /** The app's settling: week, 84 pantry rows, 7 cook events, 7 recipe bumps. */
-function settleBatch(uid: string) {
+function settleBatch(uid: string, week: Record<string, unknown> = {}) {
   const d = db(uid);
   const b = d.batch();
-  b.update(d.doc(`households/${HID}/weeks/${WEEK}`), settleFields());
+  b.update(d.doc(`households/${HID}/weeks/${WEEK}`), { ...settleFields(), ...week });
   for (let i = 0; i < 84; i++) {
     b.update(d.doc(`households/${HID}/household_pantry/p${i}`), {
       quantity: firebase.firestore.FieldValue.increment(-1), updatedAt: now(), updatedBy: uid,
@@ -167,10 +167,10 @@ function settleBatch(uid: string) {
 }
 
 /** The app's Ångra of [settleBatch]. */
-function undoBatch(uid: string, base: string) {
+function undoBatch(uid: string, base: string, week: Record<string, unknown> = {}) {
   const d = db(uid);
   const b = d.batch();
-  b.update(d.doc(`households/${HID}/weeks/${WEEK}`), { "review.undone": true, ...rev(base, "rev-undo") });
+  b.update(d.doc(`households/${HID}/weeks/${WEEK}`), { "review.undone": true, ...rev(base, "rev-undo"), ...week });
   for (let i = 0; i < 84; i++) {
     b.set(d.doc(`households/${HID}/household_pantry/p${i}`), {
       ingredientName: `vara ${i}`, unit: "dl", location: "pantry",
@@ -198,6 +198,20 @@ for (const [who, uid] of [["an adult contributor", ADULT], ["an adult outside co
     await assertSucceeds(undoBatch(uid, "rev-2").commit());
   });
 }
+
+// BUT-2537: the settling marks another member's dish cooked in the same write,
+// so the server can count it on the owner's recipe.
+test("K4: a teen settles the largest week with a cooked mark, and Ångra takes the mark back", async () => {
+  await seed();
+  await assertSucceeds(settleBatch(TEEN, { "cooked.k20": now() }).commit());
+  await assertSucceeds(undoBatch(TEEN, "rev-2", { "cooked.k20": firebase.firestore.FieldValue.delete() }).commit());
+});
+
+test("a settling that would pass the 21 marks is refused whole (control: one mark passes)", async () => {
+  await seed();
+  await assertFails(settleBatch(TEEN, { "cooked.k20": now(), "cooked.k21": now() }).commit());
+  await assertSucceeds(settleBatch(TEEN, { "cooked.k20": now() }).commit());
+});
 
 test("concurrent answers: the second whole batch is refused, so the pantry is taken once", async () => {
   await seed();

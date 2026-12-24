@@ -53,6 +53,36 @@ void main() {
       );
     });
 
+    test('a cooked dish is a safe card and an uncooked one is new, said '
+        'first', () {
+      final cooked = RecipeFactory.build(
+        id: 'a',
+        lastCookedAt: DateTime(2025, 1, 10),
+      );
+      final uncooked = RecipeFactory.build(id: 'b');
+      final eaten = _signals(
+        context: const MenuScoringContext(eatenIds: {'b'}),
+      );
+
+      expect(MenuPickReasons.forRecipe(cooked, _signals()), [
+        MenuPickReason.safeCard,
+        MenuPickReason.notRecent,
+      ]);
+      expect(MenuPickReasons.forRecipe(uncooked, _signals()), [
+        MenuPickReason.brandNew,
+        MenuPickReason.notRecent,
+      ]);
+      // It stood on a day that has passed, so it was probably eaten.
+      expect(MenuPickReasons.forRecipe(uncooked, eaten), [
+        MenuPickReason.safeCard,
+        MenuPickReason.notRecent,
+      ]);
+      cooked.core.familyLowest = 2;
+      expect(MenuPickReasons.forRecipe(cooked, _signals()), [
+        MenuPickReason.notRecent,
+      ]);
+    });
+
     test('seasonal only when the recipe carries the season tag', () {
       Recipe tagged(Set<String> tags) {
         final r = RecipeFactory.build(id: 'a');

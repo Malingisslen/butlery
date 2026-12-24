@@ -9411,6 +9411,33 @@ Four things are left as they are:
 
 Default taken after the security review of the plan; none of it reaches the recipe or the account.
 
+## BUT-2537 — safe cards: whose cooking and whose stars reach the owner's recipe (2026-12-24)
+
+SUPERSEDES, in the BUT-2561 del 8 entry, the `cooked` marks as a note on the week alone. Malin approved the plan and the sketch
+("Ja, bygg", 2026-12-24); the details below are defaults taken.
+
+- **Why.** A safe card is a dish cooked at least once that nobody in the family gave under three stars. Both facts live on the
+  owner's recipe, and neither reached it when another member cooked or rated.
+- **Cooking.** `onHouseholdWeekWritten` counts a dish newly marked on the owner's recipe (`countCookedForOwners`),
+  once per write even if it stands on two days. Checked: the
+  owner is a member now, the recipe is the owner's, the dish stands in the week, its day has begun by Swedish time, and the owner
+  has no cooking that day or later. The writer's own dishes are counted by the phone, as before.
+- **What a member can fake.** Marks and `recipeOwnerId` are client-written, so a member can give another member's recipe a date and a
+  count it did not earn. Neither value is used for allergens, permissions or moderation, and both people share a household.
+- **Ångra** removes the marks its own answer added, and not the owner's date and count. Taking them back would need to know what
+  was there before, and another cooking may have come in between. The cost is a dish that reads as cooked once too many.
+- **Stars.** `syncFamilyCard` writes average, count and lowest on every member's own recipe with that id, from the household's
+  ratings; a rating removed by erasure takes the same way, and the triggers retry. A recipe holds one verdict, so someone in two
+  households gets it from the one the app uses for them ("Mitt hem"); after a switch the old one stands until the dish is rated
+  again. `core.ownLatestStars` is the owner's last verdict after cooking. Ångra
+  leaves it, because the rules' undo list does not name it, and a dish without `lastCookedAt` is new whatever its stars.
+- **Privacy.** `familyLowest` and `ownLatestStars` are the owner's alone and are left out of the member, shared, public and invited
+  copies. The household index row carries `familyLowest: 2` when either is under three, and nothing otherwise: that someone did
+  not like the dish, never who or how much. In a household of two the other can work out who.
+- **No backfill.** Ratings given before this change reach the recipe at the next rating of the dish.
+- **Two weeks.** The suggestion treats a dish on a passed day in this week or the last as probably cooked. It reads no further
+  back, to save reads, so a dish nobody marks as cooked is new again after that.
+
 ## SUPERSEDES "`kTagGeneratorVersion` is 2.4.12" in the BUT-2483 PR 1 entry: two-word dishes, "med", "i", "på" and ready-made mixed foods (BUT-2483, 2026-12-24)
 
 Found while the household answers were reviewed. "200 g räk sallad" was read as lettuce with every allergen free, and

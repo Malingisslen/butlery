@@ -17,6 +17,8 @@ const NON_DISH_KEYS = new Set([
   "rating",
   "familyAverage",
   "familyRatingCount",
+  "familyLowest",
+  "ownLatestStars",
   "sourceArtefact",
   "heirloom",
   "relatedRecipeIds",

@@ -120,6 +120,8 @@ RecipeCore _fullCore() => RecipeCore(
   ratingDistribution: const {4: 2, 5: 1},
   familyAverage: 4.8,
   familyRatingCount: 2,
+  familyLowest: 2,
+  ownLatestStars: 3,
   lastRatedAt: _t0,
   dataChecksum: RecipeCore.computeChecksum(
     id: 'r1',
@@ -306,6 +308,8 @@ void main() {
       'rating',
       'familyAverage',
       'familyRatingCount',
+      'familyLowest',
+      'ownLatestStars',
       'personalTags',
       'relatedRecipeIds',
       'sourceArtefact',

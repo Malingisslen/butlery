@@ -41,6 +41,7 @@ Map<String, dynamic> _core({String title = 'Pannkakor'}) => {
   'ratingCount': 3,
   'familyAverage': 4.5,
   'familyRatingCount': 2,
+  'familyLowest': 2,
   'lastCookedAt': Timestamp.fromDate(DateTime(2026, 11, 20)),
   'isFavorite': true,
 };

@@ -185,3 +185,27 @@ List<WeekReviewCook> weekReviewCooks({
   }
   return cooks;
 }
+
+/// The most cooked marks a household week holds; the rules refuse more.
+const int kMaxWeekCookedMarks = 21;
+
+/// The household week's entries an answer marks cooked: the ticked dinners
+/// whose recipe another member owns. The mark is what counts the dish on the
+/// owner's recipe (`household-week-cooked.ts`); [writer]'s own recipes are
+/// counted by their cook event. A person's own week gives none.
+List<String> weekReviewMarks(
+  WeeklyMenuPlan week,
+  List<WeekReviewDinner> ticked, {
+  required String writer,
+}) {
+  if (week.householdId == null) return const [];
+  final room = kMaxWeekCookedMarks - week.cooked.stored.length;
+  if (room <= 0) return const [];
+  return [
+    for (final d in ticked)
+      if (!d.alreadyCooked &&
+          d.entry.recipeOwnerId != null &&
+          d.entry.recipeOwnerId != writer)
+        d.entry.id,
+  ].take(room).toList();
+}

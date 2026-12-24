@@ -1,3 +1,5 @@
+import 'package:butlery/services/menu/dish_familiarity.dart';
+
 /// One thing a word can mean. A recipe has it when any of its parts holds.
 class SearchMeaning {
   const SearchMeaning(
@@ -16,6 +18,7 @@ class SearchMeaning {
     this.not = const {},
     this.favorite = false,
     this.uncooked = false,
+    this.safeCard = false,
     this.descriptive = true,
   });
 
@@ -41,6 +44,9 @@ class SearchMeaning {
   final Set<String> not;
   final bool favorite;
   final bool uncooked;
+
+  /// What "säkra kort" means in the week's wish too ([DishFamiliarity.safe]).
+  final bool safeCard;
 
   /// Says how the dish is ("snabb"), not what is in it ("fisk"). Such a word
   /// is looked for in what the recipe is called, never in its steps, where

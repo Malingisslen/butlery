@@ -115,6 +115,29 @@ void main() {
       expect((await _core(firestore))['cookCount'], 4);
     });
 
+    test('a recipe another member owns gets its event alone, and Ångra takes '
+        'that away', () async {
+      final firestore = FakeFirebaseFirestore();
+      final repo = _repo(firestore);
+
+      final receipt = await repo.logCookEvent(
+        _recipeId,
+        cookedAt,
+        ownsRecipe: false,
+      );
+
+      expect(receipt, isNotNull);
+      final event = _eventDoc(firestore, receipt!.eventId);
+      expect((await event.get()).data()?['recipeId'], _recipeId);
+      expect((await _recipeDoc(firestore).get()).exists, isFalse);
+
+      expect(
+        await repo.undoCookEvent(receipt.eventId, _recipeId),
+        CookUndoOutcome.undone,
+      );
+      expect((await event.get()).exists, isFalse);
+    });
+
     test('returns null when nobody is signed in', () async {
       final firestore = FakeFirebaseFirestore();
       await _seedRecipe(firestore);

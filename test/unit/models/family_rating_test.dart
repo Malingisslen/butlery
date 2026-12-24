@@ -171,6 +171,7 @@ void main() {
       ]);
       expect(summary.familyRatingCount, 4);
       expect(summary.familyAverage, closeTo(3.5, 0.0001));
+      expect(summary.familyLowest, 2);
     });
 
     test('ignores out-of-range stars', () {
@@ -187,6 +188,7 @@ void main() {
       expect(summary.hasRatings, isFalse);
       expect(summary.familyAverage, 0);
       expect(summary.familyRatingCount, 0);
+      expect(summary.familyLowest, 0);
     });
 
     test('an empty summary averages to zero, never NaN (card pill safety)', () {

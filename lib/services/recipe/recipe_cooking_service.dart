@@ -37,11 +37,13 @@ class RecipeCookingService extends BaseService {
   /// before the cook; the token carries it so Ångra can put it back.
   /// [invitedCopyId] is set for a recipe the user is invited to, whose count is
   /// kept on their copy of it (BUT-2660); the token carries that too.
+  /// [ownsRecipe] as in [CookEventRepository.logCookEvent].
   Future<CookUndoToken?> markAsCooked(
     String recipeId, {
     List<String> attendeeMemberIds = const [],
     DateTime? previousLastCookedAt,
     String? invitedCopyId,
+    bool ownsRecipe = true,
   }) async {
     if (recipeId.isEmpty) return null;
 
@@ -62,6 +64,7 @@ class RecipeCookingService extends BaseService {
       now,
       attendeeMemberIds: attendeeMemberIds,
       invitedCopyId: invitedCopyId,
+      ownsRecipe: ownsRecipe,
     );
     if (receipt == null) return null;
     _cookedThisSession[key] = receipt.eventId;
@@ -95,7 +98,13 @@ class RecipeCookingService extends BaseService {
 
   /// Attaches the after-cook details to the event [markAsCooked] just wrote.
   /// Returns false when nothing was logged this session or the write failed.
-  Future<bool> saveCookDetails({int? rating, String? note, String? snapId}) {
+  /// [ownRecipeId] as in [CookEventRepository.updateCookEventDetails].
+  Future<bool> saveCookDetails({
+    int? rating,
+    String? note,
+    String? snapId,
+    String? ownRecipeId,
+  }) {
     final id = _cookEventRepository.lastLoggedEventId;
     if (id == null) return Future.value(false);
     return _cookEventRepository.updateCookEventDetails(
@@ -103,6 +112,7 @@ class RecipeCookingService extends BaseService {
       rating: rating,
       note: note,
       snapId: snapId,
+      ownRecipeId: ownRecipeId,
     );
   }
 
