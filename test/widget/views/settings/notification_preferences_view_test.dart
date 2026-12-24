@@ -21,6 +21,8 @@
 // are meant to redden when the form gains a control, and to be updated on
 // purpose when that is legitimate.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -240,7 +242,12 @@ void main() {
       // A read must not write (BUT-1782): a future "heal the document on
       // load" edit would otherwise pass, because the catch in
       // _savePreferences swallows the unstubbed mock.
-      verifyNever(() => notificationService.updatePreferences(any()));
+      verifyNever(
+        () => notificationService.updatePreferences(
+          any(),
+          previous: any(named: 'previous'),
+        ),
+      );
     });
 
     testWidgets('picking a digest frequency shows and persists that value', (
@@ -254,7 +261,10 @@ void main() {
         () => notificationService.getPreferences(),
       ).thenAnswer((_) async => NotificationPreferences.defaults());
       when(
-        () => notificationService.updatePreferences(any()),
+        () => notificationService.updatePreferences(
+          any(),
+          previous: any(named: 'previous'),
+        ),
       ).thenAnswer((_) async {});
 
       await pumpView(tester);
@@ -292,7 +302,10 @@ void main() {
 
       final saved =
           verify(
-                () => notificationService.updatePreferences(captureAny()),
+                () => notificationService.updatePreferences(
+                  captureAny(),
+                  previous: any(named: 'previous'),
+                ),
               ).captured.single
               as NotificationPreferences;
       expect(saved.digestFrequency, DigestFrequency.weekly);
@@ -378,7 +391,12 @@ void main() {
 
       // Permission was asked, grant refused → no enabled persistence.
       verify(() => permissionService.requestIfNeeded(any())).called(1);
-      verifyNever(() => notificationService.updatePreferences(any()));
+      verifyNever(
+        () => notificationService.updatePreferences(
+          any(),
+          previous: any(named: 'previous'),
+        ),
+      );
 
       expect(
         _masterSwitch(tester).value,
@@ -399,7 +417,10 @@ void main() {
           () => permissionService.requestIfNeeded(any()),
         ).thenAnswer((_) async => true);
         when(
-          () => notificationService.updatePreferences(any()),
+          () => notificationService.updatePreferences(
+            any(),
+            previous: any(named: 'previous'),
+          ),
         ).thenAnswer((_) async {});
 
         await pumpView(tester);
@@ -409,7 +430,10 @@ void main() {
 
         final saved =
             verify(
-                  () => notificationService.updatePreferences(captureAny()),
+                  () => notificationService.updatePreferences(
+                    captureAny(),
+                    previous: any(named: 'previous'),
+                  ),
                 ).captured.single
                 as NotificationPreferences;
         expect(
@@ -543,18 +567,29 @@ void main() {
         () => notificationService.getPreferences(),
       ).thenAnswer((_) async => NotificationPreferences.defaults());
       when(
-        () => notificationService.updatePreferences(any()),
+        () => notificationService.updatePreferences(
+          any(),
+          previous: any(named: 'previous'),
+        ),
       ).thenAnswer((_) async {});
 
       await pumpView(tester);
       await tester.tap(find.text(sv.notificationCategoryRecipes));
       await tester.pumpAndSettle();
 
-      final saved =
-          verify(
-                () => notificationService.updatePreferences(captureAny()),
-              ).captured.single
-              as NotificationPreferences;
+      // The copy the page showed goes along, so that only the difference is
+      // stored (BUT-2665).
+      final captured = verify(
+        () => notificationService.updatePreferences(
+          captureAny(),
+          previous: captureAny(named: 'previous'),
+        ),
+      ).captured.cast<NotificationPreferences>();
+      final saved = captured.first;
+      expect(
+        captured.last.categorySettings[NotificationCategory.recipes],
+        isTrue,
+      );
       expect(saved.categorySettings[NotificationCategory.recipes], isFalse);
       expect(find.text(sv.notificationSettingsSaved), findsOneWidget);
     });
@@ -566,7 +601,10 @@ void main() {
         () => notificationService.getPreferences(),
       ).thenAnswer((_) async => NotificationPreferences.defaults());
       when(
-        () => notificationService.updatePreferences(any()),
+        () => notificationService.updatePreferences(
+          any(),
+          previous: any(named: 'previous'),
+        ),
       ).thenThrow(Exception('offline'));
 
       await pumpView(tester);
@@ -590,6 +628,119 @@ void main() {
       expect(find.text(sv.notificationSettingsSaved), findsNothing);
     });
 
+    group('a change during a save (BUT-2665)', () {
+      late List<Completer<void>> saves;
+      late List<(NotificationPreferences, NotificationPreferences)> sent;
+
+      bool shown(WidgetTester tester, String label) => tester
+          .widget<Switch>(
+            find.descendant(
+              of: find.widgetWithText(ButleryListRow, label),
+              matching: find.byType(Switch),
+            ),
+          )
+          .value;
+
+      bool? recipes(NotificationPreferences p) =>
+          p.categorySettings[NotificationCategory.recipes];
+
+      Future<void> change(WidgetTester tester, List<String> labels) async {
+        saves = [];
+        sent = [];
+        when(
+          () => notificationService.getPreferences(),
+        ).thenAnswer((_) async => NotificationPreferences.defaults());
+        when(
+          () => notificationService.updatePreferences(
+            any(),
+            previous: any(named: 'previous'),
+          ),
+        ).thenAnswer((call) {
+          sent.add((
+            call.positionalArguments.first as NotificationPreferences,
+            call.namedArguments[#previous] as NotificationPreferences,
+          ));
+          saves.add(Completer<void>());
+          return saves.last.future;
+        });
+        await pumpView(tester);
+        for (final label in labels) {
+          await tester.tap(find.text(label));
+          await tester.pump();
+        }
+        expect(sent, hasLength(1));
+      }
+
+      final sameSwitchTwice = [
+        sv.notificationCategoryRecipes,
+        sv.notificationCategoryRecipes,
+      ];
+      final twoSwitches = [
+        sv.notificationCategoryRecipes,
+        sv.notificationCategoryFriends,
+      ];
+
+      testWidgets('the same switch turned back is sent as a change', (
+        tester,
+      ) async {
+        await change(tester, sameSwitchTwice);
+        saves[0].complete();
+        await tester.pump();
+
+        expect(sent, hasLength(2));
+        final (last, previous) = sent.last;
+        expect(recipes(previous), isFalse);
+        expect(recipes(last), isTrue);
+        saves[1].complete();
+        await tester.pumpAndSettle();
+        expect(shown(tester, sv.notificationCategoryRecipes), isTrue);
+      });
+
+      testWidgets('it is sent even when the page has been closed', (
+        tester,
+      ) async {
+        await change(tester, sameSwitchTwice);
+        await tester.pumpWidget(const SizedBox());
+        saves[0].complete();
+        await tester.pump();
+
+        expect(sent, hasLength(2));
+        expect(recipes(sent.last.$2), isFalse);
+        expect(recipes(sent.last.$1), isTrue);
+        saves[1].complete();
+        await tester.pump();
+      });
+
+      testWidgets('both refused: the page shows what is stored', (
+        tester,
+      ) async {
+        await change(tester, twoSwitches);
+        saves[0].completeError(Exception('denied'));
+        await tester.pump();
+        saves[1].completeError(Exception('denied'));
+        await tester.pumpAndSettle();
+
+        expect(shown(tester, sv.notificationCategoryRecipes), isTrue);
+        expect(shown(tester, sv.notificationCategoryFriends), isTrue);
+        expect(find.text(sv.notificationSaveError), findsOneWidget);
+      });
+
+      testWidgets('after a refused save the next one carries both', (
+        tester,
+      ) async {
+        await change(tester, twoSwitches);
+        saves[0].completeError(Exception('denied'));
+        await tester.pump();
+
+        expect(recipes(sent.last.$2), isTrue);
+        expect(recipes(sent.last.$1), isFalse);
+        saves[1].complete();
+        await tester.pumpAndSettle();
+        expect(shown(tester, sv.notificationCategoryRecipes), isFalse);
+        expect(shown(tester, sv.notificationCategoryFriends), isFalse);
+      });
+    });
+
     testWidgets('quiet hours off hides the time rows and saves the clear', (
       tester,
     ) async {
@@ -597,7 +748,10 @@ void main() {
         () => notificationService.getPreferences(),
       ).thenAnswer((_) async => NotificationPreferences.defaults());
       when(
-        () => notificationService.updatePreferences(any()),
+        () => notificationService.updatePreferences(
+          any(),
+          previous: any(named: 'previous'),
+        ),
       ).thenAnswer((_) async {});
 
       await pumpView(tester);
@@ -609,7 +763,10 @@ void main() {
 
       final saved =
           verify(
-                () => notificationService.updatePreferences(captureAny()),
+                () => notificationService.updatePreferences(
+                  captureAny(),
+                  previous: any(named: 'previous'),
+                ),
               ).captured.single
               as NotificationPreferences;
       expect(saved.quietHoursStart, isNull);

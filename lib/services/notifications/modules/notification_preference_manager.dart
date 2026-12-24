@@ -145,8 +145,14 @@ class NotificationPreferenceManager {
   }
 
   /// Update notification preferences for current user
-  /// Updates both Firestore and local cache, with offline support
-  Future<void> updatePreferences(NotificationPreferences preferences) async {
+  /// Updates both Firestore and local cache, with offline support.
+  ///
+  /// [previous] is what the user changed [preferences] from. It may be older
+  /// than what is stored, so only the difference is written.
+  Future<void> updatePreferences(
+    NotificationPreferences preferences, {
+    NotificationPreferences? previous,
+  }) async {
     try {
       AppLogger.info(
         '📋 Updating notification preferences for user: ${_userId.maskedUserId}',
@@ -156,11 +162,16 @@ class NotificationPreferenceManager {
       await _notificationsRepository.updateNotificationPreferences(
         _userId,
         preferences,
+        previous: previous,
       );
 
-      // Update cache
-      _cachedPreferences = preferences;
-      _cacheTimestamp = clock.now();
+      if (previous == null) {
+        _cachedPreferences = preferences;
+        _cacheTimestamp = clock.now();
+      } else {
+        // The stored choices can differ from [preferences]: read them next time.
+        clearCache();
+      }
 
       // Save locally for offline access
       await _savePreferencesLocally(preferences);

@@ -4,9 +4,12 @@
 /// delivery, FCM token management, read status tracking, and notification preferences.
 library;
 
+import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+// ignore: depend_on_referenced_packages
+import 'package:mock_exceptions/mock_exceptions.dart';
 import 'package:butlery/repositories/firebase/firebase_notifications_repository.dart';
 import 'package:butlery/repositories/interfaces/notifications_repository.dart';
 import 'package:butlery/services/notifications/notification_types.dart';
@@ -785,6 +788,157 @@ void main() {
           expect(typeSettings[NotificationType.optional.toString()], isFalse);
         },
       );
+
+      group('a change made from an older copy (BUT-2665)', () {
+        DocumentReference<Map<String, dynamic>> doc() => fakeFirestore
+            .collection('user_notification_preferences')
+            .doc('user-123');
+
+        NotificationPreferences edit(
+          NotificationPreferences from, {
+          Map<NotificationCategory, bool> categories = const {},
+          TimeOfDay? quietStart,
+        }) => NotificationPreferences(
+          enabled: from.enabled,
+          categorySettings: {...from.categorySettings, ...categories},
+          typeSettings: from.typeSettings,
+          allowBatching: from.allowBatching,
+          digestFrequency: from.digestFrequency,
+          quietHoursStart: quietStart ?? from.quietHoursStart,
+          quietHoursEnd: from.quietHoursEnd,
+          lastUpdated: from.lastUpdated,
+        );
+
+        test('keeps what another device changed', () async {
+          final stale = NotificationPreferences.defaults();
+          await doc().set({
+            ...stale.toFirestore(),
+            'enabled': false,
+            'digestFrequency': 'weekly',
+            'quietHoursStart': null,
+            'quietHoursEnd': null,
+            'categorySettings': {
+              for (final c in NotificationCategory.values)
+                c.toString(): c == NotificationCategory.social,
+            },
+          });
+
+          await repository.updateNotificationPreferences(
+            'user-123',
+            edit(stale, categories: {NotificationCategory.shopping: true}),
+            previous: stale,
+          );
+
+          final stored = await repository.getNotificationPreferences(
+            'user-123',
+          );
+          expect(stored.enabled, isFalse);
+          expect(stored.digestFrequency, DigestFrequency.weekly);
+          expect(stored.quietHoursStart, isNull);
+          expect(
+            {
+              for (final e in stored.categorySettings.entries)
+                if (e.value) e.key,
+            },
+            {NotificationCategory.social, NotificationCategory.shopping},
+          );
+        });
+
+        test('writes both ends of the quiet hours', () async {
+          final stale = NotificationPreferences.defaults();
+          await doc().set({
+            ...stale.toFirestore(),
+            'quietHoursStart': {'hour': 1, 'minute': 0},
+            'quietHoursEnd': {'hour': 2, 'minute': 0},
+          });
+
+          await repository.updateNotificationPreferences(
+            'user-123',
+            edit(stale, quietStart: const TimeOfDay(hour: 20, minute: 0)),
+            previous: stale,
+          );
+
+          final stored = await repository.getNotificationPreferences(
+            'user-123',
+          );
+          expect(stored.quietHoursStart, const TimeOfDay(hour: 20, minute: 0));
+          expect(stored.quietHoursEnd, stale.quietHoursEnd);
+        });
+
+        test(
+          'stores the master switch, the digest and quiet hours off',
+          () async {
+            final shown = NotificationPreferences.defaults();
+            await doc().set(shown.toFirestore());
+
+            await repository.updateNotificationPreferences(
+              'user-123',
+              NotificationPreferences(
+                enabled: false,
+                categorySettings: shown.categorySettings,
+                typeSettings: shown.typeSettings,
+                allowBatching: shown.allowBatching,
+                digestFrequency: DigestFrequency.weekly,
+                lastUpdated: shown.lastUpdated,
+              ),
+              previous: shown,
+            );
+
+            final stored = await repository.getNotificationPreferences(
+              'user-123',
+            );
+            expect(stored.enabled, isFalse);
+            expect(stored.digestFrequency, DigestFrequency.weekly);
+            expect(stored.quietHoursStart, isNull);
+            expect(stored.quietHoursEnd, isNull);
+          },
+        );
+
+        test('does not wait for the server when the phone knows the document '
+            'exists', () async {
+          final shown = NotificationPreferences.defaults();
+          await doc().set({...shown.toFirestore(), 'enabled': false});
+          whenCalling(Invocation.method(#get, [null]))
+              .on(doc())
+              .thenThrow(
+                FirebaseException(plugin: 'firestore', code: 'unavailable'),
+              );
+
+          await repository.updateNotificationPreferences(
+            'user-123',
+            edit(shown, categories: {NotificationCategory.shopping: true}),
+            previous: shown,
+          );
+
+          final stored = await doc().get(
+            const GetOptions(source: Source.cache),
+          );
+          expect(stored.data()!['enabled'], isFalse);
+          expect(
+            (stored.data()!['categorySettings']
+                as Map)['NotificationCategory.shopping'],
+            isTrue,
+          );
+        });
+
+        test('a first save stores every choice', () async {
+          final defaults = NotificationPreferences.defaults();
+          await repository.updateNotificationPreferences(
+            'user-123',
+            edit(defaults, categories: {NotificationCategory.shopping: true}),
+            previous: defaults,
+          );
+
+          final stored = await repository.getNotificationPreferences(
+            'user-123',
+          );
+          expect(stored.categorySettings[NotificationCategory.friends], isTrue);
+          expect(
+            stored.categorySettings[NotificationCategory.shopping],
+            isTrue,
+          );
+        });
+      });
 
       test('should reject updating preferences for another user', () async {
         // Arrange

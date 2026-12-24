@@ -1649,6 +1649,28 @@ void main() {
       },
     );
 
+    test('Ja that could not be saved keeps the question', () async {
+      await viewModel.addStoreAndSelect('ICA');
+      for (var i = 0; i < StoreOrderLearner.minTicks; i++) {
+        await shop();
+      }
+      when(() => repository.savePreferences(any())).thenThrow(Exception('no'));
+
+      expect(await viewModel.acceptOrderSuggestion(), isFalse);
+      expect(viewModel.orderSuggestion, isNotNull);
+    });
+
+    test('a store that could not be removed keeps its habit', () async {
+      await viewModel.addStoreAndSelect('ICA');
+      for (var i = 0; i < StoreOrderLearner.minTicks; i++) {
+        await shop();
+      }
+      when(() => repository.savePreferences(any())).thenThrow(Exception('no'));
+
+      expect(await viewModel.deleteStore(viewModel.activeStore!.id), isFalse);
+      expect(viewModel.orderSuggestion, isNotNull);
+    });
+
     test('Nej asks nothing more until fresh evidence', () async {
       await viewModel.addStoreAndSelect('ICA');
       for (var i = 0; i < StoreOrderLearner.minTicks; i++) {

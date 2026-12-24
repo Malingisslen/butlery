@@ -729,17 +729,19 @@ class UnifiedShoppingViewModel extends BaseViewModel {
   }
 
   /// Moves the suggested category to just before the other one in the store's
-  /// order, then forgets the pair.
-  Future<void> acceptOrderSuggestion() async {
+  /// order, then forgets the pair. False when the order could not be saved;
+  /// the suggestion then stays.
+  Future<bool> acceptOrderSuggestion() async {
     final suggestion = orderSuggestion;
     final store = activeStore;
     final userId = currentUserId;
-    if (suggestion == null || store == null || userId == null) return;
+    if (suggestion == null || store == null || userId == null) return true;
     final order = [...categoryOrder]..remove(suggestion.first);
     order.insert(order.indexOf(suggestion.second), suggestion.first);
-    await saveCategoryOrder(order);
+    if (!await saveCategoryOrder(order)) return false;
     await _orderLearner.forgetPair(userId, store.id, suggestion);
     notifyListeners();
+    return true;
   }
 
   /// "No": the pair needs fresh evidence before it is asked again.
@@ -803,43 +805,53 @@ class UnifiedShoppingViewModel extends BaseViewModel {
   ShoppingStore? storeFor(String? listId) =>
       _shoppingService.categoryPreferences.activeStoreFor(listId);
 
-  Future<void> selectStore(String? storeId, {String? listId}) async {
+  /// False when the choice could not be saved.
+  Future<bool> selectStore(String? storeId, {String? listId}) async {
     final target = listId ?? activeList?.id;
-    if (target == null) return;
-    await _shoppingService.categoryPreferences.setActiveStore(target, storeId);
+    if (target == null) return false;
+    final saved = await _shoppingService.categoryPreferences.setActiveStore(
+      target,
+      storeId,
+    );
     notifyListeners();
+    return saved;
   }
 
   /// Adds a store and picks it for [listId], or the active list; false when
-  /// refused.
+  /// refused or not saved.
   Future<bool> addStoreAndSelect(String name, {String? listId}) async {
     final target = listId ?? activeList?.id;
     final prefs = _shoppingService.categoryPreferences;
-    final store = await prefs.addStore(name);
-    if (store == null) return false;
-    await selectStore(store.id, listId: target);
-    return true;
-  }
-
-  Future<void> deleteStore(String storeId) async {
-    await _shoppingService.categoryPreferences.deleteStore(storeId);
-    final userId = currentUserId;
-    if (userId != null) await _orderLearner.forgetStore(userId, storeId);
+    final store = await prefs.addStore(name, listId: target);
     notifyListeners();
+    return store != null;
   }
 
-  /// Save category order for the list's store, or for the list with none
-  Future<void> saveCategoryOrder(List<String> order, {String? listId}) async {
-    final target = listId ?? activeList?.id;
-    if (target == null) return;
-    final prefs = _shoppingService.categoryPreferences;
-    final store = storeFor(target);
-    if (store != null) {
-      await prefs.saveStoreCategoryOrder(store.id, order);
-    } else {
-      await prefs.saveListCategoryOrder(target, order);
+  /// False when it could not be saved; the store is then still there.
+  Future<bool> deleteStore(String storeId) async {
+    final deleted = await _shoppingService.categoryPreferences.deleteStore(
+      storeId,
+    );
+    final userId = currentUserId;
+    if (deleted && userId != null) {
+      await _orderLearner.forgetStore(userId, storeId);
     }
     notifyListeners();
+    return deleted;
+  }
+
+  /// Save category order for the list's store, or for the list with none;
+  /// false when it could not be saved
+  Future<bool> saveCategoryOrder(List<String> order, {String? listId}) async {
+    final target = listId ?? activeList?.id;
+    if (target == null) return false;
+    final prefs = _shoppingService.categoryPreferences;
+    final store = storeFor(target);
+    final saved = store != null
+        ? await prefs.saveStoreCategoryOrder(store.id, order)
+        : await prefs.saveListCategoryOrder(target, order);
+    notifyListeners();
+    return saved;
   }
 
   /// Save user's default category order
@@ -848,18 +860,18 @@ class UnifiedShoppingViewModel extends BaseViewModel {
     notifyListeners();
   }
 
-  /// Clear the list's store's order, or with no store the list's own order
-  Future<void> resetListCategoryOrder({String? listId}) async {
+  /// Clear the list's store's order, or with no store the list's own order;
+  /// false when it could not be saved
+  Future<bool> resetListCategoryOrder({String? listId}) async {
     final target = listId ?? activeList?.id;
-    if (target == null) return;
+    if (target == null) return false;
     final prefs = _shoppingService.categoryPreferences;
     final store = storeFor(target);
-    if (store != null) {
-      await prefs.saveStoreCategoryOrder(store.id, const []);
-    } else {
-      await prefs.resetListCategoryOrder(target);
-    }
+    final saved = store != null
+        ? await prefs.saveStoreCategoryOrder(store.id, const [])
+        : await prefs.resetListCategoryOrder(target);
     notifyListeners();
+    return saved;
   }
 
   /// Load list-specific category order (call when switching lists)

@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-24): besked när en butik inte sparas, notisval mellan enheter
+
+Se `tasks/last-preference-errors-plan.md`.
+
 # Aktiv plan (2026-12-24): inställningar som skrivs över efter ett läsfel
 
 Se `tasks/preferences-read-failure-plan.md`.

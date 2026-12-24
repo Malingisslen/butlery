@@ -40,6 +40,11 @@ class _NotificationPreferencesViewState
     extends State<NotificationPreferencesView>
     with WidgetsBindingObserver {
   NotificationPreferences _preferences = NotificationPreferences.defaults();
+
+  /// The choices last read or saved, behind changes still on their way.
+  NotificationPreferences _stored = NotificationPreferences.defaults();
+  bool _saving = false;
+
   bool _isLoading = true;
   bool _hasError = false;
 
@@ -98,6 +103,7 @@ class _NotificationPreferencesViewState
       if (mounted) {
         setState(() {
           _preferences = prefs;
+          _stored = prefs;
           _isLoading = false;
         });
       }
@@ -148,26 +154,37 @@ class _NotificationPreferencesViewState
     );
   }
 
+  /// Shows [updated] at once and saves one change at a time. A change made
+  /// during a save is sent when that save is done, also if the page is closed
+  /// by then: only the difference from [_stored] is written, so the same
+  /// switch turned on and off again must be compared with the finished save.
   Future<void> _savePreferences(NotificationPreferences updated) async {
-    // Optimistic update, but remember the persisted value so a failed save
-    // can be reverted — otherwise the UI shows a toggle as changed while the
-    // stored value is the opposite, and the user wrongly believes it took.
-    final previous = _preferences;
     setState(() => _preferences = updated);
-    try {
-      final service = ServiceLocator.get<NotificationService>();
-      await service.updatePreferences(updated);
-    } catch (e) {
-      if (mounted) {
-        setState(() => _preferences = previous);
-        SnackBarUtils.showFailure(
-          context,
-          what: context.l10n.notificationSaveError,
-        );
+    if (_saving) return;
+    _saving = true;
+    var failed = false;
+    while (!identical(_preferences, _stored)) {
+      final sent = _preferences;
+      try {
+        final service = ServiceLocator.get<NotificationService>();
+        await service.updatePreferences(sent, previous: _stored);
+        _stored = sent;
+      } catch (e) {
+        // A newer choice carries this one too, so it is tried instead.
+        if (!identical(_preferences, sent)) continue;
+        _preferences = _stored;
+        failed = true;
       }
-      return;
     }
-    if (mounted) {
+    _saving = false;
+    if (!mounted) return;
+    setState(() {});
+    if (failed) {
+      SnackBarUtils.showFailure(
+        context,
+        what: context.l10n.notificationSaveError,
+      );
+    } else {
       SnackBarUtils.showSuccess(
         context,
         context.l10n.notificationSettingsSaved,
