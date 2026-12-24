@@ -62,7 +62,7 @@ Tightly coupled to base classes. Extraction yields only 15-25% reduction while a
 
 | File | Lines | Reason |
 |------|-------|--------|
-| `firebase_recipe_repository.dart` | 983 | Recipe CRUD + sync/caching — module-extracted (tag/query/gdpr-export ops) per BUT-536 (was 931, drifted to 1104, now 998). Refreshed 2026-12-09: 978 before the källtext follow-ups and 983 after they added `deleteSourceText`. |
+| `firebase_recipe_repository.dart` | 1131 | Recipe CRUD + sync/caching — module-extracted (tag/query/gdpr-export ops) per BUT-536 (was 931, drifted to 1104, now 998). Refreshed 2026-12-09: 978 before the källtext follow-ups and 983 after they added `deleteSourceText`. |
 | `base_shared_content_repository.dart` | 834 | Base class for shared content metadata |
 | `firebase_storage_repository.dart` | 682 | Storage operations — upload, resize, cache |
 | `firebase_user_repository.dart` | 1426 | User profile CRUD + settings + GDPR cascade methods (BUT-498). Row refreshed 2026-12-24 (was recorded at 1337). |
@@ -104,7 +104,7 @@ Already modular services or well-organized modules within service facades. Furth
 | `social_menu_coordinator.dart` | 626 | Social menu sharing coordinator |
 | `rating_statistics.dart` | 682 | Recipe rating stats calculations |
 | `personal_shopping_operations.dart` | 621 | Personal shopping list CRUD |
-| `social_recipe_sharing_service.dart` | 523 | The universal-share-dialog path: resolves friend categories to members, converts personal → collaborative, and writes the secondary `shared_content` row with bounded self-heal (BUT-1503). Crossed 500 in BUT-1797 (+56): the `grantsByUserId` attribution captured before the member union, and the two `RecipeShareGrants.forShare`/`mergeCategoryIds` call sites. The grant algebra itself was deliberately lifted OUT to `recipe_share_grants.dart` rather than kept here. Splitting the remaining group-resolution half would separate the union from the attribution it exists to preserve. |
+| `social_recipe_sharing_service.dart` | 587 | The universal-share-dialog path: resolves friend categories to members, converts personal → collaborative, and writes the secondary `shared_content` row with bounded self-heal (BUT-1503). Crossed 500 in BUT-1797 (+56): the `grantsByUserId` attribution captured before the member union, and the two `RecipeShareGrants.forShare`/`mergeCategoryIds` call sites. The grant algebra itself was deliberately lifted OUT to `recipe_share_grants.dart` rather than kept here. Splitting the remaining group-resolution half would separate the union from the attribution it exists to preserve. |
 | `fcm_token_manager.dart` | | FCM token lifecycle management |
 | `deep_link_service.dart` | 566 | Deep link routing service |
 | `llm_tier.dart` | 732 | LLM-based recipe parsing tier |
@@ -130,7 +130,7 @@ Already modular services or well-organized modules within service facades. Furth
 | `analytics_service.dart` | 605 | Explicit facade delegating to 7 specialized tracker modules. Refreshed 2026-12-09: 578 before the källtext follow-ups added `logRecipeOriginalTextRead` and the merge with the redesign branch, 605 after. |
 | `cache_optimization.dart` | 527 | Single-concern LRU + periodic cache cleanup utility |
 | `social_shopping_coordinator.dart` | 492 | Direct-collaboration coordinator extending base; single shopping-list domain |
-| `menu_service.dart` | 663 | Single-algorithm service for Swedish NLP menu generation; coherent domain; the weighted draw and the variety pass live in `menu_draw.dart` (BUT-2537) |
+| `menu_service.dart` | 672 | Single-algorithm service for Swedish NLP menu generation; coherent domain; the weighted draw and the variety pass live in `menu_draw.dart` (BUT-2537) |
 | `persistence_service.dart` | 693 | SharedPreferences local persistence service; large due to many recipe+menu fields across platforms |
 | `personal_tag_crud_service.dart` | 750 | CRUD service extracted from PersonalTagService to keep each service under 500 lines | <!-- claim-lint:ok the 500 is the file-size limit, not a repo count; only the Lines figure was recounted -->
 | `universal_share_dialog_viewmodel.dart` | 566 | Dialog VM for multi-content sharing (recipes, menus, lists); single dialog scope |

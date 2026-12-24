@@ -51,3 +51,4 @@ same drift tripwire as the core digest (`knowledge.digestFiles`).
 - En misslyckad läsning av samtycken är aldrig "tomt": skriv bara det syfte svaret gällde, i en transaktion, och bara när frågan just ställdes, annars ger ett gammalt ja i minnet tillbaka ett samtycke som tagits bort på en annan enhet (BUT-2650, 2026-12-23)
 - Ett nytt ord i tolkens ofarliga lista kan göra ett nej bredvid lösare: jämför gammal och ny kod på genererade texter, inte bara testfallen (BUT-2666, 2026-12-24)
 - En regel som avgör om mat är fri från något provas med ihopskrivet, särskrivet, bindestreck, böjt och skiljetecken genom riktiga taggningen, inte bara med ett skrivsätt (BUT-2483, 2026-12-24)
+- När ett fält får en annan skrivare: lista varje metod som skriver dokumentet helt ur minnet och nämn inte fältet i skrivningen, samma test mot varje väg; `fake_cloud_firestore` slår ihop kartor vid `update` där Firestore byter ut dem (BUT-2682, 2026-12-24)

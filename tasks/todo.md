@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-24): gamla receptkopior skriver inte över andras uppgifter (BUT-2682)
+
+Se `tasks/but-2682-stale-fields-plan.md`.
+
 # Aktiv plan (2026-12-24): alla får frågan när villkoren höjs (BUT-2681)
 
 Se `tasks/terms-raise-asks-everyone-plan.md`.

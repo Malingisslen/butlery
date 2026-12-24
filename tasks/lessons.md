@@ -4874,3 +4874,12 @@ genererade texter och jämföra. Gör den jämförelsen när tolkens ordlistor �
 svar kunde göra "räksalladen" fri fast "räksallad" var spärrad. Testerna provade ett skrivsätt var. En regel som
 avgör om mat är fri från något provas med ihopskrivet, särskrivet, bindestreck, böjt och med skiljetecken, genom
 riktiga taggningen på registerkopian.
+
+## [Code] En spärr på en av två sparvägar skyddar inte den andra (BUT-2682, 2026-12-24)
+
+`updateAtRevision` lämnade betyg, "lagat" och delning som servern hade dem, men `update()` skrev fortfarande hela
+receptet ur minnet, och medlemsändringarna gick den vägen. Ett helt dokument som skrivs från en kopia skriver
+tillbaka allt andra ändrat sedan dess. När ett fält får en annan skrivare: lista varje metod som skriver
+dokumentet helt, nämn inte fältet i skrivningen (fältvägar fungerar även i kön utan nät), och kör samma test mot
+varje väg. `fake_cloud_firestore` slår ihop kartor vid `update` där Firestore byter ut dem, så att något tagits bort ur en
+karta prövas mot det som skrivs, inte mot det sparade dokumentet.

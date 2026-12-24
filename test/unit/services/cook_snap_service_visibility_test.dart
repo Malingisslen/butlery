@@ -26,6 +26,8 @@ import 'package:butlery/services/connectivity_monitoring_service.dart';
 import 'package:butlery/services/cook_snap_service.dart';
 import 'package:butlery/services/moderation/content_filter_service.dart';
 import 'package:butlery/services/image_picker_service.dart';
+import 'package:butlery/services/notifications/notification_service.dart';
+import 'package:butlery/services/notifications/notification_types.dart';
 import 'package:butlery/services/social/activity_feed_service.dart';
 import 'package:butlery/services/upload/image_upload_service.dart';
 import 'package:butlery/services/user_service.dart';
@@ -237,6 +239,68 @@ void main() {
         activityFeed.emitted.single.cookedAt,
         repository.saved.single.createdAt,
       );
+    });
+  });
+
+  group("CookSnapService and the note to the recipe's owner", () {
+    late MockNotificationService notifications;
+
+    setUpAll(() => registerFallbackValue(NotificationStrategy.cookSnapAdded));
+
+    setUp(() {
+      notifications = MockNotificationService();
+      when(
+        () => notifications.sendImmediateNotification(
+          targetUserIds: any(named: 'targetUserIds'),
+          strategy: any(named: 'strategy'),
+          variables: any(named: 'variables'),
+          additionalData: any(named: 'additionalData'),
+        ),
+      ).thenAnswer((_) async {});
+      TestServiceLocator.registerMock<NotificationService>(notifications);
+      TestServiceLocator.registerMock<ActivityFeedService>(
+        _CapturingActivityFeedService(),
+      );
+    });
+
+    // Straight to the step both the online path and the offline queue end in.
+    void announce(CookSnapVisibility visibility) => service.announceCookSnap(
+      CookSnap.create(
+        recipeId: 'recipe-1',
+        userId: _testUserId,
+        userDisplayName: 'Anna',
+        photoUrls: const ['https://example.com/snap.jpg'],
+        visibility: visibility,
+      ),
+      recipeAuthorId: 'erik',
+      recipeName: 'Köttbullar',
+      senderName: 'Anna',
+    );
+
+    test('an onlyMe photo is never told to them', () {
+      announce(CookSnapVisibility.onlyMe);
+
+      verifyNever(
+        () => notifications.sendImmediateNotification(
+          targetUserIds: any(named: 'targetUserIds'),
+          strategy: any(named: 'strategy'),
+          variables: any(named: 'variables'),
+          additionalData: any(named: 'additionalData'),
+        ),
+      );
+    });
+
+    test("a photo with the recipe's audience is", () {
+      announce(CookSnapVisibility.sameAsRecipe);
+
+      verify(
+        () => notifications.sendImmediateNotification(
+          targetUserIds: ['erik'],
+          strategy: NotificationStrategy.cookSnapAdded,
+          variables: any(named: 'variables'),
+          additionalData: any(named: 'additionalData'),
+        ),
+      ).called(1);
     });
   });
 

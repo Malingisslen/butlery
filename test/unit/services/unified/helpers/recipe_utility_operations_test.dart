@@ -155,7 +155,7 @@ void main() {
         ).saveRecipeForSocialModule(invitedRecipe('r1')),
         isFalse,
       );
-      verifyNever(() => adapter.updateRecipe(any()));
+      verifyNoMoreInteractions(adapter);
     });
 
     test('startSharing refuses a recipe with an unsent edit', () async {
@@ -191,7 +191,66 @@ void main() {
         isTrue,
       );
       expect(recipes.single, same(written));
-      verifyNever(() => adapter.updateRecipe(any()));
+      verify(() => adapter.stopSharing('r1')).called(1);
+      verifyNoMoreInteractions(adapter);
+    });
+
+    test('a new member list is sent as a change, and the list takes the '
+        'server\'s members but keeps its own content', () async {
+      const to = RecipeSocialData(ownerId: 'u1', categoryIds: ['g1']);
+      const onServer = RecipeSocialData(ownerId: 'u1', categoryIds: ['g2']);
+      when(
+        () => adapter.changeMembers('r1', from: social, to: to),
+      ).thenAnswer(
+        (_) async => Recipe(
+          core: as(RecipeType.collaborative, title: 'Från servern').core,
+          type: RecipeType.collaborative,
+          socialData: onServer,
+          rev: 9,
+        ),
+      );
+      final mine = as(RecipeType.collaborative, title: 'Osänd ändring');
+
+      expect(
+        await withStored(mine).saveRecipeForSocialModule(
+          Recipe(core: mine.core, type: mine.type, socialData: to),
+        ),
+        isTrue,
+      );
+      expect(recipes.single.title, 'Osänd ändring');
+      expect(recipes.single.socialData, same(onServer));
+      expect(recipes.single.rev, mine.rev);
+      verify(() => cache.saveRecipeToCache(recipes.single)).called(1);
+    });
+
+    test('a new member list leaves a device copy with an unsent edit '
+        'alone', () async {
+      unsent = true;
+      final mine = as(RecipeType.collaborative);
+      when(
+        () => adapter.changeMembers('r1', from: social, to: social),
+      ).thenAnswer((_) async => mine);
+
+      expect(await withStored(mine).saveRecipeForSocialModule(mine), isTrue);
+      verifyNever(() => cache.saveRecipeToCache(any()));
+    });
+
+    test('sharing for the first time says so, and a refusal leaves the '
+        'recipe as it was', () async {
+      when(
+        () => adapter.changeMembers('r1', from: null, to: social),
+      ).thenAnswer((_) async => null);
+
+      expect(
+        await withStored(
+          as(RecipeType.personal),
+        ).saveRecipeForSocialModule(as(RecipeType.collaborative)),
+        isFalse,
+      );
+      expect(recipes.single.isPersonal, isTrue);
+      verify(
+        () => adapter.changeMembers('r1', from: null, to: social),
+      ).called(1);
     });
 
     test('an edit still unsent after the change keeps the device copy, while '

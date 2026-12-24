@@ -47,6 +47,7 @@ class _MenuService extends Mock implements MenuService {
     Set<String> recentlyUsedRecipeIds = const {},
     MenuScoringContext scoringContext = MenuScoringContext.empty,
     MenuWeekScope? scope,
+    String? onlyMeal,
   }) async {
     final answer = next;
     final gate = hold;

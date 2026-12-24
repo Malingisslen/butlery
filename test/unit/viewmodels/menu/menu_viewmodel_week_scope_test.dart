@@ -56,6 +56,7 @@ class _ScopedMenuService extends Mock implements MenuService {
     Set<String> recentlyUsedRecipeIds = const {},
     MenuScoringContext scoringContext = MenuScoringContext.empty,
     MenuWeekScope? scope,
+    String? onlyMeal,
   }) async {
     generatedWith.add(scope);
     final answer = pickFirstOfPool

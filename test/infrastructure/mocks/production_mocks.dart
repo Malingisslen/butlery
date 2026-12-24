@@ -2552,13 +2552,6 @@ class MockRecipeServiceAdapter extends Mock implements RecipeServiceAdapter {
     return 'mock-recipe-${recipe.id}'; // Mock creation returns ID
   }
 
-  /// Update recipe
-  @override
-  Future<bool> updateRecipe(Recipe recipe) async {
-    // Mock recipe update - return success status
-    return true;
-  }
-
   @override
   Future<bool> updateRecipeOnRevision(Recipe recipe) async => true;
 
