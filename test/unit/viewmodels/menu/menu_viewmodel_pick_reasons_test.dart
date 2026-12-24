@@ -51,6 +51,7 @@ class _FakeMenuService extends Fake implements MenuService {
     Set<String> recentlyUsedRecipeIds = const {},
     MenuScoringContext scoringContext = MenuScoringContext.empty,
     MenuWeekScope? scope,
+    String? onlyMeal,
   }) async {
     lastSoftFallbackCount = softFallbacks;
     lastNovelty = wish;

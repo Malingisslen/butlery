@@ -198,7 +198,6 @@ flutter:
     - assets/legal/
     - assets/data/
     - assets/illustrations/
-    - assets/seasonal/
     # B96-2: the locked logo lockup SVGs (light + dark), vendored
     # byte-identical from the design system. ButleryLockup embeds the same
     # text; test/widget/common/brand/butlery_lockup_test.dart checks both.

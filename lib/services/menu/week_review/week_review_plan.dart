@@ -29,6 +29,9 @@ class WeekReviewDinner {
   bool get alreadyCooked => cookedOn != null;
 }
 
+bool _sameDay(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;
+
 /// The week's dinners with a recipe, in day order. An entry the household
 /// marked cooked, or whose recipe has a cook event of the person's in the
 /// week, is already cooked. Each event is used once: first by a dinner of
@@ -44,8 +47,6 @@ List<WeekReviewDinner> weekReviewDinners(
   final start = plan.weekStartDate;
   DateTime dateOf(WeeklyMenuPlanEntry e) =>
       DateTime(start.year, start.month, start.day + e.day.index);
-  bool sameDay(DateTime a, DateTime b) =>
-      a.year == b.year && a.month == b.month && a.day == b.day;
   final unused = [...events];
   final cookedOn = <String, DateTime>{};
   for (final entry in dinners) {
@@ -55,7 +56,7 @@ List<WeekReviewDinner> weekReviewDinners(
     if (cookedOn.containsKey(entry.id)) continue;
     final date = dateOf(entry);
     final i = unused.indexWhere(
-      (ev) => ev.recipeId == entry.recipeId && sameDay(ev.cookedAt, date),
+      (ev) => ev.recipeId == entry.recipeId && _sameDay(ev.cookedAt, date),
     );
     if (i >= 0) cookedOn[entry.id] = unused.removeAt(i).cookedAt;
   }
@@ -206,6 +207,38 @@ List<String> weekReviewMarks(
       if (!d.alreadyCooked &&
           d.entry.recipeOwnerId != null &&
           d.entry.recipeOwnerId != writer)
+        d.entry.id,
+  ].take(room).toList();
+}
+
+/// The dishes [writer] cooked whose household mark is missing: Klart writes the
+/// cook event and the mark apart, and the mark can fail alone. They are never
+/// in the answer, being cooked already, so without this the dish would not
+/// count on its owner's recipe. [marks] is what the answer itself marks.
+///
+/// An event from another day is left alone when the week already has a mark on
+/// that recipe, since the mark may be that very cook's.
+List<String> weekReviewMissedMarks(
+  WeeklyMenuPlan week,
+  List<WeekReviewDinner> dinners, {
+  required String writer,
+  List<String> marks = const [],
+}) {
+  if (week.householdId == null) return const [];
+  final room = kMaxWeekCookedMarks - week.cooked.stored.length - marks.length;
+  if (room <= 0) return const [];
+  final marked = {
+    for (final e in week.entries)
+      if (week.cooked.isCooked(e.id)) e.recipeId,
+  };
+  bool isOwn(WeekReviewDinner d) =>
+      d.entry.recipeOwnerId == null || d.entry.recipeOwnerId == writer;
+  return [
+    for (final d in dinners)
+      if (d.cookedOn case final at?
+          when !isOwn(d) &&
+              !week.cooked.isCooked(d.entry.id) &&
+              (_sameDay(at, d.date) || !marked.contains(d.entry.recipeId)))
         d.entry.id,
   ].take(room).toList();
 }

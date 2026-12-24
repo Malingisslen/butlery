@@ -1563,6 +1563,7 @@ void main() {
           any(),
           recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
           scoringContext: any(named: 'scoringContext'),
+          onlyMeal: any(named: 'onlyMeal'),
         ),
       ).thenAnswer((_) async => regenerated);
       when(
@@ -1571,6 +1572,7 @@ void main() {
           any(),
           recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
           scoringContext: any(named: 'scoringContext'),
+          onlyMeal: any(named: 'onlyMeal'),
         ),
       ).thenAnswer((_) async => regenerated);
     });
@@ -1581,6 +1583,7 @@ void main() {
           any(),
           recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
           scoringContext: any(named: 'scoringContext'),
+          onlyMeal: any(named: 'onlyMeal'),
         );
     Future<Map<String, List<Recipe>>> withoutCall(String prompt) =>
         menuService.generateMenuFromPromptWithoutRules(
@@ -1588,6 +1591,7 @@ void main() {
           any(),
           recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
           scoringContext: any(named: 'scoringContext'),
+          onlyMeal: any(named: 'onlyMeal'),
         );
 
     void verifyOnly({required bool withRules, required String prompt}) {
@@ -1625,6 +1629,7 @@ void main() {
             any(),
             recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
             scoringContext: any(named: 'scoringContext'),
+            onlyMeal: any(named: 'onlyMeal'),
           ),
         ).thenThrow(StateError('boom'));
 

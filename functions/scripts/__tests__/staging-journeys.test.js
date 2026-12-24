@@ -261,6 +261,73 @@ const withAuth = (env, w) => Object.assign(env.auth, {
     });
   }
 
+  // A stand-in for syncPublicRecipe that runs after each write to a recipe;
+  // [fault] leaves out one of its parts.
+  const runPublished = async (fault, { feedOn = false } = {}) => {
+    const env = makeEnv();
+    const { docs } = env;
+    if (feedOn) docs.set("system/config", { publishedFeedEnabled: true });
+    env.auth.setCustomUserClaims = async () => {};
+    const [mine, copy, saves, row] = ["users/o1/recipes/e2e-published", "users/o1/public_recipes/e2e-published",
+      "users/o1/public_recipe_stats/saves", "activity_events/published_o1"];
+    const sync = () => {
+      const shown = docs.has(mine) && docs.get(mine).core.showOnProfile;
+      if (shown && fault !== "publish") docs.set(copy, { publishedAt: 1 });
+      if (!shown && fault !== "hide") docs.delete(copy);
+      if (docs.has("users/s1/recipes/e2e-saved")) {
+        if (fault !== "count") docs.set(saves, { "e2e-published": 1 });
+      } else if (fault !== "uncount") docs.delete(saves);
+      if (shown && (feedOn || fault === "early row")) docs.set(row, { actorId: "o1" });
+      if (!shown && fault !== "stale row") docs.delete(row);
+    };
+    const collection = env.db.collection;
+    env.db.doc = (path) => {
+      const [first, ...rest] = path.split("/");
+      const ref = rest.slice(1).reduce((at, part, i) => (i % 2 ? at.doc(part) : at.collection(part)), collection(first).doc(rest[0]));
+      return {
+        ...ref,
+        set: async (v) => { await ref.set(v); sync(); },
+        update: async (v) => {
+          assert.deepStrictEqual(v, { "core.showOnProfile": false });
+          docs.get(path).core.showOnProfile = false;
+          sync();
+        },
+        delete: async () => { await ref.delete(); sync(); },
+      };
+    };
+    env.db.collection = (c) => ({ ...collection(c), where: () => ({ get: async () => {
+      const found = [...docs.keys()].filter((k) => k.startsWith(`${c}/`));
+      return { size: found.length, docs: found.map((k) => ({ ref: collection(c).doc(k.split("/")[1]) })) };
+    } }) });
+    const r = await journeys.journeyPublishedRecipe({ db: env.db, auth: env.auth, pollMs: 0, maxPolls: 2,
+      owner: { uid: "o1" }, saver: { uid: "s1" } });
+    return { r, left: [...docs.keys()].filter((k) => !k.startsWith("users/") && k !== "system/config") };
+  };
+
+  await test("published-recipe: green with the feed off and on, nothing left", async () => {
+    for (const feedOn of [false, true]) {
+      const { r, left } = await runPublished(null, { feedOn });
+      assert.ok(r.ok, r.detail);
+      assert.deepStrictEqual(left, []);
+    }
+  });
+
+  for (const [fault, says, options] of [
+    ["publish", /never reached the profile/],
+    ["count", /was not counted/],
+    ["uncount", /still counted/],
+    ["early row", /1 feed rows with the switch off/],
+    ["hide", /stayed on the profile/],
+    ["stale row", /outlived its recipe/, { feedOn: true }],
+  ]) {
+    await test(`published-recipe: red on "${fault}", nothing left`, async () => {
+      const { r, left } = await runPublished(fault, options);
+      assert.strictEqual(r.ok, false);
+      assert.match(r.detail, says);
+      assert.deepStrictEqual(left, []);
+    });
+  }
+
   await test("menu-forged-creator: green when only the forged name goes, nothing left", async () => {
     const env = makeEnv();
     const fetchFn = triggerWorld(env, async () => {

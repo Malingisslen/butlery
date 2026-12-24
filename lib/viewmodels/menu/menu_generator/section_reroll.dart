@@ -30,12 +30,14 @@ abstract final class SectionReroll {
             pool,
             recentlyUsedRecipeIds: recentIds,
             scoringContext: scoringContext,
+            onlyMeal: section,
           )
         : await menuService.generateMenuFromPromptWithoutRules(
             prompt,
             pool,
             recentlyUsedRecipeIds: recentIds,
             scoringContext: scoringContext,
+            onlyMeal: section,
           );
     return [
       for (final MapEntry(:key, :value) in menu.entries)

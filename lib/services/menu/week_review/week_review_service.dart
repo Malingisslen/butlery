@@ -278,6 +278,12 @@ class WeekReviewService with ErrorHandlingMixin {
             libraryRecipe: _libraryRecipe,
           );
     final marks = weekReviewMarks(week, ticked, writer: uid);
+    // Not in the undo record: Ångra takes back the settling, not a cook that
+    // was recorded before it.
+    final allMarks = [
+      ...marks,
+      ...weekReviewMissedMarks(week, dinners, writer: uid, marks: marks),
+    ];
     final target = WeekReviewTarget(
       householdId: week.householdId,
       ownerId: week.userId,
@@ -296,7 +302,15 @@ class WeekReviewService with ErrorHandlingMixin {
     );
     _refused.remove(weekKey);
     try {
-      await _write(uid, target, auto, pantryHouseholdId, takes, marks, cooks);
+      await _write(
+        uid,
+        target,
+        auto,
+        pantryHouseholdId,
+        takes,
+        allMarks,
+        cooks,
+      );
     } on FirebaseException catch (e) {
       // A recipe deleted, or an invitation ended (refused, not not-found), since
       // it was loaded: settle without raising those counts.
@@ -308,7 +322,7 @@ class WeekReviewService with ErrorHandlingMixin {
             c.eventId,
       };
       if (lost.isEmpty) rethrow;
-      await _write(uid, target, auto, pantryHouseholdId, takes, marks, [
+      await _write(uid, target, auto, pantryHouseholdId, takes, allMarks, [
         for (final c in cooks) lost.contains(c.eventId) ? c.eventOnly : c,
       ]);
       for (final c in undo.cooks) {

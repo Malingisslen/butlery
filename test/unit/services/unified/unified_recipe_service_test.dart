@@ -195,6 +195,7 @@ void main() {
   // Register fallback values for mocktail
   setUpAll(() {
     registerFallbackValue(RecipeFactory.build());
+    registerFallbackValue(const RecipeSocialData());
     registerFallbackValue(SyncOperation.update);
     registerFallbackValue(_FakeQueuedRecipeWriter());
   });
@@ -214,6 +215,23 @@ void main() {
     late mocks.FakeTrashRepository trashRepository;
     late MockTaggingService mockTaggingService;
     late MockPersonalTagService mockPersonalTagService;
+
+    /// The server takes a member change as sent. [onChange] sees the new list.
+    void takeMemberChanges([void Function(RecipeSocialData to)? onChange]) {
+      when(
+        () => mockRecipeRepository.changeMembers(
+          any(),
+          from: any(named: 'from'),
+          to: any(named: 'to'),
+        ),
+      ).thenAnswer((call) async {
+        final to = call.namedArguments[#to] as RecipeSocialData;
+        onChange?.call(to);
+        return RecipeFactory.build(
+          id: call.positionalArguments[0] as String,
+        ).copyWith(type: RecipeType.collaborative, socialData: to);
+      });
+    }
 
     // The service gets its repositories and optional services through the
     // constructor.
@@ -804,18 +822,10 @@ void main() {
           ).thenAnswer((_) async => [collaborative]);
           await service.loadWebRecipesBounded('test_user_123');
 
-          Recipe? written;
-          when(() => mockRecipeRepository.update(any())).thenAnswer((
-            invocation,
-          ) async {
-            written = invocation.positionalArguments[0] as Recipe;
-          });
-          when(() => mockRecipeRepository.create(any())).thenAnswer((
-            invocation,
-          ) async {
-            written = invocation.positionalArguments[0] as Recipe;
-            return written!;
-          });
+          // As initialize() does after a load, so the recipe is found by id.
+          service.notifyListeners();
+          RecipeSocialData? written;
+          takeMemberChanges((to) => written = to);
 
           final ok = await service.social.removeGroup(
             recipeId: 'collab-1',
@@ -836,7 +846,7 @@ void main() {
             reason: 'a write must have reached the repository',
           );
           expect(
-            written!.socialData?.categoryIds ?? const <String>[],
+            written!.categoryIds ?? const <String>[],
             isNot(contains('group-7')),
           );
         },
@@ -863,12 +873,9 @@ void main() {
             () => mockRecipeRepository.fetchUserRecipes(any()),
           ).thenAnswer((_) async => [collaborative]);
           await service.loadWebRecipesBounded('test_user_123');
-          when(
-            () => mockRecipeRepository.update(any()),
-          ).thenAnswer((_) async {});
-          when(() => mockRecipeRepository.create(any())).thenAnswer(
-            (invocation) async => invocation.positionalArguments[0] as Recipe,
-          );
+          // As initialize() does after a load, so the recipe is found by id.
+          service.notifyListeners();
+          takeMemberChanges();
 
           final ok = await service.social.removeMember(
             recipeId: 'collab-3',
@@ -1310,6 +1317,8 @@ void main() {
 
         expect(recipeId, isNotNull, reason: 'Recipe should be created');
 
+        takeMemberChanges();
+
         // Act
         final success = await service.addMemberToRecipe(
           recipeId!,
@@ -1332,6 +1341,8 @@ void main() {
 
         expect(recipeId, isNotNull, reason: 'Recipe should be created');
 
+        takeMemberChanges();
+
         // Act
         final success = await service.removeMemberFromRecipe(
           recipeId!,
@@ -1352,6 +1363,8 @@ void main() {
         );
 
         expect(recipeId, isNotNull, reason: 'Recipe should be created');
+
+        takeMemberChanges();
 
         // Act
         final success = await service.updateMemberPermission(

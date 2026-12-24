@@ -627,6 +627,67 @@ async function journeyTeenProfile({ db, uid, verifyAge, releaseGrownUps, hashUid
   }
 }
 
+/**
+ * BUT-2525: a recipe put on the profile gets its copy, a copy someone saved
+ * from it is counted for the owner, and both go again. Publishing counts
+ * through a collection-group query, whose index the emulator does not ask for.
+ * No feed row may appear while `system/config.publishedFeedEnabled` is off.
+ */
+async function journeyPublishedRecipe({ db, auth, owner, saver, pollMs, maxPolls, readLogs }) {
+  const name = "published-recipe";
+  const since = new Date();
+  const profile = db.collection("public_profiles").doc(owner.uid);
+  const recipe = db.doc(`users/${owner.uid}/recipes/e2e-published`);
+  const copy = db.doc(`users/${owner.uid}/public_recipes/e2e-published`);
+  const saves = db.doc(`users/${owner.uid}/public_recipe_stats/saves`);
+  const saved = db.doc(`users/${saver.uid}/recipes/e2e-saved`);
+  const rows = db.collection("activity_events").where("actorId", "==", owner.uid);
+  const until = async (done) => {
+    for (let i = 0; i < maxPolls; i++) {
+      if (await done()) return true;
+      await sleep(pollMs);
+    }
+    return false;
+  };
+  const count = async () => ((await saves.get()).data() || {})["e2e-published"];
+  const red = async (detail) => ({
+    name, ok: false,
+    detail: `${detail}; trigger log: ${readLogs ? await readLogs("syncpublicrecipe", since) : "not read"}`,
+  });
+  try {
+    for (const u of [owner, saver]) {
+      await auth.setCustomUserClaims(u.uid, { ageCompliant: true });
+      await db.collection("users").doc(u.uid).set({ e2e: true, isMinor: false, createdAt: new Date() });
+    }
+    await profile.set({ userId: owner.uid, displayName: "E2E", publicRecipeCount: 0, isSearchable: false, e2e: true });
+
+    const core = { title: "E2E Bullar", ingredients: ["2 dl mjöl"], instructions: ["Baka."], showOnProfile: true };
+    await recipe.set({ type: 0, createdBy: owner.uid, core, e2e: true });
+    if (!(await until(() => exists(copy)))) return red("the recipe never reached the profile");
+    if (!(await copy.get()).data().publishedAt) return red("the profile copy has no publishedAt");
+
+    await saved.set({
+      type: 0, createdBy: saver.uid, core: { title: "E2E Bullar" }, e2e: true,
+      copiedFromUserId: owner.uid, copiedFromRecipeId: "e2e-published",
+    });
+    if (!(await until(async () => (await count()) === 1))) return red(`the saved copy was not counted (${await count()})`);
+    await saved.delete();
+    if (!(await until(async () => (await count()) === undefined))) return red(`the deleted copy is still counted (${await count()})`);
+
+    const feedOn = ((await db.doc("system/config").get()).data() || {}).publishedFeedEnabled === true;
+    const written = (await rows.get()).size;
+    if (written !== (feedOn ? 1 : 0)) return red(`${written} feed rows with the switch ${feedOn ? "on" : "off"}`);
+
+    await recipe.update({ "core.showOnProfile": false });
+    if (!(await until(async () => !(await exists(copy))))) return red("the recipe stayed on the profile");
+    if ((await rows.get()).size !== 0) return red("the feed row outlived its recipe");
+    return { name, ok: true, detail: "on the profile, one save counted and taken back, off again" };
+  } finally {
+    await profile.delete().catch(() => {});
+    for (const row of (await rows.get()).docs) await row.ref.delete().catch(() => {});
+  }
+}
+
 async function withSyntheticAccount({ auth, db, runId, suffix }, body) {
   const email = syntheticEmail(`${runId}-${suffix}`);
   const user = await auth.createUser({ email, emailVerified: true, disabled: false });
@@ -709,6 +770,8 @@ async function runJourneys({ db, auth, storage, runId, injectFailure, deletion, 
     }
     await pair("menu-forged-creator", "menu-sharer", "menu-named", (sharer, named) =>
       journeyMenuForgedCreator({ ...common, sharer, named }));
+    await pair("published-recipe", "pub-owner", "pub-saver", (owner, saver) =>
+      journeyPublishedRecipe({ ...common, owner, saver }));
   }
   if (injectFailure) {
     results.push({ name: "injected-failure", ok: false, detail: "requested with --inject-failure" });
@@ -782,4 +845,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { runJourneys, journeyDeletionGrace, journeyErasure, journeyRevokeOtherSessions, journeyUnverifiedReauth, journeyHouseholdRecipeGrant, journeyReportCloseModerator, journeyClosedReportExpiry, journeyMenuForgedCreator, journeyTeenProfile, isoWeekKey, restValue, syntheticEmail, parseArgs };
+module.exports = { runJourneys, journeyDeletionGrace, journeyErasure, journeyRevokeOtherSessions, journeyUnverifiedReauth, journeyHouseholdRecipeGrant, journeyReportCloseModerator, journeyClosedReportExpiry, journeyMenuForgedCreator, journeyPublishedRecipe, journeyTeenProfile, isoWeekKey, restValue, syntheticEmail, parseArgs };
