@@ -40387,3 +40387,6 @@ now verifies the call.
 
 ## 2026-12-24 — trigger: BUT-2660 slice 11 gate
 The retry test on recipe_suggestion_sheet.dart reddened: `setState(() => _loaded = _load())` throws "setState() callback argument returned a Future" (assert, so release is unaffected). recipe_suggestion_view.dart has the same shape, predating the slice. No test had tapped the retry.
+
+### 2026-12-24 — BUT-2671 week-edit: sentence break lost before refusesMore (trigger: allergen no bound to one dish)
+"byt räkorna mot kyckling. Utan nötter." read as AvoidRequest a={kräftdjur}, instead.free={nötter}: the nut no never reaches the week. Also "!", newline, ". nötfritt". Comma, ";", ":", "(", " - " give OneAtATime. Cause: `normalize()` strips `.!?` and collapses whitespace before `WeekEditDish.refusesMore` applies `_break`. Found by probe through `WeekEditReader.read`; facit held comma cases only.

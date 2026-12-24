@@ -435,7 +435,7 @@
       "id": "vm-week-edit",
       "label": "WeekEditViewModel + WeekEditReader (fasta regler, ingen AI)",
       "context": "viewmodel",
-      "path": "lib/viewmodels/menu/week_edit_viewmodel.dart, lib/services/menu/parser/week_edit_reader.dart"
+      "path": "lib/viewmodels/menu/week_edit_viewmodel.dart, lib/services/menu/parser/week_edit_reader.dart, lib/services/menu/parser/week_edit_refusal.dart, lib/services/menu/parser/week_edit_dish.dart, lib/services/menu/parser/week_edit_places.dart"
     },
     {
       "id": "vm-recurring-day-rules",
@@ -6448,7 +6448,7 @@
         {
           "from": "v-week-edit",
           "to": "vm-week-edit",
-          "payload": "V-53: sökfältet överst i Kalender (bara när veckan har rätter och inte är passerad, inte på en levande meny) → submit(text): texten läses av WeekEditReader med fasta regler, utan AI, och ger en förhandsvisning (byt en rätt, ta bort, sätt antal, ”utan X”, fråga, ingen egen rätt matchar → tre förslag, ej förstått) — inget skrivs förrän personen trycker Byt/Ändra",
+          "payload": "V-53: sökfältet överst i Kalender (bara när veckan har rätter och inte är passerad, inte på en levande meny) → submit(text): texten läses av WeekEditReader med fasta regler, utan AI, och ger en förhandsvisning (byt en rätt, ta bort, sätt antal, ”utan X”, ”ta bort räkorna” och ”byt löken mot kyckling” där en dag bara begränsar mat som inte är en allergen, fråga, ingen egen rätt matchar → tre förslag, ej förstått) — inget skrivs förrän personen trycker Byt/Ändra",
           "transport": "method call",
           "verified": true
         },
@@ -6469,7 +6469,7 @@
         {
           "from": "vm-week-edit",
           "to": "svc-week-wishes",
-          "payload": "BUT-2628: läser veckans önskemål före förslagen, och ett ”utan X” som skrivs här läggs till i det",
+          "payload": "BUT-2628: läser veckans önskemål före förslagen, och ett ”utan X” som skrivs här läggs till i det när X är en allergen (annan mat sparas inte)",
           "transport": "method call",
           "verified": true
         }

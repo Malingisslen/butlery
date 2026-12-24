@@ -36,6 +36,12 @@ List<String> _mismatches(EditCase c, WeekEditRequest? got) {
       same('count', c.count, r.count);
     case (EditKind.avoid, final AvoidRequest r):
       same('allergens', c.avoid, r.allergens.toSet());
+      same('words', c.words, r.words.toSet());
+      same('day', day(), r.day);
+      same('meal', c.lunch ? MealSlot.lunch : null, r.meal);
+      same('tags', c.tags, r.instead.want.requiredTags.toSet());
+      same('free', c.free, r.instead.want.allergenFree.toSet());
+      same('unread', c.unread.join(' '), r.instead.unreadWords.join(' '));
     case (EditKind.ask, final AllergyQuestion r):
       final suggested = r.doubt.suggestedAllergen ?? '';
       same('suggested', c.ask, suggested);
@@ -102,6 +108,11 @@ void main() {
     final want = (read! as SwapRequest).want;
     expect(want.allergenFree, {'kräftdjur'});
     expect(want.excludedTags, isEmpty);
+  });
+
+  test('a dish named in a no carries its tag to the week', () {
+    final read = WeekEditReader.read('ta bort tacos', lexicon);
+    expect((read! as AvoidRequest).tags, {'taco'});
   });
 
   test('empty text reads as nothing', () {

@@ -1,3 +1,4 @@
+// claude:large-file-ok — answer-key data; splitting it would only scatter the table.
 /// Facit for the week's "Vad vill du ändra?" field (V-53): sentences a user
 /// types or says, and the one change each should be read as. Same form as
 /// `menu_wish_facit.dart`: the expectation is what the USER means, never
@@ -19,6 +20,7 @@ class EditCase {
     this.unread = const [],
     this.count,
     this.avoid = const {},
+    this.words = const {},
     this.ask,
     this.allergy = false,
   });
@@ -26,7 +28,7 @@ class EditCase {
   final String text;
   final EditKind kind;
 
-  /// ISO weekday of a swap, removal or count.
+  /// ISO weekday of a swap, removal, count or avoid.
   final int? day;
 
   /// The change is about lunch; otherwise middag.
@@ -44,8 +46,12 @@ class EditCase {
   /// Count: how many eat.
   final int? count;
 
-  /// Avoid: the allergens listed, exactly.
+  /// Avoid: the allergens listed, exactly. [day] and [lunch] when it is about
+  /// one of them, [tags], [free] and [unread] when a dish was asked for instead.
   final Set<String> avoid;
+
+  /// Avoid: the foods that are no allergen, exactly.
+  final Set<String> words;
 
   /// Ask: the allergen suggested, '' for none.
   final String? ask;
@@ -178,9 +184,6 @@ const weekEditFacit = <EditCase>[
   EditCase('ta bort fredagens middag', EditKind.remove, day: 5),
   EditCase('ta bort lunchen på torsdag', EditKind.remove, day: 4, lunch: true),
   EditCase('ta bort fredag, nej lördag', EditKind.remove, day: 6),
-  // No day: nothing is removed, and no allergy is guessed from "nötterna".
-  EditCase('ta bort nötterna', EditKind.notUnderstood),
-
   // ---- counts ----
   EditCase('vi blir 6 på lördag', EditKind.count, day: 6, count: 6),
   EditCase(
@@ -225,6 +228,493 @@ const weekEditFacit = <EditCase>[
   EditCase('utan nötfritt', EditKind.ask, ask: 'nötter', allergy: true),
   EditCase('utan räkfritt', EditKind.ask, ask: '', allergy: true),
   EditCase('utan nöter', EditKind.ask, ask: 'nötter', allergy: true),
+
+  // ---- a food taken away or changed for another ----
+  EditCase(
+    'ta bort räkor',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    allergy: true,
+  ),
+  EditCase(
+    'ta bort räkorna',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    allergy: true,
+  ),
+  EditCase(
+    'ta bort alla räkor',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    allergy: true,
+  ),
+  EditCase(
+    'ta bort rätter med räkor',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    allergy: true,
+  ),
+  EditCase(
+    'ta bort räkorna från menyn',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    allergy: true,
+  ),
+  EditCase(
+    'kan du ta bort räkorna',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    allergy: true,
+  ),
+  EditCase(
+    'stryk räkorna',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    allergy: true,
+  ),
+  EditCase(
+    'byt ut räkorna',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    allergy: true,
+  ),
+  EditCase('byt räkor', EditKind.avoid, avoid: {'kräftdjur'}, allergy: true),
+  EditCase(
+    'ersätt räkorna',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    allergy: true,
+  ),
+  EditCase(
+    'byt ut räkorna mot något annat',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    allergy: true,
+  ),
+  EditCase(
+    'inga fler räkor',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    allergy: true,
+  ),
+  EditCase(
+    'ta bort nötterna',
+    EditKind.avoid,
+    avoid: {'nötter'},
+    allergy: true,
+  ),
+  EditCase(
+    'ta bort räkor och nötter',
+    EditKind.avoid,
+    avoid: {'kräftdjur', 'nötter'},
+    allergy: true,
+  ),
+  EditCase(
+    'ta bort räkor och lök',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    words: {'lök'},
+    allergy: true,
+  ),
+  EditCase(
+    'utan lök och räkor',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    words: {'lök'},
+    allergy: true,
+  ),
+  EditCase('ta bort lök', EditKind.avoid, words: {'lök'}),
+  EditCase('ta bort löken', EditKind.avoid, words: {'löken'}),
+  EditCase('ta bort laxen', EditKind.avoid, words: {'laxen'}),
+  EditCase('byt ut kycklingen', EditKind.avoid, words: {'kycklingen'}),
+  EditCase('ta bort tacos', EditKind.avoid, words: {'tacos'}),
+  EditCase('ta bort riset', EditKind.avoid, words: {'riset'}),
+  EditCase('ingen lök', EditKind.avoid, words: {'lök'}),
+  EditCase('utan socker', EditKind.avoid, words: {'socker'}),
+  EditCase('ingen pasta', EditKind.avoid, words: {'pasta'}),
+  // A food that may be an allergy is about the whole week, whatever day is
+  // named and however it is said.
+  EditCase(
+    'ta bort räkorna på fredag',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    allergy: true,
+  ),
+  EditCase(
+    'ta bort fredagens räkor',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    allergy: true,
+  ),
+  EditCase(
+    'byt ut räkorna på fredag',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    allergy: true,
+  ),
+  EditCase(
+    'inga räkor på fredag',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    allergy: true,
+  ),
+  EditCase(
+    'utan nötter på fredag',
+    EditKind.avoid,
+    avoid: {'nötter'},
+    allergy: true,
+  ),
+  EditCase(
+    'på fredag inga räkor',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    allergy: true,
+  ),
+  EditCase(
+    'fredag utan räkor',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    allergy: true,
+  ),
+  EditCase(
+    'vill inte ha räkor på fredag',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    allergy: true,
+  ),
+  EditCase(
+    'ta bort räkorna på fredag, nej lördag',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    allergy: true,
+  ),
+  EditCase(
+    'ta bort räkorna till lunch på fredag',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    allergy: true,
+  ),
+  EditCase(
+    'inga räkor till lunch på fredag',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    allergy: true,
+  ),
+  EditCase(
+    'inga räkor på fredag och ingen fisk på lördag',
+    EditKind.avoid,
+    avoid: {'kräftdjur', 'fisk'},
+    allergy: true,
+  ),
+  EditCase(
+    'ta bort räkorna och löken på fredag',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    words: {'löken'},
+    allergy: true,
+  ),
+  EditCase('ingen lax på fredag', EditKind.avoid, words: {'lax'}),
+  EditCase('ta bort laxen på fredag', EditKind.avoid, words: {'laxen'}),
+  EditCase('ta bort grädden på fredag', EditKind.avoid, words: {'grädden'}),
+  // Nor may the day narrow a food the app only does not know as an allergen.
+  EditCase(
+    'ta bort ansjovisen på fredag',
+    EditKind.avoid,
+    words: {
+      'ansjovisen',
+    },
+  ),
+  EditCase('ingen tahini på fredag', EditKind.avoid, words: {'tahini'}),
+  EditCase('ta bort hummusen på fredag', EditKind.avoid, words: {'hummusen'}),
+  EditCase('ingen couscous på fredag', EditKind.avoid, words: {'couscous'}),
+  EditCase('ingen bulgur på fredag', EditKind.avoid, words: {'bulgur'}),
+  EditCase('inga nudlar på fredag', EditKind.avoid, words: {'nudlar'}),
+  EditCase('ingen pasta på fredag', EditKind.avoid, words: {'pasta'}),
+  EditCase('ta bort brödet på fredag', EditKind.avoid, words: {'brödet'}),
+  EditCase('ta bort glassen på fredag', EditKind.avoid, words: {'glassen'}),
+  EditCase(
+    'ta bort löken och pastan på fredag',
+    EditKind.avoid,
+    words: {
+      'löken',
+      'pastan',
+    },
+  ),
+  EditCase(
+    'inga morötter på fredag',
+    EditKind.avoid,
+    words: {
+      'morötter',
+    },
+    day: 5,
+  ),
+  // A plain food goes from the day named.
+  EditCase('ta bort löken på fredag', EditKind.avoid, words: {'löken'}, day: 5),
+  EditCase('ingen lök på fredag', EditKind.avoid, words: {'lök'}, day: 5),
+  EditCase(
+    'ta bort löken på fredag, nej lördag',
+    EditKind.avoid,
+    words: {'löken'},
+    day: 6,
+  ),
+  EditCase(
+    'ta bort löken till lunch på fredag',
+    EditKind.avoid,
+    words: {'löken'},
+    day: 5,
+    lunch: true,
+  ),
+  EditCase(
+    'ingen lök till lunch på fredag',
+    EditKind.avoid,
+    words: {'lök'},
+    day: 5,
+    lunch: true,
+  ),
+  EditCase(
+    'byt ut räkorna mot kyckling',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    tags: {'kyckling'},
+    allergy: true,
+  ),
+  EditCase(
+    'byt räkorna till kyckling',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    tags: {'kyckling'},
+    allergy: true,
+  ),
+  EditCase(
+    'ersätt räkorna med kyckling',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    tags: {'kyckling'},
+    allergy: true,
+  ),
+  EditCase(
+    'byt ut räkorna på fredag mot kyckling',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    tags: {'kyckling'},
+    allergy: true,
+  ),
+  EditCase(
+    'byt räkorna mot kyckling på fredag',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    tags: {'kyckling'},
+    allergy: true,
+  ),
+  EditCase(
+    'byt fredagens räkor mot kyckling',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    tags: {'kyckling'},
+    allergy: true,
+  ),
+  EditCase(
+    'byt fredag från räkor till kyckling',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    tags: {'kyckling'},
+    allergy: true,
+  ),
+  EditCase(
+    'byt räkorna mot något utan nötter',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    free: {'nötter'},
+    allergy: true,
+  ),
+  // The food that goes must not come back as the dish asked for.
+  EditCase(
+    'byt fredagens lök mot kyckling',
+    EditKind.avoid,
+    words: {'lök'},
+    day: 5,
+    tags: {'kyckling'},
+  ),
+  EditCase(
+    'byt fredagens pasta mot ris',
+    EditKind.avoid,
+    words: {'pasta'},
+    unread: ['ris'],
+  ),
+  EditCase('byt fredagens pasta', EditKind.avoid, words: {'pasta'}),
+  // A no after the new dish is about the week, not only about that dish.
+  EditCase(
+    'byt räkorna mot kyckling, vi tål inte nötter',
+    EditKind.oneAtATime,
+    allergy: true,
+  ),
+  EditCase(
+    'byt räkorna mot kyckling vi tål inte nötter',
+    EditKind.oneAtATime,
+    allergy: true,
+  ),
+  EditCase(
+    'byt löken mot pasta, inga nötter',
+    EditKind.oneAtATime,
+    allergy: true,
+  ),
+  EditCase(
+    'byt löken mot pasta, utan nötter',
+    EditKind.oneAtATime,
+    allergy: true,
+  ),
+  EditCase(
+    'byt ut löken mot pasta, nötallergi',
+    EditKind.oneAtATime,
+    allergy: true,
+  ),
+  EditCase('byt löken mot pasta, nötter', EditKind.oneAtATime, allergy: true),
+  // Voice input ends its sentences.
+  EditCase(
+    'byt räkorna mot kyckling. utan nötter',
+    EditKind.oneAtATime,
+    allergy: true,
+  ),
+  EditCase(
+    'Byt räkorna mot kyckling. Utan nötter.',
+    EditKind.oneAtATime,
+    allergy: true,
+  ),
+  EditCase(
+    'byt räkorna mot kyckling! nötfritt',
+    EditKind.oneAtATime,
+    allergy: true,
+  ),
+  EditCase(
+    'byt räkorna mot kyckling\nutan nötter',
+    EditKind.oneAtATime,
+    allergy: true,
+  ),
+  EditCase(
+    'kan du byta räkorna mot kyckling? utan nötter',
+    EditKind.oneAtATime,
+    allergy: true,
+  ),
+  EditCase(
+    'byt räkorna mot kyckling… utan nötter',
+    EditKind.oneAtATime,
+    allergy: true,
+  ),
+  EditCase(
+    'Hej! Byt räkorna mot kyckling. Tack!',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    tags: {'kyckling'},
+    allergy: true,
+  ),
+  EditCase(
+    'Ta bort räkorna.',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    allergy: true,
+  ),
+  EditCase(
+    'byt räkorna mot kyckling på fredag, nötter ger utslag',
+    EditKind.oneAtATime,
+    allergy: true,
+  ),
+  EditCase(
+    'byt räkorna mot kyckling och nötterna också',
+    EditKind.oneAtATime,
+    allergy: true,
+  ),
+  EditCase(
+    'byt räkorna mot kyckling och utan nötter',
+    EditKind.oneAtATime,
+    allergy: true,
+  ),
+  EditCase(
+    'byt räkorna mot kyckling, nötfritt',
+    EditKind.oneAtATime,
+    allergy: true,
+  ),
+  EditCase(
+    'byt räkorna mot pasta utan nötter hela veckan',
+    EditKind.oneAtATime,
+    allergy: true,
+  ),
+  EditCase(
+    'byt räkorna mot pasta utan nötter och utan ägg',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    tags: {'pasta-dish'},
+    free: {'nötter', 'ägg'},
+    allergy: true,
+  ),
+  EditCase(
+    'byt räkorna mot nötfri pasta',
+    EditKind.avoid,
+    avoid: {'kräftdjur'},
+    tags: {'pasta-dish'},
+    free: {'nötter'},
+    allergy: true,
+  ),
+  // A word that may change what is to go, or that the app does not know.
+  EditCase(
+    'ta bort räkorna men inte laxen',
+    EditKind.ask,
+    ask: '',
+    allergy: true,
+  ),
+  EditCase('ta bort pasta med räkor', EditKind.ask, ask: '', allergy: true),
+  EditCase('ta bort räkorna idag', EditKind.ask, ask: '', allergy: true),
+  EditCase('inga räkor idag', EditKind.ask, ask: '', allergy: true),
+  EditCase('ta bort räkorna till lunch', EditKind.ask, ask: '', allergy: true),
+  EditCase(
+    'ta bort lök från fredagens gryta',
+    EditKind.ask,
+    ask: '',
+    allergy: true,
+  ),
+  EditCase('ta bort räkkor', EditKind.ask, ask: '', allergy: true),
+  EditCase('ta bort blorp', EditKind.ask, ask: '', allergy: true),
+  EditCase('ta bort räkpastan', EditKind.ask, ask: 'kräftdjur', allergy: true),
+  EditCase(
+    'byt räkorna mot något räkfritt',
+    EditKind.ask,
+    ask: '',
+    allergy: true,
+  ),
+  EditCase(
+    'på fredag, nötter tål vi inte',
+    EditKind.avoid,
+    avoid: {'nötter'},
+    allergy: true,
+  ),
+  EditCase(
+    'på fredag klarar vi inte nötter',
+    EditKind.avoid,
+    avoid: {'nötter'},
+    allergy: true,
+  ),
+  EditCase(
+    'vi får gäster på fredag, inga nötter',
+    EditKind.avoid,
+    avoid: {'nötter'},
+    allergy: true,
+  ),
+  EditCase('ta bort räkorna och vi blir 6 på lördag', EditKind.oneAtATime),
+  EditCase('ta bort räkor fredag och lördag', EditKind.oneAtATime),
+  EditCase('ta bort fredag och räkorna', EditKind.oneAtATime),
+  EditCase(
+    'ingen lök på fredag och ingen svamp på lördag',
+    EditKind.oneAtATime,
+  ),
+  EditCase('utan lök, mer fisk', EditKind.oneAtATime),
+  EditCase('utan ägg, pasta', EditKind.oneAtATime),
+  EditCase('ta bort alla middagar', EditKind.notUnderstood),
+  EditCase('ta bort lunchen', EditKind.notUnderstood),
+  EditCase('byt ut veckan', EditKind.notUnderstood),
+  EditCase('inget krångel', EditKind.notUnderstood),
+  EditCase('kyckling men utan lök', EditKind.notUnderstood),
+  EditCase('byt fredag pasta', EditKind.swap, day: 5, tags: {'pasta-dish'}),
+  EditCase('byt tisdag till räkor', EditKind.swap, day: 2, unread: ['räkor']),
+  EditCase('byt tisdag till en annan rätt', EditKind.swap, day: 2),
 
   // ---- more than one change, or none ----
   EditCase(

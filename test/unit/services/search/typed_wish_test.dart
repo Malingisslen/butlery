@@ -1082,6 +1082,50 @@ void main() {
       });
     });
 
+    // "Gasar" was read as another form of "gäst".
+    test('a verb after a food is not taken for a plain word like it', () {
+      const texts = {
+        'broccoli': ['broccoli gasar', 'broccoli gasar i magen'],
+        'rakor': ['räkor gasar'],
+        'lok': ['lök gasar'],
+      };
+      texts.forEach((food, all) {
+        for (final text in all) {
+          isKeptOut(text, food);
+        }
+      });
+    });
+
+    test('a food that waits until someone is away is asked about', () {
+      const texts = {
+        'rakor': [
+          'räkor när barnen är hos sin pappa',
+          'räkor på fredag när barnen är hos farmor',
+        ],
+        'ost': ['ost om sonen är hos sin pappa'],
+        'fisk': ['fisk när pappa är borta'],
+      };
+      texts.forEach((food, all) {
+        for (final text in all) {
+          isKeptOut(text, food);
+        }
+      });
+    });
+
+    test('a food for when someone is home or comes is plain', () {
+      for (final text in [
+        'fiskpinnar när barnen är hemma',
+        'fisk när vi får gäster',
+        'fisk när vi är hemma på fredag',
+        'pannkakor när farfar äter hos oss',
+        'kyckling kokar vi på tisdag',
+        'lax steker vi på fredag',
+      ]) {
+        expect(_read(text).unclear, isNull, reason: text);
+        expect(RecipeSearchMatcher.unclear(text), isNull, reason: text);
+      }
+    });
+
     test('praise, an amount and a day beside a food are plain', () {
       for (final text in [
         'ägg mums',
