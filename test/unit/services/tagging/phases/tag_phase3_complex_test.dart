@@ -52,7 +52,12 @@ void main() {
   }
 
   group('budgetvänlig', () {
-    Set<String> tagsFor(double? price) {
+    bool cheap(
+      double? price, {
+      String name = 'linser',
+      String group = 'protein/legume',
+      List<String> unmatched = const [],
+    }) {
       final base = Phase1Result(
         tags: const {},
         allergenStatus: const {},
@@ -60,25 +65,48 @@ void main() {
         lookup: TaggingTestHelper.weighedLookup([
           (
             TaggingTestHelper.ingredient(
-              'linser',
-              'protein/legume',
+              'potatis',
+              'vegetable/root',
+              const {},
+              avgPriceSek: 15,
+            ),
+            400,
+          ),
+          (
+            TaggingTestHelper.ingredient(
+              name,
+              group,
               const {},
               priceCategory: 'medium',
               avgPriceSek: price,
             ),
             400,
           ),
-        ]),
+        ], unmatched: unmatched),
       );
-      return phase3.calculate(base, p2(base), recipe(ingredientCount: 1)).tags;
+      return phase3
+          .calculate(base, p2(base), recipe(ingredientCount: 2))
+          .tags
+          .contains('budgetvänlig');
     }
 
-    test('a main with a low price gets it', () {
-      expect(tagsFor(42), contains('budgetvänlig'));
+    test('a main at 100 kr per kilo gets it, a dearer one does not', () {
+      expect(cheap(100), isTrue);
+      expect(cheap(101), isFalse);
     });
 
-    test('a main with no price does not', () {
-      expect(tagsFor(null), isNot(contains('budgetvänlig')));
+    test('a main with no usable price does not', () {
+      expect(cheap(null), isFalse);
+      expect(cheap(0), isFalse);
+    });
+
+    test('an unknown main ingredient does not', () {
+      expect(cheap(42, unmatched: ['mystisk sås']), isFalse);
+    });
+
+    test('dear butter filed under dairy is left out, dear cheese is not', () {
+      expect(cheap(140, name: 'smör', group: 'protein/dairy'), isTrue);
+      expect(cheap(140, name: 'fetaost', group: 'protein/dairy'), isFalse);
     });
   });
 
