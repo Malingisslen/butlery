@@ -28,7 +28,11 @@ class IngredientQuantity {
   double? get forShopping => max ?? min;
 
   static final RegExp _startsWithWordRe = RegExp(r'^\p{L}', unicode: true);
-  static final RegExp _rangeSplitRe = RegExp(r'\s*[-–]\s*');
+  static final RegExp _rangeSplitRe = RegExp(
+    r'\s*['
+    '${QuantityParser.rangeDashes}'
+    r']\s*',
+  );
   static final RegExp _qualifierRe = RegExp(
     r'^(?:ca|ev)\.?\s+',
     caseSensitive: false,

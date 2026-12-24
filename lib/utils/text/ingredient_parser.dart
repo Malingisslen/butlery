@@ -61,8 +61,7 @@ class IngredientParser {
     unicode: true,
   );
 
-  /// "en och en halv", "2 och en halv", "halvannan": one and a half, said.
-  /// Read before [_leadingNumberWordRe], whose "en" would claim the first word.
+  /// Spoken halves, read before [_leadingNumberWordRe] claims their "en".
   static final RegExp _andAHalfRe = RegExp(
     '^(?:halvannan|(\\d+|${_wholeNumberWords.keys.join('|')}) och en halv)'
     r'(?=\s+[^\d\s])',
@@ -85,8 +84,7 @@ class IngredientParser {
     );
   }
 
-  /// Normalizes whitespace, separates attached units, and turns a leading
-  /// Swedish number word into a numeral.
+  /// Tidies spaces and units and writes a leading number word as a numeral.
   static String _normalizeWhitespace(String text) {
     return _spokenAmountToNumerals(
       text.trim().replaceAll(RegExp(r'\s+'), ' '),
@@ -102,8 +100,7 @@ class IngredientParser {
 
   static final RegExp _writtenAmountRe = RegExp(r'[\d½¼¾⅓⅔⅛⅜⅝⅞]');
 
-  /// A "1" of its own: not part of "12", "1/2" or "1,5", nor a strength or
-  /// temperature ("1%", "1°") or the start of a word ("1-minuts").
+  /// A "1" of its own, not in "12", "1/2", "1,5", "1%", "1°" or "1-minuts".
   static final RegExp _statedOneRe = RegExp(
     r'(?<![\d,./])1(?![\d,./]|\s*[%°]|-[A-Za-zÅÄÖåäö])',
   );
@@ -112,9 +109,8 @@ class IngredientParser {
     caseSensitive: false,
   );
 
-  /// The amount [line] states, as shown to the user: "2" rather than "2.0",
-  /// and null when the line names none — [parseIngredient] answers 1 for
-  /// those, and that 1 is not something the recipe said.
+  /// The amount [line] states, shown as "2" rather than "2.0"; null when it
+  /// names none, since [parseIngredient]'s 1 is not something the recipe said.
   static String? statedQuantity(String line, double quantity) {
     if (quantity <= 0) return null;
     final trimmed = line.trim();
@@ -130,33 +126,37 @@ class IngredientParser {
 
   static const String _amount = r'(?:\d+(?:[,.]\d+)?(?:/\d+)?|[½¼¾⅓⅔⅛⅜⅝⅞⅕⅖⅗])';
 
+  static const String _mixed =
+      '(?:\\d+ \\d+/\\d+|\\d+ ?[½¼¾⅓⅔⅛⅜⅝⅞⅕⅖⅗]|$_amount)';
+  static const String _dash = '[${QuantityParser.rangeDashes}]';
+
   static final RegExp _approximatelyRe = RegExp(
     '^(?:ca\\.?|cirka|ungefär|ungef\\.|ev\\.?)\\s+(?=$_amount)',
     caseSensitive: false,
   );
 
-  /// "2-3 tomater": the amount is read from the low end, and "-3" must not
-  /// end up in the name.
+  /// "2-3 tomater" reads the low end, and "-3" stays out of the name.
   static final RegExp _rangeRe = RegExp(
-    '^($_amount)\\s*[-–]\\s*(?:(?:ca|ev)\\.?\\s+)?$_amount(?: \\d+/\\d+)?\\s',
+    '^($_mixed)\\s*$_dash\\s*(?:(?:ca|ev)\\.?\\s+)?$_mixed\\s',
     caseSensitive: false,
   );
 
-  static final RegExp _rangeTailRe = RegExp('\\s*[-–]\\s*$_amount\$');
+  static final RegExp _rangeTailRe = RegExp('\\s*$_dash\\s*$_mixed\$');
 
   static final RegExp _writtenAmountPrefixRe = RegExp(
-    '^(?:(?:ca\\.?|cirka|ungefär|ungef\\.|ev\\.?)\\s+)?$_amount(?: \\d+/\\d+)?'
-    '(?:\\s*[-–]\\s*(?:(?:ca|ev)\\.?\\s+)?$_amount(?: \\d+/\\d+)?)?(?=\\s)',
+    '^(?:(?:ca\\.?|cirka|ungefär|ungef\\.|ev\\.?)\\s+)?$_mixed'
+    '(?:\\s*$_dash\\s*(?:(?:ca|ev)\\.?\\s+)?$_mixed)?(?=\\s)',
     caseSensitive: false,
   );
 
-  /// The leading amount as written ("ca 2", "2-3") when it is more than the
-  /// number [parseIngredient] reads from it, so a display can keep it.
+  /// The leading amount as written ("ca 2", "2-3") when it says more than
+  /// [parseIngredient]'s number, so a display can keep it.
   static String? writtenAmount(String line) {
     final text = _writtenAmountPrefixRe
         .firstMatch(_normalizeWhitespace(line))
         ?.group(0);
-    if (text == null || !RegExp(r'^\p{L}|[-–]', unicode: true).hasMatch(text)) {
+    if (text == null ||
+        !RegExp('^\\p{L}|$_dash', unicode: true).hasMatch(text)) {
       return null;
     }
     return text;

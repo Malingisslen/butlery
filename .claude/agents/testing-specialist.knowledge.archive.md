@@ -40416,3 +40416,5 @@ Scratch probe over `GapTextReader.lines` with the real `TextImportStrategy` as `
 
 ### 2026-12-24 — "Delat med mig" search box never filtered (BUT-2679)
 Trigger: integration review. `SharedContentCoordinatorViewModel.performUnifiedSearch` told only the search VM, while the page draws from the three type VMs' `filteredContent`. The existing test verified the call to the mocked search VM and was green over the bug. Pin: `test/unit/viewmodels/shared_content/shared_content_coordinator_search_test.dart` (real type VMs, assert shown ids, one misspelled query, clear).
+### 2026-12-24 — BUT-2685: a glyph in the range regex that the number reader cannot read [trigger: nutrition range test]
+`NutritionLineReader._range`/`_needsReading` gained ⅓⅔, but `_midpoint` reads through `NutritionLineShapes.number` (½¼¾ only) and returns the match unchanged, so "⅓‒⅔ dl grädde" counts 0.333 (low end) instead of 0.5. Found by a fixture asserting the value; the ½, 1½ and 1/2 fixtures were all green.
