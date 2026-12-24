@@ -1668,6 +1668,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeCompareRereading => 'Reading the original …';
 
   @override
+  String get webSearchTitle => 'Search the web for recipes';
+
+  @override
+  String get webSearchIntro =>
+      'The results come from the search engine DuckDuckGo. When a page has a recipe you can get it.';
+
+  @override
+  String get webSearchFetch => 'Get';
+
+  @override
+  String get webSearchLoading => 'Searching …';
+
+  @override
+  String get webSearchFailed =>
+      'The page could not be shown. Check your connection and try again.';
+
+  @override
+  String webSearchNotHere(String site) {
+    return '$site cannot be shown here.';
+  }
+
+  @override
   String get recipeCompareLoadingPage => 'Getting the original …';
 
   @override

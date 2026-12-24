@@ -1123,6 +1123,19 @@
   "recipeCompareOpenInBrowser": "Open in the browser",
   "recipeCompareShowDifferences": "Show differences",
   "recipeCompareRereading": "Reading the original …",
+  "webSearchTitle": "Search the web for recipes",
+  "webSearchIntro": "The results come from the search engine DuckDuckGo. When a page has a recipe you can get it.",
+  "webSearchFetch": "Get",
+  "webSearchLoading": "Searching …",
+  "webSearchFailed": "The page could not be shown. Check your connection and try again.",
+  "webSearchNotHere": "{site} cannot be shown here.",
+  "@webSearchNotHere": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
   "recipeCompareLoadingPage": "Getting the original …",
   "recipeCompareLoadingText": "Getting the saved text …",
   "recipeComparePageGone": "The page cannot be shown right now. This is the text saved when the recipe was imported.",

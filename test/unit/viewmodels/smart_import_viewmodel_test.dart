@@ -391,6 +391,39 @@ void main() {
     });
   });
 
+  group('startImport — a page already on the screen (BUT-2484)', () {
+    setUp(() {
+      when(
+        () => mockImportManager.autoImport(
+          any(),
+          onProgress: any(named: 'onProgress'),
+          options: any(named: 'options'),
+        ),
+      ).thenAnswer((_) async => ImportManagerResult.failure('nej'));
+      viewModel.updateInput('https://example.com/lax');
+    });
+
+    Object? sentOptions() => verify(
+      () => mockImportManager.autoImport(
+        any(),
+        onProgress: any(named: 'onProgress'),
+        options: captureAny(named: 'options'),
+      ),
+    ).captured.single;
+
+    test('its markup goes along and AI is left out', () async {
+      await viewModel.startImport(pageHtml: '<html>lax</html>');
+
+      expect(sentOptions(), {'pageHtml': '<html>lax</html>', 'skipLlm': true});
+    });
+
+    test('a link alone is imported with no options', () async {
+      await viewModel.startImport();
+
+      expect(sentOptions(), isNull);
+    });
+  });
+
   group('cancelImport', () {
     test(
       'goes back to idle, keeps the input and drops the late answer',

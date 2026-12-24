@@ -396,7 +396,7 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 #### REC-08: Add-recipe hub
 - **Entry:** `/laggTill` ("Lägg till" tab).
 - **User story:** As a home cook, I want a single screen offering all the ways to add a recipe so that I can pick the right entry point.
-- **Expected behavior:** Four cards: Länk eller text → smart import, Skriv manuellt, Från bild → photo import, Tala in recept → the recipe form in its voice entry; a collapsed "Fler sätt" holds Butlerys recept → archive import and Från fil → file import. A11y identifiers on all buttons.
+- **Expected behavior:** Four cards: Länk eller text → smart import, Skriv manuellt, Från bild → photo import, Tala in recept → the recipe form in its voice entry; a collapsed "Fler sätt" holds Sök recept på nätet → web search view (mobile only, flag enable_recipe_web_search), Butlerys recept → archive import and Från fil → file import. A11y identifiers on all buttons.
 - **Test coverage:** **Untested** — no widget test for `lagg_till_recept_view.dart`.
 
 #### REC-09: Manual recipe entry (create)

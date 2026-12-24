@@ -120,6 +120,7 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/import/source_text_capture.dart` (pure function — the page text a link
   import keeps, personal details scrubbed and length capped; no async,
   no Firebase)
+- `lib/services/import/recipe_web_search.dart` (pure functions — the address a web search opens; no async, no Firebase)
 - `lib/services/import/pinterest_link.dart` (pure functions — the source page a Pinterest pin names)
 - `lib/services/import/youtube/youtube_link.dart` (pure function — whether a link is
   YouTube's and which video it names; no async, no Firebase)

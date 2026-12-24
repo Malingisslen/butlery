@@ -283,13 +283,23 @@ abstract final class LinkImportFlow {
     }
   }
 
-  /// Offers the link on the clipboard; [onUse] puts it in the field.
-  static void suggestClipboard(BuildContext context, VoidCallback onUse) {
+  static Future<void> offerClipboard(
+    BuildContext context,
+    SmartImportViewModel viewModel,
+    ValueChanged<String> onUse,
+  ) async {
+    await viewModel.checkClipboardForUrl();
+    final url = viewModel.clipboardUrl;
+    if (url == null || !context.mounted) return;
     SnackBarUtils.showInfo(
       context,
       context.l10n.importClipboardUrlDetected,
       actionLabel: context.l10n.importClipboardUseUrl,
-      onAction: onUse,
+      onAction: () {
+        if (!context.mounted) return;
+        onUse(url);
+        viewModel.clearClipboardSuggestion();
+      },
       duration: SnackBarConfig.normalDuration,
     );
   }

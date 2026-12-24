@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-24): sök recept på nätet (BUT-2484 del 8)
+
+Se `tasks/but-2484-del8-plan.md`.
+
 # Aktiv plan (2026-12-24): bråk och spann blir en mängd vid import (BUT-2685)
 
 Se `tasks/amount-import-plan.md`.

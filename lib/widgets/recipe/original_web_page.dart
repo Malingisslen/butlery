@@ -5,6 +5,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/services/extraction/web_page_data.dart';
 import 'package:butlery/services/recipe/original_page_policy.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
+import 'package:butlery/services/import/recipe_web_search.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
@@ -18,12 +19,25 @@ typedef OriginalPageBuilder =
       required VoidCallback onFailed,
     });
 
+/// Takes the browser one page back, for a view that owns the back button.
+class WebPageBack {
+  Future<bool> Function()? _step;
+
+  /// False when there is no earlier page.
+  Future<bool> call() async => await _step?.call() ?? false;
+}
+
 /// The original's own web page, untouched, in a browser that remembers nothing.
 class OriginalWebPage extends StatefulWidget {
   const OriginalWebPage({
     required this.page,
     required this.onHost,
     required this.onFailed,
+    this.onPage,
+    this.onRead,
+    this.onRefused,
+    this.back,
+    this.loadingMessage,
     super.key,
   });
 
@@ -36,6 +50,19 @@ class OriginalWebPage extends StatefulWidget {
 
   /// The first page did not come: gone, refused or no network.
   final VoidCallback onFailed;
+
+  /// Another page is on its way in.
+  final ValueChanged<String>? onPage;
+
+  /// A page's markup as it stands, asked for a few times while it loads.
+  final void Function(String url, String html)? onRead;
+
+  /// The site of a page the user went for that may not be shown here.
+  final ValueChanged<String>? onRefused;
+
+  final WebPageBack? back;
+
+  final String? loadingMessage;
 
   static bool get isSupported =>
       !kIsWeb &&
@@ -84,6 +111,18 @@ class OriginalWebPage extends StatefulWidget {
 }
 
 class _OriginalWebPageState extends State<OriginalWebPage> {
+  /// Answers nothing while the markup is still coming in: half a page can
+  /// already look like a recipe, with ingredients missing.
+  static const _readPage =
+      '''
+(function () {
+  if (document.readyState === 'loading') return null;
+  var html = document.documentElement.outerHTML;
+  return html.length > ${RecipeWebSearch.maxPageLength}
+    ? null
+    : [location.href, html];
+})()''';
+
   final _steps = OriginalPageSteps();
 
   /// What a page left when the app was closed in the middle of it goes before
@@ -92,8 +131,72 @@ class _OriginalWebPageState extends State<OriginalWebPage> {
   bool _shown = false;
   bool _failed = false;
 
+  InAppWebViewController? _controller;
+  String _pageUrl = '';
+  final _reads = <Timer>[];
+
+  @override
+  void initState() {
+    super.initState();
+    widget.back?._step = _goBack;
+  }
+
+  Future<bool> _goBack() async {
+    final controller = _controller;
+    if (controller == null || !await controller.canGoBack()) return false;
+    _steps.steppedBack();
+    await controller.goBack();
+    return true;
+  }
+
+  void _stopReading() {
+    for (final read in _reads) {
+      read.cancel();
+    }
+    _reads.clear();
+  }
+
+  /// Also for a page that changes its address without loading anew.
+  void _pageIs(WebUri? url) {
+    if (!mounted || url == null) return;
+    final address = url.uriValue.removeFragment().toString();
+    if (address == _pageUrl) return;
+    _pageUrl = address;
+    widget.onPage?.call(address);
+    if (widget.onRead == null) return;
+    _stopReading();
+    for (final wait in RecipeWebSearch.readAfter) {
+      _reads.add(Timer(wait, () => unawaited(_read())));
+    }
+  }
+
+  Future<void> _read() async {
+    final onRead = widget.onRead;
+    final controller = _controller;
+    final url = _pageUrl;
+    if (onRead == null || controller == null || url.isEmpty) return;
+    try {
+      // Never `getHtml`: when a page answers it with nothing, the plugin
+      // fetches the address itself, past every check on where the app may go.
+      // The page says its own address, since on iPhone the browser already
+      // names the next page while this one still stands.
+      final answer = await controller.evaluateJavascript(source: _readPage);
+      if (!mounted || _pageUrl != url) return;
+      if (answer is! List || answer.length != 2) return;
+      final [address, html] = answer;
+      if (address is! String || html is! String || html.isEmpty) return;
+      if (Uri.tryParse(address)?.removeFragment().toString() != url) return;
+      onRead(url, html);
+    } catch (_) {
+      // Nothing was read; the next try may do better.
+    }
+  }
+
   @override
   void dispose() {
+    _stopReading();
+    // A new page's browser has taken over before the old one is let go.
+    if (widget.back?._step == _goBack) widget.back?._step = null;
     WebPageData.clearWhenClosed();
     super.dispose();
   }
@@ -132,7 +235,14 @@ class _OriginalWebPageState extends State<OriginalWebPage> {
                 .catchError((Object _) => _fail()),
           );
         case PageStepRefused():
-          if (action.isForMainFrame) _fail();
+          if (action.isForMainFrame) {
+            final url = action.request.url;
+            final host = (url?.host).orEmpty();
+            // A link to another app has no site to name.
+            final site = const {'http', 'https'}.contains(url?.scheme);
+            if (_shown && site && host.isNotEmpty) widget.onRefused?.call(host);
+            _fail();
+          }
       }
     } catch (_) {
       if (action.isForMainFrame) _fail();
@@ -169,9 +279,19 @@ class _OriginalWebPageState extends State<OriginalWebPage> {
                     allow: false,
                     retain: false,
                   ),
-              onUpdateVisitedHistory: (_, url, _) => _tellHost(url),
-              onPageCommitVisible: (_, _) => _markShown(),
-              onLoadStop: (_, _) => _markShown(),
+              onWebViewCreated: (controller) => _controller = controller,
+              onLoadStart: (_, url) => _pageIs(url),
+              onUpdateVisitedHistory: (_, url, _) => _pageIs(url),
+              // Not before: a page must not stand under the name of the site
+              // it is only on its way to.
+              onPageCommitVisible: (_, url) {
+                _tellHost(url);
+                _markShown();
+              },
+              onLoadStop: (_, _) {
+                _markShown();
+                unawaited(_read());
+              },
               onReceivedHttpError: (_, request, response) {
                 final status = response.statusCode ?? 0;
                 if (request.isForMainFrame != true) return;
@@ -188,7 +308,9 @@ class _OriginalWebPageState extends State<OriginalWebPage> {
             ColoredBox(
               color: Theme.of(context).colorScheme.surface,
               child: StateWidget.loading(
-                message: context.l10n.recipeCompareLoadingPage,
+                message:
+                    widget.loadingMessage ??
+                    context.l10n.recipeCompareLoadingPage,
               ),
             ),
         ],

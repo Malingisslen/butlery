@@ -146,6 +146,29 @@ void main() {
       expect(await stored(), isNull);
     });
 
+    test('the page the user has open goes along to the import', () async {
+      when(
+        () => manager.autoImport(
+          any(),
+          onProgress: any(named: 'onProgress'),
+          options: any(named: 'options'),
+        ),
+      ).thenAnswer((_) async => ImportManagerResult.success(recipe));
+      final job = open();
+      job.viewModel.updateInput(_first);
+
+      await job.start(pageHtml: '<html>lax</html>');
+
+      final sent = verify(
+        () => manager.autoImport(
+          _first,
+          onProgress: any(named: 'onProgress'),
+          options: captureAny(named: 'options'),
+        ),
+      ).captured.single;
+      expect(sent, containsPair('pageHtml', '<html>lax</html>'));
+    });
+
     test('a second start while one runs fetches nothing more', () async {
       holdFetches();
       final job = open();

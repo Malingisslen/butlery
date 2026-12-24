@@ -186,6 +186,18 @@
       "path": "lib/views/smart_import_view.dart"
     },
     {
+      "id": "v-recipe-web-search",
+      "label": "Sök recept på nätet",
+      "context": "view",
+      "path": "lib/views/recipe_web_search_view.dart"
+    },
+    {
+      "id": "vm-recipe-web-search",
+      "label": "RecipeWebSearchViewModel",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/recipe_web_search_viewmodel.dart"
+    },
+    {
       "id": "v-recipe-form",
       "label": "Receptformulär (nytt, redigera, granska, förslag)",
       "context": "view",
@@ -3237,6 +3249,27 @@
           "from": "v-smart-import",
           "to": "v-photo-import",
           "payload": "Instagram-, TikTok- eller Facebook-inlägg utan recept → PostWithoutRecipePage; skärmbild → fotoimport med inlägget som källa. Sidan kan också klistra in text (inlägget blir källa) och öppna inlägget",
+          "transport": "navigation",
+          "verified": true
+        },
+        {
+          "from": "v-smart-import",
+          "to": "v-recipe-web-search",
+          "payload": "Fler sätt → Sök recept på nätet (bara Android och iPhone, flagga enable_recipe_web_search)",
+          "transport": "navigation",
+          "verified": true
+        },
+        {
+          "from": "v-recipe-web-search",
+          "to": "vm-recipe-web-search",
+          "payload": "sökord → DuckDuckGo i skyddad webbvy; sidans HTML läses på enheten och kortet visas när den har ett recept",
+          "transport": "method-call",
+          "verified": true
+        },
+        {
+          "from": "v-recipe-web-search",
+          "to": "v-smart-import",
+          "payload": "Hämta: länk + sidans HTML tillbaka; importen läser HTML:en utan ny hämtning och utan AI",
           "transport": "navigation",
           "verified": true
         },
