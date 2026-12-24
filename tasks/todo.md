@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-24): inställningar som skrivs över efter ett läsfel
+
+Se `tasks/preferences-read-failure-plan.md`.
+
 # Aktiv plan (2026-12-24): rättningar efter provet av receptsökningen (BUT-2628)
 
 1. `importera_fran_arkiv_view.dart`: raden om vad sökningen gjorde rullar med recepten, och

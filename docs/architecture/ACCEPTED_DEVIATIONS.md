@@ -9186,3 +9186,15 @@ added a member: the minor-membership check reads them", and, in the villkor 13 e
 2026-12-22 BUT-2648 entry: `firestore.rules` has no block for `pings`, so a client can neither send, read, acknowledge
 nor delete one (`pings-rules.test.ts`). App 0.9.0+31 no longer asks for them; an older app gets a refusal.
 `onPingCreated`, `pingSweeperTask` and the erasure step stay until no ping is stored in production.
+
+## BUT-2651 — a member reads the copy only, a household reader the whole recipe (2026-12-23)
+
+SUPERSEDES, in the BUT-2651 entry of the same day, "Not closed yet": the read limb for `socialData.memberPermissions` on `users/{uid}/recipes/{id}` is gone from `firestore.rules`. It retires "it is open as BUT-2651" in the BUT-2649 entry and, in the BUT-2660 entries, "because a member can still read that document whole" and the member among those who may read `copiedFromUserId`.
+
+**Household readers are left as they were.** Someone who reads through a household grant or a shared collection opens the whole recipe, the owner's rating and heirloom note included. Source: Malin 2026-12-23, card "Ska hushållet få läsa ditt betyg och din anteckning på dina recept?", answer "Ja, som i dag". No copy is made for the household. Someone who is both a member and a household reader has the household's right.
+
+**A missing copy.** Members of recipes shared before the copies existed get theirs from `backfill-member-recipes.yml`. A copy that is missing all the same reads as a recipe that is gone, until the owner's next save writes it.
+
+**An older app.** An app from before the members' copy reads the recipe itself and is refused.
+
+**The Art. 15 titles.** SUPERSEDES "makes one server `get` of `users/{recipeOwnerId}/recipes/{recipeId}`" in the BUT-2082 entry: for someone else's recipe `exportRecipeTitles` asks for `member_recipes/{recipeId}` first and for the recipe when the copy is missing or refused, so a member keeps the title and a household reader gets it as before.

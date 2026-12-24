@@ -60,6 +60,27 @@ void main() {
     expect(find.text(l10n.shoppingStorePickerTitle), findsOneWidget);
   });
 
+  testWidgets('a store that could not be saved says so and keeps the picker', (
+    tester,
+  ) async {
+    when(() => vm.activeStore).thenReturn(null);
+    when(
+      () => vm.addStoreAndSelect(any(), listId: any(named: 'listId')),
+    ).thenAnswer((_) async => false);
+    await pump(tester);
+
+    await tester.tap(find.byKey(link));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.shoppingStoreAdd));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'Willys');
+    await tester.tap(find.text(l10n.commonCreate));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.shoppingStoreCouldNotAdd), findsOneWidget);
+    expect(find.text(l10n.shoppingStorePickerTitle), findsOneWidget);
+  });
+
   testWidgets('with a store the link names it', (tester) async {
     when(
       () => vm.activeStore,

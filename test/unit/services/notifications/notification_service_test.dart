@@ -174,15 +174,12 @@ void main() {
         await expectLater(service.updatePreferences(prefs), completes);
       });
 
-      test('should handle preferences fetch failure gracefully', () async {
+      test('a failed read reaches the settings page as a failure', () async {
         when(
           () => mockNotificationsRepo.getNotificationPreferences(any()),
         ).thenThrow(Exception('DB error'));
 
-        // getPreferences uses the preference manager which caches;
-        // on error it should return defaults via the manager's fallback
-        final prefs = await service.getPreferences();
-        expect(prefs, isA<NotificationPreferences>());
+        await expectLater(service.getPreferences(), throwsA(isA<Exception>()));
       });
     });
 

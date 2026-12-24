@@ -678,13 +678,10 @@ service cloud.firestore {
 
       // User's recipes
       match /recipes/{recipeId} {
-        // Read access for the owner, OR any uid the owner explicitly shared
-        // this recipe with (key in socialData.memberPermissions). Read-only —
-        // the allergen-critical create/update validation below stays owner-only.
-        allow read: if isOwner(userId)
-          || (isAuthenticated()
-              && request.auth.uid in resource.data.get('socialData', {})
-                                             .get('memberPermissions', {}));
+        // The people a recipe is shared with read `member_recipes/{id}` below
+        // instead: this document holds the owner's rating, tags and note, and
+        // a rule cannot hide one field (BUT-2651).
+        allow read: if isOwner(userId);
 
         // Hushållet del 3a: a household member may GET (never list) a recipe
         // its owner put in the household's week, until the day after the
@@ -1194,9 +1191,8 @@ service cloud.firestore {
       }
 
       // The page text a link import read, one document per recipe, id = the
-      // recipe's id (källtext, Malin 2026-12-09). Owner only, no admin read:
-      // the people a recipe is shared with read the recipe document, never
-      // this one. A text is written only while its recipe exists, so the
+      // recipe's id (källtext, Malin 2026-12-09). Owner only, no admin read.
+      // A text is written only while its recipe exists, so the
       // recipe's deletion triggers find it. The size bound is
       // `kMaxSourceTextChars` in lib/services/import/source_text_capture.dart,
       // pinned to this number by test/unit/security/source_text_rules_bound_test.dart.
@@ -4301,10 +4297,10 @@ service cloud.firestore {
     // Two people and no one else: the suggester and the recipe's owner read
     // it. Only the suggester creates it, as themselves, never to their own
     // recipe, and only for a recipe the owner has shared with them (the
-    // suggester is a key of socialData.memberPermissions, the same key the
-    // recipe's own read rule grants on) or invited them to. The recipe
-    // document must exist at users/{ownerId}/recipes/{recipeId}. Only the
-    // owner decides it, once, by moving `status` from pending to accepted or dismissed with a
+    // suggester is a key of socialData.memberPermissions) or invited them to.
+    // The recipe document must exist at users/{ownerId}/recipes/{recipeId}.
+    // Only the owner decides it, once, by moving `status` from pending to
+    // accepted or dismissed with a
     // server-set `decidedAt`. Nobody deletes it from a client: the TTL policy
     // in firestore.indexes.json deletes on `expiresAt`, exactly 7 days after
     // `createdAt` (at most 7 days and one hour from the server's clock, for a
