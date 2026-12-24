@@ -25465,8 +25465,8 @@ abstract class AppLocalizations {
   /// No description provided for @consentRenewalSinceVersion.
   ///
   /// In sv, this message translates to:
-  /// **'Du sa ja till version {version} den {date}. Det här är nytt sedan dess.'**
-  String consentRenewalSinceVersion(String version, String date);
+  /// **'Du sa ja till version {version}. Det här är nytt sedan dess.'**
+  String consentRenewalSinceVersion(String version);
 
   /// No description provided for @consentRenewalUnchanged.
   ///

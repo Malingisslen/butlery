@@ -16,6 +16,10 @@
 /// What runs: the real `UrlImportStrategy` with the real parser service and
 /// ingredient strategy, then `MissingPartSeeder.fromImport` as `ImportManager`
 /// does. No network, no AI, no headless browser.
+///
+/// It also prints (BUT-2484 part 5) how many rows the parser's own confidence
+/// would mark and how many wrong rows it would catch, on these pages and on
+/// `test/golden/crf_ingredients.json`. The NER model is not loaded here.
 @Tags(['corpus-tools'])
 library;
 
@@ -28,11 +32,13 @@ import 'package:html/parser.dart' as html_parser;
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'package:butlery/models/parsing/field_result.dart';
 import 'package:butlery/models/parsing/parse_metadata.dart';
 import 'package:butlery/models/parsing/parsed_recipe.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/site_config_repository.dart';
 import 'package:butlery/services/import/missing_part_seeder.dart';
+import 'package:butlery/services/import/parsers/unread_line_detector.dart';
 import 'package:butlery/services/import/url_import_strategy.dart';
 import 'package:butlery/services/parsing/cache/local_recipe_cache.dart';
 import 'package:butlery/services/parsing/cache/parsed_recipe_cache.dart';
@@ -164,6 +170,8 @@ void main() {
       );
 
       final rows = <_Row>[];
+      final marks = <_Mark>[];
+      var droppedRows = 0;
       for (final id in ids) {
         final key = facit[id] as Map<String, dynamic>?;
         if (_nonSwedish.contains(id) ||
@@ -203,9 +211,55 @@ void main() {
             out.recipe!,
             File('$facitDir/pages/$id.html').readAsBytesSync(),
           );
+          droppedRows += row.missingIngredients.length;
+          final lines = out.recipe!.core.ingredients;
+          final parsed =
+              (await ingredientStrategy.parseLines(lines)).value ?? const [];
+          expect(parsed.length, lines.length);
+          final badText = [...row.extraIngredients];
+          final badReading = [...row.extraStructured];
+          final readings = _structuredLines(out.recipe!);
+          expect(readings.length, lines.length);
+          for (var i = 0; i < lines.length; i++) {
+            marks.add(
+              _Mark(
+                parsed[i].confidence,
+                unread: UnreadLineDetector.isUnread(lines[i]),
+                wrongText: badText.remove(lines[i]),
+                wrongReading: badReading.remove(readings[i]),
+              ),
+            );
+          }
         }
         rows.add(row);
       }
+
+      // The parser's golden lines: the friendliest set there is for it.
+      final golden = <_Mark>[];
+      for (final e
+          in _json('test/golden/crf_ingredients.json') as List<dynamic>) {
+        final entry = e as Map<String, dynamic>;
+        final line = entry['input'] as String;
+        final want = entry['expected'] as Map<String, dynamic>;
+        final got = await ingredientStrategy.parseLine(line);
+        bool differs(Object? expected, String? actual) =>
+            '${expected ?? ''}'.toLowerCase() != (actual ?? '').toLowerCase();
+        golden.add(
+          _Mark(
+            got.confidence,
+            unread: UnreadLineDetector.isUnread(line),
+            wrongText: false,
+            wrongReading:
+                differs(want['quantity'], got.quantity) ||
+                differs(want['unit'], got.unit) ||
+                differs(want['name'], got.name),
+          ),
+        );
+      }
+      // ignore: avoid_print
+      print('MARKS links\n${_markReport(marks, droppedRows)}');
+      // ignore: avoid_print
+      print('MARKS golden\n${_markReport(golden, 0)}');
 
       _writeTsv('$dir/resultat-lankar.tsv', rows);
       _writeSummary(dir!, rows);
@@ -239,6 +293,7 @@ class _Row {
   final missingIngredients = <String>[];
   final extraIngredients = <String>[];
   final missingStructured = <String>[];
+  final extraStructured = <String>[];
   final missingSteps = <String>[];
   final lostAmounts = <String>[];
 
@@ -547,17 +602,10 @@ void _score(
   row.extraIngredients.addAll(text.extra);
   row.ingredients = lines.length == wanted.length && text.missing.isEmpty;
 
-  final structured = [
-    for (final i in recipe.core.structuredIngredients ?? const [])
-      [
-        if (i.amount != null) _num(i.amount!.toDouble()),
-        if (i.unit != null) i.unit,
-        i.name,
-        if (i.note != null) i.note,
-      ].join(' '),
-  ];
+  final structured = _structuredLines(recipe);
   final s = _match(wanted, structured);
   row.missingStructured.addAll(s.missing);
+  row.extraStructured.addAll(s.extra);
   row.structured = structured.length == wanted.length && s.missing.isEmpty;
 
   final amounts = [
@@ -599,6 +647,67 @@ void _score(
       row.missingSteps.add(s);
     }
   }
+}
+
+// ---- the reader's own confidence, row by row (BUT-2484 part 5) -------------
+
+List<String> _structuredLines(Recipe recipe) => [
+  for (final i in recipe.core.structuredIngredients ?? const [])
+    [
+      if (i.amount != null) _num(i.amount!.toDouble()),
+      if (i.unit != null) i.unit,
+      i.name,
+      if (i.note != null) i.note,
+    ].join(' '),
+];
+
+class _Mark {
+  _Mark(
+    this.confidence, {
+    required this.unread,
+    required this.wrongText,
+    required this.wrongReading,
+  });
+  final ParseConfidence confidence;
+  final bool unread, wrongText, wrongReading;
+}
+
+/// Share of rows each rule would mark, and share of the wrong rows it catches.
+String _markReport(List<_Mark> marks, int droppedRows) {
+  final rules = <String, bool Function(_Mark)>{
+    'oläst-detektorn': (m) => m.unread,
+    'låg/misslyckad eller oläst': (m) => m.unread || m.confidence.needsReview,
+    'allt utom hög, eller oläst': (m) =>
+        m.unread || m.confidence != ParseConfidence.high,
+  };
+  final errors = <String, bool Function(_Mark)>{
+    'radtexten fel': (m) => m.wrongText,
+    'mängd/enhet/namn fel': (m) => m.wrongReading,
+    'något av dem': (m) => m.wrongText || m.wrongReading,
+  };
+  String pct(int a, int b) =>
+      b == 0 ? '-' : '${(100 * a / b).toStringAsFixed(1)} % ($a/$b)';
+  final out = StringBuffer(
+    'Rader: ${marks.length}. Facitrader utan apprad: $droppedRows.\n',
+  );
+  for (final level in ParseConfidence.values) {
+    final at = marks.where((m) => m.confidence == level).toList();
+    out.writeln(
+      'Nivå ${level.name}: ${at.length} rader, fel läsning '
+      '${pct(at.where((m) => m.wrongReading).length, at.length)}',
+    );
+  }
+  for (final error in errors.entries) {
+    final wrong = marks.where(error.value).toList();
+    out.writeln('\nFel = ${error.key}: ${pct(wrong.length, marks.length)}');
+    for (final rule in rules.entries) {
+      out.writeln(
+        '  ${rule.key}: märker ${pct(marks.where(rule.value).length, marks.length)}, '
+        'fångar ${pct(wrong.where(rule.value).length, wrong.length)}',
+      );
+    }
+  }
+  return out.toString();
 }
 
 // ---- output ---------------------------------------------------------------

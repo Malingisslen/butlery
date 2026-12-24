@@ -6,6 +6,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import 'package:butlery/widgets/common/layout/detail_pane.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
@@ -280,9 +281,9 @@ class _EatersSheet extends StatelessWidget {
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
-              AppDimensions.space24,
+              AppDimensions.layoutMargin,
               AppDimensions.space12,
-              AppDimensions.space24,
+              AppDimensions.layoutMargin,
               AppDimensions.space24,
             ),
             child: Column(
@@ -306,11 +307,16 @@ class _EatersSheet extends StatelessWidget {
                 Flexible(
                   child: ListView(
                     shrinkWrap: true,
-                    // The app-wide feedback button floats at this right edge
-                    // on a phone and would cover a checkbox (BUT-2261).
-                    padding: const EdgeInsetsDirectional.only(
-                      end: AppDimensions.minTouchTarget + AppDimensions.space8,
-                    ),
+                    // The feedback button hides under a sheet the app's own
+                    // navigator shows; the two-pane's right side has its own
+                    // navigator, so there it stays and needs room.
+                    padding: DetailPane.isInside(context)
+                        ? const EdgeInsetsDirectional.only(
+                            end:
+                                AppDimensions.minTouchTarget +
+                                AppDimensions.space8,
+                          )
+                        : null,
                     children: [
                       ButlerySheetCard(
                         margin: false,

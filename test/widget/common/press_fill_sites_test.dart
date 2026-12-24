@@ -47,6 +47,19 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
+  // A card with no edge: there is no border for the press to hide under.
+  Future<void> expectCardPressFill(
+    WidgetTester tester,
+    Finder target,
+    Color fill,
+  ) async {
+    expect(pressIsCovered(tester, target), isFalse);
+    final gesture = await holdPress(tester, target);
+    expect(paintsInkFill(tester, target, fill), isTrue);
+    await gesture.cancel();
+    await tester.pump(const Duration(seconds: 1));
+  }
+
   for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
     final mode = theme.brightness.name;
     final modeColors = ModeColors.of(theme.brightness);
@@ -126,12 +139,12 @@ void main() {
       );
       final staticCopy = find.text(l10n(tester).shareStaticCopy);
       final realtime = find.text(l10n(tester).shareRealtimeSharing);
-      await expectPressFill(tester, staticCopy, modeColors.pressedOnRaised);
-      await expectPressFill(tester, realtime, cs.surfaceContainerHighest);
+      await expectCardPressFill(tester, staticCopy, cs.surfaceContainerHighest);
+      await expectCardPressFill(tester, realtime, cs.surfaceContainerHighest);
 
       await pump(tester, theme, share(ShareMode.realtime));
-      await expectPressFill(tester, realtime, modeColors.pressedOnRaised);
-      await expectPressFill(tester, staticCopy, cs.surfaceContainerHighest);
+      await expectCardPressFill(tester, realtime, cs.surfaceContainerHighest);
+      await expectCardPressFill(tester, staticCopy, cs.surfaceContainerHighest);
     });
 
     testWidgets('a pressed cooking card shows the step on ink ($mode)', (

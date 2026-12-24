@@ -12106,13 +12106,10 @@
       }
     }
   },
-  "consentRenewalSinceVersion": "Du sa ja till version {version} den {date}. Det här är nytt sedan dess.",
+  "consentRenewalSinceVersion": "Du sa ja till version {version}. Det här är nytt sedan dess.",
   "@consentRenewalSinceVersion": {
     "placeholders": {
       "version": {
-        "type": "String"
-      },
-      "date": {
         "type": "String"
       }
     }

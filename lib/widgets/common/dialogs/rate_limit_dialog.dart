@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:butlery/widgets/common/list/butlery_list.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -9,7 +10,6 @@ import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 
 /// Dialog shown when user hits a rate limit during import.
@@ -138,8 +138,10 @@ class RateLimitDialog extends StatelessWidget {
     // Show "Try without AI" option for LLM-related limits
     if (_isLlmLimit(rateLimitResult.limitType) && onTryWithoutAi != null) {
       actions.add(
-        _ActionTile(
-          icon: ButleryIcons.file,
+        ButleryItemRow(
+          padded: false,
+          showChevron: true,
+          leadingIcon: ButleryIcons.file,
           title: context.l10n.dialogImportWithoutAi,
           subtitle: context.l10n.dialogUsesSimpleExtraction,
           onTap: () {
@@ -153,8 +155,10 @@ class RateLimitDialog extends StatelessWidget {
     // Show manual import option
     if (onManualImport != null) {
       actions.add(
-        _ActionTile(
-          icon: ButleryIcons.pencil,
+        ButleryItemRow(
+          padded: false,
+          showChevron: true,
+          leadingIcon: ButleryIcons.pencil,
           title: context.l10n.dialogManualImport,
           subtitle: context.l10n.dialogMarkIngredientsYourself,
           onTap: () {
@@ -179,7 +183,7 @@ class RateLimitDialog extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppDimensions.space4),
-        ...actions,
+        ButlerySheetCard(margin: false, rows: actions),
       ],
     );
   }
@@ -221,71 +225,5 @@ class RateLimitDialog extends StatelessWidget {
       case LimitType.costMonthly:
         return context.l10n.rateLimitAiBudget;
     }
-  }
-}
-
-/// A tappable action tile for alternative actions.
-class _ActionTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  const _ActionTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Semantics(
-      label: title,
-      button: true,
-      child: PressFill(
-        surface: PressSurface.base,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
-          child: Container(
-            padding: const EdgeInsets.all(AppDimensions.space8),
-            decoration: BoxDecoration(
-              border: Border.all(color: cs.outlineVariant),
-              borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
-            ),
-            child: Row(
-              children: [
-                ButleryIcon(
-                  icon,
-                  color: cs.onSurface,
-                  size: AppDimensions.iconSizeL,
-                ),
-                const SizedBox(width: AppDimensions.space8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: AppTextStyles.bodyBold,
-                      ),
-                      Text(
-                        subtitle,
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: cs.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const ButleryChevron(),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }

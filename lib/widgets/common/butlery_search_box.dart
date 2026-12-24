@@ -294,6 +294,8 @@ class _ButlerySearchBoxState extends State<ButlerySearchBox> {
     BorderRadius radius,
     List<SearchToken> tokens,
   ) {
+    // An outline that draws nothing centres the line in the 48 dp.
+    const edge = OutlineInputBorder(borderSide: BorderSide.none);
     final suffix = widget.suffixIcon ?? _buildSuffix(cs);
     // The chips and the text share the box and wrap together; each line is
     // the 48 dp touch target, so a chip's remove target is that tall
@@ -368,17 +370,19 @@ class _ButlerySearchBoxState extends State<ButlerySearchBox> {
                               color: cs.onSurfaceVariant,
                             ),
                             filled: false,
-                            isDense: true,
+                            // Not dense: that is what lets the line centre
+                            // in the 48 dp, level with the chips.
+                            isDense: false,
                             contentPadding: EdgeInsets.zero,
                             constraints: const BoxConstraints(
                               minHeight: AppDimensions.minTouchTarget,
                             ),
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            disabledBorder: InputBorder.none,
-                            errorBorder: InputBorder.none,
-                            focusedErrorBorder: InputBorder.none,
+                            border: edge,
+                            enabledBorder: edge,
+                            focusedBorder: edge,
+                            disabledBorder: edge,
+                            errorBorder: edge,
+                            focusedErrorBorder: edge,
                           ),
                           onChanged: widget.onChanged,
                           onSubmitted: widget.onSubmitted,

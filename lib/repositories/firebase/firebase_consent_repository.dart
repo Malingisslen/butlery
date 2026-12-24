@@ -147,11 +147,20 @@ class FirebaseConsentRepository extends BaseFirebaseRepository<UserConsent> {
 
   /// The terms version the account holder accepted, stored on the account
   /// itself by `recordTermsAcceptance`. Null when no acceptance with a time and
-  /// a version is stored. A failed read throws, as in [getUserConsent].
+  /// a version is stored. An acceptance given offline counts while it waits to
+  /// be sent. A failed read throws, as in [getUserConsent].
   /// **Security:** Users can only read their own acceptance
   Future<String?> fetchAcceptedTermsVersion(String userId) async {
     await _validateSelfAccess(userId, 'read');
-    final doc = await firestore.collection(_collectionPath).doc(userId).get();
+    // By default a server time that is not yet written reads as null.
+    final doc = await firestore
+        .collection(_collectionPath)
+        .doc(userId)
+        .get(
+          const GetOptions(
+            serverTimestampBehavior: ServerTimestampBehavior.estimate,
+          ),
+        );
     final data = doc.data();
     if (data?['termsAcceptedAt'] is! Timestamp) return null;
     final version = data?['termsVersion'];
@@ -215,8 +224,8 @@ class FirebaseConsentRepository extends BaseFirebaseRepository<UserConsent> {
 
   /// Accepts [consentVersion] and leaves every choice as the server has it, in
   /// a transaction, so a withdrawal made on another device since the question
-  /// was shown is kept. Null when there is no consent document; throws when it
-  /// could not be read or written.
+  /// was shown is kept. A newer version already accepted stays. Null when there
+  /// is no consent document; throws when it could not be read or written.
   Future<UserConsent?> acceptVersion(
     String userId, {
     required String consentVersion,
@@ -235,31 +244,43 @@ class FirebaseConsentRepository extends BaseFirebaseRepository<UserConsent> {
       (tx) async {
         final doc = await tx.get(ref);
         if (!doc.exists) return null;
+        final stored = UserConsent.fromFirestore(doc);
+        final version = newerConsentVersion(
+          stored.consentVersion,
+          consentVersion,
+        );
         tx.update(ref, {
-          'consentVersion': consentVersion,
+          'consentVersion': version,
           'updatedAt': Timestamp.fromDate(now),
           'deviceInfo': deviceInfo,
         });
-        return UserConsent.fromFirestore(doc).copyWith(
-          consentVersion: consentVersion,
+        return stored.copyWith(
+          consentVersion: version,
           updatedAt: now,
           deviceInfo: deviceInfo,
         );
       },
     );
     if (accepted != null) {
-      await _logConsent(userId, consentVersion, accepted.purposes);
+      await _logConsent(
+        userId,
+        accepted.consentVersion,
+        accepted.purposes,
+        askedVersion: consentVersion,
+      );
     }
     return accepted;
   }
 
   /// Switches the optional purposes off without reading the document first:
-  /// taking a consent back must work when the choices cannot be read. False
-  /// when there is no consent document, or the write was denied, which the
-  /// server also answers for a missing one.
+  /// taking a consent back must work when the choices cannot be read. The
+  /// accepted version is left as it was: a withdrawal accepts no newer text.
+  /// [askedVersion] is the app's own version, for the log. False when there is
+  /// no consent document, or the write was denied, which the server also answers
+  /// for a missing one.
   Future<bool> withdrawOptionalPurposes(
     String userId, {
-    required String consentVersion,
+    required String askedVersion,
     required String deviceInfo,
   }) async {
     await _validateSelfAccess(userId, 'write');
@@ -273,7 +294,6 @@ class FirebaseConsentRepository extends BaseFirebaseRepository<UserConsent> {
           .update({
             'purposes': purposes.toMap(),
             'updatedAt': Timestamp.fromDate(clock.now()),
-            'consentVersion': consentVersion,
             'deviceInfo': deviceInfo,
           });
     } on FirebaseException catch (e) {
@@ -282,14 +302,14 @@ class FirebaseConsentRepository extends BaseFirebaseRepository<UserConsent> {
       if (e.code == 'not-found' || e.code == 'permission-denied') return false;
       rethrow;
     }
-    await _logConsent(userId, consentVersion, purposes);
+    await _logConsent(userId, null, purposes, askedVersion: askedVersion);
     return true;
   }
 
   /// Additional audit log for consent changes (GDPR requirement)
   Future<void> _logConsent(
     String userId,
-    String consentVersion,
+    String? consentVersion,
     ConsentPurposes purposes, {
     ConsentPurpose? grantedPurpose,
     String? askedVersion,
@@ -301,10 +321,11 @@ class FirebaseConsentRepository extends BaseFirebaseRepository<UserConsent> {
       resourceId: userId,
       granted: true,
       metadata: {
-        'consentVersion': consentVersion,
+        // Null for a withdrawal, which does not read the stored version.
+        'consentVersion': ?consentVersion,
         'purposes': purposes.toMap(),
-        // A yes to one purpose leaves the accepted version alone, so the row
-        // names the purpose and the version whose text was asked.
+        // The accepted version can differ from the one whose text was asked, so
+        // the row names both.
         if (grantedPurpose != null) 'grantedPurpose': grantedPurpose.name,
         'askedVersion': ?askedVersion,
         'timestamp': clock.now().toUtc().toIso8601String(),
@@ -312,10 +333,16 @@ class FirebaseConsentRepository extends BaseFirebaseRepository<UserConsent> {
     );
   }
 
-  /// Save or update user consent
+  /// Save or update user consent. A purpose this app does not know, added in a
+  /// newer one, keeps its stored answer. [askedVersion] is the app's own
+  /// version, for the log.
   /// **Security:** Users can only write their own consent
   /// **Audit:** All consent changes are logged for GDPR compliance
-  Future<bool> saveConsent(String userId, UserConsent consent) async {
+  Future<bool> saveConsent(
+    String userId,
+    UserConsent consent, {
+    required String askedVersion,
+  }) async {
     try {
       // Validate permission
       await _validateSelfAccess(userId, 'write');
@@ -333,9 +360,14 @@ class FirebaseConsentRepository extends BaseFirebaseRepository<UserConsent> {
           .doc(userId)
           .collection(_consentSubcollection)
           .doc(_currentConsentDoc)
-          .set(consent.toFirestore());
+          .set(consent.toFirestore(), SetOptions(merge: true));
 
-      await _logConsent(userId, consent.consentVersion, consent.purposes);
+      await _logConsent(
+        userId,
+        consent.consentVersion,
+        consent.purposes,
+        askedVersion: askedVersion,
+      );
 
       AppLogger.success(
         '✅ Consent saved for user ${userId.maskedUserId} (version: ${consent.consentVersion})',

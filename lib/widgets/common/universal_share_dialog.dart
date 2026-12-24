@@ -390,6 +390,7 @@ class _UniversalShareDialogState extends State<UniversalShareDialog> {
           Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: AppDimensions.space16,
+              vertical: AppDimensions.space8,
             ),
             child: InlineError(
               what: _failure!,
@@ -398,10 +399,15 @@ class _UniversalShareDialogState extends State<UniversalShareDialog> {
                   : context.l10n.errorPreservedForm,
             ),
           ),
-        ShareDialogActions.buildSelectionSummary(
-          context,
-          _selectedFriendIds.length + _selectedGroupIds.length,
-          ShareDialogHelpers.getContentTypeName(context, widget.contentType),
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppDimensions.space16,
+          ),
+          child: ShareDialogActions.buildSelectionSummary(
+            context,
+            _selectedFriendIds.length + _selectedGroupIds.length,
+            ShareDialogHelpers.getContentTypeName(context, widget.contentType),
+          ),
         ),
         const SizedBox(height: AppDimensions.space32),
         ShareDialogActions.buildActionButtons(

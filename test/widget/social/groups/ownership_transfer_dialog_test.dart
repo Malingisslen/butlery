@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/models/friend_category.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/widgets/social/groups/ownership_transfer_dialog.dart';
@@ -56,6 +57,18 @@ void main() {
 
     expect(find.byType(OwnershipTransferDialog), findsNothing);
     expect(result, isNull);
+  });
+
+  testWidgets('the people stand in one white card', (tester) async {
+    await openDialog(tester);
+
+    expect(
+      find.ancestor(
+        of: find.text('Greta'),
+        matching: find.byType(ButlerySheetCard),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('tapping a member returns that member', (tester) async {

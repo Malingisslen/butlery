@@ -10,7 +10,6 @@
 library;
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/l10n/app_localizations.dart';
@@ -107,10 +106,6 @@ class _ConsentRenewalDialogState extends State<ConsentRenewalDialog> {
     }
 
     final cs = Theme.of(context).colorScheme;
-    final acceptedAt = consent.updatedAt ?? consent.grantedAt;
-    final date = DateFormat.MMMMd(
-      Localizations.localeOf(context).languageCode,
-    ).format(acceptedAt);
     final unchanged = ConsentRenewalDialog.purposeCount - changes.length;
 
     return ButleryDialog(
@@ -120,7 +115,7 @@ class _ConsentRenewalDialogState extends State<ConsentRenewalDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(l10n.consentRenewalSinceVersion(consent.consentVersion, date)),
+          Text(l10n.consentRenewalSinceVersion(consent.consentVersion)),
           const SizedBox(height: AppDimensions.space16),
           for (final change in changes) ...[
             Builder(

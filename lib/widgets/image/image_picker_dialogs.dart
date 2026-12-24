@@ -1,6 +1,7 @@
 // lib/widgets/image/image_picker_dialogs.dart
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:image_picker/image_picker.dart';
@@ -39,20 +40,13 @@ class ImagePickerDialogs {
     return showButlerySheet<ImageSource>(
       context: context,
       builder: (context) => Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: AppDimensions.layoutMarginOf(context),
-          vertical: AppDimensions.space16,
-        ),
+        padding: const EdgeInsets.symmetric(vertical: AppDimensions.space16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              context.l10n.imageSelectSource,
-              style: AppTextStyles.displaySmall,
-            ),
-            const SizedBox(height: AppDimensions.space24),
+            ButlerySheetHeader(title: context.l10n.imageSelectSource),
+            const SizedBox(height: AppDimensions.space16),
             ButlerySheetCard(
-              margin: false,
               rows: [
                 ButleryItemRow(
                   leadingIcon: ButleryIcons.camera,

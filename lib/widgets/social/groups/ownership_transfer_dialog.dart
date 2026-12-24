@@ -1,5 +1,6 @@
 // lib/widgets/social/groups/ownership_transfer_dialog.dart
 
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/avatar_circle.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
@@ -58,17 +59,20 @@ class OwnershipTransferDialog extends StatelessWidget {
             style: AppTextStyles.bodyBold,
           ),
           const SizedBox(height: AppDimensions.space8),
-          // List of available members
-          ...availableMembers.map(
-            (member) => ButleryItemRow(
-              leading: AvatarCircle(
-                imageUrl: member.avatarUrl,
-                displayName: member.displayName,
-              ),
-              title: member.displayName,
-              padded: false,
-              onTap: () => Navigator.pop(context, member),
-            ),
+          ButlerySheetCard(
+            margin: false,
+            rows: [
+              for (final member in availableMembers)
+                ButleryItemRow(
+                  leading: AvatarCircle(
+                    imageUrl: member.avatarUrl,
+                    displayName: member.displayName,
+                  ),
+                  title: member.displayName,
+                  padded: false,
+                  onTap: () => Navigator.pop(context, member),
+                ),
+            ],
           ),
         ],
       ),

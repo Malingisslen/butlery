@@ -297,10 +297,12 @@ class _PublicRecipesSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const SizedBox(height: AppDimensions.space16),
         Text(
           context.l10n.publicProfileRecipeCount(count),
           style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurfaceVariant),
         ),
+        const SizedBox(height: AppDimensions.space8),
         ButleryListSection(
           rows: [
             for (final recipe in recipes)

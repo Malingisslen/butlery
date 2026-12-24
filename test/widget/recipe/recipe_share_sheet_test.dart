@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/recipe/recipe_share_sheet.dart';
 
 import '../../infrastructure/helpers/widget_test_app.dart';
@@ -37,11 +39,11 @@ void main() {
     var external = 0;
     await open(tester, onFriends: null, onExternal: () => external++);
 
-    expect(find.byType(OutlinedButton), findsNWidgets(2));
-    await tester.tap(find.byType(OutlinedButton).first);
+    expect(find.byType(ButleryItemRow), findsNWidgets(2));
+    await tester.tap(find.byType(ButleryItemRow).first);
     await tester.pumpAndSettle();
     expect(external, 1);
-    expect(find.byType(OutlinedButton), findsNothing);
+    expect(find.byType(ButleryItemRow), findsNothing);
   });
 
   testWidgets('with friends sharing both ways run their own callback', (
@@ -55,9 +57,23 @@ void main() {
       onExternal: () => external++,
     );
 
-    expect(find.byType(OutlinedButton), findsNWidgets(3));
-    await tester.tap(find.byType(OutlinedButton).first);
+    // U-13: the ways stand in the sheet's white card.
+    expect(find.byType(ButlerySheetCard), findsOneWidget);
+    expect(find.byType(ButleryItemRow), findsNWidgets(3));
+    await tester.tap(find.byType(ButleryItemRow).first);
     await tester.pumpAndSettle();
     expect((friends, external), (1, 0));
+  });
+
+  testWidgets('the sheet is as high as its rows, not the screen', (
+    tester,
+  ) async {
+    await open(tester, onFriends: null, onExternal: () {});
+
+    final card = tester.getSize(find.byType(ButlerySheetCard));
+    final rows = tester.getSize(find.byType(ButleryItemRow).first).height;
+    // Two rows, the line between them and the card's own margin.
+    expect(card.height, lessThan(rows * 2 + 16));
+    expect(tester.getSize(find.byType(BottomSheet)).height, lessThan(300));
   });
 }

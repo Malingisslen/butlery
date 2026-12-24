@@ -1,6 +1,7 @@
 // lib/widgets/common/dialogs/recipe_add_to_list_dialog.dart
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -203,11 +204,7 @@ class _RecipeAddToListDialogState extends State<RecipeAddToListDialog> {
         ),
       ),
       actions: stackedDialogActions([
-        ActionButtons.secondaryButton(
-          context,
-          label: l10n.commonCancel,
-          onPressed: () => Navigator.pop(context),
-        ),
+        const DialogCancelButton(),
         ActionButtons.primaryButton(
           context,
           label: l10n.commonAdd,

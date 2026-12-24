@@ -60,6 +60,8 @@ class ButleryRowGroup extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final inset = onCard ? _inset : 0.0;
     final column = Column(
+      // A card hugs its rows, also where a sheet offers the whole height.
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (var i = 0; i < rows.length; i++) ...[

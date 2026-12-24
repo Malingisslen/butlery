@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:butlery/theme/app_shadows.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
@@ -207,22 +208,20 @@ class _CodeBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final corners = BorderRadius.circular(AppDimensions.radiusControl);
-    final edge = hasError
-        ? BorderSide(
-            color: cs.error,
-            width: AppDimensions.borderWidthOutlinedEdge,
-          )
-        : BorderSide(
-            // A box with a digit in it is drawn darker than an empty one.
-            color: digit.isEmpty ? cs.outline : cs.onSurfaceVariant,
-            width: AppDimensions.borderWidthStandard,
-          );
+    final corners = BorderRadius.circular(AppDimensions.radiusField);
+    // White with a shadow and no edge, as every field (U-16); only an error
+    // draws one.
     final face = ButleryOutlinedBox(
       paintOnly: true,
-      color: cs.surface,
+      color: context.modeColors.surfaceCard,
       borderRadius: corners,
-      border: Border.fromBorderSide(edge),
+      border: hasError
+          ? Border.all(
+              color: cs.error,
+              width: AppDimensions.borderWidthOutlinedEdge,
+            )
+          : null,
+      boxShadow: AppShadows.card(context),
       child: Center(
         child: Text(
           digit,
@@ -248,7 +247,7 @@ class _CodeBox extends StatelessWidget {
           child: IgnorePointer(
             child: ButleryOutlinedBox(
               paintOnly: true,
-              radius: AppDimensions.radiusControl + gap,
+              radius: AppDimensions.radiusField + gap,
               border: Border.all(
                 color: AppModeColors.focusRing(cs.brightness),
                 width: AppDimensions.focusRingWidth,

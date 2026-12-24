@@ -1,16 +1,15 @@
 // lib/widgets/common/dialogs/draft_recovery_dialog.dart
 
 import 'package:flutter/material.dart';
-import 'package:butlery/widgets/common/list/butlery_list.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/viewmodels/recipe_form/recipe_auto_save_manager.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
-import 'package:butlery/widgets/common/cards/styled_card.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 /// Dialog for recovering auto-saved recipe drafts with Swedish localization
@@ -70,10 +69,12 @@ class DraftRecoveryDialog extends StatelessWidget {
               minWidth: AppDimensions.draftDialogMinWidth,
             ),
             child: SingleChildScrollView(
-              child: Column(
-                children: availableDrafts
-                    .map((draft) => _buildDraftTile(context, draft))
-                    .toList(),
+              child: ButlerySheetCard(
+                margin: false,
+                rows: [
+                  for (final draft in availableDrafts)
+                    _buildDraftTile(context, draft),
+                ],
               ),
             ),
           ),
@@ -113,67 +114,20 @@ class DraftRecoveryDialog extends StatelessWidget {
 
   /// Build individual draft tile
   Widget _buildDraftTile(BuildContext context, DraftMetadata draft) {
-    final draftTitle = draft.title.isEmpty
-        ? context.l10n.draftUnnamedRecipe
-        : draft.title;
-    return StyledCard(
-      margin: const EdgeInsets.only(bottom: AppDimensions.space4),
-      child: Semantics(
-        label: context.l10n.a11yDraftRecoverTile,
-        button: true,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
-          onTap: () => Navigator.of(context).pop(draft.draftId),
-          child: Padding(
-            padding: const EdgeInsets.all(AppDimensions.space12),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(AppDimensions.space8),
-                  decoration: BoxDecoration(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(
-                      AppDimensions.radiusControl,
-                    ),
-                  ),
-                  child: ButleryIcon(
-                    ButleryIcons.file,
-                    color: Theme.of(context).colorScheme.onSurface,
-                    size: AppDimensions.iconSizeM,
-                  ),
-                ),
-                const SizedBox(width: AppDimensions.space8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        draftTitle,
-                        style: AppTextStyles.contentTitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: AppDimensions.space4),
-                      Text(
-                        // How long the draft is kept, not only when it
-                        // was written (
-                        // 30 days).
-                        '${draft.timeAgo} · ${context.l10n.draftFieldsFilledCount(draft.fieldCount)} · ${draftTimeLeftLabel(context, draft.timeLeft)}',
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const ButleryChevron(),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return ButleryItemRow(
+      padded: false,
+      showChevron: true,
+      emphasised: true,
+      semanticLabel: context.l10n.a11yDraftRecoverTile,
+      leadingIcon: ButleryIcons.file,
+      title: draft.title.isEmpty
+          ? context.l10n.draftUnnamedRecipe
+          : draft.title,
+      titleMaxLines: 1,
+      // How long the draft is kept, not only when it was written (30 days).
+      subtitle:
+          '${draft.timeAgo} · ${context.l10n.draftFieldsFilledCount(draft.fieldCount)} · ${draftTimeLeftLabel(context, draft.timeLeft)}',
+      onTap: () => Navigator.of(context).pop(draft.draftId),
     );
   }
 }
