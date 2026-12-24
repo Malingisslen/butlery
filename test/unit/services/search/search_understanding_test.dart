@@ -76,6 +76,30 @@ void main() {
       expect(hits.map((r) => r.title), isNot(contains('Kladdkaka')));
     });
 
+    test('a seasoning paste and a paté are no pasta', () {
+      Recipe dish(String title, String row) => RecipeFactory.build(
+        id: title,
+        title: title,
+        description: '',
+        ingredients: [row],
+        instructions: const [],
+      );
+      final dishes = [
+        dish('Kikärtsgryta', '2 msk röd currypasta'),
+        dish('Smörgås', 'leverpastej'),
+        dish('Våfflor', '3 dl pastöriserad mjölk'),
+        dish('Soppa', '1 msk misopasta'),
+        dish('Ugnsrätt', '400 g fullkornspasta'),
+        dish('Buljong', '100 g pastasnäckor'),
+        dish('Räkpasta', '200 g räkor'),
+      ];
+      for (final query in ['pasta', 'pastan']) {
+        expect(titles(query, dishes), ['Ugnsrätt', 'Buljong', 'Räkpasta']);
+      }
+      expect(titles('currypasta', dishes), ['Kikärtsgryta']);
+      expect(titles('leverpastej', dishes), ['Smörgås']);
+    });
+
     test('"färs" is not "färsk"', () {
       expect(titles('färs'), isNot(contains('Grön smoothie')));
       expect(titles('färs'), contains('Köttfärssås'));
