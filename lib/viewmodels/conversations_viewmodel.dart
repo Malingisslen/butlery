@@ -1,5 +1,6 @@
 // lib/viewmodels/conversations_viewmodel.dart
 
+import 'package:butlery/services/search/typo_search.dart';
 import 'package:clock/clock.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
@@ -142,6 +143,15 @@ class ConversationsViewModel extends ChangeNotifier
         return title.contains(_searchQuery) ||
             lastMessageContent.contains(_searchQuery);
       }).toList();
+      // A slip is forgiven in the name only: a guess over message text would
+      // match almost anything.
+      if (_filteredConversations.isEmpty) {
+        _filteredConversations = TypoSearch.nearest(
+          _allConversations,
+          _searchQuery,
+          (c) => [c.getDisplayTitle(readerId)],
+        );
+      }
     }
   }
 

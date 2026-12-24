@@ -536,6 +536,15 @@ void main() {
         );
       });
 
+      test('a slip is forgiven in the title, never in message text', () {
+        viewModel.updateSearchQuery('köttbulsälskare');
+        expect(viewModel.conversations.map((c) => c.id), ['conv_group_1']);
+
+        // 'räksmörgås' stands only in a message, misspelled here.
+        viewModel.updateSearchQuery('räksmörgs');
+        expect(viewModel.conversations, isEmpty);
+      });
+
       test('should return empty list when no search results', () {
         // Act
         viewModel.updateSearchQuery('nonexistent');

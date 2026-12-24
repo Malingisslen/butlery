@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:butlery/services/search/typo_search.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 import 'package:butlery/core/providers/application_provider.dart';
@@ -142,18 +143,19 @@ class RecipeShareViewModel extends BaseViewModel {
       [..._friends.categoriesList]
         ..sort((a, b) => compareSwedish(a.name, b.name));
 
-  bool _matches(String name) =>
-      name.toLowerCase().contains(_query.trim().toLowerCase());
+  List<T> _matching<T>(List<T> all, String Function(T) name) {
+    final query = _query.trim().toLowerCase();
+    return TypoSearch.filter(
+      all,
+      query,
+      exact: (item) => name(item).toLowerCase().contains(query),
+      texts: (item) => [name(item)],
+    );
+  }
 
-  List<UserProfile> get friends => [
-    for (final friend in _allFriends)
-      if (_matches(friend.displayName)) friend,
-  ];
+  List<UserProfile> get friends => _matching(_allFriends, (f) => f.displayName);
 
-  List<FriendCategory> get groups => [
-    for (final group in _allGroups)
-      if (_matches(group.name)) group,
-  ];
+  List<FriendCategory> get groups => _matching(_allGroups, (g) => g.name);
 
   List<UserProfile> get pickedFriends => [
     for (final friend in _allFriends)
