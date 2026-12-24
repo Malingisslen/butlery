@@ -3985,7 +3985,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get consentRenewalLater => 'Later';
 
   @override
-  String get termsRenewalBody => 'Read the new terms before you agree.';
+  String get termsRenewalBody =>
+      'Read the terms. You need to agree to them to keep using Butlery.';
 
   @override
   String get termsRenewalRead => 'Read the terms';

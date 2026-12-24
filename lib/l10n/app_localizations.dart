@@ -6071,7 +6071,7 @@ abstract class AppLocalizations {
   /// No description provided for @termsRenewalBody.
   ///
   /// In sv, this message translates to:
-  /// **'Läs igenom de nya villkoren innan du godkänner.'**
+  /// **'Läs igenom villkoren. Du behöver godkänna dem för att fortsätta använda Butlery.'**
   String get termsRenewalBody;
 
   /// No description provided for @termsRenewalRead.

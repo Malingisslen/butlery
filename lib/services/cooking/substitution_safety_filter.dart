@@ -3,7 +3,9 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/cooking/ingredient_substitution.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
 import 'package:butlery/services/tagging/config/allergen_config.dart';
+import 'package:butlery/services/tagging/dried_fruit.dart';
 import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
+import 'package:butlery/services/tagging/unsaid_animal.dart';
 
 /// What the ingredient lexicon says about one ingredient line, measured
 /// against a set of allergen keys. Sealed, so an exhaustive `switch` has to
@@ -34,8 +36,9 @@ final class IngredientAllergenClear extends IngredientAllergenReading {
 }
 
 /// The lexicon could not answer: the name was blank, the lookup failed, a
-/// name did not match, a key has no allergen config, or a row is marine of an
-/// unnamed kind for a marine key. Callers show nothing for this line.
+/// name did not match, a key has no allergen config, a row is marine of an
+/// unnamed kind for a marine key, a cut of meat does not say its animal for a
+/// meat key, or a row is dried fruit for sulfites. Callers show nothing for this line.
 final class IngredientAllergenUnknown extends IngredientAllergenReading {
   const IngredientAllergenUnknown();
 }
@@ -142,13 +145,16 @@ class SubstitutionSafetyFilter extends BaseService {
   ) {
     final contained = <String>{};
     var everyKeyConfigured = true;
-    var marineWithheld = false;
+    var withheld = false;
 
     final genericMarine = lookup.matched.any(
       (row) =>
           row.hasProperty(_genericMarineProperty) &&
           !row.hasAnyProperty(_marineDetailProperties),
     );
+
+    final unsaidAnimal = UnsaidAnimal.rowsIn(lookup.matched).isNotEmpty;
+    final driedFruit = lookup.matched.any(DriedFruit.mayBeSulphured);
 
     for (final key in allergenKeys) {
       final entry = AllergenConfig.getByKey(key);
@@ -164,8 +170,10 @@ class SubstitutionSafetyFilter extends BaseService {
       if (lookup.matched.any((row) => row.hasAnyProperty(triggers))) {
         contained.add(key);
       } else if (genericMarine &&
-          triggers.any(_marineDetailProperties.contains)) {
-        marineWithheld = true;
+              triggers.any(_marineDetailProperties.contains) ||
+          unsaidAnimal && triggers.any(UnsaidAnimal.animals.contains) ||
+          driedFruit && triggers.contains('sulfites')) {
+        withheld = true;
       }
     }
 
@@ -182,7 +190,7 @@ class SubstitutionSafetyFilter extends BaseService {
       );
     }
 
-    if (!everyLineKnown || !everyKeyConfigured || marineWithheld) {
+    if (!everyLineKnown || !everyKeyConfigured || withheld) {
       return const IngredientAllergenUnknown();
     }
     return const IngredientAllergenClear();

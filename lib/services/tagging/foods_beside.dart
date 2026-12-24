@@ -143,14 +143,22 @@ abstract final class FoodsBeside {
     'fritera(?:d|t|de)|toppa(?:d|t|de))|'
     '(fyll(?:d|t|da)|stuva(?:d|t|de)|gratinera(?:d|t|de)|panera(?:d|t|de)|'
     'inbaka(?:d|t|de)|inlinda(?:d|t|de)|marinera(?:d|t|de)|'
-    'glasera(?:d|t|de)|smaksatta?))$_after',
+    'glasera(?:d|t|de)|smaksatta?|(?<!o)krydda(?:d|t|de)|marinated|glazed|'
+    '(?<!un)seasoned))$_after',
   );
 
   /// "Fylld med ost" goes on to say with what.
-  static final _saidNext = RegExp('^\\s+(?:med|av|i)$_after');
+  static final _saidNext = RegExp('^\\s+(?:med|av|i|with|in)$_after');
 
-  /// On their own these are ways to prepare a food that add nothing certain.
-  static final _plainAlone = RegExp('^(?:mariner|glaser|smaksatt)');
+  /// What was put on or in the food, which a registry name ("marinerad
+  /// kyckling") says no more of than the row does.
+  static final _putOn = RegExp(
+    '^(?:mariner|glaser|smaksatt|krydd|marinated|glazed|seasoned)',
+  );
+
+  /// "Smaksatt kvarg med vanilj". "Marinerad kyckling med potatis" says
+  /// nothing of the marinade.
+  static final _flavourSaidLater = RegExp('$_before(?:med|av)$_after');
 
   /// Whether [rest], after the name of a food, says it was cooked in it
   /// ("smör|stekt"). Folded to ASCII.
@@ -169,11 +177,15 @@ abstract final class FoodsBeside {
       final word = m[0]!;
       if (first.isEmpty || _manner.contains(first)) {
         final withMore = m[3];
+        final rest = raw.toLowerCase().substring(m.end);
         if (withMore != null &&
-            !_saidNext.hasMatch(raw.toLowerCase().substring(m.end)) &&
-            !_plainAlone.hasMatch(withMore) &&
-            !_isNamed(raw, word, isKnown)) {
-          found.add((parsed: word, normalized: word));
+            !_saidNext.hasMatch(rest) &&
+            !(withMore.startsWith('smaksatt') &&
+                _flavourSaidLater.hasMatch(rest)) &&
+            (_putOn.hasMatch(withMore) || !_isNamed(raw, word, isKnown))) {
+          // The registry has "kryddad" in the name of a cheese.
+          final name = withMore.startsWith('krydd') ? _flavouring : word;
+          found.add((parsed: name, normalized: name));
         }
         continue;
       }
@@ -210,8 +222,16 @@ abstract final class FoodsBeside {
 
   static final _comma = RegExp('[,;]');
 
-  /// The name for something on the row nobody can say what it is.
+  /// The names for something on the row nobody can say what it is.
   static const _unsaid = 'tillbehör';
+  static const _flavouring = 'smaktillsats';
+  static const _curryDish = 'curryanrättning';
+
+  /// Whether [name] stands for what a row leaves unsaid, and is no food anyone
+  /// can have at home.
+  static bool saysNoFood(String name) =>
+      const {_unsaid, _flavouring, _curryDish}.contains(name) ||
+      _prepared.stringMatch(name) == name;
 
   /// "Yoghurt med 10 % fett".
   static final _fatShare = RegExp('(?:%|procent)\\s*fett$_after');
@@ -223,6 +243,13 @@ abstract final class FoodsBeside {
   /// food is for, not what is on the row.
   static final _use = RegExp(
     '$_before(?:till|för|att|se|hur|beroende|to|for)$_after',
+  );
+
+  /// "Lax för 4 personer i äggsås" says how many it feeds, and goes on.
+  static final _servings = RegExp(
+    '$_before(?:till|för|to|for)\\s+(?:ca\\s+)?'
+    '(?:\\d+(?:\\s*[-–]\\s*\\d+)?|två|tre|fyra|fem|sex|åtta|tio)'
+    '(?:\\s*(?:personer|pers|portioner|port|people|servings))?(?=\\s)',
   );
 
   /// What [raw] says after each "med", "i" and "på", outside its parentheses,
@@ -240,7 +267,13 @@ abstract final class FoodsBeside {
     return [
       for (final (i, m) in links.indexed)
         if (_med.hasMatch(m[0]!) ||
-            !_use.hasMatch(text.substring(0, m.start).split(_comma).last))
+            !_use.hasMatch(
+              text
+                  .substring(0, m.start)
+                  .replaceAll(_servings, ' ')
+                  .split(_comma)
+                  .last,
+            ))
           (
             before: text.substring(0, m.end),
             text: _withoutSilent(
@@ -349,7 +382,7 @@ abstract final class FoodsBeside {
       // "Smak" alone is close enough to "riska" for the lookup to find it.
       if (_flavourOf.hasMatch(piece) ||
           aside.afterMed && _flavourAlone.hasMatch(piece))
-        'smaktillsats',
+        _flavouring,
       for (final word in _wordsOf(piece))
         if ((_flavour.hasMatch(word) || CompositeFood.isNamedIn(word)) &&
             !saysNothing(word) &&
@@ -357,7 +390,7 @@ abstract final class FoodsBeside {
           word,
       // "Kyckling i röd curry" is the dish, "ris med curry" the spice, which
       // the lookup finds for the bare word.
-      if (!aside.afterMed && _inCurry.hasMatch(piece)) 'curryanrättning',
+      if (!aside.afterMed && _inCurry.hasMatch(piece)) _curryDish,
     ];
     final words = _wordsOf(piece.split(_clause).first);
     // "Med skivor av ost", "med citron i skivor" and "med rostad lök bitar" say

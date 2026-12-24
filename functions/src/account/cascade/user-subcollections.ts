@@ -262,6 +262,9 @@ export const USER_SUBCOLLECTIONS: readonly string[] = [
   // Steg 10E: the profile copy of each recipe its owner chose to show, written
   // only by `syncPublicRecipe`. Exported in the account-subcollections section.
   "public_recipes",
+  // BUT-2525: how many people have saved each of them. Server-written, and
+  // exported in the account-subcollections section.
+  "public_recipe_stats",
   // BUT-2651: what the people a recipe is shared with read of it, written by
   // the trigger on the recipe. Not exported: see `EXPORT_EXEMPT`.
   "member_recipes",

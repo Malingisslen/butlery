@@ -504,6 +504,17 @@ class RecipeFormAutoSaveManager extends ChangeNotifier with DisposalGuardMixin {
     return existing?.createdAt;
   }
 
+  /// The form now holds [draftId], so later auto-saves update that draft and
+  /// saving the recipe removes it. Without this the draft stayed in the list
+  /// beside its own saved recipe.
+  ///
+  /// A waiting auto-save is dropped: it holds the form from before the draft
+  /// was opened and would be written over it.
+  void continueDraft(String draftId) {
+    _autoSaveTimer?.cancel();
+    _currentDraftId = draftId;
+  }
+
   /// Load specific draft data
   Future<Map<String, dynamic>?> loadDraftData(String draftId) async {
     try {

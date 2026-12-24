@@ -460,17 +460,21 @@ void main() {
     });
   });
 
-  test('dried fruit is picked for sulfites only with the package warning '
-      '(BUT-2483, the cautious side)', () async {
-    // "torkad frukt" is looked up as the fresh-fruit row, which the registry
-    // calls free of sulfites.
-    final verdict = (await household(
+  test('dried fruit is never picked for sulfites, and fruit only with the '
+      'package warning (BUT-2683, Malin 2026-12-24)', () async {
+    final dried = (await household(
       [...rest, '1 dl russin eller torkad frukt'],
       allergens: {'sulfiter'},
     )).allergens['sulfiter']!;
-    expect(verdict.verdict, ChoiceVerdict.freeWithChoice);
-    expect(verdict.picks.values.single.name, 'torkad frukt');
-    expect(verdict.checkPackage, isTrue);
+    expect(dried.verdict, ChoiceVerdict.contains);
+
+    final fruit = (await household(
+      [...rest, '1 dl russin eller frukt'],
+      allergens: {'sulfiter'},
+    )).allergens['sulfiter']!;
+    expect(fruit.verdict, ChoiceVerdict.freeWithChoice);
+    expect(fruit.picks.values.single.name, 'frukt');
+    expect(fruit.checkPackage, isTrue);
   });
 
   group('the choice is not trusted when', () {
