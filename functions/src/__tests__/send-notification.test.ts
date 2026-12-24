@@ -206,6 +206,7 @@ async function runScenarioTests(): Promise<number> {
         type: "recipe_shared",
         route: "/recipe",
         targetId: "recipe-123",
+        recipientUid: "forged-by-the-caller",
         // Only a silent type may be sent silently.
         notificationType: s.silent ? "member_removed" : "recipe_shared",
       },
@@ -246,13 +247,16 @@ async function runScenarioTests(): Promise<number> {
       const schemaOk =
         data.route === "/recipe" &&
         data.targetId === "recipe-123" &&
-        data.notificationType === "member_removed";
+        data.notificationType === "member_removed" &&
+        // BUT-2668: the app leaves a push for another account alone.
+        data.recipientUid === "user-callable-1";
       if (!schemaOk) {
         failed++;
         console.log(`  FAIL  ${s.name}`);
         console.log(
           `        BUT-641 schema missing on silent path: route=${data.route}, ` +
-            `targetId=${data.targetId}, notificationType=${data.notificationType}`
+            `targetId=${data.targetId}, notificationType=${data.notificationType}, ` +
+            `recipientUid=${data.recipientUid}`
         );
         continue;
       }

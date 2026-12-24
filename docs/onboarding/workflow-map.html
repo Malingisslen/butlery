@@ -9020,7 +9020,7 @@
         {
           "from": "svc-fcm",
           "to": "svc-notification",
-          "payload": "onMessageOpenedApp/getInitialMessage — tryckt notis vidarebefordras. Ett tryck som läses innan routern är kopplad hålls i minnet med kontots id (BUT-2667) och släpps vid utloggning",
+          "payload": "onMessageOpenedApp/getInitialMessage — tryckt notis vidarebefordras. En notis vars recipientUid är ett annat konto lämnas orörd (BUT-2668). Ett tryck som läses innan routern är kopplad hålls i minnet med kontots id (BUT-2667) och släpps vid utloggning",
           "transport": "FCM callback",
           "verified": true
         },
@@ -9104,7 +9104,7 @@
         {
           "from": "svc-local-reminder",
           "to": "svc-deep-link-router",
-          "payload": "tryck på lokal notis (delad tryckhanterare, ingen FCM) → payload local:planning:<måndag>; routern känner igen prefixet local: före serverns rutt-tabell och loggar notificationOpened (route local:planning)",
+          "payload": "tryck på lokal notis (delad tryckhanterare, ingen FCM) → payload local:planning:<måndag>|<konto>; ett annat kontos påminnelse öppnar inget (BUT-2668); routern känner igen prefixet local: före serverns rutt-tabell och loggar notificationOpened (route local:planning)",
           "transport": "onNotificationTapped(payload)",
           "verified": true
         },

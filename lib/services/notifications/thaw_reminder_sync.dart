@@ -47,6 +47,7 @@ class ThawReminderSync {
       // Unreadable data keeps the notifications already queued.
       if (plan == null) return;
       await _reminders.scheduleThaw(
+        userId,
         ThawReminderSchedule.slots(now: now, candidates: plan.candidates),
       );
       // A plan missing recipes that were not loaded is stamped as older, so it

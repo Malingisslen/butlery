@@ -88,6 +88,7 @@ Future<Recipe?> fetchTappedRecipe(
 class NotificationDeepLinkRouter {
   final NavigatorState? Function() _navigatorResolver;
   final AnalyticsService? Function() _analyticsResolver;
+  final String? Function() _currentUserId;
   final RecordNotificationOpenedFn _recordOpened;
   final RecipeFetchFn _fetchRecipe;
   final ShareRequestFetchFn _fetchShareRequest;
@@ -99,12 +100,14 @@ class NotificationDeepLinkRouter {
   NotificationDeepLinkRouter({
     required NavigatorState? Function() navigatorResolver,
     required AnalyticsService? Function() analyticsResolver,
+    required String? Function() currentUserId,
     RecordNotificationOpenedFn? recordOpened,
     required RecipeFetchFn fetchRecipe,
     required ShareRequestFetchFn fetchShareRequest,
     SentCopyFetchFn? fetchSentCopy,
   }) : _navigatorResolver = navigatorResolver,
        _analyticsResolver = analyticsResolver,
+       _currentUserId = currentUserId,
        _recordOpened = recordOpened ?? _defaultRecordOpened,
        _fetchRecipe = fetchRecipe,
        _fetchShareRequest = fetchShareRequest,
@@ -210,7 +213,14 @@ class NotificationDeepLinkRouter {
     // Reminders this phone scheduled itself carry their own payload, outside
     // the server's route contract.
     if (LocalNotificationPayloadParser.isLocal(route)) {
-      _handleLocal(route, navigator, analytics);
+      final (:payload, :owner) = LocalNotificationPayloadParser.splitOwner(
+        route,
+      );
+      if (owner != null && owner != _currentUserId()) {
+        AppLogger.info('🔔 Reminder for another account ignored');
+        return;
+      }
+      _handleLocal(payload, navigator, analytics);
       return;
     }
 
