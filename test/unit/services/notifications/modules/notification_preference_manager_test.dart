@@ -228,11 +228,9 @@ void main() {
       /// BUT-1799. Every existing install carries the literal `'{}'` in this
       /// SharedPreferences slot, written by the pre-BUT-1782 `toJson()` stub.
       /// `fromJson('{}')` answers with `defaults()`; `tryFromJson('{}')`
-      /// answers null. The difference is invisible on the FAILING call — both
-      /// hand back a defaults-shaped object — so the discriminating assertion
-      /// is on the SECOND call, after the repository recovers. Under the
-      /// reverted spelling `getPreferences` caches those defaults for the full
-      /// 10-minute window and the recovered read can never win.
+      /// answers null, so the failing call throws. Under the reverted spelling
+      /// it answers with defaults and caches them for the full 10-minute
+      /// window, and the recovered read can never win.
       test(
         "a legacy '{}' cache is discarded, not read as \"user is on defaults\"",
         () async {
@@ -245,7 +243,10 @@ void main() {
             () => mockRepository.getNotificationPreferences(any()),
           ).thenThrow(Exception('network unavailable'));
 
-          await preferenceManager.getPreferences();
+          await expectLater(
+            preferenceManager.getPreferences(),
+            throwsA(isA<Exception>()),
+          );
 
           // The repository recovers, carrying the user's REAL settings.
           final realPrefs = NotificationPreferences(
@@ -292,7 +293,10 @@ void main() {
             () => mockRepository.getNotificationPreferences(any()),
           ).thenThrow(Exception('network unavailable'));
 
-          await preferenceManager.getPreferences();
+          await expectLater(
+            preferenceManager.getPreferences(),
+            throwsA(isA<Exception>()),
+          );
 
           final prefs = await SharedPreferences.getInstance();
           expect(
@@ -365,8 +369,8 @@ void main() {
       );
 
       test(
-        'a read error with no local copy serves defaults WITHOUT persisting '
-        'them',
+        'a read error with no local copy is thrown, never answered with '
+        'defaults the next toggle would save',
         () async {
           SharedPreferences.setMockInitialValues({});
           preferenceManager.clearCache();
@@ -376,9 +380,10 @@ void main() {
 
           clearInteractions(mockRepository);
 
-          final result = await preferenceManager.getPreferences();
-
-          expect(result.enabled, isTrue);
+          await expectLater(
+            preferenceManager.getPreferences(),
+            throwsA(isA<Exception>()),
+          );
           verifyNever(
             () => mockRepository.updateNotificationPreferences(any(), any()),
           );

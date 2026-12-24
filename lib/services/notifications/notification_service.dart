@@ -693,8 +693,12 @@ class NotificationService extends BaseService {
       _tokenManagerStarted = false;
       rethrow;
     }
-    final preferences = await _preferenceManager.getPreferences();
-    await tokenManager.updateTopicSubscriptions(preferences);
+    try {
+      final preferences = await _preferenceManager.getPreferences();
+      await tokenManager.updateTopicSubscriptions(preferences);
+    } catch (e) {
+      AppLogger.error('❌ Topic subscriptions left as they were', e);
+    }
   }
 
   /// A started token manager keeps writing refreshed tokens to the device

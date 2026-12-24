@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-24): inställningar som skrivs över efter ett läsfel
+
+Se `tasks/preferences-read-failure-plan.md`.
+
 # Aktiv plan (2026-12-23): BUT-2650, 2661, 2659, 2605 radering, export, samtycken
 
 Se `tasks/erasure-export-consent-plan.md`.

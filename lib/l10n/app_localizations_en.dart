@@ -7129,6 +7129,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get shoppingStoreCouldNotAdd =>
+      'The store could not be saved. Try again.';
+
+  @override
   String get shoppingStoreDeleteTitle => 'Remove the store?';
 
   @override

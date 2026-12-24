@@ -150,7 +150,7 @@ class FirebaseCategoryPreferencesRepository
       return CategoryPreferences.fromFirestore(snap.data()!);
     } catch (e, st) {
       AppLogger.error('Failed to get category preferences: $e', st);
-      return null;
+      rethrow;
     }
   }
 
