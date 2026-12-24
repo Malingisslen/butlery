@@ -182,7 +182,7 @@ class InputThemes {
   ///
   /// Light mode: a resting chip has a 1 px
   /// border-control edge (#7D897C), a disabled one a 1 px surface.disabled
-  /// edge on surface.raised, and the chosen ink fill carries no edge of its
+  /// edge, no fill and a text.secondary label, and the chosen ink fill carries no edge of its
   /// own. Light sets no check colour.
   static ChipThemeData chipTheme(ColorScheme cs) {
     final dark = cs.brightness == Brightness.dark;
@@ -193,13 +193,15 @@ class InputThemes {
       iconTheme: dark ? IconThemeData(color: cs.onSurface) : null,
       deleteIconColor: dark ? cs.onSurface : null,
       side: dark ? _darkChipSide(cs) : _lightChipSide(cs),
-      disabledColor: dark ? Colors.transparent : cs.surfaceContainerHighest,
+      // A disabled chip has no fill, so it does not look pressable beside the
+      // tinted resting ones.
+      disabledColor: Colors.transparent,
       labelStyle: AppTextStyles.labelMedium.copyWith(
         // A chosen chip sits on the ink fill, so its label is paper in both
         // modes (cs.onPrimary), never ink on ink.
         color: WidgetStateColor.resolveWith((states) {
           if (states.contains(WidgetState.selected)) return cs.onPrimary;
-          if (dark && states.contains(WidgetState.disabled)) {
+          if (states.contains(WidgetState.disabled)) {
             return cs.onSurfaceVariant;
           }
           return cs.onSurface;
