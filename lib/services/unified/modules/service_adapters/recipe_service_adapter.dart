@@ -67,19 +67,7 @@ class RecipeServiceAdapter implements QueuedRecipeWriter {
     }
   }
 
-  /// Update an existing recipe using repository pattern
-  Future<bool> updateRecipe(Recipe recipe) async {
-    try {
-      await _recipeRepository.update(recipe);
-      AppLogger.success('✅ Recipe updated via repository: ${recipe.id}');
-      return true;
-    } catch (e) {
-      AppLogger.error('❌ Failed to update recipe via repository', e);
-      return false;
-    }
-  }
-
-  /// Like [updateRecipe] but written only on the revision the recipe was built
+  /// Saves a recipe's content, only on the revision the recipe was built
   /// on (BUT-2401: the web has no queue, so this is its only conflict check).
   /// Throws [RecipeRevisionConflictException] when another save got there
   /// first.
@@ -118,6 +106,16 @@ class RecipeServiceAdapter implements QueuedRecipeWriter {
   /// recipe is then as it was.
   Future<Recipe?> stopSharing(String recipeId) =>
       _changeSharing(() => _recipeRepository.stopSharing(recipeId));
+
+  /// BUT-2682: [RecipeRepository.changeMembers]; null when it failed, and the
+  /// recipe is then as it was.
+  Future<Recipe?> changeMembers(
+    String recipeId, {
+    required RecipeSocialData? from,
+    required RecipeSocialData to,
+  }) => _changeSharing(
+    () => _recipeRepository.changeMembers(recipeId, from: from, to: to),
+  );
 
   Future<Recipe?> _changeSharing(Future<Recipe> Function() change) async {
     try {

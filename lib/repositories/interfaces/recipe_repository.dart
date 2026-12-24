@@ -28,6 +28,17 @@ abstract class RecipeRepository extends Repository<Recipe>
   /// changes nothing.
   Future<Recipe> stopSharing(String recipeId);
 
+  /// BUT-2682: makes the change from [from] to [to] in who the signed-in
+  /// user's own recipe [recipeId] is shared with, on the server's own list,
+  /// and returns the recipe as the server then has it. A null [from] shares a
+  /// recipe not shared before. [update] never writes the sharing. Needs a
+  /// connection; a failed call changes nothing.
+  Future<Recipe> changeMembers(
+    String recipeId, {
+    required RecipeSocialData? from,
+    required RecipeSocialData to,
+  });
+
   /// The page text a link import of [recipeId] read, as stored for the
   /// signed-in user (`users/{uid}/recipe_source_texts`), or null when there
   /// is none. Only the owner can read it.

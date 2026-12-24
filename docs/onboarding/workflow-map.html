@@ -4042,7 +4042,7 @@
         {
           "from": "svc-recipe-member-manager",
           "to": "ds-recipes",
-          "payload": "removeMember: personens nyckel i memberPermissions och hela dess grants-post tas bort (alla skäl på en gång). removeGroup: gruppens id ur categoryIds; bara de som enbart nåddes via gruppen tappar åtkomst, den som också har en direktdelning eller äger receptet behåller den (BUT-1797). Skrivs via saveRecipeForSocialModule",
+          "payload": "removeMember: personens nyckel i memberPermissions och hela dess grants-post tas bort (alla skäl på en gång). removeGroup: gruppens id ur categoryIds; bara de som enbart nåddes via gruppen tappar åtkomst, den som också har en direktdelning eller äger receptet behåller den (BUT-1797). Skrivs via saveRecipeForSocialModule, som sedan BUT-2682 gör medlemsändringen i en transaktion på serverns lista (changeMembers): bara det användaren ändrade skrivs, aldrig receptets innehåll, och det kräver uppkoppling",
           "transport": "Firestore update",
           "verified": true
         },

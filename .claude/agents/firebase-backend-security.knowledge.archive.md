@@ -12050,3 +12050,13 @@ PROVENANCE flag bullet in reads-cache-offline covers it.
 terms, and their yes overwrites the newer version and its time with the older one. An acceptance
 record needs an ordered comparison (`compareConsentVersions` exists), and it must ship before the
 first raise, since installed apps cannot be changed afterwards.
+
+
+## 2026-12-24 - BUT-2682, field-path recipe saves and transactional member changes (gate review, clean)
+
+Emulator run against `firestore.rules` as staged (throwaway script, not committed): owner field-path
+save, delete of one `core` field, new `tagResult` by path, legacy document without `cookCount`, and a
+`type`+`socialData` transaction pass; a stale `core.cookCount`, an unknown `tagResult` key and a
+member's own write are refused. Non-blocking: `_choosesProfile` lets a hide with an older stamp
+replace the stored stamp, so a third copy still showing the recipe with the newer stamp counts as a
+newer choice afterwards.

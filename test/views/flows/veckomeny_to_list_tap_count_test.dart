@@ -82,6 +82,7 @@ class _RecordingMenu extends HeldMenuService {
     Set<String> recentlyUsedRecipeIds = const {},
     MenuScoringContext scoringContext = MenuScoringContext.empty,
     MenuWeekScope? scope,
+    String? onlyMeal,
   }) {
     prompts.add(input);
     return super.generateMenuFromPrompt(

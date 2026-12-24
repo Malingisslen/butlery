@@ -52,6 +52,7 @@ class _MenuService extends MockMenuService {
     Set<String> recentlyUsedRecipeIds = const {},
     MenuScoringContext scoringContext = MenuScoringContext.empty,
     MenuWeekScope? scope,
+    String? onlyMeal,
   }) {
     this.scope = scope;
     return super.generateMenuFromPrompt(

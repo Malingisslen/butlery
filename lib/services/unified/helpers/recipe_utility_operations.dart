@@ -59,18 +59,45 @@ class RecipeUtilityOperations {
       recipes.add(changed);
     }
     notifyListeners();
+    await _cacheUnlessUnsent(changed);
+    return true;
+  }
+
+  Future<void> _cacheUnlessUnsent(Recipe recipe) async {
     try {
-      if (!await hasUnsentWrite(changed.id)) {
-        await cacheModule.saveRecipeToCache(changed);
+      if (!await hasUnsentWrite(recipe.id)) {
+        await cacheModule.saveRecipeToCache(recipe);
       }
     } catch (e) {
       // The server has the change, and the next sync brings it to the device.
       AppLogger.warning('Shared state not cached: ${e.runtimeType}');
     }
+  }
+
+  /// Takes who [changed] is shared with into the list and the device copy. The
+  /// rest stays as it is here, where an edit may be unsent.
+  Future<bool> _adoptSharing(Recipe? changed) async {
+    if (changed == null) return false;
+    final index = recipes.indexWhere((r) => r.id == changed.id);
+    if (index == -1) return true;
+    final here = recipes[index];
+    final adopted = Recipe(
+      core: here.core,
+      type: changed.type,
+      socialData: changed.socialData,
+      realtimeData: here.realtimeData,
+      offlineData: here.offlineData,
+      rev: here.rev,
+    );
+    recipes[index] = adopted;
+    notifyListeners();
+    await _cacheUnlessUnsent(adopted);
     return true;
   }
 
-  /// Save a recipe from the social module (handles both create and update).
+  /// Save a recipe from the social module: creates it, or changes who it is
+  /// shared with. The content of a recipe already here is not written; an edit
+  /// goes through [updateRecipeContentOutcome].
   Future<bool> saveRecipeForSocialModule(Recipe recipe) async {
     if (recipe.invitation != null) return false;
     try {
@@ -87,17 +114,17 @@ class RecipeUtilityOperations {
       }
 
       if (existingRecipe != null) {
-        // Update existing recipe
-        final success = await serviceAdapter.updateRecipe(recipe);
-        if (success) {
-          // Update local cache
-          final index = recipes.indexWhere((r) => r.id == recipe.id);
-          if (index != -1) {
-            recipes[index] = recipe;
-            notifyListeners();
-          }
-        }
-        return success;
+        final to = recipe.socialData;
+        if (to == null) return false;
+        return _adoptSharing(
+          await serviceAdapter.changeMembers(
+            recipe.id,
+            from: existingRecipe.isCollaborative
+                ? existingRecipe.socialData ?? const RecipeSocialData()
+                : null,
+            to: to,
+          ),
+        );
       } else {
         // Create new recipe
         final createdId = await serviceAdapter.createRecipe(recipe);
