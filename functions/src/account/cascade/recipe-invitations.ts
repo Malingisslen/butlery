@@ -161,7 +161,8 @@ export async function eraseOwnedRecipeInvitations(
 
 /**
  * The erased user as the one other people's recipes were copied from: their
- * uid comes off the recipes and the recipes in the trash. The recipes stay
+ * uid, and the id of the recipe of theirs, come off the recipes and the
+ * recipes in the trash. The recipes stay
  * (BUT-2618).
  */
 export async function eraseCopiedFrom(
@@ -173,12 +174,18 @@ export async function eraseCopiedFrom(
     () =>
       eachPage(copiedRecipes(db, uid), pageSize, (rows) =>
         scrubRows(db, rows, (batch, row) => {
-          batch.update(row.ref, { copiedFromUserId: FieldValue.delete() });
+          batch.update(row.ref, {
+            copiedFromUserId: FieldValue.delete(),
+            copiedFromRecipeId: FieldValue.delete(),
+          });
         }, "recipes.copiedFromUserId")),
     () =>
       eachPage(copiedTrash(db, uid), pageSize, (rows) =>
         scrubRows(db, rows, (batch, row) => {
-          batch.update(row.ref, { "payload.copiedFromUserId": FieldValue.delete() });
+          batch.update(row.ref, {
+            "payload.copiedFromUserId": FieldValue.delete(),
+            "payload.copiedFromRecipeId": FieldValue.delete(),
+          });
         }, "trash.copiedFromUserId")),
   ]);
 }

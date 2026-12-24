@@ -208,6 +208,49 @@ async function seedBucket(uid: string, ageMs: number): Promise<void> {
   });
 }
 
+// BUT-2525: rows of type `published`, and their ids, are the server's. Each
+// denied create differs from AE5 in the type or the id alone.
+test("activity_events: a client cannot create a published row", async () => {
+  const uid = actor("published-type");
+  await assertFails(
+    createEvent(uid, AGE_OK, `ae-pub-type-${RUN}`, validEventBody({ actorId: uid, type: "published" }))
+  );
+});
+
+test("activity_events: a client cannot take a published row's id, its own or another's", async () => {
+  const uid = actor("published-id");
+  await assertFails(
+    createEvent(uid, AGE_OK, `published_${uid}_20261224`, validEventBody({ actorId: uid }))
+  );
+  const other = actor("published-id-other");
+  await assertFails(
+    createEvent(other, AGE_OK, `published_${uid}_20261225`, validEventBody({ actorId: other }))
+  );
+});
+
+test("activity_events: a client cannot turn its row into a published one", async () => {
+  const uid = actor("published-retype");
+  await seedEvent(`ae-retype-${RUN}`, validEventBody({ actorId: uid }));
+  const own = env.authenticatedContext(uid, AGE_OK).firestore().doc(`activity_events/ae-retype-${RUN}`);
+  await assertFails(own.update({ type: "published" }));
+  await assertSucceeds(own.update({ type: "shared" }));
+});
+
+test("activity_events: the actor reads and deletes a published row but cannot change it", async () => {
+  const id = `published_${ACTOR_UID}_20261224`;
+  await seedEvent(id, validEventBody({ type: "published" }));
+  const own = env.authenticatedContext(ACTOR_UID, AGE_OK).firestore().doc(`activity_events/${id}`);
+  await assertFails(own.update({ recipeTitle: "Annat" }));
+  await assertFails(own.update({ type: "cooked" }));
+  await assertSucceeds(
+    env.authenticatedContext(FRIEND_UID).firestore().doc(`activity_events/${id}`).get()
+  );
+  await assertFails(
+    env.authenticatedContext(STRANGER_UID).firestore().doc(`activity_events/${id}`).get()
+  );
+  await assertSucceeds(own.delete());
+});
+
 // AE5: the actor can create a valid event for themselves.
 test("activity_events: actor can create a valid event", async () => {
   const uid = actor("create-ok");

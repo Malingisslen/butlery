@@ -4874,3 +4874,11 @@ genererade texter och jämföra. Gör den jämförelsen när tolkens ordlistor �
 svar kunde göra "räksalladen" fri fast "räksallad" var spärrad. Testerna provade ett skrivsätt var. En regel som
 avgör om mat är fri från något provas med ihopskrivet, särskrivet, bindestreck, böjt och med skiljetecken, genom
 riktiga taggningen på registerkopian.
+
+## [Code] En ordlista i en säkerhetsregel hämtas ur registret, inte ur huvudet (BUT-2683, 2026-12-24)
+
+Listan över styckdetaljer utan djur ("bog", "stek", "färs") skrevs för hand. Tre granskningsvarv hittade "grytkött",
+"skav" och "bogbitar", som fortfarande visades som fria från fläsk. Till sist gick ett test igenom registret och tog varje
+namn som delas av kött från olika djur, och det hittade två till. Skriv det testet först. Prova också regeln med maten efter
+"med" och "och", eftersom flera delar av raden då bär samma ord. Ett prov skrivet av någon som inte sett regeln hittar mer
+än egna testrader.

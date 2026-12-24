@@ -97,7 +97,7 @@ class IngredientLookupResult {
 
   /// One key per ingredient for comparing ingredient lists: the row's id, or
   /// the name where there is none. A name matched in part counts once, by its
-  /// row.
+  /// row. Water is left out: "tonfisk i vatten" asks for tuna.
   Set<String> get matchKeys {
     final partial = {
       for (final line in lines) ...[
@@ -109,7 +109,7 @@ class IngredientLookupResult {
       ],
     };
     return {
-      ...matched.map((m) => m.id),
+      ...matched.map((m) => m.id).where((id) => id != 'vatten'),
       ...unmatched.where((name) => !partial.contains(name)),
     };
   }

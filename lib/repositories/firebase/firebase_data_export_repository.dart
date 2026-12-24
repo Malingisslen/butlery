@@ -36,6 +36,8 @@ enum ExportResourceType {
   userRecipeSourceTexts('users/{uid}/recipe_source_texts'),
   // Steg 10E: the profile copies of recipes the user chose to show.
   userPublicRecipes('users/{uid}/public_recipes'),
+  // BUT-2525: how many people have saved each of them.
+  userPublicRecipeStats('users/{uid}/public_recipe_stats'),
   userNotifications('user_notifications'),
   // BUT-1957. A DIFFERENT collection from `userNotifications` above, one word
   // apart: that one is the TOP-LEVEL `user_notifications`, this one is the
@@ -829,6 +831,21 @@ class FirebaseDataExportRepository extends BaseFirebaseRepository<Object> {
         .collection(FirestoreCollections.userPublicRecipes),
     userId,
     ExportResourceType.userPublicRecipes,
+    limit: maxDocuments,
+  );
+
+  /// `users/{uid}/public_recipe_stats`: one document, {recipeId: how many
+  /// people have saved it}. It names nobody.
+  Future<List<Map<String, dynamic>>> exportPublicRecipeStats(
+    String userId, {
+    int maxDocuments = 10,
+  }) => _queryList(
+    firestore
+        .collection(FirestoreCollections.users)
+        .doc(userId)
+        .collection(FirestoreCollections.userPublicRecipeStats),
+    userId,
+    ExportResourceType.userPublicRecipeStats,
     limit: maxDocuments,
   );
 

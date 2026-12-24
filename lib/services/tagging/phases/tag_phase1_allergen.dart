@@ -1,12 +1,12 @@
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/tagging/firebase_tag_config.dart';
-import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
 import 'package:butlery/models/tagging/tag_decision.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/tagging/config/allergen_config.dart'
     as static_allergen;
 import 'package:butlery/services/tagging/phases/tag_phase1_base.dart';
+import 'package:butlery/services/tagging/unknown_make.dart';
 
 /// Allergen status calculation for Phase 1.
 class Phase1AllergenCalculator {
@@ -167,140 +167,6 @@ class Phase1AllergenCalculator {
     return StatusWithDecisions(status: status, decisions: decisions);
   }
 
-  /// A bought product whose recipe varies by brand (bouillon, sausage,
-  /// sauce, chocolate, breadcrumbs, pickles) cannot prove these allergens absent, whatever its
-  /// registry row says: every FREE on a key triggered by one of the returned
-  /// properties becomes UNKNOWN. CONTAINS verdicts are left alone (BUT-2572,
-  /// Malin 2026-12-07).
-  static Set<String> _unknownMakeProperties(IngredientData row) {
-    final name = row.swedish.toLowerCase();
-    final id = row.id.toLowerCase();
-    const brothKeys = {
-      'contains-gluten',
-      'dairy',
-      'contains-lactose',
-      'soy',
-      'celery',
-    };
-    final isBroth =
-        name.contains('buljong') ||
-        name.endsWith('fond') ||
-        id.contains('broth') ||
-        id.contains('bouillon') ||
-        id.contains('stock');
-    final isSausage = name.endsWith('korv') || id.contains('sausage');
-    // Fruit purées (äppelmos, päronmos) carry "sauce" in their registry id.
-    final isSauce =
-        name == 'sås' ||
-        name.endsWith('sås') ||
-        (id.contains('sauce') && !name.endsWith('mos'));
-    final isSingleKnownSauce =
-        id.contains('soy-sauce') ||
-        id == 'fish-sauce' ||
-        name.startsWith('sojasås') ||
-        name == 'fisksås';
-    final isChocolate = name.contains('choklad') || id.contains('chocolate');
-    final isMayonnaise =
-        name.contains('majonn') ||
-        name.contains('remoulad') ||
-        id == 'mayonnaise' ||
-        id == 'remoulade';
-    final isBreadcrumbs =
-        name.contains('ströbröd') ||
-        name.contains('panko') ||
-        id.contains('breadcrumb') ||
-        id.contains('panko');
-    final isPickled =
-        name.contains('ättiks') ||
-        name.startsWith('inlagd') ||
-        name.startsWith('picklad') ||
-        id.contains('pickle') ||
-        id.contains('relish');
-
-    // A row can belong to more than one family (remouladsås is a sauce and
-    // a mayonnaise), so the families add up.
-    return {
-      if (isBroth || isSausage || (isSauce && !isSingleKnownSauce))
-        ...brothKeys,
-      if (isChocolate) ...{
-        'contains-gluten',
-        'dairy',
-        'contains-lactose',
-        'soy',
-      },
-      if (isMayonnaise) 'mustard',
-      if (isBreadcrumbs) ...{'dairy', 'contains-lactose'},
-      if (isPickled) 'sulfites',
-      ..._brandDecides(row),
-    };
-  }
-
-  /// Mixed foods that every maker, and every kitchen, makes their own way:
-  /// "räkröra" is prawns to the registry and mayonnaise to most.
-  static final _readyDish = RegExp(
-    r'(?:soppa|pat[eé]|patté|pastej|pastejer|terrin|rillette|gubbröra|räkost|'
-    r'coleslaw|gazpacho|borsjtj|fiskbakelse|rödbetssallad|sillsallad|'
-    r'caesarsallad|'
-    r'nubbesallad|potatissallad färdig)$',
-  );
-
-  /// Ready-made foods whose registry row names the usual recipe while brands
-  /// add or leave out these.
-  static Set<String> _brandDecides(IngredientData row) {
-    final name = row.swedish.toLowerCase();
-    final id = row.id.toLowerCase();
-    const milk = {'dairy', 'contains-lactose'};
-    final isMeatless =
-        name.startsWith('vegetarisk') ||
-        name.startsWith('vegofärs') ||
-        name.startsWith('växtbaserad') ||
-        name.startsWith('quorn');
-    final isDressing = name.contains('dressing') || name == 'vinaigrette';
-    return {
-      if (_readyDish.hasMatch(name)) ...{
-        'contains-gluten',
-        'soy',
-        'egg',
-        'mustard',
-        'celery',
-        ...milk,
-      },
-      if (id == 'miso' || id.startsWith('miso-paste')) 'contains-gluten',
-      if (name.startsWith('falafel')) ...{'contains-gluten', 'sesame', 'soy'},
-      if (isMeatless) ...{'contains-gluten', 'soy', 'egg', ...milk},
-      if (id.startsWith('vegan-') || id == 'plant-butter') ...{
-        'contains-gluten',
-        'soy',
-        'tree-nut',
-      },
-      if (name.contains('nuggets')) ...{'egg', 'soy', 'celery', ...milk},
-      if (isDressing) ...{
-        'contains-gluten',
-        'soy',
-        'egg',
-        'mustard',
-        'celery',
-        ...milk,
-      },
-      if (name.endsWith('glass')) ...{
-        'contains-gluten',
-        'soy',
-        'egg',
-        'tree-nut',
-      },
-      if (name.startsWith('fiskbull')) ...{'contains-gluten', 'egg', ...milk},
-      if (name.startsWith('potatisgratäng') || id == 'lasagne-ready') ...{
-        'contains-gluten',
-        'egg',
-      },
-      if (id == 'skaldjursfond' || id == 'shellfish-broth') ...{
-        'fish',
-        'mollusc',
-      },
-      if (id == 'streusel' || name.startsWith('potatismos')) ...milk,
-    };
-  }
-
   static void _withholdFreeOnUnknownMake({
     required IngredientLookupResult lookup,
     required Map<String, TriState> status,
@@ -312,7 +178,7 @@ class Phase1AllergenCalculator {
       if (status[key] != TriState.free) continue;
       final rows = lookup.matched
           .where(
-            (i) => _unknownMakeProperties(i).any(entry.value.contains),
+            (i) => UnknownMake.of(i).any(entry.value.contains),
           )
           .map((i) => i.swedish)
           .toList();

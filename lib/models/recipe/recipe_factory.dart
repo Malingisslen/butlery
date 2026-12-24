@@ -272,12 +272,14 @@ class RecipeFactory {
   /// also leaves behind their tag corrections other than the allergen ones,
   /// their source capture and their related-recipe links. [id] replaces the
   /// draft's id, for a copy that must not share an id with its source; such a
-  /// copy says it came from [copiedFromUserId] when given (BUT-2660).
+  /// copy says it came from [copiedFromUserId] when given (BUT-2660), and from
+  /// which recipe on their profile, [copiedFromPublicRecipeId] (BUT-2525).
   static Recipe newPersonalFrom(
     Recipe draft, {
     required String ownerId,
     String? id,
     String? copiedFromUserId,
+    String? copiedFromPublicRecipeId,
   }) {
     final core = draft.core;
     final heirloom = core.heirloom;
@@ -305,7 +307,10 @@ class RecipeFactory {
         // copy under a new id never had them (BUT-2640).
         removedPhotoUrls: foreign || id != null ? null : core.removedPhotoUrls,
         origin: id != null
-            ? RecipeOrigin.copyFrom(copiedFromUserId)
+            ? RecipeOrigin.copyFrom(
+                copiedFromUserId,
+                publicRecipeId: copiedFromPublicRecipeId,
+              )
             : core.origin?.forNewRecipe(
                 ownerId: ownerId,
                 draftCreator: core.createdBy,

@@ -22,6 +22,7 @@ import '../../../infrastructure/factories/recipe_factory.dart';
 const _me = 'me';
 const _malin = 'malin-uid';
 const _original = 'malins-recipe';
+const _public = 'malins-public-recipe';
 
 Map<String, dynamic> _stored({String createdBy = _me}) => {
   ...RecipeSerialization.toFirestore(
@@ -30,6 +31,7 @@ Map<String, dynamic> _stored({String createdBy = _me}) => {
   'rev': 2,
   'invitedFromId': _original,
   'copiedFromUserId': _malin,
+  'copiedFromRecipeId': _public,
 };
 
 Recipe _kept({String createdBy = _me}) =>
@@ -38,11 +40,12 @@ Recipe _kept({String createdBy = _me}) =>
 void _expectOrigin(Recipe recipe) {
   expect(recipe.core.origin?.invitedFromId, _original);
   expect(recipe.core.origin?.copiedFromUserId, _malin);
+  expect(recipe.core.origin?.copiedFromRecipeId, _public);
 }
 
 void main() {
   test(
-    'the server\'s document is read with both',
+    'the server\'s document is read with all three',
     () => _expectOrigin(_kept()),
   );
 
@@ -51,6 +54,19 @@ void main() {
       ..remove('invitedFromId')
       ..['copiedFromUserId'] = '';
     expect(Recipe.fromMap('kept', plain).core.origin, isNull);
+  });
+
+  // BUT-2525: an erasure takes the uid; the recipe's id must not outlive it.
+  test('the recipe on the profile is never kept without the person', () {
+    final erased = _stored()..remove('copiedFromUserId');
+    expect(Recipe.fromMap('kept', erased).core.origin?.toMap(), {
+      'invitedFromId': _original,
+    });
+    expect(_kept().core.origin?.withoutPerson?.toMap(), {
+      'invitedFromId': _original,
+    });
+    expect(RecipeOrigin.copyFrom(null, publicRecipeId: _public), isNull);
+    expect(RecipeOrigin.copyFrom('system', publicRecipeId: _public), isNull);
   });
 
   test('a dish cannot bring an origin with it', () {
@@ -101,6 +117,7 @@ void main() {
     for (final MapEntry(:key, :value) in made.entries) {
       expect('$value', isNot(contains(_malin)), reason: key);
       expect('$value', isNot(contains(_original)), reason: key);
+      expect('$value', isNot(contains(_public)), reason: key);
     }
   });
 
@@ -110,6 +127,7 @@ void main() {
 
       expect(item.payload['invitedFromId'], _original);
       expect(item.payload['copiedFromUserId'], _malin);
+      expect(item.payload['copiedFromRecipeId'], _public);
       _expectOrigin(item.recipe);
     });
 
@@ -159,6 +177,7 @@ void main() {
       expect(origin(_kept())?.toMap(), {
         'invitedFromId': _original,
         'copiedFromUserId': _malin,
+        'copiedFromRecipeId': _public,
       });
     });
 

@@ -1,0 +1,97 @@
+import 'package:butlery/models/tagging/ingredient_data.dart';
+
+/// A cut of meat named without its animal: "rökt bog" is pork in most shops,
+/// and the registry has "bog" as a name of lamb. Its allergens stand, but no
+/// verdict may say the row is free of another animal (BUT-2683).
+///
+/// "Köttfärs" is not one of them: it is read as beef by decision (BUT-2608).
+abstract final class UnsaidAnimal {
+  /// Laid on the match in place of the animal the row does not say.
+  static const property = 'unsaid-animal';
+
+  /// What a verdict must read as unknown when [property] is there.
+  static const animals = {'pork', 'beef'};
+
+  static const reason = 'Cut of meat with no animal named';
+
+  /// The names of the marked rows of [matched].
+  static List<String> rowsIn(Iterable<IngredientData> matched) => [
+    for (final row in matched)
+      if (row.hasProperty(property)) row.swedish,
+  ];
+
+  static final _cut = RegExp(
+    '^(?:bog(?:en)?|stek(?:en|ar)?|färs(?:en)?|kött(?:et)?|kotlett(?:en|er)?|'
+    '(?:gryt|kött|bog|nack)bit(?:ar(?:na)?)?|nacke|revben|skenben|bräss|fötter|hash|'
+    '(?:cutlet|chop|shank|rib|tenderloin|breast|shoulder|kidney)s?|liver|schnitzel|schnitzlar|lägg|lever|hjärta|'
+    'bringan?|(?:ytter|inner)?fil[eé](?:er)?|medaljong(?:er)?|innanlår|tomahawk|tunga|njur(?:e|ar)|'
+    r'märgben)$',
+  );
+
+  /// "Kyckling filé", "ox stek": the animal, written apart from the cut.
+  static final _animal = RegExp(
+    '^(?:ren|får|get|ox|anka|gås|kid|ripa|elk|deer|boar|hen|moose|goose|duck|'
+    'veal|suovas|.*hare|.*(?:lamm|killing|kalv|biff|fläsk|gris|skink|'
+    'vildsvin|älg|hjort|rådjur|vilt|häst|kanin|kyckling|höns|kalkon|struts|'
+    'vaktel|tjäder|vildfåg|rapphön|pärlhön|mjölmask|chicken|beef|pork|lamb|'
+    r'turkey|reindeer|venison|rabbit).*|(?:renskav|renkött|ren(?:stek|färs|'
+    r'fil[eé]|korv|hjärta|tunga|blod)|ank|gås|får|get|ox|'
+    r'nöt(?!ter|smör|skal|mix|kräm)).*)$',
+  );
+
+  /// What a row for meat of a known kind has. One with none of these
+  /// ("grytkött", "paté", "skav" read as reindeer) goes by what is written,
+  /// whether or not the word is in [_cut].
+  static const _saysWhich = {'pork', 'beef', 'poultry'};
+
+  static final _word = RegExp('[a-zåäöéü]+');
+
+  /// What joins one food to another: the animal has to stand on the same
+  /// side as the meat ("skav i kycklingbuljong").
+  static final _link = RegExp(
+    r'\s(?:med|i|på|och|samt|eller|till|with|in|and|or|on)\s|[+&/]',
+  );
+
+  /// [hit], marked when [written] names meat and no animal, or a cut and no
+  /// animal before it. An animal after it stays unsaid, since the registry was
+  /// asked for the cut: "bog av gris" is read as lamb.
+  static IngredientData mark(String written, IngredientData hit) {
+    if (!hit.properties.contains('meat')) return hit;
+    final sides = [
+      for (final side in written.toLowerCase().split(_link))
+        [for (final m in _word.allMatches(side)) m[0]!],
+    ];
+    final unsaid = _saysWhich.any(hit.properties.contains)
+        ? sides.any(_cutUnsaid)
+        : sides.any(_cutUnsaid) || _meatUnsaid(sides, hit);
+    if (!unsaid) return hit;
+    return hit.copyWith(properties: {...hit.properties, property});
+  }
+
+  static bool _cutUnsaid(List<String> words) {
+    final at = words.indexWhere(_cut.hasMatch);
+    return at != -1 && !words.take(at).any(_animal.hasMatch);
+  }
+
+  /// Whether the side [hit] was read from names no animal; all of them when
+  /// none shows a name of it.
+  static bool _meatUnsaid(List<List<String>> sides, IngredientData hit) {
+    final names = [
+      for (final name in [
+        hit.swedish,
+        hit.english,
+        ...hit.aliasesSv,
+        ...hit.aliasesEn,
+        ...hit.searchTerms,
+      ])
+        for (final m in _word.allMatches(name.toLowerCase()))
+          if (m[0]!.length > 2) m[0]!,
+    ];
+    final read = sides.where(
+      (words) => words.any((w) => names.any((n) => w.contains(n))),
+    );
+    return (read.isEmpty ? sides : read).any(
+      (words) => !words.any(_animal.hasMatch) && !words.any(_cut.hasMatch),
+    );
+  }
+}
