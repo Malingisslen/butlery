@@ -11,6 +11,7 @@ import 'package:butlery/services/import/post_text/recipe_link_finder.dart';
 import 'package:butlery/services/import/post_text/run_together_text.dart';
 import 'package:butlery/services/import/post_text/step_traces.dart';
 import 'package:butlery/services/import/post_text/styled_letters.dart';
+import 'package:butlery/services/import/step_splitter.dart';
 import 'package:butlery/services/import/text_import_strategy.dart';
 
 /// What a rules read of a post has to hold to be used without AI.
@@ -244,10 +245,12 @@ class CaptionRulesReader {
       split?.text ?? text,
       options: options,
     );
-    final recipe = result.recipe;
-    if (!result.isSuccess || recipe == null || !namesIngredients(recipe)) {
+    final parsed = result.recipe;
+    if (!result.isSuccess || parsed == null || !namesIngredients(parsed)) {
       return null;
     }
+    // A run-together text has its own rule for where a step ends.
+    final recipe = split == null ? recipeWithParagraphSplit(parsed) : parsed;
     if (split != null &&
         (recipe.ingredients.length != split.rows ||
             !ReadingCover.stepsHoldNoRow(split.steps, recipe))) {

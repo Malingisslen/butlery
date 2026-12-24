@@ -191,6 +191,7 @@ class HeadingWordLists {
         _issueNumber.hasMatch(lower) ||
         _cookieBanner.hasMatch(lower) ||
         _storeOffer.hasMatch(lower) ||
+        isShopChrome(lower) ||
         isSocialChrome(lower);
   }
 
@@ -266,6 +267,88 @@ class HeadingWordLists {
     r'^\d{1,2}\s+(?:januari|februari|mars|april|maj|juni|juli|augusti|'
     r'september|oktober|november|december)(?:\s+\d{4})?$',
   );
+
+  /// A date with its year alone on the line. Without the year it proves
+  /// nothing: "3 mars" is also three chocolate bars.
+  static bool isDatedLine(String line) =>
+      isDateLine(line) && _endsWithYear.hasMatch(line.trim());
+
+  static final _endsWithYear = RegExp(r'\d{4}\.?$');
+
+  /// A date alone on its line, with or without a year or a full stop.
+  static bool isDateLine(String line) => _postDate.hasMatch(
+    line.trim().toLowerCase().replaceFirst(RegExp(r'\.$'), ''),
+  );
+
+  /// The frame a food shop's site or app puts around a recipe: the shop's own
+  /// name, the menu, its buttons and its app's advert. Whole lines only: "100 g
+  /// jordnötter (skriv upp på inköpslistan)" is a row. A reader spells a
+  /// button's icon as one stray character ("9 Spara", "L Handla online").
+  static bool isShopChrome(String line) {
+    final lower = line.trim().toLowerCase();
+    final label = lower.replaceFirst(_strayIcon, '');
+    return _shopName.hasMatch(lower) ||
+        _shopButtons.contains(label) ||
+        (label != lower && pageFurniture.contains(label)) ||
+        _shoppingList.hasMatch(lower) ||
+        _shopApp.hasMatch(lower);
+  }
+
+  static final _strayIcon = RegExp(r'^[^\s]\s+');
+
+  static final _shopName = RegExp(
+    r'^(?:meny\s+)?(?:ica(?:\s+(?:kvantum|nära|supermarket|maxi)\b.*)?'
+    r'|stora coop\b.*|coop|willys|willys hemma|hemköp|city gross|lidl)$',
+  );
+
+  static const _shopButtons = {
+    'meny',
+    'logga in',
+    'handla online',
+    'börja handla',
+  };
+
+  // "Lägg i inköpslista", "Ha med dig inköpslistan överallt med".
+  static final _shoppingList = RegExp(
+    r'^(?:(?:lägg (?:till )?i|spara (?:i|till)) (?:din )?inköpslistan?'
+    r'|ha med dig inköpslistan överallt(?: med)?)$',
+  );
+
+  // "ICA-appen", "Läs mer om ICA-appen".
+  static final _shopApp = RegExp(
+    r'^(?:läs mer om\s+)?(?:ica|coop|willys|hemköp|lidl)-appen$',
+  );
+
+  /// A line only a social app prints. Narrower than [isSocialChrome], whose
+  /// "läs mer" and "visa mer" stand on recipe sites too.
+  static bool isPostSign(String line) {
+    final lower = line.trim().toLowerCase();
+    return _postSigns.contains(lower) ||
+        _likedBy.hasMatch(lower) ||
+        _likeCount.hasMatch(lower) ||
+        _commentCount.hasMatch(lower);
+  }
+
+  static const _postSigns = {
+    'följer',
+    'följ dig',
+    'följer dig',
+    'visa alla kommentarer',
+    'lägg till en kommentar',
+    'lägg till en kommentar…',
+    'lägg till en kommentar...',
+    'originalljud',
+  };
+
+  /// An account name that is no plain word, abbreviation ("ca.") or web
+  /// address: the browser's "ica.se" is also lowercase and alone.
+  static bool isCertainHandle(String line) =>
+      looksLikeHandle(line) &&
+      _handleMark.hasMatch(line) &&
+      !_webAddress.hasMatch(line.trim());
+
+  static final _handleMark = RegExp(r'[@_0-9]|\.(?=[a-z0-9])');
+  static final _webAddress = RegExp(r'\.(?:se|com|nu|net|org|no|dk|fi)$');
 
   /// A status bar's clock ("10:55", "9.41") — whole line only.
   static bool isClockTime(String line) => _clock.hasMatch(line.trim());

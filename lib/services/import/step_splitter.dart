@@ -37,7 +37,25 @@ import 'package:butlery/models/recipe_unified.dart';
   );
 }
 
-final _sentenceEnd = RegExp(r'(?<=[.!?])\s+(?=[A-ZÅÄÖÉ])');
+/// [recipe] with a method written as one paragraph given one step per
+/// sentence. Only a lone step of three sentences or more: with several steps
+/// the author has already chosen where they part.
+Recipe recipeWithParagraphSplit(Recipe recipe) {
+  if (recipe.instructions.length != 1) return recipe;
+  final sentences = recipe.instructions.single.trim().split(_sentenceEnd);
+  if (sentences.length < 3) return recipe;
+  final heading = recipe.core.instructionSections?.firstOrNull;
+  return recipe.copyWith(
+    instructions: sentences,
+    instructionSections: heading == null
+        ? null
+        : List.filled(sentences.length, heading),
+  );
+}
+
+final _sentenceEnd = RegExp(
+  r'(?<=[.!?])(?<!(?:t\.ex|bl\.a|s\.k)\.)\s+(?=[A-ZÅÄÖÉ])',
+);
 
 List<String> _split(String text, int maxLength) {
   final parts = <String>[];

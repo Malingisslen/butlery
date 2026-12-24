@@ -153,6 +153,85 @@ void main() {
       expect(page.lines, contains('5Gtll 66'));
     });
 
+    // BUT-2609: a recipe site's page, as the phone read it. The clock proves a
+    // screenshot, never a post.
+    const shopPage =
+        '22:46\nMeny\nICA Kvantum Kungsholmen\nICA\nIngredienser\n'
+        '2 1/2 dl vetemjöl\n1/2 tsk salt\n6 dl mjölk\n3 ägg\n'
+        'smör (till stekning)\n26 maj 2026\n'
+        'sylt, bär eller frukt till servering\n"O (5G l 994\n'
+        'Läs mer om ICA-appen\n'
+        '9 Spara\nHa med dig inköpslistan överallt med\nICA-appen\n'
+        '8 Logga in\nL Handla online\n4 portioner\nLägg i inköpslista';
+
+    test('a date on a recipe site does not cut the rows below it', () {
+      expect(stripScreenChrome(const PageText(shopPage)).lines, [
+        'Ingredienser',
+        '2 1/2 dl vetemjöl',
+        '1/2 tsk salt',
+        '6 dl mjölk',
+        '3 ägg',
+        'smör (till stekning)',
+        'sylt, bär eller frukt till servering',
+        '4 portioner',
+      ]);
+    });
+
+    test('without the clock the shop and the date go, every row stays', () {
+      final lines = stripScreenChrome(
+        PageText(shopPage.substring(shopPage.indexOf('\n') + 1)),
+      ).lines;
+      expect(lines.first, 'Ingredienser');
+      expect(lines, contains('sylt, bär eller frukt till servering'));
+      expect(lines, contains('4 portioner'));
+      expect(lines, isNot(contains('26 maj 2026')));
+    });
+
+    test('a date still closes a caption opened by its account name', () {
+      final page = stripScreenChrome(
+        const PageText('10:55\n$post\n26 juli\nmat\nLETA\nMOZZARELI'),
+      );
+      expect(page.lines.last, 'Servera med ris och en sallad.');
+    });
+
+    test('a browser address and "Visa mer" do not make a site a post', () {
+      final page = stripScreenChrome(
+        const PageText(
+          '22:46\nica.se\nsök\nPannkakor\n3 ägg\n26 maj 2026\n'
+          '100 g smör\nVisa mer',
+        ),
+      );
+      expect(page.lines, containsAll(['3 ägg', '100 g smör']));
+    });
+
+    test('"3 mars" is an ingredient row, with and without a clock', () {
+      const rows =
+          'Marsrutor\nca. 20 bitar\nev. citron\nIngredienser\n100 g smör\n'
+          '3 mars\n5 Mars\n6 dl rice krispies';
+      expect(stripScreenChrome(const PageText(rows)).text, rows);
+      expect(stripScreenChrome(const PageText('22:46\n$rows')).text, rows);
+    });
+
+    test('a scrolled post is known by its comments', () {
+      final page = stripScreenChrome(
+        const PageText(
+          '10:55\nMumsig kaka\n2 dl mjöl\n1 ägg\nGrädda den.\n'
+          'Visa alla 12 kommentarer\n26 juli\nNästa inlägg\n200 g räkor\n'
+          '3 dl ris\nKoka riset.\nServera.\nNjut.',
+        ),
+      );
+      expect(page.lines, isNot(contains('200 g räkor')));
+    });
+
+    test('rows that only resemble shop chrome stay', () {
+      const rows =
+          'Pannkakor från ICA\n3 ägg\nl mjölk\nHandla färsk fisk\n'
+          'Lidls ost\nCoop-kyckling med ris\nSpara spadet\nMenyn för veckan\n'
+          '100 g jordnötter (skriv upp på inköpslistan)\n'
+          'Inköpslista: 3 dl mjöl, 100 g jordnötter\n2 dl grädde (ICA-appen)';
+      expect(stripScreenChrome(const PageText(rows)).text, rows);
+    });
+
     test('everything below the post age is the next post', () {
       final page = stripScreenChrome(
         PageText('10:55\n$post\nFör 6 dagar sedan\nmat\nLETA\nMOZZARELI'),
