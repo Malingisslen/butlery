@@ -138,58 +138,44 @@ void main() {
     expect(find.text(_clearLine), findsNothing);
   });
 
-  testWidgets('a clashing chip has a red edge and a warning icon', (
-    tester,
-  ) async {
-    final check = MealEaterAllergens.check(milk, [
-      _avoids('a', {}),
-      _avoids('b', {'mjölk'}),
-      _avoids('c', {}),
-    ]);
-    await _open(tester, check);
+  testWidgets(
+    'a clashing chip has a red edge, no thinner than a chosen one, and a warning',
+    (
+      tester,
+    ) async {
+      final check = MealEaterAllergens.check(milk, [
+        _avoids('a', {}),
+        _avoids('b', {'mjölk'}),
+        _avoids('c', {}),
+      ]);
+      await _open(tester, check);
 
-    Finder chip(String name) => find
-        .ancestor(
-          of: find.text(name),
-          matching: find.byType(ButleryOutlinedBox),
-        )
-        .first;
-    Finder warning(String name) => find.descendant(
-      of: chip(name),
-      matching: find.byWidgetPredicate(
-        (w) => w is ButleryIcon && w.icon == ButleryIcons.triangleAlert,
-      ),
-    );
-    Color? edge(String name) =>
-        tester.widget<ButleryOutlinedBox>(chip(name)).borderColor;
-    final error = Theme.of(tester.element(chip('Ester'))).colorScheme.error;
-
-    expect(edge('Ester'), error);
-    expect(warning('Ester'), findsOneWidget);
-    expect(edge('Malin'), isNot(error));
-    expect(warning('Malin'), findsNothing);
-  });
-
-  testWidgets('a clashing chip has no thinner edge than a chosen one', (
-    tester,
-  ) async {
-    final check = MealEaterAllergens.check(milk, [
-      _avoids('a', {}),
-      _avoids('b', {'mjölk'}),
-      _avoids('c', {}),
-    ]);
-    await _open(tester, check);
-
-    double edge(String name) => tester
-        .widget<ButleryOutlinedBox>(
-          find.ancestor(
+      Finder chip(String name) => find
+          .ancestor(
             of: find.text(name),
             matching: find.byType(ButleryOutlinedBox),
-          ),
-        )
-        .borderWidth;
-    expect(edge('Ester'), greaterThanOrEqualTo(edge('Malin')));
-  });
+          )
+          .first;
+      Finder warning(String name) => find.descendant(
+        of: chip(name),
+        matching: find.byWidgetPredicate(
+          (w) => w is ButleryIcon && w.icon == ButleryIcons.triangleAlert,
+        ),
+      );
+      Color? edge(String name) =>
+          tester.widget<ButleryOutlinedBox>(chip(name)).borderColor;
+      final error = Theme.of(tester.element(chip('Ester'))).colorScheme.error;
+
+      expect(edge('Ester'), error);
+      expect(warning('Ester'), findsOneWidget);
+      expect(edge('Malin'), isNot(error));
+      expect(warning('Malin'), findsNothing);
+
+      double width(String name) =>
+          tester.widget<ButleryOutlinedBox>(chip(name)).borderWidth;
+      expect(width('Ester'), greaterThanOrEqualTo(width('Malin')));
+    },
+  );
 
   testWidgets('the line goes when the person is unticked', (tester) async {
     final check = MealEaterAllergens.check(milk, [
