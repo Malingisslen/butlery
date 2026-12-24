@@ -184,6 +184,18 @@ void main() {
       expect(captured, ['liam', 'u1']);
     });
 
+    test('tells the repository when the recipe is another member\'s', () async {
+      when(
+        () => repo.logCookEvent(any(), any(), ownsRecipe: false),
+      ).thenAnswer(_logged);
+
+      expect(await service.markAsCooked('r1', ownsRecipe: false), isNotNull);
+
+      verify(
+        () => repo.logCookEvent('r1', any(), ownsRecipe: false),
+      ).called(1);
+    });
+
     test(
       'session guard suppresses a same-day repeat even when attendees differ',
       () async {
@@ -231,6 +243,31 @@ void main() {
       service = RecipeCookingService(cookEventRepository: repo);
     });
 
+    test('names the recipe the stars also go on', () async {
+      when(() => repo.lastLoggedEventId).thenReturn('ev-stars');
+      when(
+        () => repo.updateCookEventDetails(
+          any(),
+          rating: any(named: 'rating'),
+          note: any(named: 'note'),
+          snapId: any(named: 'snapId'),
+          ownRecipeId: any(named: 'ownRecipeId'),
+        ),
+      ).thenAnswer((_) async => true);
+
+      await service.saveCookDetails(rating: 2, ownRecipeId: 'r1');
+      await service.saveCookDetails(rating: 3);
+
+      verifyInOrder([
+        () => repo.updateCookEventDetails(
+          'ev-stars',
+          rating: 2,
+          ownRecipeId: 'r1',
+        ),
+        () => repo.updateCookEventDetails('ev-stars', rating: 3),
+      ]);
+    });
+
     test('writes onto the event the repository last logged', () async {
       when(() => repo.logCookEvent(any(), any())).thenAnswer(_logged);
       when(() => repo.lastLoggedEventId).thenReturn('evt-9');
@@ -240,6 +277,7 @@ void main() {
           rating: any(named: 'rating'),
           note: any(named: 'note'),
           snapId: any(named: 'snapId'),
+          ownRecipeId: any(named: 'ownRecipeId'),
         ),
       ).thenAnswer((_) async => true);
 
@@ -269,6 +307,7 @@ void main() {
           rating: any(named: 'rating'),
           note: any(named: 'note'),
           snapId: any(named: 'snapId'),
+          ownRecipeId: any(named: 'ownRecipeId'),
         ),
       );
     });

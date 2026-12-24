@@ -41,19 +41,24 @@ class CookRecordManager {
   CookUndoToken? get undoToken => _undoToken;
 
   /// Records a cook of the recipe [current] returns. Returns the recipe to
-  /// show afterwards, or null when nothing was recorded.
+  /// show afterwards, or null when nothing was recorded. With [ownsRecipe]
+  /// false the friends' feed gets no row: the recipe is open to the household,
+  /// not to the cook's friends.
   Future<Recipe?> markAsCooked(
     Recipe Function() current, {
     List<String> attendeeMemberIds = const [],
+    bool ownsRecipe = true,
   }) async {
     final before = current();
-    final row = _FeedRow(_feed, before);
+    final invited = before.invitation != null;
+    final row = _FeedRow(ownsRecipe || invited ? _feed : null, before);
     final token = await _besideQueued(
       _cookingService.markAsCooked(
         before.id,
         attendeeMemberIds: attendeeMemberIds,
         previousLastCookedAt: before.lastCookedAt,
         invitedCopyId: before.invitation?.copyId,
+        ownsRecipe: ownsRecipe,
       ),
       row.show,
     );

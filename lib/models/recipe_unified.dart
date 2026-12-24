@@ -338,6 +338,16 @@ class RecipeCore with JsonSerializableMixin {
   /// Number of family verdicts behind [familyAverage]. Null when unrated.
   int? familyRatingCount;
 
+  /// The lowest verdict behind [familyAverage], 1 to 5. Null when unrated. A
+  /// dish one person dislikes can still have a high average. In another
+  /// member's shared recipe any value under three only says that someone gave
+  /// it under three.
+  int? familyLowest;
+
+  /// The stars the owner gave the latest time they rated a cooking of this
+  /// recipe, 1 to 5. Not the public [rating] and not a family verdict.
+  int? ownLatestStars;
+
   /// Timestamp of the most recent rating.
   /// Used for cache freshness detection and sorting by recently rated.
   /// Updated by Cloud Function on every rating change.
@@ -481,6 +491,8 @@ class RecipeCore with JsonSerializableMixin {
     this.ratingDistribution,
     this.familyAverage,
     this.familyRatingCount,
+    this.familyLowest,
+    this.ownLatestStars,
     this.lastRatedAt,
     this.dataChecksum,
     this.tagResult,
@@ -558,6 +570,8 @@ class RecipeCore with JsonSerializableMixin {
     Object? ratingDistribution = _sentinel,
     Object? familyAverage = _sentinel,
     Object? familyRatingCount = _sentinel,
+    Object? familyLowest = _sentinel,
+    Object? ownLatestStars = _sentinel,
     Object? lastRatedAt = _sentinel,
     Object? dataChecksum = _sentinel,
     Object? tagResult = _sentinel,
@@ -682,6 +696,12 @@ class RecipeCore with JsonSerializableMixin {
       familyRatingCount: familyRatingCount == _sentinel
           ? this.familyRatingCount
           : familyRatingCount as int?,
+      familyLowest: familyLowest == _sentinel
+          ? this.familyLowest
+          : familyLowest as int?,
+      ownLatestStars: ownLatestStars == _sentinel
+          ? this.ownLatestStars
+          : ownLatestStars as int?,
       lastRatedAt: lastRatedAt == _sentinel
           ? this.lastRatedAt
           : lastRatedAt as DateTime?,
@@ -812,6 +832,8 @@ class RecipeCore with JsonSerializableMixin {
     'ratingDistribution': _ratingDistributionSerialized,
     'familyAverage': familyAverage,
     'familyRatingCount': familyRatingCount,
+    'familyLowest': familyLowest,
+    'ownLatestStars': ownLatestStars,
     'lastRatedAt': lastRatedAt?.toIso8601String(),
     'dataChecksum': dataChecksum,
     'tagResult': tagResult?.toJson(),
@@ -857,6 +879,8 @@ class RecipeCore with JsonSerializableMixin {
     'ratingDistribution': _ratingDistributionSerialized,
     'familyAverage': familyAverage,
     'familyRatingCount': familyRatingCount,
+    'familyLowest': familyLowest,
+    'ownLatestStars': ownLatestStars,
     'lastRatedAt': lastRatedAt != null
         ? Timestamp.fromDate(lastRatedAt!)
         : null,
@@ -1041,6 +1065,14 @@ class RecipeCore with JsonSerializableMixin {
       familyRatingCount: utils.SerializationUtils.safeNullableInt(
         json,
         'familyRatingCount',
+      ),
+      familyLowest: utils.SerializationUtils.safeNullableInt(
+        json,
+        'familyLowest',
+      ),
+      ownLatestStars: utils.SerializationUtils.safeNullableInt(
+        json,
+        'ownLatestStars',
       ),
       lastRatedAt: utils.SerializationUtils.safeDateTime(json, 'lastRatedAt'),
       // The suffix was part of the stored title; a record that verified
@@ -1316,6 +1348,14 @@ class RecipeCore with JsonSerializableMixin {
       familyRatingCount: utils.SerializationUtils.safeNullableInt(
         data,
         'familyRatingCount',
+      ),
+      familyLowest: utils.SerializationUtils.safeNullableInt(
+        data,
+        'familyLowest',
+      ),
+      ownLatestStars: utils.SerializationUtils.safeNullableInt(
+        data,
+        'ownLatestStars',
       ),
       lastRatedAt: utils.SerializationUtils.safeDateTime(data, 'lastRatedAt'),
       // The suffix was part of the stored title; a record that verified
@@ -1992,6 +2032,8 @@ class Recipe {
     bool? isFavorite,
     Object? familyAverage = _sentinel,
     Object? familyRatingCount = _sentinel,
+    Object? familyLowest = _sentinel,
+    Object? ownLatestStars = _sentinel,
     DateTime? updatedAt,
     Object? rev = _sentinel,
   }) {
@@ -2001,6 +2043,8 @@ class Recipe {
       core: core.copyWith(
         familyAverage: familyAverage,
         familyRatingCount: familyRatingCount,
+        familyLowest: familyLowest,
+        ownLatestStars: ownLatestStars,
         title: title,
         description: description,
         portions: portions,

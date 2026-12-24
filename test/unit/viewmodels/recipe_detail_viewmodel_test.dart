@@ -375,6 +375,7 @@ void main() {
             rating: any(named: 'rating'),
             note: any(named: 'note'),
             snapId: any(named: 'snapId'),
+            ownRecipeId: any(named: 'ownRecipeId'),
           ),
         ).thenAnswer((_) async => true);
 
@@ -382,8 +383,13 @@ void main() {
 
         expect(saved, isTrue);
         verify(
-          () => mockCookingService.saveCookDetails(rating: 4, note: 'bra'),
+          () => mockCookingService.saveCookDetails(
+            rating: 4,
+            note: 'bra',
+            ownRecipeId: testRecipeId,
+          ),
         ).called(1);
+        expect(viewModel.recipe.core.ownLatestStars, 4);
         expect(mockRecipeService.mockSocial.ratings, [(testRecipeId, 4.0)]);
       });
 
@@ -394,6 +400,7 @@ void main() {
             rating: any(named: 'rating'),
             note: any(named: 'note'),
             snapId: any(named: 'snapId'),
+            ownRecipeId: any(named: 'ownRecipeId'),
           ),
         ).thenAnswer((_) async => true);
 
@@ -406,6 +413,7 @@ void main() {
             rating: any(named: 'rating'),
             note: any(named: 'note'),
             snapId: any(named: 'snapId'),
+            ownRecipeId: any(named: 'ownRecipeId'),
           ),
         ).thenAnswer((_) async => true);
 
@@ -640,6 +648,71 @@ void main() {
 
         verifyNever(() => mockRecipeService.updateRecipe(any()));
         expect(mockRecipeService.mockSocial.ratings, hasLength(1));
+      });
+
+      test('a household member\'s recipe keeps the cook and its stars on the '
+          'event alone; one in the user\'s library counts as theirs', () async {
+        Future<void> cookAndRate() async {
+          when(
+            () => mockCookingService.saveCookDetails(
+              rating: any(named: 'rating'),
+              note: any(named: 'note'),
+              snapId: any(named: 'snapId'),
+              ownRecipeId: any(named: 'ownRecipeId'),
+            ),
+          ).thenAnswer((_) async => true);
+          final vm = open(sharedBy('someone-else'));
+          await vm.markAsCooked();
+          await vm.saveCookDetails(rating: 2);
+        }
+
+        void verifyOwn(bool own) {
+          verify(
+            () => mockCookingService.markAsCooked(
+              testRecipeId,
+              attendeeMemberIds: any(named: 'attendeeMemberIds'),
+              previousLastCookedAt: any(named: 'previousLastCookedAt'),
+              ownsRecipe: own,
+            ),
+          ).called(1);
+          verify(
+            () => mockCookingService.saveCookDetails(
+              rating: 2,
+              ownRecipeId: own ? testRecipeId : null,
+            ),
+          ).called(1);
+        }
+
+        await cookAndRate();
+        verifyOwn(true);
+
+        mockRecipeService.setRecipeState(
+          recipes: const [],
+          currentUserId: testUserId,
+          isInitialized: true,
+        );
+        await cookAndRate();
+        verifyOwn(false);
+      });
+
+      test('a photo keeps to the cook only on a recipe that is another '
+          'member\'s', () {
+        expect(open(sharedBy('someone-else')).cookPhotoOnlyMe, isFalse);
+
+        mockRecipeService.setRecipeState(
+          recipes: const [],
+          currentUserId: testUserId,
+          isInitialized: true,
+        );
+        expect(open(sharedBy('someone-else')).cookPhotoOnlyMe, isTrue);
+        expect(open(sharedBy(testUserId)).cookPhotoOnlyMe, isFalse);
+        // `isPublic` says nothing of who sees the recipe (`showOnProfile` does).
+        final public = Recipe(
+          core: testRecipe.core.copyWith(isPublic: true),
+          type: RecipeType.collaborative,
+          socialData: RecipeSocialData(ownerId: 'someone-else'),
+        );
+        expect(open(public).cookPhotoOnlyMe, isTrue);
       });
 
       Recipe dishBy(String ownerId) => Recipe(

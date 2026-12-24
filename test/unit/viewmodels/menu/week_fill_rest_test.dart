@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
+import 'package:butlery/models/menu/novelty_wish.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
@@ -246,6 +247,7 @@ void main() {
       dayPins: pins,
       eaterCounts: counts,
       dinnerDays: const {4, 6, 7},
+      novelty: const NoveltyWish(safeOnly: true),
       trace: const ExtractionTrace(),
       rawPrompt: 'tacolördag, vi blir 8 på lördag',
     );
@@ -298,6 +300,7 @@ void main() {
         scope,
       );
       expect(narrowed.dayPins.single.weekdayIndex, 7);
+      expect(narrowed.novelty.safeOnly, isTrue);
       expect(narrowed.eaterCounts.map((c) => (c.weekdayIndex, c.mealType)), [
         (7, 'middag'),
         (6, 'lunch'),

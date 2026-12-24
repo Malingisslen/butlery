@@ -774,6 +774,20 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
     });
   }
 
+  /// Adds the owner's latest stars after a cooking to [batch], for
+  /// FirebaseCookEventRepository.updateCookEventDetails. `core.updatedAt` is
+  /// left alone, as a family rating leaves it.
+  void addOwnLatestStarsToBatch(
+    WriteBatch batch,
+    String userId,
+    String recipeId,
+    int stars,
+  ) {
+    batch.update(getCollectionForUser(userId).doc(recipeId), {
+      'core.ownLatestStars': stars,
+    });
+  }
+
   /// The undo of [addIncrementCookCountToBatch], for the batch that deletes
   /// the cook event [undoneEventId] (FirebaseCookEventRepository.undoCookEvent).
   /// The rules accept the decrement only when this write names that event

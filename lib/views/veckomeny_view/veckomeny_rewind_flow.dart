@@ -11,10 +11,12 @@ import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/menu/week_wishes.dart';
+import 'package:butlery/services/menu/wish_tally.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
-import 'package:butlery/widgets/menu/dish_shortfall_text.dart';
+import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
+import 'package:butlery/widgets/menu/placement_receipt_text.dart';
 
 /// BUT-2530: the receipt after Fyll i resten av veckan and Börja planera om,
 /// and the Ångra on it, which the automatic placement's receipt shares.
@@ -24,6 +26,7 @@ mixin VeckomenyRewindFlow<T extends StatefulWidget> on State<T> {
     required int placed,
     required WeeklyMenuPlan? base,
     MenuPartialOutcome? partial,
+    WishTally? tally,
   }) {
     final planVm = context.read<WeeklyMenuPlanViewModel>();
     final plan = planVm.plan;
@@ -32,8 +35,9 @@ mixin VeckomenyRewindFlow<T extends StatefulWidget> on State<T> {
         ? ReceiptCounts(dishes: placed, boxes: planVm.lastStockLunchCount)
         : ReceiptCounts.between(base, plan);
     final replan = action == WeekAction.replan;
-    final message = replan
+    final receipt = replan
         ? withWhyFew(
+            l10n,
             plan != null &&
                     IsoWeekUtils.weekStartOf(clock.now()) ==
                         IsoWeekUtils.weekStartOf(plan.weekStartDate)
@@ -44,10 +48,17 @@ mixin VeckomenyRewindFlow<T extends StatefulWidget> on State<T> {
         : counts.dishes > 0
         ? (partial == null
               ? l10n.menuFillRestAdded(counts.dishes)
-              : withWhyFew(l10n.menuFillRestShort(counts.dishes), partial))
+              : withWhyFew(
+                  l10n,
+                  l10n.menuFillRestShort(counts.dishes),
+                  partial,
+                ))
         : counts.boxes > 0
         ? l10n.menuFillRestBoxesOnly(counts.boxes)
         : l10n.menuFillRestNothing;
+    final message = counts.dishes > 0
+        ? withTally(l10n, receipt, tally)
+        : receipt;
     final nothingAdded = !replan && counts.dishes == 0 && counts.boxes == 0;
     if (base == null || plan == null || nothingAdded) {
       SnackBarUtils.showInfo(context, message);
@@ -62,20 +73,6 @@ mixin VeckomenyRewindFlow<T extends StatefulWidget> on State<T> {
       SnackBarUtils.showInfo(context, l10n.menuStockLunchesUnreadable);
     }
   }
-
-  /// [message] with what kept the other dishes out, when that is known.
-  String withWhyFew(String message, MenuPartialOutcome? partial) =>
-      switch (partial?.why) {
-        final why? =>
-          '$message${message.endsWith('.') ? '' : '.'} '
-              '${dishShortfallText(context.l10n, why)}',
-        null => message,
-      };
-
-  String partialPlacedText(MenuPartialOutcome partial) => withWhyFew(
-    context.l10n.menuAutoPlacedPartialToast(partial.found, partial.requested),
-    partial,
-  );
 
   /// [message] with an Ångra that brings [rewind]'s week back whole.
   void undoWeekPlacement(String message, WeekRewind rewind) {
@@ -128,5 +125,16 @@ mixin VeckomenyRewindFlow<T extends StatefulWidget> on State<T> {
     // the message.
     planVm.clearError();
     if (mounted) SnackBarUtils.showFailure(context, what: error);
+  }
+
+  Future<bool> confirmOverwrite() async {
+    final result = await showButleryDialog<bool>(
+      context: context,
+      builder: (context) => ButleryDialog.confirm(
+        title: context.l10n.weeklyMenuOverwriteConfirm,
+        primaryLabel: context.l10n.commonContinue,
+      ),
+    );
+    return result ?? false;
   }
 }

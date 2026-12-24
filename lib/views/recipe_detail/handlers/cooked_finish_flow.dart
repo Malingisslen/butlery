@@ -157,11 +157,14 @@ class CookedFinishFlow {
       }
       if (!context.mounted) return null;
 
-      final details = await (showDetails ?? _defaultDetails)(
-        context,
-        recipe,
-        diners,
-      );
+      final details = showDetails != null
+          ? await showDetails(context, recipe, diners)
+          : await showCookDetailsSheet(
+              context,
+              recipe: recipe,
+              diners: diners,
+              photoOnlyMe: viewModel.cookPhotoOnlyMe,
+            );
       if (details == null || details.isEmpty) return null;
 
       var saved = true;
@@ -200,12 +203,6 @@ class CookedFinishFlow {
     String recipeId,
     List<String> ids,
   ) => FamilyRatingEntryViewModel(recipeId: recipeId, presentMemberIds: ids);
-
-  static Future<CookDetails?> _defaultDetails(
-    BuildContext context,
-    Recipe recipe,
-    FamilyRatingEntryViewModel? diners,
-  ) => showCookDetailsSheet(context, recipe: recipe, diners: diners);
 
   static Future<CookSnapAddOutcome> _defaultAddSnap(
     Recipe recipe,

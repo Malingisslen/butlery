@@ -69,7 +69,11 @@ typedef ConfigBackedPhases = ({
 /// biff are dish types (BUT-2559, BUT-2528).
 /// 2.4.12: what the household says an unknown ingredient is adds what it
 /// contains, and gives the household a reading of its own (BUT-2483).
-const String kTagGeneratorVersion = '2.4.12';
+/// 2.4.13: a dish written in two words ("räk sallad") and a ready-made mixed
+/// food ("räkröra") prove less free, and a food named by a first part ("räk
+/// ost", "smörstekt") or after "med", "i" or "på" ("kyckling i gräddsås") is
+/// read (BUT-2483).
+const String kTagGeneratorVersion = '2.4.13';
 
 /// Orchestrates the 5-phase tag generation process.
 ///

@@ -147,6 +147,7 @@ class _Harness {
         pantryHouseholdId: any(named: 'pantryHouseholdId'),
         takes: any(named: 'takes'),
         cooks: any(named: 'cooks'),
+        marks: any(named: 'marks'),
         onLateRefusal: any(named: 'onLateRefusal'),
       ),
     ).thenAnswer((i) async {
@@ -162,6 +163,7 @@ class _Harness {
         takes: any(named: 'takes'),
         eventIds: any(named: 'eventIds'),
         unbumps: any(named: 'unbumps'),
+        marks: any(named: 'marks'),
       ),
     ).thenAnswer((i) async => undos.add(_Call(i.namedArguments)));
     when(
@@ -555,6 +557,40 @@ void main() {
         expect(h.takesOf(call).single.amount, closeTo(2, 1e-9));
       },
     );
+
+    test(
+      'on a household week, ticked dishes another member owns get a cooked '
+      'mark, and Ångra takes off those marks only',
+      () async {
+        final h = _Harness()..householdId = 'h1';
+        h.serverWeek = _week(
+          householdId: 'h1',
+          cooked: {'e3'},
+          entries: [
+            _entry('e1', DayOfWeek.mon, 'r1', ownerId: 'u1'),
+            _entry('e2', DayOfWeek.tue, 'r2', ownerId: 'u2'),
+            _entry('e3', DayOfWeek.wed, 'r3', ownerId: 'u2'),
+            _entry('e4', DayOfWeek.thu, 'r4', ownerId: 'u2'),
+            _entry('e5', DayOfWeek.fri, 'r5'),
+          ],
+        );
+        await withClock(Clock.fixed(_monday), () async {
+          await h.service.answer(await h.card(), {'e1', 'e2', 'e3', 'e5'});
+          h.serverWeek = _week(householdId: 'h1', review: _review(_monday));
+          await h.service.undo();
+        });
+        expect(h.settles.single.get<List<String>>(#marks), ['e2']);
+        expect(h.undos.single.get<List<String>>(#marks), ['e2']);
+      },
+    );
+
+    test('the person\'s own week gets no marks', () async {
+      final h = _Harness();
+      await withClock(Clock.fixed(_monday), () async {
+        await h.service.answer(await h.card(), h.allIds);
+      });
+      expect(h.settles.single.get<List<String>>(#marks), isEmpty);
+    });
 
     test('answering with nothing ticked still closes the week without '
         'taking or writing anything', () async {

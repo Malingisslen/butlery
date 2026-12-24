@@ -483,7 +483,8 @@ async function main(): Promise<void> {
   ).data();
   assert(
     reconcileCard?.core?.familyRatingCount === 1 &&
-      reconcileCard?.core?.familyAverage === 4,
+      reconcileCard?.core?.familyAverage === 4 &&
+      reconcileCard?.core?.familyLowest === 4,
     "reconcile: recipe-card family pill recomputed to the surviving rating"
   );
 

@@ -24,6 +24,8 @@ class RecipeOwnerFields {
     _rating,
     'familyAverage',
     'familyRatingCount',
+    'familyLowest',
+    'ownLatestStars',
     'sourceArtefact',
     'heirloom',
   ];
@@ -60,6 +62,8 @@ class RecipeOwnerFields {
     rating: null,
     familyAverage: null,
     familyRatingCount: null,
+    familyLowest: null,
+    ownLatestStars: null,
     personalTags: null,
     relatedRecipeIds: null,
     sourceArtefact: null,

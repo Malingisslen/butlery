@@ -150,7 +150,7 @@ void main() {
     );
   }
 
-  Future<void> pumpDetail(WidgetTester tester) async {
+  Future<void> pumpDetail(WidgetTester tester, {Widget? view}) async {
     tester.view.physicalSize = const Size(420, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() {
@@ -169,7 +169,7 @@ void main() {
         ],
         theme: AppTheme.lightTheme,
         onGenerateRoute: routes,
-        home: RecipeDetailView(recipe: recipe),
+        home: view ?? RecipeDetailView(recipe: recipe),
       ),
     );
     await tester.pump();
@@ -228,6 +228,60 @@ void main() {
       await cookAndLeaveWith(tester, 'stub Klart');
 
       expect(find.text('Lagat 3 ggr'), findsOneWidget);
+    });
+
+    testWidgets('a household member\'s dish is recorded as theirs, while a '
+        'public copy is not recorded', (tester) async {
+      recipe = recipe.copyWith(createdBy: 'anna');
+      TestServiceLocator.registerMock<UnifiedRecipeService>(
+        MockUnifiedRecipeService()..setRecipeState(
+          recipes: const [],
+          currentUserId: _userId,
+          isInitialized: true,
+        ),
+      );
+      when(
+        () => cooking.markAsCooked(
+          any(),
+          attendeeMemberIds: any(named: 'attendeeMemberIds'),
+          previousLastCookedAt: any(named: 'previousLastCookedAt'),
+          ownsRecipe: any(named: 'ownsRecipe'),
+        ),
+      ).thenAnswer((_) async => cookUndoTokenForTest());
+
+      await pumpDetail(
+        tester,
+        view: RecipeDetailView(recipe: recipe, publicCopy: true),
+      );
+      await cookAndLeaveWith(tester, 'stub Klart');
+      verifyNever(
+        () => cooking.markAsCooked(
+          any(),
+          attendeeMemberIds: any(named: 'attendeeMemberIds'),
+          previousLastCookedAt: any(named: 'previousLastCookedAt'),
+          ownsRecipe: any(named: 'ownsRecipe'),
+        ),
+      );
+
+      await tester.pumpWidget(const SizedBox());
+      await pumpDetail(
+        tester,
+        view: RecipeDetailView(
+          recipe: recipe,
+          readOnly: true,
+          householdRecipe: true,
+          householdOwnerName: 'Anna',
+        ),
+      );
+      await cookAndLeaveWith(tester, 'stub Klart');
+      verify(
+        () => cooking.markAsCooked(
+          recipe.id,
+          attendeeMemberIds: any(named: 'attendeeMemberIds'),
+          previousLastCookedAt: any(named: 'previousLastCookedAt'),
+          ownsRecipe: false,
+        ),
+      ).called(1);
     });
 
     testWidgets('leaving cooking mode without Klart counts nothing', (

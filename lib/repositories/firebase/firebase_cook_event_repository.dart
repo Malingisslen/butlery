@@ -122,6 +122,7 @@ class FirebaseCookEventRepository extends BaseFirebaseRepository<CookEvent>
     DateTime cookedAt, {
     List<String> attendeeMemberIds = const [],
     String? invitedCopyId,
+    bool ownsRecipe = true,
   }) async {
     if (recipeId.isEmpty) return null;
 
@@ -156,12 +157,14 @@ class FirebaseCookEventRepository extends BaseFirebaseRepository<CookEvent>
       final batch = firestore.batch();
       batch.set(eventRef, toFirestore(event));
       if (invitedCopyId == null) {
-        _recipeRepository.addIncrementCookCountToBatch(
-          batch,
-          userId,
-          recipeId,
-          cookedAt,
-        );
+        if (ownsRecipe) {
+          _recipeRepository.addIncrementCookCountToBatch(
+            batch,
+            userId,
+            recipeId,
+            cookedAt,
+          );
+        }
       } else {
         batch.update(
           InvitedMineWrite.copyOf(firestore, userId, invitedCopyId),
@@ -285,6 +288,7 @@ class FirebaseCookEventRepository extends BaseFirebaseRepository<CookEvent>
     int? rating,
     String? note,
     String? snapId,
+    String? ownRecipeId,
   }) async {
     final userId = currentUserId;
     if (userId == null || eventId.isEmpty) return false;
@@ -307,8 +311,26 @@ class FirebaseCookEventRepository extends BaseFirebaseRepository<CookEvent>
     };
     if (fields.isEmpty) return true;
 
+    final eventRef = eventsCollectionForUser(userId).doc(eventId);
     try {
-      await eventsCollectionForUser(userId).doc(eventId).update(fields);
+      if (rating != null && ownRecipeId != null && ownRecipeId.isNotEmpty) {
+        final batch = firestore.batch()..update(eventRef, fields);
+        _recipeRepository.addOwnLatestStarsToBatch(
+          batch,
+          userId,
+          ownRecipeId,
+          rating,
+        );
+        try {
+          await batch.commit();
+          return true;
+        } catch (e) {
+          AppLogger.warning(
+            'Stars not saved on recipe $ownRecipeId, saving the event alone: $e',
+          );
+        }
+      }
+      await eventRef.update(fields);
       return true;
     } catch (e, stackTrace) {
       AppLogger.error('Failed to update cook event $eventId: $e', stackTrace);

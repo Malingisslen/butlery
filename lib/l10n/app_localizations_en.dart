@@ -3963,6 +3963,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get consentRenewalLater => 'Later';
 
   @override
+  String get termsRenewalBody => 'Read the new terms before you agree.';
+
+  @override
+  String get termsRenewalRead => 'Read the terms';
+
+  @override
+  String get termsRenewalSaveFailed =>
+      'Your answer could not be saved. Try again.';
+
+  @override
   String get dataExportTitle => 'Export my data';
 
   @override
@@ -23156,6 +23166,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuQuickFastTitle => 'Quick week';
 
   @override
+  String get menuQuickSafeTitle => 'Safe cards';
+
+  @override
   String get menuQuickPantryTitle => 'Use what I have at home';
 
   @override
@@ -23163,6 +23176,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get menuWhyAction => 'Why?';
+
+  @override
+  String get menuWhyReasonSafeCard => 'Safe card';
+
+  @override
+  String get menuWhyReasonBrandNew => 'New, not cooked before';
+
+  @override
+  String menuTallySafeCards(int met, int of) {
+    String _temp0 = intl.Intl.pluralLogic(
+      of,
+      locale: localeName,
+      other: '$met of $of are safe cards.',
+      one: 'The dish is not a safe card yet.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuTallySafeCardsHint =>
+      'More dishes become safe cards once you have cooked them.';
 
   @override
   String get menuWhyReasonNotRecent => 'Not on the menu in the last two weeks';

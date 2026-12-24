@@ -132,7 +132,7 @@ class FamilyRatingService extends BaseService {
   /// the recipe from the in-memory cache and rewrote the WHOLE doc, clobbering
   /// the other verdict and any unrelated field. It now runs inside a Firestore
   /// transaction that reads the recipe doc as the conflict anchor and writes
-  /// ONLY the two family fields; a conflicting commit retries and recomputes
+  /// ONLY the family fields; a conflicting commit retries and recomputes
   /// from the authoritative rating store. `core.updatedAt` is left untouched so
   /// a rating never reorders "recently updated". Still best-effort — a failure
   /// is logged and never fails the rating.
@@ -178,6 +178,7 @@ class FamilyRatingService extends BaseService {
           'core.familyRatingCount': summary.hasRatings
               ? summary.familyRatingCount
               : null,
+          'core.familyLowest': summary.hasRatings ? summary.familyLowest : null,
         });
       });
 
@@ -190,6 +191,9 @@ class FamilyRatingService extends BaseService {
             : null;
         recipe.core.familyRatingCount = result.hasRatings
             ? result.familyRatingCount
+            : null;
+        recipe.core.familyLowest = result.hasRatings
+            ? result.familyLowest
             : null;
         _recipeService.notifyListeners();
       }

@@ -6032,6 +6032,24 @@ abstract class AppLocalizations {
   /// **'Senare'**
   String get consentRenewalLater;
 
+  /// No description provided for @termsRenewalBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Läs igenom de nya villkoren innan du godkänner.'**
+  String get termsRenewalBody;
+
+  /// No description provided for @termsRenewalRead.
+  ///
+  /// In sv, this message translates to:
+  /// **'Läs användarvillkoren'**
+  String get termsRenewalRead;
+
+  /// No description provided for @termsRenewalSaveFailed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Godkännandet kunde inte sparas. Försök igen.'**
+  String get termsRenewalSaveFailed;
+
   /// No description provided for @dataExportTitle.
   ///
   /// In sv, this message translates to:
@@ -35249,6 +35267,12 @@ abstract class AppLocalizations {
   /// **'Snabb vecka'**
   String get menuQuickFastTitle;
 
+  /// No description provided for @menuQuickSafeTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Säkra kort'**
+  String get menuQuickSafeTitle;
+
   /// No description provided for @menuQuickPantryTitle.
   ///
   /// In sv, this message translates to:
@@ -35266,6 +35290,30 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Varför?'**
   String get menuWhyAction;
+
+  /// No description provided for @menuWhyReasonSafeCard.
+  ///
+  /// In sv, this message translates to:
+  /// **'Säkert kort'**
+  String get menuWhyReasonSafeCard;
+
+  /// No description provided for @menuWhyReasonBrandNew.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ny, inte lagad förut'**
+  String get menuWhyReasonBrandNew;
+
+  /// BUT-2537: how many of the suggested dishes are safe cards, when the wish asked for more.
+  ///
+  /// In sv, this message translates to:
+  /// **'{of, plural, =1{Rätten är inget säkert kort än.} other{{met} av {of} är säkra kort.}}'**
+  String menuTallySafeCards(int met, int of);
+
+  /// No description provided for @menuTallySafeCardsHint.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fler rätter blir säkra kort när ni har lagat dem.'**
+  String get menuTallySafeCardsHint;
 
   /// No description provided for @menuWhyReasonNotRecent.
   ///
