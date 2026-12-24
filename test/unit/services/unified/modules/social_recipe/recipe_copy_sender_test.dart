@@ -7,7 +7,9 @@ import 'package:mocktail/mocktail.dart';
 import 'package:butlery/models/friend_category.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/shared_recipe.dart';
 import 'package:butlery/repositories/firebase/firebase_shared_recipe_repository.dart';
+import 'package:butlery/repositories/firebase/shared_content/received_copy_lookup.dart';
 import 'package:butlery/repositories/interfaces/invited_recipe_repository.dart';
 import 'package:butlery/services/unified/modules/social_recipe/recipe_copy_sender.dart';
 import 'package:butlery/services/unified/modules/social_recipe/social_recipe_coordinator.dart';
@@ -16,8 +18,11 @@ import '../../../../../infrastructure/factories/recipe_factory.dart';
 import '../../../../../infrastructure/mocks/production_mocks.dart';
 import '../../../../../test_support/base_unit_test.dart';
 import '../../../../../test_support/invited_recipes.dart';
+import '../../../../../test_support/sent_recipe_copy.dart';
 
 class _SharedRecipes extends Mock implements FirebaseSharedRecipeRepository {}
+
+class _Lookup extends Mock implements ReceivedCopyLookup {}
 
 typedef _Call = ({List<String> userIds, List<String> groups, String? message});
 
@@ -48,6 +53,7 @@ void main() {
   late Recipe recipe;
   late bool on;
   late List<Recipe> saved;
+  late _SharedRecipes sharedRecipes;
 
   setUpAll(BaseUnitTest.setupUnit);
 
@@ -56,6 +62,7 @@ void main() {
     recipe = RecipeFactory.build(id: 'r1', createdBy: 'malin');
     on = true;
     saved = [];
+    sharedRecipes = _SharedRecipes();
   });
 
   RecipeCopySender sender() => RecipeCopySender(
@@ -85,7 +92,7 @@ void main() {
       return false;
     },
     serviceAdapter: MockRecipeServiceAdapter(),
-    sharedRecipeRepository: _SharedRecipes(),
+    sharedRecipeRepository: sharedRecipes,
     findFriendGroup: (id) => FriendCategory(
       id: id,
       ownerId: 'eva',
@@ -95,6 +102,54 @@ void main() {
     filterShareRecipients: (ids) async => ids,
     copySender: sender(),
   );
+
+  group('copies already received', () {
+    late _Lookup lookup;
+
+    setUp(() {
+      lookup = _Lookup();
+      when(() => sharedRecipes.receivedCopies).thenReturn(lookup);
+      when(
+        () => lookup.find(ownerId: 'anna', recipeId: 'r9'),
+      ).thenAnswer((_) async => [sentCopy()]);
+    });
+
+    test('are read only while copies are on, and never for an own '
+        'recipe', () async {
+      final social = coordinator();
+      on = false;
+      expect(
+        await social.receivedCopiesOf(ownerId: 'anna', recipeId: 'r9'),
+        isEmpty,
+      );
+      on = true;
+      expect(
+        await social.receivedCopiesOf(ownerId: 'malin', recipeId: 'r1'),
+        isEmpty,
+      );
+      verifyNever(() => sharedRecipes.receivedCopies);
+
+      expect(
+        await social.receivedCopiesOf(ownerId: 'anna', recipeId: 'r9'),
+        hasLength(1),
+      );
+    });
+
+    test('a refused read counts as none', () async {
+      // A failed future, as the real query fails: a synchronous throw would
+      // be caught even if the coordinator stopped awaiting the lookup.
+      when(() => lookup.find(ownerId: 'anna', recipeId: 'r9')).thenAnswer(
+        (_) => Future<List<SharedRecipe>>.error(
+          FirebaseException(plugin: 'firestore', code: 'permission-denied'),
+        ),
+      );
+
+      expect(
+        await coordinator().receivedCopiesOf(ownerId: 'anna', recipeId: 'r9'),
+        isEmpty,
+      );
+    });
+  });
 
   group('the sender', () {
     test(

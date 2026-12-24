@@ -137,7 +137,11 @@ void main() {
     await tester.pumpWidget(
       createLocalizedTestApp(
         child: SingleChildScrollView(
-          child: RecipeNutritionSection(recipe: _recipe(), portions: 4),
+          child: RecipeNutritionSection(
+            factRow: (link) => link ?? const SizedBox.shrink(),
+            recipe: _recipe(),
+            portions: 4,
+          ),
         ),
       ),
     );

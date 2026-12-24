@@ -12013,3 +12013,11 @@ listener on uid. No new principle: "every direct-fetch consumer also filters it"
 and content, all known to the sender, and `shared_content` create did not constrain `contentId`.
 Emulator probe on the staged rules: a sender's stamped create was DENIED at an id holding a copy and
 ALLOWED at an id holding none. Filed High; proposed `!contentId.matches('^rc_.*')` in the create limb.
+
+## 2026-12-24 - BUT-2660, R-77: the feed opens a copy already received (gate review, clean)
+
+`ReceivedCopyLookup` lists `shared_content` on `copySenderId`, `originalRecipeId` and
+`sharedToUserIds array-contains auth.uid`, the field the list rule gates on; filters are equality and
+array-contains only, with no override on the collection, so no new index. The reader's uid comes from
+`requireCurrentUserId`, never a parameter. The rules test sends the same query, with a held row and
+another person's row seeded. Suites read, not run. No new principle.

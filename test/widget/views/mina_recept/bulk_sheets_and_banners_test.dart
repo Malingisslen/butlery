@@ -6,6 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/services/moderation/content_filter_service.dart';
+import 'package:butlery/core/providers/application_provider.dart' as production;
+import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -227,6 +230,29 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('mina-recept-bulk-export')));
       await tester.pumpAndSettle();
     }
+
+    testWidgets('a grossly rude recipe is not handed to the share sheet, and '
+        'the selection stays (FO-14)', (tester) async {
+      recordPlatform(tester);
+      production.ServiceLocator.initialize(DIContainer());
+      TestServiceLocator.registerSingleton<ContentFilterService>(
+        ContentFilterService(),
+      );
+      when(() => vm.selectedRecipes).thenReturn([
+        (RecipeBuilder()
+              ..id = 'r2'
+              ..title = 'fuck'
+              ..imageUrls = [])
+            .build(),
+      ]);
+      await openExportSheet(tester);
+
+      await tester.tap(find.text(_sv.bulkExportShareFile));
+      await tester.pumpAndSettle();
+
+      expect(find.text(_sv.contentFilterWarning), findsOneWidget);
+      verifyNever(() => vm.clearSelection());
+    });
 
     testWidgets('copy puts every selected recipe on the clipboard and leaves '
         'selection mode', (tester) async {

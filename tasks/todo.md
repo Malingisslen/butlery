@@ -1,3 +1,50 @@
+# Aktiv plan (2026-12-24): ja till "vill se ditt recept" skickar en kopia (BUT-2660)
+
+Se `tasks/recipe-share-request-copy-plan.md`.
+
+# Aktiv plan (2026-12-24): butiker skriver inte över varandra mellan två telefoner (BUT-2669)
+
+Fel: `savePreferences` skriver hela `users/{uid}/category_preferences/shopping`. `stores` är en
+lista och byts ut hel även med merge, så en telefon med gammal kopia tar bort den andras butik.
+Samma sak för `defaultCategoryOrder` och gamla värden i kartorna. Dessutom: nekas två
+ändringar i rad går skärmen tillbaka till den första, som inte heller är sparad.
+
+1. **Lagring.** `stores` blir en karta per butiks-id (`{namn, categoryOrder}`). Id:t börjar med
+   tidpunkten butiken lades till, så sortering på id ger samma ordning som förut.
+2. **Skrivning.** Ny modell `CategoryPreferencesChange`: en ändring, bara de fält den rör, skriven
+   med `set(merge)`. Borttagen butik = `FieldValue.delete()` på dess id. En butiksordning skriver bara
+   ordningen, så en butik som den andra telefonen tagit bort kommer inte tillbaka.
+3. **Skärmen.** Modulen har det sparade plus ändringar som väntar på svar. Skärmen är det
+   sparade med de väntande ovanpå; en nekad ändring tas ur raden, oavsett hur många som nekas.
+   Samma fel fanns för en listas egen ordning (utan butik) och rättas på samma sätt.
+4. **Gammal form.** Redan sparade butiker försvinner inte (koordinatorns krav 2026-12-24, i
+   stället för att läsa listan som tom). Listan läses som förut, i samma läsning. Den första
+   ändringen av en butik skriver alla gamla butiker till kartan i samma skrivning, och fortsätter
+   göra det tills en sådan skrivning är bekräftad. Nekas en borttagning eller en ordning och nästa
+   ändring sparas, lägger modulen tillbaka butiken eller ordningen i en egen skrivning (bara då).
+   Att skicka de sparade raderna orörda går inte: då kommer en borttagen butik tillbaka när båda
+   ändringarna godtas, vilket är det vanliga utan nät. Andra ändringar rör inte listan. Tas listans
+   sista butik bort skrivs en tom post på dess id, eftersom ett `delete()` inte rör en lista.
+   Kvar: en telefon som läste listan före den andras första ändring skriver sin gamla kopia av de
+   gamla butikerna vid sin nästa butiksändring. En gammal butik den andra tagit bort kan då komma
+   tillbaka, och en ordning den andra ändrat gå tillbaka. En ny butik från den andra finns kvar.
+5. **Sent nej.** Nekas en köad ändring efter väntan ritas inköpsvyn om, och en listas ordning går
+   tillbaka till den som lästes medan sparandet väntade.
+
+Router: nivå "single", inga högriskträffar. Villkor, invikta av byggaren, ingen panel kallad:
+- Säkerhet: sökvägen `users/{egen uid}` och `requireCurrentUserId` oförändrade; reglerna är
+  ägarskap utan fältkrav och ändras inte; kontobyte under ett sparande lägger aldrig tillbaka
+  förra kontots data. Exporten tar hela dokumentet, raderingen hela samlingen: kontrolleras.
+- Prestanda: ingen ny läsning, ingen transaktion, ingen lyssnare. En skrivning per ändring.
+- Arkitektur: Firestore bara i repot, modellen bär formen, modulens metoder behåller sina svar
+  (BUT-2665:s besked är oförändrade).
+
+Verifiering: rött test först (två telefoner mot samma dokument; två nekade i rad), sedan test för
+ändrade filer och `flutter analyze`.
+
+För Malin: lägger du till en butik på en telefon och ändrar en annan butik på en annan telefon
+finns båda kvar. Butiker du redan har lagt in ligger kvar.
+
 # Aktiv plan (2026-12-24): förslag hamnar i fel vecka (BUT-2670)
 
 Orsak: kalendern tas bort medan förslaget räknas fram och när vyn byter läge. När den kommer
@@ -24,6 +71,10 @@ Se `tasks/recipe-invitations-slice12-plan.md`.
 
 Känd lucka före påslag, inte byggd: `send-activity-digest.ts` och `compute-feature-retention.ts` räknar delningar på
 `sharedByUserId` och ser inte skickade kopior (`copySenderId`).
+
+Före påslag också:
+- Integritetspolicyn 1.71 ska vara publicerad på webben (`deploy-hosting.yml` körs för hand).
+- Prova i appen att den som fått en kopia kommer till den från flödet (byggt, `tasks/feed-opens-received-copy-plan.md`).
 
 # Aktiv plan (2026-12-24): besked när en butik inte sparas, notisval mellan enheter
 
@@ -447,3 +498,20 @@ Se `tasks/receptsidan-r50-plan.md`.
 # Aktiv plan (2026-12-23): U-12 till U-24 gemensamma delar
 
 Se `tasks/dialoger-falt-plan.md`.
+
+# Aktiv plan (2026-12-24): vem tar vad även på fliken Inköp
+
+Malin 2026-12-24, kortet i projektchatten: "Ja, visa det även där".
+
+1. Delad del `shopping_claim_trailing.dart` ur den delade listans kort ("Du tar", "Alex tar",
+   "Tar jag", köparen på köpt rad). Båda vyerna ritar med den.
+2. `UnifiedShoppingViewModel.claimItem/unclaimItem` går genom samma regler som den delade vyn
+   (`ShoppingItemOperationsManager`), samma skrivning, inga nya läsningar.
+3. Bara delade listor. Hushållslistan och egna listor är oförändrade.
+4. "Lämna tillbaka" ligger i radens långtryck, eftersom svep på Inköp redigerar och tar bort.
+5. Radcachen på Inköp ser även en ändring av vem som tar raden.
+
+Router: nivå "single", inga högriskträffar; arkitekt- och produktvillkoren (samma delar, inte
+plottrigt) är punkt 1 och 3, ingen panel kallad.
+
+För Malin: du ser på Inköp vem som tar vad i en delad lista, och kan trycka "Tar jag" där.

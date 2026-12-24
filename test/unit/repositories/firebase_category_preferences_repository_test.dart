@@ -6,17 +6,47 @@
 /// CategoryPreferencesRepository contract end-to-end against fake Firestore.
 library;
 
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/models/category_preferences.dart';
+import 'package:butlery/models/category_preferences_change.dart';
 import 'package:butlery/models/list_category_order.dart';
+import 'package:butlery/models/shopping_store.dart';
 import 'package:butlery/repositories/firebase/firebase_category_preferences_repository.dart';
+import 'package:butlery/services/unified/modules/shopping_category_preferences_module.dart';
 
 import '../../test_support/base_unit_test.dart';
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/mocks/production_mocks.dart';
+
+/// Keeps each write until the test answers it, oldest first, as the server does.
+class _AnsweringRepository extends FirebaseCategoryPreferencesRepository {
+  _AnsweringRepository({super.firestore, required super.authRepository});
+
+  final List<Completer<void>> _answers = [];
+
+  int get unanswered => _answers.length;
+
+  void refuseNext() => _answers.removeAt(0).completeError(Exception('denied'));
+
+  Future<void> saveNext() async {
+    _answers.removeAt(0).complete();
+    await pumpEventQueue();
+  }
+
+  @override
+  Future<void> savePreferences(CategoryPreferencesChange change) async {
+    final answer = Completer<void>();
+    _answers.add(answer);
+    await answer.future;
+    await super.savePreferences(change);
+  }
+}
 
 void main() {
   group('FirebaseCategoryPreferencesRepository (BUT-442)', () {
@@ -56,9 +86,9 @@ void main() {
       });
 
       test('savePreferences then getPreferences round-trips', () async {
-        final original = CategoryPreferences(
+        const original = CategoryPreferencesChange(
           itemCategoryOverrides: {'mjolk': 'dairy'},
-          defaultCategoryOrder: const ['dairy', 'produce'],
+          defaultCategoryOrder: ['dairy', 'produce'],
         );
 
         await repository.savePreferences(original);
@@ -71,8 +101,8 @@ void main() {
 
       test('writes to /users/{uid}/category_preferences/shopping', () async {
         await repository.savePreferences(
-          CategoryPreferences(
-            itemCategoryOverrides: const {'a': 'b'},
+          const CategoryPreferencesChange(
+            itemCategoryOverrides: {'a': 'b'},
           ),
         );
 
@@ -84,6 +114,299 @@ void main() {
             .get();
         expect(doc.exists, isTrue);
         expect(doc.data()!['itemCategoryOverrides'], {'a': 'b'});
+      });
+    });
+
+    group('two phones on one account (BUT-2669)', () {
+      late ShoppingCategoryPreferencesModule phoneA;
+      late ShoppingCategoryPreferencesModule phoneB;
+      late ShoppingStore ica;
+
+      ShoppingCategoryPreferencesModule newPhone() =>
+          ShoppingCategoryPreferencesModule(
+            repository: FirebaseCategoryPreferencesRepository(
+              firestore: firestore,
+              authRepository: auth,
+            ),
+          );
+
+      Future<ShoppingCategoryPreferencesModule> restarted() async {
+        final phone = newPhone();
+        await phone.load();
+        return phone;
+      }
+
+      // Both phones read the same copy before either changes anything.
+      setUp(() async {
+        phoneA = newPhone();
+        await phoneA.load();
+        ica = (await phoneA.addStore('ICA', listId: 'list1'))!;
+        phoneB = await restarted();
+      });
+
+      test('a store added on each phone: both are kept, in the order they '
+          'were added', () async {
+        await phoneA.addStore('Willys');
+        await phoneB.addStore('Coop');
+
+        expect((await restarted()).stores.map((s) => s.name), [
+          'ICA',
+          'Willys',
+          'Coop',
+        ]);
+      });
+
+      test('an order on one phone survives a new store on the other', () async {
+        await phoneA.saveStoreCategoryOrder(ica.id, ['meat', 'dairy']);
+        await phoneB.addStore('Coop', listId: 'list2');
+
+        final after = await restarted();
+        expect(after.getEffectiveCategoryOrder('list1'), ['meat', 'dairy']);
+        expect(after.activeStoreFor('list2')!.name, 'Coop');
+      });
+
+      test('a removed store does not take the other phone\'s store, and does '
+          'not come back with a later order', () async {
+        await phoneA.addStore('Willys');
+        await phoneB.deleteStore(ica.id);
+        await phoneA.saveStoreCategoryOrder(ica.id, ['meat']);
+
+        final after = await restarted();
+        expect(after.stores.map((s) => s.name), ['Willys']);
+        expect(after.activeStoreFor('list1'), isNull);
+      });
+
+      test('a default order, an item category and a picked store survive a '
+          'change on the other phone', () async {
+        await phoneA.saveDefaultCategoryOrder(['meat']);
+        await phoneA.setItemCategory('smör', 'dairy');
+        await phoneA.setActiveStore('list3', ica.id);
+        await phoneB.setItemCategory('bröd', 'bread_grain');
+        await phoneB.setActiveStore('list4', ica.id);
+
+        final after = await restarted();
+        expect(after.getEffectiveCategoryOrder('list9'), ['meat']);
+        expect(after.getUserCategoryOverride('smör'), 'dairy');
+        expect(after.getUserCategoryOverride('bröd'), 'bread_grain');
+        expect(after.activeStoreFor('list3')!.id, ica.id);
+        expect(after.activeStoreFor('list4')!.id, ica.id);
+      });
+    });
+
+    group('stores saved as a list, before BUT-2669', () {
+      late ShoppingCategoryPreferencesModule phone;
+
+      DocumentReference<Map<String, dynamic>> doc() =>
+          firestore.doc('users/$userId/category_preferences/shopping');
+
+      Future<ShoppingCategoryPreferencesModule> started() async {
+        final module = ShoppingCategoryPreferencesModule(
+          repository: repository,
+        );
+        await module.load();
+        return module;
+      }
+
+      Future<List<String>> storedNames() async =>
+          (await started()).stores.map((s) => s.name).toList();
+
+      setUp(() async {
+        await doc().set({
+          'stores': [
+            {
+              'id': 'store_1700000000000001',
+              'name': 'ICA',
+              'categoryOrder': ['meat', 'dairy'],
+            },
+            {
+              'id': 'store_1700000000000002',
+              'name': 'Willys',
+              'categoryOrder': <String>[],
+            },
+          ],
+          'activeStoreByList': {'list1': 'store_1700000000000001'},
+        });
+        phone = await started();
+      });
+
+      test('are shown, with their order and the picked store', () {
+        expect(phone.stores.map((s) => s.name), ['ICA', 'Willys']);
+        expect(phone.activeStoreFor('list1')!.name, 'ICA');
+        expect(phone.getEffectiveCategoryOrder('list1'), ['meat', 'dairy']);
+      });
+
+      test('a new store keeps them all', () async {
+        await phone.addStore('Coop');
+
+        expect(await storedNames(), ['ICA', 'Willys', 'Coop']);
+        expect((await started()).getEffectiveCategoryOrder('list1'), [
+          'meat',
+          'dairy',
+        ]);
+        expect((await doc().get()).data()!['stores'], isA<Map>());
+      });
+
+      test('a new order for one keeps them all', () async {
+        await phone.saveStoreCategoryOrder('store_1700000000000002', ['fish']);
+
+        final after = await started();
+        expect(after.stores.map((s) => s.name), ['ICA', 'Willys']);
+        expect(after.stores.first.categoryOrder, ['meat', 'dairy']);
+        expect(after.stores.last.categoryOrder, ['fish']);
+      });
+
+      test('a change that is not about the stores leaves the list', () async {
+        await phone.setItemCategory('smör', 'dairy');
+        await phone.setActiveStore('list2', 'store_1700000000000002');
+
+        expect((await doc().get()).data()!['stores'], isA<List>());
+        expect(await storedNames(), ['ICA', 'Willys']);
+      });
+
+      test('a removed one stays removed, also after later changes', () async {
+        await phone.deleteStore('store_1700000000000001');
+        expect(await storedNames(), ['Willys']);
+
+        await phone.addStore('Coop');
+        expect(phone.stores.map((s) => s.name), ['Willys', 'Coop']);
+        expect(await storedNames(), ['Willys', 'Coop']);
+      });
+
+      test('removing every one leaves none', () async {
+        await phone.deleteStore('store_1700000000000001');
+        await phone.deleteStore('store_1700000000000002');
+        expect(await storedNames(), isEmpty);
+      });
+
+      group('with two changes waiting at once', () {
+        const icaId = 'store_1700000000000001';
+        const willysId = 'store_1700000000000002';
+        late _AnsweringRepository server;
+
+        setUp(() async {
+          server = _AnsweringRepository(
+            firestore: firestore,
+            authRepository: auth,
+          );
+          phone = ShoppingCategoryPreferencesModule(repository: server);
+          await phone.load();
+        });
+
+        test('a refused removal and a saved new store keep every '
+            'store', () async {
+          final removed = phone.deleteStore(icaId);
+          final added = phone.addStore('Coop');
+          server.refuseNext();
+          expect(await removed, isFalse);
+          await server.saveNext();
+          expect(await added, isNotNull);
+          expect(phone.stores.map((s) => s.name), ['ICA', 'Willys', 'Coop']);
+
+          // A read before the store is put back must not lose it.
+          await phone.load();
+          expect(phone.stores.map((s) => s.name), ['ICA', 'Willys', 'Coop']);
+
+          await server.saveNext();
+          expect(server.unanswered, 0);
+          expect(await storedNames(), ['ICA', 'Willys', 'Coop']);
+          expect((await started()).getEffectiveCategoryOrder('list1'), [
+            'meat',
+            'dairy',
+          ]);
+        });
+
+        test('a store that could not be put back is kept, and put back after '
+            'the next change', () async {
+          final removed = phone.deleteStore(icaId);
+          final added = phone.addStore('Coop');
+          server.refuseNext();
+          expect(await removed, isFalse);
+          await server.saveNext();
+          expect(await added, isNotNull);
+          server.refuseNext();
+          await pumpEventQueue();
+
+          await phone.load();
+          expect(phone.stores.map((s) => s.name), ['ICA', 'Willys', 'Coop']);
+
+          final picked = phone.setActiveStore('list2', willysId);
+          await server.saveNext();
+          expect(await picked, isTrue);
+          await server.saveNext();
+          expect(server.unanswered, 0);
+          expect(await storedNames(), ['ICA', 'Willys', 'Coop']);
+        });
+
+        test('a saved removal and a saved new store leave the removed one '
+            'out, with nothing more to write', () async {
+          final removed = phone.deleteStore(icaId);
+          final added = phone.addStore('Coop');
+          await server.saveNext();
+          await server.saveNext();
+
+          expect(await removed, isTrue);
+          expect(await added, isNotNull);
+          expect(server.unanswered, 0);
+          expect(phone.stores.map((s) => s.name), ['Willys', 'Coop']);
+          expect(await storedNames(), ['Willys', 'Coop']);
+        });
+
+        test('a refused new store and a saved order keep the old stores '
+            'only', () async {
+          final added = phone.addStore('Coop');
+          final ordered = phone.saveStoreCategoryOrder(willysId, ['fish']);
+          server.refuseNext();
+          await server.saveNext();
+
+          expect(await added, isNull);
+          expect(await ordered, isTrue);
+          expect(server.unanswered, 0);
+          expect(await storedNames(), ['ICA', 'Willys']);
+        });
+
+        test('a refused order and a saved new store go back to the old '
+            'order', () async {
+          final ordered = phone.saveStoreCategoryOrder(icaId, ['fish']);
+          final added = phone.addStore('Coop');
+          server.refuseNext();
+          await server.saveNext();
+          expect(await ordered, isFalse);
+          expect(await added, isNotNull);
+          expect(phone.getEffectiveCategoryOrder('list1'), ['meat', 'dairy']);
+
+          await server.saveNext();
+          expect((await started()).getEffectiveCategoryOrder('list1'), [
+            'meat',
+            'dairy',
+          ]);
+        });
+
+        test('a store removed again before it was put back stays '
+            'removed', () async {
+          final refused = phone.deleteStore(icaId);
+          final added = phone.addStore('Coop');
+          server.refuseNext();
+          expect(await refused, isFalse);
+          final removed = phone.deleteStore(icaId);
+          await server.saveNext();
+          await server.saveNext();
+
+          expect(await added, isNotNull);
+          expect(await removed, isTrue);
+          expect(server.unanswered, 0);
+          expect(await storedNames(), ['Willys', 'Coop']);
+        });
+      });
+
+      test('a phone that still has the list does not take a store the other '
+          'phone added', () async {
+        final other = await started();
+        await phone.addStore('Coop');
+        await other.saveStoreCategoryOrder('store_1700000000000002', ['fish']);
+
+        final after = await started();
+        expect(after.stores.map((s) => s.name), ['ICA', 'Willys', 'Coop']);
+        expect(after.stores[1].categoryOrder, ['fish']);
       });
     });
 
@@ -195,7 +518,7 @@ void main() {
         auth.setAuthState(user: null, userId: null, isAuthenticated: false);
 
         await expectLater(
-          repository.savePreferences(CategoryPreferences()),
+          repository.savePreferences(const CategoryPreferencesChange()),
           throwsA(anything),
         );
       });

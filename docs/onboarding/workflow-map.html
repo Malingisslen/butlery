@@ -3094,7 +3094,7 @@
         {
           "from": "vm-smart-import",
           "to": "svc-import-manager",
-          "payload": "url → vattenfall med hastighetsgräns och parse-telemetri. Robotkontrollsida (ImportErrorCode.botCheck, bot_challenge_page.dart) och uteblivet nät (HtmlFetch.lostConnection) ger egna felkoder; botCheck leder till klistra-in-text",
+          "payload": "url → vattenfall med hastighetsgräns och parse-telemetri. Robotkontrollsida (ImportErrorCode.botCheck, bot_challenge_page.dart) och uteblivet nät (HtmlFetch.lostConnection) ger egna felkoder; botCheck leder till klistra-in-text. BUT-2484: en länk till en vanlig webbsida väntar högst 45 s (övrigt 150 s); Avbryt (ImportCancel, import_cancel.dart) avbryter HTTP-anropet, stänger den dolda webbläsaren och startar inga nya hämtningar eller AI-anrop (ett redan skickat AI-anrop kan inte tas tillbaka). Den dolda webbläsaren (WebScraper, när vanlig hämtning inte räcker) laddar sidan en gång, och både HTML-tolkningen och textreserven läser den laddningen",
           "transport": "method call",
           "verified": true
         },
@@ -3699,7 +3699,7 @@
     {
       "id": "flow3",
       "label": "dela recept — två vägar",
-      "description": "Väg A (dela direkt) skapar ett NYTT dokument; väg B (begär → acceptera) muterar ORIGINALETS memberPermissions på plats. Båda skriver shared_content via olika kod — latent driftrisk. Ingen Cloud Function på någon av de två vägarna; notiser är klientsända. När RecipeInvitationsGate är på (BUT-2660) ersätts väg A av kopior och inbjudningar, som servern skriver och meddelar; väg B öppnar fortfarande originalet. BUT-1775 (2026-08-01): shared_content-skrivningen i väg A stämplar nu profilnamnet i stället för Auth-namnet, skriver mottagarlistan under den regelsanktionerade stavningen sharedToUserIds, och stämplar sharedAt bara vid skapandet — annars nekade reglerna varje OMdelning i tysthet.",
+      "description": "Väg A (dela direkt) skapar ett NYTT dokument; väg B (begär → acceptera) muterar ORIGINALETS memberPermissions på plats. Båda skriver shared_content via olika kod — latent driftrisk. Ingen Cloud Function på någon av de två vägarna; notiser är klientsända. När RecipeInvitationsGate är på (BUT-2660) ersätts väg A av kopior och inbjudningar, som servern skriver och meddelar, och ett ja i väg B skickar en kopia i stället för att öppna originalet. BUT-1775 (2026-08-01): shared_content-skrivningen i väg A stämplar nu profilnamnet i stället för Auth-namnet, skriver mottagarlistan under den regelsanktionerade stavningen sharedToUserIds, och stämplar sharedAt bara vid skapandet — annars nekade reglerna varje OMdelning i tysthet.",
       "steps": [
         {
           "from": "v-share-dialogs",
@@ -3767,7 +3767,14 @@
         {
           "from": "svc-social-request",
           "to": "svc-social-sharing",
-          "payload": "recipeId, [fromUserId], ResourcePermission.viewer",
+          "payload": "recipeId, [fromUserId], ResourcePermission.viewer. Bara när receptinbjudningarna är av",
+          "transport": "method call (via koordinator)",
+          "verified": true
+        },
+        {
+          "from": "svc-social-request",
+          "to": "svc-recipe-copy-sender",
+          "payload": "AV bakom grinden: send(recipeId, friendIds: [fromUserId]). Den som frågade får en egen kopia och aldrig originalet; når kopian inte fram ligger förfrågan kvar",
           "transport": "method call (via koordinator)",
           "verified": true
         },
@@ -4669,6 +4676,13 @@
           "to": "ds-users",
           "payload": "skriver users/{uid}/onboarding/progress för återupptagning",
           "transport": "Firestore write",
+          "verified": true
+        },
+        {
+          "from": "v-onboarding",
+          "to": "vm-smart-import",
+          "payload": "länk i importfältet → startImport(); innan formuläret öppnas frågar appen om receptet redan finns (ImportResultHandler.checkForDuplicates, stayHere: guiden ligger kvar)",
+          "transport": "method call",
           "verified": true
         },
         {
@@ -6793,7 +6807,7 @@
         {
           "from": "vm-unified-shopping",
           "to": "svc-unified-shopping",
-          "payload": "CRUD på listans rader",
+          "payload": "CRUD på listans rader; ta/lämna en vara på fliken Inköp (Tar jag, claimItem/unclaimItem, updateCollaborativeItem)",
           "transport": "method call",
           "verified": true
         },
@@ -7694,7 +7708,7 @@
         {
           "from": "v-feed",
           "to": "svc-unified-recipe",
-          "payload": "tryck på receptförhandsvisning → fetchFriendRecipe; saknas delning erbjuds 'begär recept' (samma väg som redan kartlagd i receptdelnings-flödet)",
+          "payload": "tryck på receptförhandsvisning → fetchFriendRecipe; går det inte att läsa öppnas den nyaste kopian läsaren redan fått (receivedCopiesOf, bara när RecipeInvitationsGate är på, BUT-2660); annars erbjuds 'begär recept' (samma väg som redan kartlagd i receptdelnings-flödet)",
           "transport": "method call",
           "verified": true
         }

@@ -14,6 +14,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+import 'package:butlery/services/import/import_cancel.dart';
 import 'package:butlery/core/base/base_service.dart';
 import 'package:butlery/core/circuit_breaker.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -371,6 +372,10 @@ class LlmService extends BaseService {
       );
     }
 
+    // A cancelled import starts no new call. One already sent cannot be taken
+    // back.
+    if (ImportCancel.requested) return buildDeniedResponse('Import cancelled.');
+
     // BUT-589: check the breaker BEFORE the rate-limit Firestore read so an
     // open circuit short-circuits without paying I/O. This is the exact
     // scenario the breaker was added to protect — Gemini outage causing
@@ -385,11 +390,18 @@ class LlmService extends BaseService {
       );
     }
 
+    // Only the call holding the half-open probe may give it back.
+    final isProbe = _backendBreaker.isHalfOpen;
     final limitCheck = await _rateLimiter.checkLimit(operation);
     if (limitCheck.isDenied) {
+      if (isProbe) _backendBreaker.releaseProbe();
       final denied = limitCheck as RateLimitDenied;
       AppLogger.warning('LlmService: Rate limited - ${denied.message}');
       return buildDeniedResponse(denied.swedishMessage);
+    }
+    if (ImportCancel.requested) {
+      if (isProbe) _backendBreaker.releaseProbe();
+      return buildDeniedResponse('Import cancelled.');
     }
 
     try {

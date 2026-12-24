@@ -1,12 +1,15 @@
 import 'package:butlery/models/category_preferences.dart';
+import 'package:butlery/models/category_preferences_change.dart';
 import 'package:butlery/models/list_category_order.dart';
 
 /// Repository for user category preferences and per-list category ordering.
 abstract class CategoryPreferencesRepository {
   /// Null means that nothing is stored. A failed read throws, so that a caller
-  /// never saves an empty object over what the user has.
+  /// never takes it for an empty document.
   Future<CategoryPreferences?> getPreferences();
-  Future<void> savePreferences(CategoryPreferences prefs);
+
+  /// Writes only what [change] touches.
+  Future<void> savePreferences(CategoryPreferencesChange change);
   Future<ListCategoryOrder?> getListCategoryOrder(String listId);
   Future<void> saveListCategoryOrder(ListCategoryOrder order);
   Future<void> deleteListCategoryOrder(String listId);

@@ -1,5 +1,6 @@
 /// "Kopiera länk" in the share sheet tells the user what happened: a copied
 /// link, or that nothing could be shared (no link, or the service threw).
+/// Sharing the recipe's text stops at the word filter before the share sheet.
 library;
 
 import 'package:flutter/material.dart';
@@ -12,6 +13,7 @@ import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/moderation/content_filter_service.dart';
 import 'package:butlery/services/share_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
@@ -40,7 +42,10 @@ void main() {
   });
   tearDown(() async => TestServiceLocator.reset());
 
-  Future<AppLocalizations> copyLink(WidgetTester tester) async {
+  Future<AppLocalizations> runHandler(
+    WidgetTester tester,
+    Future<void> Function(BuildContext) handler,
+  ) async {
     final recipeService = MockUnifiedRecipeService();
     recipeService.setRecipeState(recipes: [recipe], isInitialized: true);
     final vm = RecipeDetailViewModel(
@@ -66,19 +71,21 @@ void main() {
           child: Scaffold(
             body: Builder(
               builder: (context) => TextButton(
-                onPressed: () =>
-                    RecipeManagementHandler.copyRecipeLink(context),
-                child: const Text('copy'),
+                onPressed: () => handler(context),
+                child: const Text('run'),
               ),
             ),
           ),
         ),
       ),
     );
-    await tester.tap(find.text('copy'));
+    await tester.tap(find.text('run'));
     await tester.pumpAndSettle();
-    return AppLocalizations.of(tester.element(find.text('copy')));
+    return AppLocalizations.of(tester.element(find.text('run')));
   }
+
+  Future<AppLocalizations> copyLink(WidgetTester tester) =>
+      runHandler(tester, RecipeManagementHandler.copyRecipeLink);
 
   testWidgets('a copied link says the link was copied', (tester) async {
     when(() => share.copyRecipeLink(any())).thenAnswer((_) async => true);
@@ -110,5 +117,39 @@ void main() {
 
     expect(find.textContaining(l10n.recipeCouldNotShare), findsOneWidget);
     expect(find.textContaining(l10n.recipeLinkCopied), findsNothing);
+  });
+
+  group('sharing the recipe text (FO-14)', () {
+    setUp(() {
+      TestServiceLocator.registerSingleton<ContentFilterService>(
+        ContentFilterService(),
+      );
+      when(() => share.shareRecipe(any())).thenAnswer((_) async {});
+    });
+
+    testWidgets('a clean recipe reaches the share service', (tester) async {
+      final l10n = await runHandler(
+        tester,
+        RecipeManagementHandler.shareRecipe,
+      );
+
+      verify(() => share.shareRecipe(recipe)).called(1);
+      expect(find.textContaining(l10n.contentFilterWarning), findsNothing);
+    });
+
+    testWidgets('a grossly rude recipe never reaches the share service', (
+      tester,
+    ) async {
+      recipe = RecipeFactory.build(id: 'r-rude', title: 'fuck');
+
+      final l10n = await runHandler(
+        tester,
+        RecipeManagementHandler.shareRecipe,
+      );
+
+      verifyNever(() => share.shareRecipe(any()));
+      expect(find.textContaining(l10n.contentFilterWarning), findsOneWidget);
+      expect(find.textContaining(l10n.recipeShared), findsNothing);
+    });
   });
 }

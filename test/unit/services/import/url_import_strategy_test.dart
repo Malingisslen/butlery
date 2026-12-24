@@ -65,7 +65,9 @@ import 'package:butlery/services/import/import_links.dart';
 import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/import/fallbacks/llm_extraction_fallback.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
-import 'package:butlery/services/social_media_extractor.dart';
+import 'package:butlery/services/extraction/platform_detector.dart'
+    show SourcePlatform;
+import 'package:butlery/services/extraction/web_scraper.dart';
 import 'package:butlery/services/unified/operations/personal_recipe_operations.dart';
 import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
@@ -1771,14 +1773,16 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
     test('BUT-2501: a recipe read from the browser\'s text takes the page\'s '
         'og:image', () async {
       registerFallbackValue(SourcePlatform.unknown);
+      final page = _unstructuredHtml().replaceFirst(
+        '</title>',
+        '</title><meta property="og:image" '
+            'content="https://cdn.example.se/web.jpg">',
+      );
       final scraper = _MockScraper();
-      when(
-        () => scraper.fetchRawHtml(any(), any()),
-      ).thenAnswer((_) async => null);
-      when(() => scraper.performExtraction(any(), any())).thenAnswer(
-        (_) async => ExtractionResult(
-          success: true,
-          extractedText:
+      when(() => scraper.fetchPage(any(), any())).thenAnswer(
+        (_) async => (
+          html: page,
+          text:
               'Pannkakor\n\nIngredienser\n3 ägg\n5 dl mjölk\n'
               '3 dl vetemjöl\n1 krm salt\n2 msk smör\n\nGör så här\n'
               '1. Vispa ihop ägg och mjölk i en bunke.\n'
@@ -1787,12 +1791,6 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
         ),
       );
       when(scraper.dispose).thenReturn(null);
-      final page = _unstructuredHtml().replaceFirst(
-        '</title>',
-        '</title><meta property="og:image" '
-            'content="https://cdn.example.se/web.jpg">',
-      );
-
       final result = await UrlImportStrategy(
         httpClient: MockClient((_) async => _htmlResponse(page)),
         webScraperFactory: () => scraper,

@@ -139,6 +139,21 @@ void main() {
     );
   });
 
+  group('releaseProbe', () {
+    test('hands the probe to the next caller and leaves the circuit open', () {
+      final cb = CircuitBreaker(failureThreshold: 1, resetTime: Duration.zero)
+        ..recordFailure();
+      expect(cb.allowRequest(), isTrue);
+      expect(cb.allowRequest(), isFalse);
+
+      cb.releaseProbe();
+
+      expect(cb.isOpen, isTrue);
+      expect(cb.isHalfOpen, isFalse);
+      expect(cb.allowRequest(), isTrue);
+    });
+  });
+
   group('reset', () {
     test('clears all state to initial', () {
       final cb = CircuitBreaker(failureThreshold: 1);

@@ -202,7 +202,8 @@ abstract class RecipeSiteParser {
 
   /// Helper: Portions from the shared selectors, with the site's own
   /// [sitePortionsSelector] tried after `.recipe-portions`; failing those, the
-  /// number after "Portioner:" anywhere on the page.
+  /// number after "Portioner:" anywhere on the page. A count of pieces keeps
+  /// its unit, so `portionsFromYield` can tell it is not portions.
   String? extractPortions(Document doc, {String? sitePortionsSelector}) {
     final selectors = [
       '.recipe-portions',
@@ -224,7 +225,8 @@ abstract class RecipeSiteParser {
 
     final bodyText = (doc.body?.text).orEmpty();
     final portionMatch = RegExp(
-      r'Portioner?:\s*(\d+)',
+      r'Portioner?:\s*(\d+(?:\s*[–-]\s*\d+)?'
+      r'(?:\s*(?:st|styck|stycken|bitar)(?![a-zåäö]))?)',
       caseSensitive: false,
     ).firstMatch(bodyText);
     return portionMatch?.group(1);

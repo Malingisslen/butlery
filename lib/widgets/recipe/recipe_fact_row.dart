@@ -1,7 +1,7 @@
 // lib/widgets/recipe/recipe_fact_row.dart
 //
-// The line under the recipe's title: rating, time and times cooked, with the
-// source to the right. It moves to its own line when it does not fit.
+// The line under the recipe's title: rating, time, times cooked and the
+// nutrition link, with the source to the right. It moves to its own line when it does not fit.
 
 import 'package:flutter/material.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -26,6 +26,7 @@ class RecipeFactRow extends StatelessWidget {
     required this.onOpenRating,
     required this.onMarkCooked,
     this.source,
+    this.nutritionLink,
     super.key,
   });
 
@@ -33,6 +34,9 @@ class RecipeFactRow extends StatelessWidget {
   final bool publicCopy;
   final VoidCallback onOpenRating;
   final VoidCallback onMarkCooked;
+
+  /// The "Näringsvärden" link, the last of the facts (R-53).
+  final Widget? nutritionLink;
 
   /// "Från …", drawn to the right of the facts.
   final Widget? source;
@@ -96,6 +100,8 @@ class RecipeFactRow extends StatelessWidget {
         ),
       );
     }
+
+    if (nutritionLink case final link?) facts.add(link);
 
     if (facts.isEmpty && source == null) return const SizedBox.shrink();
     return ButleryExpandedHitArea(

@@ -18,6 +18,11 @@ const _challenge =
     '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js">'
     '</script></body></html>';
 
+// A check page's shown text that would read as a recipe.
+const _challengeText =
+    'Pannkakor\n\nIngredienser\n3 ägg\n5 dl mjölk\n3 dl vetemjöl\n\n'
+    'Gör så här\n1. Vispa ihop allt.\n2. Stek i smör.';
+
 void main() {
   setUpAll(() => registerFallbackValue(pd.SourcePlatform.recipesite));
 
@@ -25,8 +30,8 @@ void main() {
       'reaches the text tiers', () async {
     final scraper = _Scraper();
     when(
-      () => scraper.fetchRawHtml(any(), any()),
-    ).thenAnswer((_) async => _challenge);
+      () => scraper.fetchPage(any(), any()),
+    ).thenAnswer((_) async => (html: _challenge, text: _challengeText));
     when(() => scraper.dispose()).thenReturn(null);
 
     final strategy = UrlImportStrategy(
@@ -41,7 +46,6 @@ void main() {
 
     expect(result.recipe, isNull);
     expect(result.errorCode, ImportErrorCode.botCheck);
-    verifyNever(() => scraper.performExtraction(any(), any()));
   });
 
   test('failureCodeFor names a check page even without a status', () {

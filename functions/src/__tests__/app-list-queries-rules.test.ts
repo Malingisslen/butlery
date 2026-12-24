@@ -397,6 +397,30 @@ const SEED: Record<string, Record<string, unknown>> = {
     sharedToUserIds: [GROUP_MATE],
     sharedAt: NEW,
   },
+  // Copies `shareRecipeCopies` sent: no `sharedByUserId`, and a held reader is
+  // off the recipient list.
+  "shared_content/rc_alq_mine": {
+    contentType: "recipe",
+    copySenderId: FRIEND,
+    originalRecipeId: "copied",
+    sharedToUserIds: [ME],
+    sharedAt: OLD,
+  },
+  "shared_content/rc_alq_theirs": {
+    contentType: "recipe",
+    copySenderId: FRIEND,
+    originalRecipeId: "copied",
+    sharedToUserIds: [GROUP_MATE],
+    sharedAt: OLD,
+  },
+  "shared_content/rc_alq_held": {
+    contentType: "recipe",
+    copySenderId: FRIEND,
+    originalRecipeId: "copied",
+    sharedToUserIds: [],
+    blockHeldUserIds: [ME],
+    sharedAt: OLD,
+  },
   "shared_content/from-me": {
     contentType: "recipe",
     sharedByUserId: ME,
@@ -777,7 +801,7 @@ test("activity and cook snaps: the lookups follow the names, not the rows or the
 
 // ---------------------------------------------------------------------------
 // Shared content (firebase_group_shared_content_repository.dart,
-// shared_recipe_owner_lookup.dart)
+// shared_recipe_owner_lookup.dart, received_copy_lookup.dart)
 // ---------------------------------------------------------------------------
 
 ownRows(
@@ -788,7 +812,17 @@ ownRows(
     orderBy("sharedAt", "desc"),
     limit(100),
   ]),
-  ["recipe-new", "recipe-old"]
+  ["recipe-new", "recipe-old", "rc_alq_mine"]
+);
+ownRows(
+  "shared content: the copies of one recipe the reader was sent",
+  on("shared_content", (uid) => [
+    where("copySenderId", "==", FRIEND),
+    where("originalRecipeId", "==", "copied"),
+    where("sharedToUserIds", "array-contains", uid),
+    limit(50),
+  ]),
+  ["rc_alq_mine"]
 );
 ownRows(
   "shared content: the owner's shares of one recipe",

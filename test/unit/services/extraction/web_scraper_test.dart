@@ -22,6 +22,7 @@ import 'package:mocktail/mocktail.dart';
 // Production imports
 import 'package:butlery/core/constants/http_constants.dart';
 import 'package:butlery/services/extraction/platform_detector.dart' as pd;
+import 'package:butlery/services/import/import_cancel.dart';
 import 'package:butlery/services/social_media_extractor.dart'; // For SourcePlatform and ExtractionResult
 
 // Test infrastructure
@@ -884,19 +885,58 @@ void _loadingAPage() {
       });
     });
 
-    test('fetchRawHtml takes the first read of the page', () {
+    /// Starts a page fetch; [answer] holds what came back, once it has.
+    void fetch(
+      FakeAsync async,
+      List<WebPage?> answer, {
+      pd.SourcePlatform platformKind = pd.SourcePlatform.recipesite,
+    }) {
+      WebScraper().fetchPage(url, platformKind).then(answer.add);
+      async.flushMicrotasks();
+    }
+
+    test('fetchPage gives html and text from one load', () {
       fakeAsync((async) {
         platform.pages = ['shell'];
-        final answer = <String?>[];
-        WebScraper()
-            .fetchRawHtml(url, pd.SourcePlatform.recipesite)
-            .then(answer.add);
-        async.flushMicrotasks();
+        platform.scriptResult = 'the recipe';
+        final answer = <WebPage?>[];
+        fetch(async, answer);
 
         platform.created.single.finishLoading();
         async.elapse(const Duration(seconds: 2));
 
-        expect(answer, ['shell']);
+        expect(answer, [(html: 'shell', text: 'the recipe')]);
+        expect(platform.created, hasLength(1));
+      });
+    });
+
+    test('fetchPage keeps the html when reading the text throws', () {
+      fakeAsync((async) {
+        platform.pages = ['shell'];
+        platform.scriptThrows = true;
+        final answer = <WebPage?>[];
+        // The generic extractor lets a failing script reach the caller.
+        fetch(async, answer, platformKind: pd.SourcePlatform.unknown);
+
+        platform.created.single.finishLoading();
+        async.elapse(const Duration(seconds: 2));
+
+        expect(answer, [(html: 'shell', text: null)]);
+      });
+    });
+
+    test('a cancel during a load ends it and disposes the webview', () {
+      fakeAsync((async) {
+        final cancel = ImportCancel();
+        final answer = <WebPage?>[];
+        cancel.run(() async => fetch(async, answer));
+        async.flushMicrotasks();
+
+        cancel.cancel();
+        async.elapse(const Duration(seconds: 1));
+
+        expect(answer, [null]);
+        expect(platform.created.single.isDisposed, isTrue);
       });
     });
   });

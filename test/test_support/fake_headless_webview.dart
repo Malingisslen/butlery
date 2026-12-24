@@ -20,6 +20,12 @@ class FakeWebViewPlatform extends InAppWebViewPlatform {
 
   int reads = 0;
 
+  /// What a script run in the page answers, such as its readable text.
+  Object? scriptResult;
+
+  /// Running a script in the page throws.
+  bool scriptThrows = false;
+
   @override
   PlatformHeadlessInAppWebView createPlatformHeadlessInAppWebView(
     PlatformHeadlessInAppWebViewCreationParams params,
@@ -66,8 +72,10 @@ class FakeHeadlessWebView extends PlatformHeadlessInAppWebView {
   @override
   Future<void> run() async {}
 
+  bool isDisposed = false;
+
   @override
-  Future<void> dispose() async {}
+  Future<void> dispose() async => isDisposed = true;
 
   @override
   PlatformInAppWebViewController? get webViewController => null;
@@ -77,6 +85,15 @@ class _FakeController extends Fake implements PlatformInAppWebViewController {
   _FakeController(this._platform);
 
   final FakeWebViewPlatform _platform;
+
+  @override
+  Future<dynamic> evaluateJavascript({
+    required String source,
+    ContentWorld? contentWorld,
+  }) async {
+    if (_platform.scriptThrows) throw StateError('script failed');
+    return _platform.scriptResult;
+  }
 
   @override
   Future<String?> getHtml() async {

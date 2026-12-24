@@ -149,3 +149,5 @@
   both orders.** Folding the merged recipe can look right while a flag from the earlier answer
   is overwritten by the later one (replace then merge lost "delete the stored text", BUT-2552).
   Assert the side-effect call, not only the written fields.
+
+- **A "cancel aborts the request" test needs a `BaseClient` that answers only when `(request as http.Abortable).abortTrigger` completes**, asserted not aborted BEFORE the cancel and aborted after; send it through `PinnedHttpClient(inner:)` so the production wrapper is in the path (BUT-2484).

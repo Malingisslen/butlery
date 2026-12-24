@@ -40390,3 +40390,13 @@ The retry test on recipe_suggestion_sheet.dart reddened: `setState(() => _loaded
 
 ### 2026-12-24 — BUT-2671 week-edit: sentence break lost before refusesMore (trigger: allergen no bound to one dish)
 "byt räkorna mot kyckling. Utan nötter." read as AvoidRequest a={kräftdjur}, instead.free={nötter}: the nut no never reaches the week. Also "!", newline, ". nötfritt". Comma, ";", ":", "(", " - " give OneAtATime. Cause: `normalize()` strips `.!?` and collapses whitespace before `WeekEditDish.refusesMore` applies `_break`. Found by probe through `WeekEditReader.read`; facit held comma cases only.
+### 2026-12-24 — import cancel (BUT-2484) [trigger: cancel, abort, zone value, headless browser]
+`test/unit/services/import/url_import_cancel_test.dart`: `_SilentClient` awaits the request's `abortTrigger`; six single-line removals in lib (strategy check, LlmService check, abortTrigger, manager check, `cancelImport`, onboarding `isNew`) each reddened a test.
+
+### 2026-12-24 — BUT-2484 part 0, URL import baseline (trigger: corpus measurement)
+Harness `test/corpus/url_import_baseline_test.dart`, 48 Swedish saved pages: 25 fully right on rows,
+9 right on every structured ingredient. Found: ASCII fractions and ranges give `amount == null` in
+`RecipeIngredient.fromParsed`; JSON-LD that is worse than the visible page is preferred (glued words,
+truncated steps, HTML tags in steps); one page's title is NFD. Wiring: `RecipeParserService(cache: Fake
+LocalRecipeCache, siteConfigRepository: SiteConfigRepository(firestore: FakeFirebaseFirestore()))`,
+`TestWidgetsFlutterBinding` so the CRF asset loads; assert `strategy.hasCrf` or the run measures regex.

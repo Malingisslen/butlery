@@ -16,6 +16,9 @@
 ///    runs. Sharing in place (not creating a new collaborative copy) is what
 ///    makes the recipe readable to the requester — the read path keys off the
 ///    original doc.
+/// 4. While recipes are shared as copies (BUT-2660), accepting sends the
+///    requester a copy and never opens the original. The request is accepted
+///    only when the server says the copy reached them.
 library;
 
 import 'dart:ui' show Locale;
@@ -30,15 +33,21 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/models/social_request.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/repositories/interfaces/invited_recipe_repository.dart';
 import 'package:butlery/services/social/modules/recipe_share_request_module.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/permission_service.dart';
+import 'package:butlery/services/unified/modules/social_recipe/recipe_copy_sender.dart';
 import 'package:butlery/services/unified/modules/social_recipe/social_recipe_coordinator.dart';
 import 'package:butlery/services/unified/modules/social_recipe/social_recipe_sharing_service.dart'
     show RecipeShareResult;
 import 'package:butlery/services/notifications/notification_service.dart';
 import 'package:butlery/services/notifications/notification_types.dart';
 import 'package:butlery/repositories/firebase/firebase_social_request_repository.dart';
+
+import '../../infrastructure/factories/recipe_factory.dart';
+import '../../test_support/invited_recipes.dart';
 
 // -------------------- Fakes --------------------------------------------------
 
@@ -74,6 +83,7 @@ class _FakeSocialRequestRepository extends Fake
     implements FirebaseSocialRequestRepository {
   final List<SocialRequest> created = [];
   final List<(String, Map<String, dynamic>)> statusUpdates = [];
+  Object? statusRefusal;
 
   // When true, `recipeShareRequestExists` reports a pending duplicate.
   bool existingPending = false;
@@ -95,6 +105,7 @@ class _FakeSocialRequestRepository extends Fake
     String requestId,
     Map<String, dynamic> data,
   ) async {
+    if (statusRefusal case final refusal?) throw refusal;
     statusUpdates.add((requestId, data));
   }
 }
@@ -104,6 +115,26 @@ class _FakeSocialRequestRepository extends Fake
 /// adds the requester to the ORIGINAL recipe's memberPermissions.
 class _MockSocialRecipeCoordinator extends Mock
     implements SocialRecipeCoordinator {}
+
+/// The server's side of sending copies.
+class _CopyServer extends Fake implements InvitedRecipeRepository {
+  final List<(String, List<String>, List<RecipeInviteGroup>, String?)> calls =
+      [];
+  RecipeCopiesResult answer = const RecipeCopiesResult(people: 1);
+  Object? refusal;
+
+  @override
+  Future<RecipeCopiesResult> shareCopies({
+    required String recipeId,
+    List<String> userIds = const [],
+    List<RecipeInviteGroup> groups = const [],
+    String? message,
+  }) async {
+    calls.add((recipeId, userIds, groups, message));
+    if (refusal case final refusal?) throw refusal;
+    return answer;
+  }
+}
 
 /// Spy notification service: counts `sendImmediateNotification` invocations and
 /// records the strategy + additionalData so we can assert deterministic content.
@@ -518,6 +549,103 @@ void main() {
         isEmpty,
         reason: 'status must not be flipped for a non-owner',
       );
+    });
+  });
+
+  group('acceptRecipeShareRequest while recipes are shared as copies', () {
+    late _CopyServer server;
+    late Recipe recipe;
+    late SocialRequest request;
+
+    setUp(() {
+      server = _CopyServer();
+      recipe = RecipeFactory.build(id: 'recipe-1', createdBy: 'me-uid');
+      request = SocialRequest.recipeShareRequest(
+        fromUserId: 'requester-uid',
+        toUserId: 'me-uid',
+        recipeId: 'recipe-1',
+        recipeTitle: 'Pannkakor',
+        fromUserName: 'Alex',
+      );
+      final copies = RecipeCopySender(
+        gate: invitationsGate(() => true),
+        repository: () => server,
+        getRecipe: (_) async => recipe,
+        findFriendGroup: (_) => null,
+        currentUserId: () => 'me-uid',
+      );
+      when(() => coordinator.copies).thenReturn(copies);
+    });
+
+    // Every case: the original is never opened to the requester.
+    tearDown(() {
+      verifyNever(() => coordinator.shareRecipeWithUsers(any(), any(), any()));
+    });
+
+    test('sends the requester a copy and accepts the request', () async {
+      expect(await module.acceptRecipeShareRequest(request), isTrue);
+
+      final (recipeId, userIds, groups, message) = server.calls.single;
+      expect(recipeId, 'recipe-1');
+      expect(userIds, ['requester-uid']);
+      expect(groups, isEmpty);
+      expect(message, isNull);
+      expect(requestRepo.statusUpdates.single.$1, request.id);
+      expect(
+        requestRepo.statusUpdates.single.$2['status'],
+        SocialRequestStatus.accepted.name,
+      );
+      // The server tells the requester; a second notice from here would be
+      // about the same copy.
+      expect(notifier.sendCount, 0);
+    });
+
+    test('a copy that reached nobody leaves the request unanswered', () async {
+      server.answer = const RecipeCopiesResult();
+
+      expect(await module.acceptRecipeShareRequest(request), isFalse);
+
+      expect(server.calls, hasLength(1));
+      expect(requestRepo.statusUpdates, isEmpty);
+    });
+
+    test('a server that refuses leaves the request unanswered', () async {
+      server.refusal = Exception('recipe-invitations-off');
+
+      expect(await module.acceptRecipeShareRequest(request), isFalse);
+
+      expect(server.calls, hasLength(1));
+      expect(requestRepo.statusUpdates, isEmpty);
+    });
+
+    test("someone else's recipe is not sent", () async {
+      recipe = RecipeFactory.build(id: 'recipe-1', createdBy: 'other-uid');
+
+      expect(await module.acceptRecipeShareRequest(request), isFalse);
+
+      expect(server.calls, isEmpty);
+      expect(requestRepo.statusUpdates, isEmpty);
+    });
+
+    test('a sent copy whose request could not be marked can be tried '
+        'again', () async {
+      requestRepo.statusRefusal = Exception('offline');
+      expect(await module.acceptRecipeShareRequest(request), isFalse);
+
+      requestRepo.statusRefusal = null;
+      expect(await module.acceptRecipeShareRequest(request), isTrue);
+
+      expect(server.calls, hasLength(2));
+      expect(requestRepo.statusUpdates, hasLength(1));
+    });
+
+    test('only the owner can send it', () async {
+      permission.setUserId('intruder-uid');
+
+      expect(await module.acceptRecipeShareRequest(request), isFalse);
+
+      expect(server.calls, isEmpty);
+      expect(requestRepo.statusUpdates, isEmpty);
     });
   });
 }

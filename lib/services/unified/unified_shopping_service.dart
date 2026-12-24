@@ -283,6 +283,7 @@ class UnifiedShoppingService
 
     _categoryPreferences = ShoppingCategoryPreferencesModule(
       repository: _categoryPreferencesRepository,
+      onLateRefusal: notifyListeners,
     );
 
     _firebaseSync = ShoppingFirebaseSync();

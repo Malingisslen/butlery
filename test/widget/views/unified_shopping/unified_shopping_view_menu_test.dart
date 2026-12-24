@@ -12,6 +12,7 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/category_preferences.dart';
+import 'package:butlery/models/category_preferences_change.dart';
 import 'package:butlery/models/shopping_store.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
@@ -100,7 +101,7 @@ void main() {
   late StateEnvironment environment;
   late MockUnifiedShoppingService service;
 
-  setUpAll(() => registerFallbackValue(CategoryPreferences()));
+  setUpAll(() => registerFallbackValue(const CategoryPreferencesChange()));
 
   setUp(() async {
     environment = await StateEnvironment.setUp(online: true);

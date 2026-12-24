@@ -4,6 +4,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:butlery/viewmodels/collaborative_shopping/shopping_item_operations_manager.dart'
+    show ClaimOutcome;
 import 'package:mocktail/mocktail.dart';
 import 'package:get_it/get_it.dart';
 import 'package:butlery/viewmodels/unified_shopping_viewmodel.dart';
@@ -28,6 +30,7 @@ import 'package:butlery/services/analytics/trackers/shopping_events_tracker.dart
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/category_preferences.dart';
+import 'package:butlery/models/category_preferences_change.dart';
 import 'package:butlery/models/list_category_order.dart';
 import 'package:butlery/repositories/interfaces/category_preferences_repository.dart';
 import 'package:butlery/services/unified/modules/shopping_category_preferences_module.dart';
@@ -121,7 +124,7 @@ void main() {
     registerFallbackValue(ShoppingListFactory.buildItem());
     registerFallbackValue(<UnifiedShoppingItem>[]);
     registerFallbackValue(ConsentPurpose.analytics);
-    registerFallbackValue(CategoryPreferences());
+    registerFallbackValue(const CategoryPreferencesChange());
     registerFallbackValue(
       ListCategoryOrder(listId: 'l', categoryOrder: const []),
     );
@@ -1908,6 +1911,103 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       expect(viewModel.updatedByNotice, isNull);
+    });
+  });
+
+  group('Tar jag from the Inköp tab', () {
+    // The shared list is deliberately not the active one.
+    void share(UnifiedShoppingItem row) {
+      final list = ShoppingListFactory.build(
+        id: 'shared-1',
+        type: ListType.collaborative,
+        items: [row],
+      );
+      mockShoppingService.setShoppingState(
+        lists: [testList, list],
+        personalLists: [testList],
+        collaborativeLists: [list],
+        activeListId: testListId,
+        currentUserId: testUserId,
+      );
+      when(
+        () => mockShoppingService.updateCollaborativeItem(any(), any()),
+      ).thenAnswer((_) async => true);
+    }
+
+    UnifiedShoppingItem written() =>
+        verify(
+              () => mockShoppingService.updateCollaborativeItem(
+                'shared-1',
+                captureAny(),
+              ),
+            ).captured.single
+            as UnifiedShoppingItem;
+
+    void expectNoWrite() => verifyNever(
+      () => mockShoppingService.updateCollaborativeItem(any(), any()),
+    );
+
+    test('claims a free row on the list it is on', () async {
+      share(testItem);
+
+      final result = await viewModel.claimItem('item-1', listId: 'shared-1');
+
+      expect(result.outcome, ClaimOutcome.claimed);
+      expect(written().assignedToUserId, testUserId);
+    });
+
+    test('a claim the server did not take is an error', () async {
+      share(testItem);
+      when(
+        () => mockShoppingService.updateCollaborativeItem(any(), any()),
+      ).thenAnswer((_) async => false);
+
+      final result = await viewModel.claimItem('item-1', listId: 'shared-1');
+
+      expect(result.outcome, ClaimOutcome.error);
+    });
+
+    test('someone who may not edit writes nothing', () async {
+      share(testItem);
+      mockPermissionService.setPermissionState(
+        currentUserId: testUserId,
+        userDisplayName: 'Test User',
+        isAuthenticated: true,
+        defaultHasPermission: false,
+      );
+
+      final result = await viewModel.claimItem('item-1', listId: 'shared-1');
+
+      expect(result.outcome, ClaimOutcome.denied);
+      expectNoWrite();
+    });
+
+    test('leaves a row someone else holds alone', () async {
+      share(testItem.assign(userId: 'other-user', displayName: 'Alex'));
+
+      final result = await viewModel.claimItem('item-1', listId: 'shared-1');
+
+      expect(result.outcome, ClaimOutcome.conflict);
+      expect(result.conflictingDisplayName, 'Alex');
+      expectNoWrite();
+    });
+
+    test('gives the own row back', () async {
+      share(testItem.assign(userId: testUserId, displayName: 'Test User'));
+
+      final result = await viewModel.unclaimItem('item-1', listId: 'shared-1');
+
+      expect(result.outcome, ClaimOutcome.unclaimed);
+      expect(written().assignedToUserId, isNull);
+    });
+
+    test('does not give back someone else\'s row', () async {
+      share(testItem.assign(userId: 'other-user', displayName: 'Alex'));
+
+      final result = await viewModel.unclaimItem('item-1', listId: 'shared-1');
+
+      expect(result.outcome, ClaimOutcome.denied);
+      expectNoWrite();
     });
   });
 }

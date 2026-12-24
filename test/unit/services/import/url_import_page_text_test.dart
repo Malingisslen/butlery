@@ -23,7 +23,9 @@ import 'package:butlery/services/import/url_import_strategy.dart';
 import 'package:butlery/services/llm/llm_service.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
 import 'package:butlery/services/parsing/recipe_parser_service.dart';
-import 'package:butlery/services/social_media_extractor.dart';
+import 'package:butlery/services/extraction/platform_detector.dart'
+    show SourcePlatform;
+import 'package:butlery/services/extraction/web_scraper.dart';
 
 import '../parsing/_fake_local_recipe_cache.dart';
 
@@ -143,14 +145,8 @@ void main() {
     );
     await parser.init();
     final scraper = _MockScraper();
-    when(
-      () => scraper.fetchRawHtml(any(), any()),
-    ).thenAnswer((_) async => null);
-    when(() => scraper.performExtraction(any(), any())).thenAnswer(
-      (_) async => ExtractionResult(
-        success: scraped != null,
-        extractedText: scraped,
-      ),
+    when(() => scraper.fetchPage(any(), any())).thenAnswer(
+      (_) async => scraped == null ? null : (html: _page(lines), text: scraped),
     );
     when(scraper.dispose).thenReturn(null);
     return UrlImportStrategy(
