@@ -28,6 +28,7 @@ class _MockTrashRepository extends Mock implements TrashRepository {}
 const _origin = {
   'invitedFromId': 'malins-recipe',
   'copiedFromUserId': 'malin-uid',
+  'copiedFromRecipeId': 'malins-public-recipe',
 };
 
 void main() {

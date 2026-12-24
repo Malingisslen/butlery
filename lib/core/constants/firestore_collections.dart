@@ -173,6 +173,10 @@ abstract final class FirestoreCollections {
   // owner chose to show. Written only by the `syncPublicRecipe` function.
   static const String userPublicRecipes = 'public_recipes';
 
+  // BUT-2525: users/{uid}/public_recipe_stats/saves, how many people have saved
+  // each recipe on the profile. Written by the server only.
+  static const String userPublicRecipeStats = 'public_recipe_stats';
+
   // BUT-2651: users/{uid}/member_recipes, what the people a recipe is shared
   // with read of it. Server-written; `Collections.memberRecipes` in functions.
   static const String userMemberRecipes = 'member_recipes';

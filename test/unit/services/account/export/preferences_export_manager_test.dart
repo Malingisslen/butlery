@@ -148,6 +148,7 @@ class _FakeAccountSubsRepository extends Fake
     this.mealBoxes = const [],
     this.recipeSourceTexts = const [],
     this.publicRecipes = const [],
+    this.publicRecipeStats = const [],
     this.settings = const [],
     this.failing = const <String>{},
   });
@@ -159,6 +160,7 @@ class _FakeAccountSubsRepository extends Fake
   final List<Map<String, dynamic>> mealBoxes;
   final List<Map<String, dynamic>> recipeSourceTexts;
   final List<Map<String, dynamic>> publicRecipes;
+  final List<Map<String, dynamic>> publicRecipeStats;
   final List<Map<String, dynamic>> settings;
 
   /// Leg keys (`ingredients`, `onboarding`, `acquisition`) whose read throws.
@@ -231,6 +233,12 @@ class _FakeAccountSubsRepository extends Fake
     String userId, {
     int maxDocuments = 200,
   }) async => _page('public_recipes', publicRecipes, maxDocuments);
+
+  @override
+  Future<List<Map<String, dynamic>>> exportPublicRecipeStats(
+    String userId, {
+    int maxDocuments = 10,
+  }) async => _page('public_recipe_stats', publicRecipeStats, maxDocuments);
 
   // Honours the cap, like the real collection query does. That is what lets a
   // fixture push `preferences` outside the page — the BUT-2003 case.
@@ -1243,6 +1251,24 @@ void main() {
       expect(result.containsKey('error_code'), isFalse);
     });
 
+    // BUT-2525: the cascade erases the document, so the bundle carries it.
+    test('how many have saved each recipe is exported as stored', () async {
+      final saves = {
+        'id': 'saves',
+        'data': <String, dynamic>{'recipe-1': 3},
+      };
+      final manager = PreferencesExportManager(
+        dataExportRepository: _FakeAccountSubsRepository(
+          publicRecipeStats: [saves],
+        ),
+      );
+
+      final result = await manager.exportAccountSubcollections('user-uid');
+
+      expect(result['public_recipe_stats'], [saves]);
+      expect(result.containsKey('error_code'), isFalse);
+    });
+
     test(
       'a failed trash read is a partial failure, not a lost section',
       () async {
@@ -1471,6 +1497,11 @@ void main() {
         expect(
           repo.capturedMax['public_recipes'],
           ExportPaginationHelper.getLimitForType('user_public_recipes') + 1,
+        );
+        expect(
+          repo.capturedMax['public_recipe_stats'],
+          ExportPaginationHelper.getLimitForType('user_public_recipe_stats') +
+              1,
         );
       });
     });

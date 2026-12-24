@@ -1,6 +1,6 @@
-/// BUT-2660: a kept copy's `invitedFromId` and `copiedFromUserId` are written
-/// by a create and a restore only, and no ordinary save touches them, so a
-/// phone that has not heard of an erasure does not put the uid back.
+/// BUT-2660: a kept copy's origin is written by a create and a restore, and no
+/// ordinary save touches it, so a phone that has not heard of an erasure does
+/// not put the uid back.
 library;
 
 import 'package:clock/clock.dart';
@@ -20,6 +20,7 @@ const _me = 'me';
 const _origin = {
   'invitedFromId': 'malins-recipe',
   'copiedFromUserId': 'malin-uid',
+  'copiedFromRecipeId': 'malins-public-recipe',
 };
 
 void main() {
@@ -88,7 +89,10 @@ void main() {
       () => recipes.createOnce(queued),
     );
     await send();
-    await doc('recipes').update({'copiedFromUserId': FieldValue.delete()});
+    await doc('recipes').update({
+      'copiedFromUserId': FieldValue.delete(),
+      'copiedFromRecipeId': FieldValue.delete(),
+    });
 
     expect(await send(), 0);
     expect(await origin(), {'invitedFromId': 'malins-recipe'});
@@ -152,7 +156,10 @@ void main() {
       final onScreen = (await trash.listTrash()).single;
       await doc(
         'trash',
-      ).update({'payload.copiedFromUserId': FieldValue.delete()});
+      ).update({
+        'payload.copiedFromUserId': FieldValue.delete(),
+        'payload.copiedFromRecipeId': FieldValue.delete(),
+      });
 
       final restored = await trash.restoreRecipe(onScreen);
 
