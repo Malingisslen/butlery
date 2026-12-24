@@ -146,21 +146,41 @@ export async function deactivateStaleTokens(
 }
 
 /**
+ * Every push names its recipient, so an app where someone else has signed in
+ * since can leave it alone (BUT-2668). Applied where the message is handed to
+ * FCM, and last, so a value from the caller never stands.
+ */
+export function withRecipient(
+  userId: string,
+  data: Record<string, string> | undefined
+): Record<string, string> {
+  return { ...data, recipientUid: userId };
+}
+
+/**
  * Sends a push notification to all active devices for a user.
  * Handles token lookup, message construction, delivery, and stale token cleanup.
  */
 export async function sendPushToUser(
   userId: string,
   notification: { title: string; body: string },
-  data?: Record<string, string>
+  data?: Record<string, string>,
+  // Test seams.
+  {
+    getTokens = getActiveTokensForUser,
+    send = (message) => getMessaging().sendEachForMulticast(message),
+  }: {
+    getTokens?: typeof getActiveTokensForUser;
+    send?: (message: MulticastMessage) => Promise<BatchResponse>;
+  } = {}
 ): Promise<{ successCount: number; failureCount: number }> {
-  const { tokens, tokenDocIds } = await getActiveTokensForUser(userId);
+  const { tokens, tokenDocIds } = await getTokens(userId);
   if (tokens.length === 0) return { successCount: 0, failureCount: 0 };
 
   const message: MulticastMessage = {
     tokens,
     notification,
-    data: data || {},
+    data: withRecipient(userId, data),
     android: {
       priority: "high",
       notification: {
@@ -174,7 +194,7 @@ export async function sendPushToUser(
     },
   };
 
-  const response = await getMessaging().sendEachForMulticast(message);
+  const response = await send(message);
   const invalidTokens = findInvalidTokens(response, tokens);
   await deactivateStaleTokens(invalidTokens, tokenDocIds, userId);
   return { successCount: response.successCount, failureCount: response.failureCount };

@@ -138,6 +138,7 @@ void main() {
     // result. Defaults to resolving any id to a stub Recipe.
     late Future<Recipe?> Function(String id) fetchRecipe;
     late List<String> askedShareRequests;
+    late String? signedIn;
     late Future<SocialRequest?> Function(String recipeId) fetchShareRequest;
 
     /// Drains the microtask queue enough for the fire-and-forget async
@@ -165,6 +166,7 @@ void main() {
         return RecipeFactory.build(id: id);
       };
       askedShareRequests = <String>[];
+      signedIn = 'user-a';
       fetchShareRequest = (id) async {
         askedShareRequests.add(id);
         return null;
@@ -179,6 +181,7 @@ void main() {
       router = NotificationDeepLinkRouter(
         navigatorResolver: () => nav,
         analyticsResolver: () => analytics,
+        currentUserId: () => signedIn,
         fetchRecipe: (id) => fetchRecipe(id),
         fetchShareRequest: (id) => fetchShareRequest(id),
       );
@@ -553,6 +556,41 @@ void main() {
       expect(opened.parameters?['route'], 'local:planning');
     });
 
+    test('a reminder scheduled for the signed-in account opens as usual, and '
+        'the account id stays out of the analytics', () async {
+      router.handle('local:planning:2026-12-21|user-a', <String, String?>{});
+      router.handle('local:thaw:2026-12-21|user-a', <String, String?>{});
+      router.handle('local:unknown|user-a', <String, String?>{});
+      await drain();
+
+      expect(nav.calls.map((c) => c.route), [
+        Routes.weeklyMenu,
+        Routes.home,
+        Routes.home,
+      ]);
+      expect(
+        (nav.calls.first.arguments as WeeklyMenuLaunch).weekStart,
+        DateTime(2026, 12, 21),
+      );
+      expect(
+        analyticsRepo.events.map((e) => '${e.parameters}').join(),
+        isNot(contains('user-a')),
+      );
+    });
+
+    test('a reminder for another account, or with nobody signed in, opens '
+        'nothing', () async {
+      for (final now in ['user-b', null]) {
+        signedIn = now;
+        router.handle('local:planning:2026-12-21|user-a', <String, String?>{});
+        router.handle('local:thaw:2026-12-21|user-a', <String, String?>{});
+      }
+      await drain();
+
+      expect(nav.calls, isEmpty);
+      expect(analyticsRepo.events, isEmpty);
+    });
+
     test('a local payload this build does not know goes home', () async {
       for (final payload in [
         'local:something:else',
@@ -585,6 +623,7 @@ void main() {
       final routerNoNav = NotificationDeepLinkRouter(
         navigatorResolver: () => null,
         analyticsResolver: () => analytics,
+        currentUserId: () => signedIn,
         fetchRecipe: (id) => fetchRecipe(id),
         fetchShareRequest: (id) => fetchShareRequest(id),
       );
@@ -611,6 +650,7 @@ void main() {
       final routerNoAnalytics = NotificationDeepLinkRouter(
         navigatorResolver: () => nav,
         analyticsResolver: () => null,
+        currentUserId: () => signedIn,
         fetchRecipe: (id) => fetchRecipe(id),
         fetchShareRequest: (id) => fetchShareRequest(id),
       );
@@ -641,6 +681,7 @@ void main() {
       final routerWithSeam = NotificationDeepLinkRouter(
         navigatorResolver: () => nav,
         analyticsResolver: () => analytics,
+        currentUserId: () => signedIn,
         recordOpened: seam,
         fetchRecipe: (id) => fetchRecipe(id),
         fetchShareRequest: (id) => fetchShareRequest(id),
@@ -676,6 +717,7 @@ void main() {
         final routerWithSeam = NotificationDeepLinkRouter(
           navigatorResolver: () => nav,
           analyticsResolver: () => analytics,
+          currentUserId: () => signedIn,
           recordOpened: seam,
           fetchRecipe: (id) => fetchRecipe(id),
           fetchShareRequest: (id) => fetchShareRequest(id),
@@ -714,6 +756,7 @@ void main() {
       final routerWithSeam = NotificationDeepLinkRouter(
         navigatorResolver: () => nav,
         analyticsResolver: () => analytics,
+        currentUserId: () => signedIn,
         recordOpened: failingSeam,
         fetchRecipe: (id) => fetchRecipe(id),
         fetchShareRequest: (id) => fetchShareRequest(id),

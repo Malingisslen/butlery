@@ -9,15 +9,21 @@
  * a failed deactivation leaves the push as it was. The deactivation logs name
  * the user by a uid prefix and an error by its name and code, not its text.
  *
+ * BUT-2668: every push names the account it was sent to.
+ *
  * Run with: npx ts-node src/__tests__/fcm-tokens.test.ts
  */
 
+import * as fs from "fs";
+import * as path from "path";
 import { FieldValue } from "firebase-admin/firestore";
 import type { Firestore } from "firebase-admin/firestore";
+import type { MulticastMessage } from "firebase-admin/messaging";
 import { logger } from "firebase-functions/logger";
 import {
   deactivateStaleTokens,
   getActiveTokensForUser,
+  sendPushToUser,
 } from "../shared/fcm-tokens";
 
 interface StoredRow {
@@ -134,6 +140,14 @@ function isServerTimestamp(value: unknown): boolean {
     value instanceof FieldValue &&
     value.isEqual(FieldValue.serverTimestamp())
   );
+}
+
+function sourceFiles(dir: string): string[] {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) return e.name === "__tests__" ? [] : sourceFiles(full);
+    return e.name.endsWith(".ts") ? [full] : [];
+  });
 }
 
 let total = 0;
@@ -373,6 +387,63 @@ async function runTests(): Promise<void> {
       log.commits === 0 && log.updates.length === 0,
       log
     );
+  }
+
+  {
+    const sent: MulticastMessage[] = [];
+    await sendPushToUser(
+      "u1",
+      { title: "Hej", body: "Test" },
+      { route: "/recipe", recipientUid: "someone-else" },
+      {
+        getTokens: async () => ({
+          tokens: ["tok-android"],
+          tokenDocIds: new Map([["tok-android", "u1_android"]]),
+        }),
+        send: async (message) => {
+          sent.push(message);
+          return {
+            responses: [{ success: true }],
+            successCount: 1,
+            failureCount: 0,
+          };
+        },
+      }
+    );
+    failed += check(
+      "a push names its recipient, whatever the caller put there, and keeps the rest",
+      sent.length === 1 &&
+        JSON.stringify(sent[0].data) ===
+          JSON.stringify({ route: "/recipe", recipientUid: "u1" }),
+      sent
+    );
+  }
+
+  {
+    const root = path.resolve(__dirname, "..");
+    const senders = sourceFiles(root)
+      .map((file) => ({
+        file: path.relative(root, file).split(path.sep).join("/"),
+        text: fs.readFileSync(file, "utf8"),
+      }))
+      .filter(({ text }) => /firebase-admin\/messaging|\.messaging\(/.test(text));
+    // A new sender belongs in sendPushToUser. If it cannot, give it a
+    // withRecipient of its own before adding it here.
+    failed += check(
+      "only the two known files can hand a message to FCM",
+      JSON.stringify(senders.map((s) => s.file).sort()) ===
+        JSON.stringify(["notifications/send-notification.ts", "shared/fcm-tokens.ts"]),
+      senders.map((s) => s.file)
+    );
+    for (const { file, text } of senders) {
+      const messages = text.match(/: MulticastMessage = \{/g)?.length ?? 0;
+      const named = text.match(/^ {4}data: withRecipient\(/gm)?.length ?? 0;
+      failed += check(
+        `${file}: every message built names its recipient`,
+        messages === 1 && named === messages,
+        { messages, named }
+      );
+    }
   }
 
   console.log(

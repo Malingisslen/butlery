@@ -179,16 +179,16 @@ class LocalReminderBootstrap {
     if (userId == null) {
       _coldStartPayload = null;
       NotificationService.dropHeldTap();
-      if (before != null) {
-        // The queue is emptied, so the day's stamp must not hold the same
-        // account's next sign-in back from filling it again.
-        _enqueue(() async {
-          await reminders.cancelAll();
-          await const ReminderSettingsStore().clearThawSynced(before);
-        });
-      }
-      return;
     }
+    if (before != null) {
+      // The queue is emptied, so the day's stamp must not hold the same
+      // account's next sign-in back from filling it again.
+      _enqueue(() async {
+        await reminders.cancelAll();
+        await const ReminderSettingsStore().clearThawSynced(before);
+      });
+    }
+    if (userId == null) return;
     _deliverColdStart();
     _deliverHeldPushTap();
     _enqueue(
