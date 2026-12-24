@@ -53,19 +53,25 @@ abstract final class RivalName {
       // "rice wine" says nothing when the match is "rice wine vinegar".
       if (own.any((o) => o.contains(phrase))) continue;
       for (final other in owners[phrase] ?? const <IngredientData>[]) {
-        if (_holdsMore(other.properties, hit.properties)) return true;
+        if (holdsMore(other.properties, hit.properties)) return true;
       }
     }
     return false;
   }
 
-  static bool _holdsMore(Set<String> other, Set<String> hit) => other
+  /// Whether a food of [other] can hold an allergen or animal that [hit] says
+  /// nothing of. [sulfites] counts them too.
+  static bool holdsMore(
+    Set<String> other,
+    Set<String> hit, {
+    bool sulfites = false,
+  }) => other
       .difference(hit)
       .any(
         (p) =>
             p == 'animal-product' ||
             kAllergenRelevantProperties.contains(p) &&
-                p != _leftToPackage &&
+                (sulfites || p != _leftToPackage) &&
                 !(_meatKinds.contains(p) && hit.contains('meat')),
       );
 }

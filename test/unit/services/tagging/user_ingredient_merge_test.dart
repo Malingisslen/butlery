@@ -37,6 +37,7 @@ void main() {
     when(
       () => mockIngredientRepo.idsForKey(any()),
     ).thenAnswer((_) async => {});
+    when(() => mockIngredientRepo.idsNear(any())).thenAnswer((_) async => {});
     when(
       () => mockUserIngredientRepo.findByName(any(), any()),
     ).thenAnswer((_) async => null);
