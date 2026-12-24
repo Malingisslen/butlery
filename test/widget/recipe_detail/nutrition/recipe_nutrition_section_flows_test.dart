@@ -1,4 +1,4 @@
-// BUT-643: the nutrition section's follow-the-recipe, strip-cell, picker-clear,
+// BUT-643: the nutrition section's follow-the-recipe, calories, picker-clear,
 // counted-ingredients and error/retry flows. The entry points and the basic
 // sheet live in recipe_nutrition_section_test.dart.
 
@@ -21,6 +21,7 @@ import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/core/di/service_roles_registration.dart';
 import 'package:butlery/viewmodels/nutrition_viewmodel.dart';
+import 'package:butlery/views/recipe_detail/nutrition/nutrition_sheet.dart';
 import 'package:butlery/views/recipe_detail/nutrition/recipe_nutrition_section.dart';
 
 import '../../../infrastructure/helpers/widget_test_app.dart';
@@ -68,8 +69,6 @@ const _sugar = NutritionFood(
   per100g: NutrientValues(kcal: 400),
 );
 
-// Carbs 80 and fat 40 over 4 portions: 20 g and 10 g per portion, so a swap of
-// the two strip cells changes what a screen reader announces.
 const _total = NutrientValues(
   kcal: 840,
   fat: 40,
@@ -109,13 +108,12 @@ NutritionSummary _summary({
       ],
 );
 
-UserProfile _profile({required bool strip}) => UserProfile(
+UserProfile _profile() => UserProfile(
   uid: 'u1',
   displayName: 'Test',
   email: 't@example.com',
   joinedAt: DateTime(2024, 1, 1),
   lastActiveAt: DateTime(2024, 1, 1),
-  showNutritionStrip: strip,
 );
 
 void main() {
@@ -156,18 +154,17 @@ void main() {
   // is what the recipe detail does when the portion scaler moves.
   Future<void> pumpSection(
     WidgetTester tester, {
-    bool strip = false,
     int portions = 2,
     Recipe? recipe,
   }) async {
     when(
       () => userService.currentUserProfile,
-    ).thenReturn(_profile(strip: strip));
+    ).thenReturn(_profile());
     await tester.pumpWidget(
       createLocalizedTestApp(
         child: SingleChildScrollView(
           child: RecipeNutritionSection(
-            factRow: (link) => link ?? const SizedBox.shrink(),
+            factRow: (fact) => fact,
             recipe: recipe ?? _recipe(),
             portions: portions,
           ),
@@ -181,7 +178,10 @@ void main() {
     tester.view.physicalSize = const Size(800, 1800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.tap(find.text(sv.nutritionButton));
+    final fact = find.byKey(const ValueKey('nutrition-fact'));
+    await tester.tap(
+      fact.evaluate().isEmpty ? find.text(sv.nutritionButton) : fact,
+    );
     await tester.pumpAndSettle();
   }
 
@@ -210,8 +210,20 @@ void main() {
       await tester.pumpAndSettle();
 
       // 210 kcal per portion x 4.
-      expect(find.text('840 kcal'), findsOneWidget);
-      expect(find.text('420 kcal'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(NutritionSheet),
+          matching: find.text('840 kcal'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(NutritionSheet),
+          matching: find.text('420 kcal'),
+        ),
+        findsNothing,
+      );
     });
 
     testWidgets('a changed ingredient list is summarised again', (
@@ -238,22 +250,23 @@ void main() {
     });
   });
 
-  group('strip', () {
-    testWidgets('the line carries carbs and fat per portion', (tester) async {
-      await pumpSection(tester, strip: true);
+  group('the calories', () {
+    testWidgets('only the calories stand on the page', (tester) async {
+      await pumpSection(tester);
 
-      expect(find.textContaining('20 g kolhydr. · 10 g fett'), findsOneWidget);
+      expect(find.text('210 kcal'), findsOneWidget);
+      expect(find.textContaining('kolhydr'), findsNothing);
     });
 
-    testWidgets('a recipe with nothing to count hides the strip', (
+    testWidgets('a recipe with nothing to count shows none', (
       tester,
     ) async {
       when(() => nutrition.summarize(any())).thenAnswer(
         (_) async => _summary(lines: const []),
       );
-      await pumpSection(tester, strip: true);
+      await pumpSection(tester);
 
-      expect(find.byKey(const ValueKey('nutrition-strip')), findsNothing);
+      expect(find.byKey(const ValueKey('nutrition-fact')), findsNothing);
       expect(
         find.text(sv.nutritionButton),
         findsOneWidget,
@@ -336,13 +349,25 @@ void main() {
       await openSheet(tester);
 
       expect(find.text(sv.nutritionLoadFailed), findsOneWidget);
-      expect(find.text('210 kcal'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(NutritionSheet),
+          matching: find.text('210 kcal'),
+        ),
+        findsNothing,
+      );
 
       await tester.tap(find.widgetWithText(TextButton, sv.commonRetry));
       await tester.pumpAndSettle();
 
       expect(find.text(sv.nutritionLoadFailed), findsNothing);
-      expect(find.text('210 kcal'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(NutritionSheet),
+          matching: find.text('210 kcal'),
+        ),
+        findsOneWidget,
+      );
       verify(() => nutrition.summarize(any())).called(2);
     });
   });

@@ -13,7 +13,6 @@ import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/di/interfaces/di_module.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/l10n/app_localizations.dart';
-import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/personal_tag_viewmodel.dart';
@@ -21,8 +20,7 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/import/components/add_item_field.dart';
 import 'package:butlery/widgets/import/confidence_indicator.dart';
 import 'package:butlery/widgets/import/text_line_selector.dart';
-import 'package:butlery/widgets/tagging/allergen_status_badge.dart';
-import 'package:butlery/widgets/tagging/dietary_status_badge.dart';
+import 'package:butlery/widgets/tagging/tag_status_badge.dart';
 import 'package:butlery/widgets/tagging/personal_tag_selector.dart';
 import 'package:butlery/widgets/tagging/tag_result_display.dart';
 
@@ -216,127 +214,42 @@ void main() {
       });
     });
 
-    group('status badges, $mode', () {
-      Future<void> pumpBadge(WidgetTester tester, Widget badge) =>
-          _pump(tester, theme, badge);
-
-      testWidgets('allergen FREE is the success tint with no border', (
+    group('status tags, $mode', () {
+      Future<void> pumpTag(WidgetTester tester, TagStatusTone tone) => _pump(
         tester,
-      ) async {
-        await pumpBadge(
-          tester,
-          const AllergenStatusBadge(allergen: 'gluten', status: TriState.free),
-        );
-
-        final decoration = _decorationAbove(
-          tester,
-          find.byIcon(ButleryIcons.circleCheck),
-        );
-        expect(decoration.color, modeColors.surfaceTintSuccess);
-        expect(decoration.border, isNull);
-        expect(
-          _glyphColor(tester, find.byIcon(ButleryIcons.circleCheck)),
-          modeColors.onSuccessContainer,
-        );
-        expect(
-          _labelColorBeside(tester, find.byIcon(ButleryIcons.circleCheck)),
-          modeColors.onSuccessContainer,
-        );
-      });
-
-      testWidgets(
-        'allergen CONTAINS is the danger tint with onErrorContainer',
-        (
-          tester,
-        ) async {
-          await pumpBadge(
-            tester,
-            const AllergenStatusBadge(
-              allergen: 'gluten',
-              status: TriState.contains,
-            ),
-          );
-
-          final decoration = _decorationAbove(
-            tester,
-            find.byIcon(ButleryIcons.triangleAlert),
-          );
-          expect(decoration.color, modeColors.surfaceTintDanger);
-          expect(decoration.border, isNull);
-          expect(
-            _glyphColor(tester, find.byIcon(ButleryIcons.triangleAlert)),
-            cs.onErrorContainer,
-          );
-          expect(
-            _labelColorBeside(tester, find.byIcon(ButleryIcons.triangleAlert)),
-            cs.onErrorContainer,
-          );
-        },
+        theme,
+        TagStatusBadge(
+          tone: tone,
+          icon: ButleryIcons.info,
+          label: 'Gluten',
+          semanticLabel: 'Innehåller gluten',
+        ),
       );
 
-      testWidgets('compact dietary CONTAINS is neutral: raised, no border', (
+      testWidgets('danger is the danger tint with onErrorContainer', (
         tester,
       ) async {
-        await pumpBadge(
-          tester,
-          const DietaryStatusBadge(
-            diet: 'vegetarian',
-            status: TriState.contains,
-            compact: true,
-          ),
-        );
+        await pumpTag(tester, TagStatusTone.danger);
 
-        final decoration = _decorationAbove(
-          tester,
-          find.byIcon(ButleryIcons.x),
-        );
-        expect(decoration.color, cs.surfaceContainerHighest);
+        final icon = find.byIcon(ButleryIcons.info);
+        final decoration = _decorationAbove(tester, icon);
+        expect(decoration.color, modeColors.surfaceTintDanger);
         expect(decoration.border, isNull);
-        expect(
-          _glyphColor(tester, find.byIcon(ButleryIcons.x)),
-          cs.onSurfaceVariant,
-        );
+        expect(_glyphColor(tester, icon), cs.onErrorContainer);
+        expect(_labelColorBeside(tester, icon), cs.onErrorContainer);
       });
 
-      testWidgets('compact dietary FREE is the success tint', (tester) async {
-        await pumpBadge(
-          tester,
-          const DietaryStatusBadge(
-            diet: 'vegetarian',
-            status: TriState.free,
-            compact: true,
-          ),
-        );
-
-        final decoration = _decorationAbove(
-          tester,
-          find.byIcon(ButleryIcons.leaf),
-        );
-        expect(decoration.color, modeColors.surfaceTintSuccess);
-        expect(decoration.border, isNull);
-      });
-
-      testWidgets('dietary UNKNOWN is neutral: raised, onSurfaceVariant', (
+      testWidgets('neutral is raised, onSurfaceVariant, no border', (
         tester,
       ) async {
-        await pumpBadge(
-          tester,
-          const DietaryStatusBadge(
-            diet: 'vegetarian',
-            status: TriState.unknown,
-          ),
-        );
+        await pumpTag(tester, TagStatusTone.neutral);
 
-        final decoration = _decorationAbove(
-          tester,
-          find.byIcon(ButleryIcons.info),
-        );
+        final icon = find.byIcon(ButleryIcons.info);
+        final decoration = _decorationAbove(tester, icon);
         expect(decoration.color, cs.surfaceContainerHighest);
         expect(decoration.border, isNull);
-        expect(
-          _labelColorBeside(tester, find.byIcon(ButleryIcons.info)),
-          cs.onSurfaceVariant,
-        );
+        expect(_glyphColor(tester, icon), cs.onSurfaceVariant);
+        expect(_labelColorBeside(tester, icon), cs.onSurfaceVariant);
       });
     });
 

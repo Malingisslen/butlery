@@ -21,6 +21,7 @@ import 'package:butlery/widgets/common/list/butlery_list.dart'
 import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
+import 'package:butlery/widgets/common/sheets/sheet_notice.dart';
 import 'package:butlery/widgets/recipe/recipe_about_sheet.dart';
 import 'package:butlery/widgets/tagging/allergen_correction_line.dart'
     show ConfirmAllergen;
@@ -75,6 +76,8 @@ class RecipeAboutSection extends StatefulWidget {
     this.onConfirmAllergen,
     this.isTaggingDegraded = false,
     this.choices,
+    this.canAnswerFoods = false,
+    this.onManageTags,
     super.key,
   });
 
@@ -93,6 +96,12 @@ class RecipeAboutSection extends StatefulWidget {
   /// What the page reads as "Blir … om du väljer …" (BUT-2483); null shows every key by
   /// its status.
   final RecipeChoiceReading? choices;
+
+  /// See [RecipeAboutSheet.canAnswerFoods].
+  final bool canAnswerFoods;
+
+  /// See [RecipeAboutSheet.onManageTags].
+  final void Function(BuildContext context)? onManageTags;
 
   @override
   State<RecipeAboutSection> createState() => _RecipeAboutSectionState();
@@ -134,17 +143,21 @@ class _RecipeAboutSectionState extends State<RecipeAboutSection> {
     showButlerySheet<void>(
       context: context,
       maxHeightFraction: 0.9,
-      builder: (context) => ButlerySheetFrame(
-        title: context.l10n.recipeAboutTitle,
-        child: ValueListenableBuilder<RecipeAboutSection>(
-          valueListenable: _shown,
-          builder: (context, about, _) => RecipeAboutSheet(
-            recipe: about.recipe,
-            prefs: about.prefs,
-            onResetAllergenOverride: about.onResetAllergenOverride,
-            onConfirmAllergen: about.onConfirmAllergen,
-            isTaggingDegraded: about.isTaggingDegraded,
-            choices: about.choices,
+      builder: (context) => SheetNoticeHost(
+        child: ButlerySheetFrame(
+          title: context.l10n.recipeAboutTitle,
+          child: ValueListenableBuilder<RecipeAboutSection>(
+            valueListenable: _shown,
+            builder: (context, about, _) => RecipeAboutSheet(
+              recipe: about.recipe,
+              prefs: about.prefs,
+              onResetAllergenOverride: about.onResetAllergenOverride,
+              onConfirmAllergen: about.onConfirmAllergen,
+              isTaggingDegraded: about.isTaggingDegraded,
+              choices: about.choices,
+              canAnswerFoods: about.canAnswerFoods,
+              onManageTags: about.onManageTags,
+            ),
           ),
         ),
       ),
@@ -154,7 +167,11 @@ class _RecipeAboutSectionState extends State<RecipeAboutSection> {
   @override
   Widget build(BuildContext context) {
     _detach();
-    if (!RecipeAboutSheet.hasContent(widget.recipe, widget.prefs)) {
+    if (!RecipeAboutSheet.hasContent(
+      widget.recipe,
+      widget.prefs,
+      canManageTags: widget.onManageTags != null,
+    )) {
       return const SizedBox.shrink();
     }
     _scope = RecipeAboutScope.maybeOf(context)?.._open = _openSheet;

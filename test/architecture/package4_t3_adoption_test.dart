@@ -62,7 +62,7 @@ const _inkSnackbarFiles = [
   'lib/views/unified_shopping/widgets/shopping_dialogs.dart',
   'lib/views/photo_import_view.dart',
   'lib/views/tag_detail_view.dart',
-  'lib/widgets/tagging/tag_editor_dialog.dart',
+  'lib/widgets/tagging/tag_editor_sheet.dart',
 ];
 
 String _code(String path) => File(path)

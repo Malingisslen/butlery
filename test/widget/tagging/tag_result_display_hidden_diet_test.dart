@@ -3,9 +3,10 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/tagging/choice_display.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
-import 'package:butlery/widgets/tagging/dietary_status_badge.dart';
 import 'package:butlery/widgets/tagging/tag_result_display.dart';
+import 'package:butlery/widgets/tagging/tag_result_display/status_rows.dart';
 
 import '../../infrastructure/helpers/tagging_test_helper.dart';
 import '../../infrastructure/helpers/widget_test_app.dart';
@@ -33,10 +34,8 @@ Future<void> _pump(WidgetTester tester, {Set<String>? tracked}) async {
 }
 
 List<String> _shownDiets(WidgetTester tester) => [
-  for (final b in tester.widgetList<DietaryStatusBadge>(
-    find.byType(DietaryStatusBadge),
-  ))
-    b.diet,
+  for (final row in tester.widgetList<StatusRow>(find.byType(StatusRow)))
+    if (row.kind == ChoiceKeyKind.diet) row.keyName!,
 ];
 
 void main() {

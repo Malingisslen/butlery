@@ -102,8 +102,13 @@ class NutritionLine {
     this.portionSized = false,
   });
 
-  NutritionLine asWholeBrine() => NutritionLine(
-    name: name,
+  NutritionLine asWholeBrine() => _copy(wholeBrine: true);
+
+  /// The same line under the name the recipe gives it.
+  NutritionLine named(String name) => _copy(name: name);
+
+  NutritionLine _copy({String? name, bool? wholeBrine}) => NutritionLine(
+    name: name ?? this.name,
     storageKey: storageKey,
     status: status,
     food: food,
@@ -117,7 +122,7 @@ class NutritionLine {
     statedGrams: statedGrams,
     relative: relative,
     edibleShare: edibleShare,
-    wholeBrine: true,
+    wholeBrine: wholeBrine ?? this.wholeBrine,
     minor: minor,
     text: text,
     portionSized: portionSized,

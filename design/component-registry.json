@@ -154,6 +154,11 @@
       "kitClass": "b-search-note",
       "widget": "SearchNoteRow",
       "path": "lib/widgets/common/search_note_row.dart"
+    },
+    {
+      "kitClass": "b-sheet-notice",
+      "widget": "SheetNoticeHost",
+      "path": "lib/widgets/common/sheets/sheet_notice.dart"
     }
   ]
 }

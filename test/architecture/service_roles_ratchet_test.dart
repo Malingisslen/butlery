@@ -45,7 +45,6 @@ const _userServiceImporters = <String>{
   'lib/views/settings/widgets/household_allergen_filter_tile.dart',
   'lib/views/settings/widgets/household_allergen_sharing_tile.dart',
   'lib/views/settings/widgets/meal_allergen_scope_tile.dart',
-  'lib/views/settings/widgets/nutrition_strip_tile.dart',
 };
 
 const _friendsServiceImporters = <String>{

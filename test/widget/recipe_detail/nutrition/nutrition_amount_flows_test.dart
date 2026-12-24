@@ -103,7 +103,6 @@ UserProfile _profile() => UserProfile(
   email: 't@example.com',
   joinedAt: DateTime(2024, 1, 1),
   lastActiveAt: DateTime(2024, 1, 1),
-  showNutritionStrip: false,
 );
 
 void main() {
@@ -152,7 +151,7 @@ void main() {
       createLocalizedTestApp(
         child: SingleChildScrollView(
           child: RecipeNutritionSection(
-            factRow: (link) => link ?? const SizedBox.shrink(),
+            factRow: (fact) => fact,
             recipe: _recipe(),
             portions: 4,
           ),
@@ -160,7 +159,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text(sv.nutritionButton));
+    final fact = find.byKey(const ValueKey('nutrition-fact'));
+    await tester.tap(
+      fact.evaluate().isEmpty ? find.text(sv.nutritionButton) : fact,
+    );
     await tester.pumpAndSettle();
   }
 

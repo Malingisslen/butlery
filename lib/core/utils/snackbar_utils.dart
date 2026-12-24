@@ -490,6 +490,9 @@ class UndoSnackBar {
   final ScaffoldMessengerState? _messenger;
   final String _undoLabel;
 
+  /// "Ångra", for the same notice drawn on top of a sheet.
+  String get label => _undoLabel;
+
   /// Whether the snackbar stays until the user acts.
   ///
   /// When assistive technology drives navigation

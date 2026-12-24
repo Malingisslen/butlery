@@ -1,4 +1,4 @@
-// BUT-2499 del 3: when the nutrition figure is not reliable the strip and the
+// BUT-2499 del 3: when the nutrition figure is not reliable the page and the
 // sheet say so instead of showing calories.
 
 import 'package:flutter/material.dart';
@@ -115,7 +115,6 @@ void main() {
         email: 't@example.com',
         joinedAt: DateTime(2024, 1, 1),
         lastActiveAt: DateTime(2024, 1, 1),
-        showNutritionStrip: true,
       ),
     );
     when(() => nutrition.table()).thenAnswer(
@@ -160,7 +159,7 @@ void main() {
             ).copyWith(textScaler: TextScaler.linear(textScale)),
             child: SingleChildScrollView(
               child: RecipeNutritionSection(
-                factRow: (link) => link ?? const SizedBox.shrink(),
+                factRow: (fact) => fact,
                 recipe: _recipe(),
                 portions: 4,
               ),
@@ -173,60 +172,42 @@ void main() {
   }
 
   Future<void> openSheet(WidgetTester tester) async {
-    // With a strip drawn it is the way to the sheet; there is no button too.
-    await tester.tap(find.byKey(const ValueKey('nutrition-strip')));
+    // Calories when there are figures, else the link; never both.
+    final fact = find.byKey(const ValueKey('nutrition-fact'));
+    await tester.tap(
+      fact.evaluate().isEmpty ? find.text(sv.nutritionButton) : fact,
+    );
     await tester.pumpAndSettle();
   }
 
-  group('strip', () {
-    testWidgets('says it could not be worked out instead of the figures', (
+  group('the fact', () {
+    testWidgets('is the link and no number when it could not be worked out', (
       tester,
     ) async {
       await pumpSection(tester);
 
-      expect(find.text(sv.nutritionStripUnreliable), findsOneWidget);
+      expect(find.text(sv.nutritionButton), findsOneWidget);
       expect(find.textContaining('kcal'), findsNothing);
     });
 
-    testWidgets('shows the figures when the figure is reliable', (
+    testWidgets('shows the calories when the figure is reliable', (
       tester,
     ) async {
       current = _reliable;
       await pumpSection(tester);
 
-      expect(find.text(sv.nutritionStripUnreliable), findsNothing);
+      expect(find.text(sv.nutritionButton), findsNothing);
       expect(find.textContaining('kcal'), findsOneWidget);
     });
 
-    testWidgets('the strip with figures is a button a screen reader can '
-        'activate', (tester) async {
-      final handle = tester.ensureSemantics();
-      current = _reliable;
-      await pumpSection(tester);
-
-      final node = tester.getSemantics(
-        find.byKey(const ValueKey('nutrition-strip')),
-      );
-      expect(node, matchesSemantics(hasTapAction: true, isButton: true));
-      handle.dispose();
-    });
-
-    testWidgets('is a full-width button at least 48 dp tall that opens the '
-        'table', (tester) async {
+    testWidgets('the link is a button that opens the table', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpSection(tester);
 
-      final strip = find.byKey(const ValueKey('nutrition-strip'));
-      final size = tester.getSize(strip);
-      expect(size.height, greaterThanOrEqualTo(48));
-      expect(size.width, tester.getSize(find.byType(Scaffold).first).width);
-      final node = tester.getSemantics(strip);
+      final node = tester.getSemantics(find.text(sv.nutritionButton));
       expect(node.flagsCollection.isButton, isTrue);
-      expect(node.label, sv.a11yNutritionStripUnreliable);
-      expect(node, matchesSemantics(hasTapAction: true, isButton: true));
 
-      await tester.tap(strip);
-      await tester.pumpAndSettle();
+      await openSheet(tester);
       expect(find.text(sv.nutritionUnreliableTitle), findsOneWidget);
       handle.dispose();
     });
@@ -328,7 +309,13 @@ void main() {
 
       expect(find.text(sv.nutritionUnreliableTitle), findsNothing);
       expect(find.text(sv.nutritionFillInHeading), findsNothing);
-      expect(find.text('210 kcal'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(NutritionSheet),
+          matching: find.text('210 kcal'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('with nothing countable shows the band and no list', (
@@ -337,8 +324,8 @@ void main() {
       current = () =>
           const NutritionSummary(total: _total, basePortions: 4, lines: []);
       await pumpSection(tester);
-      // No strip to draw, so the button is the way to the sheet.
-      expect(find.byKey(const ValueKey('nutrition-strip')), findsNothing);
+      // No calories to show, so the button is the way to the sheet.
+      expect(find.byKey(const ValueKey('nutrition-fact')), findsNothing);
       await tester.tap(find.text(sv.nutritionButton));
       await tester.pumpAndSettle();
 
@@ -388,7 +375,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(sv.nutritionUnreliableTitle), findsNothing);
-      expect(find.text('210 kcal'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(NutritionSheet),
+          matching: find.text('210 kcal'),
+        ),
+        findsOneWidget,
+      );
       expect(
         FocusManager.instance.primaryFocus?.debugLabel,
         'nutrition-content',
@@ -525,7 +518,7 @@ void main() {
                 data: theme,
                 child: Scaffold(
                   body: RecipeNutritionSection(
-                    factRow: (link) => link ?? const SizedBox.shrink(),
+                    factRow: (fact) => fact,
                     recipe: _recipe(),
                     portions: 4,
                   ),
@@ -534,13 +527,13 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          // Measured on the Text widgets themselves: the strip and the table
+          // Measured on the Text widgets themselves: the fact and the table
           // rows carry their own spoken labels, which the stock guideline
           // cannot match to a text and so skips.
           await expectLater(
             tester,
             meetsGuideline(
-              _contrastOf(find.byKey(const ValueKey('nutrition-strip'))),
+              _contrastOf(find.byType(RecipeNutritionSection)),
             ),
           );
           await openSheet(tester);

@@ -252,26 +252,15 @@ void main() {
     );
   });
 
-  testWidgets('carries the nutrition strip switch under Recept, off by '
-      'default (BUT-643)', (tester) async {
+  testWidgets('the calories have no switch: they are shown for everyone '
+      '(Malin 2026-12-24)', (tester) async {
     await pump(tester);
 
     expect(
       find.text(sv.settingsRecipesSection.toUpperCase()),
       findsOneWidget,
     );
-    final row = find.ancestor(
-      of: find.text(sv.settingsNutritionStripTitle),
-      matching: find.byType(InkWell),
-    );
-    expect(row, findsOneWidget);
-    expect(
-      tester
-          .widget<Switch>(
-            find.descendant(of: row, matching: find.byType(Switch)),
-          )
-          .value,
-      isFalse,
-    );
+    expect(find.text(sv.settingsPortionSizeTitle), findsOneWidget);
+    expect(find.textContaining('näringsremsa'), findsNothing);
   });
 }

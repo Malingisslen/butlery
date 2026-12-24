@@ -1710,7 +1710,6 @@
   },
   "tagAlreadyExists": "Taggen finns redan",
   "tagManageTags": "Hantera taggar",
-  "tagActiveTags": "Aktiva taggar",
   "tagRemovedTags": "Borttagna taggar",
   "tagAddNewTag": "Lägg till ny tagg",
   "tagWriteTagHint": "Skriv en tagg …",
@@ -1824,30 +1823,6 @@
       }
     }
   },
-  "dietaryStatusFreeA11y": "Passar för {name} kost",
-  "@dietaryStatusFreeA11y": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "dietaryStatusContainsA11y": "Passar ej för {name} kost",
-  "@dietaryStatusContainsA11y": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "dietaryStatusUnknownA11y": "{name}: ej kontrollerat",
-  "@dietaryStatusUnknownA11y": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "dietaryStatusNotLabel": "Ej {name}",
   "@dietaryStatusNotLabel": {
     "placeholders": {
@@ -1865,30 +1840,6 @@
       }
     }
   },
-  "allergenStatusFreeA11y": "Fri från {name}",
-  "@allergenStatusFreeA11y": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "allergenStatusContainsA11y": "Innehåller {name}",
-  "@allergenStatusContainsA11y": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "allergenStatusUnknownA11y": "{name}: ej kontrollerat",
-  "@allergenStatusUnknownA11y": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "allergenFreeLabel": "{name}fri",
   "@allergenFreeLabel": {
     "placeholders": {
@@ -1899,14 +1850,6 @@
   },
   "allergenContainsLabel": "innehåller {name}",
   "@allergenContainsLabel": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "allergenUnknownLabel": "{name}: ej kontrollerat",
-  "@allergenUnknownLabel": {
     "placeholders": {
       "name": {
         "type": "String"
@@ -8876,14 +8819,6 @@
   "newAccountSocialEmailResent": "Ny bekräftelse skickad",
   "newAccountSocialEmailResendFailed": "Kunde inte skicka bekräftelsen",
   "contentFilterWarning": "Texten innehåller olämpligt språk. Redigera innan du skickar.",
-  "allergenCoverageLabel": "{coverage}% täckning",
-  "@allergenCoverageLabel": {
-    "placeholders": {
-      "coverage": {
-        "type": "int"
-      }
-    }
-  },
   "ingredientDataUnverified": "Viss ingrediensdata är ej verifierad",
   "recipeStartCookingTooltip": "Börja laga",
   "taggingDegradedWarning": "Allergen- och kostdata kan vara opålitlig",
@@ -15175,16 +15110,6 @@
   "@nutritionSalt": {
     "description": "BUT-643 nutrition values."
   },
-  "nutritionStripLine": "{kcal} kcal · {protein} g protein · {carbs} g kolhydr. · {fat} g fett",
-  "@nutritionStripLine": {
-    "description": "The thin nutrition line under the recipe title: kcal, protein, carbohydrates and fat, as numbers already formatted.",
-    "placeholders": {
-      "kcal": {"type": "String"},
-      "protein": {"type": "String"},
-      "carbs": {"type": "String"},
-      "fat": {"type": "String"}
-    }
-  },
   "nutritionValueKcal": "{value} kcal",
   "@nutritionValueKcal": {
     "description": "BUT-643 nutrition values.",
@@ -15255,14 +15180,6 @@
   },
   "nutritionFillInHeading": "Fyll i för att räkna",
   "@nutritionFillInHeading": {
-    "description": "BUT-2499 del 3: nutrition figure not reliable."
-  },
-  "nutritionStripUnreliable": "Näring: kunde inte räkna ut näringen",
-  "@nutritionStripUnreliable": {
-    "description": "BUT-2499 del 3: nutrition figure not reliable."
-  },
-  "a11yNutritionStripUnreliable": "Näring: kunde inte räkna ut näringen. Öppna för att fylla i det som saknas",
-  "@a11yNutritionStripUnreliable": {
     "description": "BUT-2499 del 3: nutrition figure not reliable."
   },
   "a11yNutritionBecameUnreliable": "Näringen kunde inte räknas ut. Fyll i det som saknas.",
@@ -15536,14 +15453,6 @@
   "@nutritionPickerClear": {
     "description": "BUT-643 nutrition values."
   },
-  "settingsNutritionStripTitle": "Visa näringsremsa på recept",
-  "@settingsNutritionStripTitle": {
-    "description": "BUT-643 nutrition values."
-  },
-  "settingsNutritionStripSubtitle": "Visar kalorier, protein, kolhydrater och fett under receptets namn. Hela tabellen finns alltid under Näringsvärden.",
-  "@settingsNutritionStripSubtitle": {
-    "description": "BUT-643 nutrition values."
-  },
   "settingsPortionSizeTitle": "Portionsstorlek",
   "@settingsPortionSizeTitle": {
     "description": "Portion size for nutrition values (Malin 2026-12-20)."
@@ -15609,7 +15518,7 @@
   },
   "settingsRecipesSection": "Recept",
   "@settingsRecipesSection": {
-    "description": "BUT-643: section heading on Appinställningar holding the nutrition strip switch"
+    "description": "BUT-643: section heading on Appinställningar holding the portion size row"
   },
   "shoppingListsCount": "{count, plural, =1{1 lista} other{{count} listor}}",
   "@shoppingListsCount": {
@@ -17775,10 +17684,6 @@
   "@allergenUncheckedDetail": {
     "description": "Longer line next to allergenUncheckedLabel on the recipe detail and in sharing."
   },
-  "allergenUncheckedA11y": "Allergener ej kontrollerade",
-  "@allergenUncheckedA11y": {
-    "description": "Screen reader label for allergenUncheckedLabel."
-  },
   "shareAllergensContains": "Innehåller allergener: {names}",
   "@shareAllergensContains": {
     "description": "Allergen line in a shared recipe text. names is a comma-separated list.",
@@ -18287,14 +18192,6 @@
       "second": {"type": "int"}
     }
   },
-  "tagAllergenSection": "Allergener",
-  "@tagAllergenSection": {
-    "description": "Heading of the allergen section in the tag editor dialog."
-  },
-  "tagAllergenHint": "Ändra bara om appen har fel för det här receptet. Appen avgör följer ingredienserna.",
-  "@tagAllergenHint": {
-    "description": "Hint under the allergen heading in the tag editor."
-  },
   "tagAllergenChoiceAuto": "Appen avgör",
   "@tagAllergenChoiceAuto": {
     "description": "Segment: no manual override, the app decides."
@@ -18306,18 +18203,6 @@
   "tagAllergenChoiceFree": "Innehåller inte",
   "@tagAllergenChoiceFree": {
     "description": "Segment: user overrides the allergen to FREE."
-  },
-  "tagAllergenAutoContains": "Appen: innehåller",
-  "@tagAllergenAutoContains": {
-    "description": "Secondary line: the app's own verdict is contains."
-  },
-  "tagAllergenAutoFree": "Appen: innehåller inte",
-  "@tagAllergenAutoFree": {
-    "description": "Secondary line: the app's own verdict is free."
-  },
-  "tagAllergenAutoUnknown": "Appen: ej kontrollerat",
-  "@tagAllergenAutoUnknown": {
-    "description": "Secondary line: the app has not settled this allergen."
   },
   "tagAllergenRemoveTitle": "Ta bort {allergens}?",
   "@tagAllergenRemoveTitle": {
@@ -22237,6 +22122,310 @@
     "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.",
     "placeholders": {
       "part": {
+        "type": "String"
+      }
+    }
+  },
+  "allergenTagUnchecked": "{allergen} ej kontrollerat",
+  "@allergenTagUnchecked": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "allergen": {
+        "type": "String"
+      }
+    }
+  },
+  "statusFreeOfAll": "Innehåller inte: {allergens}",
+  "@statusFreeOfAll": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "allergens": {
+        "type": "String"
+      }
+    }
+  },
+  "statusChangedByYou": "Ändrat av dig. Appen: {verdict}",
+  "@statusChangedByYou": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "verdict": {
+        "type": "String"
+      }
+    }
+  },
+  "statusChangedBySender": "{sender} har svarat: {theirs}. Appen: {verdict}",
+  "@statusChangedBySender": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "sender": {
+        "type": "String"
+      },
+      "theirs": {
+        "type": "String"
+      },
+      "verdict": {
+        "type": "String"
+      }
+    }
+  },
+  "statusFromHousehold": "Enligt hushållets svar om {foods}",
+  "@statusFromHousehold": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "foods": {
+        "type": "String"
+      }
+    }
+  },
+  "statusUnknownFood": "Appen känner inte igen {food}",
+  "@statusUnknownFood": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "food": {
+        "type": "String"
+      }
+    }
+  },
+  "statusUnknownFoods": "Appen känner inte igen {count} av ingredienserna",
+  "@statusUnknownFoods": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tagDietChoiceFits": "Passar",
+  "@tagDietChoiceFits": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "tagDietChoiceNot": "Passar inte",
+  "@tagDietChoiceNot": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "tagAllergenDietSection": "Allergener och kost",
+  "@tagAllergenDietSection": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "tagOnlyThisRecipe": "Gäller bara det här receptet.",
+  "@tagOnlyThisRecipe": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "tagSavedForRecipe": "Sparat för det här receptet",
+  "@tagSavedForRecipe": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "tagAllergenRemoveMarked": "Receptet är märkt med att det innehåller {allergen}.",
+  "@tagAllergenRemoveMarked": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "allergen": {
+        "type": "String"
+      }
+    }
+  },
+  "tagAllergenUncheckedTitle": "Ändra till ”Innehåller inte {allergens}”?",
+  "@tagAllergenUncheckedTitle": {
+    "description": "Hantera taggar: asked when an allergen the app has not checked is set to Innehåller inte. Must not say that the app found it. {allergens} is one or more allergen names joined with 'och' (BUT-2483)",
+    "placeholders": {
+      "allergens": {
+        "type": "String"
+      }
+    }
+  },
+  "tagAllergenUncheckedReason": "Det är inte kontrollerat om receptet innehåller {allergens}.",
+  "@tagAllergenUncheckedReason": {
+    "description": "Hantera taggar: asked when an allergen the app has not checked is set to Innehåller inte. Must not say that the app found it. {allergens} is one or more allergen names joined with 'och' (BUT-2483)",
+    "placeholders": {
+      "allergens": {
+        "type": "String"
+      }
+    }
+  },
+  "tagAllergenUncheckedConsequence": "Om du ändrar tas receptet med i menyer för den som undviker {allergens}.",
+  "@tagAllergenUncheckedConsequence": {
+    "description": "Hantera taggar: asked when an allergen the app has not checked is set to Innehåller inte. Must not say that the app found it. {allergens} is one or more allergen names joined with 'och' (BUT-2483)",
+    "placeholders": {
+      "allergens": {
+        "type": "String"
+      }
+    }
+  },
+  "tagDietConfirmTitle": "Ändra till {diet}?",
+  "@tagDietConfirmTitle": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "diet": {
+        "type": "String"
+      }
+    }
+  },
+  "tagDietConfirmAppSaysNot": "Appen säger att receptet inte passar.",
+  "@tagDietConfirmAppSaysNot": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "tagDietConfirmAppUnsure": "Appen har inte kunnat kontrollera det.",
+  "@tagDietConfirmAppUnsure": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "tagDietConfirmConsequence": "Om du ändrar tas receptet med i menyer för den som valt {diet}.",
+  "@tagDietConfirmConsequence": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "diet": {
+        "type": "String"
+      }
+    }
+  },
+  "tagDietConfirmAction": "Ändra",
+  "@tagDietConfirmAction": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "foodUnknown": "Okänd ingrediens",
+  "@foodUnknown": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "foodSayWhat": "Säg vad varan är",
+  "@foodSayWhat": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "a11yFoodSayWhat": "Säg vad {food} är",
+  "@a11yFoodSayWhat": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "food": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yFoodChange": "Ändra hushållets svar om {food}",
+  "@a11yFoodChange": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "food": {
+        "type": "String"
+      }
+    }
+  },
+  "foodHouseholdSays": "Hushållet säger: {food}",
+  "@foodHouseholdSays": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "food": {
+        "type": "String"
+      }
+    }
+  },
+  "foodSaving": "Sparar och räknar om recepten …",
+  "@foodSaving": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "foodSheetTitle": "Vad är {food}?",
+  "@foodSheetTitle": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "food": {
+        "type": "String"
+      }
+    }
+  },
+  "foodSearchHint": "Sök vara",
+  "@foodSearchHint": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "foodAppliesTo": "Svaret gäller alla recept, för hela hushållet.",
+  "@foodAppliesTo": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "foodAlreadyHolds": "Appen har redan hittat {foods} på raden. Det ligger kvar.",
+  "@foodAlreadyHolds": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "foods": {
+        "type": "String"
+      }
+    }
+  },
+  "foodSuggestions": "Förslag",
+  "@foodSuggestions": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "foodReadPackage": "Läs förpackningen",
+  "@foodReadPackage": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "foodNoHits": "Inga träffar på ”{query}”. Prova ett vanligare ord.",
+  "@foodNoHits": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "foodRemoveAnswer": "Ta bort hushållets svar",
+  "@foodRemoveAnswer": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "foodAnswerSaved": "{food} räknas som {answer}",
+  "@foodAnswerSaved": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "food": {
+        "type": "String"
+      },
+      "answer": {
+        "type": "String"
+      }
+    }
+  },
+  "foodAnswerRemoved": "Hushållets svar är borttaget",
+  "@foodAnswerRemoved": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "foodSaveOffline": "Svaret kunde inte sparas. Du verkar vara utan nät.",
+  "@foodSaveOffline": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "foodSaveFull": "Svaret kunde inte sparas. Hushållet har redan 300 svar, och fler får inte plats.",
+  "@foodSaveFull": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "foodSaveAdultsOnly": "Svaret kunde inte sparas. Bara vuxna i hushållet kan svara.",
+  "@foodSaveAdultsOnly": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "foodSaveFailed": "Svaret kunde inte sparas. Försök igen.",
+  "@foodSaveFailed": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "recipeCookedShort": "Lagat",
+  "@recipeCookedShort": {
+    "description": "BUT-2483 the recipe page's fact row."
+  },
+  "nutritionFactKcal": "{kcal} kcal",
+  "@nutritionFactKcal": {
+    "description": "BUT-2483 the recipe page's fact row.",
+    "placeholders": {
+      "kcal": {
+        "type": "String"
+      }
+    }
+  },
+  "nutritionFactKcalWhole": "{kcal} kcal hela receptet",
+  "@nutritionFactKcalWhole": {
+    "description": "BUT-2483 the recipe page's fact row.",
+    "placeholders": {
+      "kcal": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yNutritionFact": "Näringsvärden, {basis}",
+  "@a11yNutritionFact": {
+    "description": "BUT-2483 the recipe page's fact row.",
+    "placeholders": {
+      "basis": {
         "type": "String"
       }
     }

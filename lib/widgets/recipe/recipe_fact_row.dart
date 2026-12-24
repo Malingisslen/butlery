@@ -1,7 +1,7 @@
 // lib/widgets/recipe/recipe_fact_row.dart
 //
 // The line under the recipe's title: rating, time, times cooked and the
-// nutrition link, with the source to the right. It moves to its own line when it does not fit.
+// calories or the nutrition link. It wraps when it does not fit.
 
 import 'package:flutter/material.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -15,9 +15,19 @@ import 'package:butlery/widgets/common/buttons/butlery_fact_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 class RecipeFactRow extends StatelessWidget {
-  // The facts are drawn tight; the gaps around them are hit area.
-  static const _factReach = EdgeInsets.symmetric(
-    vertical: AppDimensions.space8,
+  /// The facts are drawn about 20 high; with the space around the line this
+  /// makes 48. The page leaves this much room above and below them.
+  static const factReach = EdgeInsets.only(
+    top: AppDimensions.space16,
+    bottom: AppDimensions.space12,
+  );
+
+  /// Widens a short fact into the dots beside it.
+  static const _sideReach = AppDimensions.space8;
+
+  static Widget _reaching(Widget fact) => ButleryExpandedHitArea(
+    reach: const EdgeInsets.symmetric(horizontal: _sideReach) + factReach,
+    child: fact,
   );
 
   const RecipeFactRow({
@@ -25,8 +35,7 @@ class RecipeFactRow extends StatelessWidget {
     required this.publicCopy,
     required this.onOpenRating,
     required this.onMarkCooked,
-    this.source,
-    this.nutritionLink,
+    this.nutritionFact,
     super.key,
   });
 
@@ -35,11 +44,8 @@ class RecipeFactRow extends StatelessWidget {
   final VoidCallback onOpenRating;
   final VoidCallback onMarkCooked;
 
-  /// The "Näringsvärden" link, the last of the facts (R-53).
-  final Widget? nutritionLink;
-
-  /// "Från …", drawn to the right of the facts.
-  final Widget? source;
+  /// The calories, or the "Näringsvärden" link; the last of the facts.
+  final Widget? nutritionFact;
 
   @override
   Widget build(BuildContext context) {
@@ -53,17 +59,19 @@ class RecipeFactRow extends StatelessWidget {
     if (!publicCopy && recipe.invitation == null) {
       final rating = recipe.rating ?? 0;
       facts.add(
-        ButleryFactButton(
-          style: style,
-          icon: rating > 0 ? ButleryIcons.star : ButleryIcons.starOutline,
-          tone: rating > 0
-              ? ButleryFactButtonTone.rating
-              : ButleryFactButtonTone.neutral,
-          label: rating > 0
-              ? TextFormatting.formatFractional(rating)
-              : l10n.recipeRatingUnrated,
-          semanticLabel: l10n.recipeRatingSheetTitle,
-          onPressed: onOpenRating,
+        _reaching(
+          ButleryFactButton(
+            style: style,
+            icon: rating > 0 ? ButleryIcons.star : ButleryIcons.starOutline,
+            tone: rating > 0
+                ? ButleryFactButtonTone.rating
+                : ButleryFactButtonTone.neutral,
+            label: rating > 0
+                ? TextFormatting.formatFractional(rating)
+                : l10n.recipeRatingUnrated,
+            semanticLabel: l10n.recipeRatingSheetTitle,
+            onPressed: onOpenRating,
+          ),
         ),
       );
     }
@@ -81,43 +89,42 @@ class RecipeFactRow extends StatelessWidget {
     if (!publicCopy) {
       final cookedToday = viewModel.wasCookedToday;
       final cookCount = recipe.cookCount;
+      final cooked = cookedToday || cookCount > 0;
       // BUT-403: `btn-mark-cooked` identifier for browser a11y tree queries;
       // disabled after the first tap per calendar day.
       facts.add(
-        Semantics(
-          identifier: 'btn-mark-cooked',
-          button: true,
-          enabled: !cookedToday,
-          child: ButleryFactButton(
-            key: const ValueKey('test-recipe-detail-mark-cooked'),
-            style: style,
-            label: cookCount > 0
-                ? l10n.recipeCookedTimesShort(cookCount)
-                : l10n.recipeCookedToday,
-            semanticLabel: l10n.recipeCookedToday,
-            onPressed: cookedToday ? null : onMarkCooked,
+        _reaching(
+          Semantics(
+            identifier: 'btn-mark-cooked',
+            button: true,
+            enabled: !cookedToday,
+            child: ButleryFactButton(
+              key: const ValueKey('test-recipe-detail-mark-cooked'),
+              style: style,
+              icon: cooked ? ButleryIcons.circleCheck : ButleryIcons.circle,
+              tone: cooked
+                  ? ButleryFactButtonTone.success
+                  : ButleryFactButtonTone.neutral,
+              done: cooked,
+              label: cookCount > 0
+                  ? l10n.recipeCookedTimesShort(cookCount)
+                  : l10n.recipeCookedShort,
+              semanticLabel: l10n.recipeCookedToday,
+              onPressed: cookedToday ? null : onMarkCooked,
+            ),
           ),
         ),
       );
     }
 
-    if (nutritionLink case final link?) facts.add(link);
+    if (nutritionFact case final fact?) facts.add(_reaching(fact));
 
-    if (facts.isEmpty && source == null) return const SizedBox.shrink();
+    if (facts.isEmpty) return const SizedBox.shrink();
     return ButleryExpandedHitArea(
-      reach: _factReach,
+      reach: factReach,
       child: SizedBox(
         width: double.infinity,
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: AppDimensions.space12,
-          runSpacing: AppDimensions.space8,
-          children: [
-            ButleryFactLine(children: facts),
-            ?source,
-          ],
-        ),
+        child: ButleryFactLine(children: facts),
       ),
     );
   }
