@@ -271,7 +271,9 @@ class RecipePersistenceManager with ErrorHandlingMixin {
             );
             if (result.isSuccess) {
               _stampOwner(recipe);
-              savedRecipe = await _applyNewRecipeProfileDefault(recipe);
+              savedRecipe = await _applyNewRecipeProfileDefault(
+                _recipeService.getRecipeById(recipeId) ?? recipe,
+              );
               _logRecipeCreated(validImageUrls, recipe);
             } else {
               throw Exception(result.message ?? 'Failed to create recipe');
@@ -560,8 +562,8 @@ class RecipePersistenceManager with ErrorHandlingMixin {
     }
   }
 
-  /// The stored copy is stamped with the owner and the draft is not, and the
-  /// recipe page opened after the save reads the draft.
+  /// The draft is read when the stored copy is not at hand, and the recipe
+  /// page opened after the save must still know its owner.
   void _stampOwner(Recipe created) =>
       created.core.createdBy = _recipeService.currentUserId;
 
