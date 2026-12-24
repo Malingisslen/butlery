@@ -23,6 +23,7 @@ import 'package:butlery/views/recipe_detail/fork_placement.dart';
 import 'package:butlery/views/recipe_detail/recipe_menu_role.dart';
 import 'package:butlery/views/recipe_detail/recipe_profile_visibility.dart';
 import 'package:butlery/views/cooking_mode_view.dart' show CookingModeExit;
+import 'package:butlery/views/mina_recept/invited_recipe_actions.dart';
 import 'package:butlery/views/recipe_detail/handlers/cooked_finish_flow.dart';
 import 'package:butlery/views/recipe_detail/recipe_action_bar.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_actions.dart';
@@ -100,6 +101,7 @@ enum _MenuAction {
   delete,
   toggleCollaboration,
   source,
+  leave,
   viewSourceArtefact,
   printRecipe,
   restoreVersion,
@@ -306,7 +308,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
       },
     );
     // A public copy is someone else's data: nothing about it is watched.
-    if (!widget.publicCopy) {
+    if (!widget.publicCopy && widget.recipe.invitation == null) {
       _restorable = RestorableVersionsWatcher(
         entity: ConflictEntity.recipeOwn,
         resourceId: widget.recipe.id,
@@ -387,6 +389,10 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
         }
 
         final recipe = viewModel.recipe;
+        // Someone else's recipe the user is invited to (BUT-2660): it is read,
+        // cooked and left, and only what the user keeps for themselves is
+        // written.
+        final invited = recipe.invitation != null;
         final bottomPadding = MediaQuery.of(context).padding.bottom;
         final isOthersRecipe = showForkInAppBar(
           recipe.createdBy,
@@ -632,7 +638,9 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                     actions: [
                       // Someone else's recipe: a dark "Spara" where the
                       // heart sits (a copy is what you can favourite).
-                      if (isOthersRecipe)
+                      // An invited one has the heart: it is already in
+                      // the user's library.
+                      if (isOthersRecipe && !invited)
                         Padding(
                           padding: AppDimensions.paddingVertical4,
                           child: Semantics(
@@ -730,13 +738,15 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                             // Owned/local recipes keep "Create copy" here as a
                             // secondary action; shared recipes promote it to the
                             // app-bar instead (BUT-972).
-                            if (showForkInOverflow(
-                              recipe.createdBy,
-                              ServiceLocator.get<PermissionService>()
-                                  .currentUserId,
-                            ))
+                            if (invited ||
+                                showForkInOverflow(
+                                  recipe.createdBy,
+                                  ServiceLocator.get<PermissionService>()
+                                      .currentUserId,
+                                ))
                               ButleryMenuChoice(
                                 value: _MenuAction.fork,
+                                featured: invited,
                                 icon: ButleryIcons.copy,
                                 label: context.l10n.recipeCreateCopy,
                               ),
@@ -760,16 +770,17 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                                   context.l10n.recipeMenuShoppingList,
                               label: context.l10n.recipeCreateShoppingList,
                             ),
-                            ButleryMenuChoice(
-                              itemKey: const ValueKey(
-                                'test-recipe-detail-share-recipe',
+                            if (!invited)
+                              ButleryMenuChoice(
+                                itemKey: const ValueKey(
+                                  'test-recipe-detail-share-recipe',
+                                ),
+                                value: _MenuAction.share,
+                                icon: ButleryIcons.share2,
+                                featured: true,
+                                featuredLabel: context.l10n.commonShare,
+                                label: context.l10n.commonShare,
                               ),
-                              value: _MenuAction.share,
-                              icon: ButleryIcons.share2,
-                              featured: true,
-                              featuredLabel: context.l10n.commonShare,
-                              label: context.l10n.commonShare,
-                            ),
                             // reTag/editTags/delete — owner-only: each writes
                             // the recipe.
                             if (ownsMenu)
@@ -848,6 +859,16 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                               iconColor: Theme.of(context).colorScheme.error,
                               label: context.l10n.reportContent,
                             ),
+                            if (invited)
+                              ButleryMenuChoice(
+                                itemKey: const ValueKey(
+                                  'test-recipe-detail-leave',
+                                ),
+                                value: _MenuAction.leave,
+                                icon: ButleryIcons.logOut,
+                                label: context.l10n.recipeLeave,
+                                subtitle: context.l10n.recipeLeaveSubtitle,
+                              ),
                             if (ownsMenu)
                               ButleryMenuChoice(
                                 itemKey: const ValueKey(
@@ -1001,7 +1022,9 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
             ),
             // Sharing state, cook snaps and comments belong to the owner's
             // social data, which a public copy never shows.
-            if (!widget.publicCopy) ...[
+            // Comments, sharing and others' photos would show who else is
+            // invited (R-72).
+            if (!widget.publicCopy && recipe.invitation == null) ...[
               RecipeDetailSharingStatus(
                 recipe: recipe,
                 onSharingChanged: () => setState(() {}),
@@ -1030,7 +1053,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
   /// owner the suggestions, the share request and new comments. A public copy
   /// is someone else's data, so nothing about it is watched.
   Widget? _buildWaitingRow(Recipe recipe) {
-    if (widget.publicCopy) return null;
+    if (widget.publicCopy || recipe.invitation != null) return null;
     final me = ServiceLocator.get<PermissionService>().currentUserId;
     return RecipeWaitingRowHost(
       recipeId: recipe.id,
@@ -1223,14 +1246,18 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
         if (isSafeExternalUrl(recipe.sourceUrl)) {
           _actions.handleSourceUrlClick(context, recipe.sourceUrl!);
         }
+      case _MenuAction.leave:
+        final left = await confirmAndLeaveRecipes(context, [recipe]);
+        if (left && context.mounted) Navigator.of(context).maybePop();
       case _MenuAction.viewSourceArtefact:
         final artefact = recipe.core.sourceArtefact;
         if (artefact != null) {
           showSourceArtefactSheet(
             context: context,
             artefact: artefact,
-            onReextract: () =>
-                _reextractFromSource(context, artefact, viewModel),
+            onReextract: recipe.invitation != null
+                ? null
+                : () => _reextractFromSource(context, artefact, viewModel),
           );
         }
       case _MenuAction.printRecipe:

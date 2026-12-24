@@ -1,3 +1,5 @@
+import 'package:butlery/models/recipe/received_recipe_invitation.dart';
+import 'package:butlery/models/recipe/sent_recipe_invitations.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/recipe_personal_tag.dart';
 
@@ -75,6 +77,17 @@ abstract class InvitedRecipeRepository {
   /// nothing and answers with an empty list while the gate is off.
   Stream<List<Recipe>> watchActive();
 
+  /// The invitations that wait for the user's answer, newest first. Shares its
+  /// listener with the list invitations. Reads nothing and answers with an
+  /// empty list while the gate is off.
+  Stream<List<ReceivedRecipeInvitation>> watchReceived();
+
+  /// Whom the user has invited, by recipe id; a recipe that nobody is invited
+  /// to is not in it. Two listeners for all of the user's recipes together, so
+  /// listen once per session (`SentRecipeInvitationsModule`) and not once per
+  /// recipe. Reads nothing and answers with an empty map while the gate is off.
+  Stream<Map<String, SentRecipeInvitations>> watchSent();
+
   /// Invites friends, and everyone the server lets through in [groups] the
   /// user is in, to the user's own [recipeId].
   Future<SendRecipeInvitationsResult> send({
@@ -93,6 +106,13 @@ abstract class InvitedRecipeRepository {
 
   /// The owner takes back [userId]'s invitation, waiting or accepted.
   Future<void> withdraw({required String recipeId, required String userId});
+
+  /// The owner takes back what still waits for an answer in a group. Those in
+  /// it who have said yes keep their access until [withdraw] names them.
+  Future<void> withdrawGroup({
+    required String recipeId,
+    required String groupId,
+  });
 
   /// The invited user leaves, and keeps nothing.
   Future<void> leave({required String recipeId, required String ownerId});

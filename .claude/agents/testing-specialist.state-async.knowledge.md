@@ -143,7 +143,7 @@
 - A "replace in the same step" claim needs a FAILURE-leg test: make the new insert throw and assert the old row and its file survive. A success-only test stays green when the cancel moves outside the transaction. (BUT-2294 PR 12, Info)
 - **State remembered "when the action is applied" is lost on the paths where there is nothing to apply.** Test the remembered effect with a fixture needing zero changes, not only one where apply runs (BUT-2628, "utan nötter" on a nut-free week).
 - **A new collaborator call on an existing path reddens mocktail suites that never stubbed it** (`Null is not a subtype of Future<T?>`): grep the suites that drive the caller through a mock of that collaborator (BUT-2628, `parsePrompt` in the swap).
-- **Inside `testWidgets`, awaiting `StreamSubscription.cancel()` can hang the chain** (the SDK's ready-made future lives outside the fake zone): reach the state without subscribing, and pump once before pumping past a timeout. A never-listened single-subscription controller also hangs `tearDown` on `close()`.
+- **Inside `testWidgets`, awaiting `StreamSubscription.cancel()` can hang the chain** (the SDK's ready-made future lives outside the fake zone): reach the state without subscribing, and pump once before pumping past a timeout. A stub's `Future.value()` built in `setUp` hangs the same way: build it inside the stubbed call. A never-listened single-subscription controller also hangs `tearDown` on `close()`.
 
 - **A per-id accumulator that folds two answers must be tested on each side-effect FLAG, in
   both orders.** Folding the merged recipe can look right while a flag from the earlier answer

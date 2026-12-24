@@ -286,6 +286,14 @@ const SEED: Record<string, Record<string, unknown>> = {
   }),
   "social_requests/ri-in": socialRequest("recipeInvitation", FRIEND, ME, MID),
   // Through a group: no sender on the row.
+  "social_requests/ri-out-group": {
+    type: "recipeInvitation",
+    recipeOwnerId: ME,
+    viaGroupId: "g1",
+    toUserId: FRIEND,
+    status: "pending",
+    sentAt: MID,
+  },
   "social_requests/ri-in-group": {
     type: "recipeInvitation",
     recipeOwnerId: STRANGER,
@@ -511,7 +519,8 @@ ownRows(
 
 // ---------------------------------------------------------------------------
 // Friend requests and invitations (firebase_social_request_repository.dart,
-// list_invitation_repository.dart, friends_firebase_sync.dart)
+// list_invitation_repository.dart, incoming_invitations.dart,
+// firebase_invited_recipe_repository.dart, friends_firebase_sync.dart)
 // ---------------------------------------------------------------------------
 
 const requests = (...c: QueryConstraint[]) =>
@@ -583,6 +592,25 @@ ownRows(
     limit(50)
   ),
   ["ri-in", "ri-in-group"]
+);
+ownRows(
+  "social requests: list and recipe invitations in one listener",
+  requests(
+    where("toUserId", "==", ME),
+    where("type", "in", ["listInvitation", "recipeInvitation"]),
+    where("status", "==", "pending"),
+    limit(100)
+  ),
+  ["li-in", "ri-in", "ri-in-group"]
+);
+ownRows(
+  "social requests: recipe invitations I have sent by name, a group's left out",
+  requests(
+    where("fromUserId", "==", ME),
+    where("type", "==", "recipeInvitation"),
+    where("status", "==", "pending")
+  ),
+  ["ri-out"]
 );
 ownRows(
   "invited recipes: my reading copies",

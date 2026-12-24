@@ -36,6 +36,10 @@ class InvitedRecipeModule {
   /// value is not laid over newer recipes.
   int _generation = 0;
 
+  /// Whether a snapshot has arrived since the watch began.
+  bool _heard = false;
+  final Map<String, List<Completer<Recipe?>>> _waiting = {};
+
   List<Recipe> _recipes = const [];
   Map<String, Recipe> _byId = const {};
 
@@ -76,6 +80,8 @@ class InvitedRecipeModule {
     unawaited(_subscription?.cancel());
     _subscription = null;
     _userId = null;
+    _heard = false;
+    _answerWaiting(all: true);
     _generation++;
     _recounted.clear();
     _set(const []);
@@ -98,6 +104,51 @@ class InvitedRecipeModule {
 
   /// The invited recipe under the id it has at its owner's.
   Recipe? byId(String id) => _gate.isOn ? _byId[id] : null;
+
+  /// The copy of [id], waited for when it has not arrived: just after a yes,
+  /// or when a notice is tapped before the first snapshot. With
+  /// [firstReadOnly] a library that has been read answers at once. Null while
+  /// the gate is off, and after [timeout].
+  Future<Recipe?> whenHere(
+    String id, {
+    bool firstReadOnly = false,
+    Duration timeout = const Duration(seconds: 10),
+  }) {
+    if (!_gate.isOn) return Future.value();
+    final here = _byId[id];
+    if (here != null || (firstReadOnly && _heard)) return Future.value(here);
+    final waiter = Completer<Recipe?>();
+    final waiters = _waiting.putIfAbsent(id, () => []);
+    waiters.add(waiter);
+    return waiter.future
+        .timeout(timeout, onTimeout: () => null)
+        .whenComplete(() => waiters.remove(waiter));
+  }
+
+  void _answerWaiting({bool all = false}) {
+    for (final MapEntry(key: id, value: waiters) in _waiting.entries.toList()) {
+      final here = _byId[id];
+      if (here == null && !all) continue;
+      _waiting.remove(id);
+      for (final waiter in waiters.toList()) {
+        if (!waiter.isCompleted) waiter.complete(all ? null : here);
+      }
+    }
+  }
+
+  /// Leaves [recipe], one the user is invited to. The listener takes it away.
+  Future<bool> leave(Recipe recipe) async {
+    final copies = _repository();
+    final ownerId = recipe.invitation?.ownerId;
+    if (copies == null || ownerId == null) return false;
+    try {
+      await copies.leave(recipeId: recipe.id, ownerId: ownerId);
+      return true;
+    } catch (e) {
+      AppLogger.warning('Invited recipe not left: ${e.runtimeType}');
+      return false;
+    }
+  }
 
   /// Writes the user's own heart on [recipe], one they are invited to. The
   /// listener brings it back, also while the write waits for a connection.
@@ -145,6 +196,8 @@ class InvitedRecipeModule {
       for (final r in snapshot)
         if (seen.add(r.id)) _withKnownTags(r),
     ]);
+    _heard = true;
+    _answerWaiting();
     _onChanged();
     unawaited(_recount(generation));
   }

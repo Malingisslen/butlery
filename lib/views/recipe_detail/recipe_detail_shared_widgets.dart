@@ -15,6 +15,9 @@ import 'package:butlery/widgets/recipe/recipe_source_card.dart';
 import 'package:butlery/widgets/recipe/recipe_source_link.dart';
 import 'package:butlery/widgets/recipe/recipe_head_card.dart';
 import 'package:butlery/services/import/youtube/youtube_link.dart';
+import 'package:butlery/views/mina_recept/invited_recipe_actions.dart';
+import 'package:butlery/widgets/recipe/copied_from_line.dart';
+import 'package:butlery/widgets/recipe/invited_owner_line.dart';
 import 'package:provider/provider.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/recipe_completeness.dart';
@@ -108,6 +111,10 @@ abstract final class RecipeDetailSharedWidgets {
     Widget? waitingRow,
   }) {
     final videoCard = _isVideoCard(recipe);
+    final invitation = recipe.invitation;
+    final copiedFrom = recipeInvitationsOn()
+        ? recipe.core.origin?.copiedFromUserId
+        : null;
     final hasSource = recipe.sourceUrl?.isNotEmpty ?? false;
 
     return Container(
@@ -120,6 +127,9 @@ abstract final class RecipeDetailSharedWidgets {
         children: [
           // Room for the facts' touch reach.
           const SizedBox(height: AppDimensions.space8),
+          if (invitation != null)
+            InvitedOwnerLine(ownerName: invitation.ownerDisplayName),
+          if (copiedFrom != null) CopiedFromLine(userId: copiedFrom),
           ButleryExpandedHitArea(
             reach: metadataReach,
             child: RecipeDetailMetadata(
@@ -176,7 +186,8 @@ abstract final class RecipeDetailSharedWidgets {
               ?waitingRow,
             ],
           ),
-          if (!publicCopy) FamilyRatingBreakdown(recipe: recipe),
+          if (!publicCopy && invitation == null)
+            FamilyRatingBreakdown(recipe: recipe),
           if (canAddPhoto && recipe.hasMissingParts)
             MissingPartViewBand(
               parts: recipe.core.embeddedParts ?? const [],
@@ -214,7 +225,10 @@ abstract final class RecipeDetailSharedWidgets {
         recipe: recipe,
         prefs: allergenPrefs,
         choices: _choiceReading(recipe, viewModel, allergenPrefs),
-        onResetAllergenOverride: viewModel.resetAllergenOverride,
+        // An invited recipe's corrections are its owner's.
+        onResetAllergenOverride: recipe.invitation != null
+            ? null
+            : viewModel.resetAllergenOverride,
         onConfirmAllergen: (key, {required confirmed}) async {
           final stored = await viewModel.setAllergenConfirmed(
             key,
@@ -244,7 +258,8 @@ abstract final class RecipeDetailSharedWidgets {
     bool tabbed = true,
   }) {
     return [
-      if (recipe.completenessScore < incompleteThreshold)
+      if (recipe.invitation == null &&
+          recipe.completenessScore < incompleteThreshold)
         buildCompletenessBanner(context, recipe),
       Selector<UserService, UserAllergenPreferences>(
         selector: (_, svc) => svc.allergenPreferences,

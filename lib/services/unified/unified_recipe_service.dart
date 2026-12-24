@@ -33,6 +33,7 @@ import 'package:butlery/services/notifications/notification_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/social/activity_feed_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
+import 'package:butlery/models/recipe/sent_recipe_invitations.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -46,6 +47,7 @@ import 'package:butlery/services/unified/modules/personal_recipe_module.dart';
 import 'package:butlery/services/unified/modules/social_recipe_module.dart';
 import 'package:butlery/services/unified/modules/recipe_cache_module.dart';
 import 'package:butlery/services/unified/modules/invited_recipe_module.dart';
+import 'package:butlery/services/unified/modules/sent_recipe_invitations_module.dart';
 import 'package:butlery/services/unified/modules/service_adapters/recipe_service_adapter.dart';
 import 'package:butlery/repositories/firebase/firebase_shared_recipe_repository.dart';
 
@@ -135,6 +137,11 @@ class UnifiedRecipeService
     tagging: () => _tryResolve(_getTaggingService),
     onChanged: _notifyStateOnly,
   );
+  late final SentRecipeInvitationsModule _sentInvitations =
+      SentRecipeInvitationsModule(
+        gate: _invitationsGate,
+        repository: () => _getInvitedRecipes?.call(),
+      );
   bool _modulesInitialized = false;
 
   // Legacy feature interfaces (maintained for backward compatibility)
@@ -1169,8 +1176,24 @@ class UnifiedRecipeService
     await _utilityOps.refresh();
   }
 
-  void _watchInvited(String? userId) =>
-      userId == null ? _invited.stop() : _invited.watch(userId);
+  void _watchInvited(String? userId) {
+    if (userId == null) {
+      _invited.stop();
+      _sentInvitations.stop();
+    } else {
+      _invited.watch(userId);
+    }
+  }
+
+  /// Whom the user has invited to [recipeId], a recipe of their own
+  /// (BUT-2660). Always empty for one they are invited to: they are not told
+  /// who else is (Malin 2026-12-23).
+  Stream<SentRecipeInvitations> watchSentInvitations(String recipeId) {
+    final userId = currentUserId;
+    return userId == null || _isOnlyInvited(recipeId)
+        ? Stream.value(const SentRecipeInvitations())
+        : _sentInvitations.forRecipe(userId, recipeId);
+  }
 
   Recipe? getRecipeById(String id) {
     return _recipeById[id];
@@ -1182,6 +1205,15 @@ class UnifiedRecipeService
   /// have another id.
   Recipe? libraryRecipeById(String id) =>
       _recipeById[id] ?? _invited.byId(id) ?? _keptByOriginalId[id];
+
+  /// See [InvitedRecipeModule.whenHere].
+  Future<Recipe?> awaitInvitedRecipe(
+    String id, {
+    bool firstReadOnly = false,
+  }) => _invited.whenHere(id, firstReadOnly: firstReadOnly);
+
+  /// The invited user leaves [recipe] and keeps nothing.
+  Future<bool> leaveInvitedRecipe(Recipe recipe) => _invited.leave(recipe);
 
   /// Resolve a recipe that may belong to a friend. Returns a locally-cached
   /// recipe (the user's own) when present, otherwise reads the owner's doc via
@@ -1338,6 +1370,7 @@ class UnifiedRecipeService
     _recipeById.clear();
     _keptByOriginalId.clear();
     _invited.stop();
+    _sentInvitations.stop();
     _invalidateListCaches();
     _isInitialized = false;
     _isLoading = false;
@@ -1358,6 +1391,7 @@ class UnifiedRecipeService
     if (_areModulesInitialized()) _authHandler.cancelInFlight();
     _authSubscription?.cancel();
     _invited.stop();
+    _sentInvitations.stop();
     _queueSentSubscription?.cancel();
     _queueDroppedSubscription?.cancel();
     _taggingFailureController.close();

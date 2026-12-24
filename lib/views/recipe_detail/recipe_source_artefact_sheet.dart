@@ -27,7 +27,9 @@ import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 void showSourceArtefactSheet({
   required BuildContext context,
   required SourceArtefact artefact,
-  required Future<void> Function() onReextract,
+
+  /// Null where the recipe cannot be written, and then no button is drawn.
+  required Future<void> Function()? onReextract,
 }) {
   final cs = Theme.of(context).colorScheme;
   // BUT-1205: a captured source older than 30 days may no longer match what a
@@ -76,17 +78,19 @@ void showSourceArtefactSheet({
                 ),
               ),
             ),
-            const SizedBox(height: AppDimensions.space8),
-            ActionButtons.outlinedButton(
-              ctx,
-              icon: ButleryIcons.refreshCw,
-              label: ctx.l10n.recipeSourceReextract,
-              isExpanded: true,
-              onPressed: () async {
-                Navigator.of(sheetContext).pop();
-                await onReextract();
-              },
-            ),
+            if (onReextract != null) ...[
+              const SizedBox(height: AppDimensions.space8),
+              ActionButtons.outlinedButton(
+                ctx,
+                icon: ButleryIcons.refreshCw,
+                label: ctx.l10n.recipeSourceReextract,
+                isExpanded: true,
+                onPressed: () async {
+                  Navigator.of(sheetContext).pop();
+                  await onReextract();
+                },
+              ),
+            ],
           ],
         ),
       ),

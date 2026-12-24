@@ -11996,3 +11996,12 @@ list already read holds an entry with a written id. Check-off, list merge and we
 because `nameKey` must read the same without the removed words, and a name with a parenthesis,
 Alpro or Valio is not cleaned. Low: `fillUnknownQuantity` on an amount-less "vitlöksklyftor" row
 takes the bought unit of a "vitlök" row, so whole heads read back as cloves. No new principle.
+
+## 2026-12-24 — BUT-2660 slice 9, invitation cards, sent and received listeners (gate review)
+
+`CopiedFromLine` named a copy's origin from `getUserProfile`/`friendByUid` with a blocked check but
+no `isHidden` check, though plan A1 says hidden means no line: neither lookup filters `isHidden`,
+only search does. Fixed in the review with a widget test that reddens without the guard. Traced:
+`watchSent` pins `ownerId` and `fromUserId`, the fields the list rules gate on, and a group's rows
+have no `fromUserId`; the mapper drops a seat's `viaGroupId`; `IncomingInvitations` keys its shared
+listener on uid. No new principle: "every direct-fetch consumer also filters it" covers it.

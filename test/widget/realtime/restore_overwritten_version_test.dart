@@ -335,10 +335,12 @@ void main() {
         ).hasMatch(detail),
         isTrue,
       );
-      // Steg 10E: a public copy is someone else's recipe, so nothing is watched.
+      // Steg 10E, BUT-2660: a public copy and an invited recipe are someone
+      // else's, so nothing is watched.
       expect(
         RegExp(
-          r'if \(!widget\.publicCopy\) \{\s*_restorable = RestorableVersionsWatcher\(',
+          r'if \(!widget\.publicCopy && widget\.recipe\.invitation == null\) \{\s*'
+          r'_restorable = RestorableVersionsWatcher\(',
         ).hasMatch(detail),
         isTrue,
       );

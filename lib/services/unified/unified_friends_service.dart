@@ -60,6 +60,7 @@ import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
 import 'package:butlery/repositories/firebase/firebase_friends_repository.dart';
+import 'package:butlery/repositories/firebase/friends/incoming_invitations.dart';
 import 'package:butlery/repositories/firebase/friends/friend_relationship_repository.dart';
 import 'package:butlery/repositories/firebase/friends/friend_category_repository.dart';
 import 'package:butlery/core/mixins/stream_management_mixin.dart';
@@ -132,6 +133,7 @@ class UnifiedFriendsService
     FirebaseAuditRepository? auditRepository,
     NotificationService? Function()? getNotificationService,
     AnalyticsService? Function()? getAnalyticsService,
+    IncomingInvitations? incomingInvitations,
   }) : _firestoreRepository = firestoreRepository,
        _authRepository = authRepository,
        _permissionService = permissionService,
@@ -150,6 +152,7 @@ class UnifiedFriendsService
     _friendsRepository = FirebaseFriendsRepository(
       firestore: firestore,
       authRepository: _authRepository,
+      incomingInvitations: incomingInvitations,
     );
 
     // Create friend relationship repository (for counter updates)

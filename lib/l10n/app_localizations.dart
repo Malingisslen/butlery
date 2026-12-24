@@ -38950,6 +38950,138 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{name} tar'**
   String shoppingRowTakes(String name);
+
+  /// Whose recipe an invited recipe is (BUT-2660). genitive is the Swedish possessive of the name.
+  ///
+  /// In sv, this message translates to:
+  /// **'{genitive} recept'**
+  String recipeInvitedOwner(String genitive, String name);
+
+  /// No description provided for @recipeFromPerson.
+  ///
+  /// In sv, this message translates to:
+  /// **'Från {name}'**
+  String recipeFromPerson(String name);
+
+  /// No description provided for @recipeInvitationsSection.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inbjudningar'**
+  String get recipeInvitationsSection;
+
+  /// No description provided for @recipeInvitationBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} bjuder in dig till sitt recept. Du ser alltid den senaste versionen och kan föreslå ändringar.'**
+  String recipeInvitationBody(String name);
+
+  /// No description provided for @recipeInvitationAccept.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tacka ja'**
+  String get recipeInvitationAccept;
+
+  /// No description provided for @recipeInvitationAccepted.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet ligger bland dina recept.'**
+  String get recipeInvitationAccepted;
+
+  /// No description provided for @recipeInvitationDeclined.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inbjudan är avböjd.'**
+  String get recipeInvitationDeclined;
+
+  /// No description provided for @recipeInvitationNoLongerValid.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inbjudan gäller inte längre.'**
+  String get recipeInvitationNoLongerValid;
+
+  /// No description provided for @recipeInvitationFailed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att svara på inbjudan'**
+  String get recipeInvitationFailed;
+
+  /// No description provided for @recipeInvitationReport.
+  ///
+  /// In sv, this message translates to:
+  /// **'Anmäl'**
+  String get recipeInvitationReport;
+
+  /// No description provided for @recipeLeave.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lämna receptet'**
+  String get recipeLeave;
+
+  /// No description provided for @recipeLeaveSubtitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det försvinner från dina recept'**
+  String get recipeLeaveSubtitle;
+
+  /// No description provided for @recipeLeaveTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lämna receptet?'**
+  String get recipeLeaveTitle;
+
+  /// No description provided for @recipeLeaveBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det försvinner från dina recept. Vill du ha kvar det kan du skapa en egen kopia först.'**
+  String get recipeLeaveBody;
+
+  /// No description provided for @recipeLeaveManyTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lämna {count} recept?'**
+  String recipeLeaveManyTitle(int count);
+
+  /// No description provided for @recipeLeaveManyBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'De försvinner från dina recept. Vill du ha kvar något av dem kan du skapa en egen kopia först.'**
+  String get recipeLeaveManyBody;
+
+  /// No description provided for @recipeLeaveAction.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lämna'**
+  String get recipeLeaveAction;
+
+  /// No description provided for @recipeLeft.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du har lämnat receptet.'**
+  String get recipeLeft;
+
+  /// No description provided for @recipeLeftMany.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du har lämnat {count} recept.'**
+  String recipeLeftMany(int count);
+
+  /// No description provided for @recipeLeaveFailed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att lämna receptet'**
+  String get recipeLeaveFailed;
+
+  /// No description provided for @bulkLeaveCount.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lämna {count} recept'**
+  String bulkLeaveCount(int count);
+
+  /// No description provided for @bulkInvitedSkipped.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 inbjudet recept hoppas över, det är någon annans} other{{count} inbjudna recept hoppas över, de är någon annans}}'**
+  String bulkInvitedSkipped(int count);
 }
 
 class _AppLocalizationsDelegate

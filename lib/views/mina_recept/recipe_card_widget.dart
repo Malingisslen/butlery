@@ -18,6 +18,7 @@ import 'package:butlery/viewmodels/recipe_list_viewmodel.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/detail_pane.dart';
+import 'package:butlery/views/mina_recept/invited_recipe_actions.dart';
 import 'package:butlery/views/mina_recept/recipe_actions_sheet.dart';
 import 'package:butlery/views/mina_recept/selection_app_bar.dart';
 import 'package:butlery/views/recipe_detail/handlers/recipe_shopping_handler.dart';
@@ -44,6 +45,11 @@ class MinaReceptRecipeCard extends StatelessWidget {
   final Recipe recipe;
   final void Function(Recipe recipe) onDelete;
   final int? index;
+
+  bool get _invited => recipe.invitation != null;
+
+  Future<void> _leave(BuildContext context) =>
+      confirmAndLeaveRecipes(context, [recipe]);
 
   void _edit(BuildContext context) {
     Navigator.pushNamed(context, Routes.editRecipe, arguments: recipe);
@@ -92,6 +98,10 @@ class MinaReceptRecipeCard extends StatelessWidget {
         viewModel.enterSelectionMode(recipe.id);
       case RecipeCardAction.delete:
         await _confirmDelete(context);
+      case RecipeCardAction.copy:
+        await copyInvitedRecipe(context, recipe);
+      case RecipeCardAction.leave:
+        await _leave(context);
     }
   }
 
@@ -108,7 +118,11 @@ class MinaReceptRecipeCard extends StatelessWidget {
   }
 
   Future<void> _showActions(BuildContext context) async {
-    final picked = await showRecipeActionsSheet(context, title: recipe.title);
+    final picked = await showRecipeActionsSheet(
+      context,
+      title: recipe.title,
+      invited: _invited,
+    );
     if (picked == null || !context.mounted) return;
     await _onMenuChoice(context, picked);
   }
@@ -206,39 +220,54 @@ class MinaReceptRecipeCard extends StatelessWidget {
 
     if (!viewModel.isSelectionMode && !viewModel.isGridView) {
       card = Semantics(
-        customSemanticsActions: {
-          CustomSemanticsAction(label: context.l10n.a11ySwipeEditAction): () =>
-              _edit(context),
-          CustomSemanticsAction(
-            label: context.l10n.a11ySwipeDeleteAction,
-          ): () =>
-              _confirmDelete(context),
-        },
+        customSemanticsActions: _invited
+            ? {
+                CustomSemanticsAction(label: context.l10n.recipeLeave): () =>
+                    _leave(context),
+              }
+            : {
+                CustomSemanticsAction(
+                  label: context.l10n.a11ySwipeEditAction,
+                ): () =>
+                    _edit(context),
+                CustomSemanticsAction(
+                  label: context.l10n.a11ySwipeDeleteAction,
+                ): () =>
+                    _confirmDelete(context),
+              },
         child: Dismissible(
           key: Key('recipe-${recipe.id}'),
-          direction: DismissDirection.horizontal,
+          // There is nothing to edit on an invited recipe.
+          direction: _invited
+              ? DismissDirection.endToStart
+              : DismissDirection.horizontal,
           confirmDismiss: (direction) async {
             AppHaptics.medium();
             SwipeHintBanner.markUsed(SwipeHintBanner.recipeSwipeSeenKey);
             if (direction == DismissDirection.endToStart) {
-              await _confirmDelete(context);
+              await (_invited ? _leave(context) : _confirmDelete(context));
             } else if (direction == DismissDirection.startToEnd) {
               _edit(context);
             }
             return false;
           },
-          background: _swipeBackground(
-            alignment: AlignmentDirectional.centerStart,
-            color: cs.primary,
-            icon: ButleryIcons.pencil,
-            iconColor: cs.onPrimary,
-          ),
-          secondaryBackground: _swipeBackground(
-            alignment: AlignmentDirectional.centerEnd,
-            color: cs.error,
-            icon: ButleryIcons.trash2,
-            iconColor: cs.onError,
-          ),
+          // An endToStart-only Dismissible draws `background` for it.
+          background: _invited
+              ? _leaveBackground(cs)
+              : _swipeBackground(
+                  alignment: AlignmentDirectional.centerStart,
+                  color: cs.primary,
+                  icon: ButleryIcons.pencil,
+                  iconColor: cs.onPrimary,
+                ),
+          secondaryBackground: _invited
+              ? _leaveBackground(cs)
+              : _swipeBackground(
+                  alignment: AlignmentDirectional.centerEnd,
+                  color: cs.error,
+                  icon: ButleryIcons.trash2,
+                  iconColor: cs.onError,
+                ),
           child: SizedBox(width: double.infinity, child: card),
         ),
       );
@@ -272,6 +301,13 @@ class MinaReceptRecipeCard extends StatelessWidget {
 
     return card;
   }
+
+  Widget _leaveBackground(ColorScheme cs) => _swipeBackground(
+    alignment: AlignmentDirectional.centerEnd,
+    color: cs.error,
+    icon: ButleryIcons.logOut,
+    iconColor: cs.onError,
+  );
 
   /// Identical-shape `Dismissible` background panel — extracted so the
   /// edit / delete pair stays visibly symmetric and so any future drift

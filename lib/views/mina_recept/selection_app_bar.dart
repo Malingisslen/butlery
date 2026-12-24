@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'package:butlery/views/mina_recept/invited_recipe_actions.dart';
 import 'package:butlery/widgets/menu/manual_add_confirm.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -87,7 +88,11 @@ Future<void> minaReceptBulkDelete(
   BuildContext context,
   RecipeListViewModel viewModel,
 ) async {
-  final count = viewModel.selectedCount;
+  // Invited recipes are left, never deleted, so they are not counted here.
+  final invited = recipeInvitationsOn()
+      ? viewModel.selectedRecipes.where((r) => r.invitation != null).length
+      : 0;
+  final count = viewModel.selectedCount - invited;
   final confirmed = await CommonDialogActions.showBulkRecipeDeleteConfirmation(
     context: context,
     count: count,
@@ -110,7 +115,7 @@ Future<void> minaReceptBulkShare(
   BuildContext context,
   RecipeListViewModel viewModel,
 ) async {
-  final recipes = viewModel.selectedRecipes;
+  final recipes = withoutInvited(context, viewModel.selectedRecipes);
   if (recipes.isEmpty) return;
 
   final shareViewModel = ServiceLocator.get<UniversalShareDialogViewModel>();
@@ -269,7 +274,7 @@ Future<void> minaReceptBulkExport(
   BuildContext context,
   RecipeListViewModel viewModel,
 ) async {
-  final recipes = viewModel.selectedRecipes;
+  final recipes = withoutInvited(context, viewModel.selectedRecipes);
   if (recipes.isEmpty) return;
 
   final choice = await showButleryListSheet<_ExportChoice>(

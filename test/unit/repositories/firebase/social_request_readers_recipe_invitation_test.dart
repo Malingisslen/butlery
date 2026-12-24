@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/core/utils/timestamp_provider.dart';
 import 'package:butlery/repositories/firebase/firebase_social_request_repository.dart';
+import 'package:butlery/repositories/firebase/friends/incoming_invitations.dart';
 import 'package:butlery/repositories/firebase/friends/list_invitation_repository.dart';
 
 import '../../../infrastructure/mocks/production_mocks.dart';
@@ -109,6 +110,25 @@ void main() {
     },
   );
 
+  test('nor does the list reader when it shares its listener with recipe '
+      'invitations', () async {
+    final requests = firestore.collection('social_requests');
+    await requests.doc('ri_friend').set(row('recipeInvitation'));
+    await requests.doc('li').set(row('listInvitation'));
+    final shared = ListInvitationRepository(
+      firestore: firestore,
+      socialRequests: social('bob'),
+      incoming: IncomingInvitations(
+        firestore: firestore,
+        recipeInvitationsOn: () => true,
+      ),
+    );
+
+    final received = await shared.receivedListInvitationsStream('bob').first;
+
+    expect(received.map((r) => r.id), ['li']);
+  });
+
   // A new reader has to be put here, and in the test above when what it reads
   // reaches a view.
   test('the files that open social_requests are the ones checked', () {
@@ -133,7 +153,9 @@ void main() {
       'lib/services/unified/operations/friends_management_operations.dart',
       // The Art. 15 export, which is to carry every type.
       'lib/repositories/firebase/firebase_data_export_repository.dart',
-      // Declines one recipe invitation by its id.
+      // Read above, through the list invitations' reader.
+      'lib/repositories/firebase/friends/incoming_invitations.dart',
+      // Recipe invitations only: the ones sent, and one declined by its id.
       'lib/repositories/firebase/firebase_invited_recipe_repository.dart',
     });
   });

@@ -21636,5 +21636,80 @@
               "type": "String"
           }
       }
+  },
+  "recipeInvitedOwner": "{genitive} recept",
+  "@recipeInvitedOwner": {
+      "description": "Whose recipe an invited recipe is (BUT-2660). genitive is the Swedish possessive of the name.",
+      "placeholders": {
+          "genitive": {
+              "type": "String"
+          },
+          "name": {
+              "type": "String"
+          }
+      }
+  },
+  "recipeFromPerson": "Från {name}",
+  "@recipeFromPerson": {
+      "placeholders": {
+          "name": {
+              "type": "String"
+          }
+      }
+  },
+  "recipeInvitationsSection": "Inbjudningar",
+  "recipeInvitationBody": "{name} bjuder in dig till sitt recept. Du ser alltid den senaste versionen och kan föreslå ändringar.",
+  "@recipeInvitationBody": {
+      "placeholders": {
+          "name": {
+              "type": "String"
+          }
+      }
+  },
+  "recipeInvitationAccept": "Tacka ja",
+  "recipeInvitationAccepted": "Receptet ligger bland dina recept.",
+  "recipeInvitationDeclined": "Inbjudan är avböjd.",
+  "recipeInvitationNoLongerValid": "Inbjudan gäller inte längre.",
+  "recipeInvitationFailed": "Det gick inte att svara på inbjudan",
+  "recipeInvitationReport": "Anmäl",
+  "recipeLeave": "Lämna receptet",
+  "recipeLeaveSubtitle": "Det försvinner från dina recept",
+  "recipeLeaveTitle": "Lämna receptet?",
+  "recipeLeaveBody": "Det försvinner från dina recept. Vill du ha kvar det kan du skapa en egen kopia först.",
+  "recipeLeaveManyTitle": "Lämna {count} recept?",
+  "@recipeLeaveManyTitle": {
+      "placeholders": {
+          "count": {
+              "type": "int"
+          }
+      }
+  },
+  "recipeLeaveManyBody": "De försvinner från dina recept. Vill du ha kvar något av dem kan du skapa en egen kopia först.",
+  "recipeLeaveAction": "Lämna",
+  "recipeLeft": "Du har lämnat receptet.",
+  "recipeLeftMany": "Du har lämnat {count} recept.",
+  "@recipeLeftMany": {
+      "placeholders": {
+          "count": {
+              "type": "int"
+          }
+      }
+  },
+  "recipeLeaveFailed": "Det gick inte att lämna receptet",
+  "bulkLeaveCount": "Lämna {count} recept",
+  "@bulkLeaveCount": {
+      "placeholders": {
+          "count": {
+              "type": "int"
+          }
+      }
+  },
+  "bulkInvitedSkipped": "{count, plural, =1{1 inbjudet recept hoppas över, det är någon annans} other{{count} inbjudna recept hoppas över, de är någon annans}}",
+  "@bulkInvitedSkipped": {
+      "placeholders": {
+          "count": {
+              "type": "int"
+          }
+      }
   }
 }
