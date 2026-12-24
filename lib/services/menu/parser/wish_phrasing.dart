@@ -10,6 +10,7 @@ library;
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/parser_utils.dart';
+import 'package:butlery/services/search/refusal_rewrites.dart';
 
 // Dart's \b is ASCII-only, so Swedish words are bounded by lookarounds.
 const _l = r'(?<![a-zåäö0-9])';
@@ -95,7 +96,8 @@ const _notAdjective = {
 };
 
 String rewriteWishPhrasing(String input, Lexicon lexicon) {
-  var s = input;
+  var s = RefusalRewrites.withoutOpinions(input, lexicon);
+  s = RefusalRewrites.ourNoFirst(s, lexicon);
 
   s = s.replaceAllMapped(_minutes, (m) => ' max ${m.group(1)} min ');
   s = s.replaceAll(_halfHour, ' max 30 min ');

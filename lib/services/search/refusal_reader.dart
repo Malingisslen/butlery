@@ -323,6 +323,10 @@ class RefusalReader {
       if (_startsRefusal(joined ? at + 1 : at, comma || joined)) {
         return joined ? at + 1 : at;
       }
+      if (plainNo && !comma && at == i && _isWishedDish(at)) {
+        _wish.add(_Token(_tokens[at].raw, true));
+        return at + 1;
+      }
       // "utan nötter med fisk", ", gärna fisk", " men med fisk".
       var marker = at;
       while (RefusalWords.markers.contains(_word(marker))) {
@@ -352,6 +356,21 @@ class RefusalReader {
       return at;
     }
     return at;
+  }
+
+  /// "Utan nötter pasta", or with a day after it. Any other word may be one
+  /// more food that is refused: "utan nötter pasta med tahini".
+  bool _isWishedDish(int at) {
+    if (_wish.isNotEmpty || !RefusalWords.dishes.contains(_word(at))) {
+      return false;
+    }
+    return at + 1 == _tokens.length ||
+        at + 3 == _tokens.length &&
+            _word(at + 1) == 'pa' &&
+            !_comma(at + 1) &&
+            _lexicon
+                .of(LexiconCategory.dayNames)
+                .containsKey(_tokens[at + 2].raw);
   }
 
   /// Whether a new refusal starts at [i], perhaps with who it is about.

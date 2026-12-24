@@ -282,8 +282,153 @@ void main() {
     );
   });
 
+  test('everyday words that together say no stop the wish (BUT-2666)', () {
+    for (final wish in [
+      'räkor bara för pappa',
+      '3 middagar, räkor bara för pappa',
+      'bara pappa äter räkor',
+      'vad som helst men räkor',
+      'räkor kan du ta',
+      'kiwi svider',
+      '3 middagar, kiwi svider',
+      'banan ger blåsor',
+      'jag blir röd av tomat',
+      'kyckling bara för pappa',
+      'svamp mår jag inte bra av',
+      'räkor inte gott',
+      'räkor, inte mums',
+      'fisk aldrig underbart',
+      'räkor hatar mamma',
+      'räkor slipper pappa gärna',
+      'räkor ej puré',
+      'räkor aldrig endast',
+      'kyckling hatar mamma',
+      'räkor vi passar ikväll',
+      'räkor, jag passar idag',
+      'jag passar på räkorna',
+      'räkorna vi passar på',
+      'nötter vi passar idag',
+      'räkor passar vi på idag',
+      'räkor passar på',
+      'nötter passar alla vuxna',
+      'räkor passar barnen dåligt',
+      'räkor passar bäst för vuxna',
+      'räkor passar ikväll',
+      'räkor passar idag',
+      'räkor passar i kväll',
+      'räkor passar i dag',
+      'jag passar på löken',
+      'räkor passar alla utom mig',
+      'räkor passar alla förutom oss',
+      'alla rätter men räkor',
+      'räkor doftar',
+      'sur mage av räkor',
+      'tofu kliar',
+      'räkor inte bollar',
+      'räkor inte lår',
+      'räkor till alla utom mig',
+      'lax till alla förutom mamma',
+      // Only an opinion is read as a wish for the food.
+      'räkor som inte är säkra',
+      // Two noes are not read as one.
+      'utan nötter tål vi inte',
+    ]) {
+      expect(asks(wish), isTrue, reason: wish);
+    }
+    for (final wish in ['kyckling, inget krångel', 'kyckling inte friterad']) {
+      expect(asks(wish), isFalse, reason: wish);
+    }
+  });
+
+  test('"utan räkor" keeps out the allergen, not only the word', () {
+    const allergens = {
+      'utan räkor': 'kräftdjur',
+      '3 middagar, inga scampi': 'kräftdjur',
+      'räkor nej tack': 'kräftdjur',
+      'utan lök och musslor': 'blötdjur',
+      'skippa cashewnötter': 'trädnötter',
+      'utan vetemjöl': 'gluten',
+    };
+    allergens.forEach((wish, allergen) {
+      final read = parse(wish);
+      expect(read.globalAllergenAvoid, {allergen}, reason: wish);
+      expect(read.globalExcludedTags, isNotEmpty, reason: wish);
+      expect(
+        read.trace.understood.map((e) => e.category),
+        contains(TraceCategory.allergen),
+        reason: wish,
+      );
+      expect(asks(wish), isFalse, reason: wish);
+    });
+    // A dish made of it, or a food that is no allergen, is left out by name.
+    for (final wish in ['utan mandelkaka', 'utan lax', 'utan köttfärs']) {
+      expect(parse(wish).globalAllergenAvoid, isEmpty, reason: wish);
+      expect(parse(wish).globalExcludedTags, isNotEmpty, reason: wish);
+    }
+  });
+
+  test('a no after the food is read as one before it (BUT-2666)', () {
+    const allergens = {
+      'nötter vill vi inte ha': 'nötter',
+      'nötter tål vi inte': 'nötter',
+      '3 middagar, fisk äter vi inte': 'fisk',
+      'inte fisk igen': 'fisk',
+    };
+    allergens.forEach((wish, allergen) {
+      expect(parse(wish).globalAllergenAvoid, {allergen}, reason: wish);
+      expect(asks(wish), isFalse, reason: wish);
+    });
+    // Leaving out the word alone would let the rest of the allergen through.
+    for (final wish in [
+      'jordnötssmör tål vi inte',
+      'jordnötssås äter vi inte',
+      'räkröra tål vi inte',
+      'sushi tål vi inte',
+      'tahini tål vi inte',
+      'halloumi äter vi inte',
+      'kefir vill jag ej ha',
+      'glass tål vi inte',
+      'tzatziki tål vi inte',
+      'bearnaise tål vi inte',
+      'hummus tål vi inte',
+      'kaviar tål vi inte',
+      'ansjovis tål vi inte',
+      'pasta tål vi inte',
+      '5 middagar, bröd tål vi inte',
+      'bulgur tål vi inte',
+      'couscous äter vi inte',
+      'nudlar tål vi inte',
+      'pannkakor tål vi inte',
+      'nötter och tahini tål vi inte',
+    ]) {
+      expect(asks(wish), isTrue, reason: wish);
+    }
+    // What stands before the comma may be refused as well.
+    for (final wish in [
+      'laxpasta, lök tål vi inte',
+      'sushi, lök tål vi inte',
+      'tofu, lök tål vi inte',
+      'räkor tål vi inte, jordnötssmör',
+      'nötter tål vi inte, tahini',
+    ]) {
+      expect(asks(wish), isTrue, reason: wish);
+    }
+    expect(asks('räkor, ägg vill vi inte ha'), isTrue);
+    expect(parse('ägg och nötter tål vi inte').globalAllergenAvoid, {
+      'ägg',
+      'nötter',
+    });
+  });
+
   test('a plain wish for the week is not asked about', () {
     for (final wish in [
+      'fisk som inte är torr',
+      '3 middagar, lax som inte är för dyr',
+      'ägg mums',
+      'lax passar på fredag',
+      'lax passar oss',
+      'räkor bara på fredag',
+      'utan nötter pasta',
       '5 middagar, fisk två gånger och en vegetarisk',
       'fisk på tisdag, kyckling på fredag och tacos på lördag',
       'en vecka med mycket fisk och skaldjur',

@@ -124,6 +124,28 @@ void main() {
   );
 
   group('a named dish', () {
+    test('"pasta utan lök" offers no pasta with onion in it (BUT-2666)', () {
+      Recipe pasta(String id, String row) =>
+          wishRecipe(id, tags: {'pasta-dish'}, ingredients: [row]);
+      final preview = build(
+        const SwapRequest(
+          day: DayOfWeek.tue,
+          slot: MealSlot.middag,
+          want: RecipeConstraint(
+            count: 1,
+            requiredTags: {'pasta-dish'},
+            excludedTags: {'lök'},
+          ),
+          dishText: 'pasta utan lök',
+        ),
+        [pasta('onion', '1 lök'), pasta('plain', '1 paprika')],
+      );
+      expect(
+        (preview as SwapPreview).candidates.map((c) => c.recipe.id),
+        ['plain'],
+      );
+    });
+
     test('offers at most three, safe ones first, never a dish already in '
         'the week, each with the verdict of that meal', () {
       final milky = _recipe(

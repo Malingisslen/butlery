@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-24): ja till "vill se ditt recept" skickar en kopia (BUT-2660)
+
+Se `tasks/recipe-share-request-copy-plan.md`.
+
 # Aktiv plan (2026-12-24): förslag hamnar i fel vecka (BUT-2670)
 
 Orsak: kalendern tas bort medan förslaget räknas fram och när vyn byter läge. När den kommer
@@ -24,6 +28,11 @@ Se `tasks/recipe-invitations-slice12-plan.md`.
 
 Känd lucka före påslag, inte byggd: `send-activity-digest.ts` och `compute-feature-retention.ts` räknar delningar på
 `sharedByUserId` och ser inte skickade kopior (`copySenderId`).
+
+Före påslag också:
+- Integritetspolicyn 1.71 ska vara publicerad på webben (`deploy-hosting.yml` körs för hand).
+- Den som fått en kopia efter "vill se ditt recept" får fråga igen när hen trycker på receptet i flödet, i stället
+  för att komma till kopian (`feed_tab.dart`, `_navigateToRecipe`). Inte byggt.
 
 # Aktiv plan (2026-12-24): besked när en butik inte sparas, notisval mellan enheter
 
@@ -447,3 +456,20 @@ Se `tasks/receptsidan-r50-plan.md`.
 # Aktiv plan (2026-12-23): U-12 till U-24 gemensamma delar
 
 Se `tasks/dialoger-falt-plan.md`.
+
+# Aktiv plan (2026-12-24): vem tar vad även på fliken Inköp
+
+Malin 2026-12-24, kortet i projektchatten: "Ja, visa det även där".
+
+1. Delad del `shopping_claim_trailing.dart` ur den delade listans kort ("Du tar", "Alex tar",
+   "Tar jag", köparen på köpt rad). Båda vyerna ritar med den.
+2. `UnifiedShoppingViewModel.claimItem/unclaimItem` går genom samma regler som den delade vyn
+   (`ShoppingItemOperationsManager`), samma skrivning, inga nya läsningar.
+3. Bara delade listor. Hushållslistan och egna listor är oförändrade.
+4. "Lämna tillbaka" ligger i radens långtryck, eftersom svep på Inköp redigerar och tar bort.
+5. Radcachen på Inköp ser även en ändring av vem som tar raden.
+
+Router: nivå "single", inga högriskträffar; arkitekt- och produktvillkoren (samma delar, inte
+plottrigt) är punkt 1 och 3, ingen panel kallad.
+
+För Malin: du ser på Inköp vem som tar vad i en delad lista, och kan trycka "Tar jag" där.
