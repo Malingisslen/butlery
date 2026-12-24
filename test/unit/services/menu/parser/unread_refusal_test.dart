@@ -470,4 +470,111 @@ void main() {
       expect(asks(wish), isFalse, reason: wish);
     }
   });
+
+  // BUT-2679: the menu was made with the food in it, and nothing was said.
+  test('a slip in the no or in the food is asked about', () {
+    for (final wish in [
+      '5 middagar utan mjökl',
+      '5 middagar utan ätg',
+      '5 middagar utan fsik',
+      '5 middagar utan osja',
+      '5 middagar utan rämor',
+      '5 middagar utan mande',
+      '5 middagar utan jordnötssmår',
+      '5 middagar utan jätteräkar',
+      '5 middagar utan hummär',
+      '5 middagar utannötter',
+      '5 middagar utanvägg',
+      '5 middagar glutefnritt',
+      '5 middagar, nöatllergi',
+      '5 middagar tan räkor',
+      '5 middagar ite fisk',
+      '5 middagar unga nötter',
+      '5 middagar tan mjökl',
+      '5 middagar utan ägg och glutefnritt',
+      'inte för mycket ätg',
+      '5 middagar ite fsik',
+      '5 middagar utn mjökl',
+      '5 middagar ite några nötter',
+      '5 middagar tan lök och räkor',
+      'ite kyckling och nötter',
+    ]) {
+      expect(asks(wish), isTrue, reason: wish);
+    }
+  });
+
+  test('the question names the allergen only when the slip has one', () {
+    String? suggested(String wish) =>
+        parse(wish).trace.allergyDoubts.single.suggestedAllergen;
+    expect(suggested('5 middagar utan mjökl'), 'mjölk');
+    expect(suggested('5 middagar utanvägg'), 'ägg');
+    expect(suggested('mjöklfritt'), 'mjölk');
+    expect(suggested('5 middagar utan rämor'), isNull);
+    expect(suggested('sohja ger mig besvär'), 'soja');
+    expect(suggested('utan ägg och glutefnritt'), 'gluten');
+  });
+
+  test('a yes to a misspelled food keeps its allergen out', () {
+    for (final wish in ['vi tål utan mjölk', '5 middagar, utan mjölk']) {
+      expect(parse(wish).globalAllergenAvoid, contains('mjölk'), reason: wish);
+    }
+  });
+
+  test('two misspelled foods in one no are both asked about', () {
+    for (final word in ['fsik', 'ätg']) {
+      final doubts = parse(
+        '$word och sohja ger mig besvär',
+      ).trace.allergyDoubts;
+      expect(doubts.map((d) => d.phrase), contains(word));
+      expect(doubts.map((d) => d.phrase).join(), contains('sohja'));
+    }
+  });
+
+  // A yes puts "utan soja" in place of the whole phrase, the nuts with it.
+  test('no allergen is guessed for a phrase that names another food', () {
+    for (final wish in [
+      '5 middagar, nötter ger sohja utslag',
+      '5 middagar, mjölk ger sohja utslag',
+      'räkor och sohja ger mig besvär',
+      'fsik och sohja ger mig besvär',
+    ]) {
+      final doubts = parse(wish).trace.allergyDoubts;
+      expect(doubts, isNotEmpty, reason: wish);
+      expect(
+        doubts.map((d) => d.suggestedAllergen),
+        isNot(contains('soja')),
+        reason: wish,
+      );
+    }
+  });
+
+  test('an ordinary word after a no is not asked about', () {
+    for (final wish in [
+      '5 middagar utan kål',
+      '5 middagar utan lök',
+      '5 middagar utan kola',
+      '5 middagar utan stress',
+      '5 middagar utan ris',
+    ]) {
+      expect(asks(wish), isFalse, reason: wish);
+    }
+  });
+
+  test('a misspelled food in a sentence that may refuse it is asked about', () {
+    for (final wish in [
+      'jprdnötter är förbjudet hos oss',
+      'sohja ger mig besvär',
+      'inga mjölkprodukretr',
+      '5 middagar utanbötter',
+    ]) {
+      expect(asks(wish), isTrue, reason: wish);
+    }
+    for (final wish in [
+      '5 middagar, gärna laxx',
+      '5 middagar utan äggplanta',
+      'ingen smörgåstårta',
+    ]) {
+      expect(asks(wish), isFalse, reason: wish);
+    }
+  });
 }
