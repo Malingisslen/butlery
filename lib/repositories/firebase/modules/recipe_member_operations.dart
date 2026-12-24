@@ -9,9 +9,9 @@ library;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/firebase/modules/firestore_transaction_boundary.dart';
+import 'package:butlery/repositories/firebase/modules/recipe_revision_operations.dart';
 
 class RecipeMemberOperations {
   RecipeMemberOperations({
@@ -36,17 +36,7 @@ class RecipeMemberOperations {
     required RecipeSocialData? from,
     required RecipeSocialData to,
   }) => runTransactionWithNativeErrors<Recipe>(firestore, (tx) async {
-    final snap = await tx.get(ref);
-    final data = snap.data();
-    if (!snap.exists || data == null) {
-      throw ResourceNotFoundException(
-        'Recipe not found',
-        resourceType: 'recipe',
-        resourceId: ref.id,
-      );
-    }
-    final server = Recipe.fromMap(snap.id, data);
-    await checkOwner(server);
+    final (:server, data: _) = await readOwnedRecipe(tx, ref, checkOwner);
     if (!server.isCollaborative && from != null) {
       throw StateError('Recipe ${ref.id} is no longer shared');
     }

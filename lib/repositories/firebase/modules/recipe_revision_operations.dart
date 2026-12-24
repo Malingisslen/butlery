@@ -18,6 +18,27 @@ import 'package:butlery/repositories/firebase/modules/firestore_transaction_boun
 import 'package:butlery/services/parsing/sanitizers/recipe_sanitizer.dart';
 import 'package:butlery/utils/text/ingredient_processor.dart';
 
+/// The server's recipe at [ref], with the data it was read from, once
+/// [checkOwner] has let the signed-in user through. Throws when it is missing.
+Future<({Recipe server, Map<String, dynamic> data})> readOwnedRecipe(
+  Transaction tx,
+  DocumentReference<Map<String, dynamic>> ref,
+  Future<void> Function(Recipe existing) checkOwner,
+) async {
+  final snap = await tx.get(ref);
+  final data = snap.data();
+  if (!snap.exists || data == null) {
+    throw ResourceNotFoundException(
+      'Recipe not found',
+      resourceType: 'recipe',
+      resourceId: ref.id,
+    );
+  }
+  final server = Recipe.fromMap(snap.id, data);
+  await checkOwner(server);
+  return (server: server, data: data);
+}
+
 class RecipeRevisionOperations {
   RecipeRevisionOperations({
     required this.firestore,
@@ -163,17 +184,7 @@ class RecipeRevisionOperations {
   }) {
     final sent = toFirestore(recipe);
     return runTransactionWithNativeErrors<int>(firestore, (tx) async {
-      final snap = await tx.get(ref);
-      final data = snap.data();
-      if (!snap.exists || data == null) {
-        throw ResourceNotFoundException(
-          'Recipe not found',
-          resourceType: 'recipe',
-          resourceId: ref.id,
-        );
-      }
-      final server = Recipe.fromMap(snap.id, data);
-      await checkOwner(server);
+      final (:server, :data) = await readOwnedRecipe(tx, ref, checkOwner);
       final serverRev = server.rev ?? 0;
       if (expectedRev != null && serverRev != expectedRev) {
         if (_sameContent(sent, server)) return serverRev;
