@@ -12022,11 +12022,12 @@ array-contains only, with no override on the collection, so no new index. The re
 `requireCurrentUserId`, never a parameter. The rules test sends the same query, with a held row and
 another person's row seeded. Suites read, not run. No new principle.
 
-## 2026-12-24 - BUT-2484 part 3: the running link import kept on the device (gate review, pass)
 
-`PendingImportStore` keys by uid, is classified in `device_prefs_classified_test`, and is cleared by
-`LocalUserDataRegistry` (explicit), `AccountDeletionService` and `AuthService.deleteAccount`. Sign-out
-order: `popUserScope` disposes `BackgroundImport` before `clearDrafts`, so a late answer writes nothing.
-Low: `BackgroundImport` does not hold the uid a run started under; an auth change with no scope pop
-lets a finishing run save under the next uid. Low: deletion clears before its sign-out disposes the
-running import. Suites read, not run. No new principle.
+## 2026-12-24 - BUT-2614, friend search on later names: backfill from a stale cache (gate review, fail)
+
+`fillOwnNameWordPrefixes` read `public_profiles/{uid}` with `Source.cache` and wrote prefixes of the
+cached `displayName`. The own profile loads cache-first and is not refreshed, so a device that cached
+the profile before a rename made elsewhere writes the former name's words to a document every
+signed-in account can read. Filed High; proposed a `Source.server` read after the cached check.
+Search itself was clean: same `isSearchable` filter, hidden and self dropped, at most 20 documents
+over both queries, name re-checked. By code reading; no suite run.

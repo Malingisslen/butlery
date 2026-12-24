@@ -23,6 +23,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/services/unified/types/recipe_types.dart';
 import 'package:butlery/models/shared_recipe.dart';
 import 'package:butlery/services/feature_flags/recipe_invitations_gate.dart';
 import 'package:butlery/viewmodels/shared_content/shared_recipe_viewmodel.dart';
@@ -561,31 +562,170 @@ void main() {
       });
     }
 
-    testWidgets("a friend's recipe: Spara opens the copy as a template", (
+    testWidgets(
+      "a friend's recipe: Spara saves a clean copy without the editor",
+      (
+        tester,
+      ) async {
+        final personal = MockPersonalRecipeOperations();
+        when(
+          () => personal.addUnifiedRecipe(any()),
+        ).thenAnswer((_) async => RecipeOperationResult.success());
+        recipeService.setRecipeState(
+          recipes: [ownedRecipe, friendRecipe],
+          isInitialized: true,
+          personalOperations: personal,
+        );
+        when(
+          () => recipeService.fetchFriendRecipe(
+            ownerId: any(named: 'ownerId'),
+            recipeId: any(named: 'recipeId'),
+          ),
+        ).thenAnswer((_) async => ownedRecipe);
+        await pumpView(
+          tester,
+          RecipeDetailView(recipe: friendRecipe, readOnly: true),
+        );
+
+        await tester.tap(
+          find.byKey(const ValueKey('test-recipe-detail-save-copy')),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+
+        final copy =
+            verify(
+                  () => personal.addUnifiedRecipe(captureAny()),
+                ).captured.single
+                as Recipe;
+        expect(copy.id, isNot(friendRecipe.id));
+        expect(copy.createdBy, _testUserId);
+        expect(copy.title, contains(friendRecipe.title));
+        expect(copy.personalTagIds, anyOf(isNull, isEmpty));
+        expect(copy.rating, isNull);
+        expect(
+          pushedRoutes.map((r) => r.name),
+          isNot(contains(Routes.manualEntry)),
+        );
+        expect(pushedRoutes.single.name, Routes.recipeDetail);
+        expect(pushedRoutes.single.arguments, same(ownedRecipe));
+        expect(
+          find.text(AppLocalizationsSv().recipeReceivedCopySaved),
+          findsOneWidget,
+        );
+        await tester.pumpAndSettle(const Duration(seconds: 5));
+      },
+    );
+
+    testWidgets('a copy names who it came from, but not from a menu dish', (
       tester,
     ) async {
-      await pumpView(
-        tester,
-        RecipeDetailView(recipe: friendRecipe, readOnly: true),
+      final personal = MockPersonalRecipeOperations();
+      when(
+        () => personal.addUnifiedRecipe(any()),
+      ).thenAnswer((_) async => RecipeOperationResult.success());
+      recipeService.setRecipeState(
+        recipes: [ownedRecipe, friendRecipe],
+        isInitialized: true,
+        personalOperations: personal,
       );
+      when(
+        () => recipeService.fetchFriendRecipe(
+          ownerId: any(named: 'ownerId'),
+          recipeId: any(named: 'recipeId'),
+        ),
+      ).thenAnswer((_) async => null);
 
-      await tester.tap(
-        find.byKey(const ValueKey('test-recipe-detail-save-copy')),
-      );
-      await tester.pump();
+      Future<Recipe> save(Recipe source) async {
+        await pumpView(
+          tester,
+          RecipeDetailView(
+            key: UniqueKey(),
+            recipe: source,
+            readOnly: true,
+          ),
+        );
+        await tester.tap(
+          find.byKey(const ValueKey('test-recipe-detail-save-copy')),
+        );
+        await tester.pump();
+        await tester.pumpAndSettle(const Duration(seconds: 10));
+        return verify(
+              () => personal.addUnifiedRecipe(captureAny()),
+            ).captured.single
+            as Recipe;
+      }
 
-      expect(pushedRoutes.map((r) => r.name), contains(Routes.manualEntry));
-      final args =
-          pushedRoutes
-                  .firstWhere((r) => r.name == Routes.manualEntry)
-                  .arguments!
-              as Map<String, dynamic>;
-      expect(args['isTemplate'], isTrue);
-      expect(
-        (args['initialRecipe'] as Recipe).title,
-        contains(friendRecipe.title),
+      final fromRecipe = await save(friendRecipe);
+      expect(fromRecipe.core.origin?.copiedFromUserId, _friendUserId);
+
+      // The dish names a creator who may not have agreed to be shown.
+      final fromDish = await save(
+        friendRecipe.copyWith(rev: Recipe.menuDishRev),
       );
+      expect(fromDish.core.origin?.copiedFromUserId, isNull);
     });
+
+    for (final succeeds in [true, false]) {
+      testWidgets(
+        succeeds
+            ? 'saving a public copy leaves the owner\'s photos behind'
+            : 'a refused save says so and stays on the page',
+        (tester) async {
+          final personal = MockPersonalRecipeOperations();
+          when(() => personal.addUnifiedRecipe(any())).thenAnswer(
+            (_) async => succeeds
+                ? RecipeOperationResult.success()
+                : RecipeOperationResult.failure('no'),
+          );
+          recipeService.setRecipeState(
+            recipes: [ownedRecipe, friendRecipe],
+            isInitialized: true,
+            personalOperations: personal,
+          );
+          when(
+            () => recipeService.fetchFriendRecipe(
+              ownerId: any(named: 'ownerId'),
+              recipeId: any(named: 'recipeId'),
+            ),
+          ).thenAnswer((_) async => null);
+          final published = RecipeFactory.build(
+            id: 'public-1',
+            title: 'Gulaschsoppa',
+            createdBy: _friendUserId,
+            imageUrls: ['https://example.com/owner.jpg'],
+          );
+          await pumpView(
+            tester,
+            RecipeDetailView(recipe: published, publicCopy: true),
+          );
+
+          await tester.tap(
+            find.byKey(const ValueKey('test-recipe-detail-save-copy')),
+          );
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
+
+          final copy =
+              verify(
+                    () => personal.addUnifiedRecipe(captureAny()),
+                  ).captured.single
+                  as Recipe;
+          expect(copy.imageUrls, isEmpty);
+          expect(copy.core.thumbnailUrl, isNull);
+          expect(pushedRoutes, isEmpty);
+          expect(
+            find.text(AppLocalizationsSv().recipeReceivedCopySaved),
+            succeeds ? findsOneWidget : findsNothing,
+          );
+          expect(
+            find.text(AppLocalizationsSv().sharedImportFailed),
+            succeeds ? findsNothing : findsOneWidget,
+          );
+          await tester.pumpAndSettle(const Duration(seconds: 10));
+        },
+      );
+    }
 
     // A line that states no amount is only "maybe at home" against the
     // pantry, so the pantry tests use lines that state one.
