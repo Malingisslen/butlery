@@ -119,6 +119,13 @@ class SearchTerms {
       !word.contains(' ') &&
           (_meaningOf(word) != null || _aliases.containsKey(word));
 
+  /// Whether the folded [word] is in the vocabulary as it is written. [knows]
+  /// also takes a word with the same stem: "gasar" for "gäst".
+  static bool isWritten(String word) =>
+      _phrases.containsKey(word) ||
+      _aliases.containsKey(word) ||
+      isFiller(word);
+
   /// Whether the folded [word] says nothing about which recipe is meant.
   static bool isFiller(String word) => _fillers.contains(word);
 

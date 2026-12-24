@@ -538,6 +538,115 @@ void main() {
     });
   });
 
+  group('a food that is no allergen, or one day (BUT-2666)', () {
+    final onion = wishRecipe('onion', ingredients: ['2 gula lökar']);
+    final titled = wishRecipe('titled', title: 'Tomatsoppa');
+    final garlic = wishRecipe('garlic', ingredients: ['1 vitlök']);
+    final bare = wishRecipe('bare', ingredients: const []);
+    final plan = _week([
+      _dish('e-mon', DayOfWeek.mon, 'onion'),
+      _dish('e-tue', DayOfWeek.tue, 'titled'),
+      _dish('e-wed', DayOfWeek.wed, 'garlic'),
+      _dish('e-thu', DayOfWeek.thu, 'bare'),
+      _dish('e-fri', DayOfWeek.fri, 'gone'),
+      _dish('e-fri-lunch', DayOfWeek.fri, 'onion', slot: MealSlot.lunch),
+    ]);
+    AvoidPreview avoid(AvoidRequest request) =>
+        build(request, [onion, titled, garlic, bare], plan: plan)
+            as AvoidPreview;
+
+    test('"ta bort löken" finds the onion in rows and titles, in any form; a '
+        'dish with nothing to look in is unchecked', () {
+      final all = avoid(const AvoidRequest({}, words: {'löken'}));
+      expect(all.containing.map((e) => e.id), [
+        'e-mon',
+        'e-fri-lunch',
+      ]);
+      expect(all.unchecked.map((e) => e.id), ['e-thu', 'e-fri']);
+      final soup = avoid(const AvoidRequest({}, words: {'soppan'}));
+      expect(soup.containing.map((e) => e.id), ['e-tue']);
+    });
+
+    test('a named day or meal leaves the rest of the week alone', () {
+      final friday = avoid(
+        const AvoidRequest({}, words: {'lök'}, day: DayOfWeek.fri),
+      );
+      expect(friday.containing.map((e) => e.id), ['e-fri-lunch']);
+      expect(friday.unchecked.map((e) => e.id), ['e-fri']);
+      final lunch = avoid(
+        const AvoidRequest(
+          {},
+          words: {'lök'},
+          day: DayOfWeek.fri,
+          meal: MealSlot.lunch,
+        ),
+      );
+      expect(lunch.unchecked, isEmpty);
+    });
+
+    test('a dish is found by its tag, though no text in it says so', () {
+      final tagged = wishRecipe('fredagsmys', tags: {'taco'});
+      final list =
+          build(
+                const AvoidRequest({}, words: {'tacos'}, tags: {'taco'}),
+                [tagged],
+                plan: _week([_dish('e-mon', DayOfWeek.mon, 'fredagsmys')]),
+              )
+              as AvoidPreview;
+      expect(list.containing.map((e) => e.id), ['e-mon']);
+    });
+
+    test('what takes its place holds nothing of what goes', () {
+      final preview =
+          build(
+                SwapRequest(
+                  day: DayOfWeek.mon,
+                  slot: MealSlot.middag,
+                  want: const AvoidRequest({}, words: {'löken'}).wantInstead,
+                ),
+                [
+                  wishRecipe('more-onion', ingredients: ['1 gul lök']),
+                  wishRecipe('plain'),
+                ],
+                plan: plan,
+                scope: MealAllergenScope(
+                  household: UserAllergenPreferences.none,
+                ),
+              )
+              as SwapPreview;
+      expect(preview.candidates.map((c) => c.recipe.id), ['plain']);
+    });
+
+    test('a day without a dish says so', () {
+      expect(
+        build(
+          const AvoidRequest({}, words: {'lök'}, day: DayOfWeek.sun),
+          [onion],
+          plan: plan,
+        ),
+        isA<EmptyDayPreview>(),
+      );
+    });
+
+    test('"byt tisdag till något utan lök" offers strict suggestions, since '
+        'it names no dish', () {
+      final preview = build(
+        const SwapRequest(
+          day: DayOfWeek.mon,
+          slot: MealSlot.middag,
+          want: RecipeConstraint(count: 1, excludedTags: {'löken'}),
+          dishText: 'något utan löken',
+        ),
+        [onion, wishRecipe('plain')],
+        plan: plan,
+        scope: MealAllergenScope(household: UserAllergenPreferences.none),
+      );
+      final swap = preview as SwapPreview;
+      expect(swap.suggested, isTrue);
+      expect(swap.candidates.map((c) => c.recipe.id), ['plain']);
+    });
+  });
+
   test('a question, one-at-a-time and not understood pass through', () {
     const doubt = AllergyDoubt(phrase: 'utan nötfritt', suggestedAllergen: 'x');
     expect(

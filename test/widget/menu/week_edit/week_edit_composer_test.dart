@@ -409,6 +409,21 @@ void main() {
       expect(find.byType(Card), findsNothing);
     });
 
+    weTest('a named day or meal free of it is all the card clears', (t) async {
+      final week = hhWeek([
+        weDish(DayOfWeek.fri, 'Soppa', slot: MealSlot.lunch),
+        weDish(DayOfWeek.sat, 'Soppa'),
+      ], household: null);
+      await pumpWeekEdit(t, week, library: library);
+
+      await weSend(t, 'ingen lök på lördag');
+      expect(find.text('Utan lök: inget på lördag innehåller lök'), findsOne);
+
+      await weSend(t, 'ingen lök till lunch på fredag');
+      const lunch = 'Utan lök: inget till lunch på fredag innehåller lök';
+      expect(find.text(lunch), findsOne);
+    });
+
     weTest('a dish not checked for it is listed apart', (tester) async {
       await pumpWeekEdit(
         tester,

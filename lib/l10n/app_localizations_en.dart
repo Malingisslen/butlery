@@ -25413,6 +25413,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String weekEditAvoidDayFree(String day, String allergen) {
+    return 'Without $allergen: nothing on $day contains $allergen';
+  }
+
+  @override
+  String weekEditAvoidMealFree(String meal, String day, String allergen) {
+    return 'Without $allergen: nothing for $meal on $day contains $allergen';
+  }
+
+  @override
   String weekEditAvoidContains(int count, String allergen) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

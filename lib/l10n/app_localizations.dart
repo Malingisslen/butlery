@@ -38261,6 +38261,18 @@ abstract class AppLocalizations {
   /// **'Utan {allergen}: inga rätter i veckan innehåller {allergen}'**
   String weekEditAvoidAllFree(String allergen);
 
+  /// V-53 "Vad vill du ändra?": not in the approved mockup; the UX writer or Malin confirms the wording. "utan X på fredag" when every dish that day reads as free of it
+  ///
+  /// In sv, this message translates to:
+  /// **'Utan {allergen}: inget på {day} innehåller {allergen}'**
+  String weekEditAvoidDayFree(String day, String allergen);
+
+  /// V-53 "Vad vill du ändra?": not in the approved mockup; the UX writer or Malin confirms the wording. "utan X till lunch på fredag" when that meal's dishes read as free of it
+  ///
+  /// In sv, this message translates to:
+  /// **'Utan {allergen}: inget till {meal} på {day} innehåller {allergen}'**
+  String weekEditAvoidMealFree(String meal, String day, String allergen);
+
   /// V-53 "Vad vill du ändra?": not in the approved mockup, from the plan; the UX writer or Malin confirms the wording. "utan X": how many of the week's dishes contain it
   ///
   /// In sv, this message translates to:

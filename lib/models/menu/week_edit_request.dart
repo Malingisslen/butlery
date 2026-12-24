@@ -58,12 +58,64 @@ final class CountRequest extends WeekEditRequest {
   final int count;
 }
 
-/// "Utan nötter": the week's dishes that contain [allergens], and those not
-/// checked for them, are listed so the user can swap them one at a time.
+/// A dish as typed: [unreadWords] are looked up in the user's own recipe
+/// titles, as in [SwapRequest]. Empty when any dish will do.
+final class WantedDish {
+  const WantedDish({
+    this.want = const RecipeConstraint(count: 1),
+    this.unreadWords = const [],
+    this.text,
+  });
+
+  final RecipeConstraint want;
+  final List<String> unreadWords;
+  final String? text;
+}
+
+/// "Utan nötter", "ta bort löken på fredag": the dishes that contain
+/// [allergens], [words] or carry [tags], and those not checked for them, are
+/// listed so the user can swap them one at a time.
 final class AvoidRequest extends WeekEditRequest {
-  const AvoidRequest(this.allergens);
+  const AvoidRequest(
+    this.allergens, {
+    this.words = const {},
+    this.tags = const {},
+    this.day,
+    this.meal,
+    this.instead = const WantedDish(),
+  });
 
   final Set<String> allergens;
+
+  /// Foods that are no allergen, as typed: "löken".
+  final Set<String> words;
+
+  /// The dish tags of [words] that name one: "tacos" is `taco`.
+  final Set<String> tags;
+
+  /// The day it is about; null for the whole week, as when an allergen goes.
+  final DayOfWeek? day;
+
+  /// The meal of [day]; null for all of them.
+  final MealSlot? meal;
+
+  /// What takes the place of a dish that goes: "mot kyckling".
+  final WantedDish instead;
+
+  /// What a dish must be to take the place of one that goes.
+  RecipeConstraint get wantInstead {
+    final want = instead.want;
+    return RecipeConstraint(
+      count: 1,
+      allergenFree: {...want.allergenFree, ...allergens},
+      excludedTags: {...want.excludedTags, ...words, ...tags},
+      requiredTags: want.requiredTags,
+      requiredCuisines: want.requiredCuisines,
+      dietaryFree: want.dietaryFree,
+      maxTimeMinutes: want.maxTimeMinutes,
+      proteinCategory: want.proteinCategory,
+    );
+  }
 }
 
 /// The sentence holds an allergy word the app cannot read. The question is

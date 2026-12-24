@@ -2,6 +2,7 @@
 // (V-53). Built by `WeekEditPreviewer`; never persisted or logged.
 
 import 'package:butlery/models/menu/parsed_menu_request.dart';
+import 'package:butlery/models/menu/week_edit_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 
@@ -94,18 +95,18 @@ class CountPreview extends WeekEditPreview {
   bool get unchanged => before == after;
 }
 
-/// "Utan nötter": the week's dishes that contain one of [allergens], and,
-/// listed apart, those not read as free of them (Malin 2026-12-19, "Lista
+/// "Utan nötter": the dishes that contain what [request] keeps out, and,
+/// listed apart, those not read as free of it (Malin 2026-12-19, "Lista
 /// dem separat"). A dish whose recipe is not loaded is unchecked, never
 /// contains. "Inga rätter i veckan innehåller …" only when [allFree].
 class AvoidPreview extends WeekEditPreview {
   const AvoidPreview({
-    required this.allergens,
+    required this.request,
     required this.containing,
     required this.unchecked,
   });
 
-  final Set<String> allergens;
+  final AvoidRequest request;
   final List<WeeklyMenuPlanEntry> containing;
   final List<WeeklyMenuPlanEntry> unchecked;
 
