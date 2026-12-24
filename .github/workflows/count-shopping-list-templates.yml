@@ -1,15 +1,22 @@
-# Read-only: counts documents in `shopping_list_templates` in the production
+# Read-only: counts documents in the chosen collection in the production
 # project with a Firestore aggregation count query, once as a top-level
-# collection and once as a collection group (any depth). Writes nothing and
+# collection and once as a collection group (any depth). `pings` is stored one
+# level down (`pings/{groupId}/pings`), so read its collection-group row. Writes nothing and
 # prints counts only, never document contents or a token.
 #
 # Uses the deploy service account behind the `production` environment. That account must be allowed to
 # read Firestore (roles/datastore.viewer or broader); without it the call is a
 # 403 and the step says so.
-name: Count shopping_list_templates (read-only)
+name: Count a collection (read-only)
 
 on:
   workflow_dispatch:
+    inputs:
+      collection:
+        description: "Which collection to count"
+        type: choice
+        default: shopping_list_templates
+        options: [shopping_list_templates, pings]
 
 permissions:
   contents: read
@@ -55,7 +62,9 @@ jobs:
             || { echo "::error::The WIF token belongs to '$WIF_PROJECT_ID', not '$FIREBASE_PROJECT_ID'." >&2; exit 1; }
           echo "GOOGLE_CLOUD_PROJECT=$FIREBASE_PROJECT_ID" >> "$GITHUB_ENV"
 
-      - name: Count shopping_list_templates
+      - name: Count documents
+        env:
+          COLLECTION: ${{ inputs.collection }}
         run: |
           set -euo pipefail
           TOKEN=$(gcloud auth print-access-token)
@@ -65,7 +74,7 @@ jobs:
           count() {
             # $1 = true|false for allDescendants
             local body status
-            body=$(jq -nc --argjson d "$1" '{structuredAggregationQuery:{structuredQuery:{from:[{collectionId:"shopping_list_templates",allDescendants:$d}]},aggregations:[{alias:"n",count:{}}]}}')
+            body=$(jq -nc --arg c "$COLLECTION" --argjson d "$1" '{structuredAggregationQuery:{structuredQuery:{from:[{collectionId:$c,allDescendants:$d}]},aggregations:[{alias:"n",count:{}}]}}')
             status=$(curl -sS -o "$RUNNER_TEMP/resp.json" -w '%{http_code}' -X POST "$URL" \
               -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
               --data "$body")
@@ -84,7 +93,7 @@ jobs:
           top=$(count false)
           group=$(count true)
           {
-            echo "### shopping_list_templates document counts"
+            echo "### $COLLECTION document counts"
             echo ""
             echo "| Query | Count |"
             echo "| --- | --- |"
