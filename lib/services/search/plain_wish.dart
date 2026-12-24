@@ -5,6 +5,7 @@ import 'package:butlery/services/search/denied_food.dart';
 import 'package:butlery/services/search/plain_words.dart';
 import 'package:butlery/services/search/refusal_reader.dart';
 import 'package:butlery/services/search/refusal_words.dart';
+import 'package:butlery/services/search/said_of_food.dart';
 import 'package:butlery/services/search/search_terms.dart';
 import 'package:butlery/services/search/side_food.dart';
 import 'package:butlery/services/search/wish_text.dart';
@@ -24,22 +25,39 @@ class PlainWish {
   const PlainWish._();
 
   /// The first word of [text] that may say no to the food, or null when every
-  /// word is plain or no such food is named.
+  /// word is plain or no such food is named. Any other food counts too in a
+  /// clause that says something of it (`SaidOfFood`): "kiwi svider".
   static String? unknownIn(String text, Lexicon lexicon) {
     final nouns = DeniedFood.allergenNouns(lexicon);
-    final parts = [
-      for (final m in WishText.wordOrComma.allMatches(WishText.prepare(text)))
-        m.group(0)!,
-    ];
+    final parts = SaidOfFood.cut(text);
     final words = [for (final raw in parts) WishText.fold(raw)];
-    if (!words.any((w) => isRiskFood(w, nouns))) return null;
+    final hasRisk = words.any((w) => isRiskFood(w, nouns));
+    if (!hasRisk && !words.any((w) => isFood(w, nouns))) return null;
 
     bool isDay(int at) =>
         at < parts.length &&
         lexicon.of(LexiconCategory.dayNames).containsKey(parts[at]);
+    bool isCalendar(int at) =>
+        _calendar.any((c) => lexicon.of(c).containsKey(parts[at]));
+    bool isKnown(int at) =>
+        _isPlainWord(words[at], nouns) ||
+        PlainWords.made.contains(words[at]) ||
+        isCalendar(at);
+    final said = SaidOfFood(
+      words,
+      isFood: (word) => isFood(word, nouns),
+      isKnown: isKnown,
+      isAmount: (at) => isCalendar(at) || WishText.isTimeWord(words[at]),
+    );
+    if (said.unread() case final at?) return parts[at];
+
     var i = 0;
     while (i < words.length) {
-      if (_saysMore(parts, words, i, nouns)) return parts[i];
+      if (!hasRisk && !said.isSentence(i)) {
+        i++;
+        continue;
+      }
+      if (_saysMore(parts, words, i, nouns, isDay)) return parts[i];
       final phrase = _phraseAt(words, i);
       if (phrase > 0) {
         i += phrase;
@@ -51,7 +69,8 @@ class PlainWish {
           WishText.isTimeWord(words[i]) && _isAboutTime(words, i) ||
           isAllergyWord(parts[i], lexicon) ||
           RefusalReader.isNo(words[i], lexicon) ||
-          _calendar.any((c) => lexicon.of(c).containsKey(parts[i])) ||
+          isCalendar(i) ||
+          !hasRisk && SaidOfFood.isDoneByUs(words, i) ||
           words[i] == 'far' && _startsAt(words, i + 1, _guests) ||
           const {'istallet', 'stallet'}.contains(words[i]) &&
               !words.skip(i + 1).take(3).any((w) => isRiskFood(w, nouns)) ||
@@ -62,13 +81,17 @@ class PlainWish {
     return null;
   }
 
+  /// Whether the folded [word] is a food or a dish named after one.
+  static bool isFood(String word, Map<String, String> nouns) =>
+      RefusalWords.isFood(word, nouns) || isRiskFood(word, nouns);
+
   /// A food someone may be ill from. Meat and pork are left out: the menu's
   /// lexicon counts them among the allergens, but they are only disliked.
   static bool isRiskFood(String word, Map<String, String> nouns) {
     final allergen = DeniedFood.allergenOf(word, nouns);
     return allergen != null && !DeniedFood.isNoAllergen(allergen) ||
         _seafood.contains(word) ||
-        _fishDishes.contains(word) ||
+        _unnamed.contains(word) ||
         SideFood.isRarelyWished(word, nouns) ||
         _isDishOfRisk(word, nouns);
   }
@@ -91,10 +114,11 @@ class PlainWish {
     return false;
   }
 
-  /// Dishes of raw fish or shellfish that do not name it.
-  static const _fishDishes = {
+  /// Fish, shellfish, soy and gluten under a name that does not say so.
+  static const _unnamed = {
     'sushi', 'sashimi', 'nigiri', 'maki', 'ceviche', 'poke', 'pokebowl', //
-    'bouillabaisse', 'paella',
+    'bouillabaisse', 'paella', 'tofu', 'tofun', 'tempeh', 'edamame',
+    'seitan',
   };
 
   static bool _isPlainWord(String word, Map<String, String> nouns) =>
@@ -102,8 +126,10 @@ class PlainWish {
       !_endsInBite(word, nouns) &&
       (PlainWords.other.contains(word) ||
           PlainWords.adjectives.contains(word) ||
+          PlainWords.praise.contains(word) ||
           PlainWords.served.contains(word) ||
           PlainWords.places.contains(word) ||
+          PlainWords.shapes.contains(word) ||
           PlainWords.isMade(word, _isFoodStart) ||
           PlainWords.isInVocabulary(word) ||
           _ingredients.contains(word) ||
@@ -133,6 +159,7 @@ class PlainWish {
     List<String> words,
     int i,
     Map<String, String> nouns,
+    bool Function(int at) isDay,
   ) =>
       parts[i].startsWith('låt') ||
       // "Räkor åt gästerna", but not "ägg som måste gå åt".
@@ -155,19 +182,41 @@ class PlainWish {
               isRiskFood(words[i + 1], nouns)) ||
       words[i] == 'bara' && _startsAt(words, i + 1, const {'om'}) ||
       words[i] == 'klar' && _startsAt(words, i + 1, const {'med'}) ||
+      // "Räkor räcker nu" and "det räcker med räkor".
+      words[i] == 'racker' && !_startsAt(words, i + 1, const {'till'}) ||
       // "Bli av med räkorna", "göra sig av med räkorna".
       words[i] == 'av' && _startsAt(words, i + 1, const {'med'}) ||
       words[i] == 'mot' && !words.take(i).any(_swap.contains) ||
       // "Se upp med nötter".
       words[i] == 'se' && _startsAt(words, i + 1, const {'upp'}) ||
       words[i] == 'hej' && _startsAt(words, i + 1, const {'da'}) ||
-      // "Räkor vi passar", but not "räkor passar bra".
-      words[i] == 'passar' &&
-          !(i > 0 && words[i - 1] == 'som') &&
-          !_startsAt(words, i + 1, _fitting) ||
+      // A smell is a complaint unless it is a good one.
+      words[i] == 'doftar' &&
+          words.any((w) => isRiskFood(w, nouns)) &&
+          !_startsAt(words, i + 1, PlainWords.praise) ||
+      words[i] == 'passar' && !_isFitting(words, i, nouns, isDay) ||
       words[i] == 'lat' && _startsAt(words, i + 1, const {'bli'}) ||
       words[i] == 'an' &&
           words.skip(i + 1).take(2).any((w) => isRiskFood(w, nouns));
+
+  /// "Räkor passar bra" and "lax passar på fredag", where the food is what
+  /// fits, but not "passar på räkorna".
+  static bool _isFitting(
+    List<String> words,
+    int i,
+    Map<String, String> nouns,
+    bool Function(int at) isDay,
+  ) {
+    if (_startsAt(words, i + 1, _fitting)) return true;
+    if (i == 0) return false;
+    if (words[i - 1] == 'som') return true;
+    if (!isFood(words[i - 1], nouns)) return false;
+    // "Räkor passar alla vuxna" may leave the children out.
+    final next = _startsAt(words, i + 1, _fittingFood) ? i + 2 : i + 1;
+    if (_startsAt(words, next, const {'pa'})) return isDay(next + 1);
+    return next == i + 2 &&
+        (next == words.length || _startsAt(words, next, const {','}));
+  }
 
   static bool _startsAt(List<String> words, int i, Set<String> any) =>
       i < words.length && any.contains(words[i]);
@@ -188,6 +237,13 @@ class PlainWish {
     'starkt',
   };
   static const _fitting = {'till', 'med', 'for', 'bra', 'fint', 'ihop'};
+
+  /// What may end the clause, or stand before a day, when the food is what fits. "Räkor passar ikväll"
+  /// may leave out "jag", so it is asked about.
+  static const _fittingFood = {
+    'oss', 'alla', 'barnen', 'perfekt', 'bast', 'utmarkt', //
+    'alltid',
+  };
   static const _family = {'barnen', 'barn', 'mig', 'oss', 'alla', 'familjen'};
   static const _guests = {'gaster', 'besok'};
   static const _swap = {'byt', 'byta', 'byter'};
