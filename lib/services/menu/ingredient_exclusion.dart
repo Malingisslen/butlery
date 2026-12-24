@@ -33,6 +33,14 @@ class IngredientExclusion {
         DeniedFood.isIn(recipe, folded, inTitle: false);
   }
 
+  /// Whether [recipe] holds [word] by its tags, its ingredients or its title.
+  /// Wider than [recipeContainsWord], for a food someone took away from a week:
+  /// a dish may be called "Laxpasta" and list no salmon.
+  static bool holds(Recipe recipe, String word) =>
+      (recipe.tagResult?.tags.contains(word) ?? false) ||
+      recipeContainsWord(recipe, word) ||
+      DeniedFood.isIn(recipe, WishText.fold(word));
+
   // Same letter set as DislikeVocabulary, so a token means one thing in both.
   static final RegExp _nonLetter = RegExp(r'[^a-zåäöéèüñ]+');
 

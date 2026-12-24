@@ -120,22 +120,7 @@ abstract class PostCaptionPipeline extends ImportStrategy
       sourceUrl: input,
       fallbackTitle: titleOf(caption),
     );
-    if (byRules != null) {
-      return ImportSuccess(
-        recipe: byRules,
-        confidence: 0.6,
-        pipeline: strategyName,
-        tier: 1,
-        method: 'caption-rules',
-        requiresReview: true,
-        metadata: {
-          'successfulTier': 'RuleBased',
-          addressKey: input,
-          'authorName': post?.authorName,
-          'thumbnailUrl': post?.coverUrl,
-        },
-      );
-    }
+    if (byRules != null) return _ruled(byRules, input, post);
 
     // The finder reads what stands on a link's own line and the line above.
     // In a caption without line breaks that would be the whole text.
@@ -162,11 +147,23 @@ abstract class PostCaptionPipeline extends ImportStrategy
       );
     }
 
+    final listed = CaptionRulesReader.listsIngredients(caption);
+    if (listed) {
+      final own = await _rules.read(
+        caption,
+        artefactType: artefactType,
+        sourceUrl: input,
+        fallbackTitle: titleOf(caption),
+        bar: CaptionBar.pageUnread,
+      );
+      if (own != null) return _ruled(own, input, post);
+    }
+
     // What this text holds is a part of a recipe that is somewhere else. The
     // AI would present the part as the whole.
     // The phrases are looked for in the unsplit caption, since they run over
     // "Full recipe: link in bio" and "Hela receptet? Länk i bio".
-    if (!CaptionRulesReader.listsIngredients(caption) &&
+    if (!listed &&
         (caption.split('\n').any(RecipePlacePhrases.isElsewhere) ||
             RecipeLinkFinder.saysRecipeIsElsewhere(sentences))) {
       return _screenshot(input, post, const {});
@@ -177,7 +174,9 @@ abstract class PostCaptionPipeline extends ImportStrategy
     final structured = forAi(caption);
     final aiText = structured?.text ?? caption;
 
-    if (options?['skipLlm'] == true || aiText.trim().length < _minAiChars) {
+    if (options?['skipLlm'] == true ||
+        aiText.trim().length < _minAiChars ||
+        !CaptionRulesReader.mayHoldRecipe(caption)) {
       return _withoutRecipe(caption, input, post, const {});
     }
 
@@ -223,6 +222,16 @@ abstract class PostCaptionPipeline extends ImportStrategy
     }
 
     final notRead = llmResult is ImportFailure ? llmResult.aiNotRead : null;
+    if (notRead != null) {
+      final part = await _rules.read(
+        caption,
+        artefactType: artefactType,
+        sourceUrl: input,
+        fallbackTitle: titleOf(caption),
+        bar: CaptionBar.aiUnread,
+      );
+      if (part != null) return _ruled(part, input, post, notRead: notRead);
+    }
 
     // Check for rate limit
     if (llmResult is ImportFailure &&
@@ -248,6 +257,27 @@ abstract class PostCaptionPipeline extends ImportStrategy
       notRead: notRead,
     );
   }
+
+  ImportSuccess _ruled(
+    Recipe recipe,
+    String input,
+    CaptionedPost? post, {
+    AiNotRead? notRead,
+  }) => ImportSuccess(
+    recipe: recipe,
+    confidence: 0.6,
+    pipeline: strategyName,
+    tier: 1,
+    method: 'caption-rules',
+    requiresReview: true,
+    metadata: {
+      'successfulTier': 'RuleBased',
+      ...?notRead?.asMetadata,
+      addressKey: input,
+      'authorName': post?.authorName,
+      'thumbnailUrl': post?.coverUrl,
+    },
+  );
 
   /// Tier 4: the caption for the user to mark up, or a screenshot request when
   /// there is nothing in it to mark up. [llmUse] is the model call already

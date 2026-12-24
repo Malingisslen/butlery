@@ -174,8 +174,7 @@ abstract final class WeekEditRefusal {
     }
     final nouns = DeniedFood.allergenNouns(lexicon);
     final typed = WishText.tokens(text);
-    final words = <String>{};
-    final tags = <String>{};
+    final named = <String, Set<String>>{};
     final leftOut = WeekEditDish.wordsLeftOut(read, lexicon);
     for (final left in leftOut) {
       if (_saysNothing.contains(WishText.fold(left))) continue;
@@ -190,44 +189,85 @@ abstract final class WeekEditRefusal {
             ? AllergyQuestion(AllergyDoubt(phrase: left))
             : null;
       }
-      words.add(word);
-      if (word != left) tags.add(left);
+      named.putIfAbsent(word, () => {}).addAll({if (word != left) left});
     }
-    if (read.globalAllergenAvoid.isEmpty && words.isEmpty) return null;
-    if (words.isNotEmpty && !_isOneList(text, nouns, lexicon)) return null;
+    if (read.globalAllergenAvoid.isEmpty && named.isEmpty) return null;
+    if (named.isNotEmpty && !_isOneList(text, nouns, lexicon)) return null;
     return _request(
       read.globalAllergenAvoid,
-      words,
-      tags,
+      named,
       day: day,
       meal: meal,
+      isAllergy: speaksOfAllergy(text, lexicon),
     );
   }
 
   /// A named day narrows a food that is no allergen only. "Inga räkor på
   /// fredag" may be an allergy, so it is about the whole week.
+  ///
+  /// [named] holds each food that is no allergen with the dish tags it names.
   static AvoidRequest _request(
     Set<String> allergens,
-    Set<String> words,
-    Set<String> tags, {
+    Map<String, Set<String>> named, {
     required DayOfWeek? day,
     required MealSlot? meal,
     WantedDish instead = const WantedDish(),
+    bool isAllergy = false,
   }) {
     final mayBeAllergy =
-        allergens.isNotEmpty ||
-        !words.every(
-          (w) => _noAllergen.contains(DeniedFood.stem(WishText.fold(w))),
-        );
+        allergens.isNotEmpty || !named.keys.every(_isOnTheClosedList);
     return AvoidRequest(
       Set.unmodifiable(allergens),
-      words: Set.unmodifiable(words),
-      tags: Set.unmodifiable(tags),
+      words: Set.unmodifiable(named.keys),
+      tags: Set.unmodifiable({for (final tags in named.values) ...tags}),
       day: mayBeAllergy ? null : day,
       meal: mayBeAllergy ? null : meal,
       instead: instead,
+      remembered: Set.unmodifiable({
+        for (final MapEntry(key: food, value: tags) in named.entries)
+          if (isAllergy || mayBeAllergyFood(food)) ...{food, ...tags},
+      }),
     );
   }
+
+  static bool _isOnTheClosedList(String food) =>
+      _noAllergen.contains(DeniedFood.stem(WishText.fold(food)));
+
+  /// Whether the week stays without [food] once it was taken away. A food on
+  /// neither [_noAllergen] nor [_dishes] does: it may be an allergy the app has
+  /// no name for ("ansjovis", "tahini", "bröd").
+  static bool mayBeAllergyFood(String food) {
+    if (_isOnTheClosedList(food)) return false;
+    final folded = WishText.fold(food);
+    return !_dishes.contains(DeniedFood.stem(folded)) &&
+        !_dishes.contains(
+          DeniedFood.stem(RefusalWords.nameBehind(folded) ?? folded),
+        );
+  }
+
+  /// Whether [text] says that someone cannot eat what it names: "vi tål inte
+  /// lök". Then "lök" is more than a matter of taste.
+  static bool speaksOfAllergy(String text, Lexicon lexicon) =>
+      WishText.tokens(text).any((word) {
+        final folded = WishText.fold(word);
+        return word.startsWith('tål') ||
+            folded.startsWith('klarar') ||
+            folded.contains('kanslig') ||
+            isAllergyWord(word, lexicon) ||
+            _illness.contains(folded) ||
+            _illnessStarts.any(folded.startsWith) ||
+            RefusalWords.endsInNo(folded, lexicon);
+      });
+
+  static const _illness = {
+    'tal', 'sjuk', 'sjuka', 'illa', 'utslag', 'magont', 'ont', 'kliar', //
+    'klia', 'klada', 'krakas', 'kraks', 'magknip', 'magkramp', 'diarre',
+    'illamaende',
+  };
+  static const _illnessStarts = [
+    'reager', 'svullna', 'svullen', 'anafyla', 'eksem', 'giftig', //
+    'livsfarlig', 'dodlig',
+  ];
 
   static WeekEditRequest _avoid(
     List<String> foods,
@@ -238,8 +278,7 @@ abstract final class WeekEditRefusal {
   }) {
     final nouns = DeniedFood.allergenNouns(lexicon);
     final allergens = <String>{};
-    final words = <String>{};
-    final tags = <String>{};
+    final named = <String, Set<String>>{};
     for (final food in foods) {
       final read = MenuConstraintParser.parse('utan $food', lexicon);
       if (read.trace.allergyDoubts.isNotEmpty) {
@@ -256,13 +295,13 @@ abstract final class WeekEditRefusal {
           AllergyDoubt(phrase: food, suggestedAllergen: made),
         );
       }
-      words.add(food);
-      tags.addAll(read.globalExcludedTags.difference({food}));
+      named
+          .putIfAbsent(food, () => {})
+          .addAll(read.globalExcludedTags.difference({food}));
     }
     return _request(
       allergens,
-      words,
-      tags,
+      named,
       day: day,
       meal: meal,
       instead: instead,
@@ -338,6 +377,16 @@ abstract final class WeekEditRefusal {
       'fläsk', 'fläskkött', 'lammkött', 'kyckling', 'kycklingfile', 'kalkon',
     ])
       DeniedFood.stem(WishText.fold(food)),
+  };
+
+  /// What counts as a dish and not a food: the dishes of [RefusalWords] and a
+  /// few more, a closed list like [_noAllergen]. Tacos are eaten again on
+  /// another day of the same week, so "byt fredagens tacos" is not kept.
+  static final _dishes = {
+    for (final dish in RefusalWords.dishes.followedBy(const [
+      'taco', 'köttbullar', 'köttbulle', 'hamburgare', 'burgare', //
+    ]))
+      DeniedFood.stem(WishText.fold(dish)),
   };
 
   /// Words beside a food that change nothing of what is to go.

@@ -406,6 +406,27 @@ void main() {
     }
   });
 
+  test('a food taken away from the week binds a dish asked for by kind, and '
+      'the title counts (BUT-2674)', () {
+    const noSalmon = WeekWish([], foods: {'laxen'});
+    final salmon = wishRecipe(
+      'salmon',
+      title: 'Laxpasta',
+      tags: {'pasta-dish'},
+    );
+    final plain = wishRecipe('plain', tags: {'pasta-dish'});
+
+    final swap = build(tuesdayPasta, [salmon, plain], wish: noSalmon);
+    expect(
+      (swap as SwapPreview).candidates.map((c) => c.recipe.id),
+      ['plain'],
+    );
+    expect(
+      build(tuesdayPasta, [salmon], wish: noSalmon),
+      isA<NoMatchPreview>(),
+    );
+  });
+
   group('no dish named', () {
     test('"byt tisdag" offers the strict suggestions: an unchecked dish '
         'stays out even when the user lets unknown dishes into menus', () {

@@ -114,6 +114,10 @@ void main() {
   });
 
   group('ImportRateLimiter', () {
+    test('a day holds 30 AI readings (BUT-2609)', () {
+      expect(ImportRateLimits.llmExtractionsPerDay, 30);
+    });
+
     late FakeFirebaseFirestore firestore;
     late FirestoreRepository firestoreRepo;
     late FakeAuthRepository auth;
@@ -438,6 +442,26 @@ void main() {
         },
       );
 
+      for (final (used, allowed) in [(29, true), (30, false)]) {
+        test('AI extraction number ${used + 1} of a day is '
+            '${allowed ? 'allowed' : 'denied'}', () async {
+          await _seedUsage(
+            firestore,
+            _uid,
+            UsageLimits(llmExtractionsToday: used, dayWindowStart: _t0),
+          );
+
+          final result = await withClock(
+            Clock.fixed(_t0.add(const Duration(hours: 6))),
+            () => limiter.checkLimit(
+              ImportOperation.withLlm('url', LlmOperationType.fullExtraction),
+            ),
+          );
+
+          expect(result.isDenied, !allowed);
+        });
+      }
+
       /// Remaining-in-window must report the MOST RESTRICTIVE window's slack,
       /// not the minute slack. If only 2 are left in the day, that's the
       /// number the UI should show — not 9 (the minute remainder).
@@ -502,7 +526,7 @@ void main() {
         );
       });
 
-      /// fullExtraction has its own counter (cap 10) and must not be denied
+      /// fullExtraction has its own counter and must not be denied
       /// just because enhancements are maxed out. Catches a real bug if a
       /// refactor accidentally collapses the two counters.
       test(
@@ -541,7 +565,7 @@ void main() {
           _uid,
           UsageLimits(
             llmEnhancementsToday: 20,
-            llmExtractionsToday: 10,
+            llmExtractionsToday: ImportRateLimits.llmExtractionsPerDay,
             llmVisionToday: 10,
             dayWindowStart: _tUtc,
           ),
@@ -848,7 +872,7 @@ void main() {
             _uid,
             UsageLimits(
               llmEnhancementsToday: 20,
-              llmExtractionsToday: 10,
+              llmExtractionsToday: ImportRateLimits.llmExtractionsPerDay,
               llmVisionToday: 10,
               dayWindowStart: _t0,
             ),

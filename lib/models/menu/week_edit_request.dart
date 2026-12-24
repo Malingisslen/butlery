@@ -22,6 +22,7 @@ final class SwapRequest extends WeekEditRequest {
     this.unreadWords = const [],
     this.dishText,
     this.entryId,
+    this.week,
   });
 
   final DayOfWeek day;
@@ -34,6 +35,11 @@ final class SwapRequest extends WeekEditRequest {
   /// nötter" queue); null for a typed one, which swaps what [day]/[slot]
   /// holds.
   final String? entryId;
+
+  /// What the same sentence says the whole week is to be without: "byt tisdag
+  /// till pasta, vi tål inte nötter". Already part of [want]. Null when it
+  /// says nothing of the week.
+  final AvoidRequest? week;
 }
 
 /// "Ta bort fredag": the dish at [day]/[slot] is taken off the week.
@@ -83,6 +89,7 @@ final class AvoidRequest extends WeekEditRequest {
     this.day,
     this.meal,
     this.instead = const WantedDish(),
+    this.remembered = const {},
   });
 
   final Set<String> allergens;
@@ -101,6 +108,10 @@ final class AvoidRequest extends WeekEditRequest {
 
   /// What takes the place of a dish that goes: "mot kyckling".
   final WantedDish instead;
+
+  /// Those of [words], with their [tags], that the rest of the week's changes
+  /// stay without, since they may be an allergy.
+  final Set<String> remembered;
 
   /// What a dish must be to take the place of one that goes.
   RecipeConstraint get wantInstead {

@@ -304,7 +304,7 @@ class ImportRateLimits {
 
   // LLM operation limits
   static const int llmEnhancementsPerDay = 20;
-  static const int llmExtractionsPerDay = 10;
+  static const int llmExtractionsPerDay = 30;
   static const int llmVisionPerDay = 10;
 
   // Cost limits (in USD). The server's `LLM_COST_CEILINGS` enforces them.

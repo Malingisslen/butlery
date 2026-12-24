@@ -372,8 +372,7 @@ class LlmService extends BaseService {
       );
     }
 
-    // A cancelled import starts no new call. One already sent cannot be taken
-    // back.
+    // A cancelled import starts no new call; one already sent goes on.
     if (ImportCancel.requested) return buildDeniedResponse('Import cancelled.');
 
     // BUT-589: check the breaker BEFORE the rate-limit Firestore read so an
@@ -392,7 +391,13 @@ class LlmService extends BaseService {
 
     // Only the call holding the half-open probe may give it back.
     final isProbe = _backendBreaker.isHalfOpen;
-    final limitCheck = await _rateLimiter.checkLimit(operation);
+    final RateLimitResult limitCheck;
+    try {
+      limitCheck = await _rateLimiter.checkLimit(operation);
+    } catch (_) {
+      if (isProbe) _backendBreaker.releaseProbe();
+      rethrow;
+    }
     if (limitCheck.isDenied) {
       if (isProbe) _backendBreaker.releaseProbe();
       final denied = limitCheck as RateLimitDenied;
@@ -449,25 +454,20 @@ class LlmService extends BaseService {
       return response;
     } on FirebaseFunctionsException catch (e) {
       final error = LlmException.fromFirebase(e);
-      // The user's AI cost ceiling is an answer from a healthy backend, not
-      // an outage, so it must not trip the breaker.
-      if (error.code == LlmException.guestImportLimitCode) {
-        unawaited(_guestSession?.recordLimitReached());
-      }
-      if (error.code == LlmException.guestCallLimitCode) {
-        AppLogger.warning('LlmService: guest call limit reached');
+      if (error.code == LlmException.guestImportLimitCode ||
+          error.code == LlmException.guestCallLimitCode) {
+        AppLogger.warning('LlmService: ${error.code}');
         unawaited(_guestSession?.recordLimitReached());
       }
       // The session's copy said yes, so the consent was withdrawn elsewhere.
       if (error.code == LlmException.aiConsentRequiredCode) {
         _consentService.forgetCachedConsent();
       }
-      if (error.code != LlmException.costCeilingCode &&
-          error.code != LlmException.aiConsentRequiredCode &&
-          error.code != LlmException.guestImportLimitCode &&
-          error.code != LlmException.guestCallLimitCode &&
-          error.code != LlmException.guestCapacityCode) {
+      // A refusal is no outage and says nothing about the model.
+      if (!error.isRefusal) {
         _backendBreaker.recordFailure();
+      } else if (isProbe) {
+        _backendBreaker.releaseProbe();
       }
       AppLogger.error('LlmService: Firebase error - ${e.code}: ${e.message}');
       throw error;

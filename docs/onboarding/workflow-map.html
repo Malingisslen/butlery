@@ -435,7 +435,7 @@
       "id": "vm-week-edit",
       "label": "WeekEditViewModel + WeekEditReader (fasta regler, ingen AI)",
       "context": "viewmodel",
-      "path": "lib/viewmodels/menu/week_edit_viewmodel.dart, lib/services/menu/parser/week_edit_reader.dart, lib/services/menu/parser/week_edit_refusal.dart, lib/services/menu/parser/week_edit_dish.dart, lib/services/menu/parser/week_edit_places.dart"
+      "path": "lib/viewmodels/menu/week_edit_viewmodel.dart, lib/services/menu/parser/week_edit_reader.dart, lib/services/menu/parser/week_edit_refusal.dart, lib/services/menu/parser/week_edit_dish.dart, lib/services/menu/parser/week_edit_apart.dart, lib/services/menu/parser/week_edit_places.dart"
     },
     {
       "id": "vm-recurring-day-rules",
@@ -3464,7 +3464,7 @@
         {
           "from": "v-veckomeny",
           "to": "svc-week-wishes",
-          "payload": "BUT-2628: record(vecka, önskemålstext): kontots önskemål för veckan i SharedPreferences, högst sju per vecka; undo() när sparningen nekas eller Ångra tas; rensas vid uttrycklig utloggning (LocalUserDataRegistry)",
+          "payload": "BUT-2628: record(vecka, önskemålstext): kontots önskemål för veckan i SharedPreferences, högst sju per vecka, och mat som tagits bort från veckan i en egen lista som följer med när resten fylls på och töms när veckan görs om (BUT-2674); undo() när sparningen nekas eller Ångra tas; rensas vid uttrycklig utloggning (LocalUserDataRegistry)",
           "transport": "method call",
           "verified": true
         },
@@ -5755,7 +5755,7 @@
         {
           "from": "svc-import-manager",
           "to": "svc-tiktok-pipeline",
-          "payload": "canHandle(tiktok-URL) → importV2 (videosidans bildtext → regeltolkning → länkad receptsida → emoji-heuristik → LLM)",
+          "payload": "canHandle(tiktok-URL) → importV2 (videosidans bildtext → regeltolkning, som själv delar upp en text utan radbrytningar när det är säkert (enable_own_text_split) → länkad receptsida → emoji-heuristik → LLM)",
           "transport": "method-call",
           "verified": true
         },
@@ -6469,7 +6469,7 @@
         {
           "from": "v-week-edit",
           "to": "vm-week-edit",
-          "payload": "V-53: sökfältet överst i Kalender (bara när veckan har rätter och inte är passerad, inte på en levande meny) → submit(text): texten läses av WeekEditReader med fasta regler, utan AI, och ger en förhandsvisning (byt en rätt, ta bort, sätt antal, ”utan X”, ”ta bort räkorna” och ”byt löken mot kyckling” där en dag bara begränsar mat som inte är en allergen, fråga, ingen egen rätt matchar → tre förslag, ej förstått) — inget skrivs förrän personen trycker Byt/Ändra",
+          "payload": "V-53: sökfältet överst i Kalender (bara när veckan har rätter och inte är passerad, inte på en levande meny) → submit(text): texten läses av WeekEditReader med fasta regler, utan AI, och ger en förhandsvisning (byt en rätt, ta bort, sätt antal, ”utan X”, ”ta bort räkorna” och ”byt löken mot kyckling” där en dag bara begränsar mat som inte är en allergen, ”byt tisdag till pasta, vi tål inte nötter” som två delar: hela veckan först, tisdagens byte sist (WeekEditApart, BUT-2674), fråga, ingen egen rätt matchar → tre förslag, ej förstått) — inget skrivs förrän personen trycker Byt/Ändra",
           "transport": "method call",
           "verified": true
         },
@@ -6490,7 +6490,7 @@
         {
           "from": "vm-week-edit",
           "to": "svc-week-wishes",
-          "payload": "BUT-2628: läser veckans önskemål före förslagen, och ett ”utan X” som skrivs här läggs till i det när X är en allergen (annan mat sparas inte)",
+          "payload": "BUT-2628: läser veckans önskemål före förslagen, och ett ”utan X” som skrivs här läggs till i det när X är en allergen. BUT-2674: mat som kan vara en allergi men saknar egen allergen (laxen, ansjovisen) sparas bredvid önskemålen i en egen lista, och senare förslag håller ute den; ofarlig mat och maträtter (lök, tacos) sparas bara när meningen säger att någon inte tål dem",
           "transport": "method call",
           "verified": true
         }

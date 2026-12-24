@@ -197,6 +197,48 @@ void main() {
     });
   });
 
+  group('a food taken away, with no wish at all (BUT-2674)', () {
+    const noSalmon = WeekWish([], foods: {'laxen'});
+    Recipe untagged(String title, List<String> ingredients) => wishRecipe(
+      title,
+      title: title,
+      tagged: false,
+      ingredients: ingredients,
+    );
+    final withSalmon = {
+      'in a row': untagged('Middag', ['400 g lax']),
+      'in the title alone': untagged('Laxpasta', ['400 g pasta']),
+      'tagged': wishRecipe('tagged', ingredients: ['400 g lax']),
+    };
+    withSalmon.forEach((where, recipe) {
+      test('salmon $where: every answer is no', () {
+        expect(noSalmon.keepsOut(recipe), isFalse);
+        for (final slot in MealSlot.values) {
+          expect(noSalmon.fits(recipe, slot), isFalse, reason: slot.name);
+          for (final asked in [false, true]) {
+            expect(
+              noSalmon.joins(recipe, slot, asked: asked),
+              isFalse,
+              reason: '${slot.name}, asked: $asked',
+            );
+          }
+        }
+        expect(WeekWish.none.keepsOut(recipe), isTrue, reason: 'premise');
+      });
+    });
+
+    test('a dish without it is offered, unlabelled or not', () {
+      for (final recipe in [
+        untagged('Gryta', ['1 paprika']),
+        safeVeg(),
+      ]) {
+        expect(noSalmon.keepsOut(recipe), isTrue);
+        expect(noSalmon.fits(recipe, MealSlot.middag), isTrue);
+        expect(noSalmon.joins(recipe, MealSlot.middag, asked: false), isTrue);
+      }
+    });
+  });
+
   test('two wishes both bind', () {
     final w = wish(['vegetariskt', 'utan nötter']);
     expect(fits(w, safeVeg()), isTrue);
