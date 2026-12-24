@@ -313,6 +313,11 @@ abstract final class AnalyticsEvents {
   /// Logged once per session per experiment when a variant is assigned.
   /// Parameters: `{ experiment_name, variant }`.
   static const experimentAssigned = 'experiment_assigned';
+
+  // --- Nutrition (BUT-2499) ---
+  // No recipe text, food or amount travels with either of these.
+  static const nutritionUnreliableShown = 'nutrition_unreliable_shown';
+  static const nutritionRowFilled = 'nutrition_row_filled';
 }
 
 /// All `setUserProperty(name: ...)` values used in the app.

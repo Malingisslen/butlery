@@ -203,6 +203,7 @@ class _NutritionSheetState extends State<NutritionSheet> {
     }
     final basis = _vm.basis;
     final reliable = summary.isReliable;
+    if (!reliable) _vm.noteUnreliableShown();
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppDimensions.space16),
       child: Focus(

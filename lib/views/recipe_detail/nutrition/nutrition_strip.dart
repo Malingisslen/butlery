@@ -43,7 +43,10 @@ class NutritionStrip extends StatelessWidget {
         summary.countableLines == 0 && !summary.tooMuchNotIncluded) {
       return const SizedBox.shrink();
     }
-    if (!summary.isReliable) return _UnreliableStrip(onTap: onTap);
+    if (!summary.isReliable) {
+      viewModel.noteUnreliableShown();
+      return _UnreliableStrip(onTap: onTap);
+    }
     if (values == null) return const SizedBox.shrink();
     final cs = Theme.of(context).colorScheme;
     final basis = NutritionFormat.basisPhrase(context, viewModel.stripBasis);

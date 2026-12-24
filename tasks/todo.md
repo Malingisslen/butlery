@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-24): näringens öppna löften (BUT-2594)
+
+Se `tasks/naringen-loften-plan.md`.
+
 # Aktiv plan (2026-12-24): besked när en butik inte sparas, notisval mellan enheter
 
 Se `tasks/last-preference-errors-plan.md`.

@@ -12,12 +12,16 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_profile.dart';
+import 'package:butlery/services/analytics/analytics_events.dart';
+import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/nutrition/nutrient_values.dart';
 import 'package:butlery/services/nutrition/nutrition_calculator.dart';
 import 'package:butlery/services/nutrition/nutrition_service.dart';
 import 'package:butlery/services/nutrition/nutrition_table.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
+import 'package:butlery/theme/app_theme.dart';
+import 'package:butlery/views/recipe_detail/nutrition/nutrition_sheet.dart';
 import 'package:butlery/views/recipe_detail/nutrition/recipe_nutrition_section.dart';
 
 import '../../../infrastructure/helpers/widget_test_app.dart';
@@ -25,6 +29,8 @@ import '../../../infrastructure/helpers/widget_test_app.dart';
 class _MockNutritionService extends Mock implements NutritionService {}
 
 class _MockUserService extends Mock implements UserService {}
+
+class _MockAnalytics extends Mock implements AnalyticsService {}
 
 const _foodsJson = '''
 {"version":"2026-01-01","foods":[
@@ -80,6 +86,11 @@ Recipe _recipe() => Recipe(
   ),
   type: RecipeType.personal,
 );
+
+CustomMinimumContrastGuideline _contrastOf(Finder area) =>
+    CustomMinimumContrastGuideline(
+      finder: find.descendant(of: area, matching: find.byType(Text)),
+    );
 
 void main() {
   final sv = AppLocalizationsSv();
@@ -395,5 +406,143 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text(sv.nutritionUnreliableTitle), findsOneWidget);
     });
+  });
+
+  group('what is counted about the feature', () {
+    late _MockAnalytics analytics;
+    late List<(String, Map<String, Object>?)> logged;
+
+    setUp(() {
+      analytics = _MockAnalytics();
+      logged = [];
+      when(
+        () => analytics.logEvent(
+          name: any(named: 'name'),
+          parameters: any(named: 'parameters'),
+        ),
+      ).thenAnswer((call) async {
+        logged.add((
+          call.namedArguments[#name] as String,
+          call.namedArguments[#parameters] as Map<String, Object>?,
+        ));
+      });
+      AnalyticsService.bindTryLog(() => analytics);
+    });
+
+    tearDown(AnalyticsService.unbindTryLog);
+
+    testWidgets('"could not work it out" once, then the filled-in line, with '
+        'no recipe text', (tester) async {
+      await pumpSection(tester);
+      await openSheet(tester);
+      await tester.tap(find.text(sv.nutritionPickFood));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'saffran');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('nutrition-food-2')));
+      await tester.pumpAndSettle();
+
+      expect(logged.map((e) => e.$1), [
+        AnalyticsEvents.nutritionUnreliableShown,
+        AnalyticsEvents.nutritionRowFilled,
+      ]);
+      expect(logged.first.$2, {'coverage': 'half_to_80'});
+      expect(logged.last.$2, {'kind': 'food'});
+    });
+
+    testWidgets('nothing for a recipe whose figure is shown', (tester) async {
+      current = _reliable;
+      await pumpSection(tester);
+      await openSheet(tester);
+
+      expect(logged, isEmpty);
+    });
+  });
+
+  group('screen reader and contrast', () {
+    testWidgets('a table row is read as one unit', (tester) async {
+      final handle = tester.ensureSemantics();
+      current = _reliable;
+      await pumpSection(tester);
+      await openSheet(tester);
+
+      expect(
+        find.bySemanticsLabel(RegExp('^${sv.nutritionEnergy} .*210')),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel(sv.nutritionEnergy), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('the picker says who the choice is for', (tester) async {
+      await pumpSection(tester);
+      await openSheet(tester);
+      await tester.tap(find.text(sv.nutritionPickFood));
+      await tester.pumpAndSettle();
+
+      expect(find.text(sv.nutritionPickerHint), findsOneWidget);
+    });
+
+    testWidgets('filling in the last line is spoken', (tester) async {
+      await pumpSection(tester);
+      await openSheet(tester);
+      await tester.tap(find.text(sv.nutritionPickFood));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'saffran');
+      await tester.pumpAndSettle();
+      tester.takeAnnouncements();
+      await tester.tap(find.byKey(const ValueKey('nutrition-food-2')));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.takeAnnouncements().map((a) => a.message),
+        containsAll([sv.a11yNutritionBecameReliable, sv.nutritionPickerSaved]),
+      );
+    });
+
+    for (final (name, theme) in [
+      ('light', AppTheme.lightTheme),
+      ('dark', AppTheme.darkTheme),
+    ]) {
+      for (final (state, summary) in [
+        ('with figures', _reliable),
+        ('without figures', _unreliable),
+      ]) {
+        testWidgets('text contrast, $name, $state', (tester) async {
+          final handle = tester.ensureSemantics();
+          current = summary;
+          tester.view.physicalSize = const Size(800, 1800);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          await tester.pumpWidget(
+            createLocalizedTestApp(
+              wrapInScaffold: false,
+              child: Theme(
+                data: theme,
+                child: Scaffold(
+                  body: RecipeNutritionSection(recipe: _recipe(), portions: 4),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          // Measured on the Text widgets themselves: the strip and the table
+          // rows carry their own spoken labels, which the stock guideline
+          // cannot match to a text and so skips.
+          await expectLater(
+            tester,
+            meetsGuideline(
+              _contrastOf(find.byKey(const ValueKey('nutrition-strip'))),
+            ),
+          );
+          await openSheet(tester);
+          await expectLater(
+            tester,
+            meetsGuideline(_contrastOf(find.byType(NutritionSheet))),
+          );
+          handle.dispose();
+        });
+      }
+    }
   });
 }

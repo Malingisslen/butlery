@@ -64,6 +64,16 @@ void main() {
     );
   });
 
+  // A line of a negligible food is left out of the count, so moving a food
+  // here makes recipes look better covered without reading any more of them.
+  test('the class of left-out foods does not grow unnoticed', () {
+    expect(
+      rows.where((r) => r['kind'] == 'negligible').length,
+      lessThanOrEqualTo(190),
+      reason: 'raise the number only for salt, spices and the like',
+    );
+  });
+
   test('every row passes the lint', () {
     final problems = <String>[];
     for (final r in rows) {

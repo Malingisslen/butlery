@@ -352,4 +352,30 @@ void main() {
       }
     });
   });
+
+  test('an estimated line counts as a counted line', () {
+    const flour = NutritionFood(
+      id: 1,
+      name: 'Vetemjöl',
+      per100g: NutrientValues(kcal: 340),
+    );
+    final summary = NutritionSummary(
+      total: const NutrientValues(kcal: 800),
+      basePortions: 4,
+      lines: [
+        for (final name in ['mjöl', 'socker'])
+          NutritionLine(
+            name: name,
+            storageKey: name,
+            food: flour,
+            grams: 100,
+            status: NutritionLineStatus.estimated,
+          ),
+      ],
+    );
+
+    expect(summary.countedLines, 2);
+    expect(summary.estimatedLines, 2);
+    expect(summary.isReliable, isTrue);
+  });
 }
