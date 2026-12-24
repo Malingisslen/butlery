@@ -144,7 +144,7 @@ void main() {
       await handler.processPendingShare();
       expect(routedText.single.route, Routes.smartImport);
       final args = routedText.single.arguments as SmartImportRouteArgs;
-      expect(args.url, link);
+      expect(args.text, link);
       expect(args.autoStart, isTrue);
 
       routedText.clear();
@@ -176,20 +176,26 @@ void main() {
       ]);
     });
 
-    test('a warm-start text without a link opens the text import', () async {
-      final controller = StreamController<String>();
-      addTearDown(controller.close);
-      when(() => service.textStream).thenAnswer((_) => controller.stream);
-      when(() => auth.currentUser).thenReturn(_FakeUser());
+    test(
+      'a warm-start text without a link opens the box on the text',
+      () async {
+        final controller = StreamController<String>();
+        addTearDown(controller.close);
+        when(() => service.textStream).thenAnswer((_) => controller.stream);
+        when(() => auth.currentUser).thenReturn(_FakeUser());
 
-      await handler.initialize(service: service);
-      controller.add('2 dl mjölk\n3 ägg');
-      await pumpEventQueue();
+        await handler.initialize(service: service);
+        controller.add('2 dl mjölk\n3 ägg');
+        await pumpEventQueue();
 
-      expect(routedText.single.route, Routes.fromSocialMedia);
-      expect(routedText.single.arguments, '2 dl mjölk\n3 ägg');
-      expect(routed, isEmpty, reason: 'a text share is not a photo share');
-    });
+        expect(routedText.single.route, Routes.smartImport);
+        expect(
+          (routedText.single.arguments as SmartImportRouteArgs).text,
+          '2 dl mjölk\n3 ägg',
+        );
+        expect(routed, isEmpty, reason: 'a text share is not a photo share');
+      },
+    );
 
     test(
       'a warm-start text with no navigator yet is held, the newest wins',
@@ -215,7 +221,7 @@ void main() {
         navigatorReady = true;
         await handler.processPendingShare();
         expect(
-          (routedText.single.arguments as SmartImportRouteArgs).url,
+          (routedText.single.arguments as SmartImportRouteArgs).text,
           link,
         );
       },
@@ -242,7 +248,7 @@ void main() {
       await handler.processPendingShare();
 
       expect(
-        (routedText.single.arguments as SmartImportRouteArgs).url,
+        (routedText.single.arguments as SmartImportRouteArgs).text,
         link,
         reason: 'the older share must not start a second import',
       );

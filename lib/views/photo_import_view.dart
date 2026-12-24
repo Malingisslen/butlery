@@ -27,6 +27,7 @@ import 'package:butlery/widgets/common/content_cards/text_display_card.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/core/constants/routes.dart';
+import 'package:butlery/core/router/shared_import_route.dart';
 import 'package:butlery/core/router/photo_part_route.dart';
 import 'package:butlery/widgets/import/photo_part_handback.dart';
 import 'package:butlery/core/keyboard/app_actions.dart';
@@ -299,12 +300,13 @@ class _PhotoImportViewContent extends StatelessWidget {
     // the user saw on the preview step doesn't vanish on the next screen.
     Navigator.pushNamed(
       context,
-      '/franSocialaMedier',
-      arguments: {
-        'text': viewModel.ocrText,
-        'sourceUrl': ?videoUrl,
-        'ocrConfidence': viewModel.confidence,
-      },
+      Routes.smartImport,
+      arguments: SmartImportRouteArgs(
+        viewModel.ocrText,
+        sourceUrl: videoUrl,
+        ocrConfidence: viewModel.confidence,
+        continuesImport: true,
+      ),
     );
   }
 
@@ -346,8 +348,8 @@ class _PhotoImportViewContent extends StatelessWidget {
     }
   }
 
-  /// BUT-953: capture the heirloom form into the bridge so the save flow on
-  /// `/franSocialaMedier` can upload + attach metadata to the parsed recipe.
+  /// BUT-953: capture the heirloom form into the bridge so the save flow in
+  /// the import box can upload + attach metadata to the parsed recipe.
   /// No-op when heirloom is off or no image is present.
   void _stashHeirloomDraftIfActive(PhotoImportViewModel viewModel) {
     if (!viewModel.isHeirloom || !viewModel.hasImage) return;
@@ -379,15 +381,14 @@ class _PhotoImportViewContent extends StatelessWidget {
     // Navigate even without OCR success - critical escape route
     Navigator.pushNamed(
       context,
-      '/franSocialaMedier',
-      arguments: {
-        'text': viewModel.ocrText.isEmpty ? '' : viewModel.ocrText,
-        'sourceUrl': ?videoUrl,
+      Routes.smartImport,
+      arguments: SmartImportRouteArgs(
+        viewModel.ocrText,
+        sourceUrl: videoUrl,
         // BUT-928: only meaningful when OCR actually produced text.
-        'ocrConfidence': viewModel.ocrText.isEmpty
-            ? null
-            : viewModel.confidence,
-      },
+        ocrConfidence: viewModel.ocrText.isEmpty ? null : viewModel.confidence,
+        continuesImport: true,
+      ),
     );
   }
 

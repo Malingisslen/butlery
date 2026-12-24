@@ -15,6 +15,7 @@ library;
 import 'package:butlery/models/account/retained_record.dart';
 import 'package:butlery/services/account/account_deletion_service.dart';
 import 'package:butlery/services/auth_service.dart';
+import 'package:butlery/services/import/waiting_links_store.dart';
 import 'package:butlery/services/notifications/notification_service.dart'
     as notif;
 import 'package:butlery/services/offline_service.dart';
@@ -22,6 +23,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../test_support/base_unit_test.dart';
 import '../../../infrastructure/di/test_service_locator.dart';
@@ -201,6 +203,44 @@ void main() {
       expect(result['deletedCollections'], containsAll(['recipes', 'menus']));
       expect(result['auditLogId'], 'audit-123');
       verify(() => auth.signOut()).called(1);
+    });
+
+    group('waiting import links', () {
+      const linksKey = '${WaitingLinksStore.keyPrefix}uid-alice';
+
+      setUp(
+        () => SharedPreferences.setMockInitialValues({
+          linksKey: ['{"url":"https://a.se/1","savedAt":1}'],
+        }),
+      );
+
+      Future<bool> keptAfterDeletion() async {
+        await AccountDeletionService(
+          authService: auth,
+          functions: functions,
+          offlineService: () => null,
+          resetNotificationsForLogout: notifService.resetForLogout,
+        ).deleteUserAccount(reason: 'user_request');
+        final prefs = await SharedPreferences.getInstance();
+        return prefs.containsKey(linksKey);
+      }
+
+      test('go with the account even when the sign-out fails', () async {
+        when(
+          () => callable.call<Map<dynamic, dynamic>>(any()),
+        ).thenAnswer((_) async => _FakeCallableResult({'success': true}));
+        when(() => auth.signOut()).thenThrow(StateError('boom'));
+
+        expect(await keptAfterDeletion(), isFalse);
+      });
+
+      test('stay when the server never deleted the account', () async {
+        when(
+          () => callable.call<Map<dynamic, dynamic>>(any()),
+        ).thenThrow(StateError('offline'));
+
+        expect(await keptAfterDeletion(), isTrue);
+      });
     });
 
     /// Test 2: stale `auth_time` rejection. The CF throws failed-precondition

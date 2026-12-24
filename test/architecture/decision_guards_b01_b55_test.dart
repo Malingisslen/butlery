@@ -159,7 +159,6 @@ void main() {
           'lib/views/account/pending_deletion_view.dart',
           'lib/views/auth/mfa_challenge_view.dart',
           'lib/views/family/family_member_form_view.dart',
-          'lib/views/fran_sociala_medier_view.dart',
           'lib/views/messaging/chat_view/chat_view_facade.dart',
           'lib/views/messaging/create_group_conversation_view.dart',
           'lib/views/recipe_form/recipe_form_page.dart',

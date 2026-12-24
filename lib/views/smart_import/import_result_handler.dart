@@ -470,7 +470,7 @@ abstract final class ImportResultHandler {
   }
 
   /// The text import's multi-recipe handoff
-  /// (FranSocialaMedierView._pickAndSaveMultiple): tick, save, land on the list.
+  /// (PastedTextImport): tick, save, land on the list.
   static Future<void> pickAndSaveMultiple(
     BuildContext context,
     SmartImportViewModel viewModel,

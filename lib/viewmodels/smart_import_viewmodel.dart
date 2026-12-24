@@ -11,8 +11,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 
-import 'package:butlery/services/auth/local_user_data_registry.dart';
-import 'package:butlery/services/persistence/auto_save_manager.dart';
+import 'package:butlery/services/import/waiting_links_store.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -116,6 +115,11 @@ class ImportAiNotRead extends SmartImportResult {
   const ImportAiNotRead(this.reason);
 }
 
+/// The link could not be fetched without a network and now waits in "Väntar".
+class ImportSavedForLater extends SmartImportResult {
+  const ImportSavedForLater();
+}
+
 /// Import failed with error.
 class ImportFailed extends SmartImportResult {
   final String message;
@@ -165,22 +169,18 @@ class SmartImportViewModel extends BaseViewModel
   String? _clipboardUrl;
   String? _lastPromptedUrl;
 
-  bool _hasPendingImport = false;
   ConnectivityMonitoringService? _connectivity;
 
   late final ImportProgressTracker _progressTracker;
 
-  final AutoSaveManager<String> _pendingImport = AutoSaveManager<String>(
-    storageKey: LocalUserDataRegistry.pendingImportUrlKey,
-    encode: (url) => url,
-    decode: (raw) => raw,
-    logLabel: 'SmartImportViewModel.pendingImport',
-  );
+  final WaitingLinksStore _waitingLinks;
 
   SmartImportViewModel({
     required ImportManager importManager,
     InputDetector? inputDetector,
+    WaitingLinksStore? waitingLinks,
   }) : _importManager = importManager,
+       _waitingLinks = waitingLinks ?? WaitingLinksStore(),
        _inputDetector = inputDetector ?? InputDetector() {
     _progressTracker = ImportProgressTracker(
       notifyListeners: notifyListeners,
@@ -188,7 +188,6 @@ class SmartImportViewModel extends BaseViewModel
       isDisposed: () => isDisposed,
     );
     _setupConnectivityListener();
-    _loadPendingImport();
   }
 
   // Getters
@@ -211,9 +210,8 @@ class SmartImportViewModel extends BaseViewModel
 
   /// P5-U06: what the failed import kept, or null (content-style-guide.md:92).
   /// The input stays in the field after a failure, so that is what is said.
-  /// Offline the error line itself says the link was saved for later.
   String? get failurePreserved {
-    if (_phase != ImportPhase.error || _savedForLater) return null;
+    if (_phase != ImportPhase.error) return null;
     return _detection?.isUrl == true
         ? AppLocale.current.importFailurePreservedLink
         : AppLocale.current.importFailurePreservedText;
@@ -238,8 +236,6 @@ class SmartImportViewModel extends BaseViewModel
         }
       : null;
 
-  bool _savedForLater = false;
-
   /// The last pasted text the AI was asked about, and the answer. Importing
   /// the same text again gets it back instead of a second paid call.
   ({String text, ImportManagerResult result})? _aiReading;
@@ -250,8 +246,6 @@ class SmartImportViewModel extends BaseViewModel
 
   /// What the import gave without AI, kept while the user is asked.
   ImportManagerResult? _withoutAi;
-
-  bool get hasPendingImport => _hasPendingImport;
 
   bool get isOnline => _connectivity?.isConnectedToInternet ?? true;
 
@@ -356,7 +350,6 @@ class SmartImportViewModel extends BaseViewModel
       _phase = ImportPhase.idle;
       _lastResult = null;
       _withoutAi = null;
-      _savedForLater = false;
       clearError();
     }
 
@@ -387,22 +380,10 @@ class SmartImportViewModel extends BaseViewModel
     clearError();
     _lastResult = null;
     _importedRecipe = null;
-    _savedForLater = false;
     _withoutAi = null;
 
     // Pre-check connectivity before starting network-dependent import
-    if (!isOnline && _detection?.isUrl == true) {
-      await _savePendingImportUrl(_input.trim());
-      _savedForLater = true;
-      _setPhase(ImportPhase.error);
-      setError(AppLocale.current.importSavedForLater);
-      final failResult = ImportFailed(
-        AppLocale.current.importErrorNoInternet,
-        routes: const [ImportRoute.manual],
-      );
-      _lastResult = failResult;
-      return failResult;
-    }
+    if (!isOnline && _detection?.isUrl == true) return _saveForLater();
 
     final run = ++_importRun;
     bool cancelled() => run != _importRun;
@@ -422,8 +403,6 @@ class SmartImportViewModel extends BaseViewModel
         final batch = await _inTime(
           () => _importManager.autoParseMulti(input),
         );
-        if (cancelled()) return _cancelledResult();
-        await _clearPendingImportUrl();
         if (cancelled()) return _cancelledResult();
         return await _handleBatchResult(batch);
       }
@@ -453,16 +432,14 @@ class SmartImportViewModel extends BaseViewModel
             );
 
       if (cancelled()) return _cancelledResult();
-      await _clearPendingImportUrl();
-      if (cancelled()) return _cancelledResult();
-      return await _handleImportResult(result);
+      return _settle(await _handleImportResult(result));
     } on _ImportTimedOut {
       if (cancelled()) return _cancelledResult();
       return _giveUpWaiting();
     } catch (e) {
       if (cancelled()) return _cancelledResult();
-      if (_isNetworkError('$e')) {
-        await _savePendingImportUrl(_input.trim());
+      if (_isNetworkError('$e') && _detection?.isUrl == true) {
+        await _waitingLinks.add(_input.trim());
       }
       // The exception goes to the log; the user reads what happened
       // (content-style-guide.md:94).
@@ -570,7 +547,7 @@ class SmartImportViewModel extends BaseViewModel
     final held = _withoutAi;
     if (held == null) return _cancelledResult();
     _withoutAi = null;
-    return _handleImportResult(held.withoutAiNotRead());
+    return _settle(await _handleImportResult(held.withoutAiNotRead()));
   }
 
   /// Handle import result from ImportManager.
@@ -703,7 +680,7 @@ class SmartImportViewModel extends BaseViewModel
       _setPhase(ImportPhase.complete);
       final successResult = ImportSucceeded(_importedRecipe!);
       _lastResult = successResult;
-      return successResult;
+      return _settle(successResult);
     } catch (e) {
       AppLogger.error('Assisted import save failed', e);
       return _saveFailed();
@@ -804,7 +781,7 @@ class SmartImportViewModel extends BaseViewModel
       );
 
       if (cancelled()) return _cancelledResult();
-      return await _handleImportResult(result);
+      return await _settle(await _handleImportResult(result));
     } on _ImportTimedOut {
       if (cancelled()) return _cancelledResult();
       return _giveUpWaiting();
@@ -859,71 +836,35 @@ class SmartImportViewModel extends BaseViewModel
     _connectivity?.addListener(_onConnectivityChanged);
   }
 
+  /// The box fetches a waiting link when the network comes back.
   void _onConnectivityChanged() {
-    if (isDisposed) return;
-    if ((_connectivity?.isConnectedToInternet ?? false) && _hasPendingImport) {
-      notifyListeners();
+    if (!isDisposed) notifyListeners();
+  }
+
+  Future<SmartImportResult> _saveForLater() async {
+    final added = await _waitingLinks.add(_input.trim());
+    if (isDisposed) return _cancelledResult();
+    switch (added) {
+      case WaitingLinkAdd.added || WaitingLinkAdd.alreadyWaiting:
+        const saved = ImportSavedForLater();
+        clearInput();
+        _lastResult = saved;
+        return saved;
+      case WaitingLinkAdd.full:
+        return _fail(AppLocale.current.importWaitingFull);
+      case WaitingLinkAdd.notALink || WaitingLinkAdd.notSaved:
+        return _fail(AppLocale.current.importErrorNoInternet);
     }
   }
 
-  Future<void> _loadPendingImport() async {
-    try {
-      final url = await _pendingImport.load();
-      if (isDisposed) return;
-      if (url != null && url.isNotEmpty) {
-        // BUT-1147: if the user already typed before prefs resolved, don't
-        // flip the banner flag or notify — their input is the source of truth.
-        if (_input.isNotEmpty) return;
-        _hasPendingImport = true;
-        _input = url;
-        _detection = _inputDetector.detect(url);
-        notifyListeners();
-      }
-    } catch (e) {
-      AppLogger.warning('Failed to load pending import: $e');
+  /// A link leaves "Väntar" only when a recipe came of it, so a cancelled
+  /// question or a failed page does not lose it.
+  Future<SmartImportResult> _settle(SmartImportResult outcome) async {
+    if (_detection?.isUrl == true &&
+        (outcome is ImportSucceeded || outcome is ImportSucceededMultiple)) {
+      await _waitingLinks.remove(_input.trim());
     }
-  }
-
-  Future<void> _savePendingImportUrl(String url) async {
-    try {
-      await _pendingImport.flush(url);
-      if (isDisposed) return;
-      _hasPendingImport = true;
-    } catch (e) {
-      AppLogger.warning('Failed to save pending import URL: $e');
-    }
-  }
-
-  Future<void> _clearPendingImportUrl() async {
-    try {
-      await _pendingImport.clear();
-      if (isDisposed) return;
-      _hasPendingImport = false;
-    } catch (e) {
-      AppLogger.warning('Failed to clear pending import URL: $e');
-    }
-  }
-
-  Future<void> retryPendingImport() async {
-    if (!_hasPendingImport || !isOnline) return;
-    // Read persisted URL directly — _input may have been changed by the user
-    try {
-      final url = await _pendingImport.load();
-      if (isDisposed) return;
-      if (url != null && url.isNotEmpty) {
-        _input = url;
-        _detection = _inputDetector.detect(url);
-        notifyListeners();
-      }
-    } catch (e) {
-      AppLogger.warning('Failed to read pending import URL: $e');
-    }
-    await startImport();
-  }
-
-  Future<void> dismissPendingImport() async {
-    await _clearPendingImportUrl();
-    notifyListeners();
+    return outcome;
   }
 
   @override
@@ -934,7 +875,6 @@ class SmartImportViewModel extends BaseViewModel
     'detection': _detection?.platform.name,
     'canImport': canImport,
     'isImporting': isImporting,
-    'hasPendingImport': _hasPendingImport,
     'isOnline': isOnline,
   };
 

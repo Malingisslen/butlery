@@ -543,7 +543,7 @@ Future<bool> addItemsToList(...) => _shoppingService.addItemsBatch(items);
 
 ### Gotchas
 
-- De namngivna import-features är mest enskilda filer i `lib/views/`-roten, INTE undermappar. `fran_sociala_medier_view.dart` är faktiskt TEXT-importen (parsar klistrad text), trots namnet — inte en live social-media-scraper.
+- De namngivna import-features är mest enskilda filer i `lib/views/`-roten, INTE undermappar. `smart_import_view.dart` tar både länk och klistrad text — inte en live social-media-scraper.
 - `cooking_mode`, `menu/veckomeny` och import-varianterna är INTE kataloger — förvänta dig inte `lib/views/cooking_mode/`.
 - Meny→inköp-kopplingen är INTE en metod på `MenuViewModel` — bryggan ligger i UI-lagret (`veckomeny_dialogs.showShoppingListSelector`) och går genom `UnifiedShoppingViewModel`.
 - `pantry_view` har ingen egen Scaffold/AppBar — den är en sub-tab och går sönder om den renderas fristående.

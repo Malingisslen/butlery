@@ -3093,7 +3093,6 @@
   "importFromArchive": "Import from Butlery's archive",
   "importFromFile": "Import from file",
   "importFromFileTitle": "Import recipes from CSV or Excel",
-  "importFromSocialMedia": "From social media",
   "importImporting": "Importing …",
   "importImportingRecipes": "Importing {count, plural, =1{1 recipe} other{{count} recipes}} …",
   "@importImportingRecipes": {
@@ -3107,8 +3106,6 @@
   "importWaitForCompletion": "Please wait until the import is complete …",
   "importNoFileOrNoRecipes": "No file selected or the file contains no recipes",
   "importNoRecipesMatchedFilters": "No recipes matched the filters",
-  "importParsingText": "Parsing text …",
-  "importPasteRecipeHint": "Paste recipe text here …",
   "importRecipesImported": "Recipes imported.",
   "importSearchArchive": "Search archive …",
   "importSelectFileAndImport": "Select file and import",
@@ -3572,12 +3569,9 @@
   "importImprovementSuggestions": "Improvement suggestions:",
   "importInterpretedText": "Interpreted text:",
   "importLowQuality": "Low quality",
-  "importManually": "Import manually",
   "importOcrMayFail": "Text recognition may fail or give poor results.",
-  "importPasteFromClipboard": "Paste from clipboard",
   "importClipboardUrlDetected": "Recipe URL found in clipboard",
   "importClipboardUseUrl": "Use",
-  "importPasteLinkOrText": "Paste link or text here …",
   "importAddManually": "Write it yourself",
   "importPhotoImport": "Photo import",
   "importProceedToEdit": "Proceed to edit",
@@ -8345,10 +8339,6 @@
       }
     }
   },
-  "errorPreservedLink": "The link is still in the field.",
-  "@errorPreservedLink": {
-    "description": "Del 2 i felmeddelandets struktur: vad bevarades. Visas under felet i importflodena, dar den inklistrade lanken star kvar i faltet."
-  },
   "errorPreservedPhoto": "The photo is still here.",
   "@errorPreservedPhoto": {
     "description": "Del 2 i felmeddelandets struktur: vad bevarades. Visas nar tolkningen av en bild misslyckades men bilden inte kastats."
@@ -8830,10 +8820,6 @@
       }
     }
   },
-  "importPendingRetryPrompt": "You have a pending import – retry now?",
-  "importPendingRetry": "Retry",
-  "importPendingDismiss": "Dismiss",
-  "importSavedForLater": "URL saved – will import when you're back online",
   "importOfflineMessage": "You're offline – connect to the internet and try again.",
   "@importOfflineMessage": {
     "description": "Shown when a recipe import (URL or photo/OCR) is attempted while the device has no internet connection, so the import is aborted immediately instead of waiting for a network timeout."
@@ -17087,12 +17073,6 @@
       }
     }
   },
-  "importLinkOrCaptionLabel": "Link or caption",
-  "importPasteHelp": "Paste the link to the post, or the whole caption if you have already copied it.",
-  "importCaptionWarningLead": "A post has no recipe structure – only the caption. I remove emoji and tidy the amounts, but ",
-  "importCaptionWarningEmphasis": "you will often need to fix something",
-  "importVideoNotRead": "The video itself is never read. What is not written in text does not exist for the import – and that should be said up front, not found out afterwards.",
-  "importFetchRecipe": "Get the recipe",
   "importMoreFilters": "More",
   "importArchivedHeading": "Archived recipes · {count}",
   "@importArchivedHeading": {
@@ -21969,5 +21949,25 @@
   "recipeSharingStopOlder": "Remove older shares",
   "recipeSharingStopOlderConfirm": "Those who got the recipe through an older share are removed. The invitations are not affected.",
   "recipeSharingStopOlderSuccess": "The older shares are removed",
-  "recipeInviteNoneNew": "No new invitation was sent."
+  "recipeInviteNoneNew": "No new invitation was sent.",
+  "importBoxHint": "Paste a link or text",
+  "@importBoxHint": {"description": "Hint in the import box field"},
+  "importBoxPaste": "Paste",
+  "@importBoxPaste": {"description": "Main button of the empty import box"},
+  "importBoxPhoto": "Photo",
+  "@importBoxPhoto": {"description": "Button in the import box that opens photo import"},
+  "importBoxVoice": "Speak",
+  "@importBoxVoice": {"description": "Button in the import box that opens voice input"},
+  "importWaitingTitle": "Waiting",
+  "@importWaitingTitle": {"description": "Heading of the saved links waiting to be fetched"},
+  "importWaitingOffline": "Fetched when you are online again",
+  "@importWaitingOffline": {"description": "Subtitle of a waiting link while offline"},
+  "importWaitingReady": "Ready to fetch",
+  "@importWaitingReady": {"description": "Subtitle of a waiting link while online"},
+  "importWaitingSaved": "No network. The link is saved.",
+  "@importWaitingSaved": {"description": "Snackbar when a link is saved for later"},
+  "importWaitingRemove": "Remove the link from {site}",
+  "@importWaitingRemove": {"description": "Screen reader label of the button that removes a waiting link", "placeholders": {"site": {"type": "String"}}},
+  "importWaitingFull": "The waiting list is full. Remove a link first.",
+  "@importWaitingFull": {"description": "Error when the saved links list is full"}
 }

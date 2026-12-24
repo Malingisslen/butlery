@@ -25,7 +25,6 @@ import 'package:butlery/views/auth/set_new_password_view.dart';
 import 'package:butlery/views/onboarding/onboarding_view.dart';
 
 // Core recipe views (eager - needed on home screen)
-import 'package:butlery/views/fran_sociala_medier_view.dart';
 import 'package:butlery/views/recipe_detail_view.dart';
 import 'package:butlery/views/edit_recipe_view.dart';
 import 'package:butlery/views/veckomeny_view.dart' as vecko;
@@ -224,13 +223,6 @@ class AppRouter {
         case Routes.voiceImport:
           return _buildRoute(
             ManualEntryRoute.voicePage(),
-            settings,
-            Routes.getAnimationType(routeName),
-          );
-
-        case Routes.fromSocialMedia:
-          return _buildRoute(
-            FranSocialaMedierView.fromRouteArguments(settings.arguments),
             settings,
             Routes.getAnimationType(routeName),
           );

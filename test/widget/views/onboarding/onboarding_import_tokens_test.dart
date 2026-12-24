@@ -1,3 +1,5 @@
+import 'package:butlery/services/persistence/auto_save_manager.dart';
+import 'package:butlery/services/connectivity_monitoring_service.dart';
 // BUT-2183 5n: the onboarding import page leaves the old opacity steps. The
 // imported-recipe notice is the mode's success surface tint with no border and
 // an onSuccessContainer glyph; the glyph tile of the photo-import option sits
@@ -30,6 +32,15 @@ import '../../../infrastructure/factories/recipe_factory.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 
 class _MockImportManager extends Mock implements ImportManager {}
+
+class _OfflineConnectivity extends ChangeNotifier
+    implements ConnectivityMonitoringService {
+  @override
+  bool get isConnectedToInternet => false;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 class _Consent extends Fake implements ConsentService {
   ConsentPurpose? granted;
@@ -373,5 +384,32 @@ void main() {
 
       expect(routes.last, Routes.manualEntry);
     });
+  });
+
+  testWidgets('a link saved for later is said so and leaves the field', (
+    tester,
+  ) async {
+    final connectivity = _OfflineConnectivity();
+    GetIt.instance.registerSingleton<ConnectivityMonitoringService>(
+      connectivity,
+    );
+    final before = AutoSaveManager.defaultOwnerIdProvider;
+    AutoSaveManager.defaultOwnerIdProvider = () => 'me';
+    addTearDown(() => AutoSaveManager.defaultOwnerIdProvider = before);
+    await _pump(tester, AppTheme.lightTheme);
+
+    await tester.enterText(
+      find.byType(TextField),
+      'https://example.com/kottbullar',
+    );
+    await tester.pump();
+    await tester.tap(find.byType(OutlinedButton).first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Inget nät. Länken är sparad.'), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      isEmpty,
+    );
   });
 }

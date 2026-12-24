@@ -7,6 +7,7 @@ import 'package:butlery/core/bootstrap/firestore_cache_wipe.dart';
 import 'package:butlery/services/auth/local_user_data_registry.dart';
 import 'package:butlery/services/cooking/cooking_step_memory.dart';
 import 'package:butlery/services/family/own_trip_store.dart';
+import 'package:butlery/services/import/waiting_links_store.dart';
 import 'package:butlery/services/menu/lunchbox_days_store.dart';
 import 'package:butlery/services/menu/week_wish_store.dart';
 import 'package:butlery/services/offline/deleted_source_texts_store.dart';
@@ -44,6 +45,9 @@ Map<String, Object> _everyDraft() {
   values['${RecipeCommentSeenStore.keyPrefix}alice'] = '{"r1":1}';
   // The step each recipe was left on in cooking mode.
   values[CookingStepMemory.prefsKey] = '{"r1":2}';
+  // The links waiting to be imported, per account.
+  values['${WaitingLinksStore.keyPrefix}alice'] = ['x'];
+  values['${WaitingLinksStore.keyPrefix}bob'] = ['x'];
   values['unrelated_setting'] = 'keep';
   return values;
 }
@@ -59,6 +63,19 @@ void main() {
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getKeys(), {'unrelated_setting'});
+  });
+
+  test('an automatic sign-out keeps the waiting links', () async {
+    await LocalUserDataRegistry.clearDrafts(
+      userId: 'alice',
+      reason: DeviceCleanupReason.automaticSignOut,
+    );
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(
+      prefs.getStringList('${WaitingLinksStore.keyPrefix}alice'),
+      isNotNull,
+    );
   });
 
   group('values kept per account', () {

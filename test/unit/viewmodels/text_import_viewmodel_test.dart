@@ -451,12 +451,9 @@ void main() {
       test(
         'parseText drives isParsing during the parse (BUT-960 spinner)',
         () async {
-          // Intent: the social-media view binds the parse button's spinner and
-          // its double-tap guard to `viewModel.isParsing` (fran_sociala_medier_
-          // view lines 335/338). parseText must flip isParsing (== isLoading)
-          // true so the "Tolkar..."
-          // spinner shows and a second tap is blocked mid-parse — then back to
-          // false on completion.
+          // Intent: the import box's busy button and double-tap guard read
+          // `viewModel.isParsing`. parseText must flip it true for the parse
+          // and back to false on completion.
           viewModel.updateInputText('Recipe text');
           bool wasParsing = false;
 

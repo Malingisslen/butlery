@@ -67,6 +67,7 @@ const Map<String, (_Scope, String)> _classified = {
   'reminder_settings_v1_': (_Scope.perAccount, 'uid in the key'),
   'reminder_thaw_synced_v1_': (_Scope.perAccount, 'uid in the key'),
   'notification_preferences_': (_Scope.perAccount, 'uid in the key'),
+  'waiting_import_links_v1_': (_Scope.perAccount, 'uid in the key'),
   'weekly_menu_draft_v1:': (_Scope.perAccount, 'uid in the key'),
   'weekly_menu_overflow_tray_v1:': (_Scope.perAccount, 'uid in the key'),
   'photo_import_draft_v1': (
