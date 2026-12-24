@@ -26,6 +26,7 @@ import {
   MAX_INVITED_RECIPES_PER_PERSON,
   RECIPE_INVITATION,
   copyRef,
+  fewerInGroup,
   invitationRefs,
   invitedCopies,
   isOpenInvitation,
@@ -192,6 +193,10 @@ export async function acceptRecipeInvitationWithDeps(
         refs.members,
         "memberIds", FieldValue.arrayUnion(callerUid),
         new FieldPath("seats", callerUid), seat,
+        // The person now stands there by name. By the row, not the seat: a
+        // minor's seat names no group, and a number that stayed put would tell
+        // the owner who is one.
+        ...((viaGroup && fewerInGroup(members, groupId)) || []),
       );
     } else {
       tx.set(refs.members, {

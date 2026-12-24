@@ -25,6 +25,7 @@ export async function endInvitationsBetween(
       ownerId,
       userId,
       namedOnly: cause === "unfriended",
+      blocked: cause === "blocked",
     });
     const rows = await db
       .collection(Collections.recipeInviteMembers)
