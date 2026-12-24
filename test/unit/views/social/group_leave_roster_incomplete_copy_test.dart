@@ -1,13 +1,8 @@
 /// BUT-2027: the refusal an owner sees when the member roster could not be read
 /// in full says WHICH read failed, instead of the app-wide generic error.
 ///
-/// The pins die alone:
-///   - the ROUTING pin reads the source. The branch sits in the private
-///     `_leaveGroup`, reached only from the loaded body of [GroupDetailView],
-///     and the widget suite beside it never pumps the loaded body.
-///     Reverting the call to `errorGeneric` reddens this pin and no other.
-///   - the COPY pin reads the generated Swedish localization. Rewording the
-///     ARB entry reddens that one and no other.
+/// The ROUTING pin reads the source of `LeaveGroupFlow`; the COPY pin reads the
+/// generated Swedish localization.
 ///
 /// The source window is anchored on CODE at both ends, never on the copy: an
 /// anchor that quotes a string is emptied by the next rewording and then
@@ -27,7 +22,7 @@ void main() {
   group('BUT-2027 — the roster-incomplete refusal', () {
     test('the leave path shows the roster-specific copy, not errorGeneric', () {
       final source = File(
-        'lib/views/social/group_detail_view.dart',
+        'lib/widgets/social/groups/leave_group_flow.dart',
       ).readAsStringSync().replaceAll(RegExp(r'//.*'), '');
 
       const branchStart = 'if (decision.rosterIncomplete) {';
@@ -77,19 +72,19 @@ void main() {
 
     test('a refused leave re-reads the roster before deciding', () {
       final source = File(
-        'lib/views/social/group_detail_view.dart',
+        'lib/widgets/social/groups/leave_group_flow.dart',
       ).readAsStringSync().replaceAll(RegExp(r'//.*'), '');
 
-      final start = source.indexOf('Future<void> _leaveGroup(');
+      final start = source.indexOf('static Future<void> run(');
       final end = source.indexOf('if (decision.rosterIncomplete) {', start);
-      expect(start, greaterThan(-1), reason: '_leaveGroup is gone');
+      expect(start, greaterThan(-1), reason: 'the flow is gone');
       expect(end, greaterThan(start), reason: 'leave anchors out of order');
 
       final head = source.substring(start, end);
-      expect(head, contains('_viewModel.isResolvingLeave) return;'));
+      expect(head, contains('viewModel.isResolvingLeave) return;'));
       expect(
         head,
-        contains('await _viewModel.resolveLeaveGroupRequirements()'),
+        contains('await viewModel.resolveLeaveGroupRequirements()'),
       );
       expect(head, isNot(contains('checkLeaveGroupRequirements()')));
     });

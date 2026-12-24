@@ -18,6 +18,7 @@ import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_cells.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_markers.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
+import '../../infrastructure/helpers/no_trips.dart';
 
 class _MockVm extends Mock implements WeeklyMenuPlanViewModel {}
 
@@ -96,6 +97,7 @@ void main() {
 
   setUp(() {
     vm = _MockVm();
+    when(() => vm.tripOverlay).thenReturn(noTrips());
     when(() => vm.selectionMode).thenReturn(false);
     when(() => vm.isRecentlyPlaced(any())).thenReturn(false);
     when(() => vm.isLunchboxRecentlyPlaced(any())).thenReturn(false);

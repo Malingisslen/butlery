@@ -36,8 +36,8 @@ class WaitingRecipeGroup {
 
   final String groupId;
 
-  /// How many it was sent to, not how many are left to answer: the server does
-  /// not take off those who have said yes or no.
+  /// How many it reached, not how many are left to answer: someone who says yes
+  /// leaves the number and is listed by name, someone who says no stays in it.
   final int invitedCount;
   final DateTime? sentAt;
   final DateTime expiresAt;

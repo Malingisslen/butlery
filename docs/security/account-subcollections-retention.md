@@ -135,7 +135,7 @@ derived recency stamp on top of rows the subject already receives.
 | Collection | Contents | Purpose | Written by | Art. 15 |
 |---|---|---|---|---|
 | `guest_quotas/{uid}` | For a guest (anonymous) account only: the import ids the app sent with each AI import, per import the open call count, the day it was charged and whether a call paid for the model, a total call count and an update stamp | Cap a guest at three AI imports (BUT-920) | `functions/src/llm/guest-import-quota.ts` (Admin SDK only; every client read and write is denied) | **Exempt**: app-generated ids and a count, no recipe content |
-| `recipe_invite_members/{ownerId}_{recipeId}` | Who holds a copy of the owner's recipe, since when and through which group, and how many a group invitation reached | Keep the copies in step and show the owner whom they invited (BUT-2660) | The recipe invitation functions (Admin SDK only); read by the owner. An invited person's uid is removed when their account is erased | **Exported** to the owner as `recipe_invitations_sent` |
+| `recipe_invite_members/{ownerId}_{recipeId}` | Who holds a copy of the owner's recipe, since when and through which group, and, per group invitation, how many it reached who are not listed by name | Keep the copies in step and show the owner whom they invited (BUT-2660) | The recipe invitation functions (Admin SDK only); read by the owner. An invited person's uid is removed when their account is erased | **Exported** to the owner as `recipe_invitations_sent` |
 
 `recipe_invite_members` is erased by the step `recipe_invitations_owned`, and an invited person's uid
 comes off it in `recipe_invite_seats`. `guest_quotas` is erased by the cascade's `guest_quota` step and by `cleanupInactiveGuests`, which runs the same

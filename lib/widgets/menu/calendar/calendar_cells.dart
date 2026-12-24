@@ -199,14 +199,20 @@ class _DayCells {
       slot == MealSlot.ovrigt ? _ovrigtCell(context) : _mealCell(context, slot);
 
   /// How many eat this meal: the "Vilka äter?" count, else the members home,
-  /// else the whole household. Null for a solo account, which hides it.
+  /// else the whole household, less the other members known to be on a trip.
+  /// Null for a solo account, which hides it.
   int? _eaters(MealSlot slot) {
     if (!family) return null;
-    final count = plan.eaterCountFor(day, slot);
-    if (count != null) return count;
-    final ids = plan.presentMemberIdsFor(day, slot);
-    if (ids == null) return roster.length;
-    return roster.where((m) => ids.contains(m.memberId)).length;
+    final ids = [for (final m in roster) m.memberId];
+    return vm.tripOverlay.eatersWithoutOtherTravellers(
+      plan,
+      day,
+      slot,
+      plan.eaterCountFor(day, slot) ??
+          plan.presentMemberIdsFor(day, slot)?.where(ids.contains).length ??
+          ids.length,
+      ids,
+    );
   }
 
   bool _eatersDeviate(MealSlot slot) =>

@@ -28,11 +28,12 @@ class _FakeEntry extends Fake implements WeeklyMenuPlanEntry {}
 
 class _Trips implements HouseholdTripRepository {
   int reads = 0;
+  List<HouseholdTrip> stored = const [];
 
   @override
   Future<List<HouseholdTrip>> readTrips(String householdId) async {
     reads++;
-    return const [];
+    return stored;
   }
 
   @override
@@ -62,6 +63,7 @@ WeeklyMenuPlanEntry _dinner(DayOfWeek day, String title) =>
 
 WeeklyMenuPlan _plan({
   Map<DayOfWeek, Map<MealSlot, List<String>>> presence = const {},
+  Map<DayOfWeek, Map<MealSlot, int>> counts = const {},
   Map<BoxSlot, Lunchbox> lunchboxes = const {},
 }) => WeeklyMenuPlan(
   id: 'h1_week',
@@ -72,6 +74,7 @@ WeeklyMenuPlan _plan({
     _dinner(DayOfWeek.tue, 'Gryta'),
   ],
   presenceBySlot: presence,
+  eaterCounts: counts,
   lunchboxes: lunchboxes,
   householdId: 'h1',
   createdAt: DateTime(2026, 12, 1),
@@ -106,6 +109,7 @@ void main() {
     WidgetTester tester, {
     required String me,
     WeeklyMenuPlan? plan,
+    bool tripsRead = false,
   }) async {
     final service = HouseholdTripService(
       repository: repo,
@@ -125,6 +129,7 @@ void main() {
       onChanged: () {},
     );
     managers.add(manager);
+    if (tripsRead) await manager.refresh(plan ?? _plan());
 
     final vm = _MockVm();
     when(() => vm.tripOverlay).thenReturn(manager);
@@ -194,7 +199,79 @@ void main() {
     expect(find.text('2 äter, du är bortrest'), findsOneWidget);
   });
 
-  testWidgets('another member\'s line is unchanged', (tester) async {
+  testWidgets('once the trips are read, the others see the meal without the '
+      'traveller', (tester) async {
+    repo.stored = [
+      HouseholdTrip(
+        uid: 'malin',
+        from: _monday.add(const Duration(days: 1)),
+        to: _monday.add(const Duration(days: 2)),
+      ),
+    ];
+    await pump(tester, me: 'erik', tripsRead: true);
+
+    expect(find.text('2 äter'), findsOneWidget);
+    expect(find.text('3 äter'), findsOneWidget);
+    expect(find.textContaining('bortrest'), findsNothing);
+  });
+
+  for (final (me, line) in [
+    ('erik', '4 äter'),
+    ('malin', '4 äter, du är bortrest'),
+  ]) {
+    testWidgets('a count set in "Vilka äter?" stands on the trip day, seen by '
+        '$me', (tester) async {
+      repo.stored = [
+        HouseholdTrip(
+          uid: 'malin',
+          from: _monday.add(const Duration(days: 1)),
+          to: _monday.add(const Duration(days: 2)),
+        ),
+      ];
+      await pump(
+        tester,
+        me: me,
+        tripsRead: true,
+        plan: _plan(
+          counts: {
+            DayOfWeek.tue: {MealSlot.middag: 4},
+          },
+        ),
+      );
+
+      expect(find.text(line), findsOneWidget);
+    });
+  }
+
+  testWidgets('two travellers come off once each, one already unticked not '
+      'again', (tester) async {
+    repo.stored = [
+      for (final uid in ['malin', 'erik'])
+        HouseholdTrip(
+          uid: uid,
+          from: _monday.add(const Duration(days: 1)),
+          to: _monday.add(const Duration(days: 1)),
+        ),
+    ];
+    await pump(
+      tester,
+      me: 'malin',
+      tripsRead: true,
+      plan: _plan(
+        presence: {
+          DayOfWeek.tue: {
+            MealSlot.middag: ['malin', 'kid'],
+          },
+        },
+      ),
+    );
+
+    expect(find.text('1 äter, du är bortrest'), findsOneWidget);
+  });
+
+  testWidgets('another member\'s line is unchanged before any trip is read', (
+    tester,
+  ) async {
     await pump(tester, me: 'erik');
 
     expect(find.text('3 äter'), findsNWidgets(2));

@@ -8504,6 +8504,19 @@
       }
     }
   },
+  "householdLeaveRow": "Lämna hushållet",
+  "householdLeaveTitle": "Lämna hushållet?",
+  "householdLeaveMessage": "Du lämnar också gruppen ”{name}”.",
+  "@householdLeaveMessage": {
+    "description": "Confirmation for leaving the household from Mitt hushåll: the household is left by leaving its group.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "householdYouLeft": "Du har lämnat hushållet",
+  "householdLeaveFailed": "Det gick inte att lämna hushållet.",
   "householdLeaveWeekCopyNote": "Har ni en gemensam vecka får du en kopia av veckans och kommande veckors rätter som din egen vecka. Listan, skafferiet och matlådorna stannar i hushållet. Recept från andra kan du inte öppna längre.",
   "@householdLeaveWeekCopyNote": {
     "description": "Extra paragraph in the leave-group confirmation for a household group: the household week is copied to the leaver as their own weeks."

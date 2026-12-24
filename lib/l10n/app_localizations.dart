@@ -19397,6 +19397,36 @@ abstract class AppLocalizations {
   /// **'Vill du verkligen lämna gruppen ”{name}”?'**
   String groupLeaveMessage(String name);
 
+  /// No description provided for @householdLeaveRow.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lämna hushållet'**
+  String get householdLeaveRow;
+
+  /// No description provided for @householdLeaveTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lämna hushållet?'**
+  String get householdLeaveTitle;
+
+  /// Confirmation for leaving the household from Mitt hushåll: the household is left by leaving its group.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du lämnar också gruppen ”{name}”.'**
+  String householdLeaveMessage(String name);
+
+  /// No description provided for @householdYouLeft.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du har lämnat hushållet'**
+  String get householdYouLeft;
+
+  /// No description provided for @householdLeaveFailed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att lämna hushållet.'**
+  String get householdLeaveFailed;
+
   /// Extra paragraph in the leave-group confirmation for a household group: the household week is copied to the leaver as their own weeks.
   ///
   /// In sv, this message translates to:

@@ -20,6 +20,7 @@ import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/widgets/family/family_meals_section.dart';
 import 'package:butlery/widgets/family/household_recipe_share_section.dart';
+import 'package:butlery/widgets/family/leave_household_row.dart';
 import 'package:butlery/widgets/social/household_allergens_row.dart';
 
 /// "Familj & hushåll": who the household is, how many portions recipes open
@@ -113,6 +114,8 @@ class _MinFamiljContentState extends State<_MinFamiljContent> {
                   expanded: _shareOpen,
                   onToggle: () => setState(() => _shareOpen = !_shareOpen),
                 ),
+                if (vm.leaveGroupId case final groupId?)
+                  LeaveHouseholdRow(groupId: groupId),
               ],
             ),
     );

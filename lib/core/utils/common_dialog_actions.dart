@@ -117,6 +117,22 @@ class CommonDialogActions {
     );
   }
 
+  /// The household is left by leaving its group, so the question names it.
+  static Future<bool?> showLeaveHouseholdConfirmation({
+    required BuildContext context,
+    required String groupName,
+    String? extra,
+  }) {
+    final base = context.l10n.householdLeaveMessage(groupName);
+    return showActionConfirmation(
+      context: context,
+      title: context.l10n.householdLeaveTitle,
+      message: extra == null ? base : '$base\n\n$extra',
+      confirmText: context.l10n.groupLeave,
+      isDangerous: true,
+    );
+  }
+
   static Future<bool?> showUnsavedChangesConfirmation({
     required BuildContext context,
   }) {
