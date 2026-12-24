@@ -28,12 +28,13 @@ import 'package:butlery/core/keyboard/app_actions.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/social/moderation_outcome.dart';
+import 'package:butlery/models/social_request.dart';
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
 import 'package:butlery/services/analytics/analytics_events.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/models/social/decision_detail_args.dart';
 import 'package:butlery/services/notifications/local_notification_payload_parser.dart';
-import 'package:butlery/services/notifications/notification_routes.dart';
+import 'package:butlery/services/notifications/notification_types.dart';
 import 'package:butlery/services/notifications/thaw_reminder_schedule.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 
@@ -56,6 +57,10 @@ typedef RecordNotificationOpenedFn =
 /// without Firebase. Returns null when the recipe is missing or not
 /// accessible to the current user (`read` is user-scoped).
 typedef RecipeFetchFn = Future<Recipe?> Function(String id);
+
+/// Finds the open request behind a "X wants to see your recipe" notice, or null
+/// when there is none left to answer.
+typedef ShareRequestFetchFn = Future<SocialRequest?> Function(String recipeId);
 
 /// The recipe a tap on a notice names: the user's own read from the server, as
 /// ever, or one they are invited to or kept after an invitation, which does not
@@ -80,16 +85,22 @@ class NotificationDeepLinkRouter {
   final AnalyticsService? Function() _analyticsResolver;
   final RecordNotificationOpenedFn _recordOpened;
   final RecipeFetchFn _fetchRecipe;
+  final ShareRequestFetchFn _fetchShareRequest;
+
+  /// The most the share request lookup may take, counted from the tap.
+  static const shareRequestTimeout = Duration(seconds: 3);
 
   NotificationDeepLinkRouter({
     required NavigatorState? Function() navigatorResolver,
     required AnalyticsService? Function() analyticsResolver,
     RecordNotificationOpenedFn? recordOpened,
     required RecipeFetchFn fetchRecipe,
+    required ShareRequestFetchFn fetchShareRequest,
   }) : _navigatorResolver = navigatorResolver,
        _analyticsResolver = analyticsResolver,
        _recordOpened = recordOpened ?? _defaultRecordOpened,
-       _fetchRecipe = fetchRecipe;
+       _fetchRecipe = fetchRecipe,
+       _fetchShareRequest = fetchShareRequest;
 
   /// Default production wiring — invokes the `recordNotificationOpened`
   /// callable in the europe-west1 region (where every Cloud Function for
@@ -232,7 +243,16 @@ class NotificationDeepLinkRouter {
         if (_isNonEmpty(targetId)) {
           // The recipeDetail route requires a resolved Recipe object — an id
           // string alone routes to the error screen. Resolve it first.
-          unawaited(_openRecipe(navigator, targetId!, scrollToComments: false));
+          unawaited(
+            _openRecipe(
+              navigator,
+              targetId!,
+              scrollToComments: false,
+              asksToShare:
+                  notificationType ==
+                  NotificationPayloadType.recipeShareRequest,
+            ),
+          );
         } else {
           // Without an id we can't resolve a recipe — go home rather than
           // pushing a broken detail screen.
@@ -330,7 +350,9 @@ class NotificationDeepLinkRouter {
     NavigatorState navigator,
     String id, {
     required bool scrollToComments,
+    bool asksToShare = false,
   }) async {
+    final pendingRequest = asksToShare ? _shareRequestOrNull(id) : null;
     Recipe? recipe;
     try {
       recipe = await _fetchRecipe(id);
@@ -344,6 +366,7 @@ class NotificationDeepLinkRouter {
       _goHome(navigator);
       return;
     }
+    final shareRequest = await pendingRequest;
     // The fetch is async — the user may have navigated away (navigator
     // unmounted) while it ran. Pushing on a detached navigator throws.
     if (!navigator.mounted) {
@@ -355,8 +378,20 @@ class NotificationDeepLinkRouter {
       arguments: <String, dynamic>{
         'recipe': recipe,
         'scrollToComments': scrollToComments,
+        'shareRequest': ?shareRequest,
       },
     );
+  }
+
+  /// Never fails and never waits past [shareRequestTimeout]: without the
+  /// request the recipe opens as it does from any other notice.
+  Future<SocialRequest?> _shareRequestOrNull(String recipeId) async {
+    try {
+      return await _fetchShareRequest(recipeId).timeout(shareRequestTimeout);
+    } catch (e) {
+      AppLogger.warning('🔔 Share request lookup failed for $recipeId: $e');
+      return null;
+    }
   }
 
   /// The detail view when the push names a report, otherwise the list.

@@ -111,7 +111,8 @@ String? suggestAllergen(String token, Lexicon lexicon) {
 }
 
 /// The allergen a definite or plural form names ("nötterna", "fisken",
-/// "sojan"), or null: the same word, so it filters like the bare noun.
+/// "sojan") or that the food is made of ("mjölkprodukter"), or null: the same
+/// word, so it filters like the bare noun.
 String? inflectedAllergenNoun(String token, Lexicon lexicon) {
   final nouns = lexicon.of(LexiconCategory.allergenNounStems);
   for (final ending in const ['erna', 'arna', 'na', 'en', 'et', 'n']) {
@@ -119,7 +120,7 @@ String? inflectedAllergenNoun(String token, Lexicon lexicon) {
     final hit = nouns[token.substring(0, token.length - ending.length)];
     if (hit != null) return hit;
   }
-  return null;
+  return _madeOfAllergen(token, nouns);
 }
 
 /// The one allergen an unknown word is a single slip away from ("nöter"),
@@ -146,5 +147,16 @@ String? _allergenNoun(String stem, Lexicon lexicon) {
     final hit = nouns[candidate] ?? nouns[stripDiacritics(candidate)];
     if (hit != null) return hit;
   }
-  return null;
+  return _madeOfAllergen(stem, nouns);
+}
+
+final _madeOf = RegExp(
+  r'^(.{3,}?)s?(?:produkt(?:er|erna|en)?|protein(?:er|et)?|pulver|pulvret)s?$',
+);
+
+/// "mjölkpulver", "jordnötsprodukter": the food in another form is the same
+/// allergen.
+String? _madeOfAllergen(String word, Map<String, String> nouns) {
+  final food = _madeOf.firstMatch(word)?.group(1);
+  return food == null ? null : nouns[food] ?? nouns[stripDiacritics(food)];
 }

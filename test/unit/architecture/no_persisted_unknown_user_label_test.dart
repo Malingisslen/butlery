@@ -19,6 +19,8 @@ const _allowlist = <String, String>{
       'reader: builds the import note on the importing device',
   'lib/services/unified/unified_menu_service.dart':
       'reader: builds the attribution text on the importing device',
+  'lib/services/notifications/tapped_share_request.dart':
+      'reader: the asker\'s name on the owner\'s recipe page, in memory only',
   'lib/services/messaging/message_sending_operations.dart':
       'push text built at send time; never stored on the message',
   'lib/services/social/modules/recipe_share_request_module.dart':

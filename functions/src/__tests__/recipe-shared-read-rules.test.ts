@@ -1,7 +1,8 @@
 /**
- * Rules test: a recipe under /users/{ownerId}/recipes/{id} is readable by the
- * owner AND by any uid in socialData.memberPermissions (the shared-with map).
- * Non-members and strangers are denied. Writes stay owner-only.
+ * Rules test: a recipe under /users/{ownerId}/recipes/{id} is readable by its
+ * owner. The people in socialData.memberPermissions are refused it and read
+ * the copy without the owner's private fields (BUT-2651). Writes stay
+ * owner-only.
  * Prerequisite: Firestore emulator (127.0.0.1:8080).
  * Run: npx ts-node src/__tests__/recipe-shared-read-rules.test.ts
  */
@@ -55,8 +56,26 @@ test("owner can read own recipe", async () => {
   await seedRecipe();
   await assertSucceeds(env.authenticatedContext(OWNER).firestore().doc(DOC).get());
 });
-test("shared member can read the recipe", async () => {
+test("shared member is refused the recipe and reads the copy", async () => {
   await seedRecipe();
+  const copy = `users/${OWNER}/member_recipes/${RECIPE}`;
+  await env.withSecurityRulesDisabled((ctx) =>
+    ctx.firestore().doc(copy).set({ core: { id: RECIPE, title: "Pannkakor" } }));
+  const db = env.authenticatedContext(MEMBER).firestore();
+  await assertFails(db.doc(DOC).get());
+  await assertSucceeds(db.doc(copy).get());
+});
+test("shared member cannot list the owner's recipes by membership", async () => {
+  await seedRecipe();
+  await assertFails(
+    env.authenticatedContext(MEMBER).firestore().collection(`users/${OWNER}/recipes`)
+      .where(`socialData.memberPermissions.${MEMBER}`, "==", 2).get());
+});
+test("a member who also holds a household grant opens the whole recipe", async () => {
+  await seedRecipe();
+  await env.withSecurityRulesDisabled((ctx) =>
+    ctx.firestore().doc(`recipe_household_access/${OWNER}/household_recipe_grants/${RECIPE}`)
+      .set({ readerUntil: { [MEMBER]: new Date(Date.now() + 3600_000) } }));
   await assertSucceeds(env.authenticatedContext(MEMBER).firestore().doc(DOC).get());
 });
 test("stranger (not in memberPermissions) is denied read", async () => {

@@ -314,6 +314,13 @@ void main() {
       expect(find.text('Vem önskar?'), findsNothing);
     });
 
+    testWidgets('a no the search cannot read is asked about', (tester) async {
+      await openSheet(tester, vm());
+      await tester.enterText(find.byType(TextField), 'räkor kliar');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Vi är osäkra på ”kliar”'), findsOneWidget);
+    });
+
     testWidgets('a teen sees own recipes only and no "Vem önskar?"', (
       tester,
     ) async {

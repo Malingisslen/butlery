@@ -72,6 +72,13 @@ void main() {
       expect(find.text('Tom'), findsNothing);
     });
 
+    testWidgets('a no the search cannot read is asked about', (tester) async {
+      await pick(tester, null);
+      await tester.enterText(find.byType(EditableText), 'räkor kliar');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Vi är osäkra på ”kliar”'), findsOneWidget);
+    });
+
     testWidgets('picking a recipe returns it', (tester) async {
       expect(await pick(tester, find.text('Pot au feu')), same(pot));
     });

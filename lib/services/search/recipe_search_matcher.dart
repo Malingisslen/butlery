@@ -5,9 +5,11 @@ import 'package:butlery/services/menu/parser/allergy_words.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/search/denied_food.dart';
 import 'package:butlery/services/search/free_words.dart';
+import 'package:butlery/services/search/plain_wish.dart';
 import 'package:butlery/services/search/recipe_text.dart';
 import 'package:butlery/services/search/search_note.dart';
 import 'package:butlery/services/search/search_terms.dart';
+import 'package:butlery/services/search/side_food.dart';
 import 'package:butlery/services/search/typed_wish.dart';
 import 'package:butlery/services/search/wish_text.dart';
 import 'package:butlery/services/search/word_forms.dart';
@@ -137,16 +139,25 @@ class RecipeSearchMatcher {
       text,
       (word) =>
           allergenFreeKey(word, lexicon) == null &&
-          SearchTerms.read(word).any((term) => _namesAllergen(term, nouns)),
+          (SearchTerms.read(word).any((term) => _namesAllergen(term, nouns)) ||
+              SideFood.isRarelyWished(WishText.fold(word), nouns)),
     );
     if (!TypedWish.saysNo(text, lexicon)) {
+      final unsure = TypedWish.read(text, lexicon).unclear;
+      final unread = PlainWish.unknownIn(text, lexicon);
+      final refused = SideFood.refusedIn(text, unsure, nouns, lexicon);
       return _Reading(
         [...said, ...SearchTerms.read(text)],
         asTitle: asTitle,
-        unclear: beside ?? _unknownFreeFrom(text, lexicon),
-        asks: beside != null,
-        // "mindre gluten" is no word search to be widened.
-        fixed: TypedWish.read(text, lexicon).unclear != null,
+        unclear: beside ?? _unknownFreeFrom(text, lexicon) ?? unread ?? refused,
+        // A word the search skips would leave "jag dör av jordnötter" a search
+        // for peanuts, and a "0" is a number in every recipe.
+        titleOnly:
+            unread != null &&
+            (unread == '0' || SearchTerms.isFiller(WishText.fold(unread))),
+        asks: beside != null || refused != null,
+        // "mindre gluten" and "räkor blä" are no word searches to be widened.
+        fixed: unsure != null,
       );
     }
     final wish = TypedWish.read(text, lexicon);
@@ -436,6 +447,7 @@ class _Reading {
     this.unclear,
     this.fixed = false,
     this.asks = false,
+    this.titleOnly = false,
   });
 
   /// Null when nothing was typed.
@@ -450,6 +462,9 @@ class _Reading {
   /// Whether [unclear] may be a food to keep out, so nothing is shown.
   final bool asks;
 
+  /// Whether only a recipe called what was typed is shown.
+  final bool titleOnly;
+
   /// Whether no food, diet or allergen is refused or asked to be kept out.
   bool get isPlain =>
       wish == null &&
@@ -463,17 +478,20 @@ class _Reading {
     asTitle: asTitle,
     unclear: unclear,
     asks: asks,
+    titleOnly: titleOnly,
   );
 
   bool test(Recipe recipe) {
     if (asks) return false;
-    if ((wish?.allows(recipe) ?? true) &&
+    if (!titleOnly &&
+        (wish?.allows(recipe) ?? true) &&
         terms!.every((term) => RecipeText.meets(recipe, term))) {
       return true;
     }
     // "Kaka utan ägg" is found by its own name although the app does not
     // know, but not when the app knows that there is egg in it.
-    return RecipeText.of(recipe).isCalled(asTitle) &&
+    final text = RecipeText.of(recipe);
+    return (titleOnly ? text.isTitled(asTitle) : text.isCalled(asTitle)) &&
         !(wish?.isBrokenBy(recipe) ?? false) &&
         !terms!.any((t) => t.isDemand && !RecipeText.meets(recipe, t));
   }

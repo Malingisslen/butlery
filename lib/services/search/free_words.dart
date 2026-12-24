@@ -120,6 +120,16 @@ class FreeWords {
     caseSensitive: false,
   );
 
+  /// Whether [text] asks for [food] beside a "-fri" word: "ost och
+  /// glutenfritt", "glutenfritt och nötter".
+  static bool isAskedFor(String text, String food) {
+    final name = RegExp.escape(food);
+    bool has(String pattern) =>
+        RegExp(pattern, caseSensitive: false).hasMatch(text);
+    return _dish.hasMatch(food) && has('$name +(?:och|samt|&|[+]) ') ||
+        has('fri(?:tt|a)? +(?:och|samt|&|[+]) +$name');
+  }
+
   /// The first word of a [join]ed text that may be one of the foods to do
   /// without, of those that [namesAllergen]. One dish beside one "-fri" word
   /// is a wish for it; anything longer is a list, and is asked about.

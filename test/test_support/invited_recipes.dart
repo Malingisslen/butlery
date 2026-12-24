@@ -128,6 +128,18 @@ class FakeInvitedRecipes extends Fake implements InvitedRecipeRepository {
   }
 
   @override
+  Future<void> withdraw({
+    required String recipeId,
+    required String userId,
+  }) async => _write('withdraw $recipeId $userId');
+
+  @override
+  Future<void> withdrawGroup({
+    required String recipeId,
+    required String groupId,
+  }) async => _write('withdrawGroup $recipeId $groupId');
+
+  @override
   Future<void> setFavorite(String copyId, {required bool isFavorite}) async =>
       _write('$copyId favourite $isFavorite');
 

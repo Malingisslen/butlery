@@ -68,6 +68,8 @@ void main() {
       'friend, count sent': sent['sent']!,
       'share request, exists':
           await anna.recipeShareRequestExists('anna', 'bob', 'r1') ? 1 : 0,
+      'share request, waiting for the owner':
+          (await bob.pendingRecipeShareRequestsFor('r1')).length,
       'group, received': (await bob.getReceivedInvitations()).length,
       'group, sent': (await anna.getSentInvitations()).length,
       'group, received live':

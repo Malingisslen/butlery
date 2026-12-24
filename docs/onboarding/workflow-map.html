@@ -3010,6 +3010,42 @@
       "label": "Resorna på servern: lämnande (onHouseholdWritten), söndagsstädningen och kaskadsteget household_away",
       "context": "cloud-function",
       "path": "functions/src/family/household-away.ts, functions/src/family/on-household-written.ts, functions/src/family/household-retention-pass.ts, functions/src/account/cascade/household-away.ts"
+    },
+    {
+      "id": "v-recipe-invite-share",
+      "label": "Dela recept: kopia eller inbjudan (AV bakom grinden)",
+      "context": "view",
+      "path": "lib/widgets/recipe/recipe_invite_share_sheet.dart"
+    },
+    {
+      "id": "vm-recipe-share",
+      "label": "RecipeShareViewModel",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/recipe_share_viewmodel.dart"
+    },
+    {
+      "id": "vm-sent-invitations",
+      "label": "SentRecipeInvitationsViewModel (Delat med)",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/sent_recipe_invitations_viewmodel.dart"
+    },
+    {
+      "id": "repo-invited-recipe",
+      "label": "InvitedRecipeRepository",
+      "context": "repository",
+      "path": "lib/repositories/firebase/firebase_invited_recipe_repository.dart"
+    },
+    {
+      "id": "cf-send-recipe-invitations",
+      "label": "sendRecipeInvitations",
+      "context": "cloud-function",
+      "path": "functions/src/social/send-recipe-invitations.ts"
+    },
+    {
+      "id": "cf-end-recipe-invitation",
+      "label": "endRecipeInvitation",
+      "context": "cloud-function",
+      "path": "functions/src/social/end-recipe-invitation.ts"
     }
   ],
   "actions": [
@@ -3743,7 +3779,49 @@
         {
           "from": "cf-sync-public-recipe",
           "to": "ds-recipes",
-          "payload": "skriver users/{ägare}/member_recipes/{id}: receptet utan ägarens betyg, egna taggar, arvsanteckning, källa och lagningar. Den som receptet delats med läser kopian (MemberRecipeReader), och receptet självt bara när kopian saknas eller nekas",
+          "payload": "skriver users/{ägare}/member_recipes/{id}: receptet utan ägarens betyg, egna taggar, arvsanteckning, källa och lagningar. Den som receptet delats med läser bara kopian (MemberRecipeReader); den som läser genom hushållet nekas kopian och läser receptet självt",
+          "transport": "Firestore write (Admin SDK)",
+          "verified": true
+        },
+        {
+          "from": "v-recipe-detail",
+          "to": "v-recipe-invite-share",
+          "payload": "BUT-2660, AV bakom RecipeInvitationsGate: \"Dela med vänner\" på det egna receptet öppnar detta ark i stället för delningsdialogen. \"Dela en kopia\" går samma väg som idag (shareRecipe utan samarbete)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-recipe-invite-share",
+          "to": "vm-recipe-share",
+          "payload": "valet, valda vänner och grupper, meddelande (500 UTF-16-enheter)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-recipe-share",
+          "to": "svc-unified-recipe",
+          "payload": "\"Bjud in till receptet\": sendRecipeInvitations(recipeId, userIds, groups{ownerId,groupId}, message)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-unified-recipe",
+          "to": "repo-invited-recipe",
+          "payload": "SentRecipeInvitationsModule.send (bara när grinden är på)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "repo-invited-recipe",
+          "to": "cf-send-recipe-invitations",
+          "payload": "sendRecipeInvitations; svaret bär per namngiven person, för grupper bara antal",
+          "transport": "callable CF",
+          "verified": true
+        },
+        {
+          "from": "cf-send-recipe-invitations",
+          "to": "ds-social",
+          "payload": "social_requests-rader av typen recipeInvitation; receptet rörs inte förrän den inbjudna tackar ja",
           "transport": "Firestore write (Admin SDK)",
           "verified": true
         }
@@ -3835,6 +3913,41 @@
           "from": "cf-sync-public-recipe",
           "to": "ds-recipes",
           "payload": "member_recipes-kopian skrivs om utan den borttagna, eller raderas när ingen medlem är kvar",
+          "transport": "Firestore write (Admin SDK)",
+          "verified": true
+        },
+        {
+          "from": "v-recipe-sharing-status",
+          "to": "vm-sent-invitations",
+          "payload": "BUT-2660, AV bakom grinden: \"Delat med\" listar också inbjudningarna, med Ta tillbaka efter en fråga. Knappen för den äldre delningen heter då \"Ta bort äldre delningar\"",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-sent-invitations",
+          "to": "svc-unified-recipe",
+          "payload": "watchSentInvitations(recipeId); withdrawRecipeInvitation / withdrawRecipeGroupInvitation (att ta tillbaka frågar aldrig grinden)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-unified-recipe",
+          "to": "repo-invited-recipe",
+          "payload": "SentRecipeInvitationsModule: watchSent, withdraw, withdrawGroup",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "repo-invited-recipe",
+          "to": "cf-end-recipe-invitation",
+          "payload": "endRecipeInvitation {recipeId, userId | groupId}",
+          "transport": "callable CF",
+          "verified": true
+        },
+        {
+          "from": "cf-end-recipe-invitation",
+          "to": "ds-social",
+          "payload": "väntande inbjudan tas bort; den som tackat ja får en egen kopia och en notis",
           "transport": "Firestore write (Admin SDK)",
           "verified": true
         }
@@ -8774,7 +8887,7 @@
     {
       "id": "flow-set-2",
       "label": "Notiser",
-      "description": "Notisinkorg, deep-link-routing (push levereras bara till mobilappen: på webben registreras ingen FCM-token och inget tillstånd begärs, och servern hoppar över tokens med platform 'web'), klientinitierad social push via en delad sändningsspärr (Remote Config + tysta timmar + dagstak), samt schemalagd winback och veckodigest. BUT-1664 (2026-07-25): batch-utskick (sendNotificationBatch) debiteras nu ur en EGEN hink, en token per notis i stället för en platt token per anrop, vilket stänger ett läge där ett fåtal batch-anrop kunde skicka långt fler pushar per minut än enkelutskicken tillät. BUT-1692 (2026-07-30): batch-nekandet går nu genom enforceRateLimit i stället för checkRateLimit + ett lokalt kast, så en spärrad batch också lämnar en rate_limit_violation-rad i system_events för övervakning; enkelutskicket (sendNotification) kastar fortfarande lokalt och skriver ingen sådan rad. Batch-taket (100 notiser) och batch-hinkens maxTokens är samma beslut och låses till samma tal av ett test.",
+      "description": "Notisinkorg, deep-link-routing (push levereras bara till mobilappen: på webben registreras ingen FCM-token och inget tillstånd begärs, och servern hoppar över tokens med platform 'web'), klientinitierad social push via en delad sändningsspärr (Remote Config + tysta timmar + dagstak), samt schemalagd winback och veckodigest. BUT-1664 (2026-07-25): batch-utskick (sendNotificationBatch) debiteras nu ur en EGEN hink, en token per notis i stället för en platt token per anrop, vilket stänger ett läge där ett fåtal batch-anrop kunde skicka långt fler pushar per minut än enkelutskicken tillät. BUT-1692 (2026-07-30): batch-nekandet går nu genom enforceRateLimit i stället för checkRateLimit + ett lokalt kast, så en spärrad batch också lämnar en rate_limit_violation-rad i system_events för övervakning; enkelutskicket (sendNotification) kastar fortfarande lokalt och skriver ingen sådan rad. Batch-taket (100 notiser) och batch-hinkens maxTokens är samma beslut och låses till samma tal av ett test. BUT-2662: ett tryck på en notis om en receptförfrågan slår upp den väntande förfrågan (social_requests) och skickar den till receptsidan, så raden där ägaren delar receptet visas.",
       "features": [
         "SET-07",
         "SET-08",

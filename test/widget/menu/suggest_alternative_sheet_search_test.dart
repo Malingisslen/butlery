@@ -98,6 +98,31 @@ void main() {
     },
   );
 
+  testWidgets('a no the search cannot read is asked about', (tester) async {
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        child: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => SuggestAlternativeSheet.show(
+              context,
+              availableRecipes: [
+                RecipeFactory.build(id: 'a', title: 'Ärtsoppa'),
+              ],
+            ),
+            child: const Text('öppna'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('öppna'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'räkor kliar');
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Vi är osäkra på ”kliar”'), findsOneWidget);
+  });
+
   group('with no dish to offer', () {
     Future<void> open(
       WidgetTester tester,

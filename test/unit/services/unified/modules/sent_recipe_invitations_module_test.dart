@@ -38,6 +38,25 @@ void main() {
     expect(copies.askedSent, 0);
   });
 
+  test('with the gate off nothing is sent', () {
+    on = false;
+
+    expect(
+      () => module.send(recipeId: 'r1', userIds: ['bob'], groups: const []),
+      throwsStateError,
+    );
+    expect(copies.writes, isEmpty);
+  });
+
+  test('taking back works with the gate off', () async {
+    on = false;
+
+    await module.withdraw(recipeId: 'r1', userId: 'bob');
+    await module.withdrawGroup(recipeId: 'r1', groupId: 'g1');
+
+    expect(copies.writes, ['withdraw r1 bob', 'withdrawGroup r1 g1']);
+  });
+
   test('the first recipe opened reads for them all, also after it is '
       'closed', () async {
     final first = module.forRecipe('anna', 'r1').first;

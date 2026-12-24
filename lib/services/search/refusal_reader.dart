@@ -65,6 +65,10 @@ class RefusalReader {
     WishText.prepare(text),
   ).any((t) => _saysNo(t, WishText.fold(t), lexicon));
 
+  /// Whether the folded [word] says no by itself.
+  static bool isNo(String word, Lexicon lexicon) =>
+      _saysNo(word, word, lexicon);
+
   static RefusalReader read(String text, Lexicon lexicon) => RefusalReader._(
     lexicon,
     WishText.prepare(text),
@@ -75,6 +79,11 @@ class RefusalReader {
     var i = 0;
     var segment = 0;
     while (i < _tokens.length && unclear == null) {
+      final opinion = _opinionAt(i);
+      if (opinion > 0) {
+        i += opinion;
+        continue;
+      }
       final next = _refusalAt(i, segment);
       if (next == null) {
         if (_isNo(i)) {
@@ -92,6 +101,21 @@ class RefusalReader {
       _sinceRefusal = segment;
     }
     if (unclear == null) _checkWish();
+  }
+
+  /// How many words at [i] only say how a wished food is not to be: "fisk som
+  /// inte är torr", "räkor som inte är för dyra".
+  int _opinionAt(int i) {
+    if (_wish.isEmpty || !_isFood(_wish.last.word) || _comma(i)) return 0;
+    for (final no in const ['inte', 'ej']) {
+      if (!_matches(i, ['som', no, 'ar'])) continue;
+      final at = const {'for', 'sa'}.contains(_word(i + 3)) ? i + 4 : i + 3;
+      final ends = at + 1 >= _tokens.length || _comma(at + 1);
+      if (ends && !_comma(at) && RefusalWords.opinions.contains(_word(at))) {
+        return at + 1 - i;
+      }
+    }
+    return 0;
   }
 
   /// The refusal that starts at [i], or null. Its foods are kept.
@@ -233,6 +257,8 @@ class RefusalReader {
       for (final e in _nouns.entries) {
         if (e.key.startsWith(word)) allergens.add(e.value);
       }
+      // "utan glutin" may be the start of "glutinris", and a slip as well.
+      allergens.addAll(DeniedFood.slipsOf(word, _nouns));
     }
   }
 
@@ -283,7 +309,8 @@ class RefusalReader {
     var at = i;
     while (at < _tokens.length) {
       final comma = _comma(at);
-      if (RefusalWords.endings.contains(_word(at))) {
+      if (RefusalWords.endings.contains(_word(at)) ||
+          RefusalWords.afterNo.contains(_word(at)) && !comma) {
         at++;
         continue;
       }
@@ -381,7 +408,7 @@ class RefusalReader {
   static bool _saysNo(String raw, String word, Lexicon lexicon) =>
       RefusalWords.noWords.contains(word) ||
       RefusalWords.noStarts.any(word.startsWith) ||
-      RefusalWords.noEnds.any(word.endsWith) ||
+      RefusalWords.endsInNo(word, lexicon) ||
       word.contains('allerg') ||
       word.contains('intoler') ||
       word.contains('kanslig') ||
@@ -412,11 +439,7 @@ class RefusalReader {
   bool _comma(int at) => at < _tokens.length && _tokens[at].afterComma;
   String? _allergen(String word) => DeniedFood.allergenOf(word, _nouns);
 
-  bool _isFood(String word) =>
-      RefusalWords.known.contains(word) ||
-      _allergen(word) != null ||
-      DeniedFood.knownDislike(word) != null ||
-      RefusalWords.stems.contains(DeniedFood.stem(word));
+  bool _isFood(String word) => RefusalWords.isFood(word, _nouns);
 }
 
 class _Token {
