@@ -49,7 +49,45 @@ abstract final class WeekEditReader {
 
     final s = _clean(clipped, lexicon, words);
     if (s.isEmpty) return const NotUnderstood();
+    final request = _readClean(clipped, s, lexicon, words, isOwnTitle);
+    return request is AllergyQuestion
+        ? _sureGuess(request, s, lexicon)
+        : request;
+  }
 
+  /// A yes to a question keeps out the guessed allergen and nothing else, so
+  /// "utan nötter och mjökl" is asked about without a guess: the yes would
+  /// forget the nuts.
+  static AllergyQuestion _sureGuess(
+    AllergyQuestion question,
+    String text,
+    Lexicon lexicon,
+  ) {
+    final guess = question.doubt.suggestedAllergen;
+    if (guess == null) return question;
+    final read = MenuConstraintParser.parse(text, lexicon);
+    final more =
+        read.trace.allergyDoubts.length > 1 ||
+        read.trace.allergyDoubts.any(
+          (d) => (d.suggestedAllergen ?? guess) != guess,
+        ) ||
+        read.globalAllergenAvoid.any((allergen) => allergen != guess) ||
+        WeekEditDish.wordsLeftOut(
+          read,
+          lexicon,
+        ).any((word) => !question.doubt.phrase.contains(word));
+    return more
+        ? AllergyQuestion(AllergyDoubt(phrase: question.doubt.phrase))
+        : question;
+  }
+
+  static WeekEditRequest _readClean(
+    String clipped,
+    String s,
+    Lexicon lexicon,
+    WeekEditPlaces words,
+    bool Function(String dish)? isOwnTitle,
+  ) {
     final (head, corrected) = _trailingDayCorrection(s, words);
     final goes = _takesFoodAway(head, corrected, lexicon, words);
     // [normalize] drops the end of a sentence, so "byt räkorna mot kyckling.

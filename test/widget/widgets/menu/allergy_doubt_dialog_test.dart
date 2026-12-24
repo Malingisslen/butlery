@@ -108,6 +108,19 @@ void main() {
       );
     });
 
+    test('takes the no before the phrase with it', () {
+      const doubt = AllergyDoubt(phrase: 'mjökl', suggestedAllergen: 'mjölk');
+      for (final (wish, meant) in const [
+        ('5 middagar utan mjökl', '5 middagar utan mjölk'),
+        ('5 middagar, inga mjökl', '5 middagar, utan mjölk'),
+        ('vi tål inte mjökl', 'vi tål utan mjölk'),
+        ('5 middagar unga mjökl', '5 middagar utan mjölk'),
+        ('5 middagar tan mjökl', '5 middagar utan mjölk'),
+      ]) {
+        expect(rewriteWishForAllergen(wish, doubt), meant);
+      }
+    });
+
     test('appends it when the phrase is not found as written', () {
       expect(
         rewriteWishForAllergen('5 middagar', suggested),

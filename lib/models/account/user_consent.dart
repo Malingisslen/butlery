@@ -78,10 +78,10 @@ class UserConsent {
     );
   }
 
-  /// Check if consent needs renewal (e.g., version changed)
-  bool needsRenewal(String currentVersion) {
-    return consentVersion != currentVersion;
-  }
+  /// Whether the accepted version is older than [currentVersion]. A newer one,
+  /// accepted in a newer app, needs no renewal.
+  bool needsRenewal(String currentVersion) =>
+      compareConsentVersions(consentVersion, currentVersion) < 0;
 
   /// Check if all required consents are granted
   bool get hasRequiredConsents {
@@ -281,6 +281,11 @@ class ConsentChange {
   final ConsentPurpose purpose;
   final ConsentChangeKind kind;
 }
+
+/// The later of two consent versions. A save keeps it, so an older app never
+/// takes back a version accepted in a newer one.
+String newerConsentVersion(String a, String b) =>
+    compareConsentVersions(a, b) < 0 ? b : a;
 
 /// Compares two dotted version strings numerically ("1.10.0" > "1.9.0").
 /// A missing or non-numeric part counts as 0.

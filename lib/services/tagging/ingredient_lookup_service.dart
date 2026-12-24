@@ -10,6 +10,7 @@ import 'package:butlery/services/tagging/certified_lookup.dart';
 import 'package:butlery/services/tagging/config/compound_suffixes.dart';
 import 'package:butlery/services/tagging/ingredient_line_parts.dart';
 import 'package:butlery/services/tagging/rival_name.dart';
+import 'package:butlery/services/tagging/unshown_food.dart';
 import 'package:butlery/utils/text/compound_splitter.dart';
 import 'package:butlery/utils/text/swedish_character_normalizer.dart';
 
@@ -79,12 +80,43 @@ class IngredientLookupService extends BaseService {
       for (final name in normalizedNames)
         (raw: name, names: [(parsed: name, normalized: name)], choice: null),
     ];
+    final found = await _lookupNames(normalizedNames, userId: userId);
     return certifiedLookup(
-      await _lookupNames(normalizedNames, userId: userId),
+      found,
       reads,
       _registry()?.allIngredients,
       owners: await _ownersOf(reads),
+      unshown: await _unshownOn(reads, found),
     );
+  }
+
+  /// The food each row of [reads] names that nothing in [found] holds, by the
+  /// row; see [UnshownFood].
+  Future<Map<String, String>> _unshownOn(
+    List<IngredientLineRead> reads,
+    IngredientLookupResult found,
+  ) async {
+    final byName = {for (final line in found.lines) line.names.single: line};
+    Future<List<IngredientData>> foodsOf(Set<String> ids) async => [
+      for (final id in ids) ?await _ingredientRepository.getById(id),
+    ];
+    final unshown = <String, String>{};
+    for (final read in reads) {
+      final hits = [
+        for (final part in read.names) ...?byName[part.normalized]?.ingredients,
+      ];
+      if (hits.isEmpty) continue;
+      final word = await UnshownFood.on(
+        line: read.raw,
+        hits: hits,
+        named: (name) async =>
+            foodsOf(await _ingredientRepository.idsForKey(name)),
+        near: (name) async =>
+            foodsOf(await _ingredientRepository.idsNear(name)),
+      );
+      if (word != null) unshown[read.raw] = word;
+    }
+    return unshown;
   }
 
   /// The registry foods each phrase of [reads] is a name of, from memory.
@@ -516,11 +548,13 @@ class IngredientLookupService extends BaseService {
     }
 
     // One line per raw line, so a line's weight can be read beside it.
+    final found = await _lookupNames(normalized, userId: userId);
     return certifiedLookup(
-      await _lookupNames(normalized, userId: userId),
+      found,
       reads,
       enrichedKnown,
       owners: await _ownersOf(reads),
+      unshown: await _unshownOn(reads, found),
       meanings: meanings,
     );
   }

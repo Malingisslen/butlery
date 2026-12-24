@@ -11738,13 +11738,10 @@
       }
     }
   },
-  "consentRenewalSinceVersion": "You agreed to version {version} on {date}. This is new since then.",
+  "consentRenewalSinceVersion": "You agreed to version {version}. This is new since then.",
   "@consentRenewalSinceVersion": {
     "placeholders": {
       "version": {
-        "type": "String"
-      },
-      "date": {
         "type": "String"
       }
     }
@@ -21920,6 +21917,26 @@
   "@importWaitingRemove": {"description": "Screen reader label of the button that removes a waiting link", "placeholders": {"site": {"type": "String"}}},
   "importWaitingFull": "The waiting list is full. Remove a link first.",
   "@importWaitingFull": {"description": "Error when the saved links list is full"},
+  "importPostElsewhereTitle": "The recipe isn't in the post",
+  "@importPostElsewhereTitle": {"description": "Heading when a social post holds no recipe"},
+  "importPostElsewhereBody": "It may be in the picture, in the video or behind a link on the profile.",
+  "@importPostElsewhereBody": {"description": "Where the recipe may be"},
+  "importPostPickScreenshot": "Choose a screenshot",
+  "@importPostPickScreenshot": {"description": "Row that opens the photo import"},
+  "importPostPasteText": "Paste the text",
+  "@importPostPasteText": {"description": "Row that pastes recipe text"},
+  "importPostOpenIn": "Open the post in {app}",
+  "@importPostOpenIn": {"description": "Row that opens the post", "placeholders": {"app": {"type": "String"}}},
+  "importPostSaveLink": "Save the link for later",
+  "@importPostSaveLink": {"description": "Row that keeps the link"},
+  "importPostLinkSaved": "The link is saved",
+  "@importPostLinkSaved": {"description": "Snackbar after saving the link"},
+  "importPostLinkNotSaved": "The link couldn't be saved",
+  "@importPostLinkNotSaved": {"description": "Snackbar when the link was not kept"},
+  "importWaitingSavedToday": "Saved today",
+  "@importWaitingSavedToday": {"description": "Subtitle of a link saved today"},
+  "importWaitingSavedOn": "Saved {date}",
+  "@importWaitingSavedOn": {"description": "Subtitle of a link saved earlier", "placeholders": {"date": {"type": "String"}}},
   "importContinueInApp": "Keep using the app",
   "@importContinueInApp": {
     "description": "Button under a running link import in the import box; closes the box without cancelling (BUT-2484)"

@@ -4,6 +4,55 @@ import 'package:butlery/core/utils/logger.dart';
 class QuantityParser {
   QuantityParser._();
 
+  /// The dashes a range is written with, for a RegExp character class.
+  static const rangeDashes = r'\-–—‒';
+
+  static const _glyphClass = '[½¼¾⅓⅔⅛⅜⅝⅞⅕⅖⅗⅘⅙⅚⅐⅑⅒]';
+
+  /// One amount as written: "2", "1,5", "1/2", "1 1/2", "½", "2 ½".
+  static const amountPattern =
+      r'(?:\d+\s+\d+/\d+|\d+/\d+|\d+\s*'
+      '$_glyphClass|$_glyphClass|'
+      r'\d+(?:[,.]\d+)?)';
+
+  static final _amountOrRange = RegExp(
+    r'^\s*(?:(?:ca|ev)\.?\s+)?'
+    '($amountPattern)'
+    r'(?:\s*['
+    '$rangeDashes'
+    r']\s*(?:(?:ca|ev)\.?\s+)?'
+    '($amountPattern))?'
+    r'\s*$',
+    caseSensitive: false,
+  );
+
+  /// The value of one [amountPattern] match, or null when it names no number
+  /// ("1/0"). Unlike [parse] it never answers 1 for what it cannot read.
+  static double? amountValue(String text) {
+    final amount = text.trim();
+    final value =
+        parseAsciiFraction(amount) ??
+        (amount.contains('/')
+            ? null
+            : RegExp(_glyphClass).hasMatch(amount)
+            ? parse(amount)
+            : double.tryParse(amount.replaceAll(',', '.')));
+    return value != null && value.isFinite ? value : null;
+  }
+
+  /// The low and high end of an amount or range ("1/2-1"), the same number
+  /// twice for a single amount, null when [text] is anything else.
+  static ({double low, double high})? readAmountRange(String text) {
+    final match = _amountOrRange.firstMatch(text);
+    if (match == null) return null;
+    final low = amountValue(match.group(1)!);
+    final second = match.group(2);
+    final high = second == null ? low : amountValue(second);
+    // "1-1/2" is one and a half written another way, not a range.
+    if (low == null || high == null || high < low) return null;
+    return (low: low, high: high);
+  }
+
   /// Parses ASCII fractions like "1/2", "3/4", "1 1/2" to decimal numbers.
   /// Returns null if input is not a valid ASCII fraction.
   ///

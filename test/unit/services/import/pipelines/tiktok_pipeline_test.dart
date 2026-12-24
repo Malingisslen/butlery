@@ -841,6 +841,20 @@ Tid: 20 min''';
       expect(llm.seenTexts, hasLength(1));
     });
 
+    test('a post that only counts what a dish holds asks for a screenshot '
+        'without asking the AI', () async {
+      final pipeline = _pipelineWith(
+        llm: llm,
+        responder: (_) async => _videoPage(
+          'Bästa lunchlådan! Den innehåller 59g protein per portion och räcker '
+          'hela veckan #lunch #mealprep #protein',
+        ),
+      );
+      final result = await pipeline.importV2(input) as ImportNeedsScreenshot;
+      expect(result.usedLlm, isFalse);
+      expect(llm.seenTexts, isEmpty);
+    });
+
     test('a caption the AI read and found nothing in asks for a screenshot '
         'when it holds no rows to mark up', () async {
       llm.responses.add(

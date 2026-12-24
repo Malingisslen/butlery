@@ -16631,8 +16631,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String consentRenewalSinceVersion(String version, String date) {
-    return 'You agreed to version $version on $date. This is new since then.';
+  String consentRenewalSinceVersion(String version) {
+    return 'You agreed to version $version. This is new since then.';
   }
 
   @override
@@ -26379,6 +26379,41 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get importWaitingFull =>
       'The waiting list is full. Remove a link first.';
+
+  @override
+  String get importPostElsewhereTitle => 'The recipe isn\'t in the post';
+
+  @override
+  String get importPostElsewhereBody =>
+      'It may be in the picture, in the video or behind a link on the profile.';
+
+  @override
+  String get importPostPickScreenshot => 'Choose a screenshot';
+
+  @override
+  String get importPostPasteText => 'Paste the text';
+
+  @override
+  String importPostOpenIn(String app) {
+    return 'Open the post in $app';
+  }
+
+  @override
+  String get importPostSaveLink => 'Save the link for later';
+
+  @override
+  String get importPostLinkSaved => 'The link is saved';
+
+  @override
+  String get importPostLinkNotSaved => 'The link couldn\'t be saved';
+
+  @override
+  String get importWaitingSavedToday => 'Saved today';
+
+  @override
+  String importWaitingSavedOn(String date) {
+    return 'Saved $date';
+  }
 
   @override
   String get importContinueInApp => 'Keep using the app';

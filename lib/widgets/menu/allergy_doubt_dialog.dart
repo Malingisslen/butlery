@@ -36,7 +36,12 @@ Future<AllergyDoubtAnswer> askAboutAllergyDoubt(
 String rewriteWishForAllergen(String wish, AllergyDoubt doubt) {
   final allergen = doubt.suggestedAllergen;
   if (allergen == null) return wish;
-  final pattern = RegExp(RegExp.escape(doubt.phrase), caseSensitive: false);
+  // "utan mjökl" becomes "utan mjölk", not "utan utan mjölk".
+  final pattern = RegExp(
+    '(?:(?<![a-zåäö])(?:utan|tan|inga|ingen|inget|ing|inte|ite|ej|unga) +)?'
+    '${RegExp.escape(doubt.phrase)}',
+    caseSensitive: false,
+  );
   if (pattern.hasMatch(wish)) {
     return wish.replaceFirst(pattern, 'utan $allergen');
   }

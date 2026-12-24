@@ -9474,6 +9474,34 @@ of a name unread proves nothing free.
   read as the row says.
 - **Cost.** Those rows show "ej kontrollerat" more often, a flavoured food ("olivolja med citronsmak") among them. A mixed food the list does not name still reads as its row says.
 
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.13" in the entry above: a misspelled or unread food proves nothing free (BUT-2678, 2026-12-24)
+
+"2 msk jordnltssmör" was read as butter, and the recipe as free of peanut. Default taken, by the rule Malin decided on
+2026-12-21: a match that leaves part of a name unread proves nothing free.
+
+- **Version.** `kTagGeneratorVersion` is 2.4.14.
+- **The rule.** `UnshownFood` splits a row at commas, parentheses and the like. The words that are registry names, brands,
+  describing words, measures or in `_plain` are settled. Of what is left, each run of one to four words written as one, and
+  the part of a word before the matched food, is compared with the registry names whose food has an allergen or an animal in
+  it (`IngredientRepository.idsNear`, from memory, no read). Equal or one slip away (`isOneSlip`) from a food that holds more
+  than the match makes the row unknown. It never adds a "contains" and never a free.
+- **A known food nothing was read from** makes the row unknown too, when every food of that name holds more than the match;
+  sulfites, and kinds of meat beside meat, do not count there, as in `RivalName`.
+- **A registry name is that food.** "Mjöl" is not taken for "mjölk".
+- **Measured** on the committed registry. Of 1 519 slips of 32 common allergy foods, 224 read free before and 1 after ("soba"
+  for "soja", a noodle). Of 49 320 slips over the whole registry, 2 824 before and 62 after, most of them other real words.
+  Of 150 misspelled rows written by someone who had not seen the rule, two slips and English among them, 19 before and 3
+  after. Of 3 343 real rows, 21 of the 2 864 with something free lost it, some of them because they do name another food.
+- **Not covered.** Two slips in one word, a slip that makes another real word ("lax" as "max"), the words in `_plain`, and
+  what follows "till", "för", "att", "se", "utan", "ej" and "inte".
+- **The household's answer** for such a row counts for that household as for any unknown row: they say what the food is.
+
+## Pinterest links are followed to the source page (BUT-2484, 2026-12-24)
+
+A Pinterest link is followed on the phone: the app reads the pin's public page and imports the source page its `og:see_also` or `pinterestapp:source` tag names, otherwise reads the link as before; Pinterest's terms forbid automated reading and are taken up again before open launch; no remote flag (BUT-2484, Malin 2026-12-24, card "Ja, för testgruppen"; not tried against a real pin)
+
+Asked because Pinterest's terms (read 2026-12-24) forbid automated access without permission. Malin chose to build it for the test group, as for TikTok and Instagram. Policy 1.77 names it.
+
 ## SUPERSEDES the allergen rows on the recipe page head: small tags, "Hantera taggar" and "Säg vad varan är" (BUT-2483 PR 2, Malin 2026-12-24)
 
 Source: Malin 2026-12-24 12:23 to 12:29 ("alla tre"), 12:57 (card "För alla") and 15:18 (card "Ja, ta in texten"), and the

@@ -1,6 +1,8 @@
 import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
 import 'package:butlery/services/import/post_text/post_food_words.dart';
 import 'package:butlery/services/import/post_text/post_junk_words.dart';
+import 'package:butlery/services/import/post_text/post_lines.dart';
+import 'package:butlery/services/import/post_text/post_link_rows.dart';
 import 'package:butlery/services/import/post_text/recipe_place_phrases.dart';
 import 'package:butlery/services/import/post_text/styled_letters.dart';
 
@@ -24,7 +26,7 @@ abstract final class PostTextCleaner {
             .split(RegExp(r'\r\n?|\n')),
       ),
     );
-    final linkRows = _linkRows(lines);
+    final linkRows = PostLinkRows.of(lines, isStep: _isSaidLikeAStep);
     final chapters = {
       for (var i = 0; i < lines.length; i++)
         if (_chapterLabel(lines[i]) != null) i,
@@ -66,43 +68,6 @@ abstract final class PostTextCleaner {
     unicode: true,
   );
 
-  /// The rows that hand over a link ("Stekpanna: https://…") and the heading
-  /// or the plea over them ("Min köksutrustning:"). A row that names a food
-  /// stays, also when the food is said elsewhere, and so does a step.
-  static Set<int> _linkRows(List<String> lines) {
-    final rows = {
-      for (var i = 0; i < lines.length; i++)
-        if (_link.hasMatch(lines[i]) &&
-            _onlyHandsOverLink(lines[i].replaceAll(_link, ' ')))
-          i,
-    };
-    var below = false;
-    for (var i = lines.length - 1; i >= 0; i--) {
-      final line = lines[i].trim();
-      if (line.isEmpty) continue;
-      if (rows.contains(i)) {
-        below = true;
-        continue;
-      }
-      if (below &&
-          line.endsWith(':') &&
-          !_digit.hasMatch(line) &&
-          !_isHeading(line) &&
-          _onlyHandsOverLink(line)) {
-        rows.add(i);
-      }
-      below = false;
-    }
-    return rows;
-  }
-
-  static bool _onlyHandsOverLink(String label) =>
-      !_opensWithAmount.hasMatch(label) &&
-      !_isSaidLikeAStep(label) &&
-      PostFoodWords.foodsIn(label).every(PostJunkWords.tool.hasMatch);
-
-  static final _link = RegExp(r'https?://\S+|www\.\S+', caseSensitive: false);
-
   /// "Ca 2 portioner - 8 st små pannkakor" as "2 portioner": the count after
   /// it was read as a row.
   static String _onlyPortions(String line) =>
@@ -120,37 +85,13 @@ abstract final class PostTextCleaner {
     r'[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]',
   );
 
-  static bool _isHeading(String line) {
-    final lower = line.trim().toLowerCase();
-    return lower.length < _headingLength &&
-        (RecipeSectionDetector.isIngredientHeader(_letters(lower)) ||
-            RecipeSectionDetector.isInstructionHeader(lower));
-  }
-
-  static const _headingLength = 45;
-
-  static String _letters(String line) =>
-      line.replaceFirst(RegExp(r'^[^\p{L}\p{N}]+', unicode: true), '');
-
   /// The writer's talk between the title and the "Ingredienser" heading. Only
   /// in a text that also has a heading over its steps, since the talk could
   /// otherwise be the steps, and only sentences without a number.
   static List<String> _withoutIntro(List<String> lines) {
-    final list = lines.indexWhere(
-      (l) =>
-          _isHeading(l) &&
-          RecipeSectionDetector.isIngredientHeader(
-            _letters(l.trim().toLowerCase()),
-          ),
-    );
+    final list = lines.indexWhere(PostLines.isListHeading);
     if (list < 0) return lines;
-    final stepsBelow = lines
-        .skip(list + 1)
-        .any(
-          (l) =>
-              l.trim().length < _headingLength &&
-              RecipeSectionDetector.isInstructionHeader(l.toLowerCase()),
-        );
+    final stepsBelow = lines.skip(list + 1).any(PostLines.isStepsHeading);
     final stepsAbove = lines
         .take(list)
         .any((l) => RecipeSectionDetector.isInstructionHeader(l.toLowerCase()));
@@ -193,18 +134,13 @@ abstract final class PostTextCleaner {
       }
       if (line.trim().isEmpty ||
           line.trim().endsWith(':') ||
-          _isHeading(line)) {
+          PostLines.isHeading(line)) {
         inTips = false;
       }
-      if (!inTips || _opensWithAmount.hasMatch(line)) kept.add(line);
+      if (!inTips || PostLines.opensWithAmount.hasMatch(line)) kept.add(line);
     }
     return kept;
   }
-
-  static final _opensWithAmount = RegExp(
-    r'^[^\p{L}\p{N}]*\p{N}',
-    unicode: true,
-  );
 
   /// [title] without emojis, or as it was when nothing else is left of it.
   static String cleanTitle(String title) {
@@ -250,7 +186,9 @@ abstract final class PostTextCleaner {
 
   static const _recipeLabels = {
     'recept', 'receptet', 'hela receptet', 'recipe', 'the recipe', //
-    'full recipe',
+    'full recipe', 'recept nedan', 'receptet nedan', 'hela receptet nedan',
+    'recept längre ner', 'recept och ingredienser nedan',
+    'recept och ingredienser längre ner', 'recipe below', 'full recipe below',
   };
 
   // "0:00 Intro", "[01:23] - Såsen", "1:02:03 Servering". The seconds have
@@ -416,6 +354,9 @@ abstract final class PostTextCleaner {
   static bool _onlyAccountLabels(String words) => PostFoodWords.wordsOf(
     words,
   ).every((w) => w.length < 2 || PostJunkWords.accountWords.contains(w));
+
+  /// "Spara receptet så vet du …" names no dish.
+  static bool isPlea(String line) => _follow.hasMatch(line);
 
   static final _follow = RegExp(
     r'(?<![a-zåäö])(?:följ\s+(?:mig|oss|med|gärna|kanalen|@|\S+\s+för\s+(?:fler|mer|nya))|prenumerera|'

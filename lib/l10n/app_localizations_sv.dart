@@ -16495,8 +16495,8 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String consentRenewalSinceVersion(String version, String date) {
-    return 'Du sa ja till version $version den $date. Det här är nytt sedan dess.';
+  String consentRenewalSinceVersion(String version) {
+    return 'Du sa ja till version $version. Det här är nytt sedan dess.';
   }
 
   @override
@@ -26110,6 +26110,41 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get importWaitingFull =>
       'Listan Väntar är full. Ta bort en länk först.';
+
+  @override
+  String get importPostElsewhereTitle => 'Receptet står inte i inlägget';
+
+  @override
+  String get importPostElsewhereBody =>
+      'Det kan finnas i bilden, i videon eller bakom en länk på profilen.';
+
+  @override
+  String get importPostPickScreenshot => 'Välj en skärmbild';
+
+  @override
+  String get importPostPasteText => 'Klistra in texten';
+
+  @override
+  String importPostOpenIn(String app) {
+    return 'Öppna inlägget i $app';
+  }
+
+  @override
+  String get importPostSaveLink => 'Spara länken till senare';
+
+  @override
+  String get importPostLinkSaved => 'Länken är sparad';
+
+  @override
+  String get importPostLinkNotSaved => 'Länken kunde inte sparas';
+
+  @override
+  String get importWaitingSavedToday => 'Sparad i dag';
+
+  @override
+  String importWaitingSavedOn(String date) {
+    return 'Sparad $date';
+  }
 
   @override
   String get importContinueInApp => 'Fortsätt i appen';

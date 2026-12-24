@@ -73,7 +73,10 @@ typedef ConfigBackedPhases = ({
 /// food ("räkröra") prove less free, and a food named by a first part ("räk
 /// ost", "smörstekt") or after "med", "i" or "på" ("kyckling i gräddsås") is
 /// read (BUT-2483).
-const String kTagGeneratorVersion = '2.4.13';
+/// 2.4.14: a row that also names a food one slip of the keys from one with an
+/// allergen or an animal in it ("jordnltssmör"), or a known one nothing was read
+/// from, proves nothing free (BUT-2678).
+const String kTagGeneratorVersion = '2.4.14';
 
 /// Orchestrates the 5-phase tag generation process.
 ///

@@ -2,6 +2,7 @@ import 'package:butlery/services/menu/parser/allergy_words.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/search/denied_food.dart';
 import 'package:butlery/services/search/refusal_words.dart';
+import 'package:butlery/services/search/risk_slip.dart';
 import 'package:butlery/services/search/wish_text.dart';
 
 /// What a text that says no to something refuses, read by a few fixed forms:
@@ -35,6 +36,7 @@ class RefusalReader {
   final String _text;
   final Set<String> _hyphened;
   final Map<String, String> _nouns;
+  late final _slip = RiskSlip(_lexicon);
   final List<_Token> _tokens = [];
 
   /// The refused words, folded.
@@ -62,7 +64,7 @@ class RefusalReader {
 
   /// Whether [text] holds any word that says no, readable or not.
   static bool isIn(String text, Lexicon lexicon) => WishText.tokens(
-    WishText.prepare(text),
+    WishText.prepareNo(text),
   ).any((t) => _saysNo(t, WishText.fold(t), lexicon));
 
   /// Whether the folded [word] says no by itself.
@@ -71,7 +73,7 @@ class RefusalReader {
 
   static RefusalReader read(String text, Lexicon lexicon) => RefusalReader._(
     lexicon,
-    WishText.prepare(text),
+    WishText.prepareNo(text),
     WishText.hyphened(text),
   ).._read();
 
@@ -252,6 +254,11 @@ class RefusalReader {
       if (allergen != null) {
         allergens.add(allergen);
         continue;
+      }
+      // "utan mjokl": the food it slipped from is kept out as well.
+      for (final food in _slip.near(word)) {
+        foods.add(food);
+        allergens.addAll([?_allergen(food)]);
       }
       if (_isFood(word)) continue;
       for (final e in _nouns.entries) {

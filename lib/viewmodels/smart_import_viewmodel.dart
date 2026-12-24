@@ -11,6 +11,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 
+import 'package:butlery/services/import/post_text/social_site.dart';
 import 'package:butlery/services/import/waiting_links_store.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -23,6 +24,7 @@ import 'package:butlery/services/import/input_detector.dart';
 import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
+import 'package:butlery/services/import/pinterest_link.dart';
 import 'package:butlery/services/import/youtube/youtube_link.dart';
 import 'package:butlery/viewmodels/import/ai_consent_mixin.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
@@ -235,6 +237,49 @@ class SmartImportViewModel extends BaseViewModel
           _ => null,
         }
       : null;
+
+  static const _pageFailures = {
+    ImportErrorCode.noRecipeContent,
+    ImportErrorCode.platformBlocked,
+    ImportErrorCode.urlNotAccessible,
+    ImportErrorCode.botCheck,
+  };
+
+  /// The social post that gave nothing to read or finish by hand, so that the
+  /// page shows the other ways to its recipe; null in every other state.
+  /// Facebook has no reader of its own, so any help it asks for counts, and a
+  /// failure that is about the page. [url] is the post's address as the import
+  /// read it; [given] is the link as the user gave it, which "Väntar" holds.
+  ({String url, String given, SocialSite site})? get postWithoutRecipe {
+    final url = switch (_lastResult) {
+      ImportNeedsUserHelp(
+        :final sourceUrl,
+        :final needsScreenshot,
+        :final extractedText,
+      )
+          when _phase == ImportPhase.needsHelp &&
+              (needsScreenshot ||
+                  extractedText.trim().isEmpty ||
+                  SocialSite.of(sourceUrl ?? _input) == SocialSite.facebook) =>
+        sourceUrl ?? _input,
+      // A time-out or a lost network says nothing about the post.
+      ImportFailed(:final errorCode?)
+          when _phase == ImportPhase.error &&
+              _pageFailures.contains(errorCode) &&
+              SocialSite.of(_input) == SocialSite.facebook =>
+        _input,
+      _ => null,
+    };
+    final site = SocialSite.of(url);
+    if (url == null || site == null) return null;
+    // A link typed without its scheme could not be opened.
+    final link = url.trim();
+    return (
+      url: link.contains('://') ? link : 'https://$link',
+      given: _input.trim(),
+      site: site,
+    );
+  }
 
   /// The last pasted text the AI was asked about, and the answer. Importing
   /// the same text again gets it back instead of a second paid call.
@@ -476,6 +521,8 @@ class SmartImportViewModel extends BaseViewModel
     final webPage =
         detection != null &&
         detection.isUrl &&
+        // A pin's source may be a video, so it gets the longer limit.
+        !PinterestLink.isPinterest(_input) &&
         (detection.platform == Platform.website ||
             detection.platform == Platform.unknown);
     return webPage ? linkTimeLimit : importTimeLimit;

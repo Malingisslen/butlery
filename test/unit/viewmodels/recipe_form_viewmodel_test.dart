@@ -352,6 +352,8 @@ void main() {
         );
 
         expect(vm.isEditing, isFalse);
+        expect(vm.startedFromTemplate, isTrue);
+        expect(viewModel.startedFromTemplate, isFalse);
         expect(vm.imageUrls, equals([photo]));
 
         vm.dispose();

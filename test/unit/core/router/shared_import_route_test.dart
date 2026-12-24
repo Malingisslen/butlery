@@ -122,4 +122,15 @@ void main() {
   test('blank text goes nowhere', () {
     expect(routeForSharedText('   \n '), isNull);
   });
+
+  test('text marked in Chrome loses its quotes and the link its echo', () {
+    const page = 'https://www.example.se/recept/pannkakor/';
+    final route = routeForSharedText(
+      '"Ingredienser\n3 dl mjöl\n3\nägg"\n $page#:~:text=Ingredienser,%C3%A4gg',
+    );
+    final args = route!.arguments as SmartImportRouteArgs;
+    expect(args.text, 'Ingredienser\n3 dl mjöl\n3\nägg');
+    expect(args.sourceUrl, page);
+    expect(firstLinkIn('"a"\n $page#:~:text=a'), page);
+  });
 }
