@@ -31,8 +31,8 @@ const {
   TRIGGER_OWNED_SUBCOLLECTIONS,
 } = require("../lib/account/account-deletion-cascade");
 
-const projectId = requireProject();
-initializeApp({ projectId });
+const PROJECT = requireProject();
+initializeApp({ projectId: PROJECT });
 const db = getFirestore();
 
 const PAGE = 500;
@@ -89,7 +89,7 @@ function collectionPattern(ref) {
 
 /** Counts files only: nothing is downloaded, and no file name is printed. */
 async function countFiles(live, known) {
-  const bucket = getStorage().bucket(`${projectId}.firebasestorage.app`);
+  const bucket = getStorage().bucket(`${PROJECT}.firebasestorage.app`);
   const places = new Map();
   let files = 0;
   let pageToken;
