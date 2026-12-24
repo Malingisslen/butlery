@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:butlery/core/cache/cache_dao_interface.dart';
 import 'package:butlery/core/storage/drift/app_database.dart';
 import 'package:butlery/models/category_preferences.dart';
+import 'package:butlery/models/category_preferences_change.dart';
 import 'package:butlery/models/list_category_order.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
 import 'package:butlery/models/unified/shopping_row_snapshot.dart';
@@ -126,7 +127,7 @@ class _NoPreferences extends Fake implements CategoryPreferencesRepository {
   Future<CategoryPreferences?> getPreferences() async => CategoryPreferences();
 
   @override
-  Future<void> savePreferences(CategoryPreferences preferences) async {}
+  Future<void> savePreferences(CategoryPreferencesChange change) async {}
 
   @override
   Future<ListCategoryOrder?> getListCategoryOrder(String listId) async => null;

@@ -6,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/category_preferences.dart';
+import 'package:butlery/models/category_preferences_change.dart';
 import 'package:butlery/models/shopping_store.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 
@@ -60,14 +61,12 @@ void main() {
 
   group('serialization round-trip', () {
     test(
-      'toFirestore emits Timestamp for updatedAt + raw maps for the rest',
+      'a change emits Timestamp for updatedAt + raw maps for the rest',
       () {
-        final prefs = CategoryPreferences(
-          itemCategoryOverrides: const {'mjölk': 'dairy'},
-          defaultCategoryOrder: const ['dairy', 'fruit_veg'],
-          updatedAt: DateTime.utc(2026, 1, 1),
-        );
-        final payload = prefs.toFirestore();
+        final payload = const CategoryPreferencesChange(
+          itemCategoryOverrides: {'mjölk': 'dairy'},
+          defaultCategoryOrder: ['dairy', 'fruit_veg'],
+        ).toFirestore();
         expect(payload['itemCategoryOverrides'], {'mjölk': 'dairy'});
         expect(payload['defaultCategoryOrder'], ['dairy', 'fruit_veg']);
         expect(payload['updatedAt'], isA<Timestamp>());
@@ -118,13 +117,15 @@ void main() {
 
   group('stores', () {
     test('round-trip keeps stores and the store picked per list', () {
-      final prefs = CategoryPreferences(
-        stores: const [
-          ShoppingStore(id: 's1', name: 'ICA', categoryOrder: ['dairy']),
-        ],
-        activeStoreByList: const {'list1': 's1'},
+      const change = CategoryPreferencesChange(
+        addedStore: ShoppingStore(
+          id: 's1',
+          name: 'ICA',
+          categoryOrder: ['dairy'],
+        ),
+        activeStoreByList: {'list1': 's1'},
       );
-      final back = CategoryPreferences.fromFirestore(prefs.toFirestore());
+      final back = CategoryPreferences.fromFirestore(change.toFirestore());
       expect(back.stores.single.name, 'ICA');
       expect(back.stores.single.categoryOrder, ['dairy']);
       expect(back.activeStoreByList, {'list1': 's1'});
@@ -140,13 +141,69 @@ void main() {
 
     test('one damaged store row is skipped, the rest are kept', () {
       final back = CategoryPreferences.fromFirestore({
-        'stores': [
-          {'id': 's1', 'name': 'ICA'},
-          {'name': 'no id'},
-          'junk',
-        ],
+        'stores': {
+          's1': {'name': 'ICA'},
+          's2': {
+            'categoryOrder': ['dairy'],
+          },
+          's3': 'junk',
+        },
       });
       expect(back.stores.map((s) => s.id), ['s1']);
+    });
+
+    test('stores come in the order they were added, whatever the order in the '
+        'document', () {
+      final back = CategoryPreferences.fromFirestore({
+        'stores': {
+          'store_3': {'name': 'Coop'},
+          'store_1': {'name': 'ICA'},
+          'store_2': {'name': 'Willys'},
+        },
+      });
+      expect(back.stores.map((s) => s.name), ['ICA', 'Willys', 'Coop']);
+    });
+
+    test('the list shape from before BUT-2669 is read, damaged rows '
+        'skipped', () {
+      final back = CategoryPreferences.fromFirestore({
+        'stores': [
+          {
+            'id': 's1',
+            'name': 'ICA',
+            'categoryOrder': ['dairy'],
+          },
+          {'name': 'no id'},
+          'junk',
+          {'id': 's2', 'name': 'Coop'},
+        ],
+      });
+      expect(back.stores.map((s) => s.name), ['ICA', 'Coop']);
+      expect(back.stores.first.categoryOrder, ['dairy']);
+      expect(back.storesInOldList, isTrue);
+    });
+
+    test('removing the only store of an old list writes an entry, since a '
+        'removed key alone leaves the list as stored', () {
+      const change = CategoryPreferencesChange(removedStoreId: 's1');
+      expect(change.carryingOldStores(const []).toFirestore()['stores'], {
+        's1': <String, dynamic>{},
+      });
+    });
+
+    test('a change writes only what it touches', () {
+      expect(
+        const CategoryPreferencesChange(
+          storeOrder: (storeId: 's1', order: ['dairy']),
+        ).toFirestore()..remove('updatedAt'),
+        {
+          'stores': {
+            's1': {
+              'categoryOrder': ['dairy'],
+            },
+          },
+        },
+      );
     });
   });
 }

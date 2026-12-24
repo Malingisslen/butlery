@@ -55,10 +55,12 @@ import 'package:butlery/core/providers/application_provider.dart'
 import 'package:butlery/core/storage/drift/app_database.dart';
 import 'package:butlery/core/cache/cache_dao_interface.dart';
 import 'package:butlery/models/category_preferences.dart';
+import 'package:butlery/models/category_preferences_change.dart';
 import 'package:butlery/models/list_category_order.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/repositories/firebase/household_shopping_repository.dart';
+import 'package:butlery/repositories/firebase/queued_write.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/services/shopping/household_list_feed.dart';
 import 'package:butlery/repositories/interfaces/category_preferences_repository.dart';
@@ -72,6 +74,7 @@ import 'package:butlery/services/unified/types/service_states.dart';
 import 'package:butlery/services/unified/shopping_failure_message.dart';
 import 'package:butlery/services/unified/unified_shopping_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -267,8 +270,13 @@ class _FakeCategoryPreferencesRepository extends Fake
   @override
   Future<CategoryPreferences?> getPreferences() async => CategoryPreferences();
 
+  /// When set, a save is answered only through it, as without a connection.
+  Completer<void>? saveGate;
+
   @override
-  Future<void> savePreferences(CategoryPreferences prefs) async {}
+  Future<void> savePreferences(CategoryPreferencesChange change) async {
+    await saveGate?.future;
+  }
 
   /// Served for every list id, as a stored `list_category_orders` doc would be.
   List<String>? storedListOrder;
@@ -708,6 +716,24 @@ void main() {
         service.categoryPreferences.getEffectiveCategoryOrder(listId),
         ShoppingCategory.defaultStoreOrder,
       );
+    });
+  });
+
+  test('a store refused after the wait emits a new state, so the view '
+      'redraws', () {
+    fakeAsync((async) {
+      unawaited(service.categoryPreferences.load());
+      async.flushMicrotasks();
+      fakePrefsRepo.saveGate = Completer<void>();
+      unawaited(service.categoryPreferences.addStore('ICA'));
+      async.elapse(queuedWritePatience);
+      expect(service.currentState, isA<ShoppingStateLoading>());
+
+      fakePrefsRepo.saveGate!.completeError(Exception('denied'));
+      async.flushMicrotasks();
+
+      expect(service.currentState, isA<ShoppingStateData>());
+      expect(service.categoryPreferences.stores, isEmpty);
     });
   });
 

@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:butlery/models/category_preferences.dart';
+import 'package:butlery/models/category_preferences_change.dart';
 import 'package:butlery/models/list_category_order.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
 import 'package:butlery/repositories/interfaces/category_preferences_repository.dart';
@@ -10,7 +11,8 @@ import 'package:butlery/core/utils/logger.dart';
 ///
 /// **Data shape (multi-document repo):**
 /// - `users/{uid}/category_preferences/shopping` — single doc per user with
-///   the user's preferred ordering of categories.
+///   the user's preferred ordering of categories, item categories and stores
+///   (a map by store id, so two phones can write different stores).
 /// - `users/{uid}/list_category_orders/{listId}` — one doc per shopping list
 ///   with the per-list category override.
 /// - `category_overrides/{normalizedItemName}` — global aggregated overrides
@@ -155,7 +157,7 @@ class FirebaseCategoryPreferencesRepository
   }
 
   @override
-  Future<void> savePreferences(CategoryPreferences prefs) async {
+  Future<void> savePreferences(CategoryPreferencesChange change) async {
     try {
       final userId = requireCurrentUserId();
       await _logSelfAccess(
@@ -163,7 +165,9 @@ class FirebaseCategoryPreferencesRepository
         resource: 'CategoryPreferences/$userId/shopping',
         operation: 'update',
       );
-      await _prefsDoc(userId).set(prefs.toFirestore(), SetOptions(merge: true));
+      await _prefsDoc(
+        userId,
+      ).set(change.toFirestore(), SetOptions(merge: true));
     } catch (e, st) {
       AppLogger.error('Failed to save category preferences: $e', st);
       rethrow;
